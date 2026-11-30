@@ -81,7 +81,7 @@ editor_binary() {
 }
 
 too_old() {
-  [ "$#" -eq 5 ] && [ "$1" = 7000 ] && [ "$2" = 0 ] && [ "$3" = 0 ] && [ "$4" = a ] && [ "$5" -lt 20 ]
+  [ "$#" -eq 5 ] && [ "$1" = 7000 ] && [ "$2" = 0 ] && [ "$3" = 0 ] && [ "$4" = a ] && [ "$5" -lt 22 ]
 }
 
 find_unity7() {
@@ -120,11 +120,11 @@ resolve_unity() {
     return 0
   fi
   if UNITY="$(find_unity7)"; then return 0; fi
-  say "no Unity 7 editor at 7000.0.0a20 or newer installed, installing the newest one with the Unity CLI"
+  say "no Unity 7 editor at 7000.0.0a22 or newer installed, installing the newest one with the Unity CLI"
   local cli
-  cli="$(find_unity_cli)" || die "no Unity 7 editor at 7000.0.0a20 or newer and no Unity CLI. Install the CLI (Windows: irm https://unity.com/install.ps1 | iex ; Linux/macOS: curl -fsSL https://unity.com/install.sh | bash), open a new shell, then run this again. Or set UNITY to an editor binary."
+  cli="$(find_unity_cli)" || die "no Unity 7 editor at 7000.0.0a22 or newer and no Unity CLI. Install the CLI (Windows: irm https://unity.com/install.ps1 | iex ; Linux/macOS: curl -fsSL https://unity.com/install.sh | bash), open a new shell, then run this again. Or set UNITY to an editor binary."
   "$cli" --no-banner install 7 --yes --accept-eula </dev/null
-  UNITY="$(find_unity7)" || die "Unity 7 install finished but no 7000.0.0a20 or newer editor was found under $(editor_roots)"
+  UNITY="$(find_unity7)" || die "Unity 7 install finished but no 7000.0.0a22 or newer editor was found under $(editor_roots)"
 }
 
 editor_holders() {
@@ -377,7 +377,7 @@ urp_template() {
     macos) data="$(dirname "$(dirname "$UNITY")")/Resources" ;;
     *) data="$(dirname "$UNITY")/Data/Resources" ;;
   esac
-  ls "$data"/PackageManager/ProjectTemplates/com.unity.template.urp-blank-*.tgz 2>/dev/null | sort | tail -n 1
+  ls "$data"/PackageManager/ProjectTemplates/com.unity.template.urp-blank*.tgz 2>/dev/null | sort | tail -n 1 || true
 }
 
 has_urp() {
@@ -540,7 +540,7 @@ if is_unity_project "$PROJECT"; then
   fi
 else
   TEMPLATE="$(urp_template)"
-  [ -n "$TEMPLATE" ] || die "the editor at $UNITY has no Universal 3D template (com.unity.template.urp-blank-*.tgz)"
+  [ -n "$TEMPLATE" ] || die "the editor at $UNITY has no Universal 3D template (com.unity.template.urp-blank*.tgz)"
   mkdir -p "$PROJECT"
   CREATE_LOG="$LOGS/create-$NAME.log"
   say "creating a Universal 3D (URP) project from $(basename "$TEMPLATE") (first import takes minutes)"
