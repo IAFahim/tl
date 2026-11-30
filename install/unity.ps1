@@ -55,7 +55,7 @@ public static class TlInstaller
         if (stubs != null)
             stubs.GetMethod("Sync").Invoke(null, null);
         var scenes = new List<string>();
-        foreach (var builder in types.Where(t => t.IsAbstract && t.IsSealed && t.Name.EndsWith("DemoBuilder", StringComparison.Ordinal) && t.Name != "DemoHubBuilder").OrderBy(t => t.Name, StringComparer.Ordinal))
+        foreach (var builder in types.Where(t => t.IsAbstract && t.IsSealed && (t.Name.EndsWith("DemoBuilder", StringComparison.Ordinal) || t.Name == "ManyAtOnceBuilder") && t.Name != "DemoHubBuilder").OrderBy(t => t.Name, StringComparer.Ordinal))
             foreach (var name in new[] { "Build", "BuildControl" })
             {
                 var method = builder.GetMethod(name, Type.EmptyTypes);
