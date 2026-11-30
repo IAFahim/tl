@@ -34,7 +34,7 @@ $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/
 curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | bash -s -- <project-path>
 ```
 
-Verified on Linux (bash script, fresh project and rerun). The PowerShell script has not finished a run on this version.
+Verified on Linux (bash) and Windows 11 (PowerShell): a fresh project in a folder with spaces, every demo test, then a rerun without tests.
 
 ## Install
 
