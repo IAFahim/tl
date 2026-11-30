@@ -1,9 +1,10 @@
 # Tl.Bake
 
-The `tl` command (package `Tl.Bake`) compiles designer-authored timeline JSON into canonical TLB1 binary assets for the [tl](https://github.com/IAFahim/tl) runtime. The command was named `tlbake` before 1.0.0-alpha.8. The output is TLB1 v3 and the loader accepts v3 only; assets baked by earlier alphas (v1, or the v2 layout shipped through 1.0.0-alpha.8) are rejected at load with a diagnostic, so update the tool and re-bake.
+The `tl` command (package `Tl.Bake`) compiles designer-authored timeline JSON into a `game.tlib` library for the [tl](https://github.com/IAFahim/tl) runtime. `tl --help` lists the commands.
 
 ```sh
-dotnet tool install --global Tl.Bake --prerelease --add-source <directory containing the Tl.Bake nupkg>
+dotnet tool install --global Tl.Bake --prerelease
+tl library timelines --assembly MyGame.dll --out game.tlib --ids Timelines.g.cs
 tl boss.json boss.tlb --assembly MyGame.Domain.dll
 tl boss.json              # output defaults to boss.tlb; assembly discovered from the JSON's types
 tl                        # exactly one *.json in the directory

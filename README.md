@@ -20,11 +20,11 @@ In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project
 [USING-ECS](https://github.com/IAFahim/tl.unity/blob/main/docs/USING-ECS.md).
 
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
-none), adds the package, imports every demo (Force, Events, Crowd) and the Demo hub, builds their scenes and a **Tl Demos** hub scene, runs
-every demo's PlayMode test and prints one line per demo with actual and expected numbers (Force x 4.0333 and back to 0, Events 15 strikes
-and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then leaves Tl Demos open. `TL_DEMOS=force,events` picks demos,
-`--no-tests` (or `TL_NO_TESTS=1`) skips the test run. Needs git; `tl.unity` is public, so no sign-in is needed. Safe to rerun on the same
-project.
+none), adds the package, imports every sample (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
+Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
+expected numbers (Force x 4.0333 and back to 0, Events 15 strikes and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then
+leaves Tl Demos open. `TL_DEMOS=force,events` picks demos, `--no-tests` (PowerShell: `$env:TL_NO_TESTS='1'`) skips the test run. Needs
+git; `tl.unity` is public, so no sign-in is needed. Safe to rerun on the same project.
 
 ```powershell
 $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.ps1 | iex
@@ -34,7 +34,7 @@ $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/
 curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | bash -s -- <project-path>
 ```
 
-Verified on Windows 11 (PowerShell script, fresh project). The bash script follows the same steps and has not been run on this version.
+Verified on Linux (bash script, fresh project and rerun). The PowerShell script has not finished a run on this version.
 
 ## Install
 
@@ -45,43 +45,93 @@ dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
 
 ## Get started
 
-The [Hello Tl example](demos/hello) takes one authored timeline from JSON to playback. A track's `[Pulse]` method computes a value when its clip starts. A kind's `Apply` uses that value to update the entity:
+The [Hello Tl example](demos/hello) takes one authored timeline from JSON to playback. A track's `[Pulse]` method computes a value when its clip starts or ends. A kind's `Apply` uses that value to update the entity. `Teleport.cs`:
 
 ```cs
-[TlClip("Hello/Teleport")]
-public struct TeleportClip { public float Distance; }
+using Tl;
 
-public struct TeleportTrack : ITlTrack<TeleportClip>
+namespace HelloTl
 {
-    [Pulse(typeof(TeleportKind), On = ClipEvent.Start)]
-    public static float Jump(in TlFrame<TeleportClip> frame)
-        => frame.Direction * frame.Clip.Distance;
-}
+    [TlClip("Hello/Teleport")]
+    public struct TeleportClip
+    {
+        public float Distance;
+        public bool ComeBack;
+    }
 
-[TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
-public struct TeleportKind
-{
-    public static void Apply(in float distance, ref Teleported player)
-        => player.Offset += distance;
-}
+    public struct TeleportTrack : ITlTrack<TeleportClip>
+    {
+        [Pulse(typeof(TeleportKind), On = ClipEvent.Start)]
+        public static float JumpAtClipStart(in TlFrame<TeleportClip> frame)
+            => frame.Direction * frame.Clip.Distance;
 
-[TlState]
-public partial struct Teleported { public float Offset; }
+        [Pulse(typeof(TeleportKind), On = ClipEvent.End)]
+        public static float ReturnAtClipEnd(in TlFrame<TeleportClip> frame)
+            => frame.Clip.ComeBack ? -frame.Direction * frame.Clip.Distance : 0f;
+    }
+
+    [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
+    public struct TeleportKind
+    {
+        public static void Apply(in float jumpDistance, ref Teleported player)
+            => player.Offset += jumpDistance;
+    }
+
+    [TlState]
+    public partial struct Teleported
+    {
+        public float Offset;
+    }
+}
 ```
 
-The host attaches a `KindStore` to its `PlaybackTable`, calls `world.Tick(players)`, and runs the generated system. A column the system is not given is the store's own, one per type, as a Unity component is one per entity; `kinds.Column<T>()` reads and writes it, and a host can still pass its own span:
+The host attaches a `KindStore` to its `PlaybackTable`, calls `world.Tick(players)`, and runs the generated system, which is named after the assembly (`Tl.Generated.TlAuto_HelloTl` for a project called `HelloTl`). A column the system is not given is the store's own, one per type, as a Unity component is one per entity; `kinds.Column<T>()` reads and writes it, and a host can still pass its own span. `Program.cs`:
 
 ```cs
+using HelloTl;
+using Tl;
+
 using var world = new TimelineWorld(File.ReadAllBytes("game.tlib"));
 using var players = new PlaybackTable(entityCapacity: 1);
 using var kinds = new KindStore(world, players);
 var state = kinds.Column<Teleported>();
 players.Start(0, 1);
-for (var frame = 0; frame < 60; frame++)
+var last = 0f;
+for (var frame = 0; frame < 150; frame++)
 {
     world.Tick(players);
     new Tl.Generated.TlAuto_HelloTl().Run(world, players);
+    if (state[0].Offset != last)
+    {
+        Console.WriteLine($"{frame,4}  {state[0].Offset}");
+        last = state[0].Offset;
+    }
 }
+```
+
+From an empty folder, make the project and the timeline, then put the two files above in the `HelloTl` folder (replace its `Program.cs`):
+
+```sh
+dotnet new console -n HelloTl
+cd HelloTl
+dotnet add package Tl.CSharp --prerelease
+mkdir timelines
+curl -sSLo timelines/teleport.json https://raw.githubusercontent.com/IAFahim/tl/main/demos/hello/timelines/teleport.json
+echo '{ "schema": 1, "tickRate": 60, "channels": [], "timelines": ["teleport.json"] }' > timelines/tl.project.json
+```
+
+Build, bake the library with the `tl` command, run:
+
+```sh
+dotnet build -c Release
+tl library timelines --assembly bin/Release/net10.0/HelloTl.dll --out game.tlib --ids Timelines.g.cs --namespace HelloTl
+dotnet run -c Release
+```
+
+```
+  30  5
+  90  13
+ 119  5
 ```
 
 ## Run the full thing

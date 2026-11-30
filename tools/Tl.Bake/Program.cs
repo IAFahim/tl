@@ -41,6 +41,11 @@ public static class Program
             if (args is ["--inspect", ..])
                 return Inspect(args);
 
+            if (args is ["--help" or "-h" or "help"])
+            {
+                Console.WriteLine("tl library <dir> --assembly Game.dll --out game.tlib --ids Timelines.g.cs\ntl bake|run|decode|inspect|kinds|--json|--watch|--strip|--report ...\nhttps://github.com/IAFahim/tl#authoring");
+                return 0;
+            }
 
             return Bake(args);
         }

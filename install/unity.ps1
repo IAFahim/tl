@@ -20,6 +20,7 @@ function Install-TlUnity {
     $helperSource = @'
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.PackageManager.UI;
@@ -54,8 +55,13 @@ public static class TlInstaller
         var stubs = types.FirstOrDefault(t => t.FullName == "Tl.Unity.Editor.TlMenuStubFiles");
         if (stubs != null)
             stubs.GetMethod("Sync").Invoke(null, null);
+        var assets = Path.GetFullPath(Application.dataPath);
+        var folders = Sample.FindByPackage("com.tl.unity", null).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
+        if (folders.Length == 0)
+            throw new InvalidOperationException("no com.tl.unity sample is imported");
+        var builders = AssetDatabase.FindAssets("t:MonoScript", folders).Select(g => AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(g)).GetClass()).Where(t => t != null && t.IsAbstract && t.IsSealed && t.Name != "DemoHubBuilder");
         var scenes = new List<string>();
-        foreach (var builder in types.Where(t => t.IsAbstract && t.IsSealed && (t.Name.EndsWith("DemoBuilder", StringComparison.Ordinal) || t.Name == "ManyAtOnceBuilder") && t.Name != "DemoHubBuilder").OrderBy(t => t.Name, StringComparer.Ordinal))
+        foreach (var builder in builders.Distinct().OrderBy(t => t.Name, StringComparer.Ordinal))
             foreach (var name in new[] { "Build", "BuildControl" })
             {
                 var method = builder.GetMethod(name, Type.EmptyTypes);
@@ -165,6 +171,8 @@ public static class TlInstaller
             Select-String -LiteralPath $source -Pattern 'error CS' -SimpleMatch | Select-Object -First 3 | ForEach-Object { Say "  $($_.Line)" }
             return "compile errors ($count error CS)"
         }
+        $fatal = Select-String -LiteralPath $source -Pattern 'Fatal Error!' -SimpleMatch | Select-Object -First 1
+        if ($fatal) { return $fatal.Line.Trim() }
         $abort = Select-String -LiteralPath $source -Pattern 'aborting batchmode' | Select-Object -First 1
         if ($abort) { return $abort.Line.Trim() }
         Get-Content -LiteralPath $source | Where-Object { $_.Trim() } | Select-Object -Last 5 | ForEach-Object { Say "  $_" }
