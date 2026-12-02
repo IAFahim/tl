@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "tickRate": 60,
+  "timelines": ["act.json", "walk.json", "loop.json"],
+  "params": [
+    { "name": "jump_height", "type": "float" },
+    { "name": "can_come_back", "type": "bool" },
+    { "name": "chime_count", "type": "int" },
+    { "name": "chime_tone", "type": "int" }
+  ]
+}

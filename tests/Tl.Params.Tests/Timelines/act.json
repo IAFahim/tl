@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "act",
+  "duration": 160,
+  "tracks": [
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.JumpClip>", "data": {},
+      "clips": [
+        { "namespace": "ParamGame", "type": "JumpClip", "start": 0, "end": 40, "data": { "Height": { "param": "jump_height", "default": 5 } } },
+        { "namespace": "ParamGame", "type": "JumpClip", "start": 30, "end": 70, "data": { "Height": 3 } },
+        { "namespace": "ParamGame", "type": "JumpClip", "start": 80, "end": 120, "data": { "Height": 2 } },
+        { "namespace": "ParamGame", "type": "JumpClip", "start": 110, "end": 150, "data": { "Height": { "param": "jump_height", "default": 4 } } }
+      ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.SwayClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "SwayClip", "start": 0, "end": 160, "data": { "Width": 1.5 } } ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.TeleportClip>", "data": {},
+      "clips": [
+        { "namespace": "ParamGame", "type": "TeleportClip", "start": 40, "end": 90, "data": { "Distance": 8, "ComeBack": { "param": "can_come_back", "default": true } } },
+        { "namespace": "ParamGame", "type": "TeleportClip", "start": 100, "end": 130, "data": { "Distance": 2, "ComeBack": false } }
+      ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.ChimeClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "ChimeClip", "start": 20, "end": 21, "data": { "Count": { "param": "chime_count", "default": 1 }, "Tone": { "param": "chime_tone", "default": "Mid" } } } ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.BellClip>", "data": {},
+      "clips": [
+        { "namespace": "ParamGame", "type": "BellClip", "start": 10, "end": 11, "data": { "Strength": 4 } },
+        { "namespace": "ParamGame", "type": "BellClip", "start": 60, "end": 61, "data": { "Strength": 6 } }
+      ] }
+  ]
+}

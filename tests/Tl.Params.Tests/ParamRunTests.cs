@@ -1,0 +1,181 @@
+using System.Text.Json.Nodes;
+using ParamGame;
+using Xunit;
+
+namespace Tl.Params.Tests;
+
+public sealed unsafe class ParamRunTests
+{
+    const int Steps = 320, BackwardFrom = 200, BackwardTo = 240;
+    const ushort Act = 1, Loop = 2, Walk = 3;
+
+    static readonly string Project = Path.Combine(AppContext.BaseDirectory, "Timelines", "tl.project.json");
+    static readonly string[] Game = [typeof(Body).Assembly.Location];
+
+    sealed record Profile(string Name, Dictionary<string, JsonNode?> Rebake, Dictionary<string, int> Row);
+
+    static readonly Profile Goblin = new("goblin", new(), new());
+    static readonly Profile Player50 = new("player50",
+        new() { ["jump_height"] = 7.0, ["can_come_back"] = false, ["chime_count"] = 3, ["chime_tone"] = "High" },
+        new() { ["jump_height"] = BitConverter.SingleToInt32Bits(7f), ["can_come_back"] = 0, ["chime_count"] = 3, ["chime_tone"] = 2 });
+    static readonly Profile Player80 = new("player80",
+        new() { ["jump_height"] = 10.0, ["can_come_back"] = true },
+        new() { ["jump_height"] = BitConverter.SingleToInt32Bits(10f), ["can_come_back"] = 1 });
+
+    static readonly Profile[] ProfileOf = [Player50, Goblin, Player80, Player50, Goblin, Player80, Player50, Player80, Goblin];
+
+    static void Script(PlaybackTable players, int step)
+    {
+        if (step == 0)
+        {
+            players.Start(0, Act);
+            players.Start(1, Act);
+            players.Start(2, Act);
+            players.SetSpeed(2, Act, 32);
+            players.Start(3, Act);
+            players.Start(4, Act);
+            players.SetSpeed(4, Act, 8);
+            players.Start(5, Loop);
+            players.Start(6, Loop);
+            players.SetSpeed(6, Loop, 24);
+            players.Start(6, Walk);
+            players.Start(7, Act, 25);
+            players.Start(7, Walk);
+            players.Start(8, Walk);
+        }
+        if (step == 55) players.Reverse(3, Act, true);
+        if (step == 90) players.Reverse(3, Act, false);
+        if (step == 130) players.Start(0, Act);
+    }
+
+    static Body[][] Run(byte[] library, Func<TimelineWorld, ParamTable?>? rows, out string facts)
+    {
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(ProfileOf.Length);
+        using var kinds = new KindStore(world, players);
+        using var table = rows?.Invoke(world);
+        if (table != null) players.Params = table.Rows;
+        var body = kinds.Column<Body>();
+        var trace = new Body[Steps][];
+        var dense = false;
+        for (var step = 0; step < Steps; step++)
+        {
+            var forward = step < BackwardFrom || step >= BackwardTo;
+            Script(players, step);
+            world.Tick(players, forward);
+            new Tl.Generated.TlAuto_Tl_Params_Tests().Run(world, players, forward);
+            trace[step] = body.ToArray();
+            dense |= players.SystemView.IsDense(8);
+        }
+        facts = string.Join(" ", new[] { "ParamGame.Lift", "ParamGame.Sway", "ParamGame.Hop", "ParamGame.Ring", "ParamGame.Toll" }
+            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense}";
+        return trace;
+    }
+
+    static ParamTable Rows(TimelineWorld world)
+    {
+        var table = new ParamTable(world.ParamCount, 4, ProfileOf.Length);
+        var layouts = new Dictionary<Profile, int>();
+        for (var e = 0; e < ProfileOf.Length; e++)
+        {
+            var profile = ProfileOf[e];
+            if (profile.Row.Count == 0) continue;
+            var names = profile.Row.Keys.ToArray();
+            if (!layouts.TryGetValue(profile, out var layout))
+                layouts[profile] = layout = table.AddLayout(names.Select(n => (ushort)world.ParamOf(n)).ToArray());
+            table.SetLayout(e, layout);
+            var values = table.ValuesOf(e);
+            for (var slot = 0; slot < names.Length; slot++) values[slot] = profile.Row[names[slot]];
+        }
+        return table;
+    }
+
+    [Fact]
+    public void ARunWithParamsEqualsTheSameRunOnALibraryRebakedWithEachEntitysValues()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
+        Assert.Equal(7, chained.Chained.Count);
+        var withParams = Run(chained.Bytes, Rows, out var facts);
+        Assert.Equal("Lift:bound=True,spans=False,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
+        foreach (var profile in new[] { Goblin, Player50, Player80 })
+        {
+            var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);
+            Assert.Equal(2u, BitConverter.ToUInt32(rebaked.Bytes, 4));
+            var reference = Run(rebaked.Bytes, null, out _);
+            for (var step = 0; step < Steps; step++)
+                for (var e = 0; e < ProfileOf.Length; e++)
+                    if (ProfileOf[e] == profile && !Same(withParams[step][e], reference[step][e]))
+                        Assert.Fail($"{profile.Name} entity {e} step {step}: with params {Show(withParams[step][e])}, rebaked {Show(reference[step][e])}");
+        }
+        var moved = 0;
+        for (var step = 0; step < Steps; step++)
+            if (!Same(withParams[step][0], withParams[step][1])) moved++;
+        Assert.True(moved > 50, $"player and goblin differ on only {moved} steps");
+    }
+
+    [Fact]
+    public void AnEntityWithoutParamsMatchesTheUnchainedLibraryAndWarmStepsAllocateNothing()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var defaults = ParamPack.Pack(Project, Game, new Dictionary<string, JsonNode?>());
+        var unbound = Run(chained.Bytes, null, out _);
+        var plain = Run(defaults.Bytes, null, out _);
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < ProfileOf.Length; e++)
+                Assert.True(Same(unbound[step][e], plain[step][e]), $"entity {e} step {step}");
+        using var world = new TimelineWorld(chained.Bytes);
+        using var players = new PlaybackTable(ProfileOf.Length);
+        using var kinds = new KindStore(world, players);
+        using var table = Rows(world);
+        players.Params = table.Rows;
+        var system = new Tl.Generated.TlAuto_Tl_Params_Tests();
+        for (var e = 0; e < ProfileOf.Length; e++) players.Start(e, Loop, (ushort)(e * 5));
+        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); }
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); }
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0L, allocated);
+    }
+
+    [Fact]
+    public void TheDumpNamesEveryChainedField()
+    {
+        var text = ParamDump.Text(ParamPack.Pack(Project, Game).Bytes);
+        Assert.Contains("param 0 can_come_back bool", text);
+        Assert.Contains("timeline act track 0 clip at tick 110 bytes 0+4 <- jump_height", text);
+        Assert.Contains("timeline act track 3 clip at tick 20 bytes 4+4 <- chime_tone", text);
+        Assert.Contains("timeline loop track 1 clip at tick 0 bytes 4+1 <- can_come_back", text);
+        using var world = new TimelineWorld(ParamPack.Pack(Project, Game).Bytes);
+        Assert.Equal(4, world.ParamCount);
+        Assert.Equal(ParamType.Bool, world.ParamTypeOf(world.ParamOf("can_come_back")));
+        Assert.Equal(-1, world.ParamOf("dexterity"));
+    }
+
+    [Fact]
+    public void ChainingToAnUnknownOrMistypedParamFailsTheBakeByName()
+    {
+        var folder = Directory.CreateTempSubdirectory("tl-params-bad-").FullName;
+        try
+        {
+            foreach (var file in Directory.GetFiles(Path.GetDirectoryName(Project)!)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+            var act = Path.Combine(folder, "act.json");
+            var text = File.ReadAllText(act);
+            File.WriteAllText(act, text.Replace("\"param\": \"can_come_back\", \"default\": true", "\"param\": \"jump_height\", \"default\": true"));
+            var mistyped = Assert.ThrowsAny<Exception>(() => ParamPack.Pack(folder, Game));
+            Assert.Contains("param 'jump_height' is float but the field is bool", mistyped.Message);
+            File.WriteAllText(act, text.Replace("\"param\": \"can_come_back\"", "\"param\": \"can_teleport\""));
+            var unknown = Assert.ThrowsAny<Exception>(() => ParamPack.Pack(folder, Game));
+            Assert.Contains("param 'can_teleport' is not declared", unknown.Message);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    static bool Same(Body a, Body b) => BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) && BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y)
+        && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
+
+    static string Show(Body b) => $"x {b.X:R} y {b.Y:R} z {b.Z:R} hops {b.Hops} rings {b.Rings} tolls {b.Tolls}";
+}

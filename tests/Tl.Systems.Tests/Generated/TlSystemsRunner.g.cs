@@ -22,6 +22,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.StatTrack, global::Game.StatClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.StatTrack track, out global::Game.StatClip clip, out Tl.Frame<global::Game.StatTrack, global::Game.StatClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.StatClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.StatClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_2(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.InputTrack track, out global::Game.InputWindowClip clip, out Tl.Frame<global::Game.InputTrack, global::Game.InputWindowClip> frame)
 {
 track = *(global::Game.InputTrack*)trackPtr;
@@ -37,6 +45,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.InputTrack, global::Game.InputWindowClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_2_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.InputTrack track, out global::Game.InputWindowClip clip, out Tl.Frame<global::Game.InputTrack, global::Game.InputWindowClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.InputWindowClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.InputWindowClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_2(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_3(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.ArcTrack track, out global::Game.ArcClip clip, out Tl.Frame<global::Game.ArcTrack, global::Game.ArcClip> frame)
 {
@@ -54,6 +70,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.ArcTrack, global::Game.ArcClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_3_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.ArcTrack track, out global::Game.ArcClip clip, out Tl.Frame<global::Game.ArcTrack, global::Game.ArcClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.ArcClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.ArcClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_3(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_4(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.MoveTrack track, out global::Game.MoveClip clip, out Tl.Frame<global::Game.MoveTrack, global::Game.MoveClip> frame)
 {
 track = *(global::Game.MoveTrack*)trackPtr;
@@ -69,6 +93,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.MoveTrack, global::Game.MoveClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_4_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.MoveTrack track, out global::Game.MoveClip clip, out Tl.Frame<global::Game.MoveTrack, global::Game.MoveClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.MoveClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.MoveClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_4(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, global::Game.Motion* __c0, global::Game.JumpPower* __c1, global::Game.Stats* __c2, global::Game.InputState* __c3, global::Game.Trigger* __c4, global::Game.FootstepCue* __c5, int __n)
 {
@@ -253,7 +285,9 @@ float __blend3 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within3 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
+global::Game.ArcTrack __t3; global::Game.ArcClip __cc3; Tl.Frame<global::Game.ArcTrack, global::Game.ArcClip> __f3;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3);
+else Frame_3_Bound(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3, __def, __tl, in players.Params, __e);
 __v = global::Game.Jump.Evaluate(in __f3, in __c1[__e]);
 __ok = true;
 break;
@@ -382,7 +416,9 @@ float __blend2 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within2 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
+global::Game.InputTrack __t2; global::Game.InputWindowClip __cc2; Tl.Frame<global::Game.InputTrack, global::Game.InputWindowClip> __f2;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2);
+else Frame_2_Bound(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2, __def, __tl, in players.Params, __e);
 __v = global::Game.InputWindow.Evaluate(in __f2, in __c3[__e]);
 __ok = true;
 break;
@@ -515,7 +551,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::Game.StatTrack __t0; global::Game.StatClip __cc0; Tl.Frame<global::Game.StatTrack, global::Game.StatClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::Game.ChangeStat.Evaluate(in __f0);
 __ok = true;
 break;
@@ -592,7 +630,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::Game.StatTrack __t0; global::Game.StatClip __cc0; Tl.Frame<global::Game.StatTrack, global::Game.StatClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::Game.ChangeStat.Evaluate(in __f0);
 __ok = true;
 break;
@@ -720,7 +760,9 @@ float __blend4 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len4 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within4 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
+global::Game.MoveTrack __t4; global::Game.MoveClip __cc4; Tl.Frame<global::Game.MoveTrack, global::Game.MoveClip> __f4;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out __t4, out __cc4, out __f4);
+else Frame_4_Bound(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out __t4, out __cc4, out __f4, __def, __tl, in players.Params, __e);
 __v = global::Game.Move.Evaluate(in __f4);
 __ok = true;
 break;
@@ -792,6 +834,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.CueTrack, global::Game.CueClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.CueTrack track, out global::Game.CueClip clip, out Tl.Frame<global::Game.CueTrack, global::Game.CueClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.CueClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.CueClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.StompTrack track, out global::Game.StompClip clip, out Tl.Frame<global::Game.StompTrack, global::Game.StompClip> frame)
 {
 track = *(global::Game.StompTrack*)trackPtr;
@@ -807,6 +857,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::Game.StompTrack, global::Game.StompClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_1_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.StompTrack track, out global::Game.StompClip clip, out Tl.Frame<global::Game.StompTrack, global::Game.StompClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::Game.StompClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::Game.StompClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_1(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
@@ -892,7 +950,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out var __t0, out var __cc0, out var __f0);
+global::Game.CueTrack __t0; global::Game.CueClip __cc0; Tl.Frame<global::Game.CueTrack, global::Game.CueClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 if (__tick == __def->WindowStart && (__pb->Flags & __PF.ReenterPending) == 0) global::Game.Cues.OnClipStart(in __f0, ref __eb0);
 }
 if (__def->PairKey == 5754863215074304223UL)
@@ -904,7 +964,9 @@ float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out var __t1, out var __cc1, out var __f1);
+global::Game.StompTrack __t1; global::Game.StompClip __cc1; Tl.Frame<global::Game.StompTrack, global::Game.StompClip> __f1;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out __t1, out __cc1, out __f1);
+else Frame_1_Bound(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out __t1, out __cc1, out __f1, __def, __tl, in players.Params, __e);
 global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
 }
 }

@@ -22,6 +22,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.StatTrack track, out global::KindGame.StatClip clip, out Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.StatClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.StatClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.FlameTrack track, out global::KindGame.FlameClip clip, out Tl.Frame<global::KindGame.FlameTrack, global::KindGame.FlameClip> frame)
 {
 track = *(global::KindGame.FlameTrack*)trackPtr;
@@ -37,6 +45,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.FlameTrack, global::KindGame.FlameClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_1_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.FlameTrack track, out global::KindGame.FlameClip clip, out Tl.Frame<global::KindGame.FlameTrack, global::KindGame.FlameClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.FlameClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.FlameClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_1(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_2(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.ChillTrack track, out global::KindGame.ChillClip clip, out Tl.Frame<global::KindGame.ChillTrack, global::KindGame.ChillClip> frame)
 {
@@ -54,6 +70,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.ChillTrack, global::KindGame.ChillClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_2_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.ChillTrack track, out global::KindGame.ChillClip clip, out Tl.Frame<global::KindGame.ChillTrack, global::KindGame.ChillClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.ChillClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.ChillClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_2(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_3(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.ArcTrack track, out global::KindGame.ArcClip clip, out Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip> frame)
 {
 track = *(global::KindGame.ArcTrack*)trackPtr;
@@ -70,6 +94,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_3_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.ArcTrack track, out global::KindGame.ArcClip clip, out Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.ArcClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.ArcClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_3(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_5(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.WalkTrack track, out global::KindGame.WalkClip clip, out Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip> frame)
 {
 track = *(global::KindGame.WalkTrack*)trackPtr;
@@ -85,6 +117,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_5_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.WalkTrack track, out global::KindGame.WalkClip clip, out Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.WalkClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.WalkClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_5(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Stamina* __c3, global::KindGame.Heat* __c4, int __n)
 {
@@ -180,7 +220,9 @@ float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
+global::KindGame.FlameTrack __t1; global::KindGame.FlameClip __cc1; Tl.Frame<global::KindGame.FlameTrack, global::KindGame.FlameClip> __f1;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1);
+else Frame_1_Bound(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1, __def, __tl, in players.Params, __e);
 __v = global::KindGame.Flame.Evaluate(in __f1);
 __ok = true;
 break;
@@ -329,7 +371,9 @@ float __blend2 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within2 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
+global::KindGame.ChillTrack __t2; global::KindGame.ChillClip __cc2; Tl.Frame<global::KindGame.ChillTrack, global::KindGame.ChillClip> __f2;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2);
+else Frame_2_Bound(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2, __def, __tl, in players.Params, __e);
 __v = global::KindGame.Frost.Start(in __f2);
 __ok = true;
 break;
@@ -440,7 +484,9 @@ float __blend3 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within3 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
+global::KindGame.ArcTrack __t3; global::KindGame.ArcClip __cc3; Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip> __f3;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3);
+else Frame_3_Bound(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3, __def, __tl, in players.Params, __e);
 float __fd3_0 = default;
 global::KindGame.Jump.Fold(in __f3, out __fd3_0);
 __v = global::KindGame.Jump.Evaluate(in __fd3_0, in __c2[__e]);
@@ -576,7 +622,9 @@ float __blend5 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len5 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within5 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir5 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out var __t5, out var __cc5, out var __f5);
+global::KindGame.WalkTrack __t5; global::KindGame.WalkClip __cc5; Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip> __f5;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out __t5, out __cc5, out __f5);
+else Frame_5_Bound(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out __t5, out __cc5, out __f5, __def, __tl, in players.Params, __e);
 __v = global::KindGame.Walk.Evaluate(in __f5, in __c1[__e]);
 __ok = true;
 break;
@@ -709,7 +757,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::KindGame.StatTrack __t0; global::KindGame.StatClip __cc0; Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::KindGame.ChangeStat.Start(in __f0);
 __ok = true;
 break;
@@ -756,6 +806,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.HitTrack track, out global::KindGame.HitClip clip, out Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::KindGame.HitClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::KindGame.HitClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, global::KindGame.Health* __c0, int __n)
 {
@@ -851,7 +909,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::KindGame.HitTrack __t0; global::KindGame.HitClip __cc0; Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::KindGame.Hit.Start(in __f0);
 __ok = true;
 break;
@@ -932,7 +992,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::KindGame.HitTrack __t0; global::KindGame.HitClip __cc0; Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::KindGame.Hit.Start(in __f0);
 __ok = true;
 break;

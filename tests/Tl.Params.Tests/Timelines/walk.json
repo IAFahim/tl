@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "name": "walk",
+  "duration": 90,
+  "tracks": [
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.SwayClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "SwayClip", "start": 0, "end": 90, "data": { "Width": 2 } } ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.BellClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "BellClip", "start": 5, "end": 6, "data": { "Strength": 1 } } ] }
+  ]
+}

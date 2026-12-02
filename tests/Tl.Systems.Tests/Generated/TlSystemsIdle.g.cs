@@ -22,6 +22,14 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::IdleGame.LineTrack, global::IdleGame.LineClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
+internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::IdleGame.LineTrack track, out global::IdleGame.LineClip clip, out Tl.Frame<global::IdleGame.LineTrack, global::IdleGame.LineClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::IdleGame.LineClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::IdleGame.LineClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
+}
 internal static void Frame_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::IdleGame.ReelTrack track, out global::IdleGame.ReelClip clip, out Tl.Frame<global::IdleGame.ReelTrack, global::IdleGame.ReelClip> frame)
 {
 track = *(global::IdleGame.ReelTrack*)trackPtr;
@@ -37,6 +45,14 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::IdleGame.ReelTrack, global::IdleGame.ReelClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
+}
+internal static void Frame_1_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::IdleGame.ReelTrack track, out global::IdleGame.ReelClip clip, out Tl.Frame<global::IdleGame.ReelTrack, global::IdleGame.ReelClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
+{
+var __first = *(global::IdleGame.ReelClip*)firstPtr;
+if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
+var __second = secondPtr == null ? default : *(global::IdleGame.ReelClip*)secondPtr;
+if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
+Frame_1(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, global::IdleGame.Screen* __c0, int __n)
 {
@@ -129,7 +145,9 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+global::IdleGame.LineTrack __t0; global::IdleGame.LineClip __cc0; Tl.Frame<global::IdleGame.LineTrack, global::IdleGame.LineClip> __f0;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
+else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
 __v = global::IdleGame.Lines.Which(in __f0);
 __ok = true;
 break;
@@ -274,7 +292,9 @@ float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
-Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
+global::IdleGame.ReelTrack __t1; global::IdleGame.ReelClip __cc1; Tl.Frame<global::IdleGame.ReelTrack, global::IdleGame.ReelClip> __f1;
+if ((__def->FirstBind | __def->SecondBind) == 0) Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1);
+else Frame_1_Bound(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1, __def, __tl, in players.Params, __e);
 __v = global::IdleGame.Reels.Which(in __f1);
 __ok = true;
 break;

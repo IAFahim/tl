@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "loop",
+  "duration": 50,
+  "loop": true,
+  "tracks": [
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.JumpClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "JumpClip", "start": 10, "end": 45, "data": { "Height": { "param": "jump_height", "default": 6 } } } ] },
+    { "namespace": "Tl", "type": "TlNoSettings<ParamGame.TeleportClip>", "data": {},
+      "clips": [ { "namespace": "ParamGame", "type": "TeleportClip", "start": 0, "end": 49, "data": { "Distance": 3, "ComeBack": { "param": "can_come_back", "default": false } } } ] }
+  ]
+}

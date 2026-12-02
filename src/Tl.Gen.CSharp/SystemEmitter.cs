@@ -64,6 +64,19 @@ internal static class SystemEmitter
         W(writer, "}");
     }
 
+    static void EmitBoundFrameHelper(StringBuilder writer, SystemConsumer consumer, int index)
+    {
+        var clip = consumer.ClipTypeName;
+        W(writer, $"internal static void Frame_{index}_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {consumer.TrackTypeName} track, out {clip} clip, out Tl.Frame<{consumer.TrackTypeName}, {clip}> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)");
+        W(writer, "{");
+        W(writer, $"var __first = *({clip}*)firstPtr;");
+        W(writer, "if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);");
+        W(writer, $"var __second = secondPtr == null ? default : *({clip}*)secondPtr;");
+        W(writer, "if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);");
+        W(writer, $"Frame_{index}(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);");
+        W(writer, "}");
+    }
+
     static string Sanitize(string typeName)
     {
         var builder = new StringBuilder();
@@ -180,7 +193,7 @@ internal static class SystemEmitter
         W(writer, $"internal static unsafe class TlSystem_{shape.Safe}");
         W(writer, "{");
         for (var c = 0; c < consumers.Count; c++)
-            if (!consumers[c].IsMarker) EmitFrameHelper(writer, consumers[c], c);
+            if (!consumers[c].IsMarker) { EmitFrameHelper(writer, consumers[c], c); EmitBoundFrameHelper(writer, consumers[c], c); }
         W(writer, BaseSig(shape, "Run", false));
         W(writer, "{");
         if (HasEvents(assignment)) { W(writer, $"RunClose(world, players, forward{FullArgs(shape, false)}); RunEventRange(world, players, forward{FullArgs(shape, true)});"); }
@@ -570,7 +583,7 @@ internal static class SystemEmitter
         W(writer, "__v = default;");
         if (!spans) W(writer, "if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;");
         EmitFrameFlags(writer, null, null);
-        EmitCases(writer, assignment, shape, FeedersOf(assignment, kind), spans, "return false", !spans);
+        EmitCases(writer, assignment, shape, FeedersOf(assignment, kind), spans, "return false", !spans, null);
         W(writer, "return true;");
         W(writer, "}");
         W(writer, law
@@ -803,7 +816,7 @@ internal static class SystemEmitter
         W(writer, "var __ok = false;");
     }
 
-    static void EmitCases(StringBuilder writer, SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, string skip = "continue", bool preEval = false)
+    static void EmitCases(StringBuilder writer, SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, string skip = "continue", bool preEval = false, string? entity = "__e")
     {
         var any = false;
         for (var i = 0; i < feeders.Count; i++)
@@ -829,7 +842,7 @@ internal static class SystemEmitter
                     W(writer, "var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);");
                     W(writer, "if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;");
                 }
-                EmitMaterialize(writer, consumer, c, "__tl", "__tick", "__backward", "__kflags");
+                EmitMaterialize(writer, consumer, c, "__tl", "__tick", "__backward", "__kflags", entity);
                 if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(writer, consumer, c);
                 var frameVar = $"__f{c}";
                 if (IsTlFrame(feeder.Method))
@@ -956,7 +969,7 @@ internal static class SystemEmitter
             if (methods.Length == 0) continue;
             W(writer, $"if (__def->PairKey == {consumer.PairKey}UL)");
             W(writer, "{");
-            EmitMaterialize(writer, consumer, c, timeline, tick, backward, flags);
+            EmitMaterialize(writer, consumer, c, timeline, tick, backward, flags, entity);
             foreach (var method in methods)
             {
                 var condition = closing ? "" : method.Kind switch
@@ -972,7 +985,7 @@ internal static class SystemEmitter
         W(writer, "}");
     }
 
-    static void EmitMaterialize(StringBuilder writer, SystemConsumer consumer, int index, string tl, string tick, string backward, string flags)
+    static void EmitMaterialize(StringBuilder writer, SystemConsumer consumer, int index, string tl, string tick, string backward, string flags, string? entity)
     {
         W(writer, $"byte* __row{index} = (byte*)__def->FrameRow;");
         W(writer, $"byte* __first{index} = __row{index} + sizeof({consumer.TrackTypeName});");
@@ -981,7 +994,9 @@ internal static class SystemEmitter
         W(writer, $"ushort __len{index} = (ushort)(__def->WindowEnd - __def->WindowStart);");
         W(writer, $"ushort __within{index} = (ushort)({tick} - __def->WindowStart);");
         W(writer, $"sbyte __dir{index} = {backward} ? (sbyte)-1 : (sbyte)1;");
-        W(writer, $"Frame_{index}(__row{index}, __first{index}, __second{index}, __blend{index}, {tick}, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort){tl}->Duration, __dir{index}, {flags}, out var __t{index}, out var __cc{index}, out var __f{index});");
+        var args = $"__row{index}, __first{index}, __second{index}, __blend{index}, {tick}, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort){tl}->Duration, __dir{index}, {flags}";
+        if (entity == null) W(writer, $"Frame_{index}({args}, out var __t{index}, out var __cc{index}, out var __f{index});");
+        else W(writer, $"{consumer.TrackTypeName} __t{index}; {consumer.ClipTypeName} __cc{index}; Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}> __f{index};\nif ((__def->FirstBind | __def->SecondBind) == 0) Frame_{index}({args}, out __t{index}, out __cc{index}, out __f{index});\nelse Frame_{index}_Bound({args}, out __t{index}, out __cc{index}, out __f{index}, __def, {tl}, in players.Params, {entity});");
     }
 
     static void EmitFeeds(StringBuilder writer, SystemConsumer consumer, int index)
