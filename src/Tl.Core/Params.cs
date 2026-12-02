@@ -17,7 +17,7 @@ public struct LibraryParam
     public byte Width;
 }
 
-public unsafe struct ParamRows
+public unsafe struct ParamHeader
 {
     public int* Layouts;
     public int* Values;
@@ -25,96 +25,109 @@ public unsafe struct ParamRows
     public int Stride;
     public int ParamCount;
     public int Count;
+    public int Bound;
+}
 
-    public void Patch(byte* clip, ushort* binds, int entity)
+public unsafe struct ParamRows
+{
+    public ParamHeader* Header;
+
+    public int Bound => Header == null ? 0 : Header->Bound;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public byte* Copy(byte* clip, byte* into, int size, ushort* binds, int bind, int entity)
     {
-        if ((uint)entity >= (uint)Count) return;
-        var layout = Layouts[entity];
-        if (layout == 0) return;
-        var slotOfParam = Slots + (nint)layout * ParamCount;
-        var values = Values + (nint)entity * Stride;
+        var h = Header;
+        if (bind == 0 || h == null || (uint)entity >= (uint)h->Count || h->Layouts[entity] == 0) return clip;
+        Buffer.MemoryCopy(clip, into, size, size);
+        var slotOfParam = h->Slots + (nint)h->Layouts[entity] * h->ParamCount;
+        var values = h->Values + (nint)entity * h->Stride;
+        binds += bind;
         for (int i = 0, n = binds[0]; i < n; i++)
         {
-            var bind = binds + 1 + i * 3;
-            if (bind[0] >= ParamCount) continue;
-            var slot = slotOfParam[bind[0]];
-            if (slot == 0xFF) continue;
-            var value = values[slot];
-            var field = clip + bind[1];
-            if (bind[2] == 1) *field = (byte)value;
-            else if (bind[2] == 2) *(short*)field = (short)value;
+            var row = binds + 1 + i * 3;
+            if (row[0] >= h->ParamCount || slotOfParam[row[0]] == 0xFF) continue;
+            var value = values[slotOfParam[row[0]]];
+            var field = into + row[1];
+            if (row[2] == 1) *field = (byte)value;
+            else if (row[2] == 2) *(short*)field = (short)value;
             else *(int*)field = value;
         }
+        return into;
     }
 }
 
 public sealed unsafe class ParamTable : IDisposable
 {
-    ParamRows _rows;
+    ParamHeader* _h;
     int _layoutCount = 1;
 
     public ParamTable(int paramCount, int slotsPerEntity, int entities)
     {
         if (paramCount < 0 || paramCount > 65535) throw new ArgumentOutOfRangeException(nameof(paramCount));
         if (slotsPerEntity < 1 || slotsPerEntity > 255) throw new ArgumentOutOfRangeException(nameof(slotsPerEntity));
-        _rows.ParamCount = paramCount;
-        _rows.Stride = slotsPerEntity;
-        _rows.Slots = (byte*)NativeMemory.Alloc((nuint)Math.Max(1, paramCount));
-        new Span<byte>(_rows.Slots, Math.Max(1, paramCount)).Fill(0xFF);
+        _h = (ParamHeader*)NativeMemory.AllocZeroed((nuint)sizeof(ParamHeader));
+        _h->ParamCount = paramCount;
+        _h->Stride = slotsPerEntity;
+        _h->Slots = (byte*)NativeMemory.Alloc((nuint)Math.Max(1, paramCount));
+        new Span<byte>(_h->Slots, Math.Max(1, paramCount)).Fill(0xFF);
         Resize(entities);
     }
 
-    public ParamRows Rows => _rows;
+    public ParamRows Rows => new() { Header = _h };
 
     public int AddLayout(ReadOnlySpan<ushort> paramOfSlot)
     {
-        if (paramOfSlot.Length > _rows.Stride) throw new ArgumentException("Tl: a layout has more params than the table has slots per entity.");
-        var count = _rows.ParamCount;
+        if (paramOfSlot.Length > _h->Stride) throw new ArgumentException("Tl: layout exceeds slots per entity.");
+        var count = _h->ParamCount;
         var grown = (byte*)NativeMemory.Alloc((nuint)Math.Max(1, (_layoutCount + 1) * count));
-        new Span<byte>(_rows.Slots, _layoutCount * count).CopyTo(new Span<byte>(grown, _layoutCount * count));
+        new Span<byte>(_h->Slots, _layoutCount * count).CopyTo(new Span<byte>(grown, _layoutCount * count));
         var slotOfParam = new Span<byte>(grown + _layoutCount * count, count);
         slotOfParam.Fill(0xFF);
         for (var slot = 0; slot < paramOfSlot.Length; slot++)
         {
-            if (paramOfSlot[slot] >= count) { NativeMemory.Free(grown); throw new ArgumentException("Tl: param id " + paramOfSlot[slot] + " is outside the library's params."); }
+            if (paramOfSlot[slot] >= count) { NativeMemory.Free(grown); throw new ArgumentException("Tl: unknown param id " + paramOfSlot[slot]); }
             slotOfParam[paramOfSlot[slot]] = (byte)slot;
         }
-        NativeMemory.Free(_rows.Slots);
-        _rows.Slots = grown;
+        NativeMemory.Free(_h->Slots);
+        _h->Slots = grown;
         return _layoutCount++;
     }
 
     public void SetLayout(int entity, int layout)
     {
-        if ((uint)entity >= (uint)_rows.Count) throw new ArgumentOutOfRangeException(nameof(entity));
+        if ((uint)entity >= (uint)_h->Count) throw new ArgumentOutOfRangeException(nameof(entity));
         if ((uint)layout >= (uint)_layoutCount) throw new ArgumentOutOfRangeException(nameof(layout));
-        _rows.Layouts[entity] = layout;
+        if ((_h->Layouts[entity] == 0) != (layout == 0)) _h->Bound += layout == 0 ? -1 : 1;
+        _h->Layouts[entity] = layout;
     }
 
-    public int* ValuesOf(int entity) => (uint)entity < (uint)_rows.Count ? _rows.Values + (nint)entity * _rows.Stride : null;
+    public int* ValuesOf(int entity) => (uint)entity < (uint)_h->Count ? _h->Values + (nint)entity * _h->Stride : null;
 
     public void Resize(int entities)
     {
-        if (entities < _rows.Count) throw new ArgumentOutOfRangeException(nameof(entities));
+        if (entities < _h->Count) throw new ArgumentOutOfRangeException(nameof(entities));
         var layouts = (int*)NativeMemory.AllocZeroed((nuint)Math.Max(1, entities) * 4);
-        var values = (int*)NativeMemory.AllocZeroed((nuint)Math.Max(1, entities) * (nuint)_rows.Stride * 4);
-        if (_rows.Count > 0)
+        var values = (int*)NativeMemory.AllocZeroed((nuint)Math.Max(1, entities) * (nuint)_h->Stride * 4);
+        if (_h->Count > 0)
         {
-            Buffer.MemoryCopy(_rows.Layouts, layouts, (long)entities * 4, (long)_rows.Count * 4);
-            Buffer.MemoryCopy(_rows.Values, values, (long)entities * _rows.Stride * 4, (long)_rows.Count * _rows.Stride * 4);
+            Buffer.MemoryCopy(_h->Layouts, layouts, (long)entities * 4, (long)_h->Count * 4);
+            Buffer.MemoryCopy(_h->Values, values, (long)entities * _h->Stride * 4, (long)_h->Count * _h->Stride * 4);
         }
-        NativeMemory.Free(_rows.Layouts);
-        NativeMemory.Free(_rows.Values);
-        _rows.Layouts = layouts;
-        _rows.Values = values;
-        _rows.Count = entities;
+        NativeMemory.Free(_h->Layouts);
+        NativeMemory.Free(_h->Values);
+        _h->Layouts = layouts;
+        _h->Values = values;
+        _h->Count = entities;
     }
 
     public void Dispose()
     {
-        NativeMemory.Free(_rows.Layouts);
-        NativeMemory.Free(_rows.Values);
-        NativeMemory.Free(_rows.Slots);
-        _rows = default;
+        if (_h == null) return;
+        NativeMemory.Free(_h->Layouts);
+        NativeMemory.Free(_h->Values);
+        NativeMemory.Free(_h->Slots);
+        NativeMemory.Free(_h);
+        _h = null;
     }
 }

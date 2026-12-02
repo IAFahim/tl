@@ -16,11 +16,11 @@ public sealed unsafe class ParamRunTests
 
     static readonly Profile Goblin = new("goblin", new(), new());
     static readonly Profile Player50 = new("player50",
-        new() { ["jump_height"] = 7.0, ["can_come_back"] = false, ["chime_count"] = 3, ["chime_tone"] = "High" },
-        new() { ["jump_height"] = BitConverter.SingleToInt32Bits(7f), ["can_come_back"] = 0, ["chime_count"] = 3, ["chime_tone"] = 2 });
+        new() { ["jump_height"] = 7.0, ["can_come_back"] = false, ["chime_count"] = 3, ["chime_tone"] = "High", ["lean_angle"] = 6.5 },
+        new() { ["jump_height"] = BitConverter.SingleToInt32Bits(7f), ["can_come_back"] = 0, ["chime_count"] = 3, ["chime_tone"] = 2, ["lean_angle"] = BitConverter.SingleToInt32Bits(6.5f) });
     static readonly Profile Player80 = new("player80",
-        new() { ["jump_height"] = 10.0, ["can_come_back"] = true },
-        new() { ["jump_height"] = BitConverter.SingleToInt32Bits(10f), ["can_come_back"] = 1 });
+        new() { ["lean_angle"] = -1.25, ["jump_height"] = 10.0, ["can_come_back"] = true },
+        new() { ["lean_angle"] = BitConverter.SingleToInt32Bits(-1.25f), ["jump_height"] = BitConverter.SingleToInt32Bits(10f), ["can_come_back"] = 1 });
 
     static readonly Profile[] ProfileOf = [Player50, Goblin, Player80, Player50, Goblin, Player80, Player50, Player80, Goblin];
 
@@ -43,28 +43,36 @@ public sealed unsafe class ParamRunTests
             players.Start(7, Walk);
             players.Start(8, Walk);
         }
+        if (step == 25) players.Stop(0, Act);
+        if (step == 27) players.Start(0, Act);
         if (step == 55) players.Reverse(3, Act, true);
         if (step == 90) players.Reverse(3, Act, false);
         if (step == 130) players.Start(0, Act);
     }
 
-    static Body[][] Run(byte[] library, Func<TimelineWorld, ParamTable?>? rows, out string facts)
+    static (Body Body, Pose Pose)[][] Run(byte[] library, Func<TimelineWorld, PlaybackTable, ParamTable?>? rows, out string facts)
     {
         using var world = new TimelineWorld(library);
         using var players = new PlaybackTable(ProfileOf.Length);
         using var kinds = new KindStore(world, players);
-        using var table = rows?.Invoke(world);
-        if (table != null) players.Params = table.Rows;
+        using var table = rows?.Invoke(world, players);
         var body = kinds.Column<Body>();
-        var trace = new Body[Steps][];
+        var poses = new Pose[ProfileOf.Length];
+        using var leans = new Events<float>(64);
+        using var marks = new Events<int>(64);
+        var trace = new (Body, Pose)[Steps][];
         var dense = false;
         for (var step = 0; step < Steps; step++)
         {
             var forward = step < BackwardFrom || step >= BackwardTo;
             Script(players, step);
+            world.ApplyRequests(players);
+            new Posing { Leans = leans.Writer, Marks = marks.Writer }.Run(world, players, forward);
+            Fold(poses, leans, marks);
             world.Tick(players, forward);
             new Tl.Generated.TlAuto_Tl_Params_Tests().Run(world, players, forward);
-            trace[step] = body.ToArray();
+            trace[step] = new (Body, Pose)[ProfileOf.Length];
+            for (var e = 0; e < ProfileOf.Length; e++) trace[step][e] = (body[e], poses[e]);
             dense |= players.SystemView.IsDense(8);
         }
         facts = string.Join(" ", new[] { "ParamGame.Lift", "ParamGame.Sway", "ParamGame.Hop", "ParamGame.Ring", "ParamGame.Toll" }
@@ -72,9 +80,22 @@ public sealed unsafe class ParamRunTests
         return trace;
     }
 
-    static ParamTable Rows(TimelineWorld world)
+    static void Fold(Pose[] poses, Events<float> leans, Events<int> marks)
     {
-        var table = new ParamTable(world.ParamCount, 4, ProfileOf.Length);
+        foreach (var lean in leans.Drain())
+        {
+            ref var pose = ref poses[lean.Entity.Index];
+            pose.Angle += lean.Value;
+            pose.Bits = pose.Bits * 31 + BitConverter.SingleToInt32Bits(lean.Value);
+        }
+        foreach (var mark in marks.Drain()) poses[mark.Entity.Index].Marks = poses[mark.Entity.Index].Marks * 7 + mark.Value;
+    }
+
+    static ParamTable Rows(TimelineWorld world, PlaybackTable players)
+    {
+        var table = new ParamTable(world.ParamCount, 6, 2);
+        players.Params = table.Rows;
+        table.Resize(ProfileOf.Length);
         var layouts = new Dictionary<Profile, int>();
         for (var e = 0; e < ProfileOf.Length; e++)
         {
@@ -87,6 +108,9 @@ public sealed unsafe class ParamRunTests
             var values = table.ValuesOf(e);
             for (var slot = 0; slot < names.Length; slot++) values[slot] = profile.Row[names[slot]];
         }
+        table.SetLayout(1, 1);
+        table.SetLayout(1, 0);
+        Assert.Equal(6, players.Params.Bound);
         return table;
     }
 
@@ -95,7 +119,7 @@ public sealed unsafe class ParamRunTests
     {
         var chained = ParamPack.Pack(Project, Game);
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
-        Assert.Equal(7, chained.Chained.Count);
+        Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
         Assert.Equal("Lift:bound=True,spans=False,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
@@ -127,13 +151,15 @@ public sealed unsafe class ParamRunTests
         using var world = new TimelineWorld(chained.Bytes);
         using var players = new PlaybackTable(ProfileOf.Length);
         using var kinds = new KindStore(world, players);
-        using var table = Rows(world);
-        players.Params = table.Rows;
+        using var table = Rows(world, players);
         var system = new Tl.Generated.TlAuto_Tl_Params_Tests();
-        for (var e = 0; e < ProfileOf.Length; e++) players.Start(e, Loop, (ushort)(e * 5));
-        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); }
+        for (var e = 0; e < ProfileOf.Length; e++) players.Start(e, e % 2 == 0 ? Loop : Act, (ushort)(e * 5));
+        using var leans = new Events<float>(64);
+        using var marks = new Events<int>(64);
+        var poses = new Pose[ProfileOf.Length];
+        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); world.ApplyRequests(players); new Posing { Leans = leans.Writer, Marks = marks.Writer }.Run(world, players, true); Fold(poses, leans, marks); }
         var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); }
+        for (var step = 0; step < 200; step++) { world.Tick(players, true); system.Run(world, players, true); world.ApplyRequests(players); new Posing { Leans = leans.Writer, Marks = marks.Writer }.Run(world, players, true); Fold(poses, leans, marks); }
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(0L, allocated);
     }
@@ -147,7 +173,7 @@ public sealed unsafe class ParamRunTests
         Assert.Contains("timeline act track 3 clip at tick 20 bytes 4+4 <- chime_tone", text);
         Assert.Contains("timeline loop track 1 clip at tick 0 bytes 4+1 <- can_come_back", text);
         using var world = new TimelineWorld(ParamPack.Pack(Project, Game).Bytes);
-        Assert.Equal(4, world.ParamCount);
+        Assert.Equal(5, world.ParamCount);
         Assert.Equal(ParamType.Bool, world.ParamTypeOf(world.ParamOf("can_come_back")));
         Assert.Equal(-1, world.ParamOf("dexterity"));
     }
@@ -174,8 +200,10 @@ public sealed unsafe class ParamRunTests
         }
     }
 
+    static bool Same((Body Body, Pose Pose) a, (Body Body, Pose Pose) b) => Same(a.Body, b.Body) && BitConverter.SingleToInt32Bits(a.Pose.Angle) == BitConverter.SingleToInt32Bits(b.Pose.Angle) && a.Pose.Bits == b.Pose.Bits && a.Pose.Marks == b.Pose.Marks;
+
     static bool Same(Body a, Body b) => BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) && BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y)
         && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
 
-    static string Show(Body b) => $"x {b.X:R} y {b.Y:R} z {b.Z:R} hops {b.Hops} rings {b.Rings} tolls {b.Tolls}";
+    static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
 }

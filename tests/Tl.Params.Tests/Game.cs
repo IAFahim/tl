@@ -107,6 +107,36 @@ namespace ParamGame
         public static void Apply(in int tolls, ref Body body) => body.Tolls = body.Tolls * 5 + tolls;
     }
 
+    [TlClip("Params/Lean")]
+    public struct LeanClip : IBlend<LeanClip>
+    {
+        public float Angle;
+        public int Steps;
+        public void Blend(in LeanClip first, in LeanClip second, float factor, out LeanClip result) => result = new LeanClip { Angle = first.Angle + (second.Angle - first.Angle) * factor, Steps = factor < 0.5f ? first.Steps : second.Steps };
+    }
+
+    [TimelineSystemMember(typeof(Posing))]
+    public struct LeanTrack : ITlTrack<LeanClip>
+    {
+        public static void ExecuteActive(in TlFrame<LeanClip> frame, ref Events<float> leans) => leans.Raise(frame.Clip.Angle + frame.Clip.Steps * 1000f);
+        public static void OnClipStart(in TlFrame<LeanClip> frame, ref Events<int> marks) => marks.Raise(frame.Clip.Steps);
+        public static void OnClipEnd(in TlFrame<LeanClip> frame, ref Events<int> marks) => marks.Raise(-System.BitConverter.SingleToInt32Bits(frame.Clip.Angle));
+    }
+
+    public struct Pose
+    {
+        public float Angle;
+        public int Bits;
+        public int Marks;
+    }
+
+    [TimelineSystem]
+    public ref partial struct Posing
+    {
+        public Events<float> Leans;
+        public Events<int> Marks;
+    }
+
     [TlState]
     public partial struct Body
     {

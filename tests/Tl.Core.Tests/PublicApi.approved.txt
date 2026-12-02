@@ -542,14 +542,18 @@ type Tl.Mathematics.float3
   Field Single x
   Field Single y
   Field Single z
-type Tl.ParamRows
+type Tl.ParamHeader
+  Field Int32 Bound
   Field Int32 Count
   Field Int32* Layouts
   Field Int32 ParamCount
-  Method Void Patch(Byte*, UInt16*, Int32)
   Field Byte* Slots
   Field Int32 Stride
   Field Int32* Values
+type Tl.ParamRows
+  Property Int32 Bound
+  Method Byte* Copy(Byte*, Byte*, Int32, UInt16*, Int32, Int32)
+  Field Tl.ParamHeader* Header
 type Tl.ParamTable
   Method Int32 AddLayout(System.ReadOnlySpan`1[System.UInt16])
   Method Void Dispose()
@@ -755,6 +759,7 @@ type Tl.TimelineSystemMemberAttribute
 type Tl.TimelineWorld
   Method Void Advance(Tl.PlaybackTable, Boolean)
   Method Void ApplyRequests(Tl.PlaybackTable)
+  Method Boolean Chains(UInt64)
   Method Void Dispose()
   Method UInt16 Find(System.String)
   Property Int32 ParamCount

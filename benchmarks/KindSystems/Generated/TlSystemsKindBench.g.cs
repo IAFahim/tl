@@ -22,14 +22,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T0, global::KindBench.V0>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_0_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T0 track, out global::KindBench.V0 clip, out Tl.Frame<global::KindBench.T0, global::KindBench.V0> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V0*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V0*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_0(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T1 track, out global::KindBench.V1 clip, out Tl.Frame<global::KindBench.T1, global::KindBench.V1> frame)
 {
 track = *(global::KindBench.T1*)trackPtr;
@@ -45,14 +37,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T1, global::KindBench.V1>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_1_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T1 track, out global::KindBench.V1 clip, out Tl.Frame<global::KindBench.T1, global::KindBench.V1> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V1*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V1*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_1(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_2(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T10 track, out global::KindBench.V10 clip, out Tl.Frame<global::KindBench.T10, global::KindBench.V10> frame)
 {
@@ -70,14 +54,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T10, global::KindBench.V10>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_2_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T10 track, out global::KindBench.V10 clip, out Tl.Frame<global::KindBench.T10, global::KindBench.V10> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V10*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V10*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_2(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_3(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T11 track, out global::KindBench.V11 clip, out Tl.Frame<global::KindBench.T11, global::KindBench.V11> frame)
 {
 track = *(global::KindBench.T11*)trackPtr;
@@ -93,14 +69,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T11, global::KindBench.V11>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_3_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T11 track, out global::KindBench.V11 clip, out Tl.Frame<global::KindBench.T11, global::KindBench.V11> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V11*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V11*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_3(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_4(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T12 track, out global::KindBench.V12 clip, out Tl.Frame<global::KindBench.T12, global::KindBench.V12> frame)
 {
@@ -118,14 +86,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T12, global::KindBench.V12>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_4_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T12 track, out global::KindBench.V12 clip, out Tl.Frame<global::KindBench.T12, global::KindBench.V12> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V12*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V12*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_4(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_5(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T13 track, out global::KindBench.V13 clip, out Tl.Frame<global::KindBench.T13, global::KindBench.V13> frame)
 {
 track = *(global::KindBench.T13*)trackPtr;
@@ -141,14 +101,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T13, global::KindBench.V13>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_5_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T13 track, out global::KindBench.V13 clip, out Tl.Frame<global::KindBench.T13, global::KindBench.V13> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V13*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V13*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_5(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_6(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T14 track, out global::KindBench.V14 clip, out Tl.Frame<global::KindBench.T14, global::KindBench.V14> frame)
 {
@@ -166,14 +118,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T14, global::KindBench.V14>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_6_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T14 track, out global::KindBench.V14 clip, out Tl.Frame<global::KindBench.T14, global::KindBench.V14> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V14*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V14*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_6(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_7(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T15 track, out global::KindBench.V15 clip, out Tl.Frame<global::KindBench.T15, global::KindBench.V15> frame)
 {
 track = *(global::KindBench.T15*)trackPtr;
@@ -189,14 +133,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T15, global::KindBench.V15>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_7_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T15 track, out global::KindBench.V15 clip, out Tl.Frame<global::KindBench.T15, global::KindBench.V15> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V15*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V15*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_7(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_8(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T16 track, out global::KindBench.V16 clip, out Tl.Frame<global::KindBench.T16, global::KindBench.V16> frame)
 {
@@ -214,14 +150,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T16, global::KindBench.V16>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_8_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T16 track, out global::KindBench.V16 clip, out Tl.Frame<global::KindBench.T16, global::KindBench.V16> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V16*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V16*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_8(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_9(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T17 track, out global::KindBench.V17 clip, out Tl.Frame<global::KindBench.T17, global::KindBench.V17> frame)
 {
 track = *(global::KindBench.T17*)trackPtr;
@@ -237,14 +165,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T17, global::KindBench.V17>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_9_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T17 track, out global::KindBench.V17 clip, out Tl.Frame<global::KindBench.T17, global::KindBench.V17> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V17*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V17*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_9(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_10(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T18 track, out global::KindBench.V18 clip, out Tl.Frame<global::KindBench.T18, global::KindBench.V18> frame)
 {
@@ -262,14 +182,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T18, global::KindBench.V18>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_10_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T18 track, out global::KindBench.V18 clip, out Tl.Frame<global::KindBench.T18, global::KindBench.V18> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V18*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V18*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_10(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_11(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T19 track, out global::KindBench.V19 clip, out Tl.Frame<global::KindBench.T19, global::KindBench.V19> frame)
 {
 track = *(global::KindBench.T19*)trackPtr;
@@ -285,14 +197,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T19, global::KindBench.V19>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_11_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T19 track, out global::KindBench.V19 clip, out Tl.Frame<global::KindBench.T19, global::KindBench.V19> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V19*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V19*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_11(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_12(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T2 track, out global::KindBench.V2 clip, out Tl.Frame<global::KindBench.T2, global::KindBench.V2> frame)
 {
@@ -310,14 +214,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T2, global::KindBench.V2>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_12_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T2 track, out global::KindBench.V2 clip, out Tl.Frame<global::KindBench.T2, global::KindBench.V2> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V2*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V2*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_12(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_13(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T20 track, out global::KindBench.V20 clip, out Tl.Frame<global::KindBench.T20, global::KindBench.V20> frame)
 {
 track = *(global::KindBench.T20*)trackPtr;
@@ -333,14 +229,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T20, global::KindBench.V20>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_13_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T20 track, out global::KindBench.V20 clip, out Tl.Frame<global::KindBench.T20, global::KindBench.V20> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V20*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V20*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_13(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_14(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T21 track, out global::KindBench.V21 clip, out Tl.Frame<global::KindBench.T21, global::KindBench.V21> frame)
 {
@@ -358,14 +246,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T21, global::KindBench.V21>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_14_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T21 track, out global::KindBench.V21 clip, out Tl.Frame<global::KindBench.T21, global::KindBench.V21> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V21*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V21*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_14(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_15(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T22 track, out global::KindBench.V22 clip, out Tl.Frame<global::KindBench.T22, global::KindBench.V22> frame)
 {
 track = *(global::KindBench.T22*)trackPtr;
@@ -381,14 +261,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T22, global::KindBench.V22>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_15_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T22 track, out global::KindBench.V22 clip, out Tl.Frame<global::KindBench.T22, global::KindBench.V22> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V22*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V22*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_15(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_16(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T23 track, out global::KindBench.V23 clip, out Tl.Frame<global::KindBench.T23, global::KindBench.V23> frame)
 {
@@ -406,14 +278,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T23, global::KindBench.V23>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_16_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T23 track, out global::KindBench.V23 clip, out Tl.Frame<global::KindBench.T23, global::KindBench.V23> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V23*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V23*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_16(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_17(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T24 track, out global::KindBench.V24 clip, out Tl.Frame<global::KindBench.T24, global::KindBench.V24> frame)
 {
 track = *(global::KindBench.T24*)trackPtr;
@@ -429,14 +293,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T24, global::KindBench.V24>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_17_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T24 track, out global::KindBench.V24 clip, out Tl.Frame<global::KindBench.T24, global::KindBench.V24> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V24*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V24*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_17(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_18(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T25 track, out global::KindBench.V25 clip, out Tl.Frame<global::KindBench.T25, global::KindBench.V25> frame)
 {
@@ -454,14 +310,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T25, global::KindBench.V25>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_18_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T25 track, out global::KindBench.V25 clip, out Tl.Frame<global::KindBench.T25, global::KindBench.V25> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V25*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V25*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_18(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_19(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T26 track, out global::KindBench.V26 clip, out Tl.Frame<global::KindBench.T26, global::KindBench.V26> frame)
 {
 track = *(global::KindBench.T26*)trackPtr;
@@ -477,14 +325,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T26, global::KindBench.V26>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_19_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T26 track, out global::KindBench.V26 clip, out Tl.Frame<global::KindBench.T26, global::KindBench.V26> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V26*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V26*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_19(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_20(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T27 track, out global::KindBench.V27 clip, out Tl.Frame<global::KindBench.T27, global::KindBench.V27> frame)
 {
@@ -502,14 +342,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T27, global::KindBench.V27>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_20_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T27 track, out global::KindBench.V27 clip, out Tl.Frame<global::KindBench.T27, global::KindBench.V27> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V27*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V27*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_20(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_21(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T28 track, out global::KindBench.V28 clip, out Tl.Frame<global::KindBench.T28, global::KindBench.V28> frame)
 {
 track = *(global::KindBench.T28*)trackPtr;
@@ -525,14 +357,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T28, global::KindBench.V28>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_21_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T28 track, out global::KindBench.V28 clip, out Tl.Frame<global::KindBench.T28, global::KindBench.V28> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V28*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V28*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_21(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_22(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T29 track, out global::KindBench.V29 clip, out Tl.Frame<global::KindBench.T29, global::KindBench.V29> frame)
 {
@@ -550,14 +374,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T29, global::KindBench.V29>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_22_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T29 track, out global::KindBench.V29 clip, out Tl.Frame<global::KindBench.T29, global::KindBench.V29> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V29*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V29*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_22(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_23(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T3 track, out global::KindBench.V3 clip, out Tl.Frame<global::KindBench.T3, global::KindBench.V3> frame)
 {
 track = *(global::KindBench.T3*)trackPtr;
@@ -573,14 +389,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T3, global::KindBench.V3>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_23_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T3 track, out global::KindBench.V3 clip, out Tl.Frame<global::KindBench.T3, global::KindBench.V3> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V3*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V3*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_23(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_24(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T30 track, out global::KindBench.V30 clip, out Tl.Frame<global::KindBench.T30, global::KindBench.V30> frame)
 {
@@ -598,14 +406,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T30, global::KindBench.V30>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_24_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T30 track, out global::KindBench.V30 clip, out Tl.Frame<global::KindBench.T30, global::KindBench.V30> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V30*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V30*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_24(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_25(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T31 track, out global::KindBench.V31 clip, out Tl.Frame<global::KindBench.T31, global::KindBench.V31> frame)
 {
 track = *(global::KindBench.T31*)trackPtr;
@@ -621,14 +421,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T31, global::KindBench.V31>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_25_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T31 track, out global::KindBench.V31 clip, out Tl.Frame<global::KindBench.T31, global::KindBench.V31> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V31*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V31*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_25(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_26(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T32 track, out global::KindBench.V32 clip, out Tl.Frame<global::KindBench.T32, global::KindBench.V32> frame)
 {
@@ -646,14 +438,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T32, global::KindBench.V32>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_26_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T32 track, out global::KindBench.V32 clip, out Tl.Frame<global::KindBench.T32, global::KindBench.V32> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V32*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V32*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_26(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_27(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T33 track, out global::KindBench.V33 clip, out Tl.Frame<global::KindBench.T33, global::KindBench.V33> frame)
 {
 track = *(global::KindBench.T33*)trackPtr;
@@ -669,14 +453,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T33, global::KindBench.V33>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_27_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T33 track, out global::KindBench.V33 clip, out Tl.Frame<global::KindBench.T33, global::KindBench.V33> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V33*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V33*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_27(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_28(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T34 track, out global::KindBench.V34 clip, out Tl.Frame<global::KindBench.T34, global::KindBench.V34> frame)
 {
@@ -694,14 +470,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T34, global::KindBench.V34>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_28_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T34 track, out global::KindBench.V34 clip, out Tl.Frame<global::KindBench.T34, global::KindBench.V34> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V34*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V34*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_28(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_29(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T35 track, out global::KindBench.V35 clip, out Tl.Frame<global::KindBench.T35, global::KindBench.V35> frame)
 {
 track = *(global::KindBench.T35*)trackPtr;
@@ -717,14 +485,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T35, global::KindBench.V35>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_29_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T35 track, out global::KindBench.V35 clip, out Tl.Frame<global::KindBench.T35, global::KindBench.V35> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V35*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V35*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_29(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_30(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T36 track, out global::KindBench.V36 clip, out Tl.Frame<global::KindBench.T36, global::KindBench.V36> frame)
 {
@@ -742,14 +502,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T36, global::KindBench.V36>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_30_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T36 track, out global::KindBench.V36 clip, out Tl.Frame<global::KindBench.T36, global::KindBench.V36> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V36*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V36*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_30(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_31(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T37 track, out global::KindBench.V37 clip, out Tl.Frame<global::KindBench.T37, global::KindBench.V37> frame)
 {
 track = *(global::KindBench.T37*)trackPtr;
@@ -765,14 +517,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T37, global::KindBench.V37>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_31_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T37 track, out global::KindBench.V37 clip, out Tl.Frame<global::KindBench.T37, global::KindBench.V37> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V37*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V37*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_31(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_32(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T38 track, out global::KindBench.V38 clip, out Tl.Frame<global::KindBench.T38, global::KindBench.V38> frame)
 {
@@ -790,14 +534,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T38, global::KindBench.V38>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_32_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T38 track, out global::KindBench.V38 clip, out Tl.Frame<global::KindBench.T38, global::KindBench.V38> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V38*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V38*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_32(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_33(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T39 track, out global::KindBench.V39 clip, out Tl.Frame<global::KindBench.T39, global::KindBench.V39> frame)
 {
 track = *(global::KindBench.T39*)trackPtr;
@@ -813,14 +549,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T39, global::KindBench.V39>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_33_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T39 track, out global::KindBench.V39 clip, out Tl.Frame<global::KindBench.T39, global::KindBench.V39> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V39*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V39*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_33(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_34(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T4 track, out global::KindBench.V4 clip, out Tl.Frame<global::KindBench.T4, global::KindBench.V4> frame)
 {
@@ -838,14 +566,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T4, global::KindBench.V4>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_34_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T4 track, out global::KindBench.V4 clip, out Tl.Frame<global::KindBench.T4, global::KindBench.V4> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V4*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V4*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_34(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_35(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T40 track, out global::KindBench.V40 clip, out Tl.Frame<global::KindBench.T40, global::KindBench.V40> frame)
 {
 track = *(global::KindBench.T40*)trackPtr;
@@ -861,14 +581,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T40, global::KindBench.V40>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_35_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T40 track, out global::KindBench.V40 clip, out Tl.Frame<global::KindBench.T40, global::KindBench.V40> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V40*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V40*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_35(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_36(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T41 track, out global::KindBench.V41 clip, out Tl.Frame<global::KindBench.T41, global::KindBench.V41> frame)
 {
@@ -886,14 +598,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T41, global::KindBench.V41>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_36_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T41 track, out global::KindBench.V41 clip, out Tl.Frame<global::KindBench.T41, global::KindBench.V41> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V41*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V41*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_36(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_37(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T42 track, out global::KindBench.V42 clip, out Tl.Frame<global::KindBench.T42, global::KindBench.V42> frame)
 {
 track = *(global::KindBench.T42*)trackPtr;
@@ -909,14 +613,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T42, global::KindBench.V42>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_37_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T42 track, out global::KindBench.V42 clip, out Tl.Frame<global::KindBench.T42, global::KindBench.V42> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V42*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V42*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_37(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_38(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T43 track, out global::KindBench.V43 clip, out Tl.Frame<global::KindBench.T43, global::KindBench.V43> frame)
 {
@@ -934,14 +630,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T43, global::KindBench.V43>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_38_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T43 track, out global::KindBench.V43 clip, out Tl.Frame<global::KindBench.T43, global::KindBench.V43> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V43*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V43*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_38(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_39(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T44 track, out global::KindBench.V44 clip, out Tl.Frame<global::KindBench.T44, global::KindBench.V44> frame)
 {
 track = *(global::KindBench.T44*)trackPtr;
@@ -957,14 +645,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T44, global::KindBench.V44>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_39_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T44 track, out global::KindBench.V44 clip, out Tl.Frame<global::KindBench.T44, global::KindBench.V44> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V44*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V44*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_39(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_40(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T45 track, out global::KindBench.V45 clip, out Tl.Frame<global::KindBench.T45, global::KindBench.V45> frame)
 {
@@ -982,14 +662,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T45, global::KindBench.V45>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_40_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T45 track, out global::KindBench.V45 clip, out Tl.Frame<global::KindBench.T45, global::KindBench.V45> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V45*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V45*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_40(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_41(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T46 track, out global::KindBench.V46 clip, out Tl.Frame<global::KindBench.T46, global::KindBench.V46> frame)
 {
 track = *(global::KindBench.T46*)trackPtr;
@@ -1005,14 +677,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T46, global::KindBench.V46>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_41_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T46 track, out global::KindBench.V46 clip, out Tl.Frame<global::KindBench.T46, global::KindBench.V46> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V46*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V46*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_41(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_42(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T47 track, out global::KindBench.V47 clip, out Tl.Frame<global::KindBench.T47, global::KindBench.V47> frame)
 {
@@ -1030,14 +694,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T47, global::KindBench.V47>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_42_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T47 track, out global::KindBench.V47 clip, out Tl.Frame<global::KindBench.T47, global::KindBench.V47> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V47*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V47*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_42(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_43(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T48 track, out global::KindBench.V48 clip, out Tl.Frame<global::KindBench.T48, global::KindBench.V48> frame)
 {
 track = *(global::KindBench.T48*)trackPtr;
@@ -1053,14 +709,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T48, global::KindBench.V48>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_43_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T48 track, out global::KindBench.V48 clip, out Tl.Frame<global::KindBench.T48, global::KindBench.V48> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V48*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V48*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_43(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_44(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T49 track, out global::KindBench.V49 clip, out Tl.Frame<global::KindBench.T49, global::KindBench.V49> frame)
 {
@@ -1078,14 +726,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T49, global::KindBench.V49>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_44_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T49 track, out global::KindBench.V49 clip, out Tl.Frame<global::KindBench.T49, global::KindBench.V49> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V49*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V49*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_44(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_45(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T5 track, out global::KindBench.V5 clip, out Tl.Frame<global::KindBench.T5, global::KindBench.V5> frame)
 {
 track = *(global::KindBench.T5*)trackPtr;
@@ -1101,14 +741,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T5, global::KindBench.V5>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_45_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T5 track, out global::KindBench.V5 clip, out Tl.Frame<global::KindBench.T5, global::KindBench.V5> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V5*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V5*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_45(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_46(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T50 track, out global::KindBench.V50 clip, out Tl.Frame<global::KindBench.T50, global::KindBench.V50> frame)
 {
@@ -1126,14 +758,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T50, global::KindBench.V50>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_46_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T50 track, out global::KindBench.V50 clip, out Tl.Frame<global::KindBench.T50, global::KindBench.V50> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V50*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V50*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_46(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_47(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T51 track, out global::KindBench.V51 clip, out Tl.Frame<global::KindBench.T51, global::KindBench.V51> frame)
 {
 track = *(global::KindBench.T51*)trackPtr;
@@ -1149,14 +773,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T51, global::KindBench.V51>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_47_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T51 track, out global::KindBench.V51 clip, out Tl.Frame<global::KindBench.T51, global::KindBench.V51> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V51*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V51*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_47(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_48(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T52 track, out global::KindBench.V52 clip, out Tl.Frame<global::KindBench.T52, global::KindBench.V52> frame)
 {
@@ -1174,14 +790,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T52, global::KindBench.V52>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_48_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T52 track, out global::KindBench.V52 clip, out Tl.Frame<global::KindBench.T52, global::KindBench.V52> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V52*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V52*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_48(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_49(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T53 track, out global::KindBench.V53 clip, out Tl.Frame<global::KindBench.T53, global::KindBench.V53> frame)
 {
 track = *(global::KindBench.T53*)trackPtr;
@@ -1197,14 +805,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T53, global::KindBench.V53>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_49_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T53 track, out global::KindBench.V53 clip, out Tl.Frame<global::KindBench.T53, global::KindBench.V53> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V53*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V53*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_49(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_50(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T54 track, out global::KindBench.V54 clip, out Tl.Frame<global::KindBench.T54, global::KindBench.V54> frame)
 {
@@ -1222,14 +822,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T54, global::KindBench.V54>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_50_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T54 track, out global::KindBench.V54 clip, out Tl.Frame<global::KindBench.T54, global::KindBench.V54> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V54*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V54*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_50(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_51(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T55 track, out global::KindBench.V55 clip, out Tl.Frame<global::KindBench.T55, global::KindBench.V55> frame)
 {
 track = *(global::KindBench.T55*)trackPtr;
@@ -1245,14 +837,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T55, global::KindBench.V55>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_51_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T55 track, out global::KindBench.V55 clip, out Tl.Frame<global::KindBench.T55, global::KindBench.V55> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V55*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V55*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_51(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_52(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T56 track, out global::KindBench.V56 clip, out Tl.Frame<global::KindBench.T56, global::KindBench.V56> frame)
 {
@@ -1270,14 +854,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T56, global::KindBench.V56>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_52_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T56 track, out global::KindBench.V56 clip, out Tl.Frame<global::KindBench.T56, global::KindBench.V56> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V56*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V56*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_52(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_53(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T57 track, out global::KindBench.V57 clip, out Tl.Frame<global::KindBench.T57, global::KindBench.V57> frame)
 {
 track = *(global::KindBench.T57*)trackPtr;
@@ -1293,14 +869,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T57, global::KindBench.V57>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_53_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T57 track, out global::KindBench.V57 clip, out Tl.Frame<global::KindBench.T57, global::KindBench.V57> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V57*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V57*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_53(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_54(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T58 track, out global::KindBench.V58 clip, out Tl.Frame<global::KindBench.T58, global::KindBench.V58> frame)
 {
@@ -1318,14 +886,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T58, global::KindBench.V58>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_54_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T58 track, out global::KindBench.V58 clip, out Tl.Frame<global::KindBench.T58, global::KindBench.V58> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V58*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V58*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_54(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_55(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T59 track, out global::KindBench.V59 clip, out Tl.Frame<global::KindBench.T59, global::KindBench.V59> frame)
 {
 track = *(global::KindBench.T59*)trackPtr;
@@ -1341,14 +901,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T59, global::KindBench.V59>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_55_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T59 track, out global::KindBench.V59 clip, out Tl.Frame<global::KindBench.T59, global::KindBench.V59> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V59*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V59*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_55(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_56(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T6 track, out global::KindBench.V6 clip, out Tl.Frame<global::KindBench.T6, global::KindBench.V6> frame)
 {
@@ -1366,14 +918,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T6, global::KindBench.V6>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_56_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T6 track, out global::KindBench.V6 clip, out Tl.Frame<global::KindBench.T6, global::KindBench.V6> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V6*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V6*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_56(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_57(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T60 track, out global::KindBench.V60 clip, out Tl.Frame<global::KindBench.T60, global::KindBench.V60> frame)
 {
 track = *(global::KindBench.T60*)trackPtr;
@@ -1389,14 +933,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T60, global::KindBench.V60>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_57_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T60 track, out global::KindBench.V60 clip, out Tl.Frame<global::KindBench.T60, global::KindBench.V60> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V60*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V60*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_57(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_58(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T61 track, out global::KindBench.V61 clip, out Tl.Frame<global::KindBench.T61, global::KindBench.V61> frame)
 {
@@ -1414,14 +950,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T61, global::KindBench.V61>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_58_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T61 track, out global::KindBench.V61 clip, out Tl.Frame<global::KindBench.T61, global::KindBench.V61> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V61*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V61*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_58(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_59(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T7 track, out global::KindBench.V7 clip, out Tl.Frame<global::KindBench.T7, global::KindBench.V7> frame)
 {
 track = *(global::KindBench.T7*)trackPtr;
@@ -1437,14 +965,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T7, global::KindBench.V7>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_59_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T7 track, out global::KindBench.V7 clip, out Tl.Frame<global::KindBench.T7, global::KindBench.V7> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V7*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V7*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_59(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_60(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T8 track, out global::KindBench.V8 clip, out Tl.Frame<global::KindBench.T8, global::KindBench.V8> frame)
 {
@@ -1462,14 +982,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T8, global::KindBench.V8>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_60_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T8 track, out global::KindBench.V8 clip, out Tl.Frame<global::KindBench.T8, global::KindBench.V8> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V8*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V8*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_60(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Frame_61(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T9 track, out global::KindBench.V9 clip, out Tl.Frame<global::KindBench.T9, global::KindBench.V9> frame)
 {
 track = *(global::KindBench.T9*)trackPtr;
@@ -1485,14 +997,6 @@ if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;
 if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.T9, global::KindBench.V9>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
-}
-internal static void Frame_61_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.T9 track, out global::KindBench.V9 clip, out Tl.Frame<global::KindBench.T9, global::KindBench.V9> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.V9*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.V9*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_61(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
 }
 internal static void Frame_62(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.HitTrack track, out global::KindBench.HitClip clip, out Tl.Frame<global::KindBench.HitTrack, global::KindBench.HitClip> frame)
 {
@@ -1510,14 +1014,6 @@ if (tick == 0) __flags |= __FF.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;
 frame = new Tl.Frame<global::KindBench.HitTrack, global::KindBench.HitClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-internal static void Frame_62_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindBench.HitTrack track, out global::KindBench.HitClip clip, out Tl.Frame<global::KindBench.HitTrack, global::KindBench.HitClip> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)
-{
-var __first = *(global::KindBench.HitClip*)firstPtr;
-if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);
-var __second = secondPtr == null ? default : *(global::KindBench.HitClip*)secondPtr;
-if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);
-Frame_62(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);
-}
 internal static void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, float* __c0, int* __c1, int __n)
 {
 var __ks = players.Kinds;
@@ -1529,69 +1025,69 @@ __ks.ClearPulseHits(__ks.IndexOf("KindBench.Dmg"), __n);
 }
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
 {
-Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_1(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_2(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_3(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_4(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_5(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_6(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_7(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_8(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_9(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_10(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_11(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_12(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_13(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_14(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_15(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_16(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_17(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_18(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_19(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_20(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_21(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_22(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_23(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_24(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_25(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_26(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_27(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_28(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_29(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_30(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_31(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_32(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_33(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_34(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_35(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_36(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_37(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_38(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_39(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_40(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_41(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_42(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_43(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_44(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_45(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_46(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_47(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_48(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_49(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_50(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_51(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_52(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_53(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_54(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_55(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_56(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_57(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_58(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_59(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_60(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.Dmg"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K0"))) Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K1"))) Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_2(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K10"))) Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_3(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K11"))) Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_4(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K12"))) Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_5(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K13"))) Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_6(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K14"))) Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_7(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K15"))) Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_8(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K16"))) Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_9(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K17"))) Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_10(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K18"))) Kind_11_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_11(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K19"))) Kind_12_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_12(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K2"))) Kind_13_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_13(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K20"))) Kind_14_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_14(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K21"))) Kind_15_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_15(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K22"))) Kind_16_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_16(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K23"))) Kind_17_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_17(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K24"))) Kind_18_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_18(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K25"))) Kind_19_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_19(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K26"))) Kind_20_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_20(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K27"))) Kind_21_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_21(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K28"))) Kind_22_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_22(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K29"))) Kind_23_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_23(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K3"))) Kind_24_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_24(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K30"))) Kind_25_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_25(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K31"))) Kind_26_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_26(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K32"))) Kind_27_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_27(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K33"))) Kind_28_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_28(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K34"))) Kind_29_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_29(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K35"))) Kind_30_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_30(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K36"))) Kind_31_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_31(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K37"))) Kind_32_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_32(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K38"))) Kind_33_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_33(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K39"))) Kind_34_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_34(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K4"))) Kind_35_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_35(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K40"))) Kind_36_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_36(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K41"))) Kind_37_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_37(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K42"))) Kind_38_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_38(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K43"))) Kind_39_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_39(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K44"))) Kind_40_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_40(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K45"))) Kind_41_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_41(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K46"))) Kind_42_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_42(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K47"))) Kind_43_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_43(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K48"))) Kind_44_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_44(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K49"))) Kind_45_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_45(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K5"))) Kind_46_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_46(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K50"))) Kind_47_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_47(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K51"))) Kind_48_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_48(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K52"))) Kind_49_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_49(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K53"))) Kind_50_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_50(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K54"))) Kind_51_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_51(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K55"))) Kind_52_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_52(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K56"))) Kind_53_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_53(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K57"))) Kind_54_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_54(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K58"))) Kind_55_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_55(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K59"))) Kind_56_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_56(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K6"))) Kind_57_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_57(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K60"))) Kind_58_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_58(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K61"))) Kind_59_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_59(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7"))) Kind_60_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_60(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
 internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
 {
@@ -1674,9 +1170,7 @@ float __blend62 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len62 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within62 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir62 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.HitTrack __t62; global::KindBench.HitClip __cc62; Tl.Frame<global::KindBench.HitTrack, global::KindBench.HitClip> __f62;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out __t62, out __cc62, out __f62);
-else Frame_62_Bound(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out __t62, out __cc62, out __f62, __def, __tl, in players.Params, __e);
+Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out var __t62, out var __cc62, out var __f62);
 __v = global::KindBench.Hit.Start(in __f62);
 __ok = true;
 break;
@@ -1757,9 +1251,109 @@ float __blend62 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len62 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within62 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir62 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.HitTrack __t62; global::KindBench.HitClip __cc62; Tl.Frame<global::KindBench.HitTrack, global::KindBench.HitClip> __f62;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out __t62, out __cc62, out __f62);
-else Frame_62_Bound(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out __t62, out __cc62, out __f62, __def, __tl, in players.Params, __e);
+Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out var __t62, out var __cc62, out var __f62);
+__v = global::KindBench.Hit.Start(in __f62);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.Dmg.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
+}
+__lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.Dmg");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+int __total = default;
+var __has = false;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+int __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<int>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<int>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);
+if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;
+byte* __row62 = (byte*)__def->FrameRow;
+byte* __first62 = __row62 + sizeof(global::KindBench.HitTrack);
+byte* __second62 = __def->FactorSpan == 0 ? null : __first62 + sizeof(global::KindBench.HitClip);
+float __blend62 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len62 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within62 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir62 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.HitClip __pf62, __ps62;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first62 = players.Params.Copy(__first62, (byte*)&__pf62, sizeof(global::KindBench.HitClip), __tl->Binds, __def->FirstBind, __e); if (__second62 != null) __second62 = players.Params.Copy(__second62, (byte*)&__ps62, sizeof(global::KindBench.HitClip), __tl->Binds, __def->SecondBind, __e); }
+Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out var __t62, out var __cc62, out var __f62);
 __v = global::KindBench.Hit.Start(in __f62);
 __ok = true;
 break;
@@ -1891,9 +1485,143 @@ float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T0 __t0; global::KindBench.V0 __cc0; Tl.Frame<global::KindBench.T0, global::KindBench.V0> __f0;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0);
-else Frame_0_Bound(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out __t0, out __cc0, out __f0, __def, __tl, in players.Params, __e);
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+__v = global::KindBench.C0.Evaluate(in __f0);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K0.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K0.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_1_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K0");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::KindBench.T0);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::KindBench.V0);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V0 __pf0, __ps0;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::KindBench.V0), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::KindBench.V0), __tl->Binds, __def->SecondBind, __e); }
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::KindBench.C0.Evaluate(in __f0);
 __ok = true;
 break;
@@ -2027,9 +1755,143 @@ float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T1 __t1; global::KindBench.V1 __cc1; Tl.Frame<global::KindBench.T1, global::KindBench.V1> __f1;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1);
-else Frame_1_Bound(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out __t1, out __cc1, out __f1, __def, __tl, in players.Params, __e);
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
+__v = global::KindBench.C1.Evaluate(in __f1);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K1.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K1.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_2_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K1");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row1 = (byte*)__def->FrameRow;
+byte* __first1 = __row1 + sizeof(global::KindBench.T1);
+byte* __second1 = __def->FactorSpan == 0 ? null : __first1 + sizeof(global::KindBench.V1);
+float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within1 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V1 __pf1, __ps1;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::KindBench.V1), __tl->Binds, __def->FirstBind, __e); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::KindBench.V1), __tl->Binds, __def->SecondBind, __e); }
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
 __v = global::KindBench.C1.Evaluate(in __f1);
 __ok = true;
 break;
@@ -2163,9 +2025,143 @@ float __blend2 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within2 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T10 __t2; global::KindBench.V10 __cc2; Tl.Frame<global::KindBench.T10, global::KindBench.V10> __f2;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2);
-else Frame_2_Bound(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out __t2, out __cc2, out __f2, __def, __tl, in players.Params, __e);
+Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
+__v = global::KindBench.C10.Evaluate(in __f2);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K10.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K10.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_3_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K10");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row2 = (byte*)__def->FrameRow;
+byte* __first2 = __row2 + sizeof(global::KindBench.T10);
+byte* __second2 = __def->FactorSpan == 0 ? null : __first2 + sizeof(global::KindBench.V10);
+float __blend2 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within2 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V10 __pf2, __ps2;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first2 = players.Params.Copy(__first2, (byte*)&__pf2, sizeof(global::KindBench.V10), __tl->Binds, __def->FirstBind, __e); if (__second2 != null) __second2 = players.Params.Copy(__second2, (byte*)&__ps2, sizeof(global::KindBench.V10), __tl->Binds, __def->SecondBind, __e); }
+Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
 __v = global::KindBench.C10.Evaluate(in __f2);
 __ok = true;
 break;
@@ -2299,9 +2295,143 @@ float __blend3 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within3 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T11 __t3; global::KindBench.V11 __cc3; Tl.Frame<global::KindBench.T11, global::KindBench.V11> __f3;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3);
-else Frame_3_Bound(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out __t3, out __cc3, out __f3, __def, __tl, in players.Params, __e);
+Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
+__v = global::KindBench.C11.Evaluate(in __f3);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K11.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K11.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_4_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K11");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row3 = (byte*)__def->FrameRow;
+byte* __first3 = __row3 + sizeof(global::KindBench.T11);
+byte* __second3 = __def->FactorSpan == 0 ? null : __first3 + sizeof(global::KindBench.V11);
+float __blend3 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within3 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V11 __pf3, __ps3;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first3 = players.Params.Copy(__first3, (byte*)&__pf3, sizeof(global::KindBench.V11), __tl->Binds, __def->FirstBind, __e); if (__second3 != null) __second3 = players.Params.Copy(__second3, (byte*)&__ps3, sizeof(global::KindBench.V11), __tl->Binds, __def->SecondBind, __e); }
+Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
 __v = global::KindBench.C11.Evaluate(in __f3);
 __ok = true;
 break;
@@ -2435,9 +2565,143 @@ float __blend4 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len4 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within4 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T12 __t4; global::KindBench.V12 __cc4; Tl.Frame<global::KindBench.T12, global::KindBench.V12> __f4;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out __t4, out __cc4, out __f4);
-else Frame_4_Bound(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out __t4, out __cc4, out __f4, __def, __tl, in players.Params, __e);
+Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
+__v = global::KindBench.C12.Evaluate(in __f4);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K12.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K12.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_5_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K12");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row4 = (byte*)__def->FrameRow;
+byte* __first4 = __row4 + sizeof(global::KindBench.T12);
+byte* __second4 = __def->FactorSpan == 0 ? null : __first4 + sizeof(global::KindBench.V12);
+float __blend4 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len4 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within4 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V12 __pf4, __ps4;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first4 = players.Params.Copy(__first4, (byte*)&__pf4, sizeof(global::KindBench.V12), __tl->Binds, __def->FirstBind, __e); if (__second4 != null) __second4 = players.Params.Copy(__second4, (byte*)&__ps4, sizeof(global::KindBench.V12), __tl->Binds, __def->SecondBind, __e); }
+Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
 __v = global::KindBench.C12.Evaluate(in __f4);
 __ok = true;
 break;
@@ -2571,9 +2835,143 @@ float __blend5 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len5 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within5 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir5 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T13 __t5; global::KindBench.V13 __cc5; Tl.Frame<global::KindBench.T13, global::KindBench.V13> __f5;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out __t5, out __cc5, out __f5);
-else Frame_5_Bound(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out __t5, out __cc5, out __f5, __def, __tl, in players.Params, __e);
+Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out var __t5, out var __cc5, out var __f5);
+__v = global::KindBench.C13.Evaluate(in __f5);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K13.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K13.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_6_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K13");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row5 = (byte*)__def->FrameRow;
+byte* __first5 = __row5 + sizeof(global::KindBench.T13);
+byte* __second5 = __def->FactorSpan == 0 ? null : __first5 + sizeof(global::KindBench.V13);
+float __blend5 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len5 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within5 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir5 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V13 __pf5, __ps5;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first5 = players.Params.Copy(__first5, (byte*)&__pf5, sizeof(global::KindBench.V13), __tl->Binds, __def->FirstBind, __e); if (__second5 != null) __second5 = players.Params.Copy(__second5, (byte*)&__ps5, sizeof(global::KindBench.V13), __tl->Binds, __def->SecondBind, __e); }
+Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out var __t5, out var __cc5, out var __f5);
 __v = global::KindBench.C13.Evaluate(in __f5);
 __ok = true;
 break;
@@ -2707,9 +3105,143 @@ float __blend6 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len6 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within6 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir6 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T14 __t6; global::KindBench.V14 __cc6; Tl.Frame<global::KindBench.T14, global::KindBench.V14> __f6;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_6(__row6, __first6, __second6, __blend6, __tick, __len6, __within6, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir6, __kflags, out __t6, out __cc6, out __f6);
-else Frame_6_Bound(__row6, __first6, __second6, __blend6, __tick, __len6, __within6, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir6, __kflags, out __t6, out __cc6, out __f6, __def, __tl, in players.Params, __e);
+Frame_6(__row6, __first6, __second6, __blend6, __tick, __len6, __within6, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir6, __kflags, out var __t6, out var __cc6, out var __f6);
+__v = global::KindBench.C14.Evaluate(in __f6);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K14.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K14.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_7_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K14");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row6 = (byte*)__def->FrameRow;
+byte* __first6 = __row6 + sizeof(global::KindBench.T14);
+byte* __second6 = __def->FactorSpan == 0 ? null : __first6 + sizeof(global::KindBench.V14);
+float __blend6 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len6 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within6 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir6 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V14 __pf6, __ps6;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first6 = players.Params.Copy(__first6, (byte*)&__pf6, sizeof(global::KindBench.V14), __tl->Binds, __def->FirstBind, __e); if (__second6 != null) __second6 = players.Params.Copy(__second6, (byte*)&__ps6, sizeof(global::KindBench.V14), __tl->Binds, __def->SecondBind, __e); }
+Frame_6(__row6, __first6, __second6, __blend6, __tick, __len6, __within6, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir6, __kflags, out var __t6, out var __cc6, out var __f6);
 __v = global::KindBench.C14.Evaluate(in __f6);
 __ok = true;
 break;
@@ -2843,9 +3375,143 @@ float __blend7 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len7 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within7 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir7 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T15 __t7; global::KindBench.V15 __cc7; Tl.Frame<global::KindBench.T15, global::KindBench.V15> __f7;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_7(__row7, __first7, __second7, __blend7, __tick, __len7, __within7, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir7, __kflags, out __t7, out __cc7, out __f7);
-else Frame_7_Bound(__row7, __first7, __second7, __blend7, __tick, __len7, __within7, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir7, __kflags, out __t7, out __cc7, out __f7, __def, __tl, in players.Params, __e);
+Frame_7(__row7, __first7, __second7, __blend7, __tick, __len7, __within7, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir7, __kflags, out var __t7, out var __cc7, out var __f7);
+__v = global::KindBench.C15.Evaluate(in __f7);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K15.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K15.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_8_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K15");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row7 = (byte*)__def->FrameRow;
+byte* __first7 = __row7 + sizeof(global::KindBench.T15);
+byte* __second7 = __def->FactorSpan == 0 ? null : __first7 + sizeof(global::KindBench.V15);
+float __blend7 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len7 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within7 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir7 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V15 __pf7, __ps7;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first7 = players.Params.Copy(__first7, (byte*)&__pf7, sizeof(global::KindBench.V15), __tl->Binds, __def->FirstBind, __e); if (__second7 != null) __second7 = players.Params.Copy(__second7, (byte*)&__ps7, sizeof(global::KindBench.V15), __tl->Binds, __def->SecondBind, __e); }
+Frame_7(__row7, __first7, __second7, __blend7, __tick, __len7, __within7, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir7, __kflags, out var __t7, out var __cc7, out var __f7);
 __v = global::KindBench.C15.Evaluate(in __f7);
 __ok = true;
 break;
@@ -2979,9 +3645,143 @@ float __blend8 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len8 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within8 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir8 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T16 __t8; global::KindBench.V16 __cc8; Tl.Frame<global::KindBench.T16, global::KindBench.V16> __f8;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_8(__row8, __first8, __second8, __blend8, __tick, __len8, __within8, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir8, __kflags, out __t8, out __cc8, out __f8);
-else Frame_8_Bound(__row8, __first8, __second8, __blend8, __tick, __len8, __within8, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir8, __kflags, out __t8, out __cc8, out __f8, __def, __tl, in players.Params, __e);
+Frame_8(__row8, __first8, __second8, __blend8, __tick, __len8, __within8, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir8, __kflags, out var __t8, out var __cc8, out var __f8);
+__v = global::KindBench.C16.Evaluate(in __f8);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K16.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K16.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_9_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K16");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row8 = (byte*)__def->FrameRow;
+byte* __first8 = __row8 + sizeof(global::KindBench.T16);
+byte* __second8 = __def->FactorSpan == 0 ? null : __first8 + sizeof(global::KindBench.V16);
+float __blend8 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len8 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within8 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir8 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V16 __pf8, __ps8;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first8 = players.Params.Copy(__first8, (byte*)&__pf8, sizeof(global::KindBench.V16), __tl->Binds, __def->FirstBind, __e); if (__second8 != null) __second8 = players.Params.Copy(__second8, (byte*)&__ps8, sizeof(global::KindBench.V16), __tl->Binds, __def->SecondBind, __e); }
+Frame_8(__row8, __first8, __second8, __blend8, __tick, __len8, __within8, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir8, __kflags, out var __t8, out var __cc8, out var __f8);
 __v = global::KindBench.C16.Evaluate(in __f8);
 __ok = true;
 break;
@@ -3115,9 +3915,143 @@ float __blend9 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : 
 ushort __len9 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within9 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir9 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T17 __t9; global::KindBench.V17 __cc9; Tl.Frame<global::KindBench.T17, global::KindBench.V17> __f9;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_9(__row9, __first9, __second9, __blend9, __tick, __len9, __within9, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir9, __kflags, out __t9, out __cc9, out __f9);
-else Frame_9_Bound(__row9, __first9, __second9, __blend9, __tick, __len9, __within9, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir9, __kflags, out __t9, out __cc9, out __f9, __def, __tl, in players.Params, __e);
+Frame_9(__row9, __first9, __second9, __blend9, __tick, __len9, __within9, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir9, __kflags, out var __t9, out var __cc9, out var __f9);
+__v = global::KindBench.C17.Evaluate(in __f9);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K17.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K17.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_10_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K17");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row9 = (byte*)__def->FrameRow;
+byte* __first9 = __row9 + sizeof(global::KindBench.T17);
+byte* __second9 = __def->FactorSpan == 0 ? null : __first9 + sizeof(global::KindBench.V17);
+float __blend9 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len9 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within9 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir9 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V17 __pf9, __ps9;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first9 = players.Params.Copy(__first9, (byte*)&__pf9, sizeof(global::KindBench.V17), __tl->Binds, __def->FirstBind, __e); if (__second9 != null) __second9 = players.Params.Copy(__second9, (byte*)&__ps9, sizeof(global::KindBench.V17), __tl->Binds, __def->SecondBind, __e); }
+Frame_9(__row9, __first9, __second9, __blend9, __tick, __len9, __within9, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir9, __kflags, out var __t9, out var __cc9, out var __f9);
 __v = global::KindBench.C17.Evaluate(in __f9);
 __ok = true;
 break;
@@ -3251,9 +4185,143 @@ float __blend10 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len10 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within10 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir10 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T18 __t10; global::KindBench.V18 __cc10; Tl.Frame<global::KindBench.T18, global::KindBench.V18> __f10;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_10(__row10, __first10, __second10, __blend10, __tick, __len10, __within10, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir10, __kflags, out __t10, out __cc10, out __f10);
-else Frame_10_Bound(__row10, __first10, __second10, __blend10, __tick, __len10, __within10, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir10, __kflags, out __t10, out __cc10, out __f10, __def, __tl, in players.Params, __e);
+Frame_10(__row10, __first10, __second10, __blend10, __tick, __len10, __within10, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir10, __kflags, out var __t10, out var __cc10, out var __f10);
+__v = global::KindBench.C18.Evaluate(in __f10);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K18.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K18.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K18.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_11_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K18", sizeof(float), "KindBench.C18.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K18");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row10 = (byte*)__def->FrameRow;
+byte* __first10 = __row10 + sizeof(global::KindBench.T18);
+byte* __second10 = __def->FactorSpan == 0 ? null : __first10 + sizeof(global::KindBench.V18);
+float __blend10 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len10 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within10 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir10 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V18 __pf10, __ps10;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first10 = players.Params.Copy(__first10, (byte*)&__pf10, sizeof(global::KindBench.V18), __tl->Binds, __def->FirstBind, __e); if (__second10 != null) __second10 = players.Params.Copy(__second10, (byte*)&__ps10, sizeof(global::KindBench.V18), __tl->Binds, __def->SecondBind, __e); }
+Frame_10(__row10, __first10, __second10, __blend10, __tick, __len10, __within10, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir10, __kflags, out var __t10, out var __cc10, out var __f10);
 __v = global::KindBench.C18.Evaluate(in __f10);
 __ok = true;
 break;
@@ -3387,9 +4455,143 @@ float __blend11 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len11 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within11 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir11 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T19 __t11; global::KindBench.V19 __cc11; Tl.Frame<global::KindBench.T19, global::KindBench.V19> __f11;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_11(__row11, __first11, __second11, __blend11, __tick, __len11, __within11, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir11, __kflags, out __t11, out __cc11, out __f11);
-else Frame_11_Bound(__row11, __first11, __second11, __blend11, __tick, __len11, __within11, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir11, __kflags, out __t11, out __cc11, out __f11, __def, __tl, in players.Params, __e);
+Frame_11(__row11, __first11, __second11, __blend11, __tick, __len11, __within11, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir11, __kflags, out var __t11, out var __cc11, out var __f11);
+__v = global::KindBench.C19.Evaluate(in __f11);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K19.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K19.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K19.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_12_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K19", sizeof(float), "KindBench.C19.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K19");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row11 = (byte*)__def->FrameRow;
+byte* __first11 = __row11 + sizeof(global::KindBench.T19);
+byte* __second11 = __def->FactorSpan == 0 ? null : __first11 + sizeof(global::KindBench.V19);
+float __blend11 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len11 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within11 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir11 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V19 __pf11, __ps11;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first11 = players.Params.Copy(__first11, (byte*)&__pf11, sizeof(global::KindBench.V19), __tl->Binds, __def->FirstBind, __e); if (__second11 != null) __second11 = players.Params.Copy(__second11, (byte*)&__ps11, sizeof(global::KindBench.V19), __tl->Binds, __def->SecondBind, __e); }
+Frame_11(__row11, __first11, __second11, __blend11, __tick, __len11, __within11, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir11, __kflags, out var __t11, out var __cc11, out var __f11);
 __v = global::KindBench.C19.Evaluate(in __f11);
 __ok = true;
 break;
@@ -3523,9 +4725,143 @@ float __blend12 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len12 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within12 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir12 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T2 __t12; global::KindBench.V2 __cc12; Tl.Frame<global::KindBench.T2, global::KindBench.V2> __f12;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_12(__row12, __first12, __second12, __blend12, __tick, __len12, __within12, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir12, __kflags, out __t12, out __cc12, out __f12);
-else Frame_12_Bound(__row12, __first12, __second12, __blend12, __tick, __len12, __within12, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir12, __kflags, out __t12, out __cc12, out __f12, __def, __tl, in players.Params, __e);
+Frame_12(__row12, __first12, __second12, __blend12, __tick, __len12, __within12, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir12, __kflags, out var __t12, out var __cc12, out var __f12);
+__v = global::KindBench.C2.Evaluate(in __f12);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K2.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K2.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K2.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_13_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K2", sizeof(float), "KindBench.C2.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K2");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row12 = (byte*)__def->FrameRow;
+byte* __first12 = __row12 + sizeof(global::KindBench.T2);
+byte* __second12 = __def->FactorSpan == 0 ? null : __first12 + sizeof(global::KindBench.V2);
+float __blend12 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len12 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within12 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir12 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V2 __pf12, __ps12;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first12 = players.Params.Copy(__first12, (byte*)&__pf12, sizeof(global::KindBench.V2), __tl->Binds, __def->FirstBind, __e); if (__second12 != null) __second12 = players.Params.Copy(__second12, (byte*)&__ps12, sizeof(global::KindBench.V2), __tl->Binds, __def->SecondBind, __e); }
+Frame_12(__row12, __first12, __second12, __blend12, __tick, __len12, __within12, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir12, __kflags, out var __t12, out var __cc12, out var __f12);
 __v = global::KindBench.C2.Evaluate(in __f12);
 __ok = true;
 break;
@@ -3659,9 +4995,143 @@ float __blend13 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len13 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within13 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir13 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T20 __t13; global::KindBench.V20 __cc13; Tl.Frame<global::KindBench.T20, global::KindBench.V20> __f13;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_13(__row13, __first13, __second13, __blend13, __tick, __len13, __within13, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir13, __kflags, out __t13, out __cc13, out __f13);
-else Frame_13_Bound(__row13, __first13, __second13, __blend13, __tick, __len13, __within13, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir13, __kflags, out __t13, out __cc13, out __f13, __def, __tl, in players.Params, __e);
+Frame_13(__row13, __first13, __second13, __blend13, __tick, __len13, __within13, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir13, __kflags, out var __t13, out var __cc13, out var __f13);
+__v = global::KindBench.C20.Evaluate(in __f13);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K20.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K20.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K20.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_14_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K20", sizeof(float), "KindBench.C20.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K20");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row13 = (byte*)__def->FrameRow;
+byte* __first13 = __row13 + sizeof(global::KindBench.T20);
+byte* __second13 = __def->FactorSpan == 0 ? null : __first13 + sizeof(global::KindBench.V20);
+float __blend13 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len13 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within13 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir13 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V20 __pf13, __ps13;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first13 = players.Params.Copy(__first13, (byte*)&__pf13, sizeof(global::KindBench.V20), __tl->Binds, __def->FirstBind, __e); if (__second13 != null) __second13 = players.Params.Copy(__second13, (byte*)&__ps13, sizeof(global::KindBench.V20), __tl->Binds, __def->SecondBind, __e); }
+Frame_13(__row13, __first13, __second13, __blend13, __tick, __len13, __within13, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir13, __kflags, out var __t13, out var __cc13, out var __f13);
 __v = global::KindBench.C20.Evaluate(in __f13);
 __ok = true;
 break;
@@ -3795,9 +5265,143 @@ float __blend14 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len14 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within14 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir14 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T21 __t14; global::KindBench.V21 __cc14; Tl.Frame<global::KindBench.T21, global::KindBench.V21> __f14;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_14(__row14, __first14, __second14, __blend14, __tick, __len14, __within14, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir14, __kflags, out __t14, out __cc14, out __f14);
-else Frame_14_Bound(__row14, __first14, __second14, __blend14, __tick, __len14, __within14, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir14, __kflags, out __t14, out __cc14, out __f14, __def, __tl, in players.Params, __e);
+Frame_14(__row14, __first14, __second14, __blend14, __tick, __len14, __within14, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir14, __kflags, out var __t14, out var __cc14, out var __f14);
+__v = global::KindBench.C21.Evaluate(in __f14);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K21.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K21.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K21.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_15_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K21", sizeof(float), "KindBench.C21.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K21");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row14 = (byte*)__def->FrameRow;
+byte* __first14 = __row14 + sizeof(global::KindBench.T21);
+byte* __second14 = __def->FactorSpan == 0 ? null : __first14 + sizeof(global::KindBench.V21);
+float __blend14 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len14 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within14 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir14 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V21 __pf14, __ps14;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first14 = players.Params.Copy(__first14, (byte*)&__pf14, sizeof(global::KindBench.V21), __tl->Binds, __def->FirstBind, __e); if (__second14 != null) __second14 = players.Params.Copy(__second14, (byte*)&__ps14, sizeof(global::KindBench.V21), __tl->Binds, __def->SecondBind, __e); }
+Frame_14(__row14, __first14, __second14, __blend14, __tick, __len14, __within14, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir14, __kflags, out var __t14, out var __cc14, out var __f14);
 __v = global::KindBench.C21.Evaluate(in __f14);
 __ok = true;
 break;
@@ -3931,9 +5535,143 @@ float __blend15 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len15 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within15 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir15 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T22 __t15; global::KindBench.V22 __cc15; Tl.Frame<global::KindBench.T22, global::KindBench.V22> __f15;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_15(__row15, __first15, __second15, __blend15, __tick, __len15, __within15, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir15, __kflags, out __t15, out __cc15, out __f15);
-else Frame_15_Bound(__row15, __first15, __second15, __blend15, __tick, __len15, __within15, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir15, __kflags, out __t15, out __cc15, out __f15, __def, __tl, in players.Params, __e);
+Frame_15(__row15, __first15, __second15, __blend15, __tick, __len15, __within15, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir15, __kflags, out var __t15, out var __cc15, out var __f15);
+__v = global::KindBench.C22.Evaluate(in __f15);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K22.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K22.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K22.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_16_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K22", sizeof(float), "KindBench.C22.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K22");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row15 = (byte*)__def->FrameRow;
+byte* __first15 = __row15 + sizeof(global::KindBench.T22);
+byte* __second15 = __def->FactorSpan == 0 ? null : __first15 + sizeof(global::KindBench.V22);
+float __blend15 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len15 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within15 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir15 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V22 __pf15, __ps15;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first15 = players.Params.Copy(__first15, (byte*)&__pf15, sizeof(global::KindBench.V22), __tl->Binds, __def->FirstBind, __e); if (__second15 != null) __second15 = players.Params.Copy(__second15, (byte*)&__ps15, sizeof(global::KindBench.V22), __tl->Binds, __def->SecondBind, __e); }
+Frame_15(__row15, __first15, __second15, __blend15, __tick, __len15, __within15, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir15, __kflags, out var __t15, out var __cc15, out var __f15);
 __v = global::KindBench.C22.Evaluate(in __f15);
 __ok = true;
 break;
@@ -4067,9 +5805,143 @@ float __blend16 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len16 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within16 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir16 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T23 __t16; global::KindBench.V23 __cc16; Tl.Frame<global::KindBench.T23, global::KindBench.V23> __f16;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_16(__row16, __first16, __second16, __blend16, __tick, __len16, __within16, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir16, __kflags, out __t16, out __cc16, out __f16);
-else Frame_16_Bound(__row16, __first16, __second16, __blend16, __tick, __len16, __within16, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir16, __kflags, out __t16, out __cc16, out __f16, __def, __tl, in players.Params, __e);
+Frame_16(__row16, __first16, __second16, __blend16, __tick, __len16, __within16, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir16, __kflags, out var __t16, out var __cc16, out var __f16);
+__v = global::KindBench.C23.Evaluate(in __f16);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K23.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K23.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K23.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_17_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K23", sizeof(float), "KindBench.C23.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K23");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row16 = (byte*)__def->FrameRow;
+byte* __first16 = __row16 + sizeof(global::KindBench.T23);
+byte* __second16 = __def->FactorSpan == 0 ? null : __first16 + sizeof(global::KindBench.V23);
+float __blend16 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len16 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within16 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir16 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V23 __pf16, __ps16;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first16 = players.Params.Copy(__first16, (byte*)&__pf16, sizeof(global::KindBench.V23), __tl->Binds, __def->FirstBind, __e); if (__second16 != null) __second16 = players.Params.Copy(__second16, (byte*)&__ps16, sizeof(global::KindBench.V23), __tl->Binds, __def->SecondBind, __e); }
+Frame_16(__row16, __first16, __second16, __blend16, __tick, __len16, __within16, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir16, __kflags, out var __t16, out var __cc16, out var __f16);
 __v = global::KindBench.C23.Evaluate(in __f16);
 __ok = true;
 break;
@@ -4203,9 +6075,143 @@ float __blend17 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len17 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within17 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir17 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T24 __t17; global::KindBench.V24 __cc17; Tl.Frame<global::KindBench.T24, global::KindBench.V24> __f17;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_17(__row17, __first17, __second17, __blend17, __tick, __len17, __within17, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir17, __kflags, out __t17, out __cc17, out __f17);
-else Frame_17_Bound(__row17, __first17, __second17, __blend17, __tick, __len17, __within17, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir17, __kflags, out __t17, out __cc17, out __f17, __def, __tl, in players.Params, __e);
+Frame_17(__row17, __first17, __second17, __blend17, __tick, __len17, __within17, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir17, __kflags, out var __t17, out var __cc17, out var __f17);
+__v = global::KindBench.C24.Evaluate(in __f17);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K24.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K24.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K24.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_18_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K24", sizeof(float), "KindBench.C24.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K24");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row17 = (byte*)__def->FrameRow;
+byte* __first17 = __row17 + sizeof(global::KindBench.T24);
+byte* __second17 = __def->FactorSpan == 0 ? null : __first17 + sizeof(global::KindBench.V24);
+float __blend17 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len17 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within17 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir17 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V24 __pf17, __ps17;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first17 = players.Params.Copy(__first17, (byte*)&__pf17, sizeof(global::KindBench.V24), __tl->Binds, __def->FirstBind, __e); if (__second17 != null) __second17 = players.Params.Copy(__second17, (byte*)&__ps17, sizeof(global::KindBench.V24), __tl->Binds, __def->SecondBind, __e); }
+Frame_17(__row17, __first17, __second17, __blend17, __tick, __len17, __within17, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir17, __kflags, out var __t17, out var __cc17, out var __f17);
 __v = global::KindBench.C24.Evaluate(in __f17);
 __ok = true;
 break;
@@ -4339,9 +6345,143 @@ float __blend18 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len18 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within18 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir18 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T25 __t18; global::KindBench.V25 __cc18; Tl.Frame<global::KindBench.T25, global::KindBench.V25> __f18;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_18(__row18, __first18, __second18, __blend18, __tick, __len18, __within18, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir18, __kflags, out __t18, out __cc18, out __f18);
-else Frame_18_Bound(__row18, __first18, __second18, __blend18, __tick, __len18, __within18, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir18, __kflags, out __t18, out __cc18, out __f18, __def, __tl, in players.Params, __e);
+Frame_18(__row18, __first18, __second18, __blend18, __tick, __len18, __within18, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir18, __kflags, out var __t18, out var __cc18, out var __f18);
+__v = global::KindBench.C25.Evaluate(in __f18);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K25.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K25.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K25.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_19_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K25", sizeof(float), "KindBench.C25.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K25");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row18 = (byte*)__def->FrameRow;
+byte* __first18 = __row18 + sizeof(global::KindBench.T25);
+byte* __second18 = __def->FactorSpan == 0 ? null : __first18 + sizeof(global::KindBench.V25);
+float __blend18 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len18 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within18 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir18 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V25 __pf18, __ps18;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first18 = players.Params.Copy(__first18, (byte*)&__pf18, sizeof(global::KindBench.V25), __tl->Binds, __def->FirstBind, __e); if (__second18 != null) __second18 = players.Params.Copy(__second18, (byte*)&__ps18, sizeof(global::KindBench.V25), __tl->Binds, __def->SecondBind, __e); }
+Frame_18(__row18, __first18, __second18, __blend18, __tick, __len18, __within18, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir18, __kflags, out var __t18, out var __cc18, out var __f18);
 __v = global::KindBench.C25.Evaluate(in __f18);
 __ok = true;
 break;
@@ -4475,9 +6615,143 @@ float __blend19 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len19 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within19 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir19 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T26 __t19; global::KindBench.V26 __cc19; Tl.Frame<global::KindBench.T26, global::KindBench.V26> __f19;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_19(__row19, __first19, __second19, __blend19, __tick, __len19, __within19, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir19, __kflags, out __t19, out __cc19, out __f19);
-else Frame_19_Bound(__row19, __first19, __second19, __blend19, __tick, __len19, __within19, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir19, __kflags, out __t19, out __cc19, out __f19, __def, __tl, in players.Params, __e);
+Frame_19(__row19, __first19, __second19, __blend19, __tick, __len19, __within19, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir19, __kflags, out var __t19, out var __cc19, out var __f19);
+__v = global::KindBench.C26.Evaluate(in __f19);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K26.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K26.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K26.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_20_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K26", sizeof(float), "KindBench.C26.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K26");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row19 = (byte*)__def->FrameRow;
+byte* __first19 = __row19 + sizeof(global::KindBench.T26);
+byte* __second19 = __def->FactorSpan == 0 ? null : __first19 + sizeof(global::KindBench.V26);
+float __blend19 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len19 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within19 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir19 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V26 __pf19, __ps19;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first19 = players.Params.Copy(__first19, (byte*)&__pf19, sizeof(global::KindBench.V26), __tl->Binds, __def->FirstBind, __e); if (__second19 != null) __second19 = players.Params.Copy(__second19, (byte*)&__ps19, sizeof(global::KindBench.V26), __tl->Binds, __def->SecondBind, __e); }
+Frame_19(__row19, __first19, __second19, __blend19, __tick, __len19, __within19, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir19, __kflags, out var __t19, out var __cc19, out var __f19);
 __v = global::KindBench.C26.Evaluate(in __f19);
 __ok = true;
 break;
@@ -4611,9 +6885,143 @@ float __blend20 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len20 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within20 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir20 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T27 __t20; global::KindBench.V27 __cc20; Tl.Frame<global::KindBench.T27, global::KindBench.V27> __f20;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_20(__row20, __first20, __second20, __blend20, __tick, __len20, __within20, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir20, __kflags, out __t20, out __cc20, out __f20);
-else Frame_20_Bound(__row20, __first20, __second20, __blend20, __tick, __len20, __within20, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir20, __kflags, out __t20, out __cc20, out __f20, __def, __tl, in players.Params, __e);
+Frame_20(__row20, __first20, __second20, __blend20, __tick, __len20, __within20, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir20, __kflags, out var __t20, out var __cc20, out var __f20);
+__v = global::KindBench.C27.Evaluate(in __f20);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K27.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K27.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K27.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_21_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K27", sizeof(float), "KindBench.C27.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K27");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row20 = (byte*)__def->FrameRow;
+byte* __first20 = __row20 + sizeof(global::KindBench.T27);
+byte* __second20 = __def->FactorSpan == 0 ? null : __first20 + sizeof(global::KindBench.V27);
+float __blend20 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len20 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within20 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir20 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V27 __pf20, __ps20;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first20 = players.Params.Copy(__first20, (byte*)&__pf20, sizeof(global::KindBench.V27), __tl->Binds, __def->FirstBind, __e); if (__second20 != null) __second20 = players.Params.Copy(__second20, (byte*)&__ps20, sizeof(global::KindBench.V27), __tl->Binds, __def->SecondBind, __e); }
+Frame_20(__row20, __first20, __second20, __blend20, __tick, __len20, __within20, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir20, __kflags, out var __t20, out var __cc20, out var __f20);
 __v = global::KindBench.C27.Evaluate(in __f20);
 __ok = true;
 break;
@@ -4747,9 +7155,143 @@ float __blend21 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len21 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within21 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir21 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T28 __t21; global::KindBench.V28 __cc21; Tl.Frame<global::KindBench.T28, global::KindBench.V28> __f21;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_21(__row21, __first21, __second21, __blend21, __tick, __len21, __within21, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir21, __kflags, out __t21, out __cc21, out __f21);
-else Frame_21_Bound(__row21, __first21, __second21, __blend21, __tick, __len21, __within21, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir21, __kflags, out __t21, out __cc21, out __f21, __def, __tl, in players.Params, __e);
+Frame_21(__row21, __first21, __second21, __blend21, __tick, __len21, __within21, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir21, __kflags, out var __t21, out var __cc21, out var __f21);
+__v = global::KindBench.C28.Evaluate(in __f21);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K28.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K28.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K28.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_22_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K28", sizeof(float), "KindBench.C28.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K28");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row21 = (byte*)__def->FrameRow;
+byte* __first21 = __row21 + sizeof(global::KindBench.T28);
+byte* __second21 = __def->FactorSpan == 0 ? null : __first21 + sizeof(global::KindBench.V28);
+float __blend21 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len21 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within21 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir21 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V28 __pf21, __ps21;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first21 = players.Params.Copy(__first21, (byte*)&__pf21, sizeof(global::KindBench.V28), __tl->Binds, __def->FirstBind, __e); if (__second21 != null) __second21 = players.Params.Copy(__second21, (byte*)&__ps21, sizeof(global::KindBench.V28), __tl->Binds, __def->SecondBind, __e); }
+Frame_21(__row21, __first21, __second21, __blend21, __tick, __len21, __within21, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir21, __kflags, out var __t21, out var __cc21, out var __f21);
 __v = global::KindBench.C28.Evaluate(in __f21);
 __ok = true;
 break;
@@ -4883,9 +7425,143 @@ float __blend22 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len22 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within22 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir22 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T29 __t22; global::KindBench.V29 __cc22; Tl.Frame<global::KindBench.T29, global::KindBench.V29> __f22;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_22(__row22, __first22, __second22, __blend22, __tick, __len22, __within22, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir22, __kflags, out __t22, out __cc22, out __f22);
-else Frame_22_Bound(__row22, __first22, __second22, __blend22, __tick, __len22, __within22, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir22, __kflags, out __t22, out __cc22, out __f22, __def, __tl, in players.Params, __e);
+Frame_22(__row22, __first22, __second22, __blend22, __tick, __len22, __within22, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir22, __kflags, out var __t22, out var __cc22, out var __f22);
+__v = global::KindBench.C29.Evaluate(in __f22);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K29.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K29.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K29.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_23_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K29", sizeof(float), "KindBench.C29.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K29");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row22 = (byte*)__def->FrameRow;
+byte* __first22 = __row22 + sizeof(global::KindBench.T29);
+byte* __second22 = __def->FactorSpan == 0 ? null : __first22 + sizeof(global::KindBench.V29);
+float __blend22 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len22 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within22 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir22 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V29 __pf22, __ps22;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first22 = players.Params.Copy(__first22, (byte*)&__pf22, sizeof(global::KindBench.V29), __tl->Binds, __def->FirstBind, __e); if (__second22 != null) __second22 = players.Params.Copy(__second22, (byte*)&__ps22, sizeof(global::KindBench.V29), __tl->Binds, __def->SecondBind, __e); }
+Frame_22(__row22, __first22, __second22, __blend22, __tick, __len22, __within22, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir22, __kflags, out var __t22, out var __cc22, out var __f22);
 __v = global::KindBench.C29.Evaluate(in __f22);
 __ok = true;
 break;
@@ -5019,9 +7695,143 @@ float __blend23 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len23 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within23 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir23 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T3 __t23; global::KindBench.V3 __cc23; Tl.Frame<global::KindBench.T3, global::KindBench.V3> __f23;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_23(__row23, __first23, __second23, __blend23, __tick, __len23, __within23, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir23, __kflags, out __t23, out __cc23, out __f23);
-else Frame_23_Bound(__row23, __first23, __second23, __blend23, __tick, __len23, __within23, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir23, __kflags, out __t23, out __cc23, out __f23, __def, __tl, in players.Params, __e);
+Frame_23(__row23, __first23, __second23, __blend23, __tick, __len23, __within23, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir23, __kflags, out var __t23, out var __cc23, out var __f23);
+__v = global::KindBench.C3.Evaluate(in __f23);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K3.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K3.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K3.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_24_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K3", sizeof(float), "KindBench.C3.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K3");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row23 = (byte*)__def->FrameRow;
+byte* __first23 = __row23 + sizeof(global::KindBench.T3);
+byte* __second23 = __def->FactorSpan == 0 ? null : __first23 + sizeof(global::KindBench.V3);
+float __blend23 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len23 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within23 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir23 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V3 __pf23, __ps23;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first23 = players.Params.Copy(__first23, (byte*)&__pf23, sizeof(global::KindBench.V3), __tl->Binds, __def->FirstBind, __e); if (__second23 != null) __second23 = players.Params.Copy(__second23, (byte*)&__ps23, sizeof(global::KindBench.V3), __tl->Binds, __def->SecondBind, __e); }
+Frame_23(__row23, __first23, __second23, __blend23, __tick, __len23, __within23, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir23, __kflags, out var __t23, out var __cc23, out var __f23);
 __v = global::KindBench.C3.Evaluate(in __f23);
 __ok = true;
 break;
@@ -5155,9 +7965,143 @@ float __blend24 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len24 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within24 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir24 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T30 __t24; global::KindBench.V30 __cc24; Tl.Frame<global::KindBench.T30, global::KindBench.V30> __f24;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_24(__row24, __first24, __second24, __blend24, __tick, __len24, __within24, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir24, __kflags, out __t24, out __cc24, out __f24);
-else Frame_24_Bound(__row24, __first24, __second24, __blend24, __tick, __len24, __within24, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir24, __kflags, out __t24, out __cc24, out __f24, __def, __tl, in players.Params, __e);
+Frame_24(__row24, __first24, __second24, __blend24, __tick, __len24, __within24, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir24, __kflags, out var __t24, out var __cc24, out var __f24);
+__v = global::KindBench.C30.Evaluate(in __f24);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K30.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K30.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K30.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_25_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K30", sizeof(float), "KindBench.C30.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K30");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row24 = (byte*)__def->FrameRow;
+byte* __first24 = __row24 + sizeof(global::KindBench.T30);
+byte* __second24 = __def->FactorSpan == 0 ? null : __first24 + sizeof(global::KindBench.V30);
+float __blend24 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len24 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within24 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir24 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V30 __pf24, __ps24;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first24 = players.Params.Copy(__first24, (byte*)&__pf24, sizeof(global::KindBench.V30), __tl->Binds, __def->FirstBind, __e); if (__second24 != null) __second24 = players.Params.Copy(__second24, (byte*)&__ps24, sizeof(global::KindBench.V30), __tl->Binds, __def->SecondBind, __e); }
+Frame_24(__row24, __first24, __second24, __blend24, __tick, __len24, __within24, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir24, __kflags, out var __t24, out var __cc24, out var __f24);
 __v = global::KindBench.C30.Evaluate(in __f24);
 __ok = true;
 break;
@@ -5291,9 +8235,143 @@ float __blend25 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len25 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within25 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir25 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T31 __t25; global::KindBench.V31 __cc25; Tl.Frame<global::KindBench.T31, global::KindBench.V31> __f25;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_25(__row25, __first25, __second25, __blend25, __tick, __len25, __within25, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir25, __kflags, out __t25, out __cc25, out __f25);
-else Frame_25_Bound(__row25, __first25, __second25, __blend25, __tick, __len25, __within25, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir25, __kflags, out __t25, out __cc25, out __f25, __def, __tl, in players.Params, __e);
+Frame_25(__row25, __first25, __second25, __blend25, __tick, __len25, __within25, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir25, __kflags, out var __t25, out var __cc25, out var __f25);
+__v = global::KindBench.C31.Evaluate(in __f25);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K31.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K31.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K31.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_26_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K31", sizeof(float), "KindBench.C31.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K31");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row25 = (byte*)__def->FrameRow;
+byte* __first25 = __row25 + sizeof(global::KindBench.T31);
+byte* __second25 = __def->FactorSpan == 0 ? null : __first25 + sizeof(global::KindBench.V31);
+float __blend25 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len25 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within25 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir25 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V31 __pf25, __ps25;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first25 = players.Params.Copy(__first25, (byte*)&__pf25, sizeof(global::KindBench.V31), __tl->Binds, __def->FirstBind, __e); if (__second25 != null) __second25 = players.Params.Copy(__second25, (byte*)&__ps25, sizeof(global::KindBench.V31), __tl->Binds, __def->SecondBind, __e); }
+Frame_25(__row25, __first25, __second25, __blend25, __tick, __len25, __within25, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir25, __kflags, out var __t25, out var __cc25, out var __f25);
 __v = global::KindBench.C31.Evaluate(in __f25);
 __ok = true;
 break;
@@ -5427,9 +8505,143 @@ float __blend26 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len26 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within26 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir26 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T32 __t26; global::KindBench.V32 __cc26; Tl.Frame<global::KindBench.T32, global::KindBench.V32> __f26;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_26(__row26, __first26, __second26, __blend26, __tick, __len26, __within26, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir26, __kflags, out __t26, out __cc26, out __f26);
-else Frame_26_Bound(__row26, __first26, __second26, __blend26, __tick, __len26, __within26, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir26, __kflags, out __t26, out __cc26, out __f26, __def, __tl, in players.Params, __e);
+Frame_26(__row26, __first26, __second26, __blend26, __tick, __len26, __within26, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir26, __kflags, out var __t26, out var __cc26, out var __f26);
+__v = global::KindBench.C32.Evaluate(in __f26);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K32.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K32.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K32.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_27_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K32", sizeof(float), "KindBench.C32.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K32");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row26 = (byte*)__def->FrameRow;
+byte* __first26 = __row26 + sizeof(global::KindBench.T32);
+byte* __second26 = __def->FactorSpan == 0 ? null : __first26 + sizeof(global::KindBench.V32);
+float __blend26 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len26 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within26 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir26 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V32 __pf26, __ps26;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first26 = players.Params.Copy(__first26, (byte*)&__pf26, sizeof(global::KindBench.V32), __tl->Binds, __def->FirstBind, __e); if (__second26 != null) __second26 = players.Params.Copy(__second26, (byte*)&__ps26, sizeof(global::KindBench.V32), __tl->Binds, __def->SecondBind, __e); }
+Frame_26(__row26, __first26, __second26, __blend26, __tick, __len26, __within26, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir26, __kflags, out var __t26, out var __cc26, out var __f26);
 __v = global::KindBench.C32.Evaluate(in __f26);
 __ok = true;
 break;
@@ -5563,9 +8775,143 @@ float __blend27 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len27 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within27 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir27 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T33 __t27; global::KindBench.V33 __cc27; Tl.Frame<global::KindBench.T33, global::KindBench.V33> __f27;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_27(__row27, __first27, __second27, __blend27, __tick, __len27, __within27, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir27, __kflags, out __t27, out __cc27, out __f27);
-else Frame_27_Bound(__row27, __first27, __second27, __blend27, __tick, __len27, __within27, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir27, __kflags, out __t27, out __cc27, out __f27, __def, __tl, in players.Params, __e);
+Frame_27(__row27, __first27, __second27, __blend27, __tick, __len27, __within27, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir27, __kflags, out var __t27, out var __cc27, out var __f27);
+__v = global::KindBench.C33.Evaluate(in __f27);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K33.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K33.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K33.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_28_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K33", sizeof(float), "KindBench.C33.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K33");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row27 = (byte*)__def->FrameRow;
+byte* __first27 = __row27 + sizeof(global::KindBench.T33);
+byte* __second27 = __def->FactorSpan == 0 ? null : __first27 + sizeof(global::KindBench.V33);
+float __blend27 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len27 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within27 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir27 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V33 __pf27, __ps27;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first27 = players.Params.Copy(__first27, (byte*)&__pf27, sizeof(global::KindBench.V33), __tl->Binds, __def->FirstBind, __e); if (__second27 != null) __second27 = players.Params.Copy(__second27, (byte*)&__ps27, sizeof(global::KindBench.V33), __tl->Binds, __def->SecondBind, __e); }
+Frame_27(__row27, __first27, __second27, __blend27, __tick, __len27, __within27, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir27, __kflags, out var __t27, out var __cc27, out var __f27);
 __v = global::KindBench.C33.Evaluate(in __f27);
 __ok = true;
 break;
@@ -5699,9 +9045,143 @@ float __blend28 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len28 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within28 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir28 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T34 __t28; global::KindBench.V34 __cc28; Tl.Frame<global::KindBench.T34, global::KindBench.V34> __f28;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_28(__row28, __first28, __second28, __blend28, __tick, __len28, __within28, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir28, __kflags, out __t28, out __cc28, out __f28);
-else Frame_28_Bound(__row28, __first28, __second28, __blend28, __tick, __len28, __within28, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir28, __kflags, out __t28, out __cc28, out __f28, __def, __tl, in players.Params, __e);
+Frame_28(__row28, __first28, __second28, __blend28, __tick, __len28, __within28, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir28, __kflags, out var __t28, out var __cc28, out var __f28);
+__v = global::KindBench.C34.Evaluate(in __f28);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K34.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K34.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K34.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_29_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K34", sizeof(float), "KindBench.C34.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K34");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row28 = (byte*)__def->FrameRow;
+byte* __first28 = __row28 + sizeof(global::KindBench.T34);
+byte* __second28 = __def->FactorSpan == 0 ? null : __first28 + sizeof(global::KindBench.V34);
+float __blend28 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len28 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within28 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir28 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V34 __pf28, __ps28;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first28 = players.Params.Copy(__first28, (byte*)&__pf28, sizeof(global::KindBench.V34), __tl->Binds, __def->FirstBind, __e); if (__second28 != null) __second28 = players.Params.Copy(__second28, (byte*)&__ps28, sizeof(global::KindBench.V34), __tl->Binds, __def->SecondBind, __e); }
+Frame_28(__row28, __first28, __second28, __blend28, __tick, __len28, __within28, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir28, __kflags, out var __t28, out var __cc28, out var __f28);
 __v = global::KindBench.C34.Evaluate(in __f28);
 __ok = true;
 break;
@@ -5835,9 +9315,143 @@ float __blend29 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len29 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within29 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir29 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T35 __t29; global::KindBench.V35 __cc29; Tl.Frame<global::KindBench.T35, global::KindBench.V35> __f29;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_29(__row29, __first29, __second29, __blend29, __tick, __len29, __within29, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir29, __kflags, out __t29, out __cc29, out __f29);
-else Frame_29_Bound(__row29, __first29, __second29, __blend29, __tick, __len29, __within29, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir29, __kflags, out __t29, out __cc29, out __f29, __def, __tl, in players.Params, __e);
+Frame_29(__row29, __first29, __second29, __blend29, __tick, __len29, __within29, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir29, __kflags, out var __t29, out var __cc29, out var __f29);
+__v = global::KindBench.C35.Evaluate(in __f29);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K35.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K35.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K35.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_30_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K35", sizeof(float), "KindBench.C35.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K35");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row29 = (byte*)__def->FrameRow;
+byte* __first29 = __row29 + sizeof(global::KindBench.T35);
+byte* __second29 = __def->FactorSpan == 0 ? null : __first29 + sizeof(global::KindBench.V35);
+float __blend29 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len29 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within29 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir29 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V35 __pf29, __ps29;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first29 = players.Params.Copy(__first29, (byte*)&__pf29, sizeof(global::KindBench.V35), __tl->Binds, __def->FirstBind, __e); if (__second29 != null) __second29 = players.Params.Copy(__second29, (byte*)&__ps29, sizeof(global::KindBench.V35), __tl->Binds, __def->SecondBind, __e); }
+Frame_29(__row29, __first29, __second29, __blend29, __tick, __len29, __within29, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir29, __kflags, out var __t29, out var __cc29, out var __f29);
 __v = global::KindBench.C35.Evaluate(in __f29);
 __ok = true;
 break;
@@ -5971,9 +9585,143 @@ float __blend30 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len30 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within30 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir30 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T36 __t30; global::KindBench.V36 __cc30; Tl.Frame<global::KindBench.T36, global::KindBench.V36> __f30;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_30(__row30, __first30, __second30, __blend30, __tick, __len30, __within30, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir30, __kflags, out __t30, out __cc30, out __f30);
-else Frame_30_Bound(__row30, __first30, __second30, __blend30, __tick, __len30, __within30, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir30, __kflags, out __t30, out __cc30, out __f30, __def, __tl, in players.Params, __e);
+Frame_30(__row30, __first30, __second30, __blend30, __tick, __len30, __within30, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir30, __kflags, out var __t30, out var __cc30, out var __f30);
+__v = global::KindBench.C36.Evaluate(in __f30);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K36.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K36.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K36.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_31_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K36", sizeof(float), "KindBench.C36.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K36");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row30 = (byte*)__def->FrameRow;
+byte* __first30 = __row30 + sizeof(global::KindBench.T36);
+byte* __second30 = __def->FactorSpan == 0 ? null : __first30 + sizeof(global::KindBench.V36);
+float __blend30 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len30 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within30 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir30 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V36 __pf30, __ps30;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first30 = players.Params.Copy(__first30, (byte*)&__pf30, sizeof(global::KindBench.V36), __tl->Binds, __def->FirstBind, __e); if (__second30 != null) __second30 = players.Params.Copy(__second30, (byte*)&__ps30, sizeof(global::KindBench.V36), __tl->Binds, __def->SecondBind, __e); }
+Frame_30(__row30, __first30, __second30, __blend30, __tick, __len30, __within30, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir30, __kflags, out var __t30, out var __cc30, out var __f30);
 __v = global::KindBench.C36.Evaluate(in __f30);
 __ok = true;
 break;
@@ -6107,9 +9855,143 @@ float __blend31 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len31 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within31 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir31 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T37 __t31; global::KindBench.V37 __cc31; Tl.Frame<global::KindBench.T37, global::KindBench.V37> __f31;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_31(__row31, __first31, __second31, __blend31, __tick, __len31, __within31, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir31, __kflags, out __t31, out __cc31, out __f31);
-else Frame_31_Bound(__row31, __first31, __second31, __blend31, __tick, __len31, __within31, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir31, __kflags, out __t31, out __cc31, out __f31, __def, __tl, in players.Params, __e);
+Frame_31(__row31, __first31, __second31, __blend31, __tick, __len31, __within31, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir31, __kflags, out var __t31, out var __cc31, out var __f31);
+__v = global::KindBench.C37.Evaluate(in __f31);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K37.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K37.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K37.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_32_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K37", sizeof(float), "KindBench.C37.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K37");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row31 = (byte*)__def->FrameRow;
+byte* __first31 = __row31 + sizeof(global::KindBench.T37);
+byte* __second31 = __def->FactorSpan == 0 ? null : __first31 + sizeof(global::KindBench.V37);
+float __blend31 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len31 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within31 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir31 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V37 __pf31, __ps31;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first31 = players.Params.Copy(__first31, (byte*)&__pf31, sizeof(global::KindBench.V37), __tl->Binds, __def->FirstBind, __e); if (__second31 != null) __second31 = players.Params.Copy(__second31, (byte*)&__ps31, sizeof(global::KindBench.V37), __tl->Binds, __def->SecondBind, __e); }
+Frame_31(__row31, __first31, __second31, __blend31, __tick, __len31, __within31, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir31, __kflags, out var __t31, out var __cc31, out var __f31);
 __v = global::KindBench.C37.Evaluate(in __f31);
 __ok = true;
 break;
@@ -6243,9 +10125,143 @@ float __blend32 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len32 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within32 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir32 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T38 __t32; global::KindBench.V38 __cc32; Tl.Frame<global::KindBench.T38, global::KindBench.V38> __f32;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_32(__row32, __first32, __second32, __blend32, __tick, __len32, __within32, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir32, __kflags, out __t32, out __cc32, out __f32);
-else Frame_32_Bound(__row32, __first32, __second32, __blend32, __tick, __len32, __within32, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir32, __kflags, out __t32, out __cc32, out __f32, __def, __tl, in players.Params, __e);
+Frame_32(__row32, __first32, __second32, __blend32, __tick, __len32, __within32, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir32, __kflags, out var __t32, out var __cc32, out var __f32);
+__v = global::KindBench.C38.Evaluate(in __f32);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K38.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K38.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K38.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_33_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K38", sizeof(float), "KindBench.C38.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K38");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row32 = (byte*)__def->FrameRow;
+byte* __first32 = __row32 + sizeof(global::KindBench.T38);
+byte* __second32 = __def->FactorSpan == 0 ? null : __first32 + sizeof(global::KindBench.V38);
+float __blend32 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len32 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within32 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir32 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V38 __pf32, __ps32;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first32 = players.Params.Copy(__first32, (byte*)&__pf32, sizeof(global::KindBench.V38), __tl->Binds, __def->FirstBind, __e); if (__second32 != null) __second32 = players.Params.Copy(__second32, (byte*)&__ps32, sizeof(global::KindBench.V38), __tl->Binds, __def->SecondBind, __e); }
+Frame_32(__row32, __first32, __second32, __blend32, __tick, __len32, __within32, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir32, __kflags, out var __t32, out var __cc32, out var __f32);
 __v = global::KindBench.C38.Evaluate(in __f32);
 __ok = true;
 break;
@@ -6379,9 +10395,143 @@ float __blend33 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len33 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within33 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir33 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T39 __t33; global::KindBench.V39 __cc33; Tl.Frame<global::KindBench.T39, global::KindBench.V39> __f33;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_33(__row33, __first33, __second33, __blend33, __tick, __len33, __within33, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir33, __kflags, out __t33, out __cc33, out __f33);
-else Frame_33_Bound(__row33, __first33, __second33, __blend33, __tick, __len33, __within33, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir33, __kflags, out __t33, out __cc33, out __f33, __def, __tl, in players.Params, __e);
+Frame_33(__row33, __first33, __second33, __blend33, __tick, __len33, __within33, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir33, __kflags, out var __t33, out var __cc33, out var __f33);
+__v = global::KindBench.C39.Evaluate(in __f33);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K39.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K39.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K39.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_34_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K39", sizeof(float), "KindBench.C39.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K39");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row33 = (byte*)__def->FrameRow;
+byte* __first33 = __row33 + sizeof(global::KindBench.T39);
+byte* __second33 = __def->FactorSpan == 0 ? null : __first33 + sizeof(global::KindBench.V39);
+float __blend33 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len33 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within33 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir33 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V39 __pf33, __ps33;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first33 = players.Params.Copy(__first33, (byte*)&__pf33, sizeof(global::KindBench.V39), __tl->Binds, __def->FirstBind, __e); if (__second33 != null) __second33 = players.Params.Copy(__second33, (byte*)&__ps33, sizeof(global::KindBench.V39), __tl->Binds, __def->SecondBind, __e); }
+Frame_33(__row33, __first33, __second33, __blend33, __tick, __len33, __within33, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir33, __kflags, out var __t33, out var __cc33, out var __f33);
 __v = global::KindBench.C39.Evaluate(in __f33);
 __ok = true;
 break;
@@ -6515,9 +10665,143 @@ float __blend34 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len34 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within34 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir34 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T4 __t34; global::KindBench.V4 __cc34; Tl.Frame<global::KindBench.T4, global::KindBench.V4> __f34;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_34(__row34, __first34, __second34, __blend34, __tick, __len34, __within34, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir34, __kflags, out __t34, out __cc34, out __f34);
-else Frame_34_Bound(__row34, __first34, __second34, __blend34, __tick, __len34, __within34, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir34, __kflags, out __t34, out __cc34, out __f34, __def, __tl, in players.Params, __e);
+Frame_34(__row34, __first34, __second34, __blend34, __tick, __len34, __within34, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir34, __kflags, out var __t34, out var __cc34, out var __f34);
+__v = global::KindBench.C4.Evaluate(in __f34);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K4.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K4.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K4.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_35_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K4", sizeof(float), "KindBench.C4.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K4");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row34 = (byte*)__def->FrameRow;
+byte* __first34 = __row34 + sizeof(global::KindBench.T4);
+byte* __second34 = __def->FactorSpan == 0 ? null : __first34 + sizeof(global::KindBench.V4);
+float __blend34 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len34 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within34 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir34 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V4 __pf34, __ps34;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first34 = players.Params.Copy(__first34, (byte*)&__pf34, sizeof(global::KindBench.V4), __tl->Binds, __def->FirstBind, __e); if (__second34 != null) __second34 = players.Params.Copy(__second34, (byte*)&__ps34, sizeof(global::KindBench.V4), __tl->Binds, __def->SecondBind, __e); }
+Frame_34(__row34, __first34, __second34, __blend34, __tick, __len34, __within34, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir34, __kflags, out var __t34, out var __cc34, out var __f34);
 __v = global::KindBench.C4.Evaluate(in __f34);
 __ok = true;
 break;
@@ -6651,9 +10935,143 @@ float __blend35 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len35 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within35 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir35 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T40 __t35; global::KindBench.V40 __cc35; Tl.Frame<global::KindBench.T40, global::KindBench.V40> __f35;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_35(__row35, __first35, __second35, __blend35, __tick, __len35, __within35, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir35, __kflags, out __t35, out __cc35, out __f35);
-else Frame_35_Bound(__row35, __first35, __second35, __blend35, __tick, __len35, __within35, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir35, __kflags, out __t35, out __cc35, out __f35, __def, __tl, in players.Params, __e);
+Frame_35(__row35, __first35, __second35, __blend35, __tick, __len35, __within35, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir35, __kflags, out var __t35, out var __cc35, out var __f35);
+__v = global::KindBench.C40.Evaluate(in __f35);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K40.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K40.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K40.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_36_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K40", sizeof(float), "KindBench.C40.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K40");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row35 = (byte*)__def->FrameRow;
+byte* __first35 = __row35 + sizeof(global::KindBench.T40);
+byte* __second35 = __def->FactorSpan == 0 ? null : __first35 + sizeof(global::KindBench.V40);
+float __blend35 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len35 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within35 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir35 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V40 __pf35, __ps35;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first35 = players.Params.Copy(__first35, (byte*)&__pf35, sizeof(global::KindBench.V40), __tl->Binds, __def->FirstBind, __e); if (__second35 != null) __second35 = players.Params.Copy(__second35, (byte*)&__ps35, sizeof(global::KindBench.V40), __tl->Binds, __def->SecondBind, __e); }
+Frame_35(__row35, __first35, __second35, __blend35, __tick, __len35, __within35, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir35, __kflags, out var __t35, out var __cc35, out var __f35);
 __v = global::KindBench.C40.Evaluate(in __f35);
 __ok = true;
 break;
@@ -6787,9 +11205,143 @@ float __blend36 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len36 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within36 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir36 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T41 __t36; global::KindBench.V41 __cc36; Tl.Frame<global::KindBench.T41, global::KindBench.V41> __f36;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_36(__row36, __first36, __second36, __blend36, __tick, __len36, __within36, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir36, __kflags, out __t36, out __cc36, out __f36);
-else Frame_36_Bound(__row36, __first36, __second36, __blend36, __tick, __len36, __within36, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir36, __kflags, out __t36, out __cc36, out __f36, __def, __tl, in players.Params, __e);
+Frame_36(__row36, __first36, __second36, __blend36, __tick, __len36, __within36, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir36, __kflags, out var __t36, out var __cc36, out var __f36);
+__v = global::KindBench.C41.Evaluate(in __f36);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K41.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K41.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K41.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_37_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K41", sizeof(float), "KindBench.C41.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K41");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row36 = (byte*)__def->FrameRow;
+byte* __first36 = __row36 + sizeof(global::KindBench.T41);
+byte* __second36 = __def->FactorSpan == 0 ? null : __first36 + sizeof(global::KindBench.V41);
+float __blend36 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len36 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within36 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir36 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V41 __pf36, __ps36;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first36 = players.Params.Copy(__first36, (byte*)&__pf36, sizeof(global::KindBench.V41), __tl->Binds, __def->FirstBind, __e); if (__second36 != null) __second36 = players.Params.Copy(__second36, (byte*)&__ps36, sizeof(global::KindBench.V41), __tl->Binds, __def->SecondBind, __e); }
+Frame_36(__row36, __first36, __second36, __blend36, __tick, __len36, __within36, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir36, __kflags, out var __t36, out var __cc36, out var __f36);
 __v = global::KindBench.C41.Evaluate(in __f36);
 __ok = true;
 break;
@@ -6923,9 +11475,143 @@ float __blend37 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len37 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within37 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir37 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T42 __t37; global::KindBench.V42 __cc37; Tl.Frame<global::KindBench.T42, global::KindBench.V42> __f37;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_37(__row37, __first37, __second37, __blend37, __tick, __len37, __within37, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir37, __kflags, out __t37, out __cc37, out __f37);
-else Frame_37_Bound(__row37, __first37, __second37, __blend37, __tick, __len37, __within37, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir37, __kflags, out __t37, out __cc37, out __f37, __def, __tl, in players.Params, __e);
+Frame_37(__row37, __first37, __second37, __blend37, __tick, __len37, __within37, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir37, __kflags, out var __t37, out var __cc37, out var __f37);
+__v = global::KindBench.C42.Evaluate(in __f37);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K42.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K42.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K42.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_38_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K42", sizeof(float), "KindBench.C42.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K42");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row37 = (byte*)__def->FrameRow;
+byte* __first37 = __row37 + sizeof(global::KindBench.T42);
+byte* __second37 = __def->FactorSpan == 0 ? null : __first37 + sizeof(global::KindBench.V42);
+float __blend37 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len37 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within37 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir37 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V42 __pf37, __ps37;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first37 = players.Params.Copy(__first37, (byte*)&__pf37, sizeof(global::KindBench.V42), __tl->Binds, __def->FirstBind, __e); if (__second37 != null) __second37 = players.Params.Copy(__second37, (byte*)&__ps37, sizeof(global::KindBench.V42), __tl->Binds, __def->SecondBind, __e); }
+Frame_37(__row37, __first37, __second37, __blend37, __tick, __len37, __within37, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir37, __kflags, out var __t37, out var __cc37, out var __f37);
 __v = global::KindBench.C42.Evaluate(in __f37);
 __ok = true;
 break;
@@ -7059,9 +11745,143 @@ float __blend38 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len38 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within38 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir38 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T43 __t38; global::KindBench.V43 __cc38; Tl.Frame<global::KindBench.T43, global::KindBench.V43> __f38;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_38(__row38, __first38, __second38, __blend38, __tick, __len38, __within38, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir38, __kflags, out __t38, out __cc38, out __f38);
-else Frame_38_Bound(__row38, __first38, __second38, __blend38, __tick, __len38, __within38, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir38, __kflags, out __t38, out __cc38, out __f38, __def, __tl, in players.Params, __e);
+Frame_38(__row38, __first38, __second38, __blend38, __tick, __len38, __within38, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir38, __kflags, out var __t38, out var __cc38, out var __f38);
+__v = global::KindBench.C43.Evaluate(in __f38);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K43.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K43.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K43.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_39_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K43", sizeof(float), "KindBench.C43.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K43");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row38 = (byte*)__def->FrameRow;
+byte* __first38 = __row38 + sizeof(global::KindBench.T43);
+byte* __second38 = __def->FactorSpan == 0 ? null : __first38 + sizeof(global::KindBench.V43);
+float __blend38 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len38 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within38 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir38 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V43 __pf38, __ps38;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first38 = players.Params.Copy(__first38, (byte*)&__pf38, sizeof(global::KindBench.V43), __tl->Binds, __def->FirstBind, __e); if (__second38 != null) __second38 = players.Params.Copy(__second38, (byte*)&__ps38, sizeof(global::KindBench.V43), __tl->Binds, __def->SecondBind, __e); }
+Frame_38(__row38, __first38, __second38, __blend38, __tick, __len38, __within38, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir38, __kflags, out var __t38, out var __cc38, out var __f38);
 __v = global::KindBench.C43.Evaluate(in __f38);
 __ok = true;
 break;
@@ -7195,9 +12015,143 @@ float __blend39 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len39 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within39 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir39 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T44 __t39; global::KindBench.V44 __cc39; Tl.Frame<global::KindBench.T44, global::KindBench.V44> __f39;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_39(__row39, __first39, __second39, __blend39, __tick, __len39, __within39, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir39, __kflags, out __t39, out __cc39, out __f39);
-else Frame_39_Bound(__row39, __first39, __second39, __blend39, __tick, __len39, __within39, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir39, __kflags, out __t39, out __cc39, out __f39, __def, __tl, in players.Params, __e);
+Frame_39(__row39, __first39, __second39, __blend39, __tick, __len39, __within39, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir39, __kflags, out var __t39, out var __cc39, out var __f39);
+__v = global::KindBench.C44.Evaluate(in __f39);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K44.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K44.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K44.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_40_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K44", sizeof(float), "KindBench.C44.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K44");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row39 = (byte*)__def->FrameRow;
+byte* __first39 = __row39 + sizeof(global::KindBench.T44);
+byte* __second39 = __def->FactorSpan == 0 ? null : __first39 + sizeof(global::KindBench.V44);
+float __blend39 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len39 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within39 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir39 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V44 __pf39, __ps39;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first39 = players.Params.Copy(__first39, (byte*)&__pf39, sizeof(global::KindBench.V44), __tl->Binds, __def->FirstBind, __e); if (__second39 != null) __second39 = players.Params.Copy(__second39, (byte*)&__ps39, sizeof(global::KindBench.V44), __tl->Binds, __def->SecondBind, __e); }
+Frame_39(__row39, __first39, __second39, __blend39, __tick, __len39, __within39, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir39, __kflags, out var __t39, out var __cc39, out var __f39);
 __v = global::KindBench.C44.Evaluate(in __f39);
 __ok = true;
 break;
@@ -7331,9 +12285,143 @@ float __blend40 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len40 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within40 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir40 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T45 __t40; global::KindBench.V45 __cc40; Tl.Frame<global::KindBench.T45, global::KindBench.V45> __f40;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_40(__row40, __first40, __second40, __blend40, __tick, __len40, __within40, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir40, __kflags, out __t40, out __cc40, out __f40);
-else Frame_40_Bound(__row40, __first40, __second40, __blend40, __tick, __len40, __within40, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir40, __kflags, out __t40, out __cc40, out __f40, __def, __tl, in players.Params, __e);
+Frame_40(__row40, __first40, __second40, __blend40, __tick, __len40, __within40, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir40, __kflags, out var __t40, out var __cc40, out var __f40);
+__v = global::KindBench.C45.Evaluate(in __f40);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K45.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K45.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K45.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_41_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K45", sizeof(float), "KindBench.C45.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K45");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row40 = (byte*)__def->FrameRow;
+byte* __first40 = __row40 + sizeof(global::KindBench.T45);
+byte* __second40 = __def->FactorSpan == 0 ? null : __first40 + sizeof(global::KindBench.V45);
+float __blend40 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len40 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within40 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir40 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V45 __pf40, __ps40;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first40 = players.Params.Copy(__first40, (byte*)&__pf40, sizeof(global::KindBench.V45), __tl->Binds, __def->FirstBind, __e); if (__second40 != null) __second40 = players.Params.Copy(__second40, (byte*)&__ps40, sizeof(global::KindBench.V45), __tl->Binds, __def->SecondBind, __e); }
+Frame_40(__row40, __first40, __second40, __blend40, __tick, __len40, __within40, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir40, __kflags, out var __t40, out var __cc40, out var __f40);
 __v = global::KindBench.C45.Evaluate(in __f40);
 __ok = true;
 break;
@@ -7467,9 +12555,143 @@ float __blend41 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len41 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within41 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir41 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T46 __t41; global::KindBench.V46 __cc41; Tl.Frame<global::KindBench.T46, global::KindBench.V46> __f41;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_41(__row41, __first41, __second41, __blend41, __tick, __len41, __within41, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir41, __kflags, out __t41, out __cc41, out __f41);
-else Frame_41_Bound(__row41, __first41, __second41, __blend41, __tick, __len41, __within41, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir41, __kflags, out __t41, out __cc41, out __f41, __def, __tl, in players.Params, __e);
+Frame_41(__row41, __first41, __second41, __blend41, __tick, __len41, __within41, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir41, __kflags, out var __t41, out var __cc41, out var __f41);
+__v = global::KindBench.C46.Evaluate(in __f41);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K46.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K46.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K46.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_42_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K46", sizeof(float), "KindBench.C46.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K46");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row41 = (byte*)__def->FrameRow;
+byte* __first41 = __row41 + sizeof(global::KindBench.T46);
+byte* __second41 = __def->FactorSpan == 0 ? null : __first41 + sizeof(global::KindBench.V46);
+float __blend41 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len41 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within41 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir41 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V46 __pf41, __ps41;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first41 = players.Params.Copy(__first41, (byte*)&__pf41, sizeof(global::KindBench.V46), __tl->Binds, __def->FirstBind, __e); if (__second41 != null) __second41 = players.Params.Copy(__second41, (byte*)&__ps41, sizeof(global::KindBench.V46), __tl->Binds, __def->SecondBind, __e); }
+Frame_41(__row41, __first41, __second41, __blend41, __tick, __len41, __within41, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir41, __kflags, out var __t41, out var __cc41, out var __f41);
 __v = global::KindBench.C46.Evaluate(in __f41);
 __ok = true;
 break;
@@ -7603,9 +12825,143 @@ float __blend42 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len42 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within42 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir42 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T47 __t42; global::KindBench.V47 __cc42; Tl.Frame<global::KindBench.T47, global::KindBench.V47> __f42;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_42(__row42, __first42, __second42, __blend42, __tick, __len42, __within42, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir42, __kflags, out __t42, out __cc42, out __f42);
-else Frame_42_Bound(__row42, __first42, __second42, __blend42, __tick, __len42, __within42, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir42, __kflags, out __t42, out __cc42, out __f42, __def, __tl, in players.Params, __e);
+Frame_42(__row42, __first42, __second42, __blend42, __tick, __len42, __within42, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir42, __kflags, out var __t42, out var __cc42, out var __f42);
+__v = global::KindBench.C47.Evaluate(in __f42);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K47.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K47.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K47.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_43_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K47", sizeof(float), "KindBench.C47.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K47");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row42 = (byte*)__def->FrameRow;
+byte* __first42 = __row42 + sizeof(global::KindBench.T47);
+byte* __second42 = __def->FactorSpan == 0 ? null : __first42 + sizeof(global::KindBench.V47);
+float __blend42 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len42 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within42 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir42 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V47 __pf42, __ps42;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first42 = players.Params.Copy(__first42, (byte*)&__pf42, sizeof(global::KindBench.V47), __tl->Binds, __def->FirstBind, __e); if (__second42 != null) __second42 = players.Params.Copy(__second42, (byte*)&__ps42, sizeof(global::KindBench.V47), __tl->Binds, __def->SecondBind, __e); }
+Frame_42(__row42, __first42, __second42, __blend42, __tick, __len42, __within42, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir42, __kflags, out var __t42, out var __cc42, out var __f42);
 __v = global::KindBench.C47.Evaluate(in __f42);
 __ok = true;
 break;
@@ -7739,9 +13095,143 @@ float __blend43 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len43 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within43 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir43 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T48 __t43; global::KindBench.V48 __cc43; Tl.Frame<global::KindBench.T48, global::KindBench.V48> __f43;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_43(__row43, __first43, __second43, __blend43, __tick, __len43, __within43, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir43, __kflags, out __t43, out __cc43, out __f43);
-else Frame_43_Bound(__row43, __first43, __second43, __blend43, __tick, __len43, __within43, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir43, __kflags, out __t43, out __cc43, out __f43, __def, __tl, in players.Params, __e);
+Frame_43(__row43, __first43, __second43, __blend43, __tick, __len43, __within43, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir43, __kflags, out var __t43, out var __cc43, out var __f43);
+__v = global::KindBench.C48.Evaluate(in __f43);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K48.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K48.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K48.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_44_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K48", sizeof(float), "KindBench.C48.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K48");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row43 = (byte*)__def->FrameRow;
+byte* __first43 = __row43 + sizeof(global::KindBench.T48);
+byte* __second43 = __def->FactorSpan == 0 ? null : __first43 + sizeof(global::KindBench.V48);
+float __blend43 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len43 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within43 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir43 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V48 __pf43, __ps43;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first43 = players.Params.Copy(__first43, (byte*)&__pf43, sizeof(global::KindBench.V48), __tl->Binds, __def->FirstBind, __e); if (__second43 != null) __second43 = players.Params.Copy(__second43, (byte*)&__ps43, sizeof(global::KindBench.V48), __tl->Binds, __def->SecondBind, __e); }
+Frame_43(__row43, __first43, __second43, __blend43, __tick, __len43, __within43, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir43, __kflags, out var __t43, out var __cc43, out var __f43);
 __v = global::KindBench.C48.Evaluate(in __f43);
 __ok = true;
 break;
@@ -7875,9 +13365,143 @@ float __blend44 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len44 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within44 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir44 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T49 __t44; global::KindBench.V49 __cc44; Tl.Frame<global::KindBench.T49, global::KindBench.V49> __f44;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_44(__row44, __first44, __second44, __blend44, __tick, __len44, __within44, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir44, __kflags, out __t44, out __cc44, out __f44);
-else Frame_44_Bound(__row44, __first44, __second44, __blend44, __tick, __len44, __within44, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir44, __kflags, out __t44, out __cc44, out __f44, __def, __tl, in players.Params, __e);
+Frame_44(__row44, __first44, __second44, __blend44, __tick, __len44, __within44, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir44, __kflags, out var __t44, out var __cc44, out var __f44);
+__v = global::KindBench.C49.Evaluate(in __f44);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K49.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K49.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K49.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_45_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K49", sizeof(float), "KindBench.C49.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K49");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row44 = (byte*)__def->FrameRow;
+byte* __first44 = __row44 + sizeof(global::KindBench.T49);
+byte* __second44 = __def->FactorSpan == 0 ? null : __first44 + sizeof(global::KindBench.V49);
+float __blend44 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len44 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within44 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir44 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V49 __pf44, __ps44;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first44 = players.Params.Copy(__first44, (byte*)&__pf44, sizeof(global::KindBench.V49), __tl->Binds, __def->FirstBind, __e); if (__second44 != null) __second44 = players.Params.Copy(__second44, (byte*)&__ps44, sizeof(global::KindBench.V49), __tl->Binds, __def->SecondBind, __e); }
+Frame_44(__row44, __first44, __second44, __blend44, __tick, __len44, __within44, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir44, __kflags, out var __t44, out var __cc44, out var __f44);
 __v = global::KindBench.C49.Evaluate(in __f44);
 __ok = true;
 break;
@@ -8011,9 +13635,143 @@ float __blend45 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len45 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within45 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir45 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T5 __t45; global::KindBench.V5 __cc45; Tl.Frame<global::KindBench.T5, global::KindBench.V5> __f45;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_45(__row45, __first45, __second45, __blend45, __tick, __len45, __within45, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir45, __kflags, out __t45, out __cc45, out __f45);
-else Frame_45_Bound(__row45, __first45, __second45, __blend45, __tick, __len45, __within45, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir45, __kflags, out __t45, out __cc45, out __f45, __def, __tl, in players.Params, __e);
+Frame_45(__row45, __first45, __second45, __blend45, __tick, __len45, __within45, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir45, __kflags, out var __t45, out var __cc45, out var __f45);
+__v = global::KindBench.C5.Evaluate(in __f45);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K5.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K5.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K5.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_46_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K5", sizeof(float), "KindBench.C5.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K5");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row45 = (byte*)__def->FrameRow;
+byte* __first45 = __row45 + sizeof(global::KindBench.T5);
+byte* __second45 = __def->FactorSpan == 0 ? null : __first45 + sizeof(global::KindBench.V5);
+float __blend45 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len45 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within45 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir45 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V5 __pf45, __ps45;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first45 = players.Params.Copy(__first45, (byte*)&__pf45, sizeof(global::KindBench.V5), __tl->Binds, __def->FirstBind, __e); if (__second45 != null) __second45 = players.Params.Copy(__second45, (byte*)&__ps45, sizeof(global::KindBench.V5), __tl->Binds, __def->SecondBind, __e); }
+Frame_45(__row45, __first45, __second45, __blend45, __tick, __len45, __within45, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir45, __kflags, out var __t45, out var __cc45, out var __f45);
 __v = global::KindBench.C5.Evaluate(in __f45);
 __ok = true;
 break;
@@ -8147,9 +13905,143 @@ float __blend46 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len46 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within46 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir46 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T50 __t46; global::KindBench.V50 __cc46; Tl.Frame<global::KindBench.T50, global::KindBench.V50> __f46;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_46(__row46, __first46, __second46, __blend46, __tick, __len46, __within46, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir46, __kflags, out __t46, out __cc46, out __f46);
-else Frame_46_Bound(__row46, __first46, __second46, __blend46, __tick, __len46, __within46, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir46, __kflags, out __t46, out __cc46, out __f46, __def, __tl, in players.Params, __e);
+Frame_46(__row46, __first46, __second46, __blend46, __tick, __len46, __within46, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir46, __kflags, out var __t46, out var __cc46, out var __f46);
+__v = global::KindBench.C50.Evaluate(in __f46);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K50.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K50.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K50.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_47_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K50", sizeof(float), "KindBench.C50.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K50");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row46 = (byte*)__def->FrameRow;
+byte* __first46 = __row46 + sizeof(global::KindBench.T50);
+byte* __second46 = __def->FactorSpan == 0 ? null : __first46 + sizeof(global::KindBench.V50);
+float __blend46 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len46 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within46 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir46 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V50 __pf46, __ps46;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first46 = players.Params.Copy(__first46, (byte*)&__pf46, sizeof(global::KindBench.V50), __tl->Binds, __def->FirstBind, __e); if (__second46 != null) __second46 = players.Params.Copy(__second46, (byte*)&__ps46, sizeof(global::KindBench.V50), __tl->Binds, __def->SecondBind, __e); }
+Frame_46(__row46, __first46, __second46, __blend46, __tick, __len46, __within46, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir46, __kflags, out var __t46, out var __cc46, out var __f46);
 __v = global::KindBench.C50.Evaluate(in __f46);
 __ok = true;
 break;
@@ -8283,9 +14175,143 @@ float __blend47 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len47 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within47 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir47 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T51 __t47; global::KindBench.V51 __cc47; Tl.Frame<global::KindBench.T51, global::KindBench.V51> __f47;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_47(__row47, __first47, __second47, __blend47, __tick, __len47, __within47, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir47, __kflags, out __t47, out __cc47, out __f47);
-else Frame_47_Bound(__row47, __first47, __second47, __blend47, __tick, __len47, __within47, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir47, __kflags, out __t47, out __cc47, out __f47, __def, __tl, in players.Params, __e);
+Frame_47(__row47, __first47, __second47, __blend47, __tick, __len47, __within47, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir47, __kflags, out var __t47, out var __cc47, out var __f47);
+__v = global::KindBench.C51.Evaluate(in __f47);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K51.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K51.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K51.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_48_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K51", sizeof(float), "KindBench.C51.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K51");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row47 = (byte*)__def->FrameRow;
+byte* __first47 = __row47 + sizeof(global::KindBench.T51);
+byte* __second47 = __def->FactorSpan == 0 ? null : __first47 + sizeof(global::KindBench.V51);
+float __blend47 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len47 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within47 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir47 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V51 __pf47, __ps47;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first47 = players.Params.Copy(__first47, (byte*)&__pf47, sizeof(global::KindBench.V51), __tl->Binds, __def->FirstBind, __e); if (__second47 != null) __second47 = players.Params.Copy(__second47, (byte*)&__ps47, sizeof(global::KindBench.V51), __tl->Binds, __def->SecondBind, __e); }
+Frame_47(__row47, __first47, __second47, __blend47, __tick, __len47, __within47, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir47, __kflags, out var __t47, out var __cc47, out var __f47);
 __v = global::KindBench.C51.Evaluate(in __f47);
 __ok = true;
 break;
@@ -8419,9 +14445,143 @@ float __blend48 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len48 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within48 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir48 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T52 __t48; global::KindBench.V52 __cc48; Tl.Frame<global::KindBench.T52, global::KindBench.V52> __f48;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_48(__row48, __first48, __second48, __blend48, __tick, __len48, __within48, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir48, __kflags, out __t48, out __cc48, out __f48);
-else Frame_48_Bound(__row48, __first48, __second48, __blend48, __tick, __len48, __within48, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir48, __kflags, out __t48, out __cc48, out __f48, __def, __tl, in players.Params, __e);
+Frame_48(__row48, __first48, __second48, __blend48, __tick, __len48, __within48, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir48, __kflags, out var __t48, out var __cc48, out var __f48);
+__v = global::KindBench.C52.Evaluate(in __f48);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K52.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K52.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K52.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_49_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K52", sizeof(float), "KindBench.C52.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K52");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row48 = (byte*)__def->FrameRow;
+byte* __first48 = __row48 + sizeof(global::KindBench.T52);
+byte* __second48 = __def->FactorSpan == 0 ? null : __first48 + sizeof(global::KindBench.V52);
+float __blend48 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len48 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within48 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir48 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V52 __pf48, __ps48;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first48 = players.Params.Copy(__first48, (byte*)&__pf48, sizeof(global::KindBench.V52), __tl->Binds, __def->FirstBind, __e); if (__second48 != null) __second48 = players.Params.Copy(__second48, (byte*)&__ps48, sizeof(global::KindBench.V52), __tl->Binds, __def->SecondBind, __e); }
+Frame_48(__row48, __first48, __second48, __blend48, __tick, __len48, __within48, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir48, __kflags, out var __t48, out var __cc48, out var __f48);
 __v = global::KindBench.C52.Evaluate(in __f48);
 __ok = true;
 break;
@@ -8555,9 +14715,143 @@ float __blend49 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len49 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within49 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir49 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T53 __t49; global::KindBench.V53 __cc49; Tl.Frame<global::KindBench.T53, global::KindBench.V53> __f49;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_49(__row49, __first49, __second49, __blend49, __tick, __len49, __within49, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir49, __kflags, out __t49, out __cc49, out __f49);
-else Frame_49_Bound(__row49, __first49, __second49, __blend49, __tick, __len49, __within49, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir49, __kflags, out __t49, out __cc49, out __f49, __def, __tl, in players.Params, __e);
+Frame_49(__row49, __first49, __second49, __blend49, __tick, __len49, __within49, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir49, __kflags, out var __t49, out var __cc49, out var __f49);
+__v = global::KindBench.C53.Evaluate(in __f49);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K53.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K53.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K53.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_50_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K53", sizeof(float), "KindBench.C53.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K53");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row49 = (byte*)__def->FrameRow;
+byte* __first49 = __row49 + sizeof(global::KindBench.T53);
+byte* __second49 = __def->FactorSpan == 0 ? null : __first49 + sizeof(global::KindBench.V53);
+float __blend49 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len49 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within49 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir49 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V53 __pf49, __ps49;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first49 = players.Params.Copy(__first49, (byte*)&__pf49, sizeof(global::KindBench.V53), __tl->Binds, __def->FirstBind, __e); if (__second49 != null) __second49 = players.Params.Copy(__second49, (byte*)&__ps49, sizeof(global::KindBench.V53), __tl->Binds, __def->SecondBind, __e); }
+Frame_49(__row49, __first49, __second49, __blend49, __tick, __len49, __within49, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir49, __kflags, out var __t49, out var __cc49, out var __f49);
 __v = global::KindBench.C53.Evaluate(in __f49);
 __ok = true;
 break;
@@ -8691,9 +14985,143 @@ float __blend50 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len50 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within50 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir50 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T54 __t50; global::KindBench.V54 __cc50; Tl.Frame<global::KindBench.T54, global::KindBench.V54> __f50;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_50(__row50, __first50, __second50, __blend50, __tick, __len50, __within50, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir50, __kflags, out __t50, out __cc50, out __f50);
-else Frame_50_Bound(__row50, __first50, __second50, __blend50, __tick, __len50, __within50, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir50, __kflags, out __t50, out __cc50, out __f50, __def, __tl, in players.Params, __e);
+Frame_50(__row50, __first50, __second50, __blend50, __tick, __len50, __within50, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir50, __kflags, out var __t50, out var __cc50, out var __f50);
+__v = global::KindBench.C54.Evaluate(in __f50);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K54.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K54.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K54.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_51_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K54", sizeof(float), "KindBench.C54.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K54");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row50 = (byte*)__def->FrameRow;
+byte* __first50 = __row50 + sizeof(global::KindBench.T54);
+byte* __second50 = __def->FactorSpan == 0 ? null : __first50 + sizeof(global::KindBench.V54);
+float __blend50 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len50 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within50 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir50 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V54 __pf50, __ps50;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first50 = players.Params.Copy(__first50, (byte*)&__pf50, sizeof(global::KindBench.V54), __tl->Binds, __def->FirstBind, __e); if (__second50 != null) __second50 = players.Params.Copy(__second50, (byte*)&__ps50, sizeof(global::KindBench.V54), __tl->Binds, __def->SecondBind, __e); }
+Frame_50(__row50, __first50, __second50, __blend50, __tick, __len50, __within50, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir50, __kflags, out var __t50, out var __cc50, out var __f50);
 __v = global::KindBench.C54.Evaluate(in __f50);
 __ok = true;
 break;
@@ -8827,9 +15255,143 @@ float __blend51 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len51 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within51 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir51 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T55 __t51; global::KindBench.V55 __cc51; Tl.Frame<global::KindBench.T55, global::KindBench.V55> __f51;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_51(__row51, __first51, __second51, __blend51, __tick, __len51, __within51, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir51, __kflags, out __t51, out __cc51, out __f51);
-else Frame_51_Bound(__row51, __first51, __second51, __blend51, __tick, __len51, __within51, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir51, __kflags, out __t51, out __cc51, out __f51, __def, __tl, in players.Params, __e);
+Frame_51(__row51, __first51, __second51, __blend51, __tick, __len51, __within51, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir51, __kflags, out var __t51, out var __cc51, out var __f51);
+__v = global::KindBench.C55.Evaluate(in __f51);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K55.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K55.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K55.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_52_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K55", sizeof(float), "KindBench.C55.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K55");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row51 = (byte*)__def->FrameRow;
+byte* __first51 = __row51 + sizeof(global::KindBench.T55);
+byte* __second51 = __def->FactorSpan == 0 ? null : __first51 + sizeof(global::KindBench.V55);
+float __blend51 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len51 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within51 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir51 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V55 __pf51, __ps51;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first51 = players.Params.Copy(__first51, (byte*)&__pf51, sizeof(global::KindBench.V55), __tl->Binds, __def->FirstBind, __e); if (__second51 != null) __second51 = players.Params.Copy(__second51, (byte*)&__ps51, sizeof(global::KindBench.V55), __tl->Binds, __def->SecondBind, __e); }
+Frame_51(__row51, __first51, __second51, __blend51, __tick, __len51, __within51, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir51, __kflags, out var __t51, out var __cc51, out var __f51);
 __v = global::KindBench.C55.Evaluate(in __f51);
 __ok = true;
 break;
@@ -8963,9 +15525,143 @@ float __blend52 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len52 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within52 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir52 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T56 __t52; global::KindBench.V56 __cc52; Tl.Frame<global::KindBench.T56, global::KindBench.V56> __f52;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_52(__row52, __first52, __second52, __blend52, __tick, __len52, __within52, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir52, __kflags, out __t52, out __cc52, out __f52);
-else Frame_52_Bound(__row52, __first52, __second52, __blend52, __tick, __len52, __within52, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir52, __kflags, out __t52, out __cc52, out __f52, __def, __tl, in players.Params, __e);
+Frame_52(__row52, __first52, __second52, __blend52, __tick, __len52, __within52, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir52, __kflags, out var __t52, out var __cc52, out var __f52);
+__v = global::KindBench.C56.Evaluate(in __f52);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K56.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K56.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K56.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_53_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K56", sizeof(float), "KindBench.C56.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K56");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row52 = (byte*)__def->FrameRow;
+byte* __first52 = __row52 + sizeof(global::KindBench.T56);
+byte* __second52 = __def->FactorSpan == 0 ? null : __first52 + sizeof(global::KindBench.V56);
+float __blend52 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len52 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within52 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir52 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V56 __pf52, __ps52;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first52 = players.Params.Copy(__first52, (byte*)&__pf52, sizeof(global::KindBench.V56), __tl->Binds, __def->FirstBind, __e); if (__second52 != null) __second52 = players.Params.Copy(__second52, (byte*)&__ps52, sizeof(global::KindBench.V56), __tl->Binds, __def->SecondBind, __e); }
+Frame_52(__row52, __first52, __second52, __blend52, __tick, __len52, __within52, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir52, __kflags, out var __t52, out var __cc52, out var __f52);
 __v = global::KindBench.C56.Evaluate(in __f52);
 __ok = true;
 break;
@@ -9099,9 +15795,143 @@ float __blend53 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len53 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within53 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir53 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T57 __t53; global::KindBench.V57 __cc53; Tl.Frame<global::KindBench.T57, global::KindBench.V57> __f53;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_53(__row53, __first53, __second53, __blend53, __tick, __len53, __within53, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir53, __kflags, out __t53, out __cc53, out __f53);
-else Frame_53_Bound(__row53, __first53, __second53, __blend53, __tick, __len53, __within53, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir53, __kflags, out __t53, out __cc53, out __f53, __def, __tl, in players.Params, __e);
+Frame_53(__row53, __first53, __second53, __blend53, __tick, __len53, __within53, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir53, __kflags, out var __t53, out var __cc53, out var __f53);
+__v = global::KindBench.C57.Evaluate(in __f53);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K57.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K57.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K57.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_54_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K57", sizeof(float), "KindBench.C57.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K57");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row53 = (byte*)__def->FrameRow;
+byte* __first53 = __row53 + sizeof(global::KindBench.T57);
+byte* __second53 = __def->FactorSpan == 0 ? null : __first53 + sizeof(global::KindBench.V57);
+float __blend53 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len53 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within53 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir53 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V57 __pf53, __ps53;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first53 = players.Params.Copy(__first53, (byte*)&__pf53, sizeof(global::KindBench.V57), __tl->Binds, __def->FirstBind, __e); if (__second53 != null) __second53 = players.Params.Copy(__second53, (byte*)&__ps53, sizeof(global::KindBench.V57), __tl->Binds, __def->SecondBind, __e); }
+Frame_53(__row53, __first53, __second53, __blend53, __tick, __len53, __within53, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir53, __kflags, out var __t53, out var __cc53, out var __f53);
 __v = global::KindBench.C57.Evaluate(in __f53);
 __ok = true;
 break;
@@ -9235,9 +16065,143 @@ float __blend54 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len54 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within54 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir54 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T58 __t54; global::KindBench.V58 __cc54; Tl.Frame<global::KindBench.T58, global::KindBench.V58> __f54;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_54(__row54, __first54, __second54, __blend54, __tick, __len54, __within54, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir54, __kflags, out __t54, out __cc54, out __f54);
-else Frame_54_Bound(__row54, __first54, __second54, __blend54, __tick, __len54, __within54, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir54, __kflags, out __t54, out __cc54, out __f54, __def, __tl, in players.Params, __e);
+Frame_54(__row54, __first54, __second54, __blend54, __tick, __len54, __within54, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir54, __kflags, out var __t54, out var __cc54, out var __f54);
+__v = global::KindBench.C58.Evaluate(in __f54);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K58.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K58.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K58.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_55_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K58", sizeof(float), "KindBench.C58.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K58");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row54 = (byte*)__def->FrameRow;
+byte* __first54 = __row54 + sizeof(global::KindBench.T58);
+byte* __second54 = __def->FactorSpan == 0 ? null : __first54 + sizeof(global::KindBench.V58);
+float __blend54 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len54 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within54 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir54 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V58 __pf54, __ps54;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first54 = players.Params.Copy(__first54, (byte*)&__pf54, sizeof(global::KindBench.V58), __tl->Binds, __def->FirstBind, __e); if (__second54 != null) __second54 = players.Params.Copy(__second54, (byte*)&__ps54, sizeof(global::KindBench.V58), __tl->Binds, __def->SecondBind, __e); }
+Frame_54(__row54, __first54, __second54, __blend54, __tick, __len54, __within54, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir54, __kflags, out var __t54, out var __cc54, out var __f54);
 __v = global::KindBench.C58.Evaluate(in __f54);
 __ok = true;
 break;
@@ -9371,9 +16335,143 @@ float __blend55 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len55 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within55 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir55 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T59 __t55; global::KindBench.V59 __cc55; Tl.Frame<global::KindBench.T59, global::KindBench.V59> __f55;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_55(__row55, __first55, __second55, __blend55, __tick, __len55, __within55, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir55, __kflags, out __t55, out __cc55, out __f55);
-else Frame_55_Bound(__row55, __first55, __second55, __blend55, __tick, __len55, __within55, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir55, __kflags, out __t55, out __cc55, out __f55, __def, __tl, in players.Params, __e);
+Frame_55(__row55, __first55, __second55, __blend55, __tick, __len55, __within55, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir55, __kflags, out var __t55, out var __cc55, out var __f55);
+__v = global::KindBench.C59.Evaluate(in __f55);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K59.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K59.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K59.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_56_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K59", sizeof(float), "KindBench.C59.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K59");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row55 = (byte*)__def->FrameRow;
+byte* __first55 = __row55 + sizeof(global::KindBench.T59);
+byte* __second55 = __def->FactorSpan == 0 ? null : __first55 + sizeof(global::KindBench.V59);
+float __blend55 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len55 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within55 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir55 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V59 __pf55, __ps55;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first55 = players.Params.Copy(__first55, (byte*)&__pf55, sizeof(global::KindBench.V59), __tl->Binds, __def->FirstBind, __e); if (__second55 != null) __second55 = players.Params.Copy(__second55, (byte*)&__ps55, sizeof(global::KindBench.V59), __tl->Binds, __def->SecondBind, __e); }
+Frame_55(__row55, __first55, __second55, __blend55, __tick, __len55, __within55, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir55, __kflags, out var __t55, out var __cc55, out var __f55);
 __v = global::KindBench.C59.Evaluate(in __f55);
 __ok = true;
 break;
@@ -9507,9 +16605,143 @@ float __blend56 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len56 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within56 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir56 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T6 __t56; global::KindBench.V6 __cc56; Tl.Frame<global::KindBench.T6, global::KindBench.V6> __f56;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_56(__row56, __first56, __second56, __blend56, __tick, __len56, __within56, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir56, __kflags, out __t56, out __cc56, out __f56);
-else Frame_56_Bound(__row56, __first56, __second56, __blend56, __tick, __len56, __within56, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir56, __kflags, out __t56, out __cc56, out __f56, __def, __tl, in players.Params, __e);
+Frame_56(__row56, __first56, __second56, __blend56, __tick, __len56, __within56, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir56, __kflags, out var __t56, out var __cc56, out var __f56);
+__v = global::KindBench.C6.Evaluate(in __f56);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K6.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K6.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K6.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_57_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K6", sizeof(float), "KindBench.C6.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K6");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row56 = (byte*)__def->FrameRow;
+byte* __first56 = __row56 + sizeof(global::KindBench.T6);
+byte* __second56 = __def->FactorSpan == 0 ? null : __first56 + sizeof(global::KindBench.V6);
+float __blend56 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len56 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within56 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir56 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V6 __pf56, __ps56;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first56 = players.Params.Copy(__first56, (byte*)&__pf56, sizeof(global::KindBench.V6), __tl->Binds, __def->FirstBind, __e); if (__second56 != null) __second56 = players.Params.Copy(__second56, (byte*)&__ps56, sizeof(global::KindBench.V6), __tl->Binds, __def->SecondBind, __e); }
+Frame_56(__row56, __first56, __second56, __blend56, __tick, __len56, __within56, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir56, __kflags, out var __t56, out var __cc56, out var __f56);
 __v = global::KindBench.C6.Evaluate(in __f56);
 __ok = true;
 break;
@@ -9643,9 +16875,143 @@ float __blend57 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len57 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within57 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir57 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T60 __t57; global::KindBench.V60 __cc57; Tl.Frame<global::KindBench.T60, global::KindBench.V60> __f57;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_57(__row57, __first57, __second57, __blend57, __tick, __len57, __within57, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir57, __kflags, out __t57, out __cc57, out __f57);
-else Frame_57_Bound(__row57, __first57, __second57, __blend57, __tick, __len57, __within57, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir57, __kflags, out __t57, out __cc57, out __f57, __def, __tl, in players.Params, __e);
+Frame_57(__row57, __first57, __second57, __blend57, __tick, __len57, __within57, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir57, __kflags, out var __t57, out var __cc57, out var __f57);
+__v = global::KindBench.C60.Evaluate(in __f57);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K60.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K60.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K60.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_58_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K60", sizeof(float), "KindBench.C60.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K60");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row57 = (byte*)__def->FrameRow;
+byte* __first57 = __row57 + sizeof(global::KindBench.T60);
+byte* __second57 = __def->FactorSpan == 0 ? null : __first57 + sizeof(global::KindBench.V60);
+float __blend57 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len57 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within57 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir57 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V60 __pf57, __ps57;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first57 = players.Params.Copy(__first57, (byte*)&__pf57, sizeof(global::KindBench.V60), __tl->Binds, __def->FirstBind, __e); if (__second57 != null) __second57 = players.Params.Copy(__second57, (byte*)&__ps57, sizeof(global::KindBench.V60), __tl->Binds, __def->SecondBind, __e); }
+Frame_57(__row57, __first57, __second57, __blend57, __tick, __len57, __within57, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir57, __kflags, out var __t57, out var __cc57, out var __f57);
 __v = global::KindBench.C60.Evaluate(in __f57);
 __ok = true;
 break;
@@ -9779,9 +17145,143 @@ float __blend58 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len58 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within58 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir58 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T61 __t58; global::KindBench.V61 __cc58; Tl.Frame<global::KindBench.T61, global::KindBench.V61> __f58;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_58(__row58, __first58, __second58, __blend58, __tick, __len58, __within58, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir58, __kflags, out __t58, out __cc58, out __f58);
-else Frame_58_Bound(__row58, __first58, __second58, __blend58, __tick, __len58, __within58, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir58, __kflags, out __t58, out __cc58, out __f58, __def, __tl, in players.Params, __e);
+Frame_58(__row58, __first58, __second58, __blend58, __tick, __len58, __within58, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir58, __kflags, out var __t58, out var __cc58, out var __f58);
+__v = global::KindBench.C61.Evaluate(in __f58);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K61.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K61.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K61.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_59_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K61", sizeof(float), "KindBench.C61.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K61");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row58 = (byte*)__def->FrameRow;
+byte* __first58 = __row58 + sizeof(global::KindBench.T61);
+byte* __second58 = __def->FactorSpan == 0 ? null : __first58 + sizeof(global::KindBench.V61);
+float __blend58 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len58 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within58 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir58 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V61 __pf58, __ps58;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first58 = players.Params.Copy(__first58, (byte*)&__pf58, sizeof(global::KindBench.V61), __tl->Binds, __def->FirstBind, __e); if (__second58 != null) __second58 = players.Params.Copy(__second58, (byte*)&__ps58, sizeof(global::KindBench.V61), __tl->Binds, __def->SecondBind, __e); }
+Frame_58(__row58, __first58, __second58, __blend58, __tick, __len58, __within58, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir58, __kflags, out var __t58, out var __cc58, out var __f58);
 __v = global::KindBench.C61.Evaluate(in __f58);
 __ok = true;
 break;
@@ -9915,9 +17415,143 @@ float __blend59 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len59 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within59 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir59 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T7 __t59; global::KindBench.V7 __cc59; Tl.Frame<global::KindBench.T7, global::KindBench.V7> __f59;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_59(__row59, __first59, __second59, __blend59, __tick, __len59, __within59, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir59, __kflags, out __t59, out __cc59, out __f59);
-else Frame_59_Bound(__row59, __first59, __second59, __blend59, __tick, __len59, __within59, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir59, __kflags, out __t59, out __cc59, out __f59, __def, __tl, in players.Params, __e);
+Frame_59(__row59, __first59, __second59, __blend59, __tick, __len59, __within59, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir59, __kflags, out var __t59, out var __cc59, out var __f59);
+__v = global::KindBench.C7.Evaluate(in __f59);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K7.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K7.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K7.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_60_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K7", sizeof(float), "KindBench.C7.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K7");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row59 = (byte*)__def->FrameRow;
+byte* __first59 = __row59 + sizeof(global::KindBench.T7);
+byte* __second59 = __def->FactorSpan == 0 ? null : __first59 + sizeof(global::KindBench.V7);
+float __blend59 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len59 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within59 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir59 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V7 __pf59, __ps59;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first59 = players.Params.Copy(__first59, (byte*)&__pf59, sizeof(global::KindBench.V7), __tl->Binds, __def->FirstBind, __e); if (__second59 != null) __second59 = players.Params.Copy(__second59, (byte*)&__ps59, sizeof(global::KindBench.V7), __tl->Binds, __def->SecondBind, __e); }
+Frame_59(__row59, __first59, __second59, __blend59, __tick, __len59, __within59, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir59, __kflags, out var __t59, out var __cc59, out var __f59);
 __v = global::KindBench.C7.Evaluate(in __f59);
 __ok = true;
 break;
@@ -10051,9 +17685,143 @@ float __blend60 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len60 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within60 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir60 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T8 __t60; global::KindBench.V8 __cc60; Tl.Frame<global::KindBench.T8, global::KindBench.V8> __f60;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_60(__row60, __first60, __second60, __blend60, __tick, __len60, __within60, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir60, __kflags, out __t60, out __cc60, out __f60);
-else Frame_60_Bound(__row60, __first60, __second60, __blend60, __tick, __len60, __within60, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir60, __kflags, out __t60, out __cc60, out __f60, __def, __tl, in players.Params, __e);
+Frame_60(__row60, __first60, __second60, __blend60, __tick, __len60, __within60, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir60, __kflags, out var __t60, out var __cc60, out var __f60);
+__v = global::KindBench.C8.Evaluate(in __f60);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K8.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K8.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K8.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_61_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K8", sizeof(float), "KindBench.C8.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K8");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row60 = (byte*)__def->FrameRow;
+byte* __first60 = __row60 + sizeof(global::KindBench.T8);
+byte* __second60 = __def->FactorSpan == 0 ? null : __first60 + sizeof(global::KindBench.V8);
+float __blend60 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len60 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within60 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir60 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V8 __pf60, __ps60;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first60 = players.Params.Copy(__first60, (byte*)&__pf60, sizeof(global::KindBench.V8), __tl->Binds, __def->FirstBind, __e); if (__second60 != null) __second60 = players.Params.Copy(__second60, (byte*)&__ps60, sizeof(global::KindBench.V8), __tl->Binds, __def->SecondBind, __e); }
+Frame_60(__row60, __first60, __second60, __blend60, __tick, __len60, __within60, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir60, __kflags, out var __t60, out var __cc60, out var __f60);
 __v = global::KindBench.C8.Evaluate(in __f60);
 __ok = true;
 break;
@@ -10187,9 +17955,143 @@ float __blend61 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f :
 ushort __len61 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within61 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir61 = __backward ? (sbyte)-1 : (sbyte)1;
-global::KindBench.T9 __t61; global::KindBench.V9 __cc61; Tl.Frame<global::KindBench.T9, global::KindBench.V9> __f61;
-if ((__def->FirstBind | __def->SecondBind) == 0) Frame_61(__row61, __first61, __second61, __blend61, __tick, __len61, __within61, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir61, __kflags, out __t61, out __cc61, out __f61);
-else Frame_61_Bound(__row61, __first61, __second61, __blend61, __tick, __len61, __within61, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir61, __kflags, out __t61, out __cc61, out __f61, __def, __tl, in players.Params, __e);
+Frame_61(__row61, __first61, __second61, __blend61, __tick, __len61, __within61, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir61, __kflags, out var __t61, out var __cc61, out var __f61);
+__v = global::KindBench.C9.Evaluate(in __f61);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+if (__has) global::KindBench.K9.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__sampled && !Tl.KindRules.Due(__en, __sj, __run, __cnt)) continue;
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0)
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me)
+{
+if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;
+__v = System.Runtime.CompilerServices.Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~Tl.KindEntryFlags.Ready;
+}
+else
+{
+var __pb = __pview.SlotOf(__e, __en->Slot);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & Tl.KindEntryFlags.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & Tl.KindEntryFlags.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+}
+if (__has) global::KindBench.K9.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K9.Apply(in __total, ref __c0[__e]);
+}
+if (__listed) __lst[__row >> 6] |= 1ul << (__row & 63); else __lst[__row >> 6] &= ~(1ul << (__row & 63));
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+}
+internal static void Kind_62_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+{
+var __view = world.SystemView;
+var __pview = players.SystemView;
+{
+var __routes = __ks.Join("KindBench.K9", sizeof(float), "KindBench.C9.Evaluate:0", 0, out var __me);
+var __kid = __ks.IndexOf("KindBench.K9");
+var __kt = __ks.Table(__kid);
+if (__kt != null && __routes != null)
+{
+if (__firstWord < 0) __firstWord = 0;
+if (__endWord > __kt->Words) __endWord = __kt->Words;
+if (__firstWord > __endWord) __firstWord = __endWord;
+var __stride = __kt->Stride;
+var __score = __ks.Score;
+var __pl = __ks.Playing;
+var __whole = __ks.RowsAreEntities(__kid);
+var __lst = __ks.ListedOf(__kid);
+for (var __kw = __firstWord; __kw < __endWord; __kw++)
+{
+var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+while (__kb != 0)
+{
+var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
+__kb &= __kb - 1;
+var __e = __kt->Entity[__row];
+if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row];
+byte* __data = __kt->Data(__row);
+var __run = __pview.RunOf(__e);
+var __cnt = __pview.CountOf(__e);
+var __smp = __ks.SamplesOf(__e);
+var __pulses = 0;
+var __listed = false;
+var __sampled = __smp != 0;
+var __sk = __sampled ? Tl.KindRules.Depth(__run + __cnt, __smp) : 1;
+for (var __sj = 0; __sj < __sk; __sj++)
+{
+float __total = default;
+var __has = false;
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __i = __q < __smp ? __cnt + __q : __q - __smp;
+var __pb = __run + __i;
+if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;
+var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);
+if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
+else if (__pb->Phase != __sj) continue;
+if ((__pb->Flags & __PF.Paused) != 0) continue;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+{
+var __sp = __score.Spans + __f;
+var __r = __routes[__sp->Ordinal];
+if ((__r >> 8) != __me) continue;
+var __def = __sp->Step;
+if (__def == null) continue;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)) __kflags |= __FF.Synthetic;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+float __v = default;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row61 = (byte*)__def->FrameRow;
+byte* __first61 = __row61 + sizeof(global::KindBench.T9);
+byte* __second61 = __def->FactorSpan == 0 ? null : __first61 + sizeof(global::KindBench.V9);
+float __blend61 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len61 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within61 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir61 = __backward ? (sbyte)-1 : (sbyte)1;
+global::KindBench.V9 __pf61, __ps61;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first61 = players.Params.Copy(__first61, (byte*)&__pf61, sizeof(global::KindBench.V9), __tl->Binds, __def->FirstBind, __e); if (__second61 != null) __second61 = players.Params.Copy(__second61, (byte*)&__ps61, sizeof(global::KindBench.V9), __tl->Binds, __def->SecondBind, __e); }
+Frame_61(__row61, __first61, __second61, __blend61, __tick, __len61, __within61, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir61, __kflags, out var __t61, out var __cc61, out var __f61);
 __v = global::KindBench.C9.Evaluate(in __f61);
 __ok = true;
 break;

@@ -45,6 +45,7 @@ namespace Tl
         uint _manifestOff;
         int _manifestCount;
         uint _paramOff;
+        ulong[] _chained = [];
 
         static uint U32(ReadOnlySpan<byte> s, int o = 0) => LibraryLayout.U32(s, o);
         static uint U32(byte* p, int o = 0) => LibraryLayout.U32(new ReadOnlySpan<byte>(p + o, 4));
@@ -213,6 +214,7 @@ namespace Tl
             _byteCount = 0;
             _manifestCount = 0;
             _paramOff = 0;
+            _chained = [];
             _generation++;
         }
 
@@ -510,6 +512,7 @@ namespace Tl
             var entryCount = (int)U32(section, 8);
             var lo = 0;
             var binds = new List<ushort>();
+            var chained = new SortedSet<ulong>();
             for (var i = 0; i < (int)count; i++)
             {
                 var hi = lo;
@@ -525,13 +528,16 @@ namespace Tl
                         step->FirstBind = BindList(binds, section + entryAt, lo, hi, (byte)step->TrackIndex, step->WindowStart);
                         if (step->FactorSpan != 0 && step->FactorStart != step->WindowStart)
                             step->SecondBind = BindList(binds, section + entryAt, lo, hi, (byte)step->TrackIndex, step->FactorStart);
-                        if ((step->FirstBind | step->SecondBind) != 0) step->FoldLane = null;
+                        if ((step->FirstBind | step->SecondBind) == 0) continue;
+                        step->FoldLane = null;
+                        chained.Add(step->PairKey);
                     }
                 if (binds.Count > 65535) throw new ArgumentException($"game.tlib timeline {i + 1} chains too many fields.");
                 tl->Binds = (ushort*)TrackAlloc((nuint)binds.Count * 2);
                 for (var b = 0; b < binds.Count; b++) tl->Binds[b] = binds[b];
                 lo = hi;
             }
+            _chained = [.. chained];
         }
 
         static ushort BindList(List<ushort> binds, byte* entries, int lo, int hi, byte track, uint clipStart)
@@ -551,6 +557,8 @@ namespace Tl
             binds.RemoveAt(head);
             return 0;
         }
+
+        public bool Chains(ulong pairKey) => _chained.Length != 0 && Array.IndexOf(_chained, pairKey) >= 0;
 
         public int ParamCount => _paramOff == 0 ? 0 : (int)U32(_base + _paramOff, 4);
 

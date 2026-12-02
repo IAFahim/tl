@@ -466,17 +466,29 @@ step whose first clip (track, `WindowStart`) or second clip (track,
 `FactorStart`) is chained gets `FirstBind`/`SecondBind`, the list index (0 =
 none), and its `FoldLane` is set to null.
 
-`PlaybackTable.Params` holds a `ParamRows` view of the game's `ParamTable`:
-per entity a layout id (0 = no params) and a row of 32-bit values (float bits,
-int, or 0/1). A layout maps a param id to a slot in the row. A generated
-system copies the clip (and the second clip of a blend), overwrites the chained
-fields from the entity's row, then runs the frame as before. Steps with no
-chain take the old path unchanged. An entity without params, or a param its
-layout does not hold, sees the baked `default`.
+`PlaybackTable.Params` holds a `ParamRows`, one pointer to the
+`ParamHeader` of the game's `ParamTable`, so it stays valid when the table
+adds layouts or resizes later. Per entity the table holds a layout id (0 = no
+params) and a row of 32-bit values (float bits, int, or 0/1); a layout maps a
+param id to a slot in the row. `ParamRows.Bound` counts entities with a
+layout. An entity without params, or a param its layout does not hold, sees
+the baked `default`.
 
-A kind fed by a chained step is "fed by params" (`KindStore.FedByParams`): the
+`TimelineWorld.Chains(pairKey)` tells whether any chained step has that pair.
+A kind fed by such a step is "fed by params" (`KindStore.FedByParams`): the
 store builds no entity-free span or pulse table for it, so its values come from
-the per-entity walk. Other kinds keep every fast path.
+the per-entity walk, and its timelines are not dense. Other kinds keep every
+fast path.
+
+Every generated kind method and event loop comes in two copies: the plain one,
+the same code as before params, and a bound one. Once per kind (or per event
+system) and run, the system takes the bound copy only when
+`players.Params.Bound != 0` and the kind is fed by params (or one of the
+system's event pairs is chained). In the bound copy a chained step copies its
+clip (and the blend's second clip) to the stack, `ParamRows.Copy` writes the
+entity's values over the chained fields, and the frame runs as before. Steps,
+kinds and systems that nothing chains run the plain code, so they cost what
+they cost before.
 
 ## Self-contained tlb artifacts
 

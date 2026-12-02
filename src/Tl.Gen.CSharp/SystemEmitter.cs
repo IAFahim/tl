@@ -64,19 +64,6 @@ internal static class SystemEmitter
         W(writer, "}");
     }
 
-    static void EmitBoundFrameHelper(StringBuilder writer, SystemConsumer consumer, int index)
-    {
-        var clip = consumer.ClipTypeName;
-        W(writer, $"internal static void Frame_{index}_Bound(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {consumer.TrackTypeName} track, out {clip} clip, out Tl.Frame<{consumer.TrackTypeName}, {clip}> frame, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, in Tl.ParamRows rows, int entity)");
-        W(writer, "{");
-        W(writer, $"var __first = *({clip}*)firstPtr;");
-        W(writer, "if (step->FirstBind != 0) rows.Patch((byte*)&__first, timeline->Binds + step->FirstBind, entity);");
-        W(writer, $"var __second = secondPtr == null ? default : *({clip}*)secondPtr;");
-        W(writer, "if (secondPtr != null && step->SecondBind != 0) rows.Patch((byte*)&__second, timeline->Binds + step->SecondBind, entity);");
-        W(writer, $"Frame_{index}(trackPtr, (byte*)&__first, secondPtr == null ? null : (byte*)&__second, blend, tick, windowLength, withinClip, trackIndex, duration, direction, extra, out track, out clip, out frame);");
-        W(writer, "}");
-    }
-
     static string Sanitize(string typeName)
     {
         var builder = new StringBuilder();
@@ -193,14 +180,14 @@ internal static class SystemEmitter
         W(writer, $"internal static unsafe class TlSystem_{shape.Safe}");
         W(writer, "{");
         for (var c = 0; c < consumers.Count; c++)
-            if (!consumers[c].IsMarker) { EmitFrameHelper(writer, consumers[c], c); EmitBoundFrameHelper(writer, consumers[c], c); }
+            if (!consumers[c].IsMarker) EmitFrameHelper(writer, consumers[c], c);
         W(writer, BaseSig(shape, "Run", false));
         W(writer, "{");
         if (HasEvents(assignment)) { W(writer, $"RunClose(world, players, forward{FullArgs(shape, false)}); RunEventRange(world, players, forward{FullArgs(shape, true)});"); }
         EmitKindLoops(writer, assignment, shape);
         W(writer, "}");
         EmitKindMethods(writer, assignment, shape, feedKey);
-        if (HasEvents(assignment)) { EmitCloseMethod(writer, assignment, shape); EmitEventRangeMethod(writer, assignment, shape); }
+        if (HasEvents(assignment)) EmitEventMethods(writer, assignment, shape);
         W(writer, "}");
     }
 
@@ -218,7 +205,7 @@ internal static class SystemEmitter
         W(writer, "#endif");
     }
 
-    static void EmitEventLoop(StringBuilder writer, SystemAssignment assignment, KernelShape shape)
+    static void EmitEventLoop(StringBuilder writer, SystemAssignment assignment, KernelShape shape, bool bound)
     {
         EmitLocalDecls(writer, shape);
         W(writer, "var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
@@ -248,7 +235,7 @@ internal static class SystemEmitter
         W(writer, "var __backward = forward ? (__pb->Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & Tl.PlaybackFlags.Reverse) == 0;");
         W(writer, "var __base = ((__pb->Flags & Tl.PlaybackFlags.StartPending) != 0 && __tick > 0) || (__pb->Flags & Tl.PlaybackFlags.ReenterPending) != 0 ? Tl.FrameFlags.Synthetic : Tl.FrameFlags.None;");
         EmitBind(writer, shape, "__e", "__s");
-        EmitEventSteps(writer, assignment, shape, "__stage", "__tl", "__tick", "__base", "__backward", "__e", closing: false);
+        EmitEventSteps(writer, assignment, shape, "__stage", "__tl", "__tick", "__base", "__backward", "__e", false, bound);
         W(writer, "}");
         W(writer, "}");
         W(writer, "}");
@@ -284,8 +271,23 @@ internal static class SystemEmitter
     static string KindArgs(KernelShape shape, bool typed, string words = "0, 2147483647")
         => ListArgs(shape, i => typed ? $"{shape.Columns[i].ElementTypeName}* __c{i}" : $"__c{i}", typed ? "int __n, int __firstWord, int __endWord" : $"__n, {words}", i => $"ref {(typed ? shape.Contexts[i].ElementTypeName + " " : "")}__ctx{i}");
 
-    static void EmitCloseMethod(StringBuilder w, SystemAssignment a, KernelShape s) { W(w, BaseSig(s, "RunClose", false)); W(w, "{"); W(w, "var __view = world.SystemView; _ = players.SystemPlaying;"); EmitLocalDecls(w, s); EmitCloseLoop(w, a, s); W(w, "}"); }
-    static void EmitEventRangeMethod(StringBuilder w, SystemAssignment a, KernelShape s) { W(w, BaseSig(s, "RunEventRange", true)); W(w, "{"); W(w, "var __view = world.SystemView; var __pview = players.SystemView;"); EmitEventLoop(w, a, s); W(w, "}"); }
+    static void EmitEventMethods(StringBuilder w, SystemAssignment a, KernelShape s)
+    {
+        var chained = string.Join(" || ", a.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"world.Chains({c.PairKey}UL)"));
+        foreach (var (name, range) in new[] { ("RunClose", false), ("RunEventRange", true) })
+        {
+            W(w, BaseSig(s, name, range));
+            W(w, $"{{\nif (players.Params.Bound != 0 && ({chained})) {name}Bound(world, players, forward{FullArgs(s, range)}); else {name}Plain(world, players, forward{FullArgs(s, range)});\n}}");
+            foreach (var bound in new[] { false, true })
+            {
+                W(w, BaseSig(s, name + (bound ? "Bound" : "Plain"), range));
+                W(w, "{");
+                if (range) { W(w, "var __view = world.SystemView; var __pview = players.SystemView;"); EmitEventLoop(w, a, s, bound); }
+                else { W(w, "var __view = world.SystemView; _ = players.SystemPlaying;"); EmitLocalDecls(w, s); EmitCloseLoop(w, a, s, bound); }
+                W(w, "}");
+            }
+        }
+    }
     static string PArgs(KernelShape s, bool tail = true)
         => ListArgs(s, i => $"__s->__c{i}", "__s->__n, __fw, __ew", i => $"ref *({s.Contexts[i].ElementTypeName}*)__s->__x{i}", tail ? i => $"__se{i}" : null);
     static void EmitKindMethods(StringBuilder writer, SystemAssignment assignment, KernelShape shape, int feedKey)
@@ -318,18 +320,21 @@ internal static class SystemEmitter
             var cur = rAt < runs.Count ? runs[rAt] : null;
             var name = runs.Count == 1 ? "Fused" : $"Fused_{rAt}";
             if (cur != null && i == cur[0]) W(writer, $"if (!{name}(world, players, __ks, forward{KindArgs(shape, false, "__firstWord, __endWord")}))\n{{");
-            W(writer, $"Kind_{i}(world, players, __ks, forward{KindArgs(shape, false, "__firstWord, __endWord")});");
+            W(writer, $"if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[i].Id}\"))) Kind_{i}_Bound(world, players, __ks, forward{KindArgs(shape, false, "__firstWord, __endWord")}); else Kind_{i}(world, players, __ks, forward{KindArgs(shape, false, "__firstWord, __endWord")});");
             if (cur != null && i == cur[cur.Count - 1]) { W(writer, "}"); rAt++; }
         }
         W(writer, "}");
         for (var i = 0; i < assignment.Kinds.Count; i++)
         {
-            W(writer, $"internal static void Kind_{i}" + head);
-            W(writer, "{");
-            W(writer, "var __view = world.SystemView;");
-            W(writer, "var __pview = players.SystemView;");
-            EmitKind(writer, assignment, shape, assignment.Kinds[i], feedKey, i, values.Contains(i));
-            W(writer, "}");
+            foreach (var bound in new[] { false, true })
+            {
+                W(writer, $"internal static void Kind_{i}{(bound ? "_Bound" : "")}" + head);
+                W(writer, "{");
+                W(writer, "var __view = world.SystemView;");
+                W(writer, "var __pview = players.SystemView;");
+                EmitKind(writer, assignment, shape, assignment.Kinds[i], feedKey, i, values.Contains(i), bound);
+                W(writer, "}");
+            }
             if (values.Contains(i)) EmitValuesStruct(writer, assignment, shape, assignment.Kinds[i], i, true);
             else if (assignment.Kinds[i].PrecombinedPulses) EmitValuesStruct(writer, assignment, shape, assignment.Kinds[i], i, false);
         }
@@ -484,7 +489,7 @@ internal static class SystemEmitter
             W(writer, $"for (var __sj = 0; __sj < __sk; __sj++)\n{{\nvar __total = __ft{i}; var __has = __fh{i};\nif (__sampled)\n{{");
             EmitValueWalk(writer, kind, false);
             W(writer, "}");
-            EmitEntryWalk(writer, assignment, shape, kind, FeedersOf(assignment, kind), kind.ValueTypeName, 8, tail);
+            EmitEntryWalk(writer, assignment, shape, kind, FeedersOf(assignment, kind), kind.ValueTypeName, 8, tail, false);
             W(writer, $"if (__has) {kind.TypeName}.Apply(in __total{tail});\n}}\nif (__len != 0) __kt->Clear(__row);\n}}\n}}");
         }
         W(writer, "}\n}\nreturn true;\n}");
@@ -613,13 +618,15 @@ internal static class SystemEmitter
         W(writer, "}");
     }
 
-    static void EmitKind(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, int feedKey, int index, bool values)
+    static void EmitKind(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, int feedKey, int index, bool values, bool bound)
     {
         var feeders = FeedersOf(assignment, kind);
         var valueAt = kind.Group.Length > 0 ? 12 : 8;
         var value = kind.ValueTypeName;
         var tail = ApplyTail(shape, kind);
         var feed = kind.Foreign;
+        var settle = values || feed;
+        values &= !bound;
         var spanless = !feed && kind.Accepts == 1;
         W(writer, "{");
         W(writer, $"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me);");
@@ -639,7 +646,7 @@ internal static class SystemEmitter
         }
         W(writer, "var __lst = __ks.ListedOf(__kid);");
         if (values) W(writer, "var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
-        if (kind.PrecombinedPulses)
+        if (kind.PrecombinedPulses && !bound)
         {
             W(writer, $"var __kpe = default(KindPulses_{index}); var __kpv = __ks.PulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
             W(writer, "if (__kpv != null)");
@@ -665,7 +672,7 @@ internal static class SystemEmitter
             W(writer, "if ((__kac[__ew] & __eb) != 0)");
             W(writer, "{");
             W(writer, "var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e); var __sampled = false; var __sj = 0; var __pulses = 0;");
-            EmitEntryWalk(writer, assignment, shape, kind, feeders, value, valueAt, tail);
+            EmitEntryWalk(writer, assignment, shape, kind, feeders, value, valueAt, tail, bound);
             W(writer, "if (__len != 0) __kt->Clear(__row);");
             W(writer, "}");
             if (!kind.Each) W(writer, $"if (__has) {kind.TypeName}.Apply(in __total{tail});");
@@ -683,7 +690,7 @@ internal static class SystemEmitter
         W(writer, "if (__e >= __n) continue;");
         W(writer, "var __len = (int)__kt->Length[__row];");
         W(writer, "byte* __data = __kt->Data(__row);");
-        if (values || feed) W(writer, "if (__pview.IsDense(__e)) players.Settle(__e);");
+        if (settle) W(writer, "if (__pview.IsDense(__e)) players.Settle(__e);");
         W(writer, "var __run = __pview.RunOf(__e);");
         W(writer, "var __cnt = __pview.CountOf(__e);");
         W(writer, "var __smp = __ks.SamplesOf(__e);");
@@ -704,7 +711,7 @@ internal static class SystemEmitter
         if (feed)
         {
             EmitDrop(writer, "(__q->Flags & Tl.KindEntryFlags.Span) != 0" + (kind.Group.Length > 0 ? " && *(ushort*)((byte*)__q + 8) == __kid" : "") + " && (__routes[__q->Feeder] >> 8) == __me");
-            EmitFeedEntries(writer, assignment, shape, kind, feeders, value, valueAt);
+            EmitFeedEntries(writer, assignment, shape, kind, feeders, value, valueAt, bound);
         }
         if (values)
         {
@@ -715,9 +722,9 @@ internal static class SystemEmitter
             W(writer, "else");
             W(writer, "{");
         }
-        if (!spanless) EmitSpanWalk(writer, assignment, shape, kind, feeders, feed, value, valueAt, tail);
+        if (!spanless) EmitSpanWalk(writer, assignment, shape, kind, feeders, feed, value, valueAt, tail, bound);
         if (values) W(writer, "}");
-        if (!feed) EmitEntryWalk(writer, assignment, shape, kind, feeders, value, valueAt, tail);
+        if (!feed) EmitEntryWalk(writer, assignment, shape, kind, feeders, value, valueAt, tail, bound);
         if (!feed)
         {
             if (!kind.Each) W(writer, $"if (__has) {kind.TypeName}.Apply(in __total{tail});");
@@ -753,7 +760,7 @@ internal static class SystemEmitter
         W(writer, "if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;");
     }
 
-    static void EmitSpanWalk(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, string value, int valueAt, string tail)
+    static void EmitSpanWalk(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, string value, int valueAt, string tail, bool bound)
     {
         W(writer, "for (var __q = 0; __q < __cnt + __smp; __q++)");
         W(writer, "{");
@@ -779,7 +786,7 @@ internal static class SystemEmitter
         W(writer, "if (__def == null) continue;");
         EmitFrameFlags(writer, "Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)", null);
         W(writer, $"{value} __v = default;");
-        EmitCases(writer, assignment, shape, feeders, true);
+        EmitCases(writer, assignment, shape, feeders, true, entity: bound ? "__e" : null);
         if (feed)
         {
             W(writer, "var __add = __kt->Append(__row);");
@@ -860,7 +867,7 @@ internal static class SystemEmitter
         W(writer, $"if (!__ok) {skip};");
     }
 
-    static void EmitEntryWalk(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string value, int valueAt, string tail)
+    static void EmitEntryWalk(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string value, int valueAt, string tail, bool bound)
     {
         W(writer, "for (var __j = 0; __j < __len; __j++)");
         W(writer, "{");
@@ -883,7 +890,7 @@ internal static class SystemEmitter
         W(writer, "else");
         W(writer, "{");
         EmitEntryHead(writer);
-        EmitCases(writer, assignment, shape, feeders, false);
+        EmitCases(writer, assignment, shape, feeders, false, entity: bound ? "__e" : null);
         W(writer, "}");
         W(writer, "}");
         if (kind.Each) W(writer, $"{kind.TypeName}.Apply(in __v{tail});");
@@ -891,7 +898,7 @@ internal static class SystemEmitter
         W(writer, "}");
     }
 
-    static void EmitFeedEntries(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string value, int valueAt)
+    static void EmitFeedEntries(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string value, int valueAt, bool bound)
     {
         W(writer, "for (var __j = 0; __j < __len; __j++)");
         W(writer, "{");
@@ -902,7 +909,7 @@ internal static class SystemEmitter
         W(writer, "if ((__r >> 8) != __me) continue;");
         W(writer, $"{value} __v = default;");
         EmitEntryHead(writer);
-        EmitCases(writer, assignment, shape, feeders, false);
+        EmitCases(writer, assignment, shape, feeders, false, entity: bound ? "__e" : null);
         W(writer, $"System.Runtime.CompilerServices.Unsafe.WriteUnaligned((byte*)__en + {valueAt}, __v);");
         W(writer, "__en->Flags |= Tl.KindEntryFlags.Ready;");
         W(writer, "}");
@@ -940,7 +947,7 @@ internal static class SystemEmitter
             W(writer, $"__eb{i} = __ev{i}; __eb{i}.Bind({entity}, {slot});");
     }
 
-    static void EmitCloseLoop(StringBuilder writer, SystemAssignment assignment, KernelShape shape)
+    static void EmitCloseLoop(StringBuilder writer, SystemAssignment assignment, KernelShape shape, bool bound)
     {
         W(writer, "var __closing = players.Closing;");
         W(writer, "for (var __ci = 0; __ci < __closing->Count; __ci++)");
@@ -953,11 +960,11 @@ internal static class SystemEmitter
         W(writer, "if (__cstage is null) continue;");
         W(writer, "var __cbackward = forward ? (__cpb.Flags & Tl.PlaybackFlags.Reverse) != 0 : (__cpb.Flags & Tl.PlaybackFlags.Reverse) == 0;");
         EmitBind(writer, shape, "__ce", "__cs");
-        EmitEventSteps(writer, assignment, shape, "__cstage", "__ctl", "__ctick", "Tl.FrameFlags.Interrupted", "__cbackward", "__ce", closing: true);
+        EmitEventSteps(writer, assignment, shape, "__cstage", "__ctl", "__ctick", "Tl.FrameFlags.Interrupted", "__cbackward", "__ce", true, bound);
         W(writer, "}");
     }
 
-    static void EmitEventSteps(StringBuilder writer, SystemAssignment assignment, KernelShape shape, string stage, string timeline, string tick, string flags, string backward, string entity, bool closing)
+    static void EmitEventSteps(StringBuilder writer, SystemAssignment assignment, KernelShape shape, string stage, string timeline, string tick, string flags, string backward, string entity, bool closing, bool bound)
     {
         W(writer, $"for (var __i = 0; __i < {stage}->StepCount; __i++)");
         W(writer, "{");
@@ -969,7 +976,7 @@ internal static class SystemEmitter
             if (methods.Length == 0) continue;
             W(writer, $"if (__def->PairKey == {consumer.PairKey}UL)");
             W(writer, "{");
-            EmitMaterialize(writer, consumer, c, timeline, tick, backward, flags, entity);
+            EmitMaterialize(writer, consumer, c, timeline, tick, backward, flags, bound ? entity : null);
             foreach (var method in methods)
             {
                 var condition = closing ? "" : method.Kind switch
@@ -995,8 +1002,9 @@ internal static class SystemEmitter
         W(writer, $"ushort __within{index} = (ushort)({tick} - __def->WindowStart);");
         W(writer, $"sbyte __dir{index} = {backward} ? (sbyte)-1 : (sbyte)1;");
         var args = $"__row{index}, __first{index}, __second{index}, __blend{index}, {tick}, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort){tl}->Duration, __dir{index}, {flags}";
-        if (entity == null) W(writer, $"Frame_{index}({args}, out var __t{index}, out var __cc{index}, out var __f{index});");
-        else W(writer, $"{consumer.TrackTypeName} __t{index}; {consumer.ClipTypeName} __cc{index}; Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}> __f{index};\nif ((__def->FirstBind | __def->SecondBind) == 0) Frame_{index}({args}, out __t{index}, out __cc{index}, out __f{index});\nelse Frame_{index}_Bound({args}, out __t{index}, out __cc{index}, out __f{index}, __def, {tl}, in players.Params, {entity});");
+        var clip = consumer.ClipTypeName;
+        if (entity != null) W(writer, $"{clip} __pf{index}, __ps{index};\nif ((__def->FirstBind | __def->SecondBind) != 0) {{ __first{index} = players.Params.Copy(__first{index}, (byte*)&__pf{index}, sizeof({clip}), {tl}->Binds, __def->FirstBind, {entity}); if (__second{index} != null) __second{index} = players.Params.Copy(__second{index}, (byte*)&__ps{index}, sizeof({clip}), {tl}->Binds, __def->SecondBind, {entity}); }}");
+        W(writer, $"Frame_{index}({args}, out var __t{index}, out var __cc{index}, out var __f{index});");
     }
 
     static void EmitFeeds(StringBuilder writer, SystemConsumer consumer, int index)

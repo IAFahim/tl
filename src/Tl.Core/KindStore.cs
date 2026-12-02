@@ -1007,15 +1007,8 @@ public sealed unsafe partial class KindStore : IDisposable
     ulong BoundKinds()
     {
         var bound = 0ul;
-        for (var t = 0; t < _timelineCount; t++)
-            for (var s = 0; _tls[t].Binds != null && s < _tls[t].StageCount; s++)
-                for (var k = 0; k < _tls[t].Stages[s].StepCount; k++)
-                {
-                    var step = _tls[t].Stages[s].Steps + k;
-                    if ((step->FirstBind | step->SecondBind) == 0) continue;
-                    for (var f = 0; f < _sec.FeederCount; f++)
-                        if (_sec.Feeders[f].SourceKey == step->PairKey) bound |= 1ul << _sec.Feeders[f].Kind;
-                }
+        for (var f = 0; f < _sec.FeederCount; f++)
+            if (_world.Chains(_sec.Feeders[f].SourceKey)) bound |= 1ul << _sec.Feeders[f].Kind;
         return bound;
     }
 

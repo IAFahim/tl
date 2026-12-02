@@ -129,7 +129,7 @@ A version 3 `game.tlib` names chained clip fields (`docs/library-layout.md`,
 triples for the first clip; `SecondBind` does the same for the blend's second
 clip. A reader that patches values copies the clip from `FrameRow`, writes the
 entity's value at each offset with the given width, and evaluates the copy;
-`ParamRows.Patch` is that write. A step with a bind has `FoldLane == null`, so
+`ParamRows.Copy` does both. A step with a bind has `FoldLane == null`, so
 a host that folds lanes takes its frame path for it. `FrameRow` itself is
 never written.
 
