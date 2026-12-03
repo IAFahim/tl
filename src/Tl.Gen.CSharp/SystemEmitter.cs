@@ -626,7 +626,6 @@ internal static class SystemEmitter
         var tail = ApplyTail(shape, kind);
         var feed = kind.Foreign;
         var settle = values || feed;
-        values &= !bound;
         var spanless = !feed && kind.Accepts == 1;
         W(writer, "{");
         W(writer, $"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me);");
@@ -645,7 +644,7 @@ internal static class SystemEmitter
             W(writer, "var __whole = __ks.RowsAreEntities(__kid);");
         }
         W(writer, "var __lst = __ks.ListedOf(__kid);");
-        if (values) W(writer, "var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
+        if (values) W(writer, "var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);" + (bound ? " var __ph = players.Params.Header;" : ""));
         if (kind.PrecombinedPulses && !bound)
         {
             W(writer, $"var __kpe = default(KindPulses_{index}); var __kpv = __ks.PulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
@@ -715,7 +714,7 @@ internal static class SystemEmitter
         }
         if (values)
         {
-            W(writer, "if (__kv != null)");
+            W(writer, bound ? "if (__kv != null && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))" : "if (__kv != null)");
             W(writer, "{");
             EmitValueWalk(writer, kind);
             W(writer, "}");

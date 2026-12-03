@@ -62,6 +62,7 @@ public sealed unsafe class ParamRunTests
         using var marks = new Events<int>(64);
         var trace = new (Body, Pose)[Steps][];
         var dense = false;
+        var denseBound = false;
         for (var step = 0; step < Steps; step++)
         {
             var forward = step < BackwardFrom || step >= BackwardTo;
@@ -74,9 +75,10 @@ public sealed unsafe class ParamRunTests
             trace[step] = new (Body, Pose)[ProfileOf.Length];
             for (var e = 0; e < ProfileOf.Length; e++) trace[step][e] = (body[e], poses[e]);
             dense |= players.SystemView.IsDense(8);
+            for (var e = 0; e < ProfileOf.Length; e++) denseBound |= players.Params.Header != null && players.Params.Header->Layouts[e] != 0 && players.SystemView.IsDense(e);
         }
         facts = string.Join(" ", new[] { "ParamGame.Lift", "ParamGame.Sway", "ParamGame.Hop", "ParamGame.Ring", "ParamGame.Toll" }
-            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense}";
+            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense} denseBound={denseBound}";
         return trace;
     }
 
@@ -121,7 +123,7 @@ public sealed unsafe class ParamRunTests
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
         Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
-        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
+        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True denseBound=False", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
         {
             var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);
