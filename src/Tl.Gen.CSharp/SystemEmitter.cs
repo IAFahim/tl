@@ -277,7 +277,7 @@ internal static class SystemEmitter
         foreach (var (name, range) in new[] { ("RunClose", false), ("RunEventRange", true) })
         {
             W(w, BaseSig(s, name, range));
-            W(w, $"{{\nif (players.Params.Bound != 0 && ({chained})) {name}Bound(world, players, forward{FullArgs(s, range)}); else {name}Plain(world, players, forward{FullArgs(s, range)});\n}}");
+            W(w, $"{{\nif (players.Params.Bound != 0 && ({chained})) {name}Bound(world, players, forward{FullArgs(s, range, "__firstWord, __endWord")}); else {name}Plain(world, players, forward{FullArgs(s, range, "__firstWord, __endWord")});\n}}");
             foreach (var bound in new[] { false, true })
             {
                 W(w, BaseSig(s, name + (bound ? "Bound" : "Plain"), range));
@@ -944,8 +944,8 @@ internal static class SystemEmitter
 
     static string BaseSig(KernelShape s, string name, bool range)
         => $"internal static void {name}(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward{ListArgs(s, i => $"{s.Columns[i].ElementTypeName}* __c{i}", range ? "int __n, int __firstWord, int __endWord" : "int __n", i => $"ref {s.Contexts[i].ElementTypeName} __ctx{i}", i => $"{s.Events[i].TypeName} __ev{i}")})";
-    static string FullArgs(KernelShape s, bool range)
-        => ListArgs(s, i => $"__c{i}", range ? "__n, 0, 2147483647" : "__n", i => $"ref __ctx{i}", i => $"__ev{i}");
+    static string FullArgs(KernelShape s, bool range, string words = "0, 2147483647")
+        => ListArgs(s, i => $"__c{i}", range ? $"__n, {words}" : "__n", i => $"ref __ctx{i}", i => $"__ev{i}");
     static void EmitLocalDecls(StringBuilder writer, KernelShape shape)
     {
         for (var i = 0; i < shape.Events.Count; i++)
