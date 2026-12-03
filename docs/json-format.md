@@ -45,7 +45,23 @@ Every document starts with `"schema": 1`. Any other value, a missing value where
 }
 ```
 
-`schema` and `timelines` are required. `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
+`schema` and `timelines` are required. A `params` array (`[{"name": "jump_height", "type": "float"}]`, types `float`, `int`, `bool`) is read only by `tl-params`; see "Params". `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
+
+## Params
+
+Any float, int, bool or enum field of a clip's `data` can be chained to a param
+instead of holding a number:
+
+```json
+"data": { "Height": { "param": "jump_height", "default": 5 }, "ComeBack": { "param": "can_come_back" } }
+```
+
+The param must be declared in `tl.project.json` `params` with a type that fits
+the field (enum fields take `int`). `default` is the value an entity without
+that param sees; leaving it out means zero. Fields inside nested structs chain
+the same way. Build with `tl-params library <dir> --assembly Game.dll`;
+`tl library` and `tl bake` reject the object form. At run time the game fills a
+`ParamTable` and sets `PlaybackTable.Params = table.Rows`.
 
 ## Scene (`*.scene.json`)
 

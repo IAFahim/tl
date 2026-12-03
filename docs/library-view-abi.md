@@ -1,4 +1,4 @@
-# LibraryView ABI (v2)
+# LibraryView ABI (v4)
 
 `LibraryView` is the unmanaged, versioned pointer struct a loaded `game.tlib`
 publishes to every system kernel. It is the only boundary P2 hands to P3: P3
@@ -10,7 +10,7 @@ the Unity `tl.unity` port) read identical bytes.
 
 ## Versioning
 
-`LibraryView.AbiVersion == 2` (v2 appends `Kinds`; v1 readers stop before it). Additive fields arrive only after the documented
+`LibraryView.AbiVersion == 4` (v2 appends `Kinds`, v3 appends `TextCount`/`Texts`, v4 adds `LibraryTimeline.Binds` and `LibraryStep.FirstBind`/`SecondBind`; `sizeof(LibraryStep)` stays 64). Additive fields arrive only after the documented
 fields with a version bump; readers reject unknown `AbiVersion`. Field order,
 widths, and alignment below are the ABI. The structs use sequential layout
 with the natural C# pointer width (64-bit hosts); the file format
@@ -21,12 +21,15 @@ and the loader widens it into these pointers.
 
 ```csharp
 public readonly struct TimelineId { public readonly ushort Value; } // 0 = none
-public unsafe struct LibraryView   // AbiVersion == 2
+public unsafe struct LibraryView   // AbiVersion == 4 (a const)
 {
-    public uint AbiVersion;        // == 2
+    public uint Version;           // game.tlib header version
     public int TimelineCount;
     public LibraryTimeline* Timelines; // manifest order, id = index + 1
     public uint ByteCount;         // game.tlib total bytes
+    public KindSectionView Kinds;
+    public int TextCount;
+    public LibraryText* Texts;
 }
 public unsafe struct LibraryTimeline
 {
@@ -41,6 +44,7 @@ public unsafe struct LibraryTimeline
     public int EventCount;
     public LibraryEvent* Events;   // sorted (tick, kind, step, marker)
     public ulong* EventTickBits;   // 1 bit per tick, (Duration+63)/64 words
+    public ushort* Binds;          // param bind lists, null when no field is chained
 }
 public unsafe struct LibraryStage
 {
@@ -56,6 +60,7 @@ public unsafe struct LibraryStep
     public uint WindowStart; public uint WindowEnd;
     public uint FactorStart; public uint FactorSpan;
     public ushort TrackValueIndex; public ushort FirstValueIndex; public ushort SecondValueIndex;
+    public ushort FirstBind; public ushort SecondBind; // index into Binds, 0 = no chained field in that clip
     public void* FoldLane;         // per-step fold lane (D10); lane blocks per (tick, direction) filled at load via ITlModule; null when no Fold is registered for the pair (frame-consumer path)
     public void* FrameRow;         // materialized [track][first][second] payload base for this step, copied from the pool values at load (never the baked index row)
 }
@@ -116,6 +121,17 @@ methods run after `ExecuteActive` of the same playback and tick (P3).
   each, where the legacy single-pair view kept one.
 - Corrupt libraries (bad magic/version/offsets/size/order/digest, bad TLB,
   mis-sorted manifest) are rejected with located reasons.
+
+## Params
+
+A version 3 `game.tlib` names chained clip fields (`docs/library-layout.md`,
+"Params"). `Binds[FirstBind]` is a count followed by `(param, offset, width)`
+triples for the first clip; `SecondBind` does the same for the blend's second
+clip. A reader that patches values copies the clip from `FrameRow`, writes the
+entity's value at each offset with the given width, and evaluates the copy;
+`ParamRows.Copy` does both. A step with a bind has `FoldLane == null`, so
+a host that folds lanes takes its frame path for it. `FrameRow` itself is
+never written.
 
 ## Kind section
 

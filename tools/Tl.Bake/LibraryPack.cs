@@ -246,7 +246,7 @@ internal static class LibraryPack
         return settings;
     }
 
-    static string EmitIds(string ns, List<(string Name, string File)> names, string digest, uint tickRate)
+    internal static string EmitIds(string ns, List<(string Name, string File)> names, string digest, uint tickRate)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var sb = new StringBuilder();

@@ -966,7 +966,7 @@ public sealed class PrecombinePulseTests
         var slow = SlowVariant.Value;
         Assert.Empty(fast.Diagnostics);
         Assert.Empty(slow.Diagnostics);
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(fast.Generated, @"PulseValues<").Count);
+        Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(fast.Generated, @"PulseValues<").Count);
         Assert.DoesNotContain("PulseValues<", slow.Generated);
         Assert.Contains("KindPulses_0", fast.Generated);
         Assert.Contains("KindPulses_1", fast.Generated);

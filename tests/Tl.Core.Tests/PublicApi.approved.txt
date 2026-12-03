@@ -310,6 +310,7 @@ type Tl.KindStore
   Method System.Span`1[T] Column[T]()
   Method Void Dispose()
   Property Int64 DroppedPulses
+  Method Boolean FedByParams(Int32)
   Method Tl.KindStats GetStats(Int32)
   Property Boolean HasSamples
   Method Int32 IndexOf(System.String)
@@ -441,10 +442,20 @@ type Tl.LibraryKindTimeline
   Field UInt32 WrapBackwardCount
   Field UInt32 WrapForward
   Field UInt32 WrapForwardCount
+type Tl.LibraryParam
+  Field UInt32 ClipStart
+  Field UInt16 FieldOffset
+  Field System.String Name
+  Field Byte Track
+  Field Byte Width
+type Tl.LibraryParamDecl
+  Field System.String Name
+  Field Tl.ParamType Type
 type Tl.LibraryPart
   Field Byte[] Kinds
   Field System.String Name
   Field UInt16 Next
+  Field Tl.LibraryParam[] Params
   Field UInt32[] Refs
   Field Byte[] Tlb
 type Tl.LibrarySettings
@@ -452,6 +463,7 @@ type Tl.LibrarySettings
   Property Tl.LibrarySettings Default
   Field System.Collections.Generic.IReadOnlyDictionary`2[System.String,Tl.KindOverride] Kinds
   Field Int32 MaxInlineBytes
+  Field System.Collections.Generic.IReadOnlyList`1[Tl.LibraryParamDecl] Params
   Field Int32 StackDepth
 type Tl.LibraryStage
   Field UInt32 End
@@ -461,11 +473,13 @@ type Tl.LibraryStage
 type Tl.LibraryStep
   Field UInt32 FactorSpan
   Field UInt32 FactorStart
+  Field UInt16 FirstBind
   Field UInt16 FirstValueIndex
   Field Void* FoldLane
   Field Void* FrameRow
   Field UInt32 Pair
   Field UInt64 PairKey
+  Field UInt16 SecondBind
   Field UInt16 SecondValueIndex
   Field Int32 TrackIndex
   Field UInt16 TrackValueIndex
@@ -476,6 +490,7 @@ type Tl.LibraryText
   Field Int32 Length
   Field Byte* Utf8
 type Tl.LibraryTimeline
+  Field UInt16* Binds
   Field UInt16 Channel
   Field UInt32 Duration
   Field Int32 EventCount
@@ -527,6 +542,31 @@ type Tl.Mathematics.float3
   Field Single x
   Field Single y
   Field Single z
+type Tl.ParamHeader
+  Field Int32 Bound
+  Field Int32 Count
+  Field Int32* Layouts
+  Field Int32 ParamCount
+  Field Byte* Slots
+  Field Int32 Stride
+  Field Int32* Values
+  Field UInt64* Words
+type Tl.ParamRows
+  Property Int32 Bound
+  Method Byte* Copy(Byte*, Byte*, Int32, UInt16*, Int32, Int32)
+  Field Tl.ParamHeader* Header
+type Tl.ParamTable
+  Method Int32 AddLayout(System.ReadOnlySpan`1[System.UInt16])
+  Method Void Dispose()
+  Method Void Resize(Int32)
+  Property Tl.ParamRows Rows
+  Method Void SetLayout(Int32, Int32)
+  Method Int32* ValuesOf(Int32)
+type Tl.ParamType
+  Field Tl.ParamType Bool
+  Field Tl.ParamType Float
+  Field Tl.ParamType Int
+  Field Byte value__
 type Tl.Playback
   Field Byte Channel
   Field Tl.PlaybackFlags Flags
@@ -588,6 +628,7 @@ type Tl.PlaybackTable
   Method Boolean IsPlaying(Int32, UInt16)
   Property Tl.KindStore Kinds
   Field Int32 MaxSlots
+  Field Tl.ParamRows Params
   Method Void Pause(Int32, UInt16)
   Method Void PauseChannel(Int32, Byte)
   Property Tl.RequestQueue* Pending
@@ -719,8 +760,13 @@ type Tl.TimelineSystemMemberAttribute
 type Tl.TimelineWorld
   Method Void Advance(Tl.PlaybackTable, Boolean)
   Method Void ApplyRequests(Tl.PlaybackTable)
+  Method Boolean Chains(UInt64)
   Method Void Dispose()
   Method UInt16 Find(System.String)
+  Property Int32 ParamCount
+  Method System.String ParamName(Int32)
+  Method Int32 ParamOf(System.String)
+  Method Tl.ParamType ParamTypeOf(Int32)
   Method Void Reload(System.ReadOnlySpan`1[System.Byte])
   Method Tl.Requests Requests(Tl.PlaybackTable)
   Property Tl.LibraryView SystemView

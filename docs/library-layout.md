@@ -1,4 +1,4 @@
-# game.tlib library layout (versions 1 and 2)
+# game.tlib library layout (versions 1, 2 and 3)
 
 `tl library` compiles a library folder (one `tl.project.json` + many timeline JSON
 files) into a deterministic `game.tlib` container plus a `Timelines.g.cs` id table.
@@ -400,6 +400,114 @@ after an intended format change with:
 ```sh
 cd tools/Tl.Bake.Tests/golden/kinds && dotnet ../../../Tl.Bake/bin/Release/net10.0/Tl.Bake.dll library . --assembly ../../bin/Release/net10.0/Tl.Bake.Tests.dll --namespace KindFixture --ids /tmp/Timelines.g.cs --kinds Kinds.g.cs.txt
 ```
+
+## Params (library version 3)
+
+A param lets one clip field take a different value per entity while every
+system reads the clip as before (issue #692). The game fills the values; the
+library only names which bytes of which clip each param overwrites.
+
+`tl library` and `tl bake` do not read params: a `params` key in
+`tl.project.json` fails them. The separate `tools/Tl.Params` package
+(`tl-params library <dir> --assembly Game.dll`) reads the project and the
+chained fields (`docs/json-format.md`, "Params"), bakes the timelines with each
+chained field set to its `default` (or left zero), and calls
+`LibraryAssembler.Assemble` with `LibraryPart.Params` and
+`LibrarySettings.Params` filled. `tl-params dump <game.tlib>` lists every
+chained field.
+
+A library that chains no field is byte-identical to version 2 (or 1). A
+version 3 library sets the header `Version` to `3`; it may or may not carry a
+kind section (KindOffset 0 when not).
+
+### Header fields (version 3)
+
+| Offset | Width | Field | Value |
+|---|---|---|---|
+| 4 | u32 | Version | `3` |
+| 28 | u32 | KindOffset | As version 2, or `0` with no kind section |
+| 32 | u32 | KindLength | As version 2, or `0` |
+| 36 | u32 | ParamOffset | Absolute, 8-aligned, after the kind section (or the last blob) |
+| 40 | u32 | ParamLength | Section bytes (8-aligned); the digest follows |
+
+### Param section
+
+Offsets inside the section are relative to `ParamOffset`.
+
+| Offset | Width | Field |
+|---|---|---|
+| 0 | u32 | Magic `0x4D415250` (ASCII `PRAM`) |
+| 4 | u32 | ParamCount (at most 65,535) |
+| 8 | u32 | EntryCount |
+| 12 | u32 | NameBytes |
+| 16 | 8 x ParamCount | declarations, ordinal by name |
+| then | 12 x EntryCount | chained fields |
+| then | NameBytes | UTF-8 names, then zero padding to 8 |
+
+Declaration (8 bytes): `NameOffset u32` (into the names), `NameLength u16`
+(not 0), `Type u8` (`0` float, `1` int, `2` bool), one zero byte. The param id
+is the declaration index.
+
+Chained field (12 bytes): `Timeline u16` (manifest id), `Track u8` (authored
+track index), `Width u8`, `ClipStart u32` (the clip's start tick, at most
+65,535), `FieldOffset u16` (byte offset in the clip value), `Param u16`.
+Entries are sorted by `(Timeline, Track, ClipStart, FieldOffset)` with no
+duplicates. A clip is found by track and start tick, never by pool index,
+because pools are deduplicated. Width must fit the type: float 4, bool 1,
+int 1, 2 or 4 (enums use their underlying width).
+
+### Load and run
+
+The loader validates the section (bounds, magic, counts, names, order, ids,
+widths) and rejects it with "game.tlib params section invalid". For each
+timeline with chained fields it builds `LibraryTimeline.Binds`, a `u16` table:
+index 0 unused, then lists of `count, (param, offset, width) x count`. Each
+step whose first clip (track, `WindowStart`) or second clip (track,
+`FactorStart`) is chained gets `FirstBind`/`SecondBind`, the list index (0 =
+none), and its `FoldLane` is set to null.
+
+`PlaybackTable.Params` holds a `ParamRows`, one pointer to the
+`ParamHeader` of the game's `ParamTable`, so it stays valid when the table
+adds layouts or resizes later. Per entity the table holds a layout id (0 = no
+params) and a row of 32-bit values (float bits, int, or 0/1); a layout maps a
+param id to a slot in the row. `ParamRows.Bound` counts entities with a
+layout, and `ParamHeader.Words` has bit `e` set when entity `e` has one. An
+entity without params, or a param its layout does not hold, sees the baked
+`default`.
+
+Set layouts only through `ParamTable.SetLayout`: it keeps `Layouts`, `Bound`
+and `Words` in step, and `Resize` keeps `Words`. A host that writes
+`Header->Layouts` directly gets wrong values (fused kinds read baked tables
+for that entity, or skip it). Checked builds (`TL_CHECKED`) throw on the next
+tick when `Words` and `Layouts` disagree.
+
+`TimelineWorld.Chains(pairKey)` tells whether any chained step has that pair.
+A kind fed by such a step is "fed by params" (`KindStore.FedByParams`). It
+keeps its span and pulse tables, so an entity without params runs every fast
+path as before. An entity with params stays exact:
+
+- `Tick` sends its pulses as entries (through the entry-pulse mask), so the
+  bound copy patches each clip.
+- A fused run that contains a fed kind clears these entities from every kind
+  of the run. After the run, each kind of the run walks only these entities,
+  in kind order, so `Apply` order per entity does not change.
+- The bound copy reads the tables for every other row.
+- `Densify` skips an entity with a layout. An entity that is dense when it
+  gets a layout leaves dense mode at its next slow tick; its values stay exact.
+
+A layout set between `Tick` and the systems' `Run` applies to pulses from the
+next tick: that tick's pulses for the entity were already taken from the
+baked tables.
+
+Every generated kind method and event loop comes in two copies: the plain one,
+the same code as before params, and a bound one. Once per kind (or per event
+system) and run, the system takes the bound copy only when
+`players.Params.Bound != 0` and the kind is fed by params (or one of the
+system's event pairs is chained). In the bound copy a chained step copies its
+clip (and the blend's second clip) to the stack, `ParamRows.Copy` writes the
+entity's values over the chained fields, and the frame runs as before. Steps,
+kinds and systems that nothing chains run the plain code, so they cost what
+they cost before.
 
 ## Self-contained tlb artifacts
 
