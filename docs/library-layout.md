@@ -471,14 +471,32 @@ none), and its `FoldLane` is set to null.
 adds layouts or resizes later. Per entity the table holds a layout id (0 = no
 params) and a row of 32-bit values (float bits, int, or 0/1); a layout maps a
 param id to a slot in the row. `ParamRows.Bound` counts entities with a
-layout. An entity without params, or a param its layout does not hold, sees
-the baked `default`.
+layout, and `ParamHeader.Words` has bit `e` set when entity `e` has one. An
+entity without params, or a param its layout does not hold, sees the baked
+`default`.
+
+Set layouts only through `ParamTable.SetLayout`: it keeps `Layouts`, `Bound`
+and `Words` in step, and `Resize` keeps `Words`. A host that writes
+`Header->Layouts` directly gets wrong values (fused kinds read baked tables
+for that entity, or skip it). Checked builds (`TL_CHECKED`) throw on the next
+tick when `Words` and `Layouts` disagree.
 
 `TimelineWorld.Chains(pairKey)` tells whether any chained step has that pair.
-A kind fed by such a step is "fed by params" (`KindStore.FedByParams`): the
-store builds no entity-free span or pulse table for it, so its values come from
-the per-entity walk, and its timelines are not dense. Other kinds keep every
-fast path.
+A kind fed by such a step is "fed by params" (`KindStore.FedByParams`). It
+keeps its span and pulse tables, so an entity without params runs every fast
+path as before. An entity with params stays exact:
+
+- `Tick` sends its pulses as entries (through the entry-pulse mask), so the
+  bound copy patches each clip.
+- A fused run that contains a fed kind clears these entities from every kind
+  of the run. After the run, each kind of the run walks only these entities,
+  in kind order, so `Apply` order per entity does not change.
+- The bound copy reads the tables for every other row.
+- `Densify` skips an entity with a layout, so it never goes dense.
+
+A layout set between `Tick` and the systems' `Run` applies to pulses from the
+next tick: that tick's pulses for the entity were already taken from the
+baked tables.
 
 Every generated kind method and event loop comes in two copies: the plain one,
 the same code as before params, and a bound one. Once per kind (or per event

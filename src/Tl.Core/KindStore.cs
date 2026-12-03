@@ -676,6 +676,10 @@ public sealed unsafe partial class KindStore : IDisposable
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
         {
+#if TL_CHECKED
+            for (var e = 0; e < h->Count; e++)
+                if ((h->Words[e >> 6] >> e & 1) != 0 != (h->Layouts[e] != 0)) throw new InvalidOperationException("Tl: set param layouts through ParamTable.SetLayout.");
+#endif
             for (int w = 0, n = Math.Min(words, h->Count + 63 >> 6); w < n; w++) _closedEntity[w] |= h->Words[w];
             _hasClosed = true;
         }

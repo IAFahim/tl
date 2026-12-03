@@ -149,6 +149,24 @@ public sealed unsafe class ParamRunTests
         Assert.True(moved > 50, $"player and goblin differ on only {moved} steps");
     }
 
+#if TL_CHECKED
+    [Fact]
+    public void ACheckedBuildRejectsALayoutWrittenPastSetLayout()
+    {
+        using var world = new TimelineWorld(ParamPack.Pack(Project, Game).Bytes);
+        using var players = new PlaybackTable(ProfileOf.Length);
+        using var kinds = new KindStore(world, players);
+        using var table = Rows(world, players);
+        players.Start(1, Act);
+        world.Tick(players, true);
+        var h = players.Params.Header;
+        h->Layouts[1] = h->Layouts[0];
+        h->Bound++;
+        var error = Assert.Throws<InvalidOperationException>(() => world.Tick(players, true));
+        Assert.Contains("SetLayout", error.Message);
+    }
+#endif
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

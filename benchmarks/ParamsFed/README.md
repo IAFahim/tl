@@ -17,8 +17,11 @@ Configs:
 | `chained-few` | chained fields | one entity in 1,000 holds the row |
 | `chained-half` | chained fields | every second entity holds the row |
 | `chained-all` | chained fields | every entity holds the row |
+| `mixed-few`, `mixed-half` | reference only, not timed: runs `rebaked` and `rebaked-row` side by side and takes each entity's state and events from `rebaked-row` when it holds the row in `chained-few` / `chained-half` | none |
 
-The row is jump_height 7, can_come_back false, chime_count 3, chime_tone High, lean_angle 6.5. The run prints a state hash over every `Body` and every drained event. `rebaked`, `rebaked-off`, `chained` and `chained-empty` must print the same hash, and `chained-all` must print the hash of `rebaked-row`.
+Entity `e` holds the row when `e % every == e / every % every` (`every` is 1,000, 2 or 1), so the entities with params spread over every start phase.
+
+The row is jump_height 7, can_come_back false, chime_count 3, chime_tone High, lean_angle 6.5. The run prints a state hash over every `Body` and every drained event. `rebaked`, `rebaked-off`, `chained` and `chained-empty` must print the same hash, `chained-all` must print the hash of `rebaked-row`, and `chained-few` / `chained-half` must print the hash of `mixed-few` / `mixed-half`.
 
 ## Reproduction
 
