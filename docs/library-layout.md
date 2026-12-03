@@ -492,7 +492,8 @@ path as before. An entity with params stays exact:
   of the run. After the run, each kind of the run walks only these entities,
   in kind order, so `Apply` order per entity does not change.
 - The bound copy reads the tables for every other row.
-- `Densify` skips an entity with a layout, so it never goes dense.
+- `Densify` skips an entity with a layout. An entity that is dense when it
+  gets a layout leaves dense mode at its next slow tick; its values stay exact.
 
 A layout set between `Tick` and the systems' `Run` applies to pulses from the
 next tick: that tick's pulses for the entity were already taken from the
