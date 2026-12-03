@@ -550,6 +550,7 @@ type Tl.ParamHeader
   Field Byte* Slots
   Field Int32 Stride
   Field Int32* Values
+  Field UInt64* Words
 type Tl.ParamRows
   Property Int32 Bound
   Method Byte* Copy(Byte*, Byte*, Int32, UInt16*, Int32, Int32)

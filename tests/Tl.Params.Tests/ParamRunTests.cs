@@ -106,10 +106,10 @@ public sealed unsafe class ParamRunTests
     {
         var table = new ParamTable(world.ParamCount, 6, 2);
         players.Params = table.Rows;
-        table.Resize(ProfileOf.Length);
         var layouts = new Dictionary<Profile, int>();
         for (var e = 0; e < ProfileOf.Length; e++)
         {
+            if (e == 2) table.Resize(ProfileOf.Length);
             var profile = ProfileOf[e];
             if (profile.Row.Count == 0) continue;
             var names = profile.Row.Keys.ToArray();
@@ -132,7 +132,7 @@ public sealed unsafe class ParamRunTests
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
         Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
-        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True denseBound=False", facts);
+        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=True Ring:bound=True,spans=False,pulses=True Toll:bound=False,spans=False,pulses=True dense=True denseBound=False", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
         {
             var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);

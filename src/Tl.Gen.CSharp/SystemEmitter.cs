@@ -448,7 +448,7 @@ internal static class SystemEmitter
         W(writer, $"for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __kt{f0}->Words; __kw++)\n{{");
         W(writer, "var __plw = __pl[__kw];");
         foreach (var i in fused) W(writer, $"var __ka{i} = __kt{i}->Active[__kw]; var __kb{i} = __kt{i}->Enabled[__kw] & (__ka{i} | __plw);");
-        W(writer, $"if (__ph != null)\n{{\nvar __bw = 0ul;\nfor (var __b = {string.Join(" | ", fused.ConvertAll(static i => $"__kb{i}"))}; __b != 0; __b &= __b - 1)\n{{\nvar __x = (__kw << 6) + Tl.KindStore.TrailingZeros(__b);\nif ((uint)__x < (uint)__ph->Count && __ph->Layouts[__x] != 0) __bw |= __b & (0ul - __b);\n}}");
+        W(writer, "if (__ph != null)\n{\nvar __bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
         foreach (var i in fused) W(writer, $"__kb{i} &= ~__bw;");
         W(writer, "}");
         W(writer, $"var __kba = {string.Join(" | ", fused.ConvertAll(static i => $"__kb{i}"))};");
@@ -655,15 +655,15 @@ internal static class SystemEmitter
         W(writer, "var __lst = __ks.ListedOf(__kid);");
         if (bound) W(writer, "var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
         if (values) W(writer, "var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
-        if (kind.PrecombinedPulses && !bound)
+        if (kind.PrecombinedPulses)
         {
             W(writer, $"var __kpe = default(KindPulses_{index}); var __kpv = __ks.PulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
             W(writer, "if (__kpv != null)");
             W(writer, "{");
-            W(writer, "var __ph = __ks.PulseHitsOf(__kid);");
-            W(writer, "var __lo = __firstWord == 0 ? 0 : __ph->LowerBound(__firstWord << 6);");
-            W(writer, "var __hi = __endWord >= __kt->Words ? __ph->Count : __ph->LowerBound(__endWord << 6);");
-            W(writer, $"var __hits = __ph->Items; var __ps = __kpv->Start; var __pv = ({value}*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;");
+            W(writer, "var __hp = __ks.PulseHitsOf(__kid);");
+            W(writer, "var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);");
+            W(writer, "var __hi = __endWord >= __kt->Words ? __hp->Count : __hp->LowerBound(__endWord << 6);");
+            W(writer, $"var __hits = __hp->Items; var __ps = __kpv->Start; var __pv = ({value}*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;");
             W(writer, "for (var __idx = __lo; __idx < __hi; )");
             W(writer, "{");
             W(writer, "var __e = __hits[__idx].Entity;");
@@ -691,6 +691,7 @@ internal static class SystemEmitter
         W(writer, "for (var __kw = __firstWord; __kw < __endWord; __kw++)");
         W(writer, "{");
         W(writer, spanless ? "var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];" : "var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);");
+        if (bound) W(writer, "if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
         W(writer, "while (__kb != 0)");
         W(writer, "{");
         W(writer, "var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);");

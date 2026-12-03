@@ -673,8 +673,14 @@ public sealed unsafe partial class KindStore : IDisposable
         var entities = _players.EntityCapacity;
         var words = _players.PlayingWords;
         if (_samples[entities] != 0) NativeMemory.Clear(_samples, (nuint)entities + 1);
+        var h = _players.Params.Header;
+        if (_boundKinds != 0 && h != null && h->Bound != 0)
+        {
+            for (int w = 0, n = Math.Min(words, h->Count + 63 >> 6); w < n; w++) _closedEntity[w] |= h->Words[w];
+            _hasClosed = true;
+        }
         _t.EntryPulse = _hasClosed ? _closedEntity : null;
-        var fast = _players.Params.Bound != 0 ? _tablePulses & ~_boundKinds : _tablePulses;
+        var fast = _tablePulses;
         for (var m = fast | _tickTablePulses; m != 0; m &= m - 1)
         {
             var k = Tz(m);
