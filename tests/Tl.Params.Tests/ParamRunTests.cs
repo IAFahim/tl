@@ -121,7 +121,7 @@ public sealed unsafe class ParamRunTests
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
         Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
-        Assert.Equal("Lift:bound=True,spans=False,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
+        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
         {
             var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);
@@ -165,6 +165,44 @@ public sealed unsafe class ParamRunTests
     }
 
     [Fact]
+    public void FedKindsKeepTheirTablesAndDenseModeWhileNoEntityHasParams()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var defaults = ParamPack.Pack(Project, Game, new Dictionary<string, JsonNode?>());
+        var unbound = Run(chained.Bytes, (world, players) =>
+        {
+            var table = new ParamTable(world.ParamCount, 6, ProfileOf.Length);
+            players.Params = table.Rows;
+            return table;
+        }, out var facts);
+        var plain = Run(defaults.Bytes, null, out var plainFacts);
+        Assert.Equal(plainFacts, facts.Replace("bound=True", "bound=False"));
+        Assert.Contains("Ring:bound=True", facts);
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < ProfileOf.Length; e++)
+                Assert.True(Same(unbound[step][e], plain[step][e]), $"entity {e} step {step}");
+    }
+
+    [Fact]
+    public void ParamsGivenAfterTheTablesAreBuiltStillMatchTheRebakedLibrary()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var withParams = Run(chained.Bytes, (world, players) =>
+        {
+            new Tl.Generated.TlAuto_Tl_Params_Tests().Run(world, players, true);
+            return Rows(world, players);
+        }, out var facts);
+        Assert.Contains("Ring:bound=True,spans=False,pulses=True", facts);
+        foreach (var profile in new[] { Goblin, Player50, Player80 })
+        {
+            var reference = Run(ParamPack.Pack(Project, Game, profile.Rebake).Bytes, null, out _);
+            for (var step = 0; step < Steps; step++)
+                for (var e = 0; e < ProfileOf.Length; e++)
+                    if (ProfileOf[e] == profile) Assert.True(Same(withParams[step][e], reference[step][e]), $"{profile.Name} entity {e} step {step}");
+        }
+    }
+
+    [Fact]
     public void TheDumpNamesEveryChainedField()
     {
         var text = ParamDump.Text(ParamPack.Pack(Project, Game).Bytes);
@@ -203,7 +241,7 @@ public sealed unsafe class ParamRunTests
     static bool Same((Body Body, Pose Pose) a, (Body Body, Pose Pose) b) => Same(a.Body, b.Body) && BitConverter.SingleToInt32Bits(a.Pose.Angle) == BitConverter.SingleToInt32Bits(b.Pose.Angle) && a.Pose.Bits == b.Pose.Bits && a.Pose.Marks == b.Pose.Marks;
 
     static bool Same(Body a, Body b) => BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) && BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y)
-        && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
+        && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && BitConverter.SingleToInt32Bits(a.W) == BitConverter.SingleToInt32Bits(b.W) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
 
-    static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
+    static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} w {s.Body.W:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
 }
