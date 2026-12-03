@@ -14,6 +14,7 @@ Configs:
 | `rebaked-row` | the params row below baked in | none |
 | `chained` | chained fields | no `ParamTable` |
 | `chained-empty` | chained fields | a `ParamTable` with no bound entity |
+| `chained-few` | chained fields | one entity in 1,000 holds the row |
 | `chained-half` | chained fields | every second entity holds the row |
 | `chained-all` | chained fields | every entity holds the row |
 
@@ -26,4 +27,4 @@ dotnet build benchmarks/ParamsFed -c Release -p:NuGetAudit=false
 DOTNET_TieredCompilation=0 perf stat -e instructions:u -- dotnet benchmarks/ParamsFed/bin/Release/net10.0/ParamsFed.dll act chained-empty 1000000 96
 ```
 
-Arguments: timeline, config, entities, ticks. Instructions per tick are the difference of a 96-tick and a 32-tick run divided by 64, which cancels the bake and the start of every entity. Build the same project against the base commit for the other arm, with the same `Game.cs`.
+Arguments: timeline, config, entities, ticks. Instructions per tick are the difference of a 96-tick and a 32-tick run divided by 64, which cancels the bake and the start of every entity. Build the same project against the base commit for the other arm, with the same `Game.cs`. The bench compiles the test game, so every edit to `Game.cs` moves every baseline: compare numbers only within one game.

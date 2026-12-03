@@ -6,7 +6,7 @@ using Tl.Params;
 
 if (args.Length != 4 || args[0] is not ("loop" or "act"))
 {
-    Console.Error.WriteLine("Usage: ParamsFed <loop|act> <rebaked|rebaked-off|rebaked-row|chained|chained-empty|chained-half|chained-all> <entities> <ticks>");
+    Console.Error.WriteLine("Usage: ParamsFed <loop|act> <rebaked|rebaked-off|rebaked-row|chained|chained-empty|chained-few|chained-half|chained-all> <entities> <ticks>");
     return 1;
 }
 var config = args[1];
@@ -23,13 +23,13 @@ using var kinds = new KindStore(world, players);
 if (config == "rebaked-off")
     foreach (var name in new[] { "SpanValuesEnabled", "PulseHitsEnabled" })
         typeof(KindStore).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(kinds, false);
-else if (config is not ("rebaked" or "rebaked-row" or "chained" or "chained-empty" or "chained-half" or "chained-all"))
+else if (config is not ("rebaked" or "rebaked-row" or "chained" or "chained-empty" or "chained-few" or "chained-half" or "chained-all"))
     throw new ArgumentException("Unknown config " + config);
 using var table = config.StartsWith("chained-", StringComparison.Ordinal) ? new ParamTable(world.ParamCount, 6, entities) : null;
 if (table != null)
 {
     players.Params = table.Rows;
-    var every = config == "chained-half" ? 2 : config == "chained-all" ? 1 : 0;
+    var every = config switch { "chained-few" => 1000, "chained-half" => 2, "chained-all" => 1, _ => 0 };
     string[] names = ["jump_height", "can_come_back", "chime_count", "chime_tone", "lean_angle"];
     int[] slots = [BitConverter.SingleToInt32Bits(7f), 0, 3, 2, BitConverter.SingleToInt32Bits(6.5f)];
     var layout = table.AddLayout(names.Select(n => (ushort)world.ParamOf(n)).ToArray());

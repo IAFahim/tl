@@ -653,7 +653,7 @@ internal static class SystemEmitter
             W(writer, "var __whole = __ks.RowsAreEntities(__kid);");
         }
         W(writer, "var __lst = __ks.ListedOf(__kid);");
-        if (bound) W(writer, "var __ph = players.Params.Header;");
+        if (bound) W(writer, "var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
         if (values) W(writer, "var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
         if (kind.PrecombinedPulses && !bound)
         {
@@ -725,7 +725,7 @@ internal static class SystemEmitter
         }
         if (values)
         {
-            W(writer, bound ? "if (__kv != null && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))" : "if (__kv != null)");
+            W(writer, bound ? "if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))" : "if (__kv != null)");
             W(writer, "{");
             EmitValueWalk(writer, kind);
             W(writer, "}");
