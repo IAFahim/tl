@@ -48,8 +48,8 @@ Kinds(world, players, __ks, forward, __c0, __n, 0, 2147483647);
 }
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord)
 {
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Caption"))) Kind_0_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Footage"))) Kind_1_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Caption"))) Kind_0_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, false); else Kind_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Footage"))) Kind_1_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, false); else Kind_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
 }
 internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord)
 {
@@ -196,7 +196,7 @@ global::IdleGame.Caption.Idle(ref __c0[__e]);
 }
 }
 }
-internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord)
+internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, bool __only)
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -214,15 +214,18 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 var __run = __pview.RunOf(__e);
@@ -477,7 +480,7 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_1_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord)
+internal static void Kind_1_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, Tl.KindStore __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, bool __only)
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -495,15 +498,18 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + Tl.KindStore.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 var __run = __pview.RunOf(__e);

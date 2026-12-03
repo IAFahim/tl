@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using ParamGame;
 using Xunit;
@@ -50,21 +51,29 @@ public sealed unsafe class ParamRunTests
         if (step == 130) players.Start(0, Act);
     }
 
-    static (Body Body, Pose Pose)[][] Run(byte[] library, Func<TimelineWorld, PlaybackTable, ParamTable?>? rows, out string facts)
+    static (Body Body, Pose Pose)[][] Run(byte[] library, Func<TimelineWorld, PlaybackTable, ParamTable?>? rows, out string facts, int bindAt = 0, bool exact = false)
     {
         using var world = new TimelineWorld(library);
         using var players = new PlaybackTable(ProfileOf.Length);
         using var kinds = new KindStore(world, players);
-        using var table = rows?.Invoke(world, players);
+        if (exact) typeof(KindStore).GetField("DenseEnabled", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(kinds, false);
+        var table = bindAt == 0 ? rows?.Invoke(world, players) : null;
         var body = kinds.Column<Body>();
         var poses = new Pose[ProfileOf.Length];
         using var leans = new Events<float>(64);
         using var marks = new Events<int>(64);
         var trace = new (Body, Pose)[Steps][];
         var dense = false;
+        var denseBound = false;
+        var denseAtBind = false;
         for (var step = 0; step < Steps; step++)
         {
             var forward = step < BackwardFrom || step >= BackwardTo;
+            if (step == bindAt && bindAt != 0)
+            {
+                for (var e = 0; e < ProfileOf.Length; e++) denseAtBind |= ProfileOf[e].Row.Count != 0 && players.SystemView.IsDense(e);
+                table = rows?.Invoke(world, players);
+            }
             Script(players, step);
             world.ApplyRequests(players);
             new Posing { Leans = leans.Writer, Marks = marks.Writer }.Run(world, players, forward);
@@ -74,9 +83,11 @@ public sealed unsafe class ParamRunTests
             trace[step] = new (Body, Pose)[ProfileOf.Length];
             for (var e = 0; e < ProfileOf.Length; e++) trace[step][e] = (body[e], poses[e]);
             dense |= players.SystemView.IsDense(8);
+            for (var e = 0; e < ProfileOf.Length; e++) denseBound |= players.Params.Header != null && players.Params.Header->Layouts[e] != 0 && players.SystemView.IsDense(e);
         }
         facts = string.Join(" ", new[] { "ParamGame.Lift", "ParamGame.Sway", "ParamGame.Hop", "ParamGame.Ring", "ParamGame.Toll" }
-            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense}";
+            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense} denseBound={denseBound}" + (bindAt != 0 ? $" denseAtBind={denseAtBind}" : "");
+        table?.Dispose();
         return trace;
     }
 
@@ -95,10 +106,10 @@ public sealed unsafe class ParamRunTests
     {
         var table = new ParamTable(world.ParamCount, 6, 2);
         players.Params = table.Rows;
-        table.Resize(ProfileOf.Length);
         var layouts = new Dictionary<Profile, int>();
         for (var e = 0; e < ProfileOf.Length; e++)
         {
+            if (e == 2) table.Resize(ProfileOf.Length);
             var profile = ProfileOf[e];
             if (profile.Row.Count == 0) continue;
             var names = profile.Row.Keys.ToArray();
@@ -121,7 +132,7 @@ public sealed unsafe class ParamRunTests
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
         Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
-        Assert.Equal("Lift:bound=True,spans=False,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=False Ring:bound=True,spans=False,pulses=False Toll:bound=False,spans=False,pulses=True dense=True", facts);
+        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=True Ring:bound=True,spans=False,pulses=True Toll:bound=False,spans=False,pulses=True dense=True denseBound=False", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
         {
             var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);
@@ -137,6 +148,24 @@ public sealed unsafe class ParamRunTests
             if (!Same(withParams[step][0], withParams[step][1])) moved++;
         Assert.True(moved > 50, $"player and goblin differ on only {moved} steps");
     }
+
+#if TL_CHECKED
+    [Fact]
+    public void ACheckedBuildRejectsALayoutWrittenPastSetLayout()
+    {
+        using var world = new TimelineWorld(ParamPack.Pack(Project, Game).Bytes);
+        using var players = new PlaybackTable(ProfileOf.Length);
+        using var kinds = new KindStore(world, players);
+        using var table = Rows(world, players);
+        players.Start(1, Act);
+        world.Tick(players, true);
+        var h = players.Params.Header;
+        h->Layouts[1] = h->Layouts[0];
+        h->Bound++;
+        var error = Assert.Throws<InvalidOperationException>(() => world.Tick(players, true));
+        Assert.Contains("SetLayout", error.Message);
+    }
+#endif
 
     [Theory]
     [InlineData(false)]
@@ -223,6 +252,56 @@ public sealed unsafe class ParamRunTests
     }
 
     [Fact]
+    public void FedKindsKeepTheirTablesAndDenseModeWhileNoEntityHasParams()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var defaults = ParamPack.Pack(Project, Game, new Dictionary<string, JsonNode?>());
+        var unbound = Run(chained.Bytes, (world, players) =>
+        {
+            var table = new ParamTable(world.ParamCount, 6, ProfileOf.Length);
+            players.Params = table.Rows;
+            return table;
+        }, out var facts);
+        var plain = Run(defaults.Bytes, null, out var plainFacts);
+        Assert.Equal(plainFacts, facts.Replace("bound=True", "bound=False"));
+        Assert.Contains("Ring:bound=True", facts);
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < ProfileOf.Length; e++)
+                Assert.True(Same(unbound[step][e], plain[step][e]), $"entity {e} step {step}");
+    }
+
+    [Fact]
+    public void ParamsGivenAfterTheTablesAreBuiltStillMatchTheRebakedLibrary()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var withParams = Run(chained.Bytes, (world, players) =>
+        {
+            new Tl.Generated.TlAuto_Tl_Params_Tests().Run(world, players, true);
+            return Rows(world, players);
+        }, out var facts);
+        Assert.Contains("Ring:bound=True,spans=False,pulses=True", facts);
+        foreach (var profile in new[] { Goblin, Player50, Player80 })
+        {
+            var reference = Run(ParamPack.Pack(Project, Game, profile.Rebake).Bytes, null, out _);
+            for (var step = 0; step < Steps; step++)
+                for (var e = 0; e < ProfileOf.Length; e++)
+                    if (ProfileOf[e] == profile) Assert.True(Same(withParams[step][e], reference[step][e]), $"{profile.Name} entity {e} step {step}");
+        }
+    }
+
+    [Fact]
+    public void AnEntityThatWasDenseWhenItGetsParamsStaysExact()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var late = Run(chained.Bytes, Rows, out var facts, bindAt: 60);
+        var exact = Run(chained.Bytes, Rows, out _, bindAt: 60, exact: true);
+        Assert.Contains("denseAtBind=True", facts);
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < ProfileOf.Length; e++)
+                Assert.True(Same(late[step][e], exact[step][e]), $"entity {e} step {step}: dense run {Show(late[step][e])}, exact run {Show(exact[step][e])}");
+    }
+
+    [Fact]
     public void TheDumpNamesEveryChainedField()
     {
         var text = ParamDump.Text(ParamPack.Pack(Project, Game).Bytes);
@@ -261,7 +340,7 @@ public sealed unsafe class ParamRunTests
     static bool Same((Body Body, Pose Pose) a, (Body Body, Pose Pose) b) => Same(a.Body, b.Body) && BitConverter.SingleToInt32Bits(a.Pose.Angle) == BitConverter.SingleToInt32Bits(b.Pose.Angle) && a.Pose.Bits == b.Pose.Bits && a.Pose.Marks == b.Pose.Marks;
 
     static bool Same(Body a, Body b) => BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) && BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y)
-        && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
+        && BitConverter.SingleToInt32Bits(a.Z) == BitConverter.SingleToInt32Bits(b.Z) && BitConverter.SingleToInt32Bits(a.W) == BitConverter.SingleToInt32Bits(b.W) && a.Hops == b.Hops && a.Rings == b.Rings && a.Tolls == b.Tolls;
 
-    static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
+    static string Show((Body Body, Pose Pose) s) => $"x {s.Body.X:R} y {s.Body.Y:R} z {s.Body.Z:R} w {s.Body.W:R} hops {s.Body.Hops} rings {s.Body.Rings} tolls {s.Body.Tolls} angle {s.Pose.Angle:R} bits {s.Pose.Bits} marks {s.Pose.Marks}";
 }

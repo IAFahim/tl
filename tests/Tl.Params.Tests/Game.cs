@@ -13,6 +13,9 @@ namespace ParamGame
     {
         [Feeds(typeof(Lift))]
         public static float HeightAlongTheArc(in TlFrame<JumpClip> frame) => 4f * frame.Clip.Height * frame.Progress * (1f - frame.Progress);
+
+        [Feeds(typeof(Loft))]
+        public static float RiseAlongTheClip(in TlFrame<JumpClip> frame) => frame.Clip.Height * frame.Progress;
     }
 
     [TlKind(Associative = true, Combine = KindCombine.Sum)]
@@ -20,6 +23,13 @@ namespace ParamGame
     {
         public static void Combine(ref float total, in float next) => total += next;
         public static void Apply(in float liftThisTick, ref Body body) => body.Y = liftThisTick;
+    }
+
+    [TlKind(Associative = true, Combine = KindCombine.Sum)]
+    public struct Loft
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float loftThisTick, ref Body body) => body.W += loftThisTick;
     }
 
     [TlClip("Params/Sway")]
@@ -32,6 +42,26 @@ namespace ParamGame
     {
         [Feeds(typeof(Sway))]
         public static float SideStep(in TlFrame<SwayClip> frame) => frame.Clip.Width * frame.Progress;
+
+        [Feeds(typeof(Lull))]
+        public static float SettleBackAcrossTheClip(in TlFrame<SwayClip> frame) => frame.Clip.Width * (1f - frame.Progress);
+
+        [Feeds(typeof(Swell))]
+        public static float SwellInTheMiddle(in TlFrame<SwayClip> frame) => frame.Clip.Width * frame.Progress * (1f - frame.Progress);
+    }
+
+    [TlKind(Associative = true, Combine = KindCombine.Sum)]
+    public struct Swell
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float swellThisTick, ref Body body) => body.Z = body.Z * 0.25f + swellThisTick;
+    }
+
+    [TlKind(Associative = true, Combine = KindCombine.Sum)]
+    public struct Lull
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float lullThisTick, ref Body body) => body.W = body.W * 0.5f + lullThisTick;
     }
 
     [TlKind(Associative = true, Combine = KindCombine.Sum)]
@@ -143,6 +173,7 @@ namespace ParamGame
         public float X;
         public float Y;
         public float Z;
+        public float W;
         public int Hops;
         public int Rings;
         public int Tolls;
