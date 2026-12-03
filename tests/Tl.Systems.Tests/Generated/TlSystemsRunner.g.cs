@@ -1448,7 +1448,7 @@ var __def = __cstage->Steps + __i; if (__ctick < __def->WindowStart || __ctick >
 }
 internal static void RunEventRange(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, int __firstWord, int __endWord, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
-if (players.Params.Bound != 0 && (world.Chains(1197982930946161443UL) || world.Chains(5754863215074304223UL))) RunEventRangeBound(world, players, forward, __n, 0, 2147483647, __ev0, __ev1); else RunEventRangePlain(world, players, forward, __n, 0, 2147483647, __ev0, __ev1);
+if (players.Params.Bound != 0 && (world.Chains(1197982930946161443UL) || world.Chains(5754863215074304223UL))) RunEventRangeBound(world, players, forward, __n, __firstWord, __endWord, __ev0, __ev1); else RunEventRangePlain(world, players, forward, __n, __firstWord, __endWord, __ev0, __ev1);
 }
 internal static void RunEventRangePlain(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, int __firstWord, int __endWord, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {

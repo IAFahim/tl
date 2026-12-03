@@ -138,6 +138,64 @@ public sealed unsafe class ParamRunTests
         Assert.True(moved > 50, $"player and goblin differ on only {moved} steps");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EventsRaisedOnWorkersMatchOneThread(bool bound)
+    {
+        const int n = 200;
+        var library = ParamPack.Pack(Project, Game).Bytes;
+        Pose[][] Once(int workers)
+        {
+            using var world = new TimelineWorld(library);
+            using var players = new PlaybackTable(n);
+            using var kinds = new KindStore(world, players);
+            using var table = bound ? new ParamTable(world.ParamCount, 6, n) : null;
+            if (table != null)
+            {
+                players.Params = table.Rows;
+                var names = Player50.Row.Keys.ToArray();
+                var layout = table.AddLayout(names.Select(k => (ushort)world.ParamOf(k)).ToArray());
+                for (var e = 0; e < n; e += 2)
+                {
+                    table.SetLayout(e, layout);
+                    var values = table.ValuesOf(e);
+                    for (var slot = 0; slot < names.Length; slot++) values[slot] = Player50.Row[names[slot]];
+                }
+            }
+            using var pool = workers > 1 ? new TlWorkers(workers) : null;
+            using var leans = new Events<float>(64);
+            using var marks = new Events<int>(64);
+            var poses = new Pose[n];
+            var trace = new Pose[Steps][];
+            for (var e = 0; e < n; e++) players.Start(e, e % 3 == 0 ? Loop : Act, (ushort)(e * 7 % 40));
+            for (var step = 0; step < Steps; step++)
+            {
+                var forward = step < BackwardFrom || step >= BackwardTo;
+                world.ApplyRequests(players);
+                var posing = new Posing { Leans = leans.Writer, Marks = marks.Writer };
+                if (pool != null) posing.Run(world, players, forward, pool);
+                else posing.Run(world, players, forward);
+                Fold(poses, leans, marks);
+                world.Tick(players, forward, pool);
+                trace[step] = (Pose[])poses.Clone();
+            }
+            return trace;
+        }
+        var one = Once(1);
+        var four = Once(4);
+        var raised = 0;
+        for (var e = 0; e < n; e++) if (one[Steps - 1][e].Bits != 0) raised++;
+        Assert.True(raised > 100, $"only {raised} entities raised events");
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < n; e++)
+            {
+                var a = one[step][e];
+                var b = four[step][e];
+                Assert.True(a.Bits == b.Bits && a.Marks == b.Marks && BitConverter.SingleToInt32Bits(a.Angle) == BitConverter.SingleToInt32Bits(b.Angle), $"entity {e} step {step}: one thread {a.Angle}/{a.Marks}, workers {b.Angle}/{b.Marks}");
+            }
+    }
+
     [Fact]
     public void AnEntityWithoutParamsMatchesTheUnchainedLibraryAndWarmStepsAllocateNothing()
     {
