@@ -29,7 +29,7 @@ namespace ParamGame
     public struct Loft
     {
         public static void Combine(ref float total, in float next) => total += next;
-        public static void Apply(in float loftThisTick, ref Body body) => body.W = loftThisTick;
+        public static void Apply(in float loftThisTick, ref Body body) => body.W += loftThisTick;
     }
 
     [TlClip("Params/Sway")]
@@ -42,6 +42,26 @@ namespace ParamGame
     {
         [Feeds(typeof(Sway))]
         public static float SideStep(in TlFrame<SwayClip> frame) => frame.Clip.Width * frame.Progress;
+
+        [Feeds(typeof(Lull))]
+        public static float SettleBackAcrossTheClip(in TlFrame<SwayClip> frame) => frame.Clip.Width * (1f - frame.Progress);
+
+        [Feeds(typeof(Swell))]
+        public static float SwellInTheMiddle(in TlFrame<SwayClip> frame) => frame.Clip.Width * frame.Progress * (1f - frame.Progress);
+    }
+
+    [TlKind(Associative = true, Combine = KindCombine.Sum)]
+    public struct Swell
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float swellThisTick, ref Body body) => body.Z = body.Z * 0.25f + swellThisTick;
+    }
+
+    [TlKind(Associative = true, Combine = KindCombine.Sum)]
+    public struct Lull
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float lullThisTick, ref Body body) => body.W = body.W * 0.5f + lullThisTick;
     }
 
     [TlKind(Associative = true, Combine = KindCombine.Sum)]

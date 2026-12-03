@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 using ParamGame;
 using Xunit;
@@ -50,12 +51,13 @@ public sealed unsafe class ParamRunTests
         if (step == 130) players.Start(0, Act);
     }
 
-    static (Body Body, Pose Pose)[][] Run(byte[] library, Func<TimelineWorld, PlaybackTable, ParamTable?>? rows, out string facts)
+    static (Body Body, Pose Pose)[][] Run(byte[] library, Func<TimelineWorld, PlaybackTable, ParamTable?>? rows, out string facts, int bindAt = 0, bool exact = false)
     {
         using var world = new TimelineWorld(library);
         using var players = new PlaybackTable(ProfileOf.Length);
         using var kinds = new KindStore(world, players);
-        using var table = rows?.Invoke(world, players);
+        if (exact) typeof(KindStore).GetField("DenseEnabled", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(kinds, false);
+        var table = bindAt == 0 ? rows?.Invoke(world, players) : null;
         var body = kinds.Column<Body>();
         var poses = new Pose[ProfileOf.Length];
         using var leans = new Events<float>(64);
@@ -63,9 +65,15 @@ public sealed unsafe class ParamRunTests
         var trace = new (Body, Pose)[Steps][];
         var dense = false;
         var denseBound = false;
+        var denseAtBind = false;
         for (var step = 0; step < Steps; step++)
         {
             var forward = step < BackwardFrom || step >= BackwardTo;
+            if (step == bindAt && bindAt != 0)
+            {
+                for (var e = 0; e < ProfileOf.Length; e++) denseAtBind |= ProfileOf[e].Row.Count != 0 && players.SystemView.IsDense(e);
+                table = rows?.Invoke(world, players);
+            }
             Script(players, step);
             world.ApplyRequests(players);
             new Posing { Leans = leans.Writer, Marks = marks.Writer }.Run(world, players, forward);
@@ -78,7 +86,8 @@ public sealed unsafe class ParamRunTests
             for (var e = 0; e < ProfileOf.Length; e++) denseBound |= players.Params.Header != null && players.Params.Header->Layouts[e] != 0 && players.SystemView.IsDense(e);
         }
         facts = string.Join(" ", new[] { "ParamGame.Lift", "ParamGame.Sway", "ParamGame.Hop", "ParamGame.Ring", "ParamGame.Toll" }
-            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense} denseBound={denseBound}";
+            .Select(k => $"{k[10..]}:bound={kinds.FedByParams(kinds.IndexOf(k))},spans={kinds.SpanValueBytes(kinds.IndexOf(k)) > 0},pulses={kinds.PulseValueBytes(kinds.IndexOf(k)) > 0}")) + $" dense={dense} denseBound={denseBound}" + (bindAt != 0 ? $" denseAtBind={denseAtBind}" : "");
+        table?.Dispose();
         return trace;
     }
 
@@ -202,6 +211,18 @@ public sealed unsafe class ParamRunTests
                 for (var e = 0; e < ProfileOf.Length; e++)
                     if (ProfileOf[e] == profile) Assert.True(Same(withParams[step][e], reference[step][e]), $"{profile.Name} entity {e} step {step}");
         }
+    }
+
+    [Fact]
+    public void AnEntityThatWasDenseWhenItGetsParamsStaysExact()
+    {
+        var chained = ParamPack.Pack(Project, Game);
+        var late = Run(chained.Bytes, Rows, out var facts, bindAt: 60);
+        var exact = Run(chained.Bytes, Rows, out _, bindAt: 60, exact: true);
+        Assert.Contains("denseAtBind=True", facts);
+        for (var step = 0; step < Steps; step++)
+            for (var e = 0; e < ProfileOf.Length; e++)
+                Assert.True(Same(late[step][e], exact[step][e]), $"entity {e} step {step}: dense run {Show(late[step][e])}, exact run {Show(exact[step][e])}");
     }
 
     [Fact]

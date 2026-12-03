@@ -101,7 +101,7 @@ Landed on main as `PlaybackImage` (#681): `PlaybackTable.Save(image)` and `Resto
 ## Local build notes
 
 - SDK 10.0.115 drops the second `ProjectReference` to Tl.Gen.CSharp in `tests/Tl.Systems.Tests` (same Include, analyzer form), so the test project does not compile. Locally the analyzer Include is spelled `..\..\src\Tl.Gen.CSharp\..\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj` and the file is marked skip-worktree. CI's newer SDK is unaffected.
-- `src` budget: 560,000 B (was 525,100 on main after #681). Vex allowed the raise; the open issues PR #680 uses the same number so the two merge cleanly. This branch is at 525,838 B: the non-escaping system readers did not fit under 525,100.
+- `src` budget: 562,000 B since #695 (the owner gave the budget for the weave params work on 2026-12-03; fused runs step aside only for entities with params). Before that 560,000 B (was 525,100 on main after #681). Vex allowed the raise; the open issues PR #680 uses the same number so the two merge cleanly. This branch is at 525,838 B: the non-escaping system readers did not fit under 525,100.
 - glibc keeps freed arenas resident, so RSS only reflects frees after `malloc_trim(0)`; KindShape calls it on Linux.
 
 ## Unity tick job (tl.unity#56)
