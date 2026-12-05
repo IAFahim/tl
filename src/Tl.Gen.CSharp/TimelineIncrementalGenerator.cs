@@ -27,7 +27,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             .Select(static (models, cancellation) => Analyze(models, cancellation))
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Analysis");
-        context.RegisterSourceOutput(analysis, static (production, result) => Produce(production, result));
+        Register(context, analysis);
         IncrementalValuesProvider<SystemTypeModel?> TypeAttr(string name, Func<GeneratorAttributeSyntaxContext, CancellationToken, SystemTypeModel?> turn)
             => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is TypeDeclarationSyntax, turn).WithTrackingName(TypeStep);
         IncrementalValuesProvider<SystemTypeModel?> MethodAttr(string name, Func<GeneratorAttributeSyntaxContext, CancellationToken, SystemTypeModel?> turn)
@@ -63,7 +63,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         var systemsOutput = ordered.Select(static (models, cancellation) => AnalyzeModels(models, cancellation))
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Systems");
-        context.RegisterSourceOutput(systemsOutput, static (production, result) => Produce(production, result));
+        Register(context, systemsOutput);
         var warnings = context.CompilationProvider.Select(static (compilation, cancellation) =>
             {
                 cancellation.ThrowIfCancellationRequested();
@@ -73,7 +73,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             })
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Warnings");
-        context.RegisterSourceOutput(warnings, static (production, result) => Produce(production, result));
+        Register(context, warnings);
     }
 
     static string Base(TypeSyntax type) => type switch
@@ -110,25 +110,43 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         return new Analysis(model.Diagnostics.ToArray(), artifacts, fingerprint);
     }
 
+    private static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<Analysis> analysis)
+    {
+        context.RegisterSourceOutput(analysis, static (production, result) => Produce(production, result));
+        context.RegisterSourceOutput(analysis.Combine(context.CompilationProvider), static (production, pair) => Report(production, pair.Left, pair.Right));
+    }
+
     private static void Produce(SourceProductionContext context, Analysis analysis)
     {
-        foreach (var diagnostic in analysis.Diagnostics)
-            context.ReportDiagnostic(Diagnostic.Create(
-                new DiagnosticDescriptor(diagnostic.Code, "Invalid timeline declaration", "{0}", "Tl.Generation", diagnostic.Code is "TLGEN115" ? DiagnosticSeverity.Info : diagnostic.Code is "TLGEN98" or "TLGEN107" or "TLGEN113" or "TLGEN114" or "TLGEN117" ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, true),
-                Location(diagnostic), diagnostic.Message));
         foreach (var artifact in analysis.Artifacts)
             context.AddSource(artifact.RelativePath, SourceText.From(JobEmitter.Normalize(artifact.Content), new UTF8Encoding(false)));
     }
 
-    internal static Location Location(DeclarationDiagnostic diagnostic)
-        => diagnostic.SpanStart < 0
-            ? Microsoft.CodeAnalysis.Location.None
-            : Microsoft.CodeAnalysis.Location.Create(
-                diagnostic.File,
-                new TextSpan(diagnostic.SpanStart, diagnostic.SpanLength),
-                new LinePositionSpan(
-                    new LinePosition(diagnostic.Line - 1, diagnostic.Column - 1),
-                    new LinePosition(diagnostic.EndLine - 1, diagnostic.EndColumn - 1)));
+    private static void Report(SourceProductionContext context, Analysis analysis, Compilation compilation)
+    {
+        foreach (var diagnostic in analysis.Diagnostics)
+            context.ReportDiagnostic(Diagnostic.Create(
+                new DiagnosticDescriptor(diagnostic.Code, "Invalid timeline declaration", "{0}", "Tl.Generation", diagnostic.Code is "TLGEN115" ? DiagnosticSeverity.Info : diagnostic.Code is "TLGEN98" or "TLGEN107" or "TLGEN113" or "TLGEN114" or "TLGEN117" ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, true),
+                Location(diagnostic, compilation), diagnostic.Message));
+    }
+
+    private static Location Location(DeclarationDiagnostic diagnostic, Compilation compilation)
+    {
+        if (diagnostic.SpanStart < 0)
+            return Microsoft.CodeAnalysis.Location.None;
+        var span = new TextSpan(diagnostic.SpanStart, diagnostic.SpanLength);
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            if (tree.FilePath == diagnostic.File && span.End <= tree.Length)
+                return Microsoft.CodeAnalysis.Location.Create(tree, span);
+        }
+        return Microsoft.CodeAnalysis.Location.Create(
+            diagnostic.File,
+            span,
+            new LinePositionSpan(
+                new LinePosition(diagnostic.Line - 1, diagnostic.Column - 1),
+                new LinePosition(diagnostic.EndLine - 1, diagnostic.EndColumn - 1)));
+    }
 
     private static string DiagnosticFingerprint(DeclarationDiagnostic diagnostic)
         => diagnostic.File + "\0" + diagnostic.Line + "\0" + diagnostic.Column + "\0" + diagnostic.Code + "\0" + diagnostic.Message;
