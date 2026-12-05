@@ -52,6 +52,37 @@ public sealed class IncrementalTests
         => run.Results[0].TrackedSteps[step].SelectMany(trace => trace.Outputs).Select(output => output.Reason).ToArray();
 
     [Fact]
+    public void AWarningSitsInTheCompilationsOwnTreeSoAPragmaCanSilenceIt()
+    {
+        const string source = """
+            using Tl;
+            namespace Domain;
+            [TlState] public partial struct Teleported
+            {
+                public float Offset;
+            #pragma warning disable TLGEN114
+                public float Unused;
+            #pragma warning restore TLGEN114
+            }
+            [TlClip("Hello/Teleport")] public struct TeleportClip { public float Distance; }
+            [TlKind(Mode = KindMode.Each, Accepts = KindEntries.Pulses)] public struct TeleportKind { public static void Apply(in float move, ref Teleported player) { player.Offset += move; } }
+            public struct TeleportTrack : ITlTrack<TeleportClip>
+            {
+                [Pulse(typeof(TeleportKind), On = ClipEvent.Start)]
+                public static float Jump(in TlFrame<TeleportClip> frame) => frame.Clip.Distance;
+            }
+            """;
+        var compilation = Compile(("Domain/Teleported.cs", source));
+        var driver = NewDriver();
+        var (run, _) = Step(ref driver, compilation);
+        var warning = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
+        Assert.True(warning.Location.IsInSource, "a location made from a path alone is outside every tree, and the compiler applies #pragma only inside one");
+        Assert.Same(compilation.SyntaxTrees.Single(), warning.Location.SourceTree);
+        Assert.Equal(6, warning.Location.GetLineSpan().StartLinePosition.Line);
+        Assert.Equal("Unused", warning.Location.SourceTree!.GetText().ToString(warning.Location.SourceSpan));
+    }
+
+    [Fact]
     public void EditingAnUnrelatedMethodBodyLeavesEveryStepCachedOrUnchanged()
     {
         var driver = NewDriver();
