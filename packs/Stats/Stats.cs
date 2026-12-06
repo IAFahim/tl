@@ -4,7 +4,9 @@ namespace Tl.Pack.Stats
     public partial struct Health
     {
         public int Value;
+#pragma warning disable TLGEN114
         public int Max;
+#pragma warning restore TLGEN114
     }
 
     [TlState]
