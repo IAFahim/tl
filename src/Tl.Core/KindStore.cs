@@ -71,6 +71,7 @@ public sealed unsafe partial class KindStore : IDisposable
     Rows _kindRows;
     KindScore _score;
     SparseRows<KindCrossingRow> _crossings;
+    KindCrossingRow* _crossingPool;
     bool _sampled;
     ulong** _listed;
     KindValues* _values;
@@ -465,14 +466,36 @@ public sealed unsafe partial class KindStore : IDisposable
         return missing == 0 ? null : new ArgumentException($"Entity {entity} cannot reach kind '{_kindNames[Tz(missing)]}' fed by timeline {timeline} or its next chain; add the kind to the entity's reach.");
     }
 
-    internal void Purge(int entity, int slot, in Playback playback)
+    internal void Purge(int entity, int slot) => _kindRows.Purge(entity, (byte)slot);
+
+    KindCrossing* ReserveCrossings(int entity, ushort length)
     {
-        if (playback.Timeline != 0) _kindRows.Purge(entity, (byte)slot, playback.Timeline);
+        ref var row = ref _crossings.GetOrAdd((uint)entity + 1);
+        if (row.Capacity >= length) return row.Items;
+        ReturnCrossings(row);
+        var capacity = 1;
+        while (capacity < length) capacity *= 2;
+        if (_crossingPool == null) _crossingPool = Zeroed<KindCrossingRow>(13);
+        ref var pooled = ref _crossingPool[Tz((uint)capacity)];
+        row.Items = pooled.Items == null ? Zeroed<KindCrossing>(capacity) : pooled.Items;
+        row.Capacity = (ushort)capacity;
+        pooled = default;
+        return row.Items;
+    }
+
+    void ReturnCrossings(KindCrossingRow row)
+    {
+        if (row.Items == null) return;
+        ref var pooled = ref _crossingPool[Tz(row.Capacity)];
+        if (pooled.Items == null) pooled = row;
+        else NativeMemory.AlignedFree(row.Items);
     }
 
     internal void ResetEntity(int entity)
     {
-        if (SamplesOf(entity) != 0) _crossings.GetOrAdd((uint)entity + 1).Count = 0;
+        var key = (uint)entity + 1;
+        ReturnCrossings(_crossings.Get(key));
+        _crossings.Remove(key);
         var w = entity >> 6;
         var b = ~(1ul << (entity & 63));
         if (_closedEntity != null) _closedEntity[w] &= b;
@@ -498,14 +521,14 @@ public sealed unsafe partial class KindStore : IDisposable
         }
     }
 
-    static void StripPulseHits(KindPulseBuffer* buf, int entity)
+    static void StripPulseHits(KindPulseBuffer* buf, int entity, int slot = -1)
     {
         var kept = 0;
         var items = buf->Items;
         var count = buf->Count;
         for (var i = 0; i < count; i++)
         {
-            if (items[i].Entity == entity) continue;
+            if (items[i].Entity == entity && (slot < 0 || items[i].Slot == slot)) continue;
             if (kept != i) items[kept] = items[i];
             kept++;
         }
@@ -547,17 +570,29 @@ public sealed unsafe partial class KindStore : IDisposable
 
         public void ClearSlot(int row, int slot) => Store._players.ClearKey(row, slot);
 
-        public void Purge(int entity, byte slot, ushort timeline)
+        public MotionHistory HistoryOf(int entity, int slot) => Store._players.HistoryOf(entity, slot);
+
+        public void SetHistory(int entity, int slot, in MotionHistory history) => Store._players.SetHistory(entity, slot, history);
+
+        public void Purge(int entity, byte slot)
         {
             for (var kinds = Store._mask[entity]; kinds != 0; kinds &= kinds - 1)
             {
                 var kind = Tz(kinds);
-                if (Store._pulseHits[kind].Count != 0) Store.FlushPulseHits(kind);
-                Store._tables[kind]->Purge(Store.RowOf(entity, kind), slot, timeline);
+                var row = Store.RowOf(entity, kind);
+                if (Store._pulseHits != null) StripPulseHits(Store._pulseHits + kind, row, slot);
+                Store._tables[kind]->Purge(row, slot, 0);
             }
+            var key = (uint)entity + 1;
+            if (Store.SamplesOf(entity) == 0) return;
+            ref var samples = ref Store._crossings.GetOrAdd(key);
+            ushort kept = 0;
+            for (var i = 0; i < samples.Count; i++)
+                if (samples.Items[i].Slot != slot) samples.Items[kept++] = samples.Items[i];
+            samples.Count = kept;
         }
 
-        public KindCrossing* ReserveCrossings(int entity, ushort length) => Store._crossings.GetOrAdd((uint)entity + 1).Reserve(length);
+        public KindCrossing* ReserveCrossings(int entity, ushort length) => Store.ReserveCrossings(entity, length);
     }
 
     internal long Shape => (long)_generation << 8 | (uint)_kindCount;
@@ -574,9 +609,8 @@ public sealed unsafe partial class KindStore : IDisposable
             {
                 var count = m.Of((ushort)SamplesOf(i));
                 if (count == 0) continue;
-                ref var row = ref _crossings.GetOrAdd((uint)i + 1);
-                row.Count = count;
-                m.Io(row.Reserve(count), (long)count * sizeof(KindCrossing));
+                m.Io(m.Saving ? CrossingsOf(i) : ReserveCrossings(i, count), (long)count * sizeof(KindCrossing));
+                if (!m.Saving) _crossings.GetOrAdd((uint)i + 1).Count = count;
             }
         if (_closedEntity != null) m.Io(_closedEntity, words * 8L);
         _hasClosed = m.Of(_hasClosed);
@@ -657,7 +691,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     {
                         var entry = table->At(row, index);
                         *entry = new KindEntry { Timeline = timeline, Slot = hit.Slot, Flags = KindEntryFlags.Pulse | KindEntryFlags.Ready };
-                        table->ClearProvenance(row, index);
+                        table->SetProvenance(row, index, new KindProvenance((ushort)((cell >> 1) - _pulseBase[timeline - 1]), (sbyte)((cell & 1) == 0 ? 1 : -1), 0));
                         index++;
                         CopyValue((byte*)entry + table->ValueAt, values->Data + (nuint)n * (nuint)bytes, bytes);
                     }
@@ -691,6 +725,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         Sync();
         var words = _players.PlayingWords;
+        var hadSamples = _sampled;
         ClearSamples();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
@@ -718,6 +753,9 @@ public sealed unsafe partial class KindStore : IDisposable
                 else _slowPulseMask &= ~(1ul << k);
             }
         }
+        if (hadSamples)
+            for (var k = 0; k < _kindCount; k++)
+                if (_owner[k] == k && _tables[k] != null) _tables[k]->Defer();
         _tickTablePulses = fast;
         _t.FastPulseMask = fast;
         DenseBegin(forward ? 1 : -1);
@@ -1017,7 +1055,6 @@ public sealed unsafe partial class KindStore : IDisposable
         };
         var steps = new Steps { Store = this };
         _score = KindScore.Build(in _t, ref steps);
-        _t.History = _players.History;
         _t.Tables = _tables;
         _kindRows = new Rows { Store = this };
     }
@@ -1125,6 +1162,10 @@ public sealed unsafe partial class KindStore : IDisposable
         Free4(_tables, _queues, _mask, _offset);
         Free4(_rows, _closure, _pairs, _pairStart);
         for (var i = 0; i < _crossings.Capacity; i++) NativeMemory.AlignedFree(_crossings.Items[i].Value.Items);
+        if (_crossingPool != null)
+            for (var i = 0; i < 13; i++) NativeMemory.AlignedFree(_crossingPool[i].Items);
+        NativeMemory.AlignedFree(_crossingPool);
+        _crossingPool = null;
         _crossings.Dispose();
         _crossings = default;
         Free4(_windowBase, _windows, _listed, null);

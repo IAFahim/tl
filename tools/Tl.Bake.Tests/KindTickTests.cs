@@ -277,7 +277,7 @@ public sealed unsafe class KindTickTests : IDisposable
                     for (var i = 0; i < p.CountOf(e); i++)
                     {
                         before[e, i] = p.SlotsOf(e)[i];
-                        masks[e, i] = p.History->PulseMask(e, i);
+                        masks[e, i] = p.HistoryOf(e, i).Mask;
                     }
             }
             run.World.Tick(p, forward);

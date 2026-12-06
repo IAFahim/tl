@@ -28,6 +28,11 @@ internal unsafe struct SparseRows<T> where T : unmanaged
 
     internal ref T GetOrAdd(ulong key)
     {
+        if (Capacity != 0)
+        {
+            ref var existing = ref Items[Find(Items, Capacity - 1, key)];
+            if (existing.Key != 0) return ref existing.Value;
+        }
         if (_count >= Capacity / 2)
         {
             var capacity = Math.Max(16, Capacity * 2);

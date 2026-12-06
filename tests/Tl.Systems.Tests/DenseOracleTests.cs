@@ -137,6 +137,49 @@ public sealed class DenseOracleTests
                 return a.Bodies[0].Pings == unchecked(before * 13 + 7);
             }
 
+            public static bool SeekPurgesBeforeFlushingAFullKindRow(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                arm.World.Tick(arm.Players);
+                if (arm.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                var table = arm.Kinds.Table(ping);
+                for (var i = 0; i < ushort.MaxValue; i++) *table->Append(0) = default;
+                arm.Players.Seek(0, 5, 2);
+                arm.World.ApplyRequests(arm.Players);
+                return table->Length[0] == ushort.MaxValue && arm.Kinds.PulseHitsOf(ping)->Count == 0;
+            }
+
+            public static bool ResetReturnsTheCrossingBuffer(byte[] library)
+            {
+                using var arm = new Arm(library, 2, 4);
+                arm.Players.Start(0, 5, 0);
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                var original = arm.Kinds.CrossingsOf(0);
+                if (original == null || arm.Kinds.SamplesOf(0) != 2) return false;
+                arm.Players.Reset(0);
+                arm.Players.Start(1, 5, 0);
+                arm.Players.SetSpeed(1, 5, 32);
+                arm.World.Tick(arm.Players);
+                return arm.Kinds.CrossingsOf(0) == null && arm.Kinds.CrossingsOf(1) == original;
+            }
+
+            public static bool RatedDeferredPulseSurvivesShorterStep(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 3);
+                arm.Step(true, null, true, true);
+                var before = arm.Bodies[0].Pings;
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                arm.Players.SetSpeed(0, 5, 24);
+                arm.Step(true, null, true, true);
+                return arm.Bodies[0].Pings == unchecked(before * 13 + 3 * 7 + 13);
+            }
+
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)
             {
                 using var a = new Arm(library, rows, 4);
@@ -266,7 +309,7 @@ public sealed class DenseOracleTests
                 var hash = TlStateHash.Begin();
                 fixed (Body* body = a.Bodies) hash.Bytes((byte*)body, a.Bodies.Length * sizeof(Body));
                 var view = a.Players.View;
-                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(view.RunOf(e), view.CountOf(e));
+                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(in view, a.Players, e);
                 for (var w = 0; w < a.Players.PlayingWords; w++) hash.Lane(a.Players.Playing[w]);
                 hash.Lane((ulong)a.Kinds.DroppedPulses);
                 hash.Lane((ulong)a.Players.DroppedStarts);
@@ -454,6 +497,24 @@ public sealed class DenseOracleTests
     {
         var game = Game.Value;
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("SeekPurgesDeferredZeroPulse")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Theory]
+    [InlineData("SeekPurgesBeforeFlushingAFullKindRow")]
+    [InlineData("ResetReturnsTheCrossingBuffer")]
+    public void SideStorageRemainsBoundedAcrossRequests(string witness)
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod(witness)!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DeferredRatedPulseDrainsWhenTheNextStepCrossesFewerTicks()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("RatedDeferredPulseSurvivesShorterStep")!;
         Assert.True((bool)run.Invoke(null, [game.First])!);
     }
 

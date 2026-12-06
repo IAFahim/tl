@@ -77,8 +77,6 @@ public unsafe struct KindTables
     internal KindPulseBuffer* PulseHits;
     internal KindTable** Tables;
     internal ulong* EntryPulse;
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public MotionHistory* History;
     public ulong FastPulseMask;
 
     [MethodImpl(KindStore.Inline)]
@@ -88,7 +86,9 @@ public unsafe struct KindTables
 public unsafe interface IKindRows
 {
     KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance);
-    void Purge(int row, byte slot, ushort timeline);
+    void Purge(int row, byte slot);
+    MotionHistory HistoryOf(int row, int slot);
+    void SetHistory(int row, int slot, in MotionHistory history);
     KindCrossing* ReserveCrossings(int row, ushort length);
     void Sampled(int row, ushort samples);
     void ClearSlot(int row, int slot);
@@ -97,21 +97,21 @@ public unsafe interface IKindRows
 public unsafe interface IKindPulseSink
 {
     bool Active { get; }
-    bool Push(in KindTables t, int kind, int row, int cell, int slot, bool checkEnabled);
+    bool Push(in KindTables t, int kind, int row, int cell, int slot, KindProvenance provenance, bool checkEnabled);
     void Rewind(in KindTables t, int kind, int row);
 }
 
 internal unsafe struct NoPulseSink : IKindPulseSink
 {
     public bool Active => false;
-    public bool Push(in KindTables t, int kind, int row, int cell, int slot, bool checkEnabled) => false;
+    public bool Push(in KindTables t, int kind, int row, int cell, int slot, KindProvenance provenance, bool checkEnabled) => false;
     public void Rewind(in KindTables t, int kind, int row) { }
 }
 
 internal unsafe struct BufferPulseSink : IKindPulseSink
 {
     public bool Active => true;
-    public bool Push(in KindTables t, int kind, int row, int cell, int slot, bool checkEnabled)
+    public bool Push(in KindTables t, int kind, int row, int cell, int slot, KindProvenance provenance, bool checkEnabled)
     {
         if (checkEnabled && !t.Tables[kind]->IsEnabled(row)) return false;
         t.PulseHits[kind].Push(row, cell, slot);
@@ -125,15 +125,15 @@ public static unsafe class KindRules
     public static bool Rebind<TRows>(in KindTables t, ref TRows rows, int row, ref Playback s, int slot) where TRows : struct, IKindRows
     {
         if (s.Timeline == 0) return false;
-        rows.Purge(row, (byte)slot, s.Timeline);
-        if (t.History != null) t.History->Clear(row, slot);
+        rows.Purge(row, (byte)slot);
+        rows.SetHistory(row, slot, default);
         return PlaybackRules.Rebind(ref s, t.Timelines, t.TimelineCount);
     }
 
     public static void Close<TRows>(in KindTables t, ref TRows rows, int row, ref Playback s, int slot) where TRows : struct, IKindRows
     {
         Stop(in t, ref rows, row, in s, slot);
-        if (t.History != null) t.History->Clear(row, slot);
+        rows.SetHistory(row, slot, default);
         rows.ClearSlot(row, slot);
         s.Flags = (s.Flags & (PlaybackFlags.Reverse | PlaybackFlags.Paused | PlaybackFlags.Ended | PlaybackFlags.StartPending)) | PlaybackFlags.Stopping;
     }
@@ -187,12 +187,8 @@ public static unsafe class KindRules
                 var tl = t.Timelines + (id - 1);
                 var dir = flags == 0 ? stepDir : -stepDir;
                 var tick = s->Tick + dir;
-                if ((uint)tick >= tl->Duration)
-                {
-                    if (tl->Loop == 0 || t.History != null && t.History->HasState(row, i)) goto slow;
-                    tick = tick < 0 ? (int)tl->Duration - 1 : 0;
-                }
-                if (fastMask != 0 && tick == 0 && dir < 0 && t.History != null)
+                if ((uint)tick >= tl->Duration) goto slow;
+                if (fastMask != 0 && tick == 0 && dir < 0)
                     Promote(in t, slots, i, ref rows, row, stepDir, ref fastMask, ref hitFast, ref pulse);
                 s->Tick = (ushort)tick;
                 QueueCrossing(in t, ref rows, row, i, s, dir, 0, fastMask, ref hitFast, ref pulse);
@@ -213,29 +209,45 @@ public static unsafe class KindRules
     [MethodImpl(MethodImplOptions.NoInlining)]
     static bool TickRatedFrom<TRows>(in KindTables t, Playback* slots, int count, ref TRows rows, int row, int from, int stepDir, bool live) where TRows : struct, IKindRows
     {
-        ushort samples = 0;
-        KindCrossing* copies = null;
+        var limits = stackalloc byte[PlaybackTable.MaxSlots];
+        var used = stackalloc byte[PlaybackTable.MaxSlots];
+        var starts = stackalloc ushort[PlaybackTable.MaxSlots];
+        ushort capacity = 0;
+        var depth = 1;
         for (var i = from; i < count; i++)
         {
             var s = slots + i;
-            if (s->Timeline == 0) continue;
-            if (s->Rate == 0 || !PlaybackRules.Moves(s->Flags, stepDir > 0))
-            {
-                live |= TickSlot(in t, ref rows, row, i, s, stepDir);
-                continue;
-            }
-            var crossings = PlaybackRules.Cross(ref *s);
-            if (crossings == 0) { live = true; continue; }
-            if (copies == null) copies = rows.ReserveCrossings(row, (ushort)(count * 16));
-            var moving = true;
-            for (byte j = 0; j < crossings; j++)
-            {
-                moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[samples++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
-                if (!moving || (s->Flags & (PlaybackFlags.Ended | PlaybackFlags.Paused)) != 0) break;
-            }
-            live |= moving;
+            used[i] = 0;
+            starts[i] = capacity;
+            var rated = s->Timeline != 0 && s->Rate != 0 && PlaybackRules.Moves(s->Flags, stepDir > 0);
+            var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
+            capacity += (ushort)crossings;
+            limits[i] = rated ? (byte)crossings : byte.MaxValue;
+            depth = Math.Max(depth, crossings);
         }
+        var copies = capacity == 0 ? null : rows.ReserveCrossings(row, capacity);
+        for (byte j = 0; j < depth; j++)
+            for (var i = from; i < count; i++)
+            {
+                var s = slots + i;
+                if (s->Timeline == 0) continue;
+                var limit = limits[i];
+                if (limit == byte.MaxValue)
+                {
+                    if (j == 0) live |= TickSlot(in t, ref rows, row, i, s, stepDir);
+                    continue;
+                }
+                if (limit == 0) { live = true; continue; }
+                if (j >= limit) continue;
+                var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
+                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
+                if (!moving || (s->Flags & (PlaybackFlags.Ended | PlaybackFlags.Paused)) != 0) limits[i] = (byte)(j + 1);
+                live |= moving;
+            }
+        ushort samples = 0;
+        for (var i = from; i < count; i++)
+            for (var j = 0; j < used[i]; j++)
+                copies[samples++] = copies[starts[i] + j];
         rows.Sampled(row, samples);
         return live || samples != 0;
     }
@@ -280,15 +292,18 @@ public static unsafe class KindRules
         if ((s->Flags & PlaybackFlags.Paused) != 0) return false;
         if ((s->Flags & PlaybackFlags.Ended) != 0) return false;
         var before = *s;
-        var zeroUndo = dir < 0 && before.Tick == 0 && t.History != null ? t.History->PulseMask(row, i) : 0;
-        var motion = PlaybackRules.Move(ref *s, t.Timelines, t.TimelineCount, stepDir > 0, t.History, row, i);
-        if (fastMask != 0 && (zeroUndo != 0 || dir < 0 && s->Tick == 0 && t.History != null))
+        var boundary = PlaybackRules.HistoryBoundary(in before, t.Timelines, t.TimelineCount);
+        var history = boundary ? rows.HistoryOf(row, i) : default;
+        var zeroUndo = dir < 0 && before.Tick == 0 ? history.Mask : 0;
+        var motion = PlaybackRules.Move(ref *s, t.Timelines, t.TimelineCount, stepDir > 0, ref history);
+        if (fastMask != 0 && (zeroUndo != 0 || dir < 0 && s->Tick == 0))
             Promote(in t, slots, i, ref rows, row, stepDir, ref fastMask, ref hitFast, ref pulse);
         if (zeroUndo != 0)
         {
             ApplyEventsFiltered(in t, ref rows, row, i, before.Timeline, 0, -1, substep, zeroUndo);
-            if (motion is not (PlaybackMotion.Returned or PlaybackMotion.Wrapped)) t.History->PulseMask(row, i, 0);
+            if (motion is not (PlaybackMotion.Returned or PlaybackMotion.Wrapped)) history.Mask = 0;
         }
+        if (boundary) rows.SetHistory(row, i, history);
         switch (motion)
         {
             case PlaybackMotion.Stepped:
@@ -305,7 +320,7 @@ public static unsafe class KindRules
                 return true;
             case PlaybackMotion.Removed:
             case PlaybackMotion.Unknown:
-                if (t.History != null) t.History->Clear(row, i);
+                rows.SetHistory(row, i, default);
                 rows.ClearSlot(row, i);
                 *s = default;
                 return false;
@@ -320,8 +335,8 @@ public static unsafe class KindRules
         var id = s->Timeline;
         var tick = s->Tick;
         var d = dir > 0 ? 0 : 1;
-        var history = tick == 0 ? t.History : null;
-        var allowed = history == null || dir > 0 ? ~0ul : history->PulseMask(row, slot);
+        var history = tick == 0 ? rows.HistoryOf(row, slot) : default;
+        var allowed = tick != 0 || dir > 0 ? ~0ul : history.Mask;
         ulong fired = 0;
         if (t.PulseBase != null && t.PulseBits != null && t.PulseMasks != null)
         {
@@ -332,7 +347,7 @@ public static unsafe class KindRules
                 var mask = t.PulseMasks[cell] & allowed;
                 var fast = pulse.Active ? mask & fastMask : 0ul;
                 for (var bits = fast; bits != 0; bits &= bits - 1)
-                    if (pulse.Push(in t, KindStore.Tz(bits), row, cell, slot, history != null)) fired |= bits & (0ul - bits);
+                    if (pulse.Push(in t, KindStore.Tz(bits), row, cell, slot, new KindProvenance(tick, (sbyte)dir, substep), tick == 0)) fired |= bits & (0ul - bits);
                 hitFast |= fired;
                 var slow = mask & ~fastMask;
                 if (slow != 0) fired |= ApplyEventsFiltered(in t, ref rows, row, slot, id, tick, dir, substep, slow);
@@ -341,7 +356,11 @@ public static unsafe class KindRules
         else if (allowed != 0 && t.KindCount != 0 && t.Sec.Timelines[id - 1].KindMask != 0 &&
             (t.Sec.EventBitsAt(t.Sec.Timelines + (id - 1), tick) & (1 << d)) != 0)
             fired = ApplyEventsFiltered(in t, ref rows, row, slot, id, tick, dir, substep, allowed);
-        if (history != null && (fired != 0 || dir < 0)) history->PulseMask(row, slot, dir > 0 ? fired : 0);
+        if (tick == 0 && (fired != 0 || history.Mask != 0))
+        {
+            history.Mask = dir > 0 ? fired : 0;
+            rows.SetHistory(row, slot, history);
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -361,7 +380,7 @@ public static unsafe class KindRules
                 var dir = (p->Flags & PlaybackFlags.Reverse) == 0 ? stepDir : -stepDir;
                 var d = dir > 0 ? 0 : 1;
                 int tick = p->Tick;
-                if (tick == 0 && dir < 0 && t.History != null || (t.PulseBits[pb + tick] & (1 << d)) == 0) continue;
+                if (tick == 0 && dir < 0 || (t.PulseBits[pb + tick] & (1 << d)) == 0) continue;
                 var km = t.PulseMasks[((pb + tick) << 1) + d] & hitFast;
                 if (km != 0) ApplyEventsFiltered(in t, ref rows, row, j, pid, tick, dir, 0, km);
             }
@@ -392,7 +411,12 @@ public static unsafe class KindRules
             if (feeder->Trigger == 1 && tick != window.Start) flags |= KindEntryFlags.Synthetic;
             if (Append(ref rows, row, feeder, i, id, w, flags, tick, dir, substep)) fired |= 1ul << feeder->Kind;
         }
-        if (fired != 0 && tick == 0 && dir > 0 && t.History != null) t.History->PulseMask(row, i, fired);
+        if (fired != 0 && tick == 0 && dir > 0)
+        {
+            var history = rows.HistoryOf(row, i);
+            history.Mask = fired;
+            rows.SetHistory(row, i, history);
+        }
     }
 
     static ulong ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask = ~0ul) where TRows : struct, IKindRows
@@ -441,13 +465,4 @@ internal unsafe struct KindCrossingRow
     internal KindCrossing* Items;
     internal ushort Count, Capacity;
 
-    internal KindCrossing* Reserve(ushort size)
-    {
-        if (size > Capacity)
-        {
-            Items = KindStore.Resize(Items, 0, size);
-            Capacity = size;
-        }
-        return Items;
-    }
 }

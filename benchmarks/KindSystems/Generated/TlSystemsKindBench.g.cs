@@ -1130,7 +1130,7 @@ var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 int __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1205,7 +1205,7 @@ var __has = false;
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 int __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1302,7 +1302,7 @@ var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 int __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1381,7 +1381,7 @@ var __has = false;
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 int __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1563,7 +1563,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1696,7 +1696,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1824,7 +1824,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1957,7 +1957,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2085,7 +2085,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2218,7 +2218,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2346,7 +2346,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2479,7 +2479,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2607,7 +2607,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2740,7 +2740,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -2868,7 +2868,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3001,7 +3001,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3129,7 +3129,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3262,7 +3262,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3390,7 +3390,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3523,7 +3523,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3651,7 +3651,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3784,7 +3784,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -3912,7 +3912,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4045,7 +4045,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4173,7 +4173,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4306,7 +4306,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4434,7 +4434,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4567,7 +4567,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4695,7 +4695,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4828,7 +4828,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -4956,7 +4956,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5089,7 +5089,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5217,7 +5217,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5350,7 +5350,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5478,7 +5478,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5611,7 +5611,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5739,7 +5739,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -5872,7 +5872,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6000,7 +6000,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6133,7 +6133,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6261,7 +6261,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6394,7 +6394,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6522,7 +6522,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6655,7 +6655,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6783,7 +6783,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -6916,7 +6916,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7044,7 +7044,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7177,7 +7177,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7305,7 +7305,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7438,7 +7438,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7566,7 +7566,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7699,7 +7699,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7827,7 +7827,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -7960,7 +7960,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8088,7 +8088,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8221,7 +8221,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8349,7 +8349,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8482,7 +8482,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8610,7 +8610,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8743,7 +8743,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -8871,7 +8871,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9004,7 +9004,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9132,7 +9132,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9265,7 +9265,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9393,7 +9393,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9526,7 +9526,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9654,7 +9654,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9787,7 +9787,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -9915,7 +9915,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10048,7 +10048,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10176,7 +10176,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10309,7 +10309,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10437,7 +10437,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10570,7 +10570,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10698,7 +10698,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10831,7 +10831,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -10959,7 +10959,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11092,7 +11092,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11220,7 +11220,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11353,7 +11353,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11481,7 +11481,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11614,7 +11614,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11742,7 +11742,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -11875,7 +11875,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12003,7 +12003,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12136,7 +12136,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12264,7 +12264,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12397,7 +12397,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12525,7 +12525,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12658,7 +12658,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12786,7 +12786,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -12919,7 +12919,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13047,7 +13047,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13180,7 +13180,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13308,7 +13308,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13441,7 +13441,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13569,7 +13569,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13702,7 +13702,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13830,7 +13830,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -13963,7 +13963,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14091,7 +14091,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14224,7 +14224,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14352,7 +14352,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14485,7 +14485,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14613,7 +14613,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14746,7 +14746,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -14874,7 +14874,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15007,7 +15007,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15135,7 +15135,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15268,7 +15268,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15396,7 +15396,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15529,7 +15529,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15657,7 +15657,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15790,7 +15790,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -15918,7 +15918,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16051,7 +16051,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16179,7 +16179,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16312,7 +16312,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16440,7 +16440,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16573,7 +16573,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16701,7 +16701,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16834,7 +16834,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -16962,7 +16962,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -17095,7 +17095,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -17223,7 +17223,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -17356,7 +17356,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -17484,7 +17484,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -17617,7 +17617,7 @@ else { __total = __v; __has = true; }
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)

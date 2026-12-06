@@ -43,6 +43,8 @@ public unsafe class StateHashTests
         b.Word(1);
         b.Word(2u | 7u << 16);
         b.Word(1u | 1u << 8);
+        b.Word(0);
+        b.History(default);
         Assert.Equal(b.Value, a.Value);
         var c = TlStateHash.Begin();
         c.Column(slots[0]);
@@ -70,12 +72,31 @@ public unsafe class StateHashTests
         hashA.Slots(in aView, a, 0);
         hashB.Slots(in bView, b, 0);
         var expected = TlStateHash.Begin();
-        expected.Slots(bView.RunOf(0), 2);
+        expected.SlotWords(bView.RunOf(0), 2);
         expected.Word(1);
         expected.Word(1);
         expected.Word(1);
+        expected.History(default);
+        expected.History(default);
         Assert.Equal(expected.Value, hashB.Value);
         Assert.NotEqual(hashA.Value, hashB.Value);
+    }
+
+    [Fact]
+    public void RowsWithIdenticalPlaybackHashDifferentRewindState()
+    {
+        using var players = new PlaybackTable(1, 1);
+        var slots = new PlaybackTable.Slots(players, 0);
+        Assert.True(slots.TryAdd(new Playback { Timeline = 2 }));
+        var view = players.View;
+        var direct = TlStateHash.Begin();
+        direct.Slots(in view, players, 0);
+        MotionHistory history = default;
+        history.Hand(new Playback { Timeline = 1, Tick = 9 });
+        slots.SetHistory(0, history);
+        var reached = TlStateHash.Begin();
+        reached.Slots(in view, players, 0);
+        Assert.NotEqual(direct.Value, reached.Value);
     }
 
 }

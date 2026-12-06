@@ -75,149 +75,87 @@ public sealed unsafe class PlaybackImage : IDisposable
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public unsafe struct MotionHistory
+[StructLayout(LayoutKind.Sequential)]
+public struct MotionHistory
 {
-    struct Head
-    {
-        internal ulong Mask;
-        internal int Link, Handovers;
-    }
+    internal const int Depth = 4;
+    ulong _mask;
+    uint _count, _truncated;
+    Record _first, _second, _third, _fourth;
 
-    struct Predecessor
+    [StructLayout(LayoutKind.Sequential)]
+    struct Record
     {
         internal ulong Mask, Wraps;
-        internal int Link;
-        internal ushort Timeline, LastTick;
+        internal ushort Timeline, Tick;
     }
 
-    SparseRows<Head> _rows;
-    Predecessor* _items;
-    int _used, _capacity, _free;
+    public bool Empty => _count == 0 && _mask == 0 && _truncated == 0;
+    internal bool AtLimit => _count == 0 && _truncated != 0;
+    internal ulong Mask { readonly get => _mask; set => _mask = value; }
 
-    internal ulong PulseMask(int entity, int slot) => _rows.Get(SparseRows.Key(entity, slot)).Mask;
+    internal void Hand(in Playback slot) => Push(new Record { Timeline = slot.Timeline, Tick = slot.Tick, Mask = _mask });
 
-    internal bool HasState(int entity, int slot)
+    internal bool Return(ref Playback slot)
     {
-        var head = _rows.Get(SparseRows.Key(entity, slot));
-        return head.Link != 0 || head.Mask != 0;
-    }
-
-    internal bool HasPredecessor(int entity, int slot) => _rows.Get(SparseRows.Key(entity, slot)).Handovers != 0;
-
-    internal void PulseMask(int entity, int slot, ulong mask)
-    {
-        var key = SparseRows.Key(entity, slot);
-        var head = _rows.Get(key);
-        head.Mask = mask;
-        Store(key, head);
-    }
-
-    internal void Hand(int entity, int slot, in Playback playback)
-    {
-        ref var head = ref _rows.GetOrAdd(SparseRows.Key(entity, slot));
-        Push(ref head, new Predecessor { Timeline = playback.Timeline, LastTick = playback.Tick });
-        head.Handovers++;
-        head.Mask = 0;
-    }
-
-    internal bool Return(int entity, int slot, ref Playback playback)
-    {
-        var key = SparseRows.Key(entity, slot);
-        var head = _rows.Get(key);
-        if (head.Link == 0 || _items[head.Link].Timeline == 0) return false;
-        var previous = _items[head.Link];
-        playback.Timeline = previous.Timeline;
-        playback.Tick = previous.LastTick;
-        Pop(ref head);
-        head.Handovers--;
-        Store(key, head);
+        if (_count == 0 || _first.Timeline == 0) return false;
+        slot.Timeline = _first.Timeline;
+        slot.Tick = _first.Tick;
+        Pop();
         return true;
     }
 
-    internal void Wrap(int entity, int slot, bool forward)
+    internal void Wrap(bool forward)
     {
-        var key = SparseRows.Key(entity, slot);
-        var head = _rows.Get(key);
         if (forward)
         {
-            if (head.Link == 0 && head.Mask == 0) return;
-            if (head.Link != 0 && _items[head.Link].Timeline == 0 && _items[head.Link].Mask == head.Mask)
-                _items[head.Link].Wraps++;
-            else Push(ref head, new Predecessor { Wraps = 1 });
-            head.Mask = 0;
-        }
-        else
-        {
-            head.Mask = 0;
-            if (head.Link != 0 && _items[head.Link].Timeline == 0)
+            if (_first.Wraps != 0 && _first.Mask == _mask)
             {
-                ref var previous = ref _items[head.Link];
-                if (--previous.Wraps == 0) Pop(ref head);
-                else head.Mask = previous.Mask;
+                if (_first.Wraps != ulong.MaxValue) _first.Wraps++;
+                _mask = 0;
             }
+            else Push(new Record { Mask = _mask, Wraps = 1 });
         }
-        Store(key, head);
+        else if (_first.Wraps == 0) _mask = 0;
+        else if (--_first.Wraps == 0) Pop();
+        else _mask = _first.Mask;
     }
 
-    void Store(ulong key, Head head)
+    void Push(Record record)
     {
-        if (head.Link == 0 && head.Mask == 0) _rows.Remove(key);
-        else _rows.Set(key, head);
+        _fourth = _third;
+        _third = _second;
+        _second = _first;
+        _first = record;
+        if (_count == Depth) _truncated = 1;
+        else _count++;
+        _mask = 0;
     }
 
-    void Push(ref Head head, Predecessor previous)
+    void Pop()
     {
-        var at = _free;
-        if (at != 0) _free = _items[at].Link;
-        else { Reserve(_used + 2); at = ++_used; }
-        previous.Link = head.Link;
-        previous.Mask = head.Mask;
-        _items[at] = previous;
-        head.Link = at;
+        _mask = _first.Mask;
+        _first = _second;
+        _second = _third;
+        _third = _fourth;
+        _fourth = default;
+        _count--;
     }
 
-    void Pop(ref Head head)
+    internal readonly void Hash(ref TlStateHash hash)
     {
-        var at = head.Link;
-        head.Link = _items[at].Link;
-        head.Mask = _items[at].Mask;
-        _items[at].Link = _free;
-        _free = at;
+        hash.Lane(_mask);
+        hash.Word(_count | _truncated << 8);
+        Hash(ref hash, _first);
+        Hash(ref hash, _second);
+        Hash(ref hash, _third);
+        Hash(ref hash, _fourth);
     }
 
-    public void Clear(int entity, int slot)
+    static void Hash(ref TlStateHash hash, Record record)
     {
-        var key = SparseRows.Key(entity, slot);
-        var head = _rows.Get(key);
-        while (head.Link != 0) Pop(ref head);
-        _rows.Remove(key);
-    }
-
-    void Reserve(int size)
-    {
-        if (size <= _capacity) return;
-        var capacity = Math.Max(size, Math.Max(16, _capacity * 2));
-        _items = KindStore.Resize(_items, _items == null ? 0 : _used + 1, capacity);
-        _capacity = capacity;
-    }
-
-    internal void Image(PlaybackImage image)
-    {
-        _rows.Image(image);
-        var used = image.Of(_used);
-        _free = image.Of(_free);
-        if (used != 0)
-        {
-            Reserve(used + 1);
-            image.Io(_items + 1, (long)used * sizeof(Predecessor));
-        }
-        _used = used;
-    }
-
-    public void Dispose()
-    {
-        _rows.Dispose();
-        NativeMemory.AlignedFree(_items);
-        this = default;
+        hash.Word((uint)record.Tick << 16 | record.Timeline);
+        hash.Lane(record.Wraps);
+        hash.Lane(record.Mask);
     }
 }

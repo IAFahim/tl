@@ -194,7 +194,7 @@ unsafe
                 h.Float(pure ? pureMotion[e].Y : motion[e].Y);
                 h.Int(pure ? pureStamina[e].Value : stamina[e].Value);
                 h.Int(pure ? pureHealth[e].Value : health[e].Value);
-                h.Slots(players.View.RunOf(e), players.View.CountOf(e));
+                h.Slots(players.View, players, e);
             }
             if (run != 0 && h.Value != hash) throw new InvalidOperationException("The benchmark produced different state across repeated runs.");
             hash = h.Value;

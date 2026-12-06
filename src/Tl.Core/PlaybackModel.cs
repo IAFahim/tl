@@ -111,7 +111,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     ushort* _blockDue;
     int _limit;
     internal TimelineWorld? Library;
-    internal readonly MotionHistory* History;
+    SparseRows<MotionHistory> _history;
     SparseRows<uint> _keys;
     internal ushort Clock;
     internal bool Forward = true, Frozen;
@@ -134,7 +134,6 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (slotsPerEntity <= 0 || slotsPerEntity > MaxSlots) throw new ArgumentOutOfRangeException(nameof(slotsPerEntity));
         if ((uint)horizonLimit > Horizon.Max) throw new ArgumentOutOfRangeException(nameof(horizonLimit));
         if (horizonLimit != 0 && !BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Glide requires little-endian playback storage.");
-        History = KindStore.Zeroed<MotionHistory>(1);
         _entities = entityCapacity;
         _slotsPerEntity = slotsPerEntity;
         _slots = (Playback*)KindStore.Zeroed((nuint)entityCapacity * (nuint)slotsPerEntity * (nuint)Playback.Bytes);
@@ -292,12 +291,27 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public uint InstanceKeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
 
+    void SetKey(int entity, int slot, uint key)
+    {
+        if (key == 0) ClearKey(entity, slot);
+        else _keys.Set(SparseRows.Key(entity, slot), key);
+    }
+
     internal void ClearKey(int entity, int slot) => _keys.Remove(SparseRows.Key(entity, slot));
 
     internal void ClearSlot(int entity, int slot)
     {
         ClearKey(entity, slot);
-        History->Clear(entity, slot);
+        SetHistory(entity, slot, default);
+    }
+
+    internal MotionHistory HistoryOf(int entity, int slot) => _history.Get(SparseRows.Key(entity, slot));
+
+    internal void SetHistory(int entity, int slot, in MotionHistory history)
+    {
+        var key = SparseRows.Key(entity, slot);
+        if (history.Empty) _history.Remove(key);
+        else _history.Set(key, history);
     }
 
     internal bool IsSpilled(int entity) => (_spilled[entity >> 6] & (1ul << (entity & 63))) != 0;
@@ -490,7 +504,11 @@ public sealed unsafe class PlaybackTable : IDisposable
 
         public bool StartsPending => _table._kinds != null;
         public uint InstanceKeyOf(int slot) => _table.InstanceKeyOf(_entity, slot);
-        public void SetInstanceKey(int slot, uint key) => _table._keys.Set(SparseRows.Key(_entity, slot), key);
+        public void SetInstanceKey(int slot, uint key) => _table.SetKey(_entity, slot, key);
+
+        public MotionHistory HistoryOf(int slot) => _table.HistoryOf(_entity, slot);
+
+        public void SetHistory(int slot, in MotionHistory history) => _table.SetHistory(_entity, slot, history);
 
         public bool TryAdd(in Playback playback)
         {
@@ -519,7 +537,7 @@ public sealed unsafe class PlaybackTable : IDisposable
             _items = _table.SlotsOf(_entity);
         }
 
-        public void Purge(int index) => _table._kinds?.Purge(_entity, index, in _items[index]);
+        public void Purge(int index) => _table._kinds?.Purge(_entity, index);
     }
 
     void Add(int entity, ushort timeline, ushort at, RequestOp op, uint key = 0) => RequestQueue.Add(_pending, entity, -1, timeline, at, op, key);
@@ -575,7 +593,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         RequestQueue.Image(_pending, m);
         ClosingList.Image(_closing, m);
         _keys.Image(m);
-        History->Image(m);
+        _history.Image(m);
         _kinds?.Image(m);
         m.End();
     }
@@ -593,8 +611,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         KindStore.Free4(Next, _blockDue, _dense, _origins);
         KindStore.Free4(_blockOrigins, _blocks, null, null);
         _keys.Dispose();
-        History->Dispose();
-        NativeMemory.AlignedFree(History);
+        _history.Dispose();
         GC.SuppressFinalize(this);
     }
 }

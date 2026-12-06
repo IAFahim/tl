@@ -855,7 +855,7 @@ internal static class SystemEmitter
         W(writer, "var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
         if (kind.Group.Length > 0) W(writer, "if (__kt->KindOf(__en) != __kid) continue;");
         if (feed) W(writer, "if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Span) != 0) continue;");
-        if (!feed) W(writer, "if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;");
+        if (!feed) W(writer, "if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;");
         W(writer, $"{value} __v = default;");
         if (!feed)
         {

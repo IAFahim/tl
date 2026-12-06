@@ -358,7 +358,15 @@ public sealed unsafe class GlideDifferentialLaws
             return null;
         }
 
-        public void Purge(int row, byte slot, ushort timeline) => Events++;
+        Dictionary<(int, int), MotionHistory>? _history;
+        public MotionHistory HistoryOf(int row, int slot) => _history?.GetValueOrDefault((row, slot)) ?? default;
+        public void SetHistory(int row, int slot, in MotionHistory history)
+        {
+            if (history.Empty) _history?.Remove((row, slot));
+            else (_history ??= new())[(row, slot)] = history;
+        }
+
+        public void Purge(int row, byte slot) => Events++;
         public KindCrossing* ReserveCrossings(int row, ushort length)
         {
             Events++;

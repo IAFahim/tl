@@ -37,7 +37,7 @@ public static unsafe class Host
             fixed (Tint* tint = tints)
                 for (var i = 0; i < count; i++)
                 {
-                    hash.Slots(view.SlotOf(i, 0), view.CountOf(i));
+                    hash.Slots(in view, players, i);
                     hash.Bytes((byte*)(pose + i), sizeof(Pose));
                     hash.Bytes((byte*)(tint + i), sizeof(Tint));
                 }

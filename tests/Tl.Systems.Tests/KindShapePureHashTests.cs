@@ -143,7 +143,7 @@ public sealed class KindShapePureHashTests
                     h.Float(motion[e].Y);
                     h.Int(stamina[e].Value);
                     h.Int(health[e].Value);
-                    h.Slots(players.View.RunOf(e), players.View.CountOf(e));
+                    h.Slots(players.View, players, e);
                 }
                 return new[] { h.Value, (ulong)store.SpanValueBytes(store.IndexOf("KindPure.Locomotion")), (ulong)store.SpanValueBytes(store.IndexOf("KindPure.Lift")) };
             }
@@ -191,10 +191,10 @@ public sealed class KindShapePureHashTests
     static MethodInfo Method(Arm arm, string name) => arm.Host.GetType("KindShapePureHost", true)!.GetMethod(name)!;
 
     [Theory]
-    [InlineData(64, 4, 0x025D8DC5105F05E7UL)]
-    [InlineData(64, 12, 0xF9E653C956890F1EUL)]
-    [InlineData(300, 4, 0x0E3A8FF84D68D7FEUL)]
-    [InlineData(300, 12, 0x4F9E8B886CFE80A5UL)]
+    [InlineData(64, 4, 0xC6F0EE36CEA569ECUL)]
+    [InlineData(64, 12, 0xFF74B8C7107EEC47UL)]
+    [InlineData(300, 4, 0x30087968358D28E2UL)]
+    [InlineData(300, 12, 0xDFB8F751A6EA984FUL)]
     public void ThePureKindShapeDomainHashesLikeTheBenchOnBothPaths(int rows, int active, ulong pinned)
     {
         foreach (var (arm, precombined) in new[] { (Precombined.Value, true), (SpanWalk.Value, false) })

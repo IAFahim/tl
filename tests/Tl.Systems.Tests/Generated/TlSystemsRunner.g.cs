@@ -124,7 +124,7 @@ for (var __sj = 0; __sj < __sk; __sj++)
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.Sound __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -211,7 +211,7 @@ for (var __sj = 0; __sj < __sk; __sj++)
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.Sound __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -347,7 +347,7 @@ global::Game.Lift.Apply(in __v, ref __c0[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -475,7 +475,7 @@ global::Game.Lift.Apply(in __v, ref __c0[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -598,7 +598,7 @@ global::Game.Starts.Apply(in __v, ref __c4[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 ushort __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -726,7 +726,7 @@ global::Game.Starts.Apply(in __v, ref __c4[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 ushort __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -800,7 +800,7 @@ var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.StatClip __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -871,7 +871,7 @@ for (var __sj = 0; __sj < __sk; __sj++)
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.StatClip __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -965,7 +965,7 @@ var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.StatClip __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1040,7 +1040,7 @@ for (var __sj = 0; __sj < __sk; __sj++)
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.StatClip __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1217,7 +1217,7 @@ global::Game.Stride.Apply(in __v, ref __c0[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.Motion __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)
@@ -1345,7 +1345,7 @@ global::Game.Stride.Apply(in __v, ref __c0[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
+if (__sampled && (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Deferred) != 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;
 global::Game.Motion __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)

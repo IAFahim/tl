@@ -10,6 +10,7 @@ public enum KindEntryFlags : byte
     Synthetic = 4,
     Interrupted = 8,
     Ready = 16,
+    Deferred = 32,
 }
 
 [StructLayout(LayoutKind.Sequential, Size = 8)]
@@ -222,12 +223,27 @@ public unsafe struct KindTable
         for (var i = 0; i < length; i++)
         {
             var entry = (KindEntry*)(data + (nuint)i * (nuint)Stride);
-            if (entry->Slot == slot && entry->Timeline == timeline) continue;
+            if (entry->Slot == slot && entry->Timeline != 0 && (timeline == 0 || entry->Timeline == timeline)) continue;
             if (kept != i) CopyEntry(row, i, kept);
             kept++;
         }
         Length[row] = (ushort)kept;
         if (kept == 0) SetBit(Active, row, false);
+    }
+
+    internal void Defer()
+    {
+        for (var w = 0; w < Words; w++)
+            for (var active = Active[w]; active != 0; active &= active - 1)
+            {
+                var row = (w << 6) + KindStore.Tz(active);
+                var length = Length[row];
+                for (var j = 0; j < length; j++)
+                {
+                    var entry = At(row, j);
+                    if ((entry->Flags & KindEntryFlags.Pulse) != 0) entry->Flags |= KindEntryFlags.Deferred;
+                }
+            }
     }
 
     public void Clear(int row)
