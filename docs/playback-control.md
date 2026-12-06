@@ -127,6 +127,8 @@ A slot keeps at most four motion records so cyclic handovers and changing tick-z
 
 `PlaybackTable.Save(image)` copies the table's playback state into a `PlaybackImage`, and `Restore(image)` puts it back, so a rewinding host (rollback netcode, a replay scrubber) gets the exact steps again. The image holds every slot and spill block, the playing bits, the queued and drained requests, the closing list, the counters, the instance keys, the four-record histories and wrap counts, and the outstanding tick-zero pulses. With a `KindStore` attached it also stores the current crossings, kind entries, queued pulses and pulse hits. Your own columns (the `Span<T>` fields of a system, `[TlState]` data) stay yours: save and restore them beside the image.
 
+Deferred pulses preserve their original dispatch batches, including separate crossings in a rated step. Each kind applies those batches in firing order before consuming the current step. Custom hosts should recompile against the updated `KindRules.Close` signature and pass the signed world step to capture interruption direction. Unity snapshot version 3 requires a fresh capture.
+
 ```csharp
 using var image = new PlaybackImage();
 players.Save(image);

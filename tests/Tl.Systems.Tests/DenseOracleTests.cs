@@ -177,7 +177,7 @@ public sealed class DenseOracleTests
                 arm.World.Tick(arm.Players);
                 arm.Players.SetSpeed(0, 5, 24);
                 arm.Step(true, null, true, true);
-                return arm.Bodies[0].Pings == unchecked(before * 13 + 3 * 7 + 13);
+                return arm.Bodies[0].Pings == unchecked((before * 13 + 3) * 13 + 13);
             }
 
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)

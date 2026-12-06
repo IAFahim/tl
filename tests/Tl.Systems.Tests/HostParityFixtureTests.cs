@@ -22,6 +22,43 @@ public sealed class HostParityFixtureTests
 
         public static class ParityHost
         {
+            public static int Pulses(byte[] library, int scenario, bool defer)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var kinds = new KindStore(world, players);
+                var score = kinds.Column<ParityPack.Score>();
+                void Step(bool forward = true, bool dispatch = true)
+                {
+                    world.Tick(players, forward);
+                    if (!dispatch) return;
+                    new Tl.Generated.TlAuto_Tl_Unity_ParityGame().Run(world, players, forward);
+                    new Tl.Generated.TlAuto_Tl_Unity_ParityPack().Run(world, players, forward);
+                }
+                if (scenario == 2)
+                {
+                    players.Start(0, 7, 4);
+                    Step();
+                    players.Reverse(0, 7, true);
+                    Step();
+                    players.Stop(0, 7);
+                    Step(dispatch: !defer);
+                    Step(forward: false);
+                }
+                else
+                {
+                    players.Start(0, 6);
+                    Step();
+                    players.SetSpeed(0, 6, 32);
+                    Step(dispatch: !defer);
+                    players.SetSpeed(0, 6, 16);
+                    if (scenario is 1 or 3) Step(dispatch: !defer);
+                    if (scenario == 1) Step(dispatch: !defer);
+                    Step();
+                }
+                return score[0].Value;
+            }
+
             public static string[] Play(byte[] library, string script, int rows, bool owned)
             {
                 using var world = new TimelineWorld(library);
@@ -129,6 +166,8 @@ public sealed class HostParityFixtureTests
             new() { Name = "c_reel", Duration = 30, Tracks = { TestDomain.Track(reel, (5, 15, Ints(3)), (10, 25, Ints(40))) } },
             new() { Name = "d_all", Duration = 40, Tracks = { TestDomain.Track(line, (4, 24, Ints(21))), TestDomain.Track(mood, (10, 30, Ints(8))), TestDomain.Track(reel, (0, 12, Ints(4))) } },
             new() { Name = "e_loop", Duration = 16, Loops = true, Tracks = { TestDomain.Track(line, (0, 8, Ints(11))) } },
+            new() { Name = "f_batches", Duration = 10, Tracks = { TestDomain.Track(game.GetType("ParityGame.BatchClip", true)!, (1, 2, Ints(7)), (2, 3, Ints(13)), (4, 5, Ints(19))) } },
+            new() { Name = "g_interrupt", Duration = 10, Tracks = { TestDomain.Track(game.GetType("ParityGame.InterruptClip", true)!, (0, 8, Ints(23))) } },
         };
         return TestDomain.Library(timelines, pack, game);
     }
@@ -167,6 +206,20 @@ public sealed class HostParityFixtureTests
 
     static string[] Play(Built built, byte[] library, string script, bool owned = false)
         => (string[])built.Host.GetType("ParityHost", true)!.GetMethod("Play")!.Invoke(null, [library, script, Rows, owned])!;
+
+    [Theory]
+    [InlineData(0, 13)]
+    [InlineData(1, 19)]
+    [InlineData(2, -23)]
+    [InlineData(3, 19)]
+    public void DeferredPulseResultsMatchImmediateDispatch(int scenario, int expected)
+    {
+        var built = Assemblies.Value;
+        var library = Library(built.Pack, built.Game);
+        var pulses = built.Host.GetType("ParityHost", true)!.GetMethod("Pulses")!;
+        Assert.Equal(expected, (int)pulses.Invoke(null, [library, scenario, false])!);
+        Assert.Equal(expected, (int)pulses.Invoke(null, [library, scenario, true])!);
+    }
 
     [Fact]
     public void ASystemLeftWithoutColumnsRunsOnTheKindStoreColumnsAndMatchesTheFixture()
