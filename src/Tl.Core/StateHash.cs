@@ -35,6 +35,10 @@ public struct TlStateHash
     public unsafe void Slots(Playback* slots, int count)
     {
         Word((uint)count);
-        Bytes((byte*)slots, count * sizeof(Playback));
+        for (var i = 0; i < count; i++)
+        {
+            Bytes((byte*)(slots + i), 8);
+            if (slots[i].InstanceKey != 0) Word(slots[i].InstanceKey);
+        }
     }
 }

@@ -23,7 +23,21 @@ public sealed unsafe class KindTableTests
     }
 
     [Fact]
-    public void RowsStartEmptyEnabledAndInactive() => With([3, 5, 9], 2, 8, p =>
+    public void OrderedRowGrowthReachesUshortMaxWithoutLosingEntries() => With([0], 4, sizeof(KindEntry), p =>
+    {
+        var table = (KindTable*)p;
+        for (var i = 0; i < 32_769; i++) Add(table, 0, 1, (ushort)i);
+        Assert.Equal(32_769, table->Length[0]);
+        Assert.Equal(Enumerable.Range(0, 32_769).Select(i => (ushort)i), Steps(table, 0));
+        for (var i = 32_769; i < ushort.MaxValue; i++) Add(table, 0, 1, (ushort)i);
+        Assert.Equal(ushort.MaxValue, table->Length[0]);
+        Assert.Throws<InvalidOperationException>(() => table->Append(0));
+        Assert.Equal(ushort.MaxValue, table->Length[0]);
+        Assert.Equal(Enumerable.Range(0, ushort.MaxValue).Select(i => (ushort)i), Steps(table, 0));
+    });
+
+    [Fact]
+    public void RowsStartEmptyEnabledAndInactive() => With([3, 5, 9], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         Assert.Equal(3, table->Rows);
@@ -33,11 +47,11 @@ public sealed unsafe class KindTableTests
             Assert.Equal(0, table->Length[r]);
         }
         Assert.Equal(0b111ul, table->Enabled[0]);
-        Assert.Equal(6 + 2 * 8, table->StorageBytesPerRow);
+        Assert.Equal(6 + 2 * sizeof(KindEntry), table->StorageBytesPerRow);
     });
 
     [Fact]
-    public void ClearingABurstReleasesItsHeapAndClearingASmallRowKeepsIt() => With([0, 1], 2, 12, p =>
+    public void ClearingABurstReleasesItsHeapAndClearingASmallRowKeepsIt() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 40; i++) Add(table, 0, 1, i);
@@ -53,7 +67,7 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void AnInlineFreeTableReleasesABurstAndGrowsAgain() => With([0], 0, 8, p =>
+    public void AnInlineFreeTableReleasesABurstAndGrowsAgain() => With([0], 0, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 64; i++) Add(table, 0, 1, i);
@@ -64,7 +78,7 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void AppendKeepsOrderAndSpillsToTheHeapPastInline() => With([0, 1], 2, 12, p =>
+    public void AppendKeepsOrderAndSpillsToTheHeapPastInline() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 9; i++) Add(table, 0, 1, i);
@@ -79,7 +93,7 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void InlineZeroRowsSpillThroughTheDensePointerArray() => With([0, 1], 0, 8, p =>
+    public void InlineZeroRowsSpillThroughTheDensePointerArray() => With([0, 1], 0, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 5; i++) Add(table, 0, 1, i);
@@ -91,7 +105,7 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void ClearEmptiesARowAndDropsItsActiveBit() => With([0, 1], 2, 8, p =>
+    public void ClearEmptiesARowAndDropsItsActiveBit() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         Add(table, 0, 1, 1, KindEntryFlags.Pulse);

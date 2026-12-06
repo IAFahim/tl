@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Tl;
 
 [Flags]
@@ -10,7 +12,7 @@ public enum KindEntryFlags : byte
     Ready = 16,
 }
 
-[StructLayout(LayoutKind.Sequential, Size = 8)]
+[StructLayout(LayoutKind.Sequential, Size = 12)]
 public struct KindEntry
 {
     public ushort Timeline;
@@ -19,6 +21,11 @@ public struct KindEntry
     public byte Feeder;
     public KindEntryFlags Flags;
     public byte Owner;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ushort Tick;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public sbyte Direction;
+    internal const int Bytes = 12, GroupBytes = 16;
 }
 
 public unsafe struct KindTable
@@ -42,22 +49,22 @@ public unsafe struct KindTable
 
     internal static KindTable* Create(int kind, ReadOnlySpan<int> entities, int inlineCapacity, int entryBytes, bool grouped = false)
     {
-        var t = (KindTable*)KindStore.Zeroed((nuint)sizeof(KindTable));
+        var t = KindStore.Zeroed<KindTable>(1);
         t->Kind = kind;
         t->Grouped = grouped;
-        t->ValueAt = grouped ? 12 : 8;
+        t->ValueAt = grouped ? KindEntry.GroupBytes : KindEntry.Bytes;
         t->Rows = entities.Length;
         t->Inline = inlineCapacity;
         t->Stride = entryBytes;
         t->Words = (t->Rows + 63) >> 6;
-        t->Entity = (int*)KindStore.Zeroed((nuint)t->Rows * 4);
+        t->Entity = KindStore.Zeroed<int>(t->Rows);
         for (var r = 0; r < t->Rows; r++) t->Entity[r] = entities[r];
         t->_inline = (byte*)KindStore.Zeroed((nuint)t->Rows * (nuint)inlineCapacity * (nuint)entryBytes);
-        t->Length = (ushort*)KindStore.Zeroed((nuint)t->Rows * 2);
-        t->Spilled = (ulong*)KindStore.Zeroed((nuint)t->Words * 8);
+        t->Length = KindStore.Zeroed<ushort>(t->Rows);
+        t->Spilled = KindStore.Zeroed<ulong>(t->Words);
         if (inlineCapacity == 0) t->_heap = (byte**)KindStore.Zeroed((nuint)t->Rows * (nuint)sizeof(nint));
-        t->Active = (ulong*)KindStore.Zeroed((nuint)t->Words * 8);
-        t->Enabled = (ulong*)KindStore.Zeroed((nuint)t->Words * 8);
+        t->Active = KindStore.Zeroed<ulong>(t->Words);
+        t->Enabled = KindStore.Zeroed<ulong>(t->Words);
         for (var w = 0; w < t->Words; w++) t->Enabled[w] = ~0ul;
         if ((t->Rows & 63) != 0) t->Enabled[t->Words - 1] = (1ul << (t->Rows & 63)) - 1;
         return t;
@@ -144,7 +151,7 @@ public unsafe struct KindTable
     internal int ColdMaxLength() { var m = 0; for (var r = 0; r < Rows; r++) if (Length[r] > m) m = Length[r]; return m; }
     internal int ColdOverflows() { var s = 0; for (var r = 0; r < Rows; r++) if (IsSpilled(r)) s++; return s; }
 
-    public ushort KindOf(KindEntry* entry) => Grouped ? *(ushort*)((byte*)entry + 8) : (ushort)Kind;
+    public ushort KindOf(KindEntry* entry) => Grouped ? *(ushort*)((byte*)entry + KindEntry.Bytes) : (ushort)Kind;
 
     public void Purge(int row, byte slot, ushort timeline)
     {

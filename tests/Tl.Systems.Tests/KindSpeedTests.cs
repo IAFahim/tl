@@ -56,7 +56,7 @@ public sealed unsafe class KindSpeedTests
         }
     }
 
-    [Fact(Skip = "Requires an owner decision on widening the sample indices shared by both hosts.")]
+    [Fact]
     public void FiftyTwoRatedPlaybacksApplyEverySpanContribution()
     {
         const int Count = 52;

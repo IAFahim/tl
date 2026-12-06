@@ -53,7 +53,7 @@ public sealed unsafe class KindGlideTests
         public List<string> Log;
         public KindEntry* Entries;
         public int Appended;
-        public Playback* Slots;
+        public KindCrossing* Crossings;
 
         public KindEntry* Append(int row, LibraryFeeder* feeder)
         {
@@ -67,7 +67,7 @@ public sealed unsafe class KindGlideTests
         public Playback* Reserve(int row, int used, int length)
         {
             Log.Add("reserve " + row + " " + used + " " + length);
-            return Slots;
+            return (Playback*)Crossings;
         }
 
         public void Sampled(int row, int samples) { }
@@ -79,7 +79,7 @@ public sealed unsafe class KindGlideTests
         }
     }
 
-    static RecordingRows Rows(Playback* slots, KindEntry* entries) => new() { Log = new List<string>(), Entries = entries, Slots = slots };
+    static RecordingRows Rows(KindCrossing* crossings, KindEntry* entries) => new() { Log = new List<string>(), Entries = entries, Crossings = crossings };
 
     static int Brute(KindLibrary library, int timeline, int tick, bool forward)
     {
@@ -155,8 +155,9 @@ public sealed unsafe class KindGlideTests
     public void EveryFlagByteAtEveryKindTickGlidesExactlyLikeTickEntityWithoutTouchingKindRows()
     {
         using var library = new KindLibrary();
-        var slots = (Playback*)NativeMemory.AllocZeroed(Capacity * 8);
-        var expected = (Playback*)NativeMemory.AllocZeroed(Capacity * 8);
+        var slots = (Playback*)NativeMemory.AllocZeroed(Capacity * (nuint)sizeof(Playback));
+        var expected = (Playback*)NativeMemory.AllocZeroed(Capacity * (nuint)sizeof(Playback));
+        var expectedCrossings = stackalloc KindCrossing[Capacity * 16];
         var entries = (KindEntry*)NativeMemory.AllocZeroed(4096 * 8);
         try
         {
@@ -174,7 +175,7 @@ public sealed unsafe class KindGlideTests
                                 var reverse = SlotWord.WorldReverse(stepDir > 0);
                                 slots[0] = start;
                                 expected[0] = start;
-                                var rows = Rows(expected, entries);
+                                var rows = Rows(expectedCrossings, entries);
                                 if (SlotWord.IsInert(word))
                                 {
                                     Assert.False(KindRules.TickEntity(in library.Tables, expected, 1, ref rows, 0, stepDir));
@@ -237,8 +238,10 @@ public sealed unsafe class KindGlideTests
     public void RandomKindRunsGlideLikeTheEdgeLawAcrossRequestsAndDirectionFlips(int limit)
     {
         using var library = new KindLibrary();
-        var reference = (Playback*)NativeMemory.AllocZeroed(Capacity * 8);
-        var candidate = (Playback*)NativeMemory.AllocZeroed(Capacity * 8);
+        var reference = (Playback*)NativeMemory.AllocZeroed(Capacity * (nuint)sizeof(Playback));
+        var referenceCrossings = stackalloc KindCrossing[Capacity * 16];
+        var candidate = (Playback*)NativeMemory.AllocZeroed(Capacity * (nuint)sizeof(Playback));
+        var candidateCrossings = stackalloc KindCrossing[Capacity * 16];
         var referenceEntries = (KindEntry*)NativeMemory.AllocZeroed(4096 * 8);
         var candidateEntries = (KindEntry*)NativeMemory.AllocZeroed(4096 * 8);
         try
@@ -249,9 +252,9 @@ public sealed unsafe class KindGlideTests
             for (var run = 0; run < 400; run++)
             {
                 var count = random.Next(1, 7);
-                NativeMemory.Clear(reference, Capacity * 8);
+                NativeMemory.Clear(reference, Capacity * (nuint)sizeof(Playback));
                 for (var i = 0; i < count; i++) reference[i] = RandomSlot(random, library);
-                NativeMemory.Copy(reference, candidate, Capacity * 8);
+                NativeMemory.Copy(reference, candidate, Capacity * (nuint)sizeof(Playback));
                 var forward = true;
                 var playing = true;
                 byte horizon = 0;
@@ -273,14 +276,14 @@ public sealed unsafe class KindGlideTests
                     if (!playing) continue;
                     var stepDir = forward ? 1 : -1;
                     var reverse = SlotWord.WorldReverse(forward);
-                    var referenceRows = Rows(reference, referenceEntries);
-                    var candidateRows = Rows(candidate, candidateEntries);
+                    var referenceRows = Rows(referenceCrossings, referenceEntries);
+                    var candidateRows = Rows(candidateCrossings, candidateEntries);
                     var referenceLive = KindRules.TickEntity(in library.Tables, reference, count, ref referenceRows, 0, stepDir);
                     bool candidateLive;
                     if (horizon != 0)
                     {
                         horizon--;
-                        GlideKernel.RunScalar((ulong*)candidate, count, reverse);
+                        for (var i = 0; i < count; i++) GlideKernel.RunScalar((ulong*)(candidate + i), 1, reverse);
                         candidateLive = true;
                         glides++;
                     }
@@ -294,7 +297,7 @@ public sealed unsafe class KindGlideTests
                     candidateRows.Seal();
                     Assert.Equal(referenceLive, candidateLive);
                     Assert.Equal(referenceRows.Log, candidateRows.Log);
-                    Assert.True(new ReadOnlySpan<byte>(reference, Capacity * 8).SequenceEqual(new ReadOnlySpan<byte>(candidate, Capacity * 8)));
+                    Assert.True(new ReadOnlySpan<byte>(reference, Capacity * sizeof(Playback)).SequenceEqual(new ReadOnlySpan<byte>(candidate, Capacity * sizeof(Playback))));
                     playing = referenceLive;
                 }
             }

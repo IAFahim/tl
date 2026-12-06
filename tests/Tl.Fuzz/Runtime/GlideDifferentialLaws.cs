@@ -427,11 +427,11 @@ public sealed unsafe class GlideDifferentialLaws
                     for (var step = 0; step < horizon; step++)
                     {
                         var kept = KindRules.TickEntity(in tables, expected, roundSlots, ref rows, 0, stepDir);
-                        GlideKernel.RunScalar((ulong*)slots, roundSlots, worldRev);
+                        for (var i = 0; i < roundSlots; i++) GlideKernel.RunScalar((ulong*)(slots + i), 1, worldRev);
                         Assert.True(kept);
                         Assert.Equal(0, rows.Events);
                         for (var s = 0; s < roundSlots; s++)
-                            Assert.Equal(((ulong*)expected)[s], ((ulong*)slots)[s]);
+                            Assert.Equal(*(ulong*)(expected + s), *(ulong*)(slots + s));
                     }
                 }
             }

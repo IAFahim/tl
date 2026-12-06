@@ -6,10 +6,10 @@ namespace Tl.Core.Tests;
 public sealed unsafe class GlideLawTests
 {
     [Fact]
-    public void SlotWordHasTheRequiredEightByteLittleEndianLayout()
+    public void SlotWordRetainsItsEightByteLittleEndianPrefix()
     {
         Assert.True(BitConverter.IsLittleEndian);
-        Assert.Equal(8, sizeof(Playback));
+        Assert.Equal(16, sizeof(Playback));
         var fields = new[] { nameof(Playback.Timeline), nameof(Playback.Tick), nameof(Playback.Channel), nameof(Playback.Flags), nameof(Playback.Rate), nameof(Playback.Phase) };
         var offsets = new[] { 0, 2, 4, 5, 6, 7 };
         for (var i = 0; i < fields.Length; i++) Assert.Equal(offsets[i], Marshal.OffsetOf<Playback>(fields[i]).ToInt32());
@@ -82,11 +82,11 @@ public sealed unsafe class GlideLawTests
         {
             for (var i = 0; i < 4; i++)
                 if (expected[i].Timeline != 0) PlaybackRules.Step(ref expected[i], &timeline, 1, true);
-            GlideKernel.RunScalar((ulong*)slots, 4, 0);
+            for (var i = 0; i < 4; i++) GlideKernel.RunScalar((ulong*)(slots + i), 1, 0);
             for (var i = 0; i < 4; i++)
             {
                 var value = expected[i];
-                Assert.Equal(*(ulong*)&value, ((ulong*)slots)[i]);
+                Assert.Equal(*(ulong*)&value, *(ulong*)(slots + i));
             }
         }
         slots[1].Tick = 9;
@@ -112,10 +112,12 @@ public sealed unsafe class GlideLawTests
         var first = *(ulong*)slots;
         var last = *(ulong*)(slots + 258);
         Assert.Equal((byte)255, Horizon.OfRun(slots + 1, 257, &timeline, 1, 0, int.MaxValue));
-        for (var step = 0; step < 255; step++) GlideKernel.RunScalar((ulong*)(slots + 1), 257, 0);
-        Assert.Equal(first, *(ulong*)slots);
-        Assert.Equal(last, *(ulong*)(slots + 258));
-        for (var i = 1; i < 258; i++) Assert.Equal((ushort)(1000 + i + ((i & 1) == 0 ? 255 : -255)), slots[i].Tick);
+        var words = stackalloc ulong[259];
+        for (var i = 0; i < 259; i++) words[i] = *(ulong*)(slots + i);
+        for (var step = 0; step < 255; step++) GlideKernel.RunScalar(words + 1, 257, 0);
+        Assert.Equal(first, words[0]);
+        Assert.Equal(last, words[258]);
+        for (var i = 1; i < 258; i++) Assert.Equal((ushort)(1000 + i + ((i & 1) == 0 ? 255 : -255)), (ushort)(words[i] >> 16));
     }
 
 }

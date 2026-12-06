@@ -571,6 +571,7 @@ type Tl.ParamType
 type Tl.Playback
   Field Byte Channel
   Field Tl.PlaybackFlags Flags
+  Field UInt32 InstanceKey
   Field Byte Phase
   Field Byte Rate
   Field UInt16 Tick
@@ -649,9 +650,11 @@ type Tl.PlaybackTable
   Method Void Settle(Int32)
   Property Int32 SlotsPerEntity
   Method Void Start(Int32, UInt16, UInt16)
+  Method Void Start(Int32, UInt16, UInt16, UInt32)
   Method Void Stop(Int32, UInt16)
   Method Void StopAll(Int32)
   Method Void StopChannel(Int32, Byte)
+  Method Void StopInstance(Int32, UInt32)
   Property UInt64* SystemPlaying
   Property Tl.PlaybackView SystemView
   Property Tl.PlaybackView View
@@ -690,6 +693,7 @@ type Tl.RequestOp
   Field Tl.RequestOp Stop
   Field Tl.RequestOp StopAll
   Field Tl.RequestOp StopChannel
+  Field Tl.RequestOp StopInstance
   Field Byte value__
 type Tl.RequestQueue
   Method Void Add(Tl.RequestQueue*, Int32, Int32, UInt16, UInt16, Tl.RequestOp)
@@ -703,6 +707,7 @@ type Tl.RequestQueue
 type Tl.RequestRecord
   Field UInt16 At
   Field Int32 Entity
+  Field UInt32 InstanceKey
   Field Tl.RequestOp Op
   Field Int32 Sequence
   Field Int32 Slot
@@ -722,9 +727,11 @@ type Tl.Requests
   Method Void SetChannelSpeed(Byte, UInt16)
   Method Void SetSpeed(UInt16, UInt16)
   Method Void Start(UInt16, UInt16)
+  Method Void Start(UInt16, UInt16, UInt32)
   Method Void Stop(UInt16)
   Method Void StopAll()
   Method Void StopChannel(Byte)
+  Method Void StopInstance(UInt32)
 type Tl.Set`1
 type Tl.SlotWord
   Method UInt64 Glide(UInt64, UInt64)

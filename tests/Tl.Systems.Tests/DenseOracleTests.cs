@@ -157,12 +157,23 @@ public sealed class DenseOracleTests
             static Arm[] Seed(Arm[] arms, int rows, int slots, ref uint rng)
             {
                 for (var e = 0; e < rows; e++)
+                {
+                    if ((e & 7) == 0)
+                    {
+                        foreach (var arm in arms)
+                        {
+                            arm.Players.Start(e, 1, 5);
+                            arm.Players.Start(e, 1, 8);
+                        }
+                        continue;
+                    }
                     for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
                     {
                         var timeline = (ushort)(1 + Next(ref rng) % Timelines);
                         var at = (ushort)(Next(ref rng) % 40);
                         foreach (var arm in arms) arm.Players.Start(e, timeline, at);
                     }
+                }
                 return arms;
             }
 
@@ -180,7 +191,7 @@ public sealed class DenseOracleTests
                 }
                 for (var e = 0; e < rows; e++)
                 {
-                    if (Next(ref rng) % (uint)calm != 0) continue;
+                    if ((e & 7) == 0 || Next(ref rng) % (uint)calm != 0) continue;
                     var roll = Next(ref rng);
                     foreach (var arm in arms) Control(arm.Players, e, roll);
                     stats[1]++;

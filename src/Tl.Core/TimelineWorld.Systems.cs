@@ -166,17 +166,21 @@ public sealed partial class TimelineWorld
 
     static unsafe AdvanceResult AdvanceSlot(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        var before = *slot;
-        var result = PlaybackRules.Step(ref *slot, timelines, count, forward);
-        if (result != AdvanceResult.Removed) return result;
-        if (before.Rate != 0 && PlaybackRules.Moves(before.Flags, forward))
+        var rated = slot->Rate != 0 && PlaybackRules.Moves(slot->Flags, forward);
+        var crossings = rated ? PlaybackRules.Cross(ref *slot) : 1;
+        var saved = stackalloc Playback[16];
+        for (var i = 0; i < crossings; i++)
         {
-            var crossings = PlaybackRules.Cross(ref before);
-            for (var i = 0; i < crossings && PlaybackRules.Advance(ref before, timelines, count, forward) == AdvanceResult.Kept; i++)
-                ClosingList.Add(players.Closing, entity, ~index, in before);
+            var result = PlaybackRules.Advance(ref *slot, timelines, count, forward, players.History);
+            if (result == AdvanceResult.Removed)
+            {
+                for (var j = 0; j < i; j++) ClosingList.Add(players.Closing, entity, ~index, in saved[j]);
+                players.RemoveSlot(entity, index);
+            }
+            if (result != AdvanceResult.Kept || (slot->Flags & (PlaybackFlags.Ended | PlaybackFlags.Paused)) != 0) return result;
+            if (rated) saved[i] = *slot;
         }
-        players.RemoveSlot(entity, index);
-        return result;
+        return AdvanceResult.Kept;
     }
 
     unsafe void Drain(PlaybackTable players, RequestQueue* queue)
@@ -205,7 +209,11 @@ public sealed partial class TimelineWorld
                         if (slots[slot].Timeline > _view.TimelineCount && (slots[slot].Flags & PlaybackFlags.Stopping) == 0)
                             throw new ArgumentException($"Playback slot {slot} of entity {entity} names no timeline in the reloaded library.");
                     }
-                    else if (!PlaybackRules.Rebind(ref slots[slot], _view.Timelines, _view.TimelineCount)) { players.RemoveSlot(entity, slot); slots = players.SlotsOf(entity); }
+                    else
+                    {
+                        players.History->Clear(ref slots[slot]);
+                        if (!PlaybackRules.Rebind(ref slots[slot], _view.Timelines, _view.TimelineCount)) { players.RemoveSlot(entity, slot); slots = players.SlotsOf(entity); }
+                    }
                 }
             }
         players.Library = this;
@@ -220,7 +228,7 @@ public sealed partial class TimelineWorld
         {
             if (record.Op == RequestOp.Reset) { players.ResetEntity(record.Entity); return; }
             var slots = new PlaybackTable.Slots(players, record.Entity);
-            PlaybackRules.Apply(ref slots, _view.Timelines, _view.TimelineCount, record.Op, record.Timeline, record.At);
+            PlaybackRules.Apply(ref slots, _view.Timelines, _view.TimelineCount, record.Op, record.Timeline, record.At, record.InstanceKey);
             players.SetPlaying(record.Entity, true);
         }
         finally { players.Seal(record.Entity); }

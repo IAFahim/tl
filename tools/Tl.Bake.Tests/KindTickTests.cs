@@ -114,7 +114,7 @@ public sealed unsafe class KindTickTests : IDisposable
         }
     }
 
-    static long Compare(Run run, int step, bool verbose)
+    static long Compare(Run run, Playback[,] before, bool forward, int step, bool verbose)
     {
         long mismatches = 0;
         var sec = run.World.View.Kinds;
@@ -126,6 +126,20 @@ public sealed unsafe class KindTickTests : IDisposable
             {
                 var s = p.SlotsOf(e) + i;
                 var id = s->Timeline;
+                var prior = before[e, i];
+                var backward = forward == ((prior.Flags & PlaybackFlags.Reverse) != 0);
+                var returned = backward && prior.Timeline != 0 && prior.Timeline != id;
+                if (backward && prior.Tick == 0 && prior.TickZeroPulseApplied &&
+                    (returned || (s->Flags & PlaybackFlags.Ended) != 0 && (prior.Flags & PlaybackFlags.Ended) == 0))
+                {
+                    var outgoing = sec.Windows(sec.TimelineOf(prior.Timeline));
+                    foreach (var (w, f) in run.Pairs[prior.Timeline])
+                    {
+                        var feeder = sec.Feeders[f];
+                        if (feeder.Trigger == 0 || (feeder.Trigger == 2 ? outgoing[w].End != 1 : outgoing[w].Start != 0)) continue;
+                        Bucket(e, feeder.Kind).Add(new Key((byte)KindEntryFlags.Pulse, (byte)i, prior.Timeline, w, feeder.Ordinal, 0));
+                    }
+                }
                 if (id == 0) continue;
                 int t = s->Tick;
                 var stopping = (s->Flags & PlaybackFlags.Stopping) != 0;
@@ -150,7 +164,7 @@ public sealed unsafe class KindTickTests : IDisposable
                             Bucket(e, feeder.Kind).Add(new Key((byte)(KindEntryFlags.Pulse | KindEntryFlags.Interrupted), (byte)i, id, w, feeder.Ordinal, 0));
                         continue;
                     }
-                    if (!began && (ended || (s->Flags & PlaybackFlags.Paused) != 0)) continue;
+                    if (!began && (returned || ended || (s->Flags & PlaybackFlags.Paused) != 0)) continue;
                     if ((s->Flags & PlaybackFlags.ReenterPending) != 0) continue;
                     if (feeder.Trigger == 1)
                     {
@@ -181,7 +195,7 @@ public sealed unsafe class KindTickTests : IDisposable
                         if (table->KindOf(entry) != k) continue;
                         var flags = (byte)entry->Flags;
                         if ((entry->Flags & KindEntryFlags.Span) != 0) flags &= unchecked((byte)~(byte)KindEntryFlags.Synthetic);
-                        have.Add(new Key(flags, entry->Timeline == 0 ? (byte)0 : entry->Slot, entry->Timeline, entry->Step, entry->Timeline == 0 ? (byte)0 : entry->Feeder, entry->Timeline == 0 ? *(int*)((byte*)entry + 8) : 0));
+                        have.Add(new Key(flags, entry->Timeline == 0 ? (byte)0 : entry->Slot, entry->Timeline, entry->Step, entry->Timeline == 0 ? (byte)0 : entry->Feeder, entry->Timeline == 0 ? *(int*)((byte*)entry + table->ValueAt) : 0));
                     }
                 var score = run.Store.Score;
                 for (var i = 0; i < p.CountOf(e); i++)
@@ -215,6 +229,7 @@ public sealed unsafe class KindTickTests : IDisposable
         var pulses = run.Store.Pulses<int>("KindFixture.Damage");
         var folding = run.Store.Pulses<int, SumFold>("KindFixture.Damage");
         var sec = run.World.View.Kinds;
+        var before = new Playback[run.Players.EntityCapacity, PlaybackTable.MaxSlots];
         for (var step = 0; step < steps; step++)
         {
             if (step == reloadAt && reloadPath != null)
@@ -249,8 +264,17 @@ public sealed unsafe class KindTickTests : IDisposable
                 if (run.Sent.Count > 0 && run.Sent[^1].Target == target) run.Sent[^1] = (target, run.Sent[^1].Value + value);
                 else run.Sent.Add((target, value));
             }
-            run.World.Tick(p, rng.Next(8) != 0);
-            if (check) mismatches += Compare(run, step, true);
+            var forward = rng.Next(8) != 0;
+            if (check)
+            {
+                run.World.ApplyRequests(p);
+                Array.Clear(before);
+                for (var e = 0; e < p.EntityCapacity; e++)
+                    for (var i = 0; i < p.CountOf(e); i++)
+                        before[e, i] = p.SlotsOf(e)[i];
+            }
+            run.World.Tick(p, forward);
+            if (check) mismatches += Compare(run, before, forward, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
                 for (var i = 0; i < p.CountOf(e); i++)
@@ -348,7 +372,7 @@ public sealed unsafe class KindTickTests : IDisposable
         {
             var at = table->At(row, i);
             if ((at->Flags & KindEntryFlags.Pulse) == 0) continue;
-            sum += *(int*)((byte*)at + 8);
+            sum += *(int*)((byte*)at + table->ValueAt);
             entries++;
         }
         return sum;

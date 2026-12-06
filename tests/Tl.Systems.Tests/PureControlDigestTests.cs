@@ -40,16 +40,16 @@ public sealed class PureControlDigestTests
     }
 
     [Theory]
-    [InlineData(0, 0x82D306A901444EE5UL)]
+    [InlineData(0, 0xFEA1400576C2DA75UL)]
     [InlineData(1, 0x21169E0A2D902970UL)]
-    [InlineData(2, 0xCE0C9000F350DCEAUL)]
-    [InlineData(3, 0x6E94BB8ED2D6D448UL)]
+    [InlineData(2, 0x8B99E63DB881D241UL)]
+    [InlineData(3, 0x1344AB8F8F9FB6CCUL)]
     [InlineData(4, 0x353C6F3E47477A92UL)]
-    [InlineData(5, 0xCCDA47EB590B8F13UL)]
+    [InlineData(5, 0x494E55DBFFDEEF89UL)]
     [InlineData(6, 0x9E4C223A745CCF3BUL)]
-    [InlineData(7, 0x877438935C504D2DUL)]
+    [InlineData(7, 0x76D5E17E84421D8FUL)]
     [InlineData(8, 0xC5E32D459217B66AUL)]
-    [InlineData(9, 0x23D8BA11791E0662UL)]
+    [InlineData(9, 0x4E51ACFC5EA2C0B3UL)]
     public void EachUnityControlScriptHashesLikeThePinnedDotNetDigest(int control, ulong pinned)
     {
         var controls = Host.Value.GetType("KindPure.PureControls", true)!;

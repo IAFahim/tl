@@ -29,7 +29,7 @@ public sealed unsafe partial class KindStore
     void BuildRows()
     {
         var count = Math.Max(1, _timelineCount);
-        _rowBase = (int*)Zeroed((nuint)count * 4);
+        _rowBase = Zeroed<int>(count);
         _eligible = (byte*)Zeroed((nuint)count);
         _rowHalf = KindBuild.RowSpace(_tls, _timelineCount, _rowBase);
         _eligibleEpoch = -1;
@@ -80,6 +80,7 @@ public sealed unsafe partial class KindStore
                         var pb = _pulseBase[t];
                         var pulse = pb >= 0 && (_pulseBits[pb + next] & (1 << d)) != 0;
                         var cell = pulse ? ((pb + next) << 1) + d : 0;
+                        if (pulse && next == 0) continue;
                         var kinds = 0;
                         if (pulse)
                         {
@@ -188,7 +189,7 @@ public sealed unsafe partial class KindStore
     void Densify(int entity, ushort clock, int step)
     {
         var h = _players.Params.Header;
-        if (_samples[entity] != 0 || _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return;
+        if (_crossings[entity].Count != 0 || _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return;
         var slots = _players.SlotsOf(entity);
         var n = _players.CountOf(entity);
         var live = false;
@@ -196,7 +197,7 @@ public sealed unsafe partial class KindStore
         {
             var s = slots + i;
             if (s->Timeline == 0) continue;
-            if ((s->Flags & ~PlaybackFlags.Reverse) != 0 || s->Rate != 0 || _eligible[s->Timeline - 1] == 0) return;
+            if ((s->Flags & ~PlaybackFlags.Reverse) != 0 || s->Rate != 0 || s->Predecessor != 0 || _eligible[s->Timeline - 1] == 0) return;
             live = true;
         }
         if (!live) return;
@@ -383,7 +384,7 @@ public sealed unsafe partial class KindStore
         int chunks = Math.Min(workers.WorkerCount * 4, words), per = _kindCount + 1, n = chunks * per;
         if (_laneCount < n)
         {
-            var lanes = (KindPulseBuffer*)Zeroed((nuint)(n * sizeof(KindPulseBuffer)));
+            var lanes = Zeroed<KindPulseBuffer>(n);
             Buffer.MemoryCopy(_lanes, lanes, n * sizeof(KindPulseBuffer), _laneCount * sizeof(KindPulseBuffer));
             NativeMemory.AlignedFree(_lanes);
             _lanes = lanes;
