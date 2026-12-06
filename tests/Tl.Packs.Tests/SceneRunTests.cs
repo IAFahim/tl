@@ -31,6 +31,41 @@ public sealed class SceneRunTests
     }
 
     [Fact]
+    public void RunResolvesUsedChannelsAcrossGapsInTheBakedManifest()
+    {
+        var folder = Directory.CreateTempSubdirectory("tl-scene-channel-");
+        try
+        {
+            var project = Path.Combine(folder.FullName, "tl.project.json");
+            var timeline = Path.Combine(folder.FullName, "loot_run.json");
+            var scene = Path.Combine(folder.FullName, "scene.json");
+            File.WriteAllText(project, File.ReadAllText(Demo("inventory", "tl.project.json")).Replace("\"channels\": []", "\"channels\": [\"body\", \"voice\"]"));
+            File.WriteAllText(timeline, File.ReadAllText(Demo("inventory", "loot_run.json")).Insert(1, "\"channel\":\"voice\","));
+            const string setup = """{"schema":1,"project":"tl.project.json","entities":[{"play":[{"timeline":"loot_run"}]}]""";
+            const string requests = setup + ""","requests":[{"step":2,"entity":0,"op":"StopChannel","channel":"voice"}]}""";
+            File.WriteAllText(scene, requests);
+            var assembly = new List<string> { typeof(Bag).Assembly.Location };
+            var baked = Path.Combine(folder.FullName, "game.tlib");
+            File.WriteAllBytes(baked, RunCommand.BakeProject(scene, File.ReadAllBytes(scene), assembly));
+            var hash = RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out var entities);
+            Assert.Equal(1, entities);
+            Assert.Equal(hash, RunCommand.Scene(scene, null, assembly, 4, 0, false, new StringWriter(), out _));
+            File.WriteAllText(scene, setup + ""","requests":[{"step":2,"entity":0,"op":"Stop","timeline":"loot_run"}]}""");
+            Assert.Equal(hash, RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out _));
+            File.WriteAllText(scene, setup + "}");
+            Assert.NotEqual(hash, RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out _));
+            var decoded = Path.Combine(folder.FullName, "decoded");
+            Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() =>
+                DecodeCommand.Run([baked, "--assembly", assembly[0], "-o", decoded]));
+            Assert.False(Directory.Exists(decoded));
+            File.WriteAllText(scene, requests.Replace("\"voice\"", "\"body\""));
+            var error = Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() => RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out _));
+            Assert.Contains("unknown channel 'body'", error.Message);
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
     public void TheInventorySceneRewindsToAnEmptyBagAndEndsWithTheDemoBag()
     {
         var (hash, text) = Run("inventory", "inventory.scene.json", typeof(Bag), 1500, 300);

@@ -236,8 +236,9 @@ public sealed unsafe class GlideDifferentialLaws
                     }
                 }
 
-                world0.Advance(players0, forward);
-                (rng.NextInt(40) == 0 ? guest : worldL).Advance(playersL, forward);
+                var switchWorlds = rng.NextInt(40) == 0;
+                (switchWorlds ? guest : world0).Advance(players0, forward);
+                (switchWorlds ? guest : worldL).Advance(playersL, forward);
                 Assert.True(playersL.Frozen || playersL.Resting, $"step {step}: the lazy table thawed");
 
                 var err = FuzzRunner.ComparePlaybacks(players0, playersL);

@@ -1500,46 +1500,102 @@ if (players.Params.Bound != 0 && (world.Chains(1197982930946161443UL) || world.C
 internal static void RunClosePlain(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
 var __view = world.SystemView; _ = players.SystemPlaying;
-Tl.Events<global::Game.Cue> __eb0;
-Tl.Events<float> __eb1;
 var __closing = players.Closing;
 for (var __ci = 0; __ci < __closing->Count; __ci++)
 {
-__closing->Get(__ci, out var __ce, out var __cs, out var __cpb);
-var __ctl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__cpb.Timeline));
-if (__ctl is null || __ctl->Duration == 0) continue;
-var __ctick = __cpb.Tick < __ctl->Duration ? __cpb.Tick : (ushort)(__ctl->Duration - 1);
-var __cstage = Tl.LibraryViewReader.StageAt(__ctl, __ctick);
-if (__cstage is null) continue;
-var __cbackward = forward ? (__cpb.Flags & __PF.Reverse) != 0 : (__cpb.Flags & __PF.Reverse) == 0;
-__eb0 = __ev0; __eb0.Bind(__ce, __cs);
-__eb1 = __ev1; __eb1.Bind(__ce, __cs);
-for (var __i = 0; __i < __cstage->StepCount; __i++)
+__closing->Get(__ci, out var __e, out var __s, out var __saved);
+var __interrupted = __s >= 0;
+if (!__interrupted) { if (__e >= __n) continue; __s = ~__s; }
+var __pb = &__saved;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+if (__tl is null || __tl->Duration == 0) continue;
+if (__tick >= __tl->Duration) __tick = (ushort)(__tl->Duration - 1);
+var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
+var __base = __interrupted ? __FF.Interrupted : ((__pb->Flags & __PF.StartPending) != 0 && __tick > 0) || (__pb->Flags & __PF.ReenterPending) != 0 ? __FF.Synthetic : __FF.None;
+var __eb0 = __ev0; __eb0.Bind(__e, __s);
+var __eb1 = __ev1; __eb1.Bind(__e, __s);
+for (var __i = 0; __i < __stage->StepCount; __i++)
 {
-var __def = __cstage->Steps + __i; if (__ctick < __def->WindowStart || __ctick >= __def->WindowEnd) continue;
+var __def = __stage->Steps + __i; if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) continue;
+if (!__interrupted && __def->PairKey == 1197982930946161443UL)
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::Game.CueTrack);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::Game.CueClip);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out var __t0, out var __cc0, out var __f0);
+if (!__interrupted && __tick == __def->WindowStart && (__pb->Flags & __PF.ReenterPending) == 0) global::Game.Cues.OnClipStart(in __f0, ref __eb0);
+}
+if (!__interrupted && __def->PairKey == 5754863215074304223UL)
+{
+byte* __row1 = (byte*)__def->FrameRow;
+byte* __first1 = __row1 + sizeof(global::Game.StompTrack);
+byte* __second1 = __def->FactorSpan == 0 ? null : __first1 + sizeof(global::Game.StompClip);
+float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within1 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out var __t1, out var __cc1, out var __f1);
+if (!__interrupted) global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
+}
 }
 }
 }
 internal static void RunCloseBound(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
 var __view = world.SystemView; _ = players.SystemPlaying;
-Tl.Events<global::Game.Cue> __eb0;
-Tl.Events<float> __eb1;
 var __closing = players.Closing;
 for (var __ci = 0; __ci < __closing->Count; __ci++)
 {
-__closing->Get(__ci, out var __ce, out var __cs, out var __cpb);
-var __ctl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__cpb.Timeline));
-if (__ctl is null || __ctl->Duration == 0) continue;
-var __ctick = __cpb.Tick < __ctl->Duration ? __cpb.Tick : (ushort)(__ctl->Duration - 1);
-var __cstage = Tl.LibraryViewReader.StageAt(__ctl, __ctick);
-if (__cstage is null) continue;
-var __cbackward = forward ? (__cpb.Flags & __PF.Reverse) != 0 : (__cpb.Flags & __PF.Reverse) == 0;
-__eb0 = __ev0; __eb0.Bind(__ce, __cs);
-__eb1 = __ev1; __eb1.Bind(__ce, __cs);
-for (var __i = 0; __i < __cstage->StepCount; __i++)
+__closing->Get(__ci, out var __e, out var __s, out var __saved);
+var __interrupted = __s >= 0;
+if (!__interrupted) { if (__e >= __n) continue; __s = ~__s; }
+var __pb = &__saved;
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
+ushort __tick = __pb->Tick;
+var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+if (__tl is null || __tl->Duration == 0) continue;
+if (__tick >= __tl->Duration) __tick = (ushort)(__tl->Duration - 1);
+var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
+var __base = __interrupted ? __FF.Interrupted : ((__pb->Flags & __PF.StartPending) != 0 && __tick > 0) || (__pb->Flags & __PF.ReenterPending) != 0 ? __FF.Synthetic : __FF.None;
+var __eb0 = __ev0; __eb0.Bind(__e, __s);
+var __eb1 = __ev1; __eb1.Bind(__e, __s);
+for (var __i = 0; __i < __stage->StepCount; __i++)
 {
-var __def = __cstage->Steps + __i; if (__ctick < __def->WindowStart || __ctick >= __def->WindowEnd) continue;
+var __def = __stage->Steps + __i; if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) continue;
+if (!__interrupted && __def->PairKey == 1197982930946161443UL)
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::Game.CueTrack);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::Game.CueClip);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+global::Game.CueClip __pf0, __ps0;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.CueClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.CueClip), __tl->Binds, __def->SecondBind, __e); }
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out var __t0, out var __cc0, out var __f0);
+if (!__interrupted && __tick == __def->WindowStart && (__pb->Flags & __PF.ReenterPending) == 0) global::Game.Cues.OnClipStart(in __f0, ref __eb0);
+}
+if (!__interrupted && __def->PairKey == 5754863215074304223UL)
+{
+byte* __row1 = (byte*)__def->FrameRow;
+byte* __first1 = __row1 + sizeof(global::Game.StompTrack);
+byte* __second1 = __def->FactorSpan == 0 ? null : __first1 + sizeof(global::Game.StompClip);
+float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within1 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
+global::Game.StompClip __pf1, __ps1;
+if ((__def->FirstBind | __def->SecondBind) != 0) { __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::Game.StompClip), __tl->Binds, __def->FirstBind, __e); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::Game.StompClip), __tl->Binds, __def->SecondBind, __e); }
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out var __t1, out var __cc1, out var __f1);
+if (!__interrupted) global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
+}
 }
 }
 }
@@ -1550,8 +1606,6 @@ if (players.Params.Bound != 0 && (world.Chains(1197982930946161443UL) || world.C
 internal static void RunEventRangePlain(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, int __firstWord, int __endWord, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
 var __view = world.SystemView; var __pview = players.SystemView;
-Tl.Events<global::Game.Cue> __eb0;
-Tl.Events<float> __eb1;
 var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;
 var __pl = players.SystemPlaying; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;
 for (var __w = __firstWord; __w < __w1; __w++)
@@ -1563,32 +1617,34 @@ if (__e >= __n) continue;
 #if TL_CHECKED
 Tl.Checked.Visited();
 #endif
-var __count = __e < __pview.EntityCount ? __pview.Counts[__e] : 0;
-var __prun = __count == 0 ? null : __pview.RunOf(__e);
+var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);
 var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __prun + __count; var __pq = 0;
 for (var __s = 0; __s < __count; __s++)
 {
 var __ps = __prun + __s;
-var __pcopy = *__ps;
-if (__pcopy.Timeline == 0) continue;
-var __pt = __pview.TickOf(__ps); __pcopy.Tick = __pt;
-var __pb = __ps; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;
-if (__pcopy.Rate != 0)
+var __pcopy = *__ps; __pcopy.Tick = __pview.TickOf(__ps);
+var __pb = &__pcopy; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;
+if (__pq < __smp && __pcs[__pq].Channel == __s)
 {
-__pb = &__pcopy; __pk = Tl.KindRules.CopiesOf(__pcs, __smp, ref __pq, in __pcopy, out __pc);
-if (__pc == null && (__pk = Tl.PlaybackRules.Crossed(in __pcopy)) > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }
+__pc = __pcs + __pq++; while (__pq < __smp && __pcs[__pq].Phase != 0) __pq++; __pk = (int)(__pcs + __pq - __pc);
+}
+else if (__pcopy.Rate != 0)
+{
+__pk = Tl.PlaybackRules.Crossed(in __pcopy);
+if (__pk > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }
 }
 for (var __j = 0; __j < __pk; __j++)
 {
 if (__pc != null) __pb = __pc + __j; else if (__pw) Tl.PlaybackRules.Advance(ref __pcopy, __view.Timelines, __view.TimelineCount, forward);
 if ((__pb->Flags & (__PF.Ended | __PF.Paused | __PF.Stopping)) != 0 && !Tl.PlaybackRules.Resumes(__pb->Flags, forward)) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
-if (__tl is null || __tl->Duration == 0) continue;
-var __tick = __pb == __ps ? __pt : __pb->Tick; var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
+ushort __tick = __pb->Tick;
 var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+if (__tl is null || __tl->Duration == 0) continue;
+var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
 var __base = ((__pb->Flags & __PF.StartPending) != 0 && __tick > 0) || (__pb->Flags & __PF.ReenterPending) != 0 ? __FF.Synthetic : __FF.None;
-__eb0 = __ev0; __eb0.Bind(__e, __s);
-__eb1 = __ev1; __eb1.Bind(__e, __s);
+var __eb0 = __ev0; __eb0.Bind(__e, __s);
+var __eb1 = __ev1; __eb1.Bind(__e, __s);
 for (var __i = 0; __i < __stage->StepCount; __i++)
 {
 var __def = __stage->Steps + __i; if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) continue;
@@ -1625,8 +1681,6 @@ global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
 internal static void RunEventRangeBound(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, int __n, int __firstWord, int __endWord, Tl.Events<global::Game.Cue> __ev0, Tl.Events<float> __ev1)
 {
 var __view = world.SystemView; var __pview = players.SystemView;
-Tl.Events<global::Game.Cue> __eb0;
-Tl.Events<float> __eb1;
 var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;
 var __pl = players.SystemPlaying; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;
 for (var __w = __firstWord; __w < __w1; __w++)
@@ -1638,32 +1692,34 @@ if (__e >= __n) continue;
 #if TL_CHECKED
 Tl.Checked.Visited();
 #endif
-var __count = __e < __pview.EntityCount ? __pview.Counts[__e] : 0;
-var __prun = __count == 0 ? null : __pview.RunOf(__e);
+var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);
 var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __prun + __count; var __pq = 0;
 for (var __s = 0; __s < __count; __s++)
 {
 var __ps = __prun + __s;
-var __pcopy = *__ps;
-if (__pcopy.Timeline == 0) continue;
-var __pt = __pview.TickOf(__ps); __pcopy.Tick = __pt;
-var __pb = __ps; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;
-if (__pcopy.Rate != 0)
+var __pcopy = *__ps; __pcopy.Tick = __pview.TickOf(__ps);
+var __pb = &__pcopy; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;
+if (__pq < __smp && __pcs[__pq].Channel == __s)
 {
-__pb = &__pcopy; __pk = Tl.KindRules.CopiesOf(__pcs, __smp, ref __pq, in __pcopy, out __pc);
-if (__pc == null && (__pk = Tl.PlaybackRules.Crossed(in __pcopy)) > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }
+__pc = __pcs + __pq++; while (__pq < __smp && __pcs[__pq].Phase != 0) __pq++; __pk = (int)(__pcs + __pq - __pc);
+}
+else if (__pcopy.Rate != 0)
+{
+__pk = Tl.PlaybackRules.Crossed(in __pcopy);
+if (__pk > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }
 }
 for (var __j = 0; __j < __pk; __j++)
 {
 if (__pc != null) __pb = __pc + __j; else if (__pw) Tl.PlaybackRules.Advance(ref __pcopy, __view.Timelines, __view.TimelineCount, forward);
 if ((__pb->Flags & (__PF.Ended | __PF.Paused | __PF.Stopping)) != 0 && !Tl.PlaybackRules.Resumes(__pb->Flags, forward)) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));
-if (__tl is null || __tl->Duration == 0) continue;
-var __tick = __pb == __ps ? __pt : __pb->Tick; var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
+ushort __tick = __pb->Tick;
 var __backward = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0;
+if (__tl is null || __tl->Duration == 0) continue;
+var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;
 var __base = ((__pb->Flags & __PF.StartPending) != 0 && __tick > 0) || (__pb->Flags & __PF.ReenterPending) != 0 ? __FF.Synthetic : __FF.None;
-__eb0 = __ev0; __eb0.Bind(__e, __s);
-__eb1 = __ev1; __eb1.Bind(__e, __s);
+var __eb0 = __ev0; __eb0.Bind(__e, __s);
+var __eb1 = __ev1; __eb1.Bind(__e, __s);
 for (var __i = 0; __i < __stage->StepCount; __i++)
 {
 var __def = __stage->Steps + __i; if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) continue;
@@ -1823,12 +1879,19 @@ if (__len > players.EntityCapacity) throw new System.ArgumentException("global::
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Runner_global__Game_Signals.Run(world, players, forward, __len, this.Cues, this.Hits); return; }
 TlSystems.TlSystem_Runner_global__Game_Signals.RunClose(world, players, forward, __len, this.Cues, this.Hits);
 var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
-var __segs0 = stackalloc Tl.Events<global::Game.Cue>[__chunks]; for (var __i = 0; __i < __chunks; __i++) __segs0[__i] = new Tl.Events<global::Game.Cue>(128);
-var __segs1 = stackalloc Tl.Events<float>[__chunks]; for (var __i = 0; __i < __chunks; __i++) __segs1[__i] = new Tl.Events<float>(128);
+var __segs0 = stackalloc Tl.Events<global::Game.Cue>[__chunks]; new System.Span<Tl.Events<global::Game.Cue>>(__segs0, __chunks).Clear();
+var __segs1 = stackalloc Tl.Events<float>[__chunks]; new System.Span<Tl.Events<float>>(__segs1, __chunks).Clear();
+try {
+for (var __i = 0; __i < __chunks; __i++) __segs0[__i] = new Tl.Events<global::Game.Cue>(128);
+for (var __i = 0; __i < __chunks; __i++) __segs1[__i] = new Tl.Events<float>(128);
 var __st = new __PS { __ev0 = __segs0, __ev1 = __segs1, __n = __len, __forward = forward ? 1 : 0 };
 var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
-this.Cues.ConcatSegments(__segs0, __chunks); for (var __j = 0; __j < __chunks; __j++) __segs0[__j].Dispose();
-this.Hits.ConcatSegments(__segs1, __chunks); for (var __j = 0; __j < __chunks; __j++) __segs1[__j].Dispose();
+this.Cues.ConcatSegments(__segs0, __chunks);
+this.Hits.ConcatSegments(__segs1, __chunks);
+} finally {
+for (var __j = 0; __j < __chunks; __j++) __segs0[__j].Dispose();
+for (var __j = 0; __j < __chunks; __j++) __segs1[__j].Dispose();
+}
 }
 }
 }

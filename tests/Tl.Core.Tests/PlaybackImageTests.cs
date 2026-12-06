@@ -12,9 +12,9 @@ public sealed unsafe class PlaybackImageTests
         public void Blend(in Clip first, in Clip second, float factor, out Clip result) => result = first;
     }
 
-    static byte[] Library()
+    static byte[] Library(int count = 6)
     {
-        var parts = new LibraryPart[6];
+        var parts = new LibraryPart[count];
         for (var i = 0; i < parts.Length; i++)
         {
             var baker = new DomainBaker().Track<Track, Clip>(default).Clip(0, 0, (uint)(9 + 7 * i), new Clip { Value = i });
@@ -157,5 +157,127 @@ public sealed unsafe class PlaybackImageTests
         Assert.NotEqual(saved, Digest(players));
         players.Restore(image);
         Assert.Equal(saved, Digest(players));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestoreRejectsAnotherLibraryBeforeWritingAnyState(bool reload)
+    {
+        var original = Library();
+        var replacement = LibraryAssembler.Assemble(
+            [new LibraryPart { Name = "replacement", Tlb = new DomainBaker().Track<Track, Clip>(default).Clip(0, 0, 20, new Clip { Value = 42 }).Bake() }],
+            60, LibrarySettings.Default);
+        using var world = new TimelineWorld(original);
+        using var other = new TimelineWorld(replacement);
+        using var players = new PlaybackTable(1);
+        using var image = new PlaybackImage();
+        players.Start(0, 1);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        players.Save(image);
+        world.Advance(players);
+        if (reload) world.Reload(replacement);
+        else other.Advance(players);
+        var before = Digest(players);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.Equal(before, Digest(players));
+    }
+
+    [Fact]
+    public void KindBackedRestoreRejectsAnotherWorldWithTheSameKindCount()
+    {
+        var original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
+        var replacement = (byte[])original.Clone();
+        replacement[24] ^= 1;
+        System.Security.Cryptography.SHA256.HashData(replacement.AsSpan(0, replacement.Length - 32), replacement.AsSpan(replacement.Length - 32));
+        using var world = new TimelineWorld(original);
+        using var other = new TimelineWorld(replacement);
+        using var players = new PlaybackTable(1);
+        using var target = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        using var otherKinds = new KindStore(other, target);
+        using var image = new PlaybackImage();
+        Assert.Equal(kinds.KindCount, otherKinds.KindCount);
+        Assert.True(kinds.KindCount > 0);
+        players.Start(0, 1);
+        world.Tick(players);
+        players.Save(image);
+        var before = Digest(target);
+        Assert.Throws<InvalidOperationException>(() => target.Restore(image));
+        Assert.Equal(before, Digest(target));
+    }
+
+    [Fact]
+    public void KindBackedRestoreRejectsStaleImageBeforeRebuilding()
+    {
+        var original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
+        using var world = new TimelineWorld(original);
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        using var image = new PlaybackImage();
+        players.Start(0, 1);
+        world.Tick(players);
+        players.Save(image);
+        var before = Digest(players);
+        var kindCount = kinds.KindCount;
+        world.Reload(Library());
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.Equal(kindCount, kinds.KindCount);
+        Assert.Equal(before, Digest(players));
+    }
+
+    [Theory]
+    [InlineData(0UL, 0UL)]
+    [InlineData(0UL, ulong.MaxValue)]
+    public void KindBackedRestoreChecksRowCountsAndEntityMapping(ulong first, ulong second)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
+        using var world = new TimelineWorld(bytes);
+        using var players = new PlaybackTable(2);
+        using var target = new PlaybackTable(2);
+        using var image = new PlaybackImage();
+        var section = world.View.Kinds;
+        var names = Enumerable.Range(0, section.KindCount).Select(kind => world.View.Kinds.NameOf(kind)).ToArray();
+        using var kinds = new KindStore(world, players, names, [ulong.MaxValue, 0]);
+        using var otherKinds = new KindStore(world, target, names, [first, second]);
+        players.Start(0, 1);
+        world.Tick(players);
+        players.Save(image);
+        var before = Digest(target);
+        Assert.Throws<InvalidOperationException>(() => target.Restore(image));
+        Assert.Equal(before, Digest(target));
+    }
+
+    [Fact]
+    public void KindBackedRestoreAcceptsAnotherTableWithTheSameEntityMapping()
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
+        using var world = new TimelineWorld(bytes);
+        using var players = new PlaybackTable(1);
+        using var target = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        using var otherKinds = new KindStore(world, target);
+        using var image = new PlaybackImage();
+        players.Start(0, 1);
+        world.Tick(players);
+        players.Save(image);
+        target.Restore(image);
+        Assert.Equal(Digest(players), Digest(target));
+    }
+
+    [Fact]
+    public void AWorldSwitchValidatesSlotsBeforeBindingToTheNewLibrary()
+    {
+        using var world = new TimelineWorld(Library());
+        using var other = new TimelineWorld(Library(1));
+        using var players = new PlaybackTable(1);
+        players.Start(0, 2);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        Assert.Equal(world._generation, other._generation);
+        Assert.Throws<ArgumentException>(() => other.ApplyRequests(players));
+        Assert.Same(world, players.Library);
+        Assert.True(players.IsPlaying(0, 2));
     }
 }

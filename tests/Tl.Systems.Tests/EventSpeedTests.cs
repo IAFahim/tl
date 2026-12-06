@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.Tlb;
 using Xunit;
 
@@ -46,7 +48,11 @@ public sealed class EventSpeedTests
 
                 public static void OnClipEnd(in TlFrame<ChimeClip> frame, ref Events<Dong> dongs) => dongs.Raise(new Dong { Rings = frame.Clip.Rings });
 
-                public static void ExecuteActive(in TlFrame<ChimeClip> frame, ref Events<Hum> hums) => hums.Raise(new Hum { Rings = frame.Clip.Rings });
+                public static void ExecuteActive(in TlFrame<ChimeClip> frame, ref Events<Hum> hums)
+                {
+                    if (frame.Clip.Rings < 0) throw new System.InvalidOperationException("chime failed");
+                    hums.Raise(new Hum { Rings = frame.Clip.Rings });
+                }
             }
         }
         """;
@@ -57,10 +63,10 @@ public sealed class EventSpeedTests
 
         public static class SpeedyHost
         {
-            public static string[] Play(byte[] library, int rate, int steps, bool kinds)
+            public static string[] Play(byte[] library, int rate, int steps, bool kinds, bool rewind, int horizon)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1, 4, horizon);
                 using var store = kinds ? new KindStore(world, players) : null;
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -71,19 +77,48 @@ public sealed class EventSpeedTests
                 for (var step = 0; step < steps; step++)
                 {
                     if (step == 1 && rate != 16) players.SetSpeed(0, 1, (ushort)rate);
-                    if (kinds) world.Tick(players);
+                    var forward = !rewind || step == 0;
+                    if (kinds) world.Tick(players, forward);
                     else
                     {
                         world.ApplyRequests(players);
-                        world.Advance(players);
+                        world.Advance(players, forward);
                     }
-                    new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer }.Run(world, players);
+                    new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer }.Run(world, players, forward);
                     var d = string.Join(",", dings.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
                     var e = string.Join(",", dongs.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
                     var h = string.Join(",", hums.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
                     trace[step] = "start " + d + " end " + e + " active " + h + " chime " + chime[0].Count;
                 }
                 return trace;
+            }
+
+            public static bool ParallelFailure(byte[] library)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(65);
+                using var store = new KindStore(world, players);
+                using var workers = new TlWorkers(2);
+                using var dings = new Events<Speedy.Ding>(8);
+                using var dongs = new Events<Speedy.Dong>(8);
+                using var hums = new Events<Speedy.Hum>(8);
+                players.Start(0, 1);
+                players.Start(64, 2);
+                world.Tick(players);
+                var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = new Speedy.Chime[65], E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                try
+                {
+                    system.Run(world, players, true, workers);
+                }
+                catch (System.InvalidOperationException error) when (error.Message == "chime failed")
+                {
+                    if (dings.Count != 0 || dongs.Count != 0 || hums.Count != 0) return false;
+                    players.Reset(0);
+                    world.Tick(players);
+                    system.Run(world, players, true, workers);
+                    return hums.Count == 1 && hums.Item(0).Entity.Index == 64;
+                }
+                return false;
             }
         }
         """;
@@ -92,16 +127,17 @@ public sealed class EventSpeedTests
     {
         public Assembly Domain = null!;
         public Assembly Host = null!;
+        public string Generated = "";
     }
 
     static Built Build()
     {
         var references = EmissionTests.References().ToList();
-        var image = TestDomain.Compile(Name, DomainSource, references, Name, out _, out var warnings);
+        var image = TestDomain.Compile(Name, DomainSource, references, Name, out var generated, out var warnings);
         Assert.Empty(warnings);
         var host = TestDomain.Compile("SpeedyHost", HostSource, references.Append(MetadataReference.CreateFromImage(image)).ToList(), "", out _, out _);
         var context = new AssemblyLoadContext(Name, false);
-        return new Built { Domain = context.LoadFromStream(new MemoryStream(image)), Host = context.LoadFromStream(new MemoryStream(host)) };
+        return new Built { Domain = context.LoadFromStream(new MemoryStream(image)), Host = context.LoadFromStream(new MemoryStream(host)), Generated = generated };
     }
 
     static readonly Lazy<Built> Assemblies = new(Build);
@@ -109,14 +145,84 @@ public sealed class EventSpeedTests
     static readonly (uint Start, uint End)[] Clips = [(5, 7), (7, 8), (8, 11), (12, 13), (13, 16)];
 
     static string[] Play(int rate, int steps, bool kinds = true)
+        => Play(rate, steps, kinds, 20, false, 0, Clips);
+
+    static byte[] Chimes(params (uint Duration, (uint Start, uint End, int Rings)[] Clips)[] inputs)
     {
         var built = Assemblies.Value;
         var chime = built.Domain.GetType("Speedy.ChimeClip", true)!;
-        var timelines = new List<TypedTimeline>
+        var timelines = inputs.Select((input, i) => new TypedTimeline
         {
-            new() { Name = "chimes", Duration = 20, Tracks = { TestDomain.Track(chime, Clips.Select(static c => (c.Start, c.End, TestDomain.Pack((int)c.Start))).ToArray()) } },
-        };
-        return (string[])built.Host.GetType("SpeedyHost", true)!.GetMethod("Play")!.Invoke(null, [TestDomain.Library(timelines, built.Domain), rate, steps, kinds])!;
+            Name = "chimes" + i,
+            Duration = input.Duration,
+            Tracks = { TestDomain.Track(chime, input.Clips.Select(static c => (c.Start, c.End, TestDomain.Pack(c.Rings))).ToArray()) },
+        }).ToList();
+        return TestDomain.Library(timelines, built.Domain);
+    }
+
+    static string[] Play(int rate, int steps, bool kinds, uint duration, bool rewind, int horizon, params (uint Start, uint End)[] clips)
+    {
+        var built = Assemblies.Value;
+        var library = Chimes((duration, clips.Select(static c => (c.Start, c.End, (int)c.Start)).ToArray()));
+        return (string[])built.Host.GetType("SpeedyHost", true)!.GetMethod("Play")!.Invoke(null, [library, rate, steps, kinds, rewind, horizon])!;
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(false, 255)]
+    public void RatedEventsSurviveTheStepThatRemovesThePlayback(bool kinds, int horizon)
+    {
+        var slow = Play(16, 4, kinds, 3, false, horizon, (2, 3));
+        var fast = Play(48, 3, kinds, 3, false, horizon, (2, 3));
+        var crossed = kinds ? 2 : 1;
+        Assert.Equal("start 2 end 2 active 2 chime " + (kinds ? 2 : 0), slow[crossed]);
+        Assert.Equal(slow[crossed], fast[1]);
+        Assert.Equal(slow[crossed + 1], fast[2]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
+    public void KindFreeTerminalStepDispatchesEveryCrossedFrameOnce(int horizon)
+    {
+        var fast = Play(48, 3, false, 4, false, horizon, (2, 4));
+        Assert.Equal("start  end  active  chime 0", fast[0]);
+        Assert.Equal("start 2 end 2 active 2,2 chime 0", fast[1]);
+        Assert.Equal(fast[0], fast[2]);
+    }
+
+    [Fact(Skip = "Requires an owner decision on storing whether the initial pulse was applied.")]
+    public void RewindBeforeStartUndoesTheFirstPulseExactlyOnce()
+    {
+        var library = Chimes((3, [(0, 1, 5)]));
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
+        var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true, 0])!;
+        Assert.EndsWith("chime 5", trace[0], StringComparison.Ordinal);
+        Assert.EndsWith("chime 0", trace[1], StringComparison.Ordinal);
+        Assert.Equal(trace[1], trace[2]);
+    }
+
+    [Fact]
+    public void ParallelEventSegmentsAreDisposedWhenAWorkerThrows()
+    {
+        var built = Assemblies.Value;
+        var library = Chimes((3, [(0, 3, -1)]), (3, [(0, 3, 1)]));
+        var parallel = built.Host.GetType("SpeedyHost", true)!.GetMethod("ParallelFailure")!;
+        Assert.True((bool)parallel.Invoke(null, [library])!);
+
+        var generated = CSharpSyntaxTree.ParseText(built.Generated).GetRoot();
+        var run = Assert.Single(generated.DescendantNodes().OfType<MethodDeclarationSyntax>(),
+            static m => m.Identifier.ValueText == "Run" && m.ParameterList.Parameters.Any(p => p.Identifier.ValueText == "workers"));
+        var cleanup = Assert.Single(run.DescendantNodes().OfType<TryStatementSyntax>(),
+            static t => t.Finally?.Block.ToString().Contains("__segs0", StringComparison.Ordinal) == true);
+        Assert.Contains("workers.Run", cleanup.Block.ToString());
+        foreach (var segment in new[] { "__segs0", "__segs1", "__segs2" })
+        {
+            Assert.Contains(segment + "[__i] = new", cleanup.Block.ToString());
+            Assert.Contains("ConcatSegments(" + segment, cleanup.Block.ToString());
+            Assert.Contains(segment + "[__j].Dispose()", cleanup.Finally!.ToString());
+        }
     }
 
     static string[] Trace(int rate)

@@ -270,7 +270,7 @@ public sealed unsafe class GlideWorldTests
     }
 
     [Fact]
-    public void UnknownTimelineThrowsWithTheSameMessageAndTheSameHalfSteppedStateAsEager()
+    public void AnIncompatibleWorldSwitchLeavesEagerAndLazySlotsAtTheirPreviousTicks()
     {
         using var big = new TimelineWorld(Library(31));
         using var small = new TimelineWorld(Library(31, 2));
@@ -292,9 +292,9 @@ public sealed unsafe class GlideWorldTests
         }
         Assert.Equal(messages[0], messages[1]);
         Assert.False(fast.Frozen);
-        Assert.Equal((ushort)7, fast.SlotsOf(0)[0].Tick);
-        Assert.Equal((ushort)8, fast.SlotsOf(0)[1].Tick);
-        Assert.Equal((ushort)7, fast.SlotsOf(1)[0].Tick);
+        Assert.Equal((ushort)6, fast.SlotsOf(0)[0].Tick);
+        Assert.Equal((ushort)7, fast.SlotsOf(0)[1].Tick);
+        Assert.Equal((ushort)6, fast.SlotsOf(1)[0].Tick);
         Assert.Equal((ushort)7, fast.SlotsOf(1)[1].Tick);
         Assert.Equal((ushort)8, fast.SlotsOf(1)[2].Tick);
         Assert.Equal((ushort)6, fast.SlotsOf(2)[0].Tick);
