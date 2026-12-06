@@ -174,7 +174,6 @@ unsafe
             Step();
             setupMs = setup.Elapsed.TotalMilliseconds;
             for (var i = 0; i < warmup; i++) Step();
-            if (residentBefore >= 0) residentBytes = ResidentAnon() - residentBefore;
             var samples = new double[measure];
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < measure; i++)
@@ -198,6 +197,7 @@ unsafe
             }
             if (run != 0 && h.Value != hash) throw new InvalidOperationException("The benchmark produced different state across repeated runs.");
             hash = h.Value;
+            if (residentBefore >= 0) residentBytes = ResidentAnon() - residentBefore;
             if (split && pure)
             {
                 var parts = new double[3][];

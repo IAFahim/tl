@@ -28,8 +28,20 @@ namespace KindPure
         }
 
         public static ulong Digest(int control, byte[] first, byte[] second)
+            => Digest(Trace((PureControl)control, first, second, null));
+
+        static ulong Digest(ulong[] hashes)
         {
-            var script = (PureControl)control;
+            var digest = TlStateHash.Begin();
+            foreach (var hash in hashes) digest.Lane(hash);
+            return digest.Value;
+        }
+
+        public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
+            => Trace(null, PureControls.LoopingLibrary(), null, observe);
+
+        static ulong[] Trace(PureControl? script, byte[] first, byte[]? second, Action<PlaybackTable, KindStore, int>? observe)
+        {
             var rows = PureControls.Rows;
             var kindNames = typeof(WalkTrack).Assembly.GetTypes().Where(t => t.Namespace == "KindPure" && t.IsDefined(typeof(TimelineKindAttribute), false)).Select(static t => t.FullName!).OrderBy(static n => n, StringComparer.Ordinal).ToArray();
             using var world = new TimelineWorld(first);
@@ -51,17 +63,19 @@ namespace KindPure
             }
             var rng = PureControls.Seed;
             var onSecond = false;
-            var digest = TlStateHash.Begin();
-            for (var step = 0; step < PureControls.StepsOf(script); step++)
+            var hashes = new ulong[script is PureControl control ? PureControls.StepsOf(control) : PureControls.CertifiedSteps];
+            for (var step = 0; step < hashes.Length; step++)
             {
-                PureControls.Requests(script, step, ref rng, players);
-                if (PureControls.SecondLibrary(script, step) != onSecond)
+                if (script is PureControl scenario) PureControls.Requests(scenario, step, ref rng, players);
+                else PureControls.CertifiedRequests(step, players);
+                if (script is PureControl shared && PureControls.SecondLibrary(shared, step) != onSecond)
                 {
                     onSecond = !onSecond;
-                    world.Reload(onSecond ? second : first);
+                    world.Reload(onSecond ? second! : first);
                 }
-                var forward = PureControls.Forward(script, step);
+                var forward = script is PureControl direction ? PureControls.Forward(direction, step) : PureControls.CertifiedForward(step);
                 world.Tick(table, forward);
+                observe?.Invoke(table, store, step);
                 new Movement { Motion = motion, WalkStat = stat, JumpPower = power, Stamina = stamina }.Run(world, table, forward);
                 new Vitals { Health = health }.Run(world, table, forward);
                 var h = TlStateHash.Begin();
@@ -73,9 +87,9 @@ namespace KindPure
                     h.Int(health[e].Value);
                     h.Slots(table.View, table, e);
                 }
-                digest.Lane(h.Value);
+                hashes[step] = h.Value;
             }
-            return digest.Value;
+            return hashes;
         }
     }
 }

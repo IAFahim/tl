@@ -15,6 +15,8 @@ public sealed unsafe class KindTableTests
             table->SetProvenance(0, 0, new KindProvenance(3, -1, 2));
             Assert.Equal(0, table->Deferred[0]);
             Assert.False((table->At(0, 0)->Flags & KindEntryFlags.Deferred) != 0);
+            Assert.Equal(3, table->Provenance(0, 0).Tick);
+            Assert.Equal(-1, table->Provenance(0, 0).Direction);
             table->Defer();
             Assert.Equal(1, table->Deferred[0]);
             Assert.Equal(3, table->Provenance(0, 0).Batch);

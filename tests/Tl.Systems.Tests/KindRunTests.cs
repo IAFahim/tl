@@ -90,6 +90,24 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
+    public void AQueuedHitKeepsItsFiringTickUntilVitalsRun()
+    {
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players, true);
+        Assert.Equal(1000, _health[0].Value);
+        _players.Seek(1, Jump, 0);
+        _world.Tick(_players, true);
+
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(975, _health[0].Value);
+        Assert.Equal(1000, _health[1].Value);
+        Step();
+        Assert.Equal(975, _health[0].Value);
+    }
+
+    [Fact]
     public void BulletsAndTimelineHitsSumIntoOneHealthWritePerStep()
     {
         var bullets = _store.Pulses<int>("KindGame.Damage");

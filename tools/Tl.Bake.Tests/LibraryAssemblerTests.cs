@@ -95,6 +95,25 @@ public sealed unsafe class LibraryAssemblerTests
     }
 
     [Fact]
+    public void ByteBudgetSelectsTheSameInlineCapacityForReassembledParts()
+    {
+        var input = Inputs();
+        var settings = input.Settings;
+        settings.Kinds = new Dictionary<string, KindOverride>
+        {
+            ["KindFixture.Damage"] = new(gamePulses: 32, maxInlineBytes: 128),
+        };
+        var bytes = LibraryAssembler.Assemble(input.Parts, input.TickRate, settings, out var capacities);
+        var damage = capacities.Single(c => c.Name == "KindFixture.Damage");
+        Assert.Equal(12, damage.EntryBytes);
+        Assert.Equal(10, damage.Capacity);
+        using var world = new TimelineWorld(bytes);
+        var kinds = world.View.Kinds;
+        var index = Enumerable.Range(0, kinds.KindCount).Single(k => kinds.NameOf(k) == damage.Name);
+        Assert.Equal(10u, kinds.Kinds[index].Capacity);
+    }
+
+    [Fact]
     public void PartsBakedAgainstDifferentKindsFail()
     {
         var input = Inputs();

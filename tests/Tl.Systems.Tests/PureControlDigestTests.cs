@@ -39,6 +39,66 @@ public sealed class PureControlDigestTests
         return context.LoadFromStream(new MemoryStream(host));
     }
 
+    static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
+    {
+        var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("CertifiedTrace")!;
+        return (ulong[])method.Invoke(null, [observe])!;
+    }
+
+    static FieldInfo StoreField(string name) => typeof(KindStore).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+    [Fact]
+    public unsafe void ConcurrentSettlementOfCertifiedRowsMatchesEveryExplicitStepThroughSeekAndRewind()
+    {
+        var dense = StoreField("DenseEnabled");
+        var certified = StoreField("_deferWraps");
+        var expected = CertifiedTrace((_, store, _) => dense.SetValue(store, false));
+        var serial = CertifiedTrace((table, store, step) =>
+        {
+            if (step is 82 or 108)
+            {
+                Assert.True((bool)certified.GetValue(store)!);
+                Assert.True(table.SystemView.IsDense(0));
+                Assert.True(table.SystemView.IsDense(1));
+            }
+        });
+        var concurrent = CertifiedTrace((table, _, _) => Parallel.For(0, table.EntityCapacity, row => table.Settle(row)));
+        Assert.Equal(expected, serial);
+        var digest = TlStateHash.Begin();
+        foreach (var hash in expected) digest.Lane(hash);
+        var controls = Host.Value.GetType("KindPure.PureControls", true)!;
+        var pinned = (ulong)controls.GetField("CertifiedDigest")!.GetRawConstantValue()!;
+        Assert.Equal(pinned, digest.Value);
+        Assert.Equal(expected, concurrent);
+    }
+
+    [Fact]
+    public unsafe void RestoreDiscardsTheUnsettledSegmentAndSpillsNeverReserveDenseOrigins()
+    {
+        using var image = new PlaybackImage();
+        CertifiedTrace((table, store, step) =>
+        {
+            if (step == 0) table.Save(image);
+            if (step == 80)
+            {
+                Assert.True(table.SystemView.IsDense(0));
+                var anchor = (ushort*)Pointer.Unbox(StoreField("_denseSince").GetValue(store)!);
+                var since = anchor[0];
+                Assert.NotEqual(table.SystemView.Clock, since);
+                table.Restore(image);
+                Assert.False(table.SystemView.IsDense(0));
+                Assert.Equal(since, anchor[0]);
+                for (var i = 0; i < 64; i++) table.Start(0, 4, 1);
+            }
+            if (step == 81)
+            {
+                Assert.True(table.CountOf(0) > table.SlotsPerEntity);
+                Assert.False(table.SystemView.IsDense(0));
+                Assert.True(table.SystemView.BlockOrigins == null);
+            }
+        });
+    }
+
     [Theory]
     [InlineData(0, 0xE75038D29470FB0DUL)]
     [InlineData(1, 0x27C7AE40CEE0F18FUL)]

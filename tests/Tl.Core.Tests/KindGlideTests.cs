@@ -149,6 +149,50 @@ public sealed unsafe class KindGlideTests
         Assert.Fail("The fixture has no forward pulse after tick zero.");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASpanAtZeroDoesNotCreateWrapHistoryWithAPartialPulseLookup(bool omitBits)
+    {
+        using var library = new KindLibrary();
+        var tables = library.Tables;
+        for (ushort id = 1; id <= tables.TimelineCount; id++)
+        {
+            var pb = tables.PulseBase[id - 1];
+            if (tables.Timelines[id - 1].Loop == 0 ||
+                !library.Event(id, 0, 1) || pb >= 0 && (tables.PulseBits[pb] & 1) != 0) continue;
+
+            var fallback = tables;
+            if (omitBits) fallback.PulseBits = null;
+            else fallback.PulseMasks = null;
+            var playback = new Playback { Timeline = id, Tick = (ushort)(library.Duration(id) - 1) };
+            var rows = Rows(null, null);
+
+            Assert.True(KindRules.TickEntity(in fallback, &playback, 1, ref rows, 0, 1));
+            Assert.Equal(0, playback.Tick);
+            Assert.Equal(PlaybackFlags.None, playback.Flags);
+            Assert.True(rows.HistoryOf(0, 0).Empty);
+            Assert.Empty(rows.Log);
+            return;
+        }
+        Assert.Fail("The fixture has no span-only loop beginning at zero.");
+    }
+
+    [Theory]
+    [InlineData(PlaybackFlags.Paused)]
+    [InlineData(PlaybackFlags.Ended)]
+    public void MotionHistoryDoesNotKeepAnInertSlotOnTheDueList(PlaybackFlags flags)
+    {
+        var playback = new Playback { Timeline = 1, Flags = flags | PlaybackFlags.HasSideState };
+        var rows = Rows(null, null);
+        var tables = new KindTables();
+        Assert.False(KindRules.TickSlot(in tables, ref rows, 0, 0, &playback, 1));
+        Assert.True(SlotWord.IsInert(*(ulong*)&playback));
+
+        playback.Flags = PlaybackRules.Parked | PlaybackFlags.HasSideState;
+        Assert.False(SlotWord.IsInert(*(ulong*)&playback));
+    }
+
     [Fact]
     public void RatedPulsePreservesTheAdapterRouteAndUsesSeparateCrossingStorage()
     {
