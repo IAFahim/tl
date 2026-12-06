@@ -47,7 +47,7 @@ public sealed unsafe class KindGroupRunTests : IDisposable
         var chill = _store.IndexOf("KindGame.Chill");
         Assert.True(_store.Table(burn) == _store.Table(chill));
         Assert.True(_store.Table(burn)->Grouped);
-        Assert.Equal(20, _store.Table(burn)->Stride);
+        Assert.Equal(16, _store.Table(burn)->Stride);
         Assert.Equal(N, _store.Table(burn)->Rows);
         Assert.Equal(_store.RowOf(1, burn), _store.RowOf(1, chill));
         Assert.False(_store.Table(_store.IndexOf("KindGame.Lift"))->Grouped);

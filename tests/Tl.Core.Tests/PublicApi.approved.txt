@@ -76,13 +76,14 @@ type Tl.IKindFill
   Method Void Add(Tl.KindBuild ByRef)
 type Tl.IKindPulseSink
   Property Boolean Active
-  Method Void Push(Tl.KindTables ByRef, Int32, Int32, Int32)
+  Method Boolean Push(Tl.KindTables ByRef, Int32, Int32, Int32, Int32, Boolean)
   Method Void Rewind(Tl.KindTables ByRef, Int32, Int32)
 type Tl.IKindRows
-  Method Tl.KindEntry* Append(Int32, Tl.LibraryFeeder*)
+  Method Tl.KindEntry* Append(Int32, Tl.LibraryFeeder*, Tl.KindProvenance)
+  Method Void ClearSlot(Int32, Int32)
   Method Void Purge(Int32, Byte, UInt16)
-  Method Tl.Playback* Reserve(Int32, Int32, Int32)
-  Method Void Sampled(Int32, Int32)
+  Method Tl.KindCrossing* ReserveCrossings(Int32, UInt16)
+  Method Void Sampled(Int32, UInt16)
 type Tl.IKindSpanValues`1
   Method Void Combine(T ByRef, T ByRef)
   Method Boolean Evaluate(Int32, Tl.LibraryStep*, Tl.LibraryTimeline*, UInt16, Boolean, T ByRef)
@@ -254,9 +255,6 @@ type Tl.KindPulses`2
   Method Void To(Int32, T)
 type Tl.KindRules
   Method Void Close[TRows](Tl.KindTables ByRef, TRows ByRef, Int32, Tl.Playback ByRef, Int32)
-  Method Int32 CopiesOf(Tl.Playback*, Int32, Int32 ByRef, Tl.Playback ByRef, Tl.Playback* ByRef)
-  Method Int32 Depth(Tl.Playback*, Int32)
-  Method Boolean Due(Tl.KindEntry*, Int32, Tl.Playback*, Int32)
   Field Int32 MaxSampleSlots
   Method Boolean Rebind[TRows](Tl.KindTables ByRef, TRows ByRef, Int32, Tl.Playback ByRef, Int32)
   Method Boolean TickEntity[TRows](Tl.KindTables ByRef, Tl.Playback*, Int32, TRows ByRef, Int32, Int32)
@@ -571,7 +569,6 @@ type Tl.ParamType
 type Tl.Playback
   Field Byte Channel
   Field Tl.PlaybackFlags Flags
-  Field UInt32 InstanceKey
   Field Byte Phase
   Field Byte Rate
   Field UInt16 Tick
@@ -627,6 +624,7 @@ type Tl.PlaybackTable
   Property Int32 EntityCapacity
   Method Boolean Find(Int32, Byte, Tl.Playback ByRef)
   Property Int32 HorizonLimit
+  Method UInt32 InstanceKeyOf(Int32, Int32)
   Method Boolean IsPlaying(Int32, UInt16)
   Property Tl.KindStore Kinds
   Field Int32 MaxSlots
@@ -840,6 +838,7 @@ type Tl.TlStateHash
   Field UInt64 Prime
   Field UInt64 Seed
   Method Void Slots(Tl.Playback*, Int32)
+  Method Void Slots(Tl.PlaybackView ByRef, Tl.PlaybackTable, Int32)
   Field UInt64 Value
   Method Void Word(UInt32)
 type Tl.TlText

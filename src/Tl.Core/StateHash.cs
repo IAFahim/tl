@@ -35,10 +35,24 @@ public struct TlStateHash
     public unsafe void Slots(Playback* slots, int count)
     {
         Word((uint)count);
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count; i++) Bytes((byte*)(slots + i), 8);
+    }
+
+    public unsafe void Slots(in PlaybackView view, PlaybackTable table, int entity)
+    {
+        var count = view.CountOf(entity);
+        Slots(view.RunOf(entity), count);
+        var keys = 0u;
+        for (var slot = 0; slot < count; slot++)
+            if (table.InstanceKeyOf(entity, slot) != 0) keys++;
+        if (keys == 0) return;
+        Word(keys);
+        for (var slot = 0; slot < count; slot++)
         {
-            Bytes((byte*)(slots + i), 8);
-            if (slots[i].InstanceKey != 0) Word(slots[i].InstanceKey);
+            var key = table.InstanceKeyOf(entity, slot);
+            if (key == 0) continue;
+            Int(slot);
+            Word(key);
         }
     }
 }

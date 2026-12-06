@@ -48,4 +48,34 @@ public unsafe class StateHashTests
         c.Column(slots[0]);
         Assert.NotEqual(a.Value, c.Value);
     }
+
+    [Fact]
+    public void KeyedHashIncludesTheOwningSlotAfterTheFixedWidthRun()
+    {
+        using var a = new PlaybackTable(1, 1);
+        using var b = new PlaybackTable(1, 1);
+        var aSlots = new PlaybackTable.Slots(a, 0);
+        var bSlots = new PlaybackTable.Slots(b, 0);
+        foreach (var slot in new[] { new Playback { Timeline = 2 }, new Playback { Timeline = 1, Channel = 1 } })
+        {
+            Assert.True(aSlots.TryAdd(in slot));
+            Assert.True(bSlots.TryAdd(in slot));
+        }
+        aSlots.SetInstanceKey(0, 1);
+        bSlots.SetInstanceKey(1, 1);
+        var aView = a.View;
+        var bView = b.View;
+        var hashA = TlStateHash.Begin();
+        var hashB = TlStateHash.Begin();
+        hashA.Slots(in aView, a, 0);
+        hashB.Slots(in bView, b, 0);
+        var expected = TlStateHash.Begin();
+        expected.Slots(bView.RunOf(0), 2);
+        expected.Word(1);
+        expected.Word(1);
+        expected.Word(1);
+        Assert.Equal(expected.Value, hashB.Value);
+        Assert.NotEqual(hashA.Value, hashB.Value);
+    }
+
 }

@@ -6,10 +6,10 @@ namespace Tl.Core.Tests;
 public sealed unsafe class GlideLawTests
 {
     [Fact]
-    public void SlotWordRetainsItsEightByteLittleEndianPrefix()
+    public void SlotWordRetainsItsEightByteLittleEndianLayout()
     {
         Assert.True(BitConverter.IsLittleEndian);
-        Assert.Equal(16, sizeof(Playback));
+        Assert.Equal(8, sizeof(Playback));
         var fields = new[] { nameof(Playback.Timeline), nameof(Playback.Tick), nameof(Playback.Channel), nameof(Playback.Flags), nameof(Playback.Rate), nameof(Playback.Phase) };
         var offsets = new[] { 0, 2, 4, 5, 6, 7 };
         for (var i = 0; i < fields.Length; i++) Assert.Equal(offsets[i], Marshal.OffsetOf<Playback>(fields[i]).ToInt32());

@@ -89,7 +89,7 @@ internal static unsafe class RunCommand
                 var view = players.View;
                 for (var e = 0; e < count; e++)
                 {
-                    hash.Slots(view.SlotOf(e, 0), view.CountOf(e));
+                    hash.Slots(in view, players, e);
                     foreach (var type in scene.Columns) hash.Bytes((byte*)columns[type] + e * Size(type), Size(type));
                 }
                 export?.Row(step + 1, scene, columns, players.View);

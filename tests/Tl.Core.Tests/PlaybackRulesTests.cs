@@ -6,6 +6,8 @@ public unsafe class PlaybackRulesTests
 {
     struct ListSlots : IPlaybackSlots
     {
+        public uint InstanceKeyOf(int slot) => 0;
+        public void SetInstanceKey(int slot, uint key) => throw new NotSupportedException();
         public Playback[] Items;
         public int Count;
         public int Closed;
@@ -191,12 +193,12 @@ public unsafe class PlaybackRulesTests
         world.Requests(players).For(0, 0).StopInstance(400_001);
         world.ApplyRequests(players);
         Assert.Equal(2, players.View.RunOf(0)[1].Timeline);
-        Assert.Equal(400_002u, players.View.RunOf(0)[1].InstanceKey);
+        Assert.Equal(400_002u, players.InstanceKeyOf(0, 1));
         Assert.Equal(0, players.View.RunOf(0)[0].Timeline);
         players.Restore(image);
         players.StopInstance(0, 400_002);
         world.ApplyRequests(players);
-        Assert.Equal(400_001u, players.View.RunOf(0)[0].InstanceKey);
+        Assert.Equal(400_001u, players.InstanceKeyOf(0, 0));
         players.Start(0, 2);
         world.ApplyRequests(players);
         players.Stop(0, 2);
@@ -231,7 +233,7 @@ public unsafe class PlaybackRulesTests
                 var slot = *players.View.SlotOf(0, 0);
                 Assert.Equal(3, slot.Timeline);
                 Assert.Equal(i % 4, slot.Tick);
-                Assert.Equal(700_003u, slot.InstanceKey);
+                Assert.Equal(700_003u, players.InstanceKeyOf(0, 0));
             }
             foreach (var (timeline, tick) in new[] { (2, 1), (2, 0), (1, 2) })
             {

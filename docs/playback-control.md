@@ -12,6 +12,8 @@ A span feeder sees `Synthetic` on the step its playback began mid-clip or re-ent
 
 The public API approval includes the new flag, `KindRules.Rebind` and `IKindRows.Purge`. This is an unreleased source change; no package version, tag or NuGet release is created.
 
+Earlier package notes are in the [package release history](package-release-history.md).
+
 ## Control verbs
 
 One request vocabulary in Core (`RequestOp`), written by plain code (`PlaybackTable`, `Requests`) and by Burst jobs (`TlRequests` in com.tl.unity). Requests apply at the start of the step, before advance, in submission order per entity. The law is recorded on IAFahim/tl#577.
@@ -76,7 +78,7 @@ Every verb takes the entity first, then the timeline (or channel), then the rest
 
 Channel zero can hold several instances of the same timeline, including instances at the same tick. Stop, Seek, Pause, Resume, Reverse and SetSpeed by timeline id visit every live match in slot order. Nonzero channels retain their exclusive replacement rule.
 
-Grant owners can pass a nonzero `uint instanceKey` with `players.Start(entity, timeline, at, instanceKey)` or `Requests.Start(timeline, at, instanceKey)`. The key is unique among live slots on that entity and follows the slot across `Next`. Use `StopInstance` to stop one grant by key even after the timeline id changes. Zero is the default unkeyed value. Starting another live instance with the same nonzero key is ignored unless it replaces that same instance on its channel.
+Grant owners can pass a nonzero `uint instanceKey` with `players.Start(entity, timeline, at, instanceKey)` or `Requests.Start(timeline, at, instanceKey)`. The key is unique among live slots on that entity and follows the slot across `Next`. Use `StopInstance` to stop one grant by key even after the timeline id changes. Read a slot’s key with `players.InstanceKeyOf(entity, slot)`. Zero is the default unkeyed value. Starting another live instance with the same nonzero key is ignored unless it replaces that same instance on its channel.
 
 ## Starting a timeline on another entity
 
@@ -119,7 +121,7 @@ When an entity's kind set misses a kind the timeline (or its `next` chain) feeds
 
 ## Rewinding a handover
 
-A slot records the actual timeline and terminal tick on each forward `Next` handover. Rewinding before the successor’s entry returns to that predecessor. A looping successor unwinds its completed wraps first. A forward pulse queued at tick zero is undone on a normal reverse crossing of that tick, or on backward exit if its inverse is still outstanding. The outgoing playback supplies the pulse’s timeline, tick and direction.
+A slot records the actual timeline and terminal tick on each forward `Next` handover. Rewinding before the successor’s entry returns to that predecessor. A looping successor unwinds its completed wraps first. Each tick-zero occurrence tracks which kinds fired. Reversing across tick zero or exiting backward inverts only the outstanding kinds for that occurrence. A wrap or handover retains the previous occurrence’s mask. The outgoing playback supplies the pulse’s timeline, tick and direction.
 
 ## Save and restore
 
@@ -138,9 +140,9 @@ The image is native memory that grows to fit on the first save and is reused aft
 
 On the kind-free .NET path, `Advance` retains the frames crossed by a rated slot on its removal step. The table owns the retained copies in its native closing list until the next advance or disposal. Generated systems dispatch them with the source slot and ordinary frame flags. A negative slot in that list encodes a retained crossing as the bitwise complement of the source slot. Nonnegative slots identify interruptions.
 
-A sampled row borrows a separate native crossing buffer owned by its kind store. It grows to fit up to 4,096 crossings (256 slots × 16 substeps), uses a 16-bit count and preserves the source slot even if the live slot has cleared. The .NET host retains the buffer through dispatch or image capture and reuses it on the next tick. Kind entries carry a firing tick, direction and substep, so crossing pulses can dispatch after the source slot has cleared. The native kind-entry header is 12 bytes and the grouped header is 16 bytes. This layout applies to in-memory rows and playback images. Baked library bytes and their capacity hints keep their existing format.
+A sampled row borrows a separate native crossing buffer owned by its kind store. It grows to fit up to 4,096 crossings (256 slots × 16 substeps), uses a 16-bit count and preserves the source slot even if the live slot has cleared. The .NET host retains the 8-byte records through dispatch or image capture and reuses the row’s buffer on the next tick. Adapters reserve it through `IKindRows.ReserveCrossings`. Pulse provenance in side storage supplies the firing tick, direction and substep even after the source slot has cleared. An entry’s `Owner` still routes the feeder. The in-memory entry header is 8 bytes. An ungrouped value starts at byte 8, and a grouped value starts at byte 12 after the kind index and padding. Baked library bytes and their inline capacity hints use the same layout as before.
 
-The playback table owns its native predecessor pool. Its slots and images store pool indices, so growing the pool or spilling a live row preserves the links. A handback, stop, reset or reload releases the relevant history for reuse. The .NET tick mutates histories and crossing rows before dispatch. Dense workers defer exact rows to that tick, and dispatch workers read the completed crossing buffers until they join. The buffers and pool use 64-byte-aligned native allocations.
+The playback table owns sparse keys and motion history indexed by entity and slot. History nodes link by pool index, so growing the pool or moving a live slot run preserves the links. A handback, stop, reset or reload releases the relevant history for reuse. Stage synchronization completes before the tick mutates this data, and generated workers borrow the completed entries and crossings until they join. Dense workers defer motion-history updates to the serial tick stage, which uses the same due records for tick-zero pulses. Precombined hits retain their source slot so a seek can purge deferred pulses from that playback. Playback images save the side storage with the fixed-width slots. The native backing allocations are 64-byte aligned.
 
 ## Host differences
 

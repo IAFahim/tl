@@ -122,6 +122,21 @@ public sealed class DenseOracleTests
                 return "";
             }
 
+            public static bool SeekPurgesDeferredZeroPulse(byte[] library)
+            {
+                using var a = new Arm(library, 1, 4);
+                a.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) a.Step(true, null, true, true);
+                var ping = a.Kinds.IndexOf("DenseGame.Ping");
+                var before = a.Bodies[0].Pings;
+                a.World.Tick(a.Players);
+                if (a.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                a.Players.Seek(0, 5, 2);
+                a.Kinds.Pulses<int>("DenseGame.Ping").To(0, 7);
+                a.Step(true, null, true, true);
+                return a.Bodies[0].Pings == unchecked(before * 13 + 7);
+            }
+
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)
             {
                 using var a = new Arm(library, rows, 4);
@@ -432,6 +447,14 @@ public sealed class DenseOracleTests
             parts.Add(new LibraryPart { Name = timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) });
         }
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    [Fact]
+    public void SeekPurgesDeferredPrecombinedTickZeroPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("SeekPurgesDeferredZeroPulse")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
     }
 
     static long[] Play(int rows, int slots, int steps, int calm, int workers)

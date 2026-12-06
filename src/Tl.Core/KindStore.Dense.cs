@@ -80,7 +80,8 @@ public sealed unsafe partial class KindStore
                         var pb = _pulseBase[t];
                         var pulse = pb >= 0 && (_pulseBits[pb + next] & (1 << d)) != 0;
                         var cell = pulse ? ((pb + next) << 1) + d : 0;
-                        if (pulse && next == 0) continue;
+                        var zero = pb >= 0 && (_pulseBits[pb] & 1) != 0;
+                        var boundary = !zero ? 0 : next == 0 && dir > 0 ? 1 : tick == 0 && dir < 0 ? 3 : next == 0 ? 2 : 0;
                         var kinds = 0;
                         if (pulse)
                         {
@@ -88,7 +89,7 @@ public sealed unsafe partial class KindStore
                             if (kinds == 256 || cell > 0xFFFF) { _rowHalf = -1; return; }
                             if (kinds == distinct) _leaveKinds[distinct++] = _pulseMasks[cell];
                         }
-                        _leave[w * rows + row] = GapOf(t, dir, next) | (ulong)(ushort)(RowOf(t, reverse != 0, next) - row - step) << 16 | (ulong)(uint)cell << 32 | (ulong)(uint)kinds << 48;
+                        _leave[w * rows + row] = GapOf(t, dir, next) | (ulong)(ushort)(RowOf(t, reverse != 0, next) - row - step) << 16 | (ulong)(uint)cell << 32 | (ulong)(uint)kinds << 48 | (ulong)(uint)boundary << 56;
                     }
         }
     }
@@ -189,7 +190,7 @@ public sealed unsafe partial class KindStore
     void Densify(int entity, ushort clock, int step)
     {
         var h = _players.Params.Header;
-        if (_crossings[entity].Count != 0 || _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return;
+        if (_sampled && SamplesOf(entity) != 0 || _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return;
         var slots = _players.SlotsOf(entity);
         var n = _players.CountOf(entity);
         var live = false;
@@ -197,7 +198,7 @@ public sealed unsafe partial class KindStore
         {
             var s = slots + i;
             if (s->Timeline == 0) continue;
-            if ((s->Flags & ~PlaybackFlags.Reverse) != 0 || s->Rate != 0 || s->Predecessor != 0 || _eligible[s->Timeline - 1] == 0) return;
+            if ((s->Flags & ~PlaybackFlags.Reverse) != 0 || s->Rate != 0 || _players.History->HasPredecessor(entity, i) || _eligible[s->Timeline - 1] == 0) return;
             live = true;
         }
         if (!live) return;
@@ -205,7 +206,7 @@ public sealed unsafe partial class KindStore
         {
             var table = _tables[Tz(kinds)];
             var row = RowOf(entity, Tz(kinds));
-            if (table != null && (table->Active[row >> 6] >> (row & 63) & 1) != 0) return;
+            if (table != null && table->IsActive(row)) return;
         }
         var origins = _players.OriginsOf(entity);
         var dues = _players.DuesOf(entity);
@@ -271,7 +272,8 @@ public sealed unsafe partial class KindStore
                     if ((fast >> el & 1) == 0 || at - el * stride >= counts[baseE + el]) continue;
                     var record = leave[(ushort)(org[at] + from)];
                     var kinds = kindsOf[(byte)(record >> 48)];
-                    if ((ushort)record == 0 || (kinds & ~((closed >> el & 1) != 0 ? 0ul : fastPulse)) != 0) bad |= 1ul << el;
+                    var available = (closed >> el & 1) != 0 ? 0ul : fastPulse;
+                    if (!CanLand(record, kinds, available, buffers, baseE + el, at - el * stride)) bad |= 1ul << el;
                     recs[held] = record;
                     pulses[held] = kinds;
                     ents[held] = (byte)el;
@@ -279,23 +281,13 @@ public sealed unsafe partial class KindStore
                 }
             for (var h = 0; h < held;)
             {
-                for (var k = fastPulse; k != 0; k &= k - 1) buffers[Tz(k)].Room(held - h);
                 var stop = rest | bad;
                 for (; h < held; h++)
                 {
                     int el = ents[h];
                     if ((stop & (2ul << el) - 1) != 0) break;
-                    var record = recs[h];
-                    var e = baseE + el;
-                    for (var kinds = pulses[h]; kinds != 0; kinds &= kinds - 1)
-                    {
-                        var buffer = buffers + Tz(kinds);
-                        buffer->Items[buffer->Count++] = new KindPulseHit { Entity = e, Cell = (ushort)(record >> 32) };
-                    }
                     var at = ats[h];
-                    var origin = (ushort)(org[at] + (ushort)(record >> 16));
-                    if (org[at] != origin) org[at] = origin;
-                    due[at] = (ushort)(to + stepDir * (ushort)record);
+                    LandDense(baseE + el, at - el * stride, recs[h], pulses[h], stepDir, to, org + at, due + at, buffers);
                 }
                 if (h == held) break;
                 int next = ents[h];
@@ -303,8 +295,7 @@ public sealed unsafe partial class KindStore
                 rest &= ~0ul << next;
                 if ((bad >> next & 1) == 0) continue;
                 bad &= ~(1ul << next);
-                Undense(baseE + next);
-                Tick(baseE + next, stepDir, to, playing, w, buffers);
+                Exact(baseE + next, stepDir, from, to, playing, w, dense[w], spilled[w], dueBase, stride, counts, buffers);
                 while (h < held && ents[h] == next) h++;
             }
             for (; rest != 0; rest &= rest - 1) Exact(baseE + Tz(rest), stepDir, from, to, playing, w, dense[w], spilled[w], dueBase, stride, counts, buffers);
@@ -330,25 +321,63 @@ public sealed unsafe partial class KindStore
             for (var h = 0; h < held; h++)
             {
                 var record = records[h] = leave[(ushort)(origins[due[h]] + from)];
-                ok &= (ushort)record != 0 && (_leaveKinds[(byte)(record >> 48)] & ~fast) == 0;
+                var kinds = _leaveKinds[(byte)(record >> 48)];
+                ok &= CanLand(record, kinds, fast, buffers, e, due[h]);
             }
             if (ok)
             {
                 for (var h = 0; h < held; h++)
                 {
                     var record = records[h];
-                    var kinds = _leaveKinds[(byte)(record >> 48)];
-                    for (var cell = (int)(ushort)(record >> 32); kinds != 0; kinds &= kinds - 1) buffers[Tz(kinds)].Push(e, cell);
                     var at = due[h];
-                    var origin = (ushort)(origins[at] + (ushort)(record >> 16));
-                    if (origins[at] != origin) origins[at] = origin;
-                    dues[at] = (ushort)(to + stepDir * (ushort)record);
+                    LandDense(e, at, record, _leaveKinds[(byte)(record >> 48)], stepDir, to, origins + at, dues + at, buffers);
                 }
                 return;
             }
-            Undense(e);
+            if (buffers == _pulseHits) Undense(e);
         }
         Tick(e, stepDir, to, playing, w, buffers);
+    }
+
+    [MethodImpl(Inline)]
+    bool CanLand(ulong record, ulong kinds, ulong available, KindPulseBuffer* buffers, int entity, int slot)
+        => (ushort)record != 0 && (kinds & ~available) == 0 && (record >> 56 == 0 ||
+            buffers == _pulseHits && (record >> 56 != 3 || (_players.History->PulseMask(entity, slot) & ~available) == 0));
+
+    [MethodImpl(Inline)]
+    void LandDense(int entity, int slot, ulong record, ulong kinds, int step, ushort clock, ushort* origin, ushort* due, KindPulseBuffer* buffers)
+    {
+        if (record >> 56 != 0) kinds = DenseZero(entity, slot, (int)(record >> 56), kinds);
+        for (; kinds != 0; kinds &= kinds - 1) buffers[Tz(kinds)].Push(entity, (ushort)(record >> 32), slot);
+        if ((ushort)(record >> 16) != 0) *origin += (ushort)(record >> 16);
+        *due = (ushort)(clock + step * (ushort)record);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    ulong DenseZero(int entity, int slot, int boundary, ulong kinds)
+    {
+        var history = _players.History;
+        if (boundary == 1)
+        {
+            history->Wrap(entity, slot, true);
+            var fired = kinds;
+            for (var bits = kinds; bits != 0; bits &= bits - 1)
+                if (!_tables[Tz(bits)]->IsEnabled(entity)) fired &= ~(bits & (0ul - bits));
+            history->PulseMask(entity, slot, fired);
+            return fired;
+        }
+        var mask = history->PulseMask(entity, slot);
+        if (boundary == 2)
+        {
+            history->PulseMask(entity, slot, 0);
+            return kinds & mask;
+        }
+        var timeline = _players.SlotsOf(entity)[slot].Timeline - 1;
+        var cell = (_pulseBase[timeline] << 1) + 1;
+        for (var bits = mask & _pulseMasks[cell]; bits != 0; bits &= bits - 1)
+            _pulseHits[Tz(bits)].Push(entity, cell, slot);
+        history->Wrap(entity, slot, false);
+        return Duration(timeline) == 1 ? 0 : kinds;
     }
 
     void Tick(int e, int stepDir, ushort to, ulong* playing, int w, KindPulseBuffer* buffers)
@@ -399,7 +428,14 @@ public sealed unsafe partial class KindStore
         for (var k = 0; k < _kindCount; k++) start[k] = _pulseHits[k].Count;
         for (var c = _kindCount; c < n; c += per)
         {
-            for (var i = 0; i < _lanes[c].Count; i++) Tick(_lanes[c].Items[i].Entity, step, (ushort)(_players.DenseClock + step), _players.PlayingBits, _lanes[c].Items[i].Entity >> 6, _pulseHits);
+            var view = _players.RawView;
+            var from = _players.DenseClock;
+            for (var i = 0; i < _lanes[c].Count; i++)
+            {
+                var e = _lanes[c].Items[i].Entity;
+                var w = e >> 6;
+                Exact(e, step, from, (ushort)(from + step), _players.PlayingBits, w, view.Dense[w], view.Spilled[w], _players.InlineDues, view.SlotsPerEntity, view.Counts, _pulseHits);
+            }
             _lanes[c].Count = 0;
         }
         for (var k = 0; k < _kindCount; k++)

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Tl;
 
 public sealed unsafe class PlaybackImage : IDisposable
@@ -72,53 +74,123 @@ public sealed unsafe class PlaybackImage : IDisposable
     ~PlaybackImage() => NativeMemory.AlignedFree(_data);
 }
 
-internal unsafe struct MotionHistory
+[EditorBrowsable(EditorBrowsableState.Never)]
+public unsafe struct MotionHistory
 {
-    struct Predecessor
+    struct Head
     {
-        public int Link;
-        public ushort Timeline, LastTick;
-        public ulong Wraps;
+        internal ulong Mask;
+        internal int Link, Handovers;
     }
 
+    struct Predecessor
+    {
+        internal ulong Mask, Wraps;
+        internal int Link;
+        internal ushort Timeline, LastTick;
+    }
+
+    SparseRows<Head> _rows;
     Predecessor* _items;
     int _used, _capacity, _free;
 
-    internal void Push(ref Playback slot)
+    internal ulong PulseMask(int entity, int slot) => _rows.Get(SparseRows.Key(entity, slot)).Mask;
+
+    internal bool HasState(int entity, int slot)
+    {
+        var head = _rows.Get(SparseRows.Key(entity, slot));
+        return head.Link != 0 || head.Mask != 0;
+    }
+
+    internal bool HasPredecessor(int entity, int slot) => _rows.Get(SparseRows.Key(entity, slot)).Handovers != 0;
+
+    internal void PulseMask(int entity, int slot, ulong mask)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var head = _rows.Get(key);
+        head.Mask = mask;
+        Store(key, head);
+    }
+
+    internal void Hand(int entity, int slot, in Playback playback)
+    {
+        ref var head = ref _rows.GetOrAdd(SparseRows.Key(entity, slot));
+        Push(ref head, new Predecessor { Timeline = playback.Timeline, LastTick = playback.Tick });
+        head.Handovers++;
+        head.Mask = 0;
+    }
+
+    internal bool Return(int entity, int slot, ref Playback playback)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var head = _rows.Get(key);
+        if (head.Link == 0 || _items[head.Link].Timeline == 0) return false;
+        var previous = _items[head.Link];
+        playback.Timeline = previous.Timeline;
+        playback.Tick = previous.LastTick;
+        Pop(ref head);
+        head.Handovers--;
+        Store(key, head);
+        return true;
+    }
+
+    internal void Wrap(int entity, int slot, bool forward)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var head = _rows.Get(key);
+        if (forward)
+        {
+            if (head.Link == 0 && head.Mask == 0) return;
+            if (head.Link != 0 && _items[head.Link].Timeline == 0 && _items[head.Link].Mask == head.Mask)
+                _items[head.Link].Wraps++;
+            else Push(ref head, new Predecessor { Wraps = 1 });
+            head.Mask = 0;
+        }
+        else
+        {
+            head.Mask = 0;
+            if (head.Link != 0 && _items[head.Link].Timeline == 0)
+            {
+                ref var previous = ref _items[head.Link];
+                if (--previous.Wraps == 0) Pop(ref head);
+                else head.Mask = previous.Mask;
+            }
+        }
+        Store(key, head);
+    }
+
+    void Store(ulong key, Head head)
+    {
+        if (head.Link == 0 && head.Mask == 0) _rows.Remove(key);
+        else _rows.Set(key, head);
+    }
+
+    void Push(ref Head head, Predecessor previous)
     {
         var at = _free;
         if (at != 0) _free = _items[at].Link;
-        else
-        {
-            Reserve(_used + 2);
-            at = ++_used;
-        }
-        _items[at] = new Predecessor { Link = slot.Motion, Timeline = slot.Timeline, LastTick = slot.Tick };
-        slot.Motion = at;
+        else { Reserve(_used + 2); at = ++_used; }
+        previous.Link = head.Link;
+        previous.Mask = head.Mask;
+        _items[at] = previous;
+        head.Link = at;
     }
 
-    internal void Pop(ref Playback slot)
+    void Pop(ref Head head)
     {
-        ref var at = ref _items[slot.Predecessor];
-        slot.Timeline = at.Timeline;
-        slot.Tick = at.LastTick;
-        Release(ref slot);
-    }
-
-    internal ref ulong Wraps(int predecessor) => ref _items[predecessor].Wraps;
-
-    internal void Clear(ref Playback slot)
-    {
-        while (slot.Predecessor != 0) Release(ref slot);
-        slot.Motion = 0;
-    }
-
-    void Release(ref Playback slot)
-    {
-        var at = slot.Predecessor;
-        slot.Motion = _items[at].Link;
+        var at = head.Link;
+        head.Link = _items[at].Link;
+        head.Mask = _items[at].Mask;
         _items[at].Link = _free;
         _free = at;
+    }
+
+    public void Clear(int entity, int slot)
+    {
+        var key = SparseRows.Key(entity, slot);
+        var head = _rows.Get(key);
+        while (head.Link != 0) Pop(ref head);
+        _rows.Remove(key);
     }
 
     void Reserve(int size)
@@ -131,6 +203,7 @@ internal unsafe struct MotionHistory
 
     internal void Image(PlaybackImage image)
     {
+        _rows.Image(image);
         var used = image.Of(_used);
         _free = image.Of(_free);
         if (used != 0)
@@ -141,5 +214,10 @@ internal unsafe struct MotionHistory
         _used = used;
     }
 
-    internal void Dispose() => NativeMemory.AlignedFree(_items);
+    public void Dispose()
+    {
+        _rows.Dispose();
+        NativeMemory.AlignedFree(_items);
+        this = default;
+    }
 }

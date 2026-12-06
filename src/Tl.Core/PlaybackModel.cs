@@ -23,15 +23,7 @@ public struct Playback
     public PlaybackFlags Flags;
     public byte Rate;
     public byte Phase;
-    public uint InstanceKey;
-    internal int Motion;
-    internal int Predecessor => Motion & int.MaxValue;
-    internal bool TickZeroPulseApplied
-    {
-        get => Motion < 0;
-        set => Motion = Predecessor | (value ? int.MinValue : 0);
-    }
-    internal const int Bytes = 16;
+    internal const int Bytes = 8;
 }
 
 public readonly struct EntityRef(int index, int version)
@@ -120,6 +112,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     int _limit;
     internal TimelineWorld? Library;
     internal readonly MotionHistory* History;
+    SparseRows<uint> _keys;
     internal ushort Clock;
     internal bool Forward = true, Frozen;
     ulong* _dense;
@@ -297,6 +290,16 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public int CountOf(int entity) => _counts[entity];
 
+    public uint InstanceKeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
+
+    internal void ClearKey(int entity, int slot) => _keys.Remove(SparseRows.Key(entity, slot));
+
+    internal void ClearSlot(int entity, int slot)
+    {
+        ClearKey(entity, slot);
+        History->Clear(entity, slot);
+    }
+
     internal bool IsSpilled(int entity) => (_spilled[entity >> 6] & (1ul << (entity & 63))) != 0;
 
     internal int RunCapacity(int entity)
@@ -416,7 +419,6 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         var slots = SlotsOf(entity);
         ClosingList.Add(_closing, entity, slot, in slots[slot]);
-        History->Clear(ref slots[slot]);
         if (_kinds == null) RemoveSlot(entity, slot);
         else _kinds.Close(entity, slot, ref slots[slot]);
     }
@@ -425,7 +427,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         _kinds?.ResetEntity(entity);
         var slots = SlotsOf(entity);
-        for (var i = 0; i < _counts[entity]; i++) History->Clear(ref slots[i]);
+        for (var i = 0; i < _counts[entity]; i++) ClearSlot(entity, i);
         new Span<Playback>(slots, _counts[entity]).Clear();
         _counts[entity] = 0;
         if (IsSpilled(entity)) Unspill(entity, InlineRun(entity));
@@ -436,7 +438,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void RemoveSlot(int entity, int slot)
     {
         var slots = SlotsOf(entity);
-        History->Clear(ref slots[slot]);
+        ClearSlot(entity, slot);
         slots[slot] = default;
         var count = _counts[entity];
         while (count > 0 && slots[count - 1].Timeline == 0) count--;
@@ -487,6 +489,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         }
 
         public bool StartsPending => _table._kinds != null;
+        public uint InstanceKeyOf(int slot) => _table.InstanceKeyOf(_entity, slot);
+        public void SetInstanceKey(int slot, uint key) => _table._keys.Set(SparseRows.Key(_entity, slot), key);
 
         public bool TryAdd(in Playback playback)
         {
@@ -570,6 +574,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         RequestQueue.Image(_consumer, m);
         RequestQueue.Image(_pending, m);
         ClosingList.Image(_closing, m);
+        _keys.Image(m);
         History->Image(m);
         _kinds?.Image(m);
         m.End();
@@ -587,6 +592,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         KindStore.Free4(_playing, _slots, _counts, _spilled);
         KindStore.Free4(Next, _blockDue, _dense, _origins);
         KindStore.Free4(_blockOrigins, _blocks, null, null);
+        _keys.Dispose();
         History->Dispose();
         NativeMemory.AlignedFree(History);
         GC.SuppressFinalize(this);

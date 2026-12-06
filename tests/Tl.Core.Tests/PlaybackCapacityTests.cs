@@ -96,7 +96,12 @@ public sealed unsafe class PlaybackCapacityTests
         }
         players.View.SlotOf(0, 2)->Rate = 32;
         players.View.SlotOf(0, 2)->Tick = 39;
+        var other = runs[0][1];
         world.Tick(players);
+        Assert.Equal(other.Timeline, runs[0][1].Timeline);
+        Assert.Equal(other.Tick + 1, runs[0][1].Tick);
+        Assert.Equal(8, sizeof(KindCrossing));
+        Assert.NotEqual((nint)runs[0], (nint)store.CrossingsOf(0));
         Assert.Equal(4, players.CountOf(0));
         Assert.Equal((nint)runs[0], (nint)players.View.RunOf(0));
         Assert.Equal(2, store.SamplesOf(0));

@@ -215,18 +215,18 @@ internal static class SystemEmitter
         W(writer, "var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __smp == 0 ? null : __eks.CrossingsOf(__e); ushort __pq = 0;");
         Open(writer, "for (var __s = 0; __s < __count; __s++)");
         W(writer, "var __ps = __prun + __s;");
-        W(writer, "var __pcopy = *__ps; __pcopy.Tick = __pview.TickOf(__ps);");
-        W(writer, "var __pb = &__pcopy; var __pk = 1; Tl.KindCrossing* __pc = null; var __pw = false;");
+        W(writer, "var __pb = *__ps; __pb.Tick = __pview.TickOf(__ps);");
+        W(writer, "var __pk = 1; Tl.KindCrossing* __pc = null; var __pw = false;");
         Open(writer, "if (__pq < __smp && __pcs[__pq].Slot == __s)");
         W(writer, "__pc = __pcs + __pq++; while (__pq < __smp && __pcs[__pq].Slot == __s) __pq++; __pk = (int)(__pcs + __pq - __pc);");
         Close(writer);
-        Open(writer, "else if (__pcopy.Rate != 0)");
-        W(writer, "__pk = Tl.PlaybackRules.Crossed(in __pcopy);");
-        W(writer, "if (__pk > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }");
+        Open(writer, "else if (__pb.Rate != 0)");
+        W(writer, "__pk = Tl.PlaybackRules.Crossed(in __pb);");
+        W(writer, "if (__pk > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pb, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }");
         Close(writer);
         Open(writer, "for (var __j = 0; __j < __pk; __j++)");
-        W(writer, "if (__pc != null) __pb = &__pc[__j].State; else if (__pw) Tl.PlaybackRules.Advance(ref __pcopy, __view.Timelines, __view.TimelineCount, forward);");
-        W(writer, "if (__pb->Timeline == 0 || (__pb->Flags & (Tl.PlaybackFlags.Ended | Tl.PlaybackFlags.Paused | Tl.PlaybackFlags.Stopping)) != 0 && !Tl.PlaybackRules.Resumes(__pb->Flags, forward)) continue;");
+        W(writer, "if (__pc != null) __pb = __pc[__j].AsPlayback(); else if (__pw) Tl.PlaybackRules.Advance(ref __pb, __view.Timelines, __view.TimelineCount, forward);");
+        W(writer, "if (__pb.Timeline == 0 || (__pb.Flags & (Tl.PlaybackFlags.Ended | Tl.PlaybackFlags.Paused | Tl.PlaybackFlags.Stopping)) != 0 && !Tl.PlaybackRules.Resumes(__pb.Flags, forward)) continue;");
         EmitEventFrame(writer, assignment, shape, false, bound);
         Close(writer, 4);
     }
@@ -450,7 +450,7 @@ internal static class SystemEmitter
         var rest = $"__dna, __kw << 6, __porg, __pborg, __pslots, __pcounts, __spw, __pspe, __clk, __vdata, __vhead, __vstride, {string.Join(", ", fused.ConvertAll(static i => $"__kb{i}, __vb{i}, __vf{i}, __dt{i}"))}, __dh{string.Concat(columns.ConvertAll(static c => ", " + c))}";
         W(writer, $"if (__dnw != 0) {{ System.Runtime.CompilerServices.Unsafe.InitBlock(__dh, 0, {fused.Count * 8}); var __left = __pspe > 4 ? __dnw : {name}Small(__dnw, {rest}); if (__left != 0) {name}Dense(__left, {rest}); }}");
         W(writer, "for (var __kb = __kba & ~__dna; __kb != 0; __kb &= __kb - 1)\n{\nvar __bit = Tl.KindStore.TrailingZeros(__kb); var __row = (__kw << 6) + __bit; var __e = __row;\nif (__e >= __n) break;");
-        W(writer, "var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = Tl.KindRules.Depth(__copies, __smp);");
+        W(writer, "var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
         foreach (var i in fused) W(writer, $"{assignment.Kinds[i].ValueTypeName} __ft{i} = default; var __fh{i} = false;");
         Open(writer, "if ((__dnw >> __bit & 1) != 0)");
         for (var j = 0; j < fused.Count; j++) W(writer, $"__ft{fused[j]} = __dt{fused[j]}[__bit]; __fh{fused[j]} = (__dh[{j}] >> __bit & 1) != 0;");
@@ -481,7 +481,7 @@ internal static class SystemEmitter
             W(writer, $"for (var __sj = 0; __sj < __sk; __sj++)\n{{\nvar __total = __ft{i}; var __has = __fh{i};\nif (__sampled)\n{{");
             EmitValueWalk(writer, kind, false);
             Close(writer);
-            EmitEntries(writer, assignment, shape, kind, FeedersOf(assignment, kind), 12, tail, false);
+            EmitEntries(writer, assignment, shape, kind, FeedersOf(assignment, kind), 8, tail, false);
             W(writer, $"if (__has) {kind.TypeName}.Apply(in __total{tail});\n}}\nif (__len != 0) __kt->Clear(__row);\n}}\n}}");
         }
         W(writer, "}\n}\nreturn true;\n}");
@@ -595,11 +595,11 @@ internal static class SystemEmitter
     static void EmitValueWalk(StringBuilder writer, KindDecl kind, bool trackListed = true)
     {
         EmitPlaybackWalkOpen(writer);
-        W(writer, "var __vr = __kv->RowOf(__pb->Timeline, __pb->Tick);");
+        W(writer, "var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);");
         W(writer, "if (__vr == null) continue;");
         EmitStepFilter(writer, trackListed);
-        W(writer, "if ((__pb->Flags & Tl.PlaybackFlags.Paused) != 0) continue;");
-        W(writer, "var __bk = forward ? (__pb->Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & Tl.PlaybackFlags.Reverse) == 0;");
+        W(writer, "if ((__pb.Flags & Tl.PlaybackFlags.Paused) != 0) continue;");
+        W(writer, "var __bk = forward ? (__pb.Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb.Flags & Tl.PlaybackFlags.Reverse) == 0;");
         W(writer, "if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
         W(writer, $"ref readonly var __sv = ref *({kind.ValueTypeName}*)(__vr + (__bk ? __kv->Back : __kv->Front));");
         W(writer, Acc(kind, "__sv"));
@@ -609,7 +609,7 @@ internal static class SystemEmitter
     static void EmitKind(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, int feedKey, int index, bool values, bool bound)
     {
         var feeders = FeedersOf(assignment, kind);
-        var valueAt = kind.Group.Length > 0 ? 16 : 12;
+        var valueAt = kind.Group.Length > 0 ? 12 : 8;
         var value = kind.ValueTypeName;
         var tail = ApplyTail(shape, kind);
         var feed = kind.Foreign;
@@ -673,14 +673,14 @@ internal static class SystemEmitter
         W(writer, "byte* __data = __kt->Data(__row);");
         if (settle) W(writer, "if (__pview.IsDense(__e)) players.Settle(__e);");
         W(writer, "var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);");
-        W(writer, "var __smp = __ks.SamplesOf(__e);");
+        W(writer, "var __smp = __ks.HasSamples ? __ks.SamplesOf(__e) : 0;");
         W(writer, "var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);");
         if (!feed)
         {
             W(writer, "var __pulses = 0;");
             if (!spanless) W(writer, "var __listed = false;");
             W(writer, "var __sampled = __smp != 0;");
-            W(writer, "var __sk = Tl.KindRules.Depth(__copies, __smp);");
+            W(writer, "var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
             Open(writer, "for (var __sj = 0; __sj < __sk; __sj++)");
             if (!kind.Each)
             {
@@ -728,7 +728,7 @@ internal static class SystemEmitter
         Open(writer, "for (var __j = 0; __j < __len; __j++)");
         W(writer, "var __q = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
         W(writer, $"if ({drop}) continue;");
-        W(writer, "if (__kept != __j) System.Buffer.MemoryCopy(__q, __data + (nuint)__kept * (nuint)__stride, __stride, __stride);");
+        W(writer, "if (__kept != __j) __kt->CopyEntry(__row, __j, __kept);");
         W(writer, "__kept++;");
         Close(writer);
         W(writer, "__len = __kept;");
@@ -739,25 +739,25 @@ internal static class SystemEmitter
     {
         Open(writer, "for (var __q = 0; __q < __cnt + __smp; __q++)");
         W(writer, "var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
-        W(writer, "var __pb = __sample ? &__copies[__q].State : __run + __i;");
-        W(writer, "if (__pb->Timeline == 0 || !Tl.KindScore.Listed(__pb->Flags)) continue;");
+        W(writer, "var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
+        W(writer, "if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
     }
 
     static void EmitStepFilter(StringBuilder writer, bool trackListed)
     {
         var listed = trackListed ? "__listed = true; " : "";
-        W(writer, $"if (!__sample) {{ {listed}if (__sj != 0 || __pb->Rate != 0) continue; }}");
+        W(writer, $"if (!__sample) {{ {listed}if (__sj != 0 || __pb.Rate != 0) continue; }}");
         W(writer, "else if (__copies[__q].Substep != __sj) continue;");
     }
 
     static void EmitSpanWalk(StringBuilder writer, SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, bool feed, int valueAt, string tail, bool bound)
     {
         EmitPlaybackWalkOpen(writer);
-        W(writer, "var __cell = __score.CellOf(__pb->Timeline, __pb->Tick, __kid);");
+        W(writer, "var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);");
         W(writer, "if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;");
-        if (feed) W(writer, "if (!__sample && __pb->Rate != 0) continue;");
+        if (feed) W(writer, "if (!__sample && __pb.Rate != 0) continue;");
         else EmitStepFilter(writer, true);
-        W(writer, "if ((__pb->Flags & Tl.PlaybackFlags.Paused) != 0) continue;");
+        W(writer, "if ((__pb.Flags & Tl.PlaybackFlags.Paused) != 0) continue;");
         EmitSlotHead(writer);
         Open(writer, "for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)");
         W(writer, "var __sp = __score.Spans + __f;");
@@ -765,14 +765,15 @@ internal static class SystemEmitter
         W(writer, "if ((__r >> 8) != __me) continue;");
         W(writer, "var __def = __sp->Step;");
         W(writer, "if (__def == null) continue;");
-        EmitFrameFlags(writer, "Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)", null);
+        EmitFrameFlags(writer, "Tl.KindScore.Synthetic(__pb.Flags, __tick, __def, __backward)", null);
         W(writer, $"{kind.ValueTypeName} __v = default;");
         EmitCases(writer, assignment, shape, feeders, true, bound);
         if (feed)
         {
             W(writer, "var __add = __kt->Append(__row);");
-            W(writer, "*__add = new Tl.KindEntry { Timeline = __pb->Timeline, Step = __sp->Window, Slot = (byte)__i, Feeder = __sp->Ordinal, Owner = __sample ? __copies[__q].Substep : (byte)0, Flags = Tl.KindEntryFlags.Span | Tl.KindEntryFlags.Pulse | Tl.KindEntryFlags.Ready };");
-            if (kind.Group.Length > 0) W(writer, "*(ushort*)((byte*)__add + 12) = (ushort)__kid;");
+            W(writer, "*__add = new Tl.KindEntry { Timeline = __pb.Timeline, Step = __sp->Window, Slot = (byte)__i, Feeder = __sp->Ordinal, Flags = Tl.KindEntryFlags.Span | Tl.KindEntryFlags.Pulse | Tl.KindEntryFlags.Ready };");
+            W(writer, "if (__sample) __kt->SetProvenance(__row, __kt->Length[__row] - 1, new Tl.KindProvenance(0, 0, __copies[__q].Substep));");
+            if (kind.Group.Length > 0) W(writer, "*(ushort*)((byte*)__add + 8) = (ushort)__kid;");
             W(writer, $"System.Runtime.CompilerServices.Unsafe.WriteUnaligned((byte*)__add + {valueAt}, __v);");
         }
         else W(writer, ApplyOrAccumulate(kind, "__v", tail));
@@ -781,16 +782,16 @@ internal static class SystemEmitter
 
     static void EmitEntryHead(StringBuilder writer)
     {
-        W(writer, "var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __en->Tick;");
-        W(writer, "var __backward = __en->Direction == 0 ? forward == ((__run[__en->Slot].Flags & Tl.PlaybackFlags.Reverse) != 0) : __en->Direction < 0;");
+        W(writer, "var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;");
+        W(writer, "var __backward = __prov.Direction == 0 ? forward == ((__run[__en->Slot].Flags & Tl.PlaybackFlags.Reverse) != 0) : __prov.Direction < 0;");
         EmitFrameFlags(writer, "(__en->Flags & Tl.KindEntryFlags.Synthetic) != 0", "(__en->Flags & Tl.KindEntryFlags.Interrupted) != 0");
     }
 
     static void EmitSlotHead(StringBuilder writer)
     {
-        W(writer, "var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));");
-        W(writer, "ushort __tick = __pb->Tick;");
-        W(writer, "var __backward = forward ? (__pb->Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & Tl.PlaybackFlags.Reverse) == 0;");
+        W(writer, "var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));");
+        W(writer, "ushort __tick = __pb.Tick;");
+        W(writer, "var __backward = forward ? (__pb.Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb.Flags & Tl.PlaybackFlags.Reverse) == 0;");
     }
 
     static void EmitFrameFlags(StringBuilder writer, string? synthetic, string? interrupted)
@@ -853,27 +854,21 @@ internal static class SystemEmitter
         Open(writer, "for (var __j = 0; __j < __len; __j++)");
         W(writer, "var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
         if (kind.Group.Length > 0) W(writer, "if (__kt->KindOf(__en) != __kid) continue;");
-        W(writer, feed ? "if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Span) != 0) continue;" :
-            "if (__sampled && __en->Owner != __sj) continue;");
+        if (feed) W(writer, "if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Span) != 0) continue;");
+        if (!feed) W(writer, "if (__sampled && (__en->Timeline == 0 ? __sj != 0 : __kt->Provenance(__row, __j).Substep != __sj)) continue;");
         W(writer, $"{value} __v = default;");
         if (!feed)
         {
             W(writer, "__pulses++;");
-            W(writer, "if (__en->Timeline == 0)");
-            W(writer, read);
-            Open(writer, "else");
-        }
-        W(writer, "var __r = __routes[__en->Feeder];");
-        if (feed) W(writer, "if ((__r >> 8) != __me) continue;");
-        else
-        {
-            Open(writer, "if ((__r >> 8) != __me)");
-            W(writer, "if ((__en->Flags & Tl.KindEntryFlags.Ready) == 0) continue;");
+            Open(writer, "if (__en->Timeline == 0 || (__en->Flags & Tl.KindEntryFlags.Ready) != 0)");
             W(writer, read);
             W(writer, "__en->Flags &= ~Tl.KindEntryFlags.Ready;");
             Close(writer);
             Open(writer, "else");
         }
+        W(writer, "var __r = __routes[__en->Feeder];");
+        W(writer, "if ((__r >> 8) != __me) continue;");
+        W(writer, "var __prov = __kt->Provenance(__row, __j);");
         EmitEntryHead(writer);
         EmitCases(writer, assignment, shape, feeders, false, bound);
         if (feed)
@@ -883,7 +878,7 @@ internal static class SystemEmitter
         }
         else
         {
-            Close(writer, 2);
+            Close(writer);
             W(writer, ApplyOrAccumulate(kind, "__v", tail));
         }
         Close(writer);
@@ -910,10 +905,9 @@ internal static class SystemEmitter
     {
         W(writer, "var __closing = players.Closing;");
         Open(writer, "for (var __ci = 0; __ci < __closing->Count; __ci++)");
-        W(writer, "__closing->Get(__ci, out var __e, out var __s, out var __saved);");
+        W(writer, "__closing->Get(__ci, out var __e, out var __s, out var __pb);");
         W(writer, "var __interrupted = __s >= 0;");
         W(writer, "if (!__interrupted) { if (__e >= __n) continue; __s = ~__s; }");
-        W(writer, "var __pb = &__saved;");
         EmitEventFrame(writer, assignment, shape, true, bound);
         Close(writer);
     }
@@ -925,7 +919,7 @@ internal static class SystemEmitter
         if (closing) W(writer, "if (__tick >= __tl->Duration) __tick = (ushort)(__tl->Duration - 1);");
         W(writer, "var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;");
         var interrupted = closing ? "__interrupted ? Tl.FrameFlags.Interrupted : " : "";
-        W(writer, $"var __base = {interrupted}((__pb->Flags & Tl.PlaybackFlags.StartPending) != 0 && __tick > 0) || (__pb->Flags & Tl.PlaybackFlags.ReenterPending) != 0 ? Tl.FrameFlags.Synthetic : Tl.FrameFlags.None;");
+        W(writer, $"var __base = {interrupted}((__pb.Flags & Tl.PlaybackFlags.StartPending) != 0 && __tick > 0) || (__pb.Flags & Tl.PlaybackFlags.ReenterPending) != 0 ? Tl.FrameFlags.Synthetic : Tl.FrameFlags.None;");
         for (var i = 0; i < shape.Events.Count; i++)
             W(writer, $"var __eb{i} = __ev{i}; __eb{i}.Bind(__e, __s);");
         Open(writer, "for (var __i = 0; __i < __stage->StepCount; __i++)");
@@ -941,7 +935,7 @@ internal static class SystemEmitter
             foreach (var method in methods)
             {
                 var natural = closing ? "!__interrupted && " : "";
-                const string boundary = " && (__pb->Flags & Tl.PlaybackFlags.ReenterPending) == 0";
+                const string boundary = " && (__pb.Flags & Tl.PlaybackFlags.ReenterPending) == 0";
                 var condition = method.Kind switch
                 {
                     ConsumerMethodKind.OnClipStart => $"if ({natural}__tick == __def->WindowStart{boundary}) ",

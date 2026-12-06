@@ -164,21 +164,31 @@ public sealed partial class TimelineWorld
 #endif
     }
 
+    [MethodImpl(KindStore.Inline)]
     static unsafe AdvanceResult AdvanceSlot(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        var rated = slot->Rate != 0 && PlaybackRules.Moves(slot->Flags, forward);
-        var crossings = rated ? PlaybackRules.Cross(ref *slot) : 1;
+        if (slot->Rate != 0 && PlaybackRules.Moves(slot->Flags, forward))
+            return AdvanceRated(players, entity, index, slot, timelines, count, forward);
+        var result = PlaybackRules.Advance(ref *slot, timelines, count, forward, players.History, entity, index);
+        if (result == AdvanceResult.Removed) players.RemoveSlot(entity, index);
+        return result;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
+    {
+        var crossings = PlaybackRules.Cross(ref *slot);
         var saved = stackalloc Playback[16];
         for (var i = 0; i < crossings; i++)
         {
-            var result = PlaybackRules.Advance(ref *slot, timelines, count, forward, players.History);
+            var result = PlaybackRules.Advance(ref *slot, timelines, count, forward, players.History, entity, index);
             if (result == AdvanceResult.Removed)
             {
                 for (var j = 0; j < i; j++) ClosingList.Add(players.Closing, entity, ~index, in saved[j]);
                 players.RemoveSlot(entity, index);
             }
             if (result != AdvanceResult.Kept || (slot->Flags & (PlaybackFlags.Ended | PlaybackFlags.Paused)) != 0) return result;
-            if (rated) saved[i] = *slot;
+            saved[i] = *slot;
         }
         return AdvanceResult.Kept;
     }
@@ -211,7 +221,7 @@ public sealed partial class TimelineWorld
                     }
                     else
                     {
-                        players.History->Clear(ref slots[slot]);
+                        players.History->Clear(entity, slot);
                         if (!PlaybackRules.Rebind(ref slots[slot], _view.Timelines, _view.TimelineCount)) { players.RemoveSlot(entity, slot); slots = players.SlotsOf(entity); }
                     }
                 }

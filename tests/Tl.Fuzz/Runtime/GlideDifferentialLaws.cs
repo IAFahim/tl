@@ -352,19 +352,20 @@ public sealed unsafe class GlideDifferentialLaws
     {
         public int Events;
 
-        public KindEntry* Append(int row, LibraryFeeder* feeder)
+        public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance)
         {
             Events++;
             return null;
         }
 
         public void Purge(int row, byte slot, ushort timeline) => Events++;
-        public Playback* Reserve(int row, int used, int length)
+        public KindCrossing* ReserveCrossings(int row, ushort length)
         {
             Events++;
             return null;
         }
-        public void Sampled(int row, int samples) { }
+        public void Sampled(int row, ushort samples) { }
+        public void ClearSlot(int row, int slot) { }
         public void Seal() { }
     }
 

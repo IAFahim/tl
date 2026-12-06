@@ -114,7 +114,7 @@ public sealed unsafe class KindTickTests : IDisposable
         }
     }
 
-    static long Compare(Run run, Playback[,] before, bool forward, int step, bool verbose)
+    static long Compare(Run run, Playback[,] before, ulong[,] masks, bool forward, int step, bool verbose)
     {
         long mismatches = 0;
         var sec = run.World.View.Kinds;
@@ -129,14 +129,16 @@ public sealed unsafe class KindTickTests : IDisposable
                 var prior = before[e, i];
                 var backward = forward == ((prior.Flags & PlaybackFlags.Reverse) != 0);
                 var returned = backward && prior.Timeline != 0 && prior.Timeline != id;
-                if (backward && prior.Tick == 0 && prior.TickZeroPulseApplied &&
-                    (returned || (s->Flags & PlaybackFlags.Ended) != 0 && (prior.Flags & PlaybackFlags.Ended) == 0))
+                var wrapped = backward && prior.Tick == 0 && id == prior.Timeline && id != 0 &&
+                    run.World.View.Timelines[id - 1].Loop != 0 && s->Tick == run.World.View.Timelines[id - 1].Duration - 1;
+                if (backward && prior.Tick == 0 && masks[e, i] != 0 &&
+                    (returned || wrapped || (s->Flags & PlaybackFlags.Ended) != 0 && (prior.Flags & PlaybackFlags.Ended) == 0))
                 {
                     var outgoing = sec.Windows(sec.TimelineOf(prior.Timeline));
                     foreach (var (w, f) in run.Pairs[prior.Timeline])
                     {
                         var feeder = sec.Feeders[f];
-                        if (feeder.Trigger == 0 || (feeder.Trigger == 2 ? outgoing[w].End != 1 : outgoing[w].Start != 0)) continue;
+                        if ((masks[e, i] >> feeder.Kind & 1) == 0 || feeder.Trigger == 0 || (feeder.Trigger == 2 ? outgoing[w].End != 1 : outgoing[w].Start != 0)) continue;
                         Bucket(e, feeder.Kind).Add(new Key((byte)KindEntryFlags.Pulse, (byte)i, prior.Timeline, w, feeder.Ordinal, 0));
                     }
                 }
@@ -173,7 +175,7 @@ public sealed unsafe class KindTickTests : IDisposable
                     }
                     else if (feeder.Trigger == 2) { if (t == window.End - 1) key = (byte)KindEntryFlags.Pulse; }
                     else if (t == window.Start) key = (byte)KindEntryFlags.Pulse;
-                    if (key != 0) Bucket(e, feeder.Kind).Add(new Key(key, (byte)i, id, w, feeder.Ordinal, 0));
+                    if (key != 0 && (!backward || began || t != 0 || (masks[e, i] >> feeder.Kind & 1) != 0)) Bucket(e, feeder.Kind).Add(new Key(key, (byte)i, id, w, feeder.Ordinal, 0));
                 }
             }
         var damage = sec.IndexOf("KindFixture.Damage");
@@ -230,6 +232,7 @@ public sealed unsafe class KindTickTests : IDisposable
         var folding = run.Store.Pulses<int, SumFold>("KindFixture.Damage");
         var sec = run.World.View.Kinds;
         var before = new Playback[run.Players.EntityCapacity, PlaybackTable.MaxSlots];
+        var masks = new ulong[run.Players.EntityCapacity, PlaybackTable.MaxSlots];
         for (var step = 0; step < steps; step++)
         {
             if (step == reloadAt && reloadPath != null)
@@ -269,12 +272,16 @@ public sealed unsafe class KindTickTests : IDisposable
             {
                 run.World.ApplyRequests(p);
                 Array.Clear(before);
+                Array.Clear(masks);
                 for (var e = 0; e < p.EntityCapacity; e++)
                     for (var i = 0; i < p.CountOf(e); i++)
+                    {
                         before[e, i] = p.SlotsOf(e)[i];
+                        masks[e, i] = p.History->PulseMask(e, i);
+                    }
             }
             run.World.Tick(p, forward);
-            if (check) mismatches += Compare(run, before, forward, step, true);
+            if (check) mismatches += Compare(run, before, masks, forward, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
                 for (var i = 0; i < p.CountOf(e); i++)
