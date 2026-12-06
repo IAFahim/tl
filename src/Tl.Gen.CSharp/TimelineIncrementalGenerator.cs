@@ -69,7 +69,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
                 cancellation.ThrowIfCancellationRequested();
                 var list = new List<DeclarationDiagnostic>();
                 if (compilation is CSharpCompilation csharp) Connections.Warn(csharp, list);
-                return new Analysis(list, [], string.Join("\0", list.Select(DiagnosticFingerprint)));
+                return new Analysis(list, []);
             })
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Warnings");
@@ -83,7 +83,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         GenericNameSyntax generic => generic.Identifier.Text,
         _ => "",
     };
-    private static readonly Analysis Empty = new([], [], "");
+    private static readonly Analysis Empty = new([], []);
 
     private static Analysis AnalyzeModels(ImmutableArray<SystemTypeModel> ordered, CancellationToken cancellation)
     {
@@ -95,8 +95,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         if (ordered.Any(model => model.Kind == SystemModelKind.Module && model.TypeName == "global::TlSystems.TlCompiled_" + id)) return Empty;
         var read = SystemReader.AssignModels(ordered, id);
         var artifacts = SystemGeneration.ArtifactsFor(read.Assignments, read.Diagnostics, read.AutoSource, assemblyName, id);
-        var fingerprint = string.Join("\0", read.Diagnostics.Select(DiagnosticFingerprint).Concat(artifacts.Select(static artifact => artifact.RelativePath + "\0" + artifact.Content)));
-        return new Analysis(read.Diagnostics, artifacts, fingerprint);
+        return new Analysis(read.Diagnostics, artifacts);
     }
 
     private static Analysis Analyze(ImmutableArray<TypeAnalysis?> models, CancellationToken cancellation)
@@ -106,8 +105,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         var artifacts = model.Diagnostics.Count == 0
             ? JobEmitter.Emit(model).OrderBy(static artifact => artifact.RelativePath, StringComparer.Ordinal).ToArray()
             : [];
-        var fingerprint = string.Join("\0", model.Diagnostics.Select(DiagnosticFingerprint).Concat(artifacts.Select(static artifact => artifact.RelativePath + "\0" + artifact.Content)));
-        return new Analysis(model.Diagnostics.ToArray(), artifacts, fingerprint);
+        return new Analysis(model.Diagnostics, artifacts);
     }
 
     private static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<Analysis> analysis)
@@ -124,22 +122,24 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
 
     private static void Report(SourceProductionContext context, Analysis analysis, Compilation compilation)
     {
+        var trees = ((CSharpCompilation)compilation).SyntaxTrees;
         foreach (var diagnostic in analysis.Diagnostics)
+        {
+            var severity = diagnostic.Severity;
             context.ReportDiagnostic(Diagnostic.Create(
-                new DiagnosticDescriptor(diagnostic.Code, "Invalid timeline declaration", "{0}", "Tl.Generation", diagnostic.Code is "TLGEN115" ? DiagnosticSeverity.Info : diagnostic.Code is "TLGEN98" or "TLGEN107" or "TLGEN113" or "TLGEN114" or "TLGEN117" ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error, true),
-                Location(diagnostic, compilation), diagnostic.Message));
+                new DiagnosticDescriptor(diagnostic.Code, "Invalid timeline declaration", "{0}", "Tl.Generation", severity, true,
+                    customTags: severity == DiagnosticSeverity.Error ? [WellKnownDiagnosticTags.NotConfigurable] : []),
+                Location(diagnostic, trees), diagnostic.Message));
+        }
     }
 
-    private static Location Location(DeclarationDiagnostic diagnostic, Compilation compilation)
+    private static Location Location(DeclarationDiagnostic diagnostic, ImmutableArray<SyntaxTree> trees)
     {
         if (diagnostic.SpanStart < 0)
             return Microsoft.CodeAnalysis.Location.None;
         var span = new TextSpan(diagnostic.SpanStart, diagnostic.SpanLength);
-        foreach (var tree in compilation.SyntaxTrees)
-        {
-            if (tree.FilePath == diagnostic.File && span.End <= tree.Length)
-                return Microsoft.CodeAnalysis.Location.Create(tree, span);
-        }
+        if ((uint)diagnostic.TreeIndex < (uint)trees.Length && span.End <= trees[diagnostic.TreeIndex].Length)
+            return Microsoft.CodeAnalysis.Location.Create(trees[diagnostic.TreeIndex], span);
         return Microsoft.CodeAnalysis.Location.Create(
             diagnostic.File,
             span,
@@ -148,13 +148,13 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
                 new LinePosition(diagnostic.EndLine - 1, diagnostic.EndColumn - 1)));
     }
 
-    private static string DiagnosticFingerprint(DeclarationDiagnostic diagnostic)
-        => diagnostic.File + "\0" + diagnostic.Line + "\0" + diagnostic.Column + "\0" + diagnostic.Code + "\0" + diagnostic.Message;
-
     internal sealed record Analysis(
         IReadOnlyList<DeclarationDiagnostic> Diagnostics,
-        IReadOnlyList<CompileArtifact> Artifacts,
-        string Fingerprint);
+        IReadOnlyList<CompileArtifact> Artifacts)
+    {
+        internal string Fingerprint { get; } = string.Join("\0", Diagnostics.Select(static d => d.Fingerprint)
+            .Concat(Artifacts.Select(static a => a.RelativePath + "\0" + a.Content)));
+    }
 
     internal sealed class ModelsComparer : IEqualityComparer<ImmutableArray<SystemTypeModel>>
     {

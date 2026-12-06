@@ -22,7 +22,7 @@ internal sealed record TypeAnalysis(
     private string Build()
     {
         var builder = new StringBuilder(TypeName);
-        Append(builder, ContractSite is null ? "" : Site(ContractSite));
+        Append(builder, ContractSite?.Fingerprint ?? "");
         foreach (var consumer in Consumers)
         {
             Append(builder, consumer.TrackTypeName);
@@ -33,12 +33,10 @@ internal sealed record TypeAnalysis(
             Append(builder, consumer.Job.TypeName);
         }
         foreach (var diagnostic in JobDiagnostics)
-            Append(builder, Diagnostic(diagnostic));
+            Append(builder, diagnostic.Fingerprint);
         return builder.ToString();
 
         static void Append(StringBuilder builder, string value) => builder.Append('\0').Append(value);
-        static string Diagnostic(DeclarationDiagnostic diagnostic) => $"{diagnostic.File}\0{diagnostic.Line}\0{diagnostic.Column}\0{diagnostic.Code}\0{diagnostic.Message}\0{diagnostic.SpanStart}\0{diagnostic.SpanLength}\0{diagnostic.EndLine}\0{diagnostic.EndColumn}";
-        static string Site(DeclarationDiagnostic site) => $"{site.File}\0{site.Line}\0{site.Column}\0{site.SpanStart}\0{site.SpanLength}\0{site.EndLine}\0{site.EndColumn}";
     }
 }
 
@@ -56,7 +54,7 @@ internal static class TypeAnalyzer
         var compilation = model.Compilation;
         var name = Symbols.Name(type);
         if (Contract(compilation) is not { } contracts)
-            return new TypeAnalysis(name, ContractSite(syntax), [], []);
+            return new TypeAnalysis(name, ContractSite(syntax, compilation), [], []);
         if (type.TypeKind == TypeKind.Interface)
             return null;
         if (IsNewStyle(type))
@@ -67,11 +65,11 @@ internal static class TypeAnalyzer
             : new TypeAnalysis(name, null, job.Value.Consumers, job.Value.Diagnostics);
     }
 
-    private static DeclarationDiagnostic? ContractSite(TypeDeclarationSyntax syntax)
+    private static DeclarationDiagnostic? ContractSite(TypeDeclarationSyntax syntax, Compilation compilation)
     {
         foreach (var token in syntax.DescendantTokens())
             if (token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == "ITrack")
-                return Symbols.Site(syntax);
+                return Symbols.Site(syntax, compilation);
         return null;
     }
 
@@ -85,10 +83,10 @@ internal static class TypeAnalyzer
         var markers = type.AllInterfaces.Where(item => Symbols.Same(item.OriginalDefinition, contracts.Job)).ToArray();
         if (markers.Length == 0)
             return null;
-        var errors = new List<DeclarationDiagnostic>();
+        var errors = new DiagnosticList(compilation);
         void Err(string msg) => Symbols.Error(errors, syntax, "TLGEN65", $"Job '{name}' {msg}");
-        if (type.IsAbstract) { Err("cannot be abstract."); return ([], errors); }
-        if (type.Arity > 0 || type.TypeParameters.Length > 0) { Err("cannot be generic; open type parameters cannot be registered as timeline jobs."); return ([], errors); }
+        if (type.IsAbstract) { Err("cannot be abstract."); return ([], errors.Items); }
+        if (type.Arity > 0 || type.TypeParameters.Length > 0) { Err("cannot be generic; open type parameters cannot be registered as timeline jobs."); return ([], errors.Items); }
         var identity = compilation.AssemblyName + "\0" + name;
         var discovered = new List<JobConsumer>();
         var valid = true;
@@ -106,8 +104,8 @@ internal static class TypeAnalyzer
             discovered.Add(new(Symbols.Name(track), Symbols.Name(clip), new JobDefinition(name), identity, PairLayout.Of(track, clip), PairLayout.NestedTypes(track, clip)));
         }
         if (!valid)
-            return ([], errors);
-        return (discovered.OrderBy(static item => item.TrackTypeName + "\0" + item.ClipTypeName, StringComparer.Ordinal).ToArray(), errors);
+            return ([], errors.Items);
+        return (discovered.OrderBy(static item => item.TrackTypeName + "\0" + item.ClipTypeName, StringComparer.Ordinal).ToArray(), errors.Items);
     }
 
     internal static bool IsNewStyle(INamedTypeSymbol type)

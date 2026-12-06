@@ -51,35 +51,150 @@ public sealed class IncrementalTests
     static IncrementalStepRunReason[] Reasons(GeneratorDriverRunResult run, string step)
         => run.Results[0].TrackedSteps[step].SelectMany(trace => trace.Outputs).Select(output => output.Reason).ToArray();
 
+    const string StateWithUnusedField = """
+        using Tl;
+        namespace Domain;
+        [TlState] public partial struct Teleported
+        {
+            public float Offset;
+        #pragma warning disable TLGEN114
+            public float Unused;
+        #pragma warning restore TLGEN114
+        }
+        [TlClip("Hello/Teleport")] public struct TeleportClip { public float Distance; }
+        [TlKind(Mode = KindMode.Each, Accepts = KindEntries.Pulses)] public struct TeleportKind { public static void Apply(in float move, ref Teleported player) { player.Offset += move; } }
+        public struct TeleportTrack : ITlTrack<TeleportClip>
+        {
+            [Pulse(typeof(TeleportKind), On = ClipEvent.Start)]
+            public static float Jump(in TlFrame<TeleportClip> frame) => frame.Clip.Distance;
+        }
+        """;
+
     [Fact]
     public void AWarningSitsInTheCompilationsOwnTreeSoAPragmaCanSilenceIt()
     {
-        const string source = """
-            using Tl;
-            namespace Domain;
-            [TlState] public partial struct Teleported
-            {
-                public float Offset;
-            #pragma warning disable TLGEN114
-                public float Unused;
-            #pragma warning restore TLGEN114
-            }
-            [TlClip("Hello/Teleport")] public struct TeleportClip { public float Distance; }
-            [TlKind(Mode = KindMode.Each, Accepts = KindEntries.Pulses)] public struct TeleportKind { public static void Apply(in float move, ref Teleported player) { player.Offset += move; } }
-            public struct TeleportTrack : ITlTrack<TeleportClip>
-            {
-                [Pulse(typeof(TeleportKind), On = ClipEvent.Start)]
-                public static float Jump(in TlFrame<TeleportClip> frame) => frame.Clip.Distance;
-            }
-            """;
-        var compilation = Compile(("Domain/Teleported.cs", source));
+        const string path = "Domain/Teleported.cs";
+        var compilation = Compile((path, StateWithUnusedField));
         var driver = NewDriver();
         var (run, _) = Step(ref driver, compilation);
         var warning = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
-        Assert.True(warning.Location.IsInSource, "a location made from a path alone is outside every tree, and the compiler applies #pragma only inside one");
+        Assert.True(warning.IsSuppressed);
         Assert.Same(compilation.SyntaxTrees.Single(), warning.Location.SourceTree);
         Assert.Equal(6, warning.Location.GetLineSpan().StartLinePosition.Line);
         Assert.Equal("Unused", warning.Location.SourceTree!.GetText().ToString(warning.Location.SourceSpan));
+
+        var source = StateWithUnusedField.Replace("#pragma warning disable TLGEN114", "").Replace("#pragma warning restore TLGEN114", "");
+        (run, _) = Step(ref driver, compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.Single(), CSharpSyntaxTree.ParseText(source, Parse, path)));
+        var active = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
+        Assert.False(active.IsSuppressed);
+        Assert.Equal(DiagnosticSeverity.Warning, active.Severity);
+        Assert.Equal(warning.GetMessage(), active.GetMessage());
+        Assert.Equal(warning.Location.GetLineSpan(), active.Location.GetLineSpan());
+    }
+
+    [Theory]
+    [InlineData("Domain/Teleported.cs")]
+    [InlineData("")]
+    public void AWarningKeepsItsTreeWhenTreesWithTheSamePathAreReordered(string path)
+    {
+        var compilation = Compile((path, StateWithUnusedField), (path, new string(' ', StateWithUnusedField.Length)));
+        var origin = compilation.SyntaxTrees[0];
+        var driver = NewDriver();
+        var (run, _) = Step(ref driver, compilation);
+        Assert.Same(origin, Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114").Location.SourceTree);
+
+        var reordered = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(compilation.SyntaxTrees.Reverse());
+        (run, _) = Step(ref driver, reordered);
+        var warning = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
+        Assert.Same(origin, warning.Location.SourceTree);
+        Assert.True(warning.IsSuppressed);
+    }
+
+    [Fact]
+    public void APartialSystemFieldErrorKeepsItsTreeWhenOnlyThatTreeMoves()
+    {
+        const string system = """
+            using Tl;
+            [TimelineSystem] public ref partial struct GaugeSystem { }
+            [TlKind(Mode = KindMode.Each)] public struct GaugeKind { public static void Apply(in float total) { } }
+            """;
+        const string field = "public ref partial struct GaugeSystem { public string Invalid; }";
+        const string path = "Gauge.cs";
+        var compilation = Compile((path, system), (path, field), (path, new string(' ', field.Length)));
+        var origin = compilation.SyntaxTrees[1];
+        var driver = NewDriver();
+        var (run, _) = Step(ref driver, compilation);
+        Assert.Same(origin, Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN99").Location.SourceTree);
+
+        var reordered = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(compilation.SyntaxTrees[0], compilation.SyntaxTrees[2], origin);
+        (run, _) = Step(ref driver, reordered);
+        var error = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN99");
+        Assert.Same(origin, error.Location.SourceTree);
+        Assert.Equal("Invalid", origin.GetText().ToString(error.Location.SourceSpan));
+    }
+
+    [Fact]
+    public void TrailingSpacesAboveAPragmaMoveTheCachedWarningSpan()
+    {
+        const string path = "Teleported.cs";
+        var compilation = Compile((path, StateWithUnusedField));
+        var driver = NewDriver();
+        var (run, _) = Step(ref driver, compilation);
+        var before = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
+        var spaces = new string(' ', before.Location.SourceSpan.Start);
+        var edited = CSharpSyntaxTree.ParseText(StateWithUnusedField.Replace("using Tl;", "using Tl;" + spaces), Parse, path);
+        (run, _) = Step(ref driver, compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.Single(), edited));
+        var after = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN114");
+        Assert.Same(edited, after.Location.SourceTree);
+        Assert.Equal(before.Location.GetLineSpan(), after.Location.GetLineSpan());
+        Assert.Equal(before.Location.SourceSpan.Start + spaces.Length, after.Location.SourceSpan.Start);
+        Assert.Equal("Unused", edited.GetText().ToString(after.Location.SourceSpan));
+        Assert.True(after.IsSuppressed);
+    }
+
+    [Fact]
+    public void EditingAParameterUpdatesTheCachedWarningEndPosition()
+    {
+        const string source = """
+            using Tl;
+            public struct Gauge { public float Reading; }
+            [TlKind(Mode = KindMode.Each)] public struct GaugeKind
+            {
+                public static void Apply(in float total, ref Gauge gauge) => gauge.Reading = total;
+            }
+            """;
+        var compilation = Compile(("Gauge.cs", source));
+        var driver = NewDriver();
+        var (run, _) = Step(ref driver, compilation);
+        var before = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN117");
+        var edited = CSharpSyntaxTree.ParseText(source.Replace("ref Gauge gauge", "ref Gauge\n        gauge"), Parse, "Gauge.cs");
+        (run, _) = Step(ref driver, compilation.ReplaceSyntaxTree(compilation.SyntaxTrees.Single(), edited));
+        var after = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN117");
+        Assert.Equal(before.GetMessage(), after.GetMessage());
+        Assert.Equal(before.Location.SourceSpan.Start, after.Location.SourceSpan.Start);
+        Assert.Equal("ref Gauge\n        gauge", edited.GetText().ToString(after.Location.SourceSpan));
+        Assert.Equal(before.Location.GetLineSpan().EndLinePosition.Line + 1, after.Location.GetLineSpan().EndLinePosition.Line);
+    }
+
+    [Fact]
+    public void APragmaCannotSuppressAnInvalidKindError()
+    {
+        const string source = """
+            using Tl;
+            #pragma warning disable TLGEN116
+            [TlKind(Combine = KindCombine.Or)] public struct GaugeKind
+            {
+                public static void Combine(ref float total, in float next) { }
+                public static void Apply(in float total) { }
+            }
+            """;
+        var driver = NewDriver();
+        var (run, trees) = Step(ref driver, Compile(("Gauge.cs", source)));
+        var error = Assert.Single(run.Diagnostics, static d => d.Id == "TLGEN116");
+        Assert.Equal(DiagnosticSeverity.Error, error.Severity);
+        Assert.Contains(WellKnownDiagnosticTags.NotConfigurable, error.Descriptor.CustomTags);
+        Assert.False(error.IsSuppressed);
+        Assert.Empty(trees);
     }
 
     [Fact]

@@ -19,7 +19,7 @@ internal static class DerivedKinds
 
     internal static bool IsPlainValue(INamedTypeSymbol? value) => value is { TypeKind: TypeKind.Struct, IsUnmanagedType: true, IsGenericType: false };
 
-    internal static KindDecl Build(INamedTypeSymbol kindType, DerivedKind template, INamedTypeSymbol? value, SyntaxNode site, List<DeclarationDiagnostic> diagnostics)
+    internal static KindDecl Build(INamedTypeSymbol kindType, DerivedKind template, INamedTypeSymbol? value, SyntaxNode site, DiagnosticList diagnostics)
     {
         var display = value is null ? Symbols.Name(kindType) : Symbols.Name(value);
         var label = template + "<" + display + ">";
@@ -51,13 +51,13 @@ internal static class DerivedKinds
         => type.SpecialType is SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16
             or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64;
 
-    internal static void CheckTwoWriters(IReadOnlyList<KindDecl> kinds, IReadOnlyDictionary<string, SyntaxNode> kindSites, IReadOnlyList<SystemConsumer> consumers, IReadOnlyDictionary<string, SyntaxNode> consumerSites, List<DeclarationDiagnostic> diagnostics)
+    internal static void CheckTwoWriters(IReadOnlyList<KindDecl> kinds, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, IReadOnlyList<SystemConsumer> consumers, IReadOnlyDictionary<string, DeclarationDiagnostic> consumerSites, List<DeclarationDiagnostic> diagnostics)
     {
-        var writers = new Dictionary<string, List<(string Name, DerivedKind Derived, SyntaxNode Site)>>(StringComparer.Ordinal);
-        void Add(string column, string name, DerivedKind derived, SyntaxNode node)
+        var writers = new Dictionary<string, List<(string Name, DerivedKind Derived, DeclarationDiagnostic Site)>>(StringComparer.Ordinal);
+        void Add(string column, string name, DerivedKind derived, DeclarationDiagnostic site)
         {
             if (!writers.TryGetValue(column, out var list)) writers[column] = list = [];
-            if (!list.Any(w => w.Name == name)) list.Add((name, derived, node));
+            if (!list.Any(w => w.Name == name)) list.Add((name, derived, site));
         }
         foreach (var kind in kinds)
             foreach (var parameter in kind.ApplyParams.Concat(kind.IdleParams ?? []))

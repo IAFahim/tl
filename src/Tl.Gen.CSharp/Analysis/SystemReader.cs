@@ -89,7 +89,7 @@ internal static partial class SystemReader
         return false;
     }
 
-    static SystemDecl ReadSystem(INamedTypeSymbol type, SyntaxNode site, List<DeclarationDiagnostic> diagnostics)
+    static SystemDecl ReadSystem(INamedTypeSymbol type, SyntaxNode site, DiagnosticList diagnostics)
     {
         var name = Symbols.Name(type);
         var fields = new List<SystemField>();
@@ -160,10 +160,10 @@ internal static partial class SystemReader
     static bool IsTl(INamedTypeSymbol type, string name)
         => type.Name == name && type.ConstructedFrom.ContainingNamespace?.ToDisplayString() == "Tl";
 
-    static SystemConsumer? ReadConsumer(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts)
+    static SystemConsumer? ReadConsumer(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, Compilation compilation)
     {
         var name = Symbols.Name(type);
-        var local = new List<DeclarationDiagnostic>();
+        var local = new DiagnosticList(compilation);
         void Err(string code, string message) => Symbols.Error(local, site, code, message);
         ITypeSymbol? track = null, clip = null, marker = null;
         var blendable = false;
@@ -188,7 +188,7 @@ internal static partial class SystemReader
         if (track is not null && marker is not null)
         {
             Err("TLGEN99", $"Consumer '{name}' implements both ITrack and IMarker; a consumer is either a pair consumer or a marker consumer.");
-            return new(name, Symbols.Name(track), Symbols.Name(clip!), "", true, false, 0, MemberSystems(type, contracts), [], local);
+            return new(name, Symbols.Name(track), Symbols.Name(clip!), "", true, false, 0, MemberSystems(type, contracts), [], local.Items);
         }
         var members = MemberSystems(type, contracts);
         var methods = new List<ConsumerMethod>();
@@ -205,10 +205,10 @@ internal static partial class SystemReader
         foreach (var removed in new[] { "ExecuteBatch", "OnMarker" })
             if (HasMethod(type, removed)) RemovedConsumer(type, removed, site, local);
         if (fold is not null && !HasFeederMethods(type)) RemovedConsumer(type, "Fold", site, local);
-        if (methods.Count == 0 && local.Count == 0 && !HasFeederMethods(type) && !HasMethod(type, "OnClipStart") && !HasMethod(type, "OnClipEnd"))
+        if (methods.Count == 0 && local.Items.Count == 0 && !HasFeederMethods(type) && !HasMethod(type, "OnClipStart") && !HasMethod(type, "OnClipEnd"))
             Err("TLGEN99", $"Consumer '{name}' declares no readable consumer method; add an event-only clip hook or a [Feeds]/[Pulse] method.");
         var key = track is null ? StableKey(marker!) : StablePairKey(track, clip!);
-        return new(name, track is null ? "" : Symbols.Name(track), clip is null ? "" : Symbols.Name(clip), marker is null ? "" : Symbols.Name(marker), marker is not null, blendable, key, members, methods, local) { ClipBlendable = ClipBlends(type, contracts) };
+        return new(name, track is null ? "" : Symbols.Name(track), clip is null ? "" : Symbols.Name(clip), marker is null ? "" : Symbols.Name(marker), marker is not null, blendable, key, members, methods, local.Items) { ClipBlendable = ClipBlends(type, contracts) };
     }
 
     internal static bool ClipBlends(INamedTypeSymbol type, ContractSet? contracts)
@@ -246,7 +246,7 @@ internal static partial class SystemReader
         return "";
     }
 
-    static List<FeederDecl> ReadFeeders(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, KindContracts kc, ITypeSymbol? track, ITypeSymbol? clip, ITypeSymbol? marker, List<string> foldTypes, List<DeclarationDiagnostic> diagnostics, Compilation compilation, Dictionary<string, (INamedTypeSymbol Type, SyntaxNode Site)> foreign, Dictionary<string, (KindDecl Kind, SyntaxNode Site)> derived)
+    static List<FeederDecl> ReadFeeders(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, KindContracts kc, ITypeSymbol? track, ITypeSymbol? clip, ITypeSymbol? marker, List<string> foldTypes, DiagnosticList diagnostics, Compilation compilation, Dictionary<string, (INamedTypeSymbol Type, SyntaxNode Site)> foreign, Dictionary<string, (KindDecl Kind, DeclarationDiagnostic Site)> derived)
     {
         var result = new List<FeederDecl>();
         var assembly = compilation.Assembly;
@@ -333,7 +333,7 @@ internal static partial class SystemReader
             {
                 var decl = DerivedKinds.Build(kindType, template, value, where, diagnostics);
                 kindName = decl.Id;
-                if (!derived.ContainsKey(kindName)) derived[kindName] = (decl, where);
+                if (!derived.ContainsKey(kindName)) derived[kindName] = (decl, diagnostics.Site(where));
             }
             else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Symbols.Name(kindType))) foreign[Symbols.Name(kindType)] = (kindType, site);
             var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Symbols.Name(method.ReturnType), new(ConsumerMethodKind.Feeder, parameters, [.. foldTypes], []));
@@ -372,7 +372,7 @@ internal static partial class SystemReader
         return "";
     }
 
-    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, List<DeclarationDiagnostic> diagnostics)
+    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, DiagnosticList diagnostics)
     {
         AttributeData? attribute = null;
         foreach (var candidate in type.GetAttributes())
@@ -489,7 +489,7 @@ internal static partial class SystemReader
         return any;
     }
 
-    static KindDecl? ReadForeignKind(INamedTypeSymbol type, SyntaxNode site, List<DeclarationDiagnostic> diagnostics)
+    static KindDecl? ReadForeignKind(INamedTypeSymbol type, SyntaxNode site, DiagnosticList diagnostics)
     {
         AttributeData? attribute = null;
         foreach (var candidate in type.GetAttributes())
@@ -504,7 +504,7 @@ internal static partial class SystemReader
         return new(type.Name, Symbols.Name(type), Symbols.Name(apply.Parameters[0].Type), NamedInt(attribute, "Mode") == 1, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, [], []) { Foreign = true, Id = StableName(type) };
     }
 
-    static IReadOnlyList<SystemAssignment> AssignKinds(IReadOnlyList<SystemDecl> systems, IReadOnlyList<SystemAssignment> assignments, List<KindDecl> kinds, IReadOnlyDictionary<string, SyntaxNode> kindSites, IReadOnlyDictionary<string, SyntaxNode> consumerSites, List<DeclarationDiagnostic> diagnostics)
+    static IReadOnlyList<SystemAssignment> AssignKinds(IReadOnlyList<SystemDecl> systems, IReadOnlyList<SystemAssignment> assignments, List<KindDecl> kinds, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, IReadOnlyDictionary<string, DeclarationDiagnostic> consumerSites, List<DeclarationDiagnostic> diagnostics)
     {
         var byName = new Dictionary<string, KindDecl>(StringComparer.Ordinal);
         foreach (var kind in kinds)
@@ -585,7 +585,7 @@ internal static partial class SystemReader
         }).ToList();
     }
 
-    static KindDecl Route(KindDecl kind, SystemAssignment a, IReadOnlyDictionary<string, SyntaxNode> kindSites, List<DeclarationDiagnostic> diagnostics, ref int precombined)
+    static KindDecl Route(KindDecl kind, SystemAssignment a, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, List<DeclarationDiagnostic> diagnostics, ref int precombined)
     {
         if (kind.Foreign) return kind;
         if (kind.Associative)
@@ -635,7 +635,7 @@ internal static partial class SystemReader
         return members;
     }
 
-    static IMethodSymbol? Pick(INamedTypeSymbol type, string name, IAssemblySymbol assembly, List<DeclarationDiagnostic> diagnostics, SyntaxNode site)
+    static IMethodSymbol? Pick(INamedTypeSymbol type, string name, IAssemblySymbol assembly, DiagnosticList diagnostics, SyntaxNode site)
     {
         IMethodSymbol? found = null;
         var duplicates = 0;
@@ -653,7 +653,7 @@ internal static partial class SystemReader
         return found;
     }
 
-    static ConsumerMethod? ReadFold(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, List<DeclarationDiagnostic> diagnostics, List<string> foldTypes, List<int> foldSizes)
+    static ConsumerMethod? ReadFold(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, DiagnosticList diagnostics, List<string> foldTypes, List<int> foldSizes)
     {
         var method = Pick(type, "Fold", type.ContainingAssembly, diagnostics, site);
         if (method is null) return null;
@@ -694,10 +694,10 @@ internal static partial class SystemReader
         return new(ConsumerMethodKind.Fold, parameters, [.. foldTypes], [.. foldSizes]);
     }
 
-    static void RemovedConsumer(INamedTypeSymbol type, string method, SyntaxNode site, List<DeclarationDiagnostic> diagnostics)
+    static void RemovedConsumer(INamedTypeSymbol type, string method, SyntaxNode site, DiagnosticList diagnostics)
         => Symbols.Error(diagnostics, site, "TLGEN95", $"Consumer '{Symbols.Name(type)}' uses the removed {method} dispatch. Feed a kind via [Feeds] or [Pulse], or write an event-only clip hook.");
 
-    static ConsumerMethod? ReadEvent(INamedTypeSymbol type, ConsumerMethodKind kind, SyntaxNode site, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, List<DeclarationDiagnostic> diagnostics)
+    static ConsumerMethod? ReadEvent(INamedTypeSymbol type, ConsumerMethodKind kind, SyntaxNode site, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, DiagnosticList diagnostics)
     {
         var name = kind.ToString();
         var method = Pick(type, name, type.ContainingAssembly, diagnostics, site);
@@ -725,7 +725,7 @@ internal static partial class SystemReader
         return null;
     }
 
-    static bool BindValue(INamedTypeSymbol type, string methodName, IParameterSymbol parameter, ContractSet contracts, List<DeclarationDiagnostic> diagnostics, SyntaxNode site, out ConsumerParam bound)
+    static bool BindValue(INamedTypeSymbol type, string methodName, IParameterSymbol parameter, ContractSet contracts, DiagnosticList diagnostics, SyntaxNode site, out ConsumerParam bound)
     {
         bound = new("", "", "", ConsumerParamKind.Context, -1);
         var name = Symbols.Name(type);
@@ -765,7 +765,7 @@ internal static partial class SystemReader
         return true;
     }
 
-    static bool CheckColumns(INamedTypeSymbol type, string method, List<ConsumerParam> parameters, List<DeclarationDiagnostic> diagnostics, SyntaxNode site)
+    static bool CheckColumns(INamedTypeSymbol type, string method, List<ConsumerParam> parameters, DiagnosticList diagnostics, SyntaxNode site)
     {
         var columns = parameters.Where(static p => p.Kind is ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly).ToArray();
         if (columns.Length <= 30 && columns.Select(static p => (p.Kind, p.TypeName)).Distinct().Count() == columns.Length) return true;
@@ -819,7 +819,7 @@ internal static partial class SystemReader
     static IReadOnlyList<SystemAssignment> Assign(
         IReadOnlyList<SystemDecl> systems,
         IReadOnlyList<SystemConsumer> consumers,
-        IReadOnlyDictionary<string, SyntaxNode> sites,
+        IReadOnlyDictionary<string, DeclarationDiagnostic> sites,
         List<DeclarationDiagnostic> diagnostics)
     {
         var result = new List<SystemAssignment>();
