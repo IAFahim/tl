@@ -367,7 +367,6 @@ public static unsafe class PlaybackRules
             {
                 slot.Timeline = tl->Next;
                 slot.Tick = 0;
-                slot.Channel = (byte)timelines[tl->Next - 1].Channel;
                 handover = true;
                 motion = PlaybackMotion.Handed;
             }

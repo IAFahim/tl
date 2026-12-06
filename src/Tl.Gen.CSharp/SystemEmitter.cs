@@ -210,20 +210,21 @@ internal static class SystemEmitter
         EmitLocalDecls(writer, shape);
         W(writer, "var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
         EmitEntityScanOpen(writer);
-        W(writer, "var __count = __e < __pview.EntityCount ? __pview.Counts[__e] : 0;");
-        W(writer, "var __prun = __count == 0 ? null : __pview.RunOf(__e);");
+        W(writer, "var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);");
         W(writer, "var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __prun + __count; var __pq = 0;");
         W(writer, "for (var __s = 0; __s < __count; __s++)");
         W(writer, "{");
         W(writer, "var __ps = __prun + __s;");
-        W(writer, "var __pcopy = *__ps;");
-        W(writer, "if (__pcopy.Timeline == 0) continue;");
-        W(writer, "var __pt = __pview.TickOf(__ps); __pcopy.Tick = __pt;");
-        W(writer, "var __pb = __ps; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;");
-        W(writer, "if (__pcopy.Rate != 0)");
+        W(writer, "var __pcopy = *__ps; __pcopy.Tick = __pview.TickOf(__ps);");
+        W(writer, "var __pb = &__pcopy; var __pk = 1; Tl.Playback* __pc = null; var __pw = false;");
+        W(writer, "if (__pq < __smp && __pcs[__pq].Channel == __s)");
         W(writer, "{");
-        W(writer, "__pb = &__pcopy; __pk = Tl.KindRules.CopiesOf(__pcs, __smp, ref __pq, in __pcopy, out __pc);");
-        W(writer, "if (__pc == null && (__pk = Tl.PlaybackRules.Crossed(in __pcopy)) > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }");
+        W(writer, "__pc = __pcs + __pq++; while (__pq < __smp && __pcs[__pq].Phase != 0) __pq++; __pk = (int)(__pcs + __pq - __pc);");
+        W(writer, "}");
+        W(writer, "else if (__pcopy.Rate != 0)");
+        W(writer, "{");
+        W(writer, "__pk = Tl.PlaybackRules.Crossed(in __pcopy);");
+        W(writer, "if (__pk > 1) { __pw = __eks == null && (__pk = Tl.PlaybackRules.Rewind(ref __pcopy, __pk, __view.Timelines, __view.TimelineCount, forward)) != 0; if (!__pw) __pk = 1; }");
         W(writer, "}");
         W(writer, "for (var __j = 0; __j < __pk; __j++)");
         W(writer, "{");
@@ -231,7 +232,7 @@ internal static class SystemEmitter
         W(writer, "if ((__pb->Flags & (Tl.PlaybackFlags.Ended | Tl.PlaybackFlags.Paused | Tl.PlaybackFlags.Stopping)) != 0 && !Tl.PlaybackRules.Resumes(__pb->Flags, forward)) continue;");
         W(writer, "var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb->Timeline));");
         W(writer, "if (__tl is null || __tl->Duration == 0) continue;");
-        W(writer, "var __tick = __pb == __ps ? __pt : __pb->Tick; var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;");
+        W(writer, "var __tick = __pb->Tick; var __stage = Tl.LibraryViewReader.StageAt(__tl, __tick); if (__stage == null) continue;");
         W(writer, "var __backward = forward ? (__pb->Flags & Tl.PlaybackFlags.Reverse) != 0 : (__pb->Flags & Tl.PlaybackFlags.Reverse) == 0;");
         W(writer, "var __base = ((__pb->Flags & Tl.PlaybackFlags.StartPending) != 0 && __tick > 0) || (__pb->Flags & Tl.PlaybackFlags.ReenterPending) != 0 ? Tl.FrameFlags.Synthetic : Tl.FrameFlags.None;");
         EmitBind(writer, shape, "__e", "__s");
@@ -1110,15 +1111,16 @@ internal static class SystemEmitter
         if (assignment.Parallel)
         {
             var hasEvents = HasEvents(assignment);
+            var eventCount = shape.Events.Count;
             var init = new StringBuilder("var __st = new __PS { ");
             W(writer, "unsafe struct __PS { public System.IntPtr __w; public System.IntPtr __p;");
             for (var i = 0; i < shape.Columns.Count; i++) if (shape.UsedColumns[i]) { W(writer, $"public {shape.Columns[i].ElementTypeName}* __c{i};"); init.Append($"__c{i} = __p{i}, "); }
             W(writer, "public int __n; public int __forward;");
             for (var i = 0; i < shape.Contexts.Count; i++) if (shape.UsedContexts[i]) W(writer, $"public void* __x{i};");
-            for (var i = 0; i < shape.Events.Count; i++) W(writer, $"public {shape.Events[i].TypeName}* __ev{i};");
+            for (var i = 0; i < eventCount; i++) W(writer, $"public {shape.Events[i].TypeName}* __ev{i};");
             W(writer, "}");
             W(writer, "static unsafe void __PChunk(void* __p, int __fw, int __ew, int __chunk) { var __s = (__PS*)__p; var world = (Tl.TimelineWorld)Tl.TlWorkers.Target(__s->__w); var players = (Tl.PlaybackTable)Tl.TlWorkers.Target(__s->__p); var forward = __s->__forward != 0;");
-            for (var i = 0; i < shape.Events.Count; i++) W(writer, $"{shape.Events[i].TypeName} __se{i} = __s->__ev{i}[__chunk].Writer;");
+            for (var i = 0; i < eventCount; i++) W(writer, $"{shape.Events[i].TypeName} __se{i} = __s->__ev{i}[__chunk].Writer;");
             if (hasEvents) W(writer, $"TlSystems.TlSystem_{safe}.RunEventRange(world, players, forward{PArgs(shape)});");
             if (assignment.Kinds.Count > 0) W(writer, $"var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_{safe}.Kinds(world, players, __ks, forward{PArgs(shape, false)});");
             W(writer, "}");
@@ -1131,7 +1133,15 @@ internal static class SystemEmitter
                 W(writer, $"if (workers.WorkerCount == 1) {{ TlSystems.TlSystem_{safe}.Run(world, players, forward{Args()}); return; }}");
                 if (hasEvents) W(writer, $"TlSystems.TlSystem_{safe}.RunClose(world, players, forward{Args()});");
                 W(writer, "var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);");
-                for (var i = 0; i < shape.Events.Count; i++) { W(writer, $"var __segs{i} = stackalloc {shape.Events[i].TypeName}[__chunks]; for (var __i = 0; __i < __chunks; __i++) __segs{i}[__i] = new {shape.Events[i].TypeName}(128);"); init.Append($"__ev{i} = __segs{i}, "); }
+                for (var i = 0; i < eventCount; i++)
+                {
+                    var type = shape.Events[i].TypeName;
+                    W(writer, $"var __segs{i} = stackalloc {type}[__chunks]; new System.Span<{type}>(__segs{i}, __chunks).Clear();");
+                    init.Append($"__ev{i} = __segs{i}, ");
+                }
+                if (eventCount > 0) W(writer, "try {");
+                for (var i = 0; i < eventCount; i++)
+                    W(writer, $"for (var __i = 0; __i < __chunks; __i++) __segs{i}[__i] = new {shape.Events[i].TypeName}(128);");
                 for (var i = 0; i < shape.Contexts.Count; i++) if (shape.UsedContexts[i]) init.Append($"__x{i} = System.Runtime.CompilerServices.Unsafe.AsPointer(ref this.{shape.Contexts[i].Name}), ");
                 init.Append("__n = __len, __forward = forward ? 1 : 0 };");
                 W(writer, init.ToString());
@@ -1143,7 +1153,10 @@ internal static class SystemEmitter
                     EmitClearPulses(writer, assignment, "players.Kinds", "__len");
                     W(writer, "}");
                 }
-                for (var i = 0; i < shape.Events.Count; i++) { W(writer, $"this.{shape.Events[i].Name}.ConcatSegments(__segs{i}, __chunks); for (var __j = 0; __j < __chunks; __j++) __segs{i}[__j].Dispose();"); }
+                for (var i = 0; i < eventCount; i++) W(writer, $"this.{shape.Events[i].Name}.ConcatSegments(__segs{i}, __chunks);");
+                if (eventCount > 0) W(writer, "} finally {");
+                for (var i = 0; i < eventCount; i++) W(writer, $"for (var __j = 0; __j < __chunks; __j++) __segs{i}[__j].Dispose();");
+                if (eventCount > 0) W(writer, "}");
             });
             W(writer, "}");
         }

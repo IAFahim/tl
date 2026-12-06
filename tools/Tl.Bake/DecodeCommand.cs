@@ -38,7 +38,8 @@ internal static class DecodeCommand
     static int Library(byte[] lib, BakerAssemblyResolver resolver, string dir)
     {
         var manifest = TlScene.ManifestOf(lib, out var entries);
-        var channels = manifest.Channels.OrderBy(c => c.Value).Select(c => c.Key).ToList();
+        var channels = manifest.Channels.OrderBy(c => c.Value).Select((c, i) => c.Value == i + 1 ? c.Key :
+            throw new BakeDiagnosticException("Unused channel names are not stored in game.tlib.")).ToList();
         Directory.CreateDirectory(dir);
         foreach (var (name, tlb) in entries)
         {

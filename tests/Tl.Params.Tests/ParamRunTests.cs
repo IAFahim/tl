@@ -5,6 +5,12 @@ using Xunit;
 
 namespace Tl.Params.Tests;
 
+public struct BellAndChimeTrack : IBlend<BellClip>, IBlend<ChimeClip>
+{
+    public void Blend(in BellClip first, in BellClip second, float factor, out BellClip result) => result = first;
+    public void Blend(in ChimeClip first, in ChimeClip second, float factor, out ChimeClip result) => result = first;
+}
+
 public sealed unsafe class ParamRunTests
 {
     const int Steps = 320, BackwardFrom = 200, BackwardTo = 240;
@@ -335,6 +341,33 @@ public sealed unsafe class ParamRunTests
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    [Fact]
+    public void AParamCannotBindTwoClipTypesAtTheSameTrackAndStart()
+    {
+        var folder = Directory.CreateTempSubdirectory("tl-params-ambiguous-");
+        try
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, "tl.project.json"), """
+                {"schema":1,"tickRate":60,"channels":[],"timelines":["act.json"],"params":[{"name":"amount","type":"int"}]}
+                """);
+            File.WriteAllText(Path.Combine(folder.FullName, "act.json"), """
+                {"schema":1,"name":"act","duration":3,"tracks":[
+                  {"namespace":"Tl.Params.Tests","type":"BellAndChimeTrack","data":{},"clips":[
+                    {"namespace":"ParamGame","type":"BellClip","start":0,"end":3,"data":{"Strength":{"param":"amount","default":1}}},
+                    {"namespace":"ParamGame","type":"ChimeClip","start":0,"end":3,"data":{"Count":2,"Tone":"Low"}}
+                  ]}
+                ]}
+                """);
+            Assert.Empty(ParamPack.Pack(folder.FullName, Game, new Dictionary<string, JsonNode?> { ["amount"] = 99 }).Chained);
+            var error = Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() => ParamPack.Pack(folder.FullName, Game));
+            Assert.Contains("timeline 'act' track 0", error.Message);
+            Assert.Contains("tick 0", error.Message);
+            Assert.Contains("BellClip", error.Message);
+            Assert.Contains("ChimeClip", error.Message);
+        }
+        finally { folder.Delete(true); }
     }
 
     static bool Same((Body Body, Pose Pose) a, (Body Body, Pose Pose) b) => Same(a.Body, b.Body) && BitConverter.SingleToInt32Bits(a.Pose.Angle) == BitConverter.SingleToInt32Bits(b.Pose.Angle) && a.Pose.Bits == b.Pose.Bits && a.Pose.Marks == b.Pose.Marks;

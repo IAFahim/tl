@@ -38,9 +38,9 @@ public sealed unsafe class PlaybackImage : IDisposable
         return value;
     }
 
-    internal void Same(long value)
+    internal void Same(long value, bool valid = true)
     {
-        if (Of(value) != value) throw new InvalidOperationException("The image was saved from a table of another shape or library.");
+        if (Of(value) != value || !valid) throw new InvalidOperationException("The image was saved from a table of another shape or library.");
     }
 
     internal void End()

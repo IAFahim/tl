@@ -106,13 +106,13 @@ public sealed unsafe class PlaybackTable : IDisposable
     readonly ClosingList* _closing;
     int _growGate;
     bool _disposed;
-    internal ulong LibraryGeneration;
+    internal ulong LibraryGeneration, LibraryEpoch;
     public ParamRows Params;
     internal readonly ushort* Next;
     readonly ushort* _due;
     ushort* _blockDue;
     int _limit;
-    TimelineWorld? _owner;
+    internal TimelineWorld? Library;
     internal ushort Clock;
     internal bool Forward = true, Frozen;
     ulong* _dense;
@@ -237,7 +237,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Seal(int entity)
     {
         if (!Frozen) return;
-        var view = _owner!._view;
+        var view = Library!._view;
         var slots = SlotsOf(entity);
         var due = DueOf(entity);
         for (var i = 0; i < _counts[entity]; i++) due[i] = LazyTicks.Settle(slots + i, view.Timelines, view.TimelineCount, Clock, Forward);
@@ -261,11 +261,10 @@ public sealed unsafe class PlaybackTable : IDisposable
         }
     }
 
-    internal bool Lazy(TimelineWorld? world, bool forward)
+    internal bool Lazy(bool allowed, bool forward)
     {
-        if (_limit == 0 || world == null || _wait >= 0 && _wait-- > 0) { Thaw(); return false; }
-        if (_owner != world || Forward != forward) Thaw();
-        _owner = world;
+        if (_limit == 0 || !allowed || _wait >= 0 && _wait-- > 0) { Thaw(); return false; }
+        if (Forward != forward) Thaw();
         Forward = forward;
         if (Frozen) return true;
         Frozen = true;
@@ -557,12 +556,12 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (m is null) throw new ArgumentNullException(nameof(m));
         m.Begin(saving);
+        m.Same(_entities);
+        m.Same(_slotsPerEntity);
+        m.Same((long)LibraryEpoch, saving || _kinds != null || Library == null || Library.PlaybackEpoch == LibraryEpoch);
         Thaw();
         _kinds?.Sync();
         _kinds?.UndenseAll();
-        m.Same(_entities);
-        m.Same(_slotsPerEntity);
-        m.Same((long)LibraryGeneration);
         m.Same(_kinds?.Shape ?? -1);
         m.Io(_slots, (long)_entities * _slotsPerEntity * 8);
         m.Io(_counts, _entities * 4L);
@@ -589,6 +588,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Library = null;
         _kinds?.Dispose();
         RequestQueue.Free(_pending);
         RequestQueue.Free(_consumer);

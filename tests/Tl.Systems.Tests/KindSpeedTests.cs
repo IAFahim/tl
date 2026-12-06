@@ -1,5 +1,6 @@
 using KindGame;
 using Tl;
+using Tl.Gen.Tlb;
 using Xunit;
 
 namespace Tl.Systems.Tests;
@@ -53,6 +54,41 @@ public sealed unsafe class KindSpeedTests
             Players.Dispose();
             World.Dispose();
         }
+    }
+
+    [Fact(Skip = "Requires an owner decision on widening the sample indices shared by both hosts.")]
+    public void FiftyTwoRatedPlaybacksApplyEverySpanContribution()
+    {
+        const int Count = 52;
+        var timelines = Enumerable.Range(0, Count).Select(i => new TypedTimeline
+        {
+            Name = $"t{i:D2}",
+            Duration = 20,
+            Tracks =
+            {
+                new TypedTrack
+                {
+                    Type = typeof(FlameTrack),
+                    Data = TestDomain.Pack(1f),
+                    Clips = { new TypedClip { Type = typeof(FlameClip), Start = 0, End = 20, Data = TestDomain.Pack(1f) } },
+                },
+            },
+        }).ToArray();
+        using var world = new TimelineWorld(TestDomain.Library(timelines, typeof(Flame).Assembly));
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        var heat = new Heat[1];
+        var system = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = new Stamina[1], Heat = heat };
+        for (ushort id = 1; id <= Count; id++) players.Start(0, id);
+        world.Tick(players);
+        system.Run(world, players);
+        var before = heat[0].Value;
+        Assert.Equal(Count, before);
+        for (ushort id = 1; id <= Count; id++) players.SetSpeed(0, id, 64);
+        world.Tick(players);
+        system.Run(world, players);
+        for (var slot = 0; slot < Count; slot++) Assert.Equal(4, players.View.SlotOf(0, slot)->Tick);
+        Assert.Equal(BitConverter.SingleToInt32Bits(4f * Count), BitConverter.SingleToInt32Bits(heat[0].Value - before));
     }
 
     [Fact]

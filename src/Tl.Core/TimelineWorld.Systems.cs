@@ -66,7 +66,7 @@ public sealed partial class TimelineWorld
         var timelines = _view.Timelines;
         if (timelines == null) return;
         var count = _view.TimelineCount;
-        if (players.Lazy(_glideViewEscaped ? null : this, forward)) { AdvanceLazy(players, timelines, count, forward); players.Judge(); }
+        if (players.Lazy(!_glideViewEscaped, forward)) { AdvanceLazy(players, timelines, count, forward); players.Judge(); }
         else
             for (var w = 0; w < players.PlayingWords; w++)
                 for (var bits = players.PlayingBits[w]; bits != 0; bits &= bits - 1)
@@ -175,9 +175,10 @@ public sealed partial class TimelineWorld
 
     unsafe void SyncPlaybacks(PlaybackTable players)
     {
-        if (players.LibraryGeneration == _generation) return;
+        if (players.LibraryEpoch == PlaybackEpoch) return;
         players.Thaw();
-        for (var pass = 0; pass < 2; pass++)
+        var rebind = players.LibraryGeneration != _generation;
+        for (var pass = 0; rebind && pass < 2; pass++)
             for (var entity = 0; entity < players.EntityCapacity; entity++)
             {
                 var slots = players.SlotsOf(entity);
@@ -192,7 +193,9 @@ public sealed partial class TimelineWorld
                     else if (!PlaybackRules.Rebind(ref slots[slot], _view.Timelines, _view.TimelineCount)) { players.RemoveSlot(entity, slot); slots = players.SlotsOf(entity); }
                 }
             }
+        players.Library = this;
         players.LibraryGeneration = _generation;
+        players.LibraryEpoch = PlaybackEpoch;
     }
 
     unsafe void ApplyRecord(PlaybackTable players, in RequestRecord record)

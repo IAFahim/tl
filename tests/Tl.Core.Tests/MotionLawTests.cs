@@ -61,7 +61,6 @@ public unsafe class MotionLawTests
             {
                 slot.Timeline = tl->Next;
                 slot.Tick = 0;
-                slot.Channel = (byte)timelines[tl->Next - 1].Channel;
                 handover = true;
             }
             else if (tl->Hold != 0)
@@ -105,7 +104,6 @@ public unsafe class MotionLawTests
         {
             var next = timelines + (tl->Next - 1);
             slot.Timeline = tl->Next;
-            slot.Channel = (byte)next->Channel;
             slot.Tick = (ushort)(dir > 0 ? 0 : next->Duration - 1);
             return PlaybackMotion.Handed;
         }

@@ -85,6 +85,66 @@ public unsafe class PlaybackRulesTests
     }
 
     [Fact]
+    public void NextHandoverKeepsTheOriginalChannelExclusive()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Channel = 1, Next = 2, Duration = 1 },
+            new() { Id = 2, Channel = 2, Duration = 5 },
+            new() { Id = 3, Channel = 2, Duration = 5 },
+        };
+        var slots = Slots();
+        Assert.True(PlaybackRules.Start(ref slots, timelines, 3, 1, 0, out _));
+        Assert.True(PlaybackRules.Start(ref slots, timelines, 3, 3, 0, out _));
+        Assert.Equal(AdvanceResult.Kept, PlaybackRules.Advance(ref slots[0], timelines, 3, true));
+        Assert.Equal((ushort)2, slots[0].Timeline);
+        Assert.Equal((byte)1, slots[0].Channel);
+        Assert.True(PlaybackRules.StopChannel(ref slots, 2));
+        Assert.Equal((ushort)2, slots[0].Timeline);
+        Assert.Equal(1, slots.Length);
+    }
+
+    [Fact(Skip = "Requires an owner decision on predecessor history in the playback ABI.")]
+    public void WorldRewindReturnsToTheActualPredecessorOfNext()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 3, Duration = 2 },
+            new() { Id = 2, Next = 3, Duration = 5 },
+            new() { Id = 3, Duration = 3 },
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
+        using var players = new PlaybackTable(2);
+        players.Start(0, 1, 1);
+        players.Start(1, 2, 4);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        for (var entity = 0; entity < 2; entity++)
+        {
+            Assert.Equal((ushort)3, players.View.SlotOf(entity, 0)->Timeline);
+            Assert.Equal((ushort)0, players.View.SlotOf(entity, 0)->Tick);
+        }
+        world.Advance(players, false);
+        for (var entity = 0; entity < 2; entity++)
+        {
+            Assert.Equal((ushort)(entity + 1), players.View.SlotOf(entity, 0)->Timeline);
+            Assert.Equal((ushort)(1 + entity * 3), players.View.SlotOf(entity, 0)->Tick);
+        }
+    }
+
+    [Fact(Skip = "Requires an owner decision on timeline-ID controls for multiple playbacks.")]
+    public void TwoStartsOfTheSameUnchannelledTimelineKeepBothPositions()
+    {
+        var slots = Slots();
+        Assert.True(Start(ref slots, 4, 0));
+        Assert.True(Start(ref slots, 4, 2));
+        Assert.Equal(2, slots.Length);
+        Assert.Equal((ushort)0, slots[0].Tick);
+        Assert.Equal((ushort)2, slots[1].Tick);
+    }
+
+    [Fact]
     public void StopsPauseAndQueries()
     {
         var slots = Slots();
@@ -135,7 +195,7 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(AdvanceResult.Kept, Advance(ref jump));
         Assert.Equal(1, jump.Timeline);
         Assert.Equal(0, jump.Tick);
-        Assert.Equal(1, jump.Channel);
+        Assert.Equal(7, jump.Channel);
         Assert.Equal(PlaybackFlags.StartPending, jump.Flags);
         Assert.Equal(AdvanceResult.Kept, Advance(ref jump));
         Assert.Equal(PlaybackFlags.None, jump.Flags);

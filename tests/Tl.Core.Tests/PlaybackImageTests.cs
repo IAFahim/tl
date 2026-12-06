@@ -158,4 +158,29 @@ public sealed unsafe class PlaybackImageTests
         players.Restore(image);
         Assert.Equal(saved, Digest(players));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RestoreRejectsAnotherLibraryBeforeWritingAnyState(bool reload)
+    {
+        var original = Library();
+        var replacement = LibraryAssembler.Assemble(
+            [new LibraryPart { Name = "replacement", Tlb = new DomainBaker().Track<Track, Clip>(default).Clip(0, 0, 20, new Clip { Value = 42 }).Bake() }],
+            60, LibrarySettings.Default);
+        using var world = new TimelineWorld(original);
+        using var other = new TimelineWorld(replacement);
+        using var players = new PlaybackTable(1);
+        using var image = new PlaybackImage();
+        players.Start(0, 1);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        players.Save(image);
+        world.Advance(players);
+        if (reload) world.Reload(replacement);
+        else other.Advance(players);
+        var before = Digest(players);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.Equal(before, Digest(players));
+    }
 }

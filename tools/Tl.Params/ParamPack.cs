@@ -112,7 +112,12 @@ public static class ParamPack
                 if (clips[clip] is not JsonObject row || row["data"] is not JsonObject data) continue;
                 var start = row["start"]?.GetValue<uint>() ?? 0u;
                 var where = new ChainedField(name, track, clip, start, row["namespace"]?.GetValue<string>() ?? "", row["type"]?.GetValue<string>() ?? "", "", "");
+                var prior = chained.Count;
                 UnchainFields(data, "", where, declared, valueOfParam, chained);
+                if (chained.Count == prior) continue;
+                for (var other = 0; other < clips.Count; other++)
+                    if (other != clip && clips[other] is JsonObject candidate && (candidate["start"]?.GetValue<uint>() ?? 0u) == start)
+                        throw new BakeDiagnosticException($"timeline '{name}' track {track}: param binding at tick {start} is ambiguous between clip {clip} ({where.ClipType}) and clip {other} ({candidate["type"]}); give the clips distinct starts or tracks.");
             }
         }
     }

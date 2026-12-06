@@ -42,6 +42,8 @@ namespace Tl
         int _byteCount;
         readonly List<nint> _arenas = new();
         internal static long NativeBlockCount;
+        static long _playbackEpoch;
+        internal ulong PlaybackEpoch = (ulong)Interlocked.Increment(ref _playbackEpoch);
         uint _manifestOff;
         int _manifestCount;
         uint _paramOff;
@@ -219,6 +221,7 @@ namespace Tl
             _chained = null;
             _chainedCount = 0;
             _generation++;
+            PlaybackEpoch = (ulong)Interlocked.Increment(ref _playbackEpoch);
         }
 
         internal static LibraryError Check(ReadOnlySpan<byte> library, out int offset) => Check(library, out offset, out _);
