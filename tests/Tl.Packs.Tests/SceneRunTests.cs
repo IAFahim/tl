@@ -41,10 +41,8 @@ public sealed class SceneRunTests
             var scene = Path.Combine(folder.FullName, "scene.json");
             File.WriteAllText(project, File.ReadAllText(Demo("inventory", "tl.project.json")).Replace("\"channels\": []", "\"channels\": [\"body\", \"voice\"]"));
             File.WriteAllText(timeline, File.ReadAllText(Demo("inventory", "loot_run.json")).Insert(1, "\"channel\":\"voice\","));
-            const string requests = """
-                {"schema":1,"project":"tl.project.json","entities":[{"play":[{"timeline":"loot_run"}]}],
-                 "requests":[{"step":2,"entity":0,"op":"StopChannel","channel":"voice"}]}
-                """;
+            const string setup = """{"schema":1,"project":"tl.project.json","entities":[{"play":[{"timeline":"loot_run"}]}]""";
+            const string requests = setup + ""","requests":[{"step":2,"entity":0,"op":"StopChannel","channel":"voice"}]}""";
             File.WriteAllText(scene, requests);
             var assembly = new List<string> { typeof(Bag).Assembly.Location };
             var baked = Path.Combine(folder.FullName, "game.tlib");
@@ -52,6 +50,10 @@ public sealed class SceneRunTests
             var hash = RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out var entities);
             Assert.Equal(1, entities);
             Assert.Equal(hash, RunCommand.Scene(scene, null, assembly, 4, 0, false, new StringWriter(), out _));
+            File.WriteAllText(scene, setup + ""","requests":[{"step":2,"entity":0,"op":"Stop","timeline":"loot_run"}]}""");
+            Assert.Equal(hash, RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out _));
+            File.WriteAllText(scene, setup + "}");
+            Assert.NotEqual(hash, RunCommand.Scene(scene, baked, assembly, 4, 0, false, new StringWriter(), out _));
             var decoded = Path.Combine(folder.FullName, "decoded");
             Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() =>
                 DecodeCommand.Run([baked, "--assembly", assembly[0], "-o", decoded]));

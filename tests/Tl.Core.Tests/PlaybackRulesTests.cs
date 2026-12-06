@@ -99,6 +99,10 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(AdvanceResult.Kept, PlaybackRules.Advance(ref slots[0], timelines, 3, true));
         Assert.Equal((ushort)2, slots[0].Timeline);
         Assert.Equal((byte)1, slots[0].Channel);
+        Assert.False(PlaybackRules.Start(ref slots, timelines, 3, 2, 0, out var replaced));
+        Assert.False(replaced);
+        Assert.Equal(0, slots.Closed);
+        Assert.Equal((ushort)3, slots[1].Timeline);
         Assert.True(PlaybackRules.StopChannel(ref slots, 2));
         Assert.Equal((ushort)2, slots[0].Timeline);
         Assert.Equal(1, slots.Length);

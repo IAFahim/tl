@@ -8,7 +8,7 @@ A span feeder sees `Synthetic` on the step its playback began mid-clip or re-ent
 
 `PlaybackFlags.ReenterPending` is transient host state used for that replacement step. An `IKindRows` storage adapter must implement `Purge(row, slot, timeline)` to remove all old entries for exactly that playback, without removing other playbacks or game pulses. Entry and playback pointers are borrowed only for the current row operation. Hosts finish all jobs using the old library before replacing it; the rule retains no pointers.
 
-`PlaybackRules.Rebind` owns the position and flag rule, including timelines without kinds. Plain tables check the library generation when applying requests or advancing; an attached `KindStore` does the same check before its tick. Legacy consumers still execute their active body at the replacement position, but suppress start, end and marker callbacks on that synthetic step. The following step resumes normal playback.
+`PlaybackRules.Rebind` owns the position and flag rule, including timelines without kinds. Plain tables check the world and loaded library revision when applying requests or advancing. A switch validates all existing timeline IDs before rebinding any slots. An attached `KindStore` checks its world's library revision before its tick. Legacy consumers still execute their active body at the replacement position and suppress start, end and marker callbacks on that synthetic step. The following step resumes normal playback.
 
 The public API approval includes the new flag, `KindRules.Rebind` and `IKindRows.Purge`. This is an unreleased source change; no package version, tag or NuGet release is created.
 
@@ -30,7 +30,7 @@ Over any number of steps, a playback at any speed applies exactly what 1x applie
 
 What is exact: kinds and `[Pulse]`. Tests: `KindSpeedTests`, `SpeedRunTests`, `TwoAssemblyRateTests` (rates 0.5x, 1.5x, 2x, 2.5x, 3x, 4x across a handover, a loop, a foreign feeder and a world rewind equal a 1x run bit for bit), and the Inventory scenes `inventory-fast` and `inventory-mixed`, whose hashes `tl run`, Unity and the IL2CPP and CoreCLR players agree on.
 
-Event consumers (`OnClipStart`, `OnClipEnd`, `ExecuteActive` with `Events<T>`) walk the same crossings, the same way on both hosts: each run after `Tick` raises events for the ticks the step just crossed, in order, reading the per-crossing copies the kinds applied (`KindRules.CopiesOf`). So every clip start, end and active tick is raised once at any speed, also across a speed change, and in the same step as the kind pulse it feeds. A step that crosses no tick (below 1x) raises nothing. Without a `KindStore` (`ApplyRequests` and `Advance`), the run rebuilds the step from the playback's tick and phase (`PlaybackRules.Crossed`, `PlaybackRules.Rewind`); a fast step that crosses a loop, the end or a handover there raises its last tick only. Tests: `EventSpeedTests` (.NET) and `ClipEventsAtEachSpeedRaiseWhatTheDotNetHostRaisesOnTheSameSteps` (Unity) pin the same per-step trace at 0.5x, 1x, 1.5x, 2x, 2.5x, 3x and 4x.
+Event consumers (`OnClipStart`, `OnClipEnd`, `ExecuteActive` with `Events<T>`) walk the same crossings, the same way on both hosts: each run after `Tick` raises events for the ticks the step just crossed, in order, reading the per-crossing copies the kinds applied (`KindRules.CopiesOf`). So every clip start, end and active tick is raised once at any speed, also across a speed change, and in the same step as the kind pulse it feeds. A step that crosses no tick (below 1x) raises nothing. Without a `KindStore` (`ApplyRequests` and `Advance`), the run rebuilds a surviving playback's step from its tick and phase (`PlaybackRules.Crossed`, `PlaybackRules.Rewind`). A fast loop or handover can deliver only its final tick. A rated removal uses the retained crossings described under Save and restore. Tests: `EventSpeedTests` (.NET) and `ClipEventsAtEachSpeedRaiseWhatTheDotNetHostRaisesOnTheSameSteps` (Unity) pin the same per-step trace at 0.5x, 1x, 1.5x, 2x, 2.5x, 3x and 4x.
 
 ## Derived kinds
 
@@ -126,7 +126,9 @@ players.Restore(image);
 saved.CopyTo(health, 0);
 ```
 
-The image is native memory that grows to fit on the first save and is reused after that, so a warm save or restore allocates no managed memory; keep one image per frame you may return to and dispose them. Restore throws `InvalidOperationException` when the image is empty, or was saved from a table of another capacity or slot count, another kind set, or before the world loaded another library. Save settles lazy and dense rows first, which changes no value.
+The image is native memory that grows to fit on the first save and is reused after that, so a warm save or restore allocates no managed memory. Keep one image per frame you may return to and dispose them. Restore rejects an empty image or a mismatch in capacity, inline slot count, world, loaded library revision, or per-entity kind reach. It checks compatibility before settling any rows or copying state. Save settles lazy and dense rows without changing their playback values.
+
+On the kind-free .NET path, `Advance` retains the frames crossed by a rated slot on its removal step. The table owns the retained copies in its native closing list until the next advance or disposal. Generated systems dispatch them with the source slot and ordinary frame flags. A negative slot in that list encodes a retained crossing as the bitwise complement of the source slot. Nonnegative slots identify interruptions.
 
 ## Host differences
 

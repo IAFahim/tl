@@ -63,10 +63,10 @@ public sealed class EventSpeedTests
 
         public static class SpeedyHost
         {
-            public static string[] Play(byte[] library, int rate, int steps, bool kinds, bool rewind)
+            public static string[] Play(byte[] library, int rate, int steps, bool kinds, bool rewind, int horizon)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1, 4, horizon);
                 using var store = kinds ? new KindStore(world, players) : null;
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -145,7 +145,7 @@ public sealed class EventSpeedTests
     static readonly (uint Start, uint End)[] Clips = [(5, 7), (7, 8), (8, 11), (12, 13), (13, 16)];
 
     static string[] Play(int rate, int steps, bool kinds = true)
-        => Play(rate, steps, kinds, 20, false, Clips);
+        => Play(rate, steps, kinds, 20, false, 0, Clips);
 
     static byte[] Chimes(params (uint Duration, (uint Start, uint End, int Rings)[] Clips)[] inputs)
     {
@@ -160,21 +160,36 @@ public sealed class EventSpeedTests
         return TestDomain.Library(timelines, built.Domain);
     }
 
-    static string[] Play(int rate, int steps, bool kinds, uint duration, bool rewind, params (uint Start, uint End)[] clips)
+    static string[] Play(int rate, int steps, bool kinds, uint duration, bool rewind, int horizon, params (uint Start, uint End)[] clips)
     {
         var built = Assemblies.Value;
         var library = Chimes((duration, clips.Select(static c => (c.Start, c.End, (int)c.Start)).ToArray()));
-        return (string[])built.Host.GetType("SpeedyHost", true)!.GetMethod("Play")!.Invoke(null, [library, rate, steps, kinds, rewind])!;
+        return (string[])built.Host.GetType("SpeedyHost", true)!.GetMethod("Play")!.Invoke(null, [library, rate, steps, kinds, rewind, horizon])!;
     }
 
-    [Fact]
-    public void RatedEventsSurviveTheStepThatRemovesThePlayback()
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(false, 255)]
+    public void RatedEventsSurviveTheStepThatRemovesThePlayback(bool kinds, int horizon)
     {
-        var slow = Play(16, 4, true, 3, false, (2, 3));
-        var fast = Play(48, 3, true, 3, false, (2, 3));
-        Assert.Equal("start 2 end 2 active 2 chime 2", slow[2]);
-        Assert.Equal(slow[2], fast[1]);
-        Assert.Equal(slow[3], fast[2]);
+        var slow = Play(16, 4, kinds, 3, false, horizon, (2, 3));
+        var fast = Play(48, 3, kinds, 3, false, horizon, (2, 3));
+        var crossed = kinds ? 2 : 1;
+        Assert.Equal("start 2 end 2 active 2 chime " + (kinds ? 2 : 0), slow[crossed]);
+        Assert.Equal(slow[crossed], fast[1]);
+        Assert.Equal(slow[crossed + 1], fast[2]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
+    public void KindFreeTerminalStepDispatchesEveryCrossedFrameOnce(int horizon)
+    {
+        var fast = Play(48, 3, false, 4, false, horizon, (2, 4));
+        Assert.Equal("start  end  active  chime 0", fast[0]);
+        Assert.Equal("start 2 end 2 active 2,2 chime 0", fast[1]);
+        Assert.Equal(fast[0], fast[2]);
     }
 
     [Fact(Skip = "Requires an owner decision on storing whether the initial pulse was applied.")]
@@ -182,7 +197,7 @@ public sealed class EventSpeedTests
     {
         var library = Chimes((3, [(0, 1, 5)]));
         var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
-        var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true])!;
+        var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true, 0])!;
         Assert.EndsWith("chime 5", trace[0], StringComparison.Ordinal);
         Assert.EndsWith("chime 0", trace[1], StringComparison.Ordinal);
         Assert.Equal(trace[1], trace[2]);

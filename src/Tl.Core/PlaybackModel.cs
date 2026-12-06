@@ -106,7 +106,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     readonly ClosingList* _closing;
     int _growGate;
     bool _disposed;
-    internal ulong LibraryGeneration, LibraryEpoch;
+    internal ulong LibraryEpoch;
     public ParamRows Params;
     internal readonly ushort* Next;
     readonly ushort* _due;
@@ -558,11 +558,12 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.Begin(saving);
         m.Same(_entities);
         m.Same(_slotsPerEntity);
-        m.Same((long)LibraryEpoch, saving || _kinds != null || Library == null || Library.PlaybackEpoch == LibraryEpoch);
-        Thaw();
-        _kinds?.Sync();
-        _kinds?.UndenseAll();
+        if (saving) _kinds?.Sync();
+        m.Same((long)(_kinds?.LibraryEpoch ?? LibraryEpoch), saving || _kinds != null || Library == null || Library.PlaybackEpoch == LibraryEpoch);
         m.Same(_kinds?.Shape ?? -1);
+        _kinds?.MatchRows(m);
+        Thaw();
+        _kinds?.UndenseAll();
         m.Io(_slots, (long)_entities * _slotsPerEntity * 8);
         m.Io(_counts, _entities * 4L);
         m.Io(_spilled, _spilledWords * 8L);

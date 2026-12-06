@@ -370,6 +370,63 @@ public sealed unsafe class ParamRunTests
         finally { folder.Delete(true); }
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(0, 2)]
+    public void ProgrammaticParamAssemblyRejectsKeysWithoutExactlyOneClip(byte track, uint start)
+    {
+        const string json = """
+            {"schema":1,"name":"act","duration":3,"tracks":[
+              {"namespace":"Tl.Params.Tests","type":"BellAndChimeTrack","data":{},"clips":[
+                {"namespace":"ParamGame","type":"BellClip","start":0,"end":3,"data":{"Strength":1}},
+                {"namespace":"ParamGame","type":"ChimeClip","start":0,"end":3,"data":{"Count":2,"Tone":"Low"}}
+              ]}
+            ]}
+            """;
+        var resolver = new Tl.Gen.Tlb.BakerAssemblyResolver(Game);
+        var tlb = Tl.Gen.Tlb.TimelineBaker.BakeJson(json, resolver);
+        var part = new LibraryPart
+        {
+            Name = "act",
+            Tlb = tlb,
+            Params = [new LibraryParam { Name = "amount", Track = track, ClipStart = start, FieldOffset = 4, Width = 4 }],
+        };
+        var settings = LibrarySettings.Default;
+        settings.Params = [new LibraryParamDecl { Name = "amount", Type = ParamType.Int }];
+        var error = Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([part], 60, settings));
+        Assert.Contains($"timeline 'act' track {track} tick {start}", error.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ProgrammaticParamBindingChecksThePayloadSizeWithOrWithoutMetadata(bool strip)
+    {
+        const string json = """
+            {"schema":1,"name":"act","duration":3,"tracks":[
+              {"namespace":"Tl.Params.Tests","type":"BellAndChimeTrack","data":{},"clips":[
+                {"namespace":"ParamGame","type":"BellClip","start":0,"end":3,"data":{"Strength":1}}
+              ]}
+            ]}
+            """;
+        var resolver = new Tl.Gen.Tlb.BakerAssemblyResolver(Game);
+        var tlb = Tl.Gen.Tlb.TimelineBaker.BakeJson(json, resolver);
+        if (strip) tlb = Tl.Gen.Tlb.TlbMetadata.Strip(tlb);
+        var part = new LibraryPart
+        {
+            Name = "act",
+            Tlb = tlb,
+            Params = [new LibraryParam { Name = "amount", Width = 4 }],
+        };
+        var settings = LibrarySettings.Default;
+        settings.Params = [new LibraryParamDecl { Name = "amount", Type = ParamType.Int }];
+        using var world = new TimelineWorld(LibraryAssembler.Assemble([part], 60, settings));
+        Assert.Equal(0, world.ParamOf("amount"));
+        part.Params[0].FieldOffset = 1;
+        Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble([part], 60, settings));
+    }
+
     static bool Same((Body Body, Pose Pose) a, (Body Body, Pose Pose) b) => Same(a.Body, b.Body) && BitConverter.SingleToInt32Bits(a.Pose.Angle) == BitConverter.SingleToInt32Bits(b.Pose.Angle) && a.Pose.Bits == b.Pose.Bits && a.Pose.Marks == b.Pose.Marks;
 
     static bool Same(Body a, Body b) => BitConverter.SingleToInt32Bits(a.X) == BitConverter.SingleToInt32Bits(b.X) && BitConverter.SingleToInt32Bits(a.Y) == BitConverter.SingleToInt32Bits(b.Y)

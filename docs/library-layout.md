@@ -416,6 +416,10 @@ chained field set to its `default` (or left zero), and calls
 `LibrarySettings.Params` filled. `tl-params dump <game.tlib>` lists every
 chained field.
 
+Assembly validates each parameter against the baked timeline. Its track and
+start tick must select one clip, and its field offset and width must fit that
+clip's payload.
+
 A library that chains no field is byte-identical to version 2 (or 1). A
 version 3 library sets the header `Version` to `3`; it may or may not carry a
 kind section (KindOffset 0 when not).
