@@ -151,7 +151,11 @@ public sealed unsafe class KindTableTests
                 *(int*)((byte*)entry + valueAt) = 1024 + i;
                 table->SetProvenance(0, i, new KindProvenance((ushort)(i + 30), -1, (byte)i));
             }
+            Assert.Equal(0, table->Deferred[0]);
+            table->Defer();
+            Assert.Equal(16, table->Deferred[0]);
             table->Purge(0, 0, 1);
+            Assert.Equal(15, table->Deferred[0]);
             using var image = new PlaybackImage();
             image.Begin(true);
             table->Image(image);
@@ -163,6 +167,7 @@ public sealed unsafe class KindTableTests
             table->Image(image);
             image.End();
             Assert.Equal(15, table->Length[0]);
+            Assert.Equal(15, table->Deferred[0]);
             for (var i = 0; i < 15; i++)
             {
                 var entry = table->At(0, i);

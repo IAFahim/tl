@@ -1,4 +1,4 @@
-# LibraryView ABI (v4)
+# LibraryView ABI (v5)
 
 `LibraryView` is the unmanaged, versioned pointer struct a loaded `game.tlib`
 publishes to every system kernel. It is the only boundary P2 hands to P3: P3
@@ -10,7 +10,7 @@ the Unity `tl.unity` port) read identical bytes.
 
 ## Versioning
 
-`LibraryView.AbiVersion == 4` (v2 appends `Kinds`, v3 appends `TextCount`/`Texts`, v4 adds `LibraryTimeline.Binds` and `LibraryStep.FirstBind`/`SecondBind`; `sizeof(LibraryStep)` stays 64). Additive fields arrive only after the documented
+`LibraryView.AbiVersion == 5` (v2 appends `Kinds`, v3 appends `TextCount`/`Texts`, v4 adds `LibraryTimeline.Binds` and `LibraryStep.FirstBind`/`SecondBind`, and v5 appends `NoNext`; `sizeof(LibraryStep)` stays 64). Additive fields arrive only after the documented
 fields with a version bump; readers reject unknown `AbiVersion`. Field order,
 widths, and alignment below are the ABI. The structs use sequential layout
 with the natural C# pointer width (64-bit hosts); the file format
@@ -21,7 +21,7 @@ and the loader widens it into these pointers.
 
 ```csharp
 public readonly struct TimelineId { public readonly ushort Value; } // 0 = none
-public unsafe struct LibraryView   // AbiVersion == 4 (a const)
+public unsafe struct LibraryView   // AbiVersion == 5 (a const)
 {
     public uint Version;           // game.tlib header version
     public int TimelineCount;
@@ -30,6 +30,7 @@ public unsafe struct LibraryView   // AbiVersion == 4 (a const)
     public KindSectionView Kinds;
     public int TextCount;
     public LibraryText* Texts;
+    public bool NoNext;            // true if the loaded timelines have no Next handovers
 }
 public unsafe struct LibraryTimeline
 {

@@ -15,10 +15,10 @@ dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 6
 
 | Step | Running hash |
 |---|---|
-| 150 | 2439280769867690131 |
-| 300 | 12137709811503358215 |
-| 450 | 5662294039383987651 |
-| 600 | 5744720798031289929 |
+| 150 | 4072278403883928186 |
+| 300 | 464043107724795395 |
+| 450 | 7581797360192345084 |
+| 600 | 11882596400580472166 |
 
 ## What this shows, and what it does not
 
@@ -43,7 +43,7 @@ dotnet run --project demos/crowd/Server -c Release -- demos/crowd/crowd.tlib
 ```
 
 ```
-crowd server steps=600 dancers=625 hash=5744720798031289929
+crowd server steps=600 dancers=625 hash=11882596400580472166
 ```
 
 `SceneRunTests.AServerThatUsesOnlyCoreTheLibraryAndThePackGivesTheCrowdHash` keeps it equal.

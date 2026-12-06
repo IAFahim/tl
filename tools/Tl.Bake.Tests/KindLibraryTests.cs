@@ -241,6 +241,7 @@ public class KindLibraryTests
             Assert.Equal(8, damage->ValueAt);
             Assert.Equal(108, damage->Inline * damage->Stride);
             Assert.Equal(114, damage->StorageBytesPerRow);
+            Assert.InRange(damage->Inline * damage->Stride, 1, 128);
         }
         finally { Directory.Delete(dir, true); }
     }

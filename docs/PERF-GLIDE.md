@@ -19,7 +19,7 @@ Table and world mutations and disposal require exclusive ownership, as before. I
 
 ## Encoding and invariant
 
-An ordinary slot has a nonzero timeline, Rate 0 and no flag other than Reverse. An inert slot has Paused or Ended without StartPending, Stopping, StopAged, Began or ReenterPending; it is a fixed point of `Step`.
+An ordinary slot has a nonzero timeline, Rate 0 and no flag other than Reverse. An inert slot has Paused or Ended without StartPending, Stopping, HasSideState, Began or ReenterPending; it is a fixed point of `Step`.
 
 - **Tick.** A lazy table has a 16-bit clock that counts its ticks. An ordinary slot stores `tick - clock * dir` in 16-bit arithmetic, `dir` being its direction of travel under the current world direction, so `tick = stored + clock * dir` is exact on every tick and the bytes do not change while the slot is calm. Every other slot stores its tick as an eager table does.
 - **Due.** One `ushort` per slot, parallel to the slot run (inline run and spill block): the low 16 bits of the tick on which the slot must really be stepped. Ordinary: `now + 1 + calm`, where calm is `Duration - 1 - Tick` moving up and `Tick` moving down. Live but not ordinary: `now + 1`. Inert or empty: `now + 65,535`.

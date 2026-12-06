@@ -207,6 +207,7 @@ type Tl.KindEntry
   Field UInt16 Timeline
 type Tl.KindEntryFlags
   Field Tl.KindEntryFlags Deferred
+  Field Tl.KindEntryFlags HasProvenance
   Field Tl.KindEntryFlags Interrupted
   Field Tl.KindEntryFlags Pulse
   Field Tl.KindEntryFlags Ready
@@ -344,6 +345,7 @@ type Tl.KindTable
   Method Tl.KindEntry* At(Int32, Int32)
   Method Void Clear(Int32)
   Method Byte* Data(Int32)
+  Field UInt16* Deferred
   Field UInt64* Enabled
   Field Int32* Entity
   Field Boolean Grouped
@@ -510,6 +512,7 @@ type Tl.LibraryView
   Field UInt32 AbiVersion
   Field UInt32 ByteCount
   Field Tl.KindSectionView Kinds
+  Field Boolean NoNext
   Field Int32 TextCount
   Field Tl.LibraryText* Texts
   Field Int32 TimelineCount
@@ -581,12 +584,12 @@ type Tl.Playback
 type Tl.PlaybackFlags
   Field Tl.PlaybackFlags Began
   Field Tl.PlaybackFlags Ended
+  Field Tl.PlaybackFlags HasSideState
   Field Tl.PlaybackFlags None
   Field Tl.PlaybackFlags Paused
   Field Tl.PlaybackFlags ReenterPending
   Field Tl.PlaybackFlags Reverse
   Field Tl.PlaybackFlags StartPending
-  Field Tl.PlaybackFlags StopAged
   Field Tl.PlaybackFlags Stopping
   Field Byte value__
 type Tl.PlaybackImage

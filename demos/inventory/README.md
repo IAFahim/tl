@@ -17,9 +17,9 @@ dotnet run --project tools/Tl.Bake -- run demos/inventory/inventory.scene.json -
 step 900 hash=7843487565089062990
   player Bag: Wood 0, Stone 0, Plank 0, Potion 0, Sword 0, Coin 0, Key 0, Gem 0
 ...
-step 1500 hash=8717835331757123660
+step 1500 hash=17969969950454376524
   player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 1, Coin 10, Key 0, Gem 1
-hash=8717835331757123660 steps=1500 entities=1
+hash=17969969950454376524 steps=1500 entities=1
 ```
 
 `tl run` bakes `tl.project.json` in memory (the result is byte-identical to the Inventory pack's pinned `inventory.tlib`), loads
@@ -27,9 +27,9 @@ the pack dll, runs its generated system and prints the state hash (`docs/json-fo
 
 ## What is checked
 
-`tests/Tl.Packs.Tests/SceneRunTests.cs`: empty bag after the rewind, the final bag above, hash 8717835331757123660 on every run.
+`tests/Tl.Packs.Tests/SceneRunTests.cs`: empty bag after the rewind, the final bag above, hash 17969969950454376524 on every run.
 `packs/Inventory/Tests/InventorySceneTests.cs` runs the same scene JSON in a Unity world (Burst jobs) and expects the same hash.
 
 ## Speed
 
-`inventory-fast.scene.json` plays the same timeline at 2x: 300 steps end with the demo bag. `inventory-mixed.scene.json` changes the speed three times (2x, then 0.5x at step 100, then 1.5x at step 260) and 700 steps end with the same bag. Hashes 7737715785016604435 and 17455204905838973404 are pinned in `SceneRunTests` and in the Unity pack test, which runs the same JSON in a Unity world.
+`inventory-fast.scene.json` plays the same timeline at 2x: 300 steps end with the demo bag. `inventory-mixed.scene.json` changes the speed three times (2x, then 0.5x at step 100, then 1.5x at step 260) and 700 steps end with the same bag. Hashes 3069556850293667603 and 10054874814300271068 are pinned in `SceneRunTests` and in the Unity pack test, which runs the same JSON in a Unity world.

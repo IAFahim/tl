@@ -51,6 +51,20 @@ public unsafe class PlaybackRulesTests
 
     static ListSlots Slots(int capacity = 4) => new() { Items = new Playback[capacity], Keys = new uint[capacity], History = new MotionHistory[capacity] };
 
+    [Fact]
+    public void UnkeyedStartsFillTheFirstVacancy()
+    {
+        var slots = Slots();
+        Assert.True(Start(ref slots, 4));
+        Assert.True(Start(ref slots, 4));
+        Assert.True(Start(ref slots, 4));
+        slots.Close(1);
+        Assert.True(Start(ref slots, 4, 2));
+        Assert.Equal(3, slots.Length);
+        Assert.Equal(2, slots[1].Tick);
+        Assert.Equal(PlaybackFlags.None, slots[1].Flags & PlaybackFlags.HasSideState);
+    }
+
     static bool Start(ref ListSlots slots, ushort timeline, ushort at = 0)
     {
         fixed (LibraryTimeline* t = Timelines) return PlaybackRules.Start(ref slots, t, Timelines.Length, timeline, at, out _);
@@ -268,6 +282,25 @@ public unsafe class PlaybackRulesTests
     [Theory]
     [InlineData(0)]
     [InlineData(255)]
+    public void StatelessWrapsKeepTheSlotFreeOfHistory(int horizon)
+    {
+        var timeline = new LibraryTimeline { Id = 1, Duration = 3, Loop = 1 };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = &timeline, TimelineCount = 1 });
+        Assert.True(world.SystemView.NoNext);
+        using var players = new PlaybackTable(1, 1, horizon);
+        players.Start(0, 1);
+        world.ApplyRequests(players);
+        for (var step = 0; step < 30; step++) world.Advance(players);
+        for (var step = 0; step < 30; step++) world.Advance(players, false);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        Assert.Equal(PlaybackFlags.None, players.View.SlotOf(0, 0)->Flags);
+        Assert.True(players.HistoryOf(0, 0).Empty);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
     public void ImageRestoresMultiplePredecessorsAndSuccessorWraps(int horizon)
     {
         LibraryTimeline* timelines = stackalloc LibraryTimeline[]
@@ -278,6 +311,7 @@ public unsafe class PlaybackRulesTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
+        Assert.False(world.SystemView.NoNext);
         using var players = new PlaybackTable(1, 1, horizon);
         players.Start(0, 1, 2, 700_003);
         world.ApplyRequests(players);

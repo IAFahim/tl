@@ -37,7 +37,8 @@ internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __S
 {
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("D10.TrackEffect"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
-internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
+internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_0Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -67,12 +68,13 @@ if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
-var __smp = __ks.HasSamples ? __ks.SamplesOf(__e) : 0;
+var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
 var __listed = false;
-var __sk = Tl.KindRules.Depth(__copies, __smp);
-for (var __batch = new Tl.KindBatch(__len); __batch.Substep < __sk; __batch.Advance())
+var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
 if (__sj >= 0)
@@ -80,7 +82,8 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+var __copy = __sample ? __copies[__q].AsPlayback() : default;
+ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
 if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
@@ -131,8 +134,11 @@ global::D10.TrackEffect.Apply(in __v, ref __c0[__e], ref __c1[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-var __prov = __kt->Provenance(__row, __j);
-if (!__batch.Includes(__prov)) continue;
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
@@ -144,6 +150,7 @@ else
 {
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
 var __backward = __prov.Direction < 0;
 var __kflags = __FF.None;
@@ -165,7 +172,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only)
+internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_0_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_0_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
+static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -198,12 +206,13 @@ if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) conti
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
-var __smp = __ks.HasSamples ? __ks.SamplesOf(__e) : 0;
+var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
 var __listed = false;
-var __sk = Tl.KindRules.Depth(__copies, __smp);
-for (var __batch = new Tl.KindBatch(__len); __batch.Substep < __sk; __batch.Advance())
+var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
 if (__sj >= 0)
@@ -211,7 +220,8 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+var __copy = __sample ? __copies[__q].AsPlayback() : default;
+ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
 if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
@@ -264,8 +274,11 @@ global::D10.TrackEffect.Apply(in __v, ref __c0[__e], ref __c1[__e]);
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-var __prov = __kt->Provenance(__row, __j);
-if (!__batch.Includes(__prov)) continue;
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
 float __v = default;
 __pulses++;
 if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
@@ -277,6 +290,7 @@ else
 {
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
 var __backward = __prov.Direction < 0;
 var __kflags = __FF.None;
