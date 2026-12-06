@@ -9,8 +9,8 @@ namespace Tl.Gen.CSharp.Analysis;
 
 internal static partial class SystemReader
 {
-    static SystemTypeModel Mk(INamedTypeSymbol type, SyntaxNode node, Compilation? compilation, SystemModelKind kind)
-        => new(Symbols.Name(type), kind, compilation?.AssemblyName ?? "", "", node) { Metadata = LookupName(type) };
+    static SystemTypeModel Mk(INamedTypeSymbol type, SyntaxNode node, Compilation compilation, SystemModelKind kind)
+        => new(Symbols.Name(type), kind, compilation.AssemblyName ?? "", "", Symbols.Site(node, compilation)) { Metadata = LookupName(type) };
     static string LookupName(INamedTypeSymbol type)
         => type.ContainingType is { } outer ? LookupName(outer) + "+" + type.MetadataName : type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() + "." + type.MetadataName : type.MetadataName;
     static SystemTypeModel Stamp(SystemTypeModel model) => model with { Fingerprint = SystemDigest.Of(model) };
@@ -27,7 +27,7 @@ internal static partial class SystemReader
         var contracts = Contracts(compilation);
         var kindContracts = KindContractsOf(compilation);
         if (contracts is null || kindContracts is null) return null;
-        var diagnostics = new List<DeclarationDiagnostic>();
+        var diagnostics = new DiagnosticList(compilation);
         var kind = ReadKind(type, node, kindContracts, contracts, diagnostics);
         var applyPlain = new List<bool>(); var idlePlain = new List<bool>();
         if (kind is not null)
@@ -36,7 +36,7 @@ internal static partial class SystemReader
             if (apply is not null) for (var i = 1; i < apply.Parameters.Length; i++) applyPlain.Add(NewStyle.IsPlainState(apply.Parameters[i].Type));
             if (idle is not null) foreach (var p in idle.Parameters) idlePlain.Add(NewStyle.IsPlainState(p.Type));
         }
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Kind)) with { KindDecl = kind, Diagnostics = diagnostics, ApplyPlain = applyPlain, IdlePlain = idlePlain };
+        return Stamp(Mk(type, node, compilation, SystemModelKind.Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
     }
 
     internal static SystemTypeModel? SystemOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
@@ -53,9 +53,9 @@ internal static partial class SystemReader
     static SystemTypeModel? TypeOf(Compilation compilation, INamedTypeSymbol type, SyntaxNode node, SystemModelKind kind, bool state)
     {
         if (state && type.TypeKind != TypeKind.Struct) return null;
-        var diagnostics = new List<DeclarationDiagnostic>();
+        var diagnostics = new DiagnosticList(compilation);
         var system = state ? null : ReadSystem(type, node, diagnostics);
-        return Stamp(Mk(type, node, compilation, kind)) with { System = system, Diagnostics = diagnostics };
+        return Stamp(Mk(type, node, compilation, kind) with { System = system, Diagnostics = diagnostics.Items });
     }
 
     static IMethodSymbol? ApplyLike(INamedTypeSymbol type, string name) => type.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
@@ -82,10 +82,10 @@ internal static partial class SystemReader
         }
         if (track is null && marker is null) return null;
         var foldTypes = new List<string>();
-        if (track is not null) _ = ReadFold(type, node, contracts, track, clip!, new List<DeclarationDiagnostic>(), foldTypes, new List<int>());
-        var diagnostics = new List<DeclarationDiagnostic>();
+        if (track is not null) _ = ReadFold(type, node, contracts, track, clip!, new DiagnosticList(compilation), foldTypes, new List<int>());
+        var diagnostics = new DiagnosticList(compilation);
         var foreign = new Dictionary<string, (INamedTypeSymbol Type, SyntaxNode Site)>(StringComparer.Ordinal);
-        var derived = new Dictionary<string, (KindDecl Kind, SyntaxNode Site)>(StringComparer.Ordinal);
+        var derived = new Dictionary<string, (KindDecl Kind, DeclarationDiagnostic Site)>(StringComparer.Ordinal);
         var feeders = ReadFeeders(type, node, contracts, kindContracts, track, clip, marker, foldTypes, diagnostics, compilation, foreign, derived);
         var foreignKinds = new List<KindDecl>();
         foreach (var entry in foreign)
@@ -104,7 +104,7 @@ internal static partial class SystemReader
             }
         facts.Insert(0, kindType + "\0" + (kindForeign ? "1" : "0"));
         var ordinal = Array.IndexOf(type.GetMembers().ToArray(), method);
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Feeder) with { Ordinal = ordinal }) with { Diagnostics = diagnostics, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts };
+        return Stamp(Mk(type, node, compilation, SystemModelKind.Feeder) with { Ordinal = ordinal, Diagnostics = diagnostics.Items, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts });
     }
 
     internal static SystemTypeModel? TrackOf(GeneratorSyntaxContext context, CancellationToken cancellation)
@@ -119,10 +119,10 @@ internal static partial class SystemReader
         if (type.Name.StartsWith("TlCompiled_", StringComparison.Ordinal) && type.ContainingNamespace.ToDisplayString() == "TlSystems")
             return Stamp(Mk(type, node, compilation, SystemModelKind.Module));
         if (Contracts(compilation) is not { } contracts) return null;
-        var consumer = TypeAnalyzer.IsNewStyle(type) ? ReadConsumer(type, node, contracts) : null;
+        var consumer = TypeAnalyzer.IsNewStyle(type) ? ReadConsumer(type, node, contracts, compilation) : null;
         var events = NewStyle.EventElements(type, contracts.Events);
         if (consumer is null && events.Count == 0) return null;
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Consumer)) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events };
+        return Stamp(Mk(type, node, compilation, SystemModelKind.Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
     }
 
     internal static ImmutableArray<SystemTypeModel?> CollectModels(CSharpCompilation compilation)
@@ -222,9 +222,9 @@ internal static partial class SystemReader
         var diagnostics = new List<DeclarationDiagnostic>();
         var (auto, members, source) = withAuto ? AutoOf(models, id) : (customAuto, customMembers ?? new HashSet<string>(StringComparer.Ordinal), "");
         var systems = new List<SystemDecl>(); var consumers = new List<SystemConsumer>(); var kinds = new List<KindDecl>();
-        var sites = new Dictionary<string, SyntaxNode>(StringComparer.Ordinal); var kindSites = new Dictionary<string, SyntaxNode>(StringComparer.Ordinal);
+        var sites = new Dictionary<string, DeclarationDiagnostic>(StringComparer.Ordinal); var kindSites = new Dictionary<string, DeclarationDiagnostic>(StringComparer.Ordinal);
         var feeders = new Dictionary<string, List<FeederDecl>>(StringComparer.Ordinal); var foreign = new HashSet<string>(StringComparer.Ordinal);
-        var derivedKinds = new List<(KindDecl Kind, SyntaxNode Site)>();
+        var derivedKinds = new List<(KindDecl Kind, DeclarationDiagnostic Site)>();
         foreach (var model in models)
         {
             if (model.Kind != SystemModelKind.Feeder || !feeders.ContainsKey(model.TypeName)) diagnostics.AddRange(model.Diagnostics ?? []);
@@ -232,16 +232,16 @@ internal static partial class SystemReader
             {
                 case SystemModelKind.System when model.System is not null: systems.Add(model.System); break;
                 case SystemModelKind.Kind when model.KindDecl is not null:
-                    kinds.Add(model.KindDecl); if (model.Site is not null) kindSites[model.KindDecl.TypeName] = model.Site; break;
+                    kinds.Add(model.KindDecl); kindSites[model.KindDecl.TypeName] = model.Site; break;
                 case SystemModelKind.Feeder when model.Feeders is not null && !feeders.ContainsKey(model.TypeName):
                     feeders[model.TypeName] = [.. model.Feeders];
                     if (model.Derived is not null) derivedKinds.AddRange(model.Derived);
-                    if (model.Foreign is not null) foreach (var known in model.Foreign) if (foreign.Add(known.TypeName)) { kinds.Add(known); if (model.Site is not null) kindSites[known.TypeName] = model.Site; }
+                    if (model.Foreign is not null) foreach (var known in model.Foreign) if (foreign.Add(known.TypeName)) { kinds.Add(known); kindSites[known.TypeName] = model.Site; }
                     break;
                 case SystemModelKind.Consumer when model.Consumer is not null:
                     var consumer = model.Consumer;
                     if (auto is not null && members.Contains(consumer.ConsumerTypeName)) consumer = consumer with { MemberSystems = [auto.TypeName] };
-                    consumers.Add(consumer); if (model.Site is not null) sites[consumer.ConsumerTypeName] = model.Site; break;
+                    consumers.Add(consumer); sites[consumer.ConsumerTypeName] = model.Site; break;
             }
         }
         if (auto is not null) systems.Add(auto);

@@ -57,7 +57,7 @@ internal static class Connections
             if (pair.Value.Seen && !pair.Value.Escaped)
                 foreach (var field in Fields(pair.Key))
                     if (!pair.Value.Names.Contains(field.Name) && !Reference(field.Type))
-                        Symbols.Error(diagnostics, Symbols.Site(field, pair.Value.Site), "TLGEN113", $"Clip '{Symbols.Name(pair.Key)}' field '{field.Name}' is never read by a track of this clip, so it is never connected and stays 0. Read it as frame.Clip.{field.Name}, remove it, or silence TLGEN113.");
+                        Symbols.Error(diagnostics, Symbols.Site(Symbols.Site(field, pair.Value.Site), compilation), "TLGEN113", $"Clip '{Symbols.Name(pair.Key)}' field '{field.Name}' is never read by a track of this clip, so it is never connected and stays 0. Read it as frame.Clip.{field.Name}, remove it, or silence TLGEN113.");
         if (states.Count == 0) return;
         var mentions = new HashSet<string>(StringComparer.Ordinal);
         foreach (var tree in compilation.SyntaxTrees)
@@ -67,7 +67,7 @@ internal static class Connections
         foreach (var pair in states)
             foreach (var field in Fields(pair.Key))
                 if (!mentions.Contains(field.Name))
-                    Symbols.Error(diagnostics, Symbols.Site(field, pair.Value.Site), "TLGEN114", $"State '{Symbols.Name(pair.Key)}' field '{field.Name}' is declared but its name appears nowhere else in this assembly, so it is never connected and stays default. Write it from a kind, track or consumer, remove it, or silence TLGEN114.");
+                    Symbols.Error(diagnostics, Symbols.Site(Symbols.Site(field, pair.Value.Site), compilation), "TLGEN114", $"State '{Symbols.Name(pair.Key)}' field '{field.Name}' is declared but its name appears nowhere else in this assembly, so it is never connected and stays default. Write it from a kind, track or consumer, remove it, or silence TLGEN114.");
     }
 
     static void WarnColumns(CSharpCompilation compilation, INamedTypeSymbol stateAttribute, List<DeclarationDiagnostic> diagnostics)
@@ -100,7 +100,7 @@ internal static class Connections
                 if (!method.IsStatic || method.Name is not ("Apply" or "Idle")) continue;
                 foreach (var parameter in method.Parameters.Skip(method.Name == "Apply" ? 1 : 0))
                     if (NewStyle.IsPlainState(parameter.Type) && !Shared(parameter.Type))
-                        Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN117", $"Kind '{Symbols.Name(type)}' {method.Name} column '{Symbols.Name(parameter.Type)}' is not a [TlState] struct, so Unity runs no system for this kind. Mark '{Symbols.Name(parameter.Type)}' [TlState] (partial and top-level); a later version requires it on both hosts.");
+                        Symbols.Error(diagnostics, Symbols.Site(Symbols.Site(parameter, site), compilation), "TLGEN117", $"Kind '{Symbols.Name(type)}' {method.Name} column '{Symbols.Name(parameter.Type)}' is not a [TlState] struct, so Unity runs no system for this kind. Mark '{Symbols.Name(parameter.Type)}' [TlState] (partial and top-level); a later version requires it on both hosts.");
             }
     }
 
