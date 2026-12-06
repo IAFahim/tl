@@ -1,6 +1,34 @@
 <Project>
   <PropertyGroup>
     <TlVersion>4.0.0-preview.3</TlVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <Authors>IAFahim</Authors>
+    <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>docs/playback-control.md</PackageReleaseNotes>
+    <Version>$(TlVersion)</Version>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <PackageTags>timeline;ecs;burst;unity;dotnet;deterministic;baked-assets</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
+    <None Include="..\..\icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
+  <PropertyGroup>
     <LangVersion>14</LangVersion>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>

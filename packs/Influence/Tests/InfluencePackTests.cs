@@ -8,7 +8,7 @@ namespace Tl.Pack.Influence.Tests
 {
     public class InfluencePackTests
     {
-        const ulong Pinned = 16394742172836270126UL;
+        const ulong Pinned = 11919029966980232776UL;
         const int Rows = 8;
         const int Steps = 600;
 

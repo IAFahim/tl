@@ -122,6 +122,84 @@ public sealed class DenseOracleTests
                 return "";
             }
 
+            public static bool SeekPurgesDeferredZeroPulse(byte[] library)
+            {
+                using var a = new Arm(library, 1, 4);
+                a.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) a.Step(true, null, true, true);
+                var ping = a.Kinds.IndexOf("DenseGame.Ping");
+                var before = a.Bodies[0].Pings;
+                a.World.Tick(a.Players);
+                if (a.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                a.Players.Seek(0, 5, 2);
+                a.Kinds.Pulses<int>("DenseGame.Ping").To(0, 7);
+                a.Step(true, null, true, true);
+                return a.Bodies[0].Pings == unchecked(before * 13 + 7);
+            }
+
+            public static bool SeekPurgesBeforeFlushingAFullKindRow(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                arm.World.Tick(arm.Players);
+                if (arm.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                var table = arm.Kinds.Table(ping);
+                for (var i = 0; i < ushort.MaxValue; i++) *table->Append(0) = default;
+                arm.Players.Seek(0, 5, 2);
+                arm.World.ApplyRequests(arm.Players);
+                return table->Length[0] == ushort.MaxValue && arm.Kinds.PulseHitsOf(ping)->Count == 0;
+            }
+
+            public static bool ResetReturnsTheCrossingBuffer(byte[] library)
+            {
+                using var arm = new Arm(library, 2, 4);
+                arm.Players.Start(0, 5, 0);
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                var original = arm.Kinds.CrossingsOf(0);
+                if (original == null || arm.Kinds.SamplesOf(0) != 2) return false;
+                arm.Players.Reset(0);
+                arm.Players.Start(1, 5, 0);
+                arm.Players.SetSpeed(1, 5, 32);
+                arm.World.Tick(arm.Players);
+                return arm.Kinds.CrossingsOf(0) == null && arm.Kinds.CrossingsOf(1) == original;
+            }
+
+            public static bool RatedDeferredPulseSurvivesShorterStep(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 3);
+                arm.Step(true, null, true, true);
+                var before = arm.Bodies[0].Pings;
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                arm.Players.SetSpeed(0, 5, 24);
+                arm.Step(true, null, true, true);
+                return arm.Bodies[0].Pings == unchecked((before * 13 + 3) * 13 + 13);
+            }
+
+            public static int[] DirectEntriesBeforeCurrentPulse(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                var table = arm.Kinds.Table(ping);
+                var before = arm.Bodies[0].Pings;
+                foreach (var value in new[] { 7, 11 })
+                {
+                    var entry = table->Append(0);
+                    *entry = new KindEntry { Flags = KindEntryFlags.Pulse };
+                    *(int*)((byte*)entry + table->ValueAt) = value;
+                }
+                arm.Step(true, null, true, true);
+                var after = arm.Bodies[0].Pings;
+                new PingSystem { Body = arm.Bodies }.Run(arm.World, arm.Players, true);
+                return [arm.Kinds.PulseValueBytes(ping) > 0 ? 1 : 0, before, after, arm.Bodies[0].Pings, table->Length[0]];
+            }
+
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)
             {
                 using var a = new Arm(library, rows, 4);
@@ -157,12 +235,23 @@ public sealed class DenseOracleTests
             static Arm[] Seed(Arm[] arms, int rows, int slots, ref uint rng)
             {
                 for (var e = 0; e < rows; e++)
+                {
+                    if ((e & 7) == 0)
+                    {
+                        foreach (var arm in arms)
+                        {
+                            arm.Players.Start(e, 1, 5);
+                            arm.Players.Start(e, 1, 8);
+                        }
+                        continue;
+                    }
                     for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
                     {
                         var timeline = (ushort)(1 + Next(ref rng) % Timelines);
                         var at = (ushort)(Next(ref rng) % 40);
                         foreach (var arm in arms) arm.Players.Start(e, timeline, at);
                     }
+                }
                 return arms;
             }
 
@@ -180,7 +269,7 @@ public sealed class DenseOracleTests
                 }
                 for (var e = 0; e < rows; e++)
                 {
-                    if (Next(ref rng) % (uint)calm != 0) continue;
+                    if ((e & 7) == 0 || Next(ref rng) % (uint)calm != 0) continue;
                     var roll = Next(ref rng);
                     foreach (var arm in arms) Control(arm.Players, e, roll);
                     stats[1]++;
@@ -240,7 +329,7 @@ public sealed class DenseOracleTests
                 var hash = TlStateHash.Begin();
                 fixed (Body* body = a.Bodies) hash.Bytes((byte*)body, a.Bodies.Length * sizeof(Body));
                 var view = a.Players.View;
-                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(view.RunOf(e), view.CountOf(e));
+                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(in view, a.Players, e);
                 for (var w = 0; w < a.Players.PlayingWords; w++) hash.Lane(a.Players.Playing[w]);
                 hash.Lane((ulong)a.Kinds.DroppedPulses);
                 hash.Lane((ulong)a.Players.DroppedStarts);
@@ -421,6 +510,42 @@ public sealed class DenseOracleTests
             parts.Add(new LibraryPart { Name = timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) });
         }
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    [Fact]
+    public void SeekPurgesDeferredPrecombinedTickZeroPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("SeekPurgesDeferredZeroPulse")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Theory]
+    [InlineData("SeekPurgesBeforeFlushingAFullKindRow")]
+    [InlineData("ResetReturnsTheCrossingBuffer")]
+    public void SideStorageRemainsBoundedAcrossRequests(string witness)
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod(witness)!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DeferredRatedPulseDrainsWhenTheNextStepCrossesFewerTicks()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("RatedDeferredPulseSurvivesShorterStep")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DirectlyAppendedPulsesDrainAsAnOrderedBatchBeforeTheCurrentPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("DirectEntriesBeforeCurrentPulse")!;
+        var trace = (int[])run.Invoke(null, [game.First])!;
+        var expected = unchecked((trace[1] * 13 + (7 * 7 + 11)) * 13 + 3);
+        Assert.Equal(new[] { 1, trace[1], expected, expected, 0 }, trace);
     }
 
     static long[] Play(int rows, int slots, int steps, int calm, int workers)

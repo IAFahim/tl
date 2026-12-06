@@ -6,6 +6,12 @@ public unsafe class PlaybackRulesTests
 {
     struct ListSlots : IPlaybackSlots
     {
+        public uint[] Keys;
+        public MotionHistory[] History;
+        public uint InstanceKeyOf(int slot) => Keys[slot];
+        public void SetInstanceKey(int slot, uint key) => Keys[slot] = key;
+        public MotionHistory HistoryOf(int slot) => History[slot];
+        public void SetHistory(int slot, in MotionHistory history) => History[slot] = history;
         public Playback[] Items;
         public int Count;
         public int Closed;
@@ -25,7 +31,7 @@ public unsafe class PlaybackRulesTests
 
         public bool Admit(ushort timeline) => true;
 
-        public void Purge(int index) => Purged++;
+        public void Purge(int index) { if (Items[index].Timeline != 0) Purged++; }
 
         public void Close(int index)
         {
@@ -43,11 +49,66 @@ public unsafe class PlaybackRulesTests
         new() { Id = 4, Duration = 4 },
     };
 
-    static ListSlots Slots(int capacity = 4) => new() { Items = new Playback[capacity] };
+    static ListSlots Slots(int capacity = 4) => new() { Items = new Playback[capacity], Keys = new uint[capacity], History = new MotionHistory[capacity] };
 
     static bool Start(ref ListSlots slots, ushort timeline, ushort at = 0)
     {
         fixed (LibraryTimeline* t = Timelines) return PlaybackRules.Start(ref slots, t, Timelines.Length, timeline, at, out _);
+    }
+
+    [Fact]
+    public void KindFreeStepRewindsFourHandoversAndParksAtTheRememberedFloor()
+    {
+        var chain = stackalloc LibraryTimeline[6];
+        for (ushort i = 0; i < 6; i++)
+            chain[i] = new LibraryTimeline { Duration = 1, Next = i == 5 ? (ushort)0 : (ushort)(i + 2) };
+        var playback = new Playback { Timeline = 1 };
+        MotionHistory history = default;
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(AdvanceResult.Kept, PlaybackRules.Step(ref playback, chain, 6, true, ref history));
+        for (ushort timeline = 5; timeline >= 2; timeline--)
+        {
+            Assert.Equal(AdvanceResult.Kept, PlaybackRules.Step(ref playback, chain, 6, false, ref history));
+            Assert.Equal(timeline, playback.Timeline);
+        }
+        Assert.Equal(AdvanceResult.Kept, PlaybackRules.Step(ref playback, chain, 6, false, ref history));
+        Assert.Equal((ushort)2, playback.Timeline);
+        Assert.Equal((ushort)0, playback.Tick);
+        Assert.True(PlaybackRules.IsParked(playback.Flags));
+    }
+
+    [Fact]
+    public void ResetAndStartClearAHostKeyIndependentlyOfPurge()
+    {
+        var slots = Slots();
+        fixed (LibraryTimeline* timelines = Timelines)
+        {
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, RequestOp.Start, 4, 0, 23);
+            Assert.Equal(23u, slots.InstanceKeyOf(0));
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, RequestOp.Reset, 0, 0);
+            Assert.Equal(0u, slots.InstanceKeyOf(0));
+            slots.SetInstanceKey(0, 23);
+            Assert.True(Start(ref slots, 4));
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, RequestOp.StopInstance, 0, 0, 23);
+            Assert.Equal(0u, slots.InstanceKeyOf(0));
+            Assert.True(PlaybackRules.IsPlaying(ref slots, 4));
+        }
+    }
+
+    [Fact]
+    public void SeekClearsPredecessorAndRetainsKeyEvenOnPendingEntry()
+    {
+        var slots = Slots();
+        fixed (LibraryTimeline* timelines = Timelines)
+        {
+            PlaybackRules.Apply(ref slots, timelines, Timelines.Length, RequestOp.Start, 2, 5, 23);
+            PlaybackRules.Step(ref slots[0], timelines, Timelines.Length, true, ref slots.History[0]);
+            Assert.Equal((ushort)1, slots[0].Timeline);
+            Assert.False(slots.History[0].Empty);
+            Assert.True(PlaybackRules.Seek(ref slots, timelines, Timelines.Length, 0, 0));
+            Assert.True(slots.History[0].Empty);
+            Assert.Equal(23u, slots.InstanceKeyOf(0));
+        }
     }
 
     [Fact]
@@ -68,7 +129,7 @@ public unsafe class PlaybackRulesTests
     }
 
     [Fact]
-    public void ChannelStartReplacesAndDuplicateIsRejected()
+    public void ChannelStartReplacesAndUnchannelledStartsCoexist()
     {
         var slots = Slots();
         Assert.True(Start(ref slots, 1));
@@ -80,8 +141,8 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(2, slots.Closed);
         Assert.Equal(3, slots[0].Tick);
         Assert.True(Start(ref slots, 4));
-        Assert.False(Start(ref slots, 4));
-        Assert.Equal(2, slots.Length);
+        Assert.True(Start(ref slots, 4));
+        Assert.Equal(3, slots.Length);
     }
 
     [Fact]
@@ -108,7 +169,7 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(1, slots.Length);
     }
 
-    [Fact(Skip = "Requires an owner decision on predecessor history in the playback ABI.")]
+    [Fact]
     public void WorldRewindReturnsToTheActualPredecessorOfNext()
     {
         LibraryTimeline* timelines = stackalloc LibraryTimeline[]
@@ -137,7 +198,7 @@ public unsafe class PlaybackRulesTests
         }
     }
 
-    [Fact(Skip = "Requires an owner decision on timeline-ID controls for multiple playbacks.")]
+    [Fact]
     public void TwoStartsOfTheSameUnchannelledTimelineKeepBothPositions()
     {
         var slots = Slots();
@@ -146,6 +207,102 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(2, slots.Length);
         Assert.Equal((ushort)0, slots[0].Tick);
         Assert.Equal((ushort)2, slots[1].Tick);
+    }
+
+    [Fact]
+    public void TimelineControlsVisitEveryLiveMatchAndKeysStopOnlyTheirOwner()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 4 },
+            new() { Id = 2, Duration = 32 },
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        using var players = new PlaybackTable(1, 1);
+        players.Start(0, 1, 0, 400_001);
+        world.ApplyRequests(players);
+        world.Requests(players).For(0, 0).Start(1, 2, 400_002);
+        world.ApplyRequests(players);
+        players.Start(0, 1, 0, 400_001);
+        world.ApplyRequests(players);
+        Assert.Equal(2, players.View.CountOf(0));
+        players.Pause(0, 1);
+        players.Seek(0, 1, 3);
+        players.Reverse(0, 1, true);
+        players.SetSpeed(0, 1, 32);
+        world.ApplyRequests(players);
+        for (var i = 0; i < 2; i++)
+        {
+            var slot = players.View.SlotOf(0, i);
+            Assert.Equal(3, slot->Tick);
+            Assert.Equal(32, slot->Rate);
+            Assert.True(slot->Flags.HasFlag(PlaybackFlags.Paused));
+            Assert.True(slot->Flags.HasFlag(PlaybackFlags.Reverse));
+        }
+        players.Resume(0, 1);
+        players.Reverse(0, 1, false);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        world.Advance(players);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(2, players.View.SlotOf(0, i)->Timeline);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        world.Requests(players).For(0, 0).StopInstance(400_001);
+        world.ApplyRequests(players);
+        Assert.Equal(2, players.View.RunOf(0)[1].Timeline);
+        Assert.Equal(400_002u, players.InstanceKeyOf(0, 1));
+        Assert.Equal(0, players.View.RunOf(0)[0].Timeline);
+        players.Restore(image);
+        players.StopInstance(0, 400_002);
+        world.ApplyRequests(players);
+        Assert.Equal(400_001u, players.InstanceKeyOf(0, 0));
+        players.Start(0, 2);
+        world.ApplyRequests(players);
+        players.Stop(0, 2);
+        world.ApplyRequests(players);
+        Assert.Equal(0, players.View.CountOf(0));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
+    public void ImageRestoresMultiplePredecessorsAndSuccessorWraps(int horizon)
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 3 },
+            new() { Id = 2, Next = 3, Duration = 2 },
+            new() { Id = 3, Loop = 1, Duration = 4 },
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
+        using var players = new PlaybackTable(1, 1, horizon);
+        players.Start(0, 1, 2, 700_003);
+        world.ApplyRequests(players);
+        for (var i = 0; i < 15; i++) world.Advance(players);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            for (var i = 11; i >= 0; i--)
+            {
+                world.Advance(players, false);
+                var slot = *players.View.SlotOf(0, 0);
+                Assert.Equal(3, slot.Timeline);
+                Assert.Equal(i % 4, slot.Tick);
+                Assert.Equal(700_003u, players.InstanceKeyOf(0, 0));
+            }
+            foreach (var (timeline, tick) in new[] { (2, 1), (2, 0), (1, 2) })
+            {
+                world.Advance(players, false);
+                var slot = *players.View.SlotOf(0, 0);
+                Assert.Equal(timeline, slot.Timeline);
+                Assert.Equal(tick, slot.Tick);
+            }
+            players.Restore(image);
+        }
     }
 
     [Fact]
@@ -252,7 +409,7 @@ public unsafe class PlaybackRulesTests
         Apply(ref slots, RequestOp.Seek, 2, 4);
         Assert.Equal(4, slots[0].Tick);
         Assert.Equal(PlaybackFlags.StartPending, slots[0].Flags);
-        Assert.Equal(0, slots.Purged);
+        Assert.Equal(1, slots.Purged);
         var world = new Playback { Timeline = 3, Tick = 0 };
         Assert.Equal(AdvanceResult.Removed, Advance(ref world, false));
         var loop = new Playback { Timeline = 1, Tick = 0, Flags = PlaybackFlags.Reverse };
@@ -358,7 +515,7 @@ public unsafe class PlaybackRulesTests
         Apply(ref slots, RequestOp.Seek, 3, 5);
         Assert.Equal(5, slots[0].Tick);
         Assert.Equal(PlaybackFlags.StartPending, slots[0].Flags);
-        Assert.Equal(0, slots.Purged);
+        Assert.Equal(1, slots.Purged);
     }
 
     [Fact]

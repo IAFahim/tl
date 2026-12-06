@@ -56,7 +56,78 @@ public sealed unsafe class KindSpeedTests
         }
     }
 
-    [Fact(Skip = "Requires an owner decision on widening the sample indices shared by both hosts.")]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RewindOnlyInvertsKindsThatFiredInTheSelectedOccurrence(bool loop)
+    {
+        var timeline = new TypedTimeline
+        {
+            Name = "pulses", Duration = 3, Loops = loop,
+            Tracks =
+            {
+                new TypedTrack { Type = typeof(HitTrack), Clips = { new TypedClip { Type = typeof(HitClip), Start = 0, End = 3, Data = TestDomain.Pack(5) } } },
+                new TypedTrack { Type = typeof(StatTrack), Clips = { new TypedClip { Type = typeof(StatClip), Start = 0, End = 3, Data = TestDomain.Pack(9) } } },
+            },
+        };
+        using var world = new TimelineWorld(TestDomain.Library([timeline], typeof(Hit).Assembly));
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        var damage = kinds.Table(kinds.IndexOf("KindGame.Damage"));
+        var stat = kinds.Table(kinds.IndexOf("KindGame.StatChange"));
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        var health = new Health[1];
+        var vitals = new Vitals { Health = health };
+
+        stat->SetEnabled(0, false);
+        players.Start(0, 1);
+        world.Tick(players);
+        Assert.Equal(1, damage->Length[0]);
+        Assert.Equal(0, stat->Length[0]);
+        movement.Run(world, players, true);
+        vitals.Run(world, players, true);
+        Assert.Equal(0, stamina[0].Value);
+        if (loop)
+        {
+            world.Tick(players);
+            world.Tick(players);
+            damage->SetEnabled(0, false);
+            stat->SetEnabled(0, true);
+            world.Tick(players);
+            Assert.Equal(0, damage->Length[0]);
+            Assert.Equal(1, stat->Length[0]);
+            movement.Run(world, players, true);
+            Assert.Equal(9, stamina[0].Value);
+        }
+        damage->SetEnabled(0, true);
+        stat->SetEnabled(0, true);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        for (var run = 0; run < 2; run++)
+        {
+            world.Tick(players, false);
+            Assert.Equal(loop ? 0 : 1, damage->Length[0]);
+            Assert.Equal(loop ? 1 : 0, stat->Length[0]);
+            movement.Run(world, players, false);
+            vitals.Run(world, players, false);
+            Assert.Equal(0, stamina[0].Value);
+            if (loop)
+            {
+                world.Tick(players, false);
+                world.Tick(players, false);
+                Assert.Equal(1, damage->Length[0]);
+                Assert.Equal(0, stat->Length[0]);
+                Assert.Equal(0, damage->Provenance(0, 0).Tick);
+                Assert.Equal(-1, damage->Provenance(0, 0).Direction);
+                vitals.Run(world, players, false);
+            }
+            players.Restore(image);
+            stamina[0].Value = loop ? 9 : 0;
+        }
+    }
+
+    [Fact]
     public void FiftyTwoRatedPlaybacksApplyEverySpanContribution()
     {
         const int Count = 52;

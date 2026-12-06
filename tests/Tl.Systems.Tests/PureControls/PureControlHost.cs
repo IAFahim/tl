@@ -71,7 +71,7 @@ namespace KindPure
                     h.Float(motion[e].Y);
                     h.Int(stamina[e].Value);
                     h.Int(health[e].Value);
-                    h.Slots(table.View.RunOf(e), table.View.CountOf(e));
+                    h.Slots(table.View, table, e);
                 }
                 digest.Lane(h.Value);
             }

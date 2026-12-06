@@ -9,7 +9,7 @@
 | Gameplay programmer | Decides when an entity starts a timeline; declares systems listing which entity data clip code may touch | A little |
 | Tl | Bakes timelines, stores each once, plays them on many entities, calls clip code at the right ticks | n/a |
 
-A timeline never lives on an entity. All timelines live once in the shared library the bootstrap loads. What an entity stores is a short list of **playbacks**: `{timeline, tick}` pairs. Jump id 2 vs slide id 5 just means "manifest index 2 vs 5".
+A timeline never lives on an entity. All timelines live once in the shared library the bootstrap loads. What an entity stores is a short list of **playbacks**, each with a timeline, tick and control state. Jump id 2 vs slide id 5 just means "manifest index 2 vs 5".
 
 [![ci](https://github.com/IAFahim/tl/actions/workflows/ci.yml/badge.svg)](https://github.com/IAFahim/tl/actions/workflows/ci.yml)
 

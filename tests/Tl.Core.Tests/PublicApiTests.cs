@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Text;
 using Xunit;
@@ -18,10 +19,13 @@ public class PublicApiTests
         Assert.Equal(expected.Replace("\r\n", "\n"), actual.Replace("\r\n", "\n"));
     }
 
+    static bool IsAuthoringApi(MemberInfo member)
+        => member.GetCustomAttribute<EditorBrowsableAttribute>()?.State != EditorBrowsableState.Never;
+
     private static string GetPublicApi(Assembly assembly)
     {
         var sb = new StringBuilder();
-        var types = assembly.GetExportedTypes().OrderBy(t => t.FullName, StringComparer.Ordinal).ToList();
+        var types = assembly.GetExportedTypes().Where(IsAuthoringApi).OrderBy(t => t.FullName, StringComparer.Ordinal).ToList();
 
         foreach (var type in types)
         {
@@ -30,7 +34,7 @@ public class PublicApiTests
             foreach (var member in type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
                 .OrderBy(m => m.Name, StringComparer.Ordinal))
             {
-                if (member is MethodBase { IsSpecialName: true })
+                if (!IsAuthoringApi(member) || member is MethodBase { IsSpecialName: true })
                     continue; // Skip property getters/setters/event add/remove
                 sb.AppendLine($"  {member.MemberType} {member}");
             }
