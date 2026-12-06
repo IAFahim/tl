@@ -4,6 +4,24 @@ namespace Tl.Core.Tests;
 
 public sealed unsafe class KindTableTests
 {
+    [Fact]
+    public void ClearingTheBatchAllowsAPulseToBeDeferredAgain()
+    {
+        var table = KindTable.Create(0, [0], 4, 12);
+        try
+        {
+            table->Append(0)->Flags = KindEntryFlags.Pulse;
+            table->SetProvenance(0, 0, new KindProvenance(3, -1, 2) { Batch = 4 });
+            table->SetProvenance(0, 0, new KindProvenance(3, -1, 2));
+            Assert.Equal(0, table->Deferred[0]);
+            Assert.False((table->At(0, 0)->Flags & KindEntryFlags.Deferred) != 0);
+            table->Defer();
+            Assert.Equal(1, table->Deferred[0]);
+            Assert.Equal(3, table->Provenance(0, 0).Batch);
+        }
+        finally { KindTable.Free(table); }
+    }
+
     static void Add(KindTable* table, int row, ushort timeline, ushort step, KindEntryFlags flags = KindEntryFlags.Span, byte slot = 0)
     {
         var e = table->Append(row);

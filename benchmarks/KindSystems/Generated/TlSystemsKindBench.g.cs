@@ -1539,18 +1539,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -1680,18 +1679,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -1820,18 +1818,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -1961,18 +1958,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2101,18 +2097,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2242,18 +2237,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2382,18 +2376,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2523,18 +2516,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2663,18 +2655,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2804,18 +2795,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -2944,18 +2934,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3085,18 +3074,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3225,18 +3213,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3366,18 +3353,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3506,18 +3492,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3647,18 +3632,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3787,18 +3771,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -3928,18 +3911,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4068,18 +4050,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4209,18 +4190,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4349,18 +4329,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4490,18 +4469,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4630,18 +4608,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4771,18 +4748,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -4911,18 +4887,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5052,18 +5027,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5192,18 +5166,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5333,18 +5306,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5473,18 +5445,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5614,18 +5585,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5754,18 +5724,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -5895,18 +5864,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6035,18 +6003,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6176,18 +6143,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6316,18 +6282,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6457,18 +6422,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6597,18 +6561,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6738,18 +6701,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -6878,18 +6840,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7019,18 +6980,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7159,18 +7119,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7300,18 +7259,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7440,18 +7398,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7581,18 +7538,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7721,18 +7677,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -7862,18 +7817,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8002,18 +7956,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8143,18 +8096,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8283,18 +8235,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8424,18 +8375,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8564,18 +8514,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8705,18 +8654,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8845,18 +8793,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -8986,18 +8933,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9126,18 +9072,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9267,18 +9212,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9407,18 +9351,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9548,18 +9491,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9688,18 +9630,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9829,18 +9770,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -9969,18 +9909,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10110,18 +10049,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10250,18 +10188,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10391,18 +10328,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10531,18 +10467,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10672,18 +10607,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10812,18 +10746,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -10953,18 +10886,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11093,18 +11025,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11234,18 +11165,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11374,18 +11304,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11515,18 +11444,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11655,18 +11583,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11796,18 +11723,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -11936,18 +11862,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12077,18 +12002,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12217,18 +12141,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12358,18 +12281,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12498,18 +12420,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12639,18 +12560,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12779,18 +12699,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -12920,18 +12839,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13060,18 +12978,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13201,18 +13118,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13341,18 +13257,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13482,18 +13397,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13622,18 +13536,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13763,18 +13676,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -13903,18 +13815,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14044,18 +13955,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14184,18 +14094,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14325,18 +14234,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14465,18 +14373,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14606,18 +14513,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14746,18 +14652,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -14887,18 +14792,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15027,18 +14931,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15168,18 +15071,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15308,18 +15210,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15449,18 +15350,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15589,18 +15489,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15730,18 +15629,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -15870,18 +15768,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16011,18 +15908,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16151,18 +16047,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16292,18 +16187,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16432,18 +16326,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16573,18 +16466,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16713,18 +16605,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16854,18 +16745,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -16994,18 +16884,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17135,18 +17024,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17275,18 +17163,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17416,18 +17303,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17556,18 +17442,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17697,18 +17582,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17837,18 +17721,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -17978,18 +17861,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18118,18 +18000,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18259,18 +18140,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18399,18 +18279,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18540,18 +18419,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18680,18 +18558,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];
@@ -18821,18 +18698,17 @@ if (__sj >= 0)
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
 var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __copy = __sample ? __copies[__q].AsPlayback() : default;
-ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
 if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
 var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);
-if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;
+if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;
 if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
 else if (__copies[__q].Substep != __sj) continue;
 if ((__pb.Flags & __PF.Paused) != 0) continue;
 var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__pb.Timeline));
 ushort __tick = __pb.Tick;
 var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)
+for (; __f < __end; __f++)
 {
 var __sp = __score.Spans + __f;
 var __r = __routes[__sp->Ordinal];

@@ -755,8 +755,7 @@ internal sealed class SystemEmitter
     {
         Open("for (var __q = 0; __q < __cnt + __smp; __q++)");
         W("var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;");
-        W("var __copy = __sample ? __copies[__q].AsPlayback() : default;");
-        W("ref var __pb = ref (__sample ? ref __copy : ref __run[__i]);");
+        W("var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];");
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
     }
 
@@ -771,12 +770,12 @@ internal sealed class SystemEmitter
     {
         EmitPlaybackWalkOpen();
         W("var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);");
-        W("if (__cell < 0 || __score.Start[__cell] == __score.Start[__cell + 1]) continue;");
+        W("if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;");
         if (feed) W("if (!__sample && __pb.Rate != 0) continue;");
         else EmitStepFilter(true);
         W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         EmitSlotHead();
-        Open("for (var __f = __score.Start[__cell]; __f < __score.Start[__cell + 1]; __f++)");
+        Open("for (; __f < __end; __f++)");
         W("var __sp = __score.Spans + __f;");
         W("var __r = __routes[__sp->Ordinal];");
         W("if ((__r >> 8) != __me) continue;");

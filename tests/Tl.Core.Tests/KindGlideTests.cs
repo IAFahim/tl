@@ -107,6 +107,49 @@ public sealed unsafe class KindGlideTests
     }
 
     [Fact]
+    public void AnAgedStopIsNotASyntheticBegin()
+    {
+        var step = new LibraryStep { WindowStart = 1, WindowEnd = 5 };
+        Assert.True(KindScore.Synthetic(PlaybackFlags.Began, 2, &step, false));
+        Assert.False(KindScore.Synthetic(PlaybackFlags.Stopping | PlaybackFlags.Began, 2, &step, false));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingPulseLookupUsesTheBakedEvents(bool omitBits)
+    {
+        using var library = new KindLibrary();
+        var tables = library.Tables;
+        var entries = stackalloc KindEntry[64];
+        for (ushort id = 1; id <= tables.TimelineCount; id++)
+        {
+            var pulseBase = tables.PulseBase[id - 1];
+            if (pulseBase < 0) continue;
+            for (ushort tick = 1; tick < tables.Timelines[id - 1].Duration; tick++)
+            {
+                if ((tables.PulseBits[pulseBase + tick] & 1) == 0) continue;
+                var original = new Playback { Timeline = id, Tick = (ushort)(tick - 1) };
+                var expected = original;
+                var rows = Rows(null, entries);
+                Assert.True(KindRules.TickEntity(in tables, &expected, 1, ref rows, 0, 1));
+                rows.Seal();
+                var fallback = tables;
+                if (omitBits) fallback.PulseBits = null;
+                else fallback.PulseMasks = null;
+                var actual = Rows(null, entries);
+                Assert.True(KindRules.TickEntity(in fallback, &original, 1, ref actual, 0, 1));
+                actual.Seal();
+                Assert.NotEmpty(rows.Log);
+                Assert.Equal(rows.Log, actual.Log);
+                Assert.Equal(expected.Tick, original.Tick);
+                return;
+            }
+        }
+        Assert.Fail("The fixture has no forward pulse after tick zero.");
+    }
+
+    [Fact]
     public void RatedPulsePreservesTheAdapterRouteAndUsesSeparateCrossingStorage()
     {
         using var library = new KindLibrary();

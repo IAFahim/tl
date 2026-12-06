@@ -298,6 +298,49 @@ public unsafe class PlaybackRulesTests
         Assert.True(players.HistoryOf(0, 0).Empty);
     }
 
+    [Fact]
+    public void KindFreeReloadClearsKeysFromTheRetainedAndVacatedSlots()
+    {
+        var timelines = stackalloc LibraryTimeline[2];
+        timelines[0] = new LibraryTimeline { Duration = 3 };
+        timelines[1] = new LibraryTimeline { Duration = 3 };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        using var players = new PlaybackTable(1, 2);
+        players.Start(0, 1, 0, 42);
+        players.Start(0, 2, 0, 43);
+        world.ApplyRequests(players);
+        timelines[1].Duration = 0;
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        world.ApplyRequests(players);
+        Assert.Equal(1, players.View.CountOf(0));
+        Assert.Equal(0u, players.InstanceKeyOf(0, 0));
+        Assert.Equal(0u, players.InstanceKeyOf(0, 1));
+        players.Start(0, 1);
+        world.ApplyRequests(players);
+        Assert.Equal(2, players.View.CountOf(0));
+        Assert.Equal(0u, players.InstanceKeyOf(0, 1));
+    }
+
+    [Fact]
+    public void KeyedLoopKeepsHistoryWhenTheBakedLibraryHasNoHandovers()
+    {
+        var loop = new LibraryTimeline { Duration = 2, Loop = 1 };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = &loop, TimelineCount = 1 });
+        using var players = new PlaybackTable(1, 1);
+        players.Start(0, 1, 0, 42);
+        world.ApplyRequests(players);
+        Assert.True(world.SystemView.NoNext);
+        world.Advance(players);
+        world.Advance(players);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+        world.Advance(players, false);
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        Assert.Equal(42u, players.InstanceKeyOf(0, 0));
+        Assert.True((players.View.SlotOf(0, 0)->Flags & PlaybackFlags.HasSideState) != 0);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(255)]

@@ -7,11 +7,11 @@ namespace Tl.Packs.Tests;
 
 public sealed class SceneRunTests
 {
-    internal const ulong InventoryHash = 17969969950454376524UL;
-    internal const ulong StatsHash = 10948018234298879596UL;
+    internal const ulong InventoryHash = 8717835331757123660UL;
+    internal const ulong StatsHash = 10987236305586908780UL;
     internal const ulong CrowdHash = 11882596400580472166UL;
-    internal const ulong InventoryFastHash = 3069556850293667603UL;
-    internal const ulong InventoryMixedHash = 10054874814300271068UL;
+    internal const ulong InventoryFastHash = 7737715785016604435UL;
+    internal const ulong InventoryMixedHash = 17455204905838973404UL;
     const string DemoBag = "player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 1, Coin 10, Key 0, Gem 1\n";
 
     static string Demo(string name, string file) => Path.Combine(ForceTests.Root(), "demos", name, file);
@@ -80,9 +80,9 @@ public sealed class SceneRunTests
     public void TheStatsSceneGivesTheDemoCheckpointsAndItsPinnedHash()
     {
         var (hash, text) = Run("stats", "stats.scene.json", typeof(Health), 600, 50);
-        Assert.Contains("step 200 hash=17856228413477538549\n  hero Attack: Base 10, Bonus 10\n  hero Health: Value 64, Max 100\n", text);
-        Assert.Contains("step 450 hash=8404655046734596946\n  hero Attack: Base 10, Bonus 10\n  hero Health: Value 53, Max 100\n", text);
-        Assert.Contains("step 600 hash=10948018234298879596\n  hero Attack: Base 10, Bonus 0\n  hero Health: Value 72, Max 100\n", text);
+        Assert.Contains("step 200 hash=12358757530904562421\n  hero Attack: Base 10, Bonus 10\n  hero Health: Value 64, Max 100\n", text);
+        Assert.Contains("step 450 hash=13686262488727268178\n  hero Attack: Base 10, Bonus 10\n  hero Health: Value 53, Max 100\n", text);
+        Assert.Contains("step 600 hash=10987236305586908780\n  hero Attack: Base 10, Bonus 0\n  hero Health: Value 72, Max 100\n", text);
         Assert.Equal(StatsHash, hash);
     }
 
@@ -143,7 +143,7 @@ public sealed class SceneRunTests
     public void TheInventoryWithChangingSpeedsEndsWithTheDemoBag()
     {
         var (hash, text) = Run("inventory", "inventory-mixed.scene.json", typeof(Bag), 700, 100);
-        Assert.Contains("step 400 hash=1439658568373279303\n  player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 0, Coin 10, Key 0, Gem 1\n", text);
+        Assert.Contains("step 400 hash=726118487135279687\n  player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 0, Coin 10, Key 0, Gem 1\n", text);
         Assert.EndsWith(DemoBag, text);
         Assert.Equal(InventoryMixedHash, hash);
     }

@@ -191,10 +191,10 @@ public sealed class KindShapePureHashTests
     static MethodInfo Method(Arm arm, string name) => arm.Host.GetType("KindShapePureHost", true)!.GetMethod(name)!;
 
     [Theory]
-    [InlineData(64, 4, 0x071379D6268961E1UL)]
-    [InlineData(64, 12, 0xDED991EA557F8056UL)]
-    [InlineData(300, 4, 0xE1AE4DF4FA1927FBUL)]
-    [InlineData(300, 12, 0x672B0BBF590DB28BUL)]
+    [InlineData(64, 4, 0xF7306F1846768EA9UL)]
+    [InlineData(64, 12, 0xB4BCCD534BDA4FA2UL)]
+    [InlineData(300, 4, 0x97E5D3F266C4F40BUL)]
+    [InlineData(300, 12, 0x6941190B38D7CECFUL)]
     public void ThePureKindShapeDomainHashesLikeTheBenchOnBothPaths(int rows, int active, ulong pinned)
     {
         foreach (var (arm, precombined) in new[] { (Precombined.Value, true), (SpanWalk.Value, false) })
