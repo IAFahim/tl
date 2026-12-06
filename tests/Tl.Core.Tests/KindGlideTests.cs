@@ -140,6 +140,18 @@ public sealed unsafe class KindGlideTests
     }
 
     [Fact]
+    public void StepsBeforeEdgeIsNotCappedAtTheHorizonWithoutATableRow()
+    {
+        var unrowed = default(KindCalm);
+        Assert.Equal(699, unrowed.StepsBeforeEdge(0, 300, 1000, true));
+        Assert.Equal(300, unrowed.StepsBeforeEdge(0, 300, 1000, false));
+        var start = -1;
+        var rowless = new KindCalm { Start = &start };
+        Assert.Equal(699, rowless.StepsBeforeEdge(0, 300, 1000, true));
+        Assert.Equal(300, rowless.StepsBeforeEdge(0, 300, 1000, false));
+    }
+
+    [Fact]
     public void EveryFlagByteAtEveryKindTickGlidesExactlyLikeTickEntityWithoutTouchingKindRows()
     {
         using var library = new KindLibrary();
