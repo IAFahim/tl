@@ -180,6 +180,26 @@ public sealed class DenseOracleTests
                 return arm.Bodies[0].Pings == unchecked((before * 13 + 3) * 13 + 13);
             }
 
+            public static int[] DirectEntriesBeforeCurrentPulse(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                var table = arm.Kinds.Table(ping);
+                var before = arm.Bodies[0].Pings;
+                foreach (var value in new[] { 7, 11 })
+                {
+                    var entry = table->Append(0);
+                    *entry = new KindEntry { Flags = KindEntryFlags.Pulse };
+                    *(int*)((byte*)entry + table->ValueAt) = value;
+                }
+                arm.Step(true, null, true, true);
+                var after = arm.Bodies[0].Pings;
+                new PingSystem { Body = arm.Bodies }.Run(arm.World, arm.Players, true);
+                return [arm.Kinds.PulseValueBytes(ping) > 0 ? 1 : 0, before, after, arm.Bodies[0].Pings, table->Length[0]];
+            }
+
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)
             {
                 using var a = new Arm(library, rows, 4);
@@ -516,6 +536,16 @@ public sealed class DenseOracleTests
         var game = Game.Value;
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("RatedDeferredPulseSurvivesShorterStep")!;
         Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DirectlyAppendedPulsesDrainAsAnOrderedBatchBeforeTheCurrentPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("DirectEntriesBeforeCurrentPulse")!;
+        var trace = (int[])run.Invoke(null, [game.First])!;
+        var expected = unchecked((trace[1] * 13 + (7 * 7 + 11)) * 13 + 3);
+        Assert.Equal(new[] { 1, trace[1], expected, expected, 0 }, trace);
     }
 
     static long[] Play(int rows, int slots, int steps, int calm, int workers)

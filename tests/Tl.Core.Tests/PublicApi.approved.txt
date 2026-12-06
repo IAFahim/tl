@@ -772,7 +772,7 @@ type Tl.TimelineSystemMemberAttribute
   Property System.Type System
 type Tl.TimelineWorld
   Method Void Advance(Tl.PlaybackTable, Boolean)
-  Method Void ApplyRequests(Tl.PlaybackTable)
+  Method Void ApplyRequests(Tl.PlaybackTable, Boolean)
   Method Boolean Chains(UInt64)
   Method Void Dispose()
   Method UInt16 Find(System.String)

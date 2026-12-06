@@ -81,7 +81,7 @@ public sealed class EventSpeedTests
                     if (kinds) world.Tick(players, forward);
                     else
                     {
-                        world.ApplyRequests(players);
+                        world.ApplyRequests(players, forward);
                         world.Advance(players, forward);
                     }
                     new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer }.Run(world, players, forward);

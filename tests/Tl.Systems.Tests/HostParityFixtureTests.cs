@@ -22,6 +22,25 @@ public sealed class HostParityFixtureTests
 
         public static class ParityHost
         {
+            public static int Interrupt(byte[] library, bool separate, bool consumer, bool forward, bool reverse)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var kinds = new KindStore(world, players);
+                var score = kinds.Column<ParityPack.Score>();
+                players.Start(0, 7, 4);
+                world.Tick(players);
+                if (reverse) players.Reverse(0, 7, true);
+                world.Tick(players);
+                if (consumer) world.Requests(players).For(0, 0).Stop(7);
+                else players.Stop(0, 7);
+                if (separate) world.ApplyRequests(players, forward);
+                world.Tick(players, forward);
+                new Tl.Generated.TlAuto_Tl_Unity_ParityGame().Run(world, players, forward);
+                new Tl.Generated.TlAuto_Tl_Unity_ParityPack().Run(world, players, forward);
+                return score[0].Value;
+            }
+
             public static int Pulses(byte[] library, int scenario, bool defer)
             {
                 using var world = new TimelineWorld(library);
@@ -219,6 +238,23 @@ public sealed class HostParityFixtureTests
         var pulses = built.Host.GetType("ParityHost", true)!.GetMethod("Pulses")!;
         Assert.Equal(expected, (int)pulses.Invoke(null, [library, scenario, false])!);
         Assert.Equal(expected, (int)pulses.Invoke(null, [library, scenario, true])!);
+    }
+
+    [Theory]
+    [InlineData(true, false, 23)]
+    [InlineData(false, false, -23)]
+    [InlineData(true, true, -23)]
+    [InlineData(false, true, 23)]
+    public void StandaloneAndTickRequestDrainsUseTheSameInterruptionDirection(bool forward, bool reverse, int expected)
+    {
+        var built = Assemblies.Value;
+        var library = Library(built.Pack, built.Game);
+        var interrupt = built.Host.GetType("ParityHost", true)!.GetMethod("Interrupt")!;
+        foreach (var consumer in new[] { false, true })
+        {
+            Assert.Equal(expected, (int)interrupt.Invoke(null, [library, false, consumer, forward, reverse])!);
+            Assert.Equal(expected, (int)interrupt.Invoke(null, [library, true, consumer, forward, reverse])!);
+        }
     }
 
     [Fact]
