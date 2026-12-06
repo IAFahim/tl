@@ -172,6 +172,7 @@ type Tl.KindCalm
   Field Byte* Forward
   Method Int32 Length(Tl.KindTables ByRef)
   Field Int32* Start
+  Method Int32 StepsBeforeEdge(Int32, Int32, Int32, Boolean)
 type Tl.KindCapacity
   Field Int32 Capacity
   Field Int32 EntryBytes
