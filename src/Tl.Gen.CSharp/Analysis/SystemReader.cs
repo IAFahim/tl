@@ -19,7 +19,6 @@ internal static partial class SystemReader
         INamedTypeSymbol Requests,
         INamedTypeSymbol Events,
         INamedTypeSymbol System,
-        INamedTypeSymbol SystemMember,
         INamedTypeSymbol? TlFrame,
         INamedTypeSymbol? NoSettings);
 
@@ -61,7 +60,7 @@ internal static partial class SystemReader
             compilation.GetTypeByMetadataName("Tl.TimelineSystemMemberAttribute"),
         ];
         if (types.Any(static type => type is null)) return null;
-        return new ContractSet(types[0]!, types[1]!, types[2]!, types[3]!, types[4]!, types[5]!, types[6]!, types[7]!, types[8]!,
+        return new ContractSet(types[0]!, types[1]!, types[2]!, types[3]!, types[4]!, types[5]!, types[6]!, types[7]!,
             compilation.GetTypeByMetadataName("Tl.TlFrame`1"), compilation.GetTypeByMetadataName("Tl.TlNoSettings`1"));
     }
 
@@ -101,15 +100,9 @@ internal static partial class SystemReader
         {
             if (member.IsStatic || member.IsConst) continue;
             var fieldType = member.Type as INamedTypeSymbol;
-            var element = fieldType is { IsGenericType: true } ? fieldType.TypeArguments[0] : null;
-            if (fieldType is not null && IsSpan(fieldType))
+            if (fieldType is not null && SpanKind(fieldType) is { } span)
             {
-                fields.Add(new(member.Name, Symbols.Name(fieldType), SystemFieldKind.Column, Symbols.Name(element!)));
-                continue;
-            }
-            if (fieldType is not null && IsReadOnlySpan(fieldType))
-            {
-                fields.Add(new(member.Name, Symbols.Name(fieldType), SystemFieldKind.ColumnReadOnly, Symbols.Name(element!)));
+                fields.Add(new(member.Name, Symbols.Name(fieldType), span, Symbols.Name(fieldType.TypeArguments[0])));
                 continue;
             }
             if (fieldType is not null && IsTl(fieldType, "Requests") && !fieldType.IsGenericType)
@@ -147,15 +140,11 @@ internal static partial class SystemReader
         return false;
     }
 
-    static bool IsSpan(INamedTypeSymbol type)
-        => type is { IsGenericType: true, Name: "Span" }
-        && type.ConstructedFrom.ContainingNamespace?.ToDisplayString() == "System"
-        && type.TypeArguments.Length == 1;
-
-    static bool IsReadOnlySpan(INamedTypeSymbol type)
-        => type is { IsGenericType: true, Name: "ReadOnlySpan" }
-        && type.ConstructedFrom.ContainingNamespace?.ToDisplayString() == "System"
-        && type.TypeArguments.Length == 1;
+    static SystemFieldKind? SpanKind(ITypeSymbol type)
+        => type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } named
+        && named.ConstructedFrom.ContainingNamespace?.ToDisplayString() == "System"
+        ? named.Name switch { "Span" => SystemFieldKind.Column, "ReadOnlySpan" => SystemFieldKind.ColumnReadOnly, _ => null }
+        : null;
 
     static bool IsTl(INamedTypeSymbol type, string name)
         => type.Name == name && type.ConstructedFrom.ContainingNamespace?.ToDisplayString() == "Tl";
@@ -188,9 +177,9 @@ internal static partial class SystemReader
         if (track is not null && marker is not null)
         {
             Err("TLGEN99", $"Consumer '{name}' implements both ITrack and IMarker; a consumer is either a pair consumer or a marker consumer.");
-            return new(name, Symbols.Name(track), Symbols.Name(clip!), "", true, false, 0, MemberSystems(type, contracts), [], local.Items);
+            return new(name, Symbols.Name(track), Symbols.Name(clip!), "", true, false, 0, MemberSystems(type), [], local.Items);
         }
-        var members = MemberSystems(type, contracts);
+        var members = MemberSystems(type);
         var methods = new List<ConsumerMethod>();
         var foldTypes = new List<string>();
         var foldSizes = new List<int>();
@@ -439,7 +428,7 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type, contracts)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes };
+        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes };
     }
 
     internal static string MonoidName(int monoid) => monoid switch { 1 => "Sum", 2 => "Max", 3 => "Min", 4 => "Or", 5 => "Pick", _ => "Custom" };
@@ -623,7 +612,7 @@ internal static partial class SystemReader
         return false;
     }
 
-    static List<string> MemberSystems(INamedTypeSymbol type, ContractSet contracts)
+    static List<string> MemberSystems(INamedTypeSymbol type)
     {
         var members = new List<string>();
         foreach (var attribute in type.GetAttributes())
@@ -729,28 +718,22 @@ internal static partial class SystemReader
     {
         bound = new("", "", "", ConsumerParamKind.Context, -1);
         var name = Symbols.Name(type);
-        var paramType = parameter.Type as INamedTypeSymbol;
-        if (paramType is not null && Symbols.Same(paramType.OriginalDefinition, contracts.Requests))
+        if (parameter.Type is INamedTypeSymbol paramType)
         {
-            if (parameter.RefKind != RefKind.Ref)
+            var requests = Symbols.Same(paramType.OriginalDefinition, contracts.Requests);
+            if (requests || paramType.IsGenericType && Symbols.Same(paramType.ConstructedFrom, contracts.Events))
             {
-                Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN94", $"Consumer '{name}' {methodName} takes Requests by in; Requests is bound per entity and must be ref.");
-                return false;
+                if (parameter.RefKind != RefKind.Ref)
+                {
+                    var message = requests ? "Requests by in; Requests is bound per entity and must be ref." : "Events by in; the writer is bound per entity and must be ref.";
+                    Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN94", $"Consumer '{name}' {methodName} takes {message}");
+                    return false;
+                }
+                bound = new(parameter.Name, Symbols.Name(parameter.Type), "ref ", requests ? ConsumerParamKind.Requests : ConsumerParamKind.Events, -1);
+                return true;
             }
-            bound = new(parameter.Name, Symbols.Name(parameter.Type), "ref ", ConsumerParamKind.Requests, -1);
-            return true;
         }
-        if (paramType is { IsGenericType: true } && Symbols.Same(paramType.ConstructedFrom, contracts.Events))
-        {
-            if (parameter.RefKind != RefKind.Ref)
-            {
-                Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN94", $"Consumer '{name}' {methodName} takes Events by in; the writer is bound per entity and must be ref.");
-                return false;
-            }
-            bound = new(parameter.Name, Symbols.Name(parameter.Type), "ref ", ConsumerParamKind.Events, -1);
-            return true;
-        }
-        if (parameter.Type is INamedTypeSymbol span && (IsSpan(span) || IsReadOnlySpan(span)))
+        if (SpanKind(parameter.Type) is not null)
         {
             Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN93", $"Consumer '{name}' {methodName} parameter '{parameter.Name}' is a span; systems own spans, consumers take elements.");
             return false;
