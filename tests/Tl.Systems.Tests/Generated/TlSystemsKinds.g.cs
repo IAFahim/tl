@@ -217,6 +217,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -372,6 +373,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -465,6 +467,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -580,6 +583,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -752,6 +756,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -896,6 +901,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1033,6 +1039,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1175,6 +1182,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1253,6 +1261,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1286,7 +1295,7 @@ break;
 case 1:
 {
 byte* __mptr4;
-if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::KindGame.StepMarker), out __mptr4)) throw new System.InvalidOperationException("Tl: marker values are not published for this library.");
+if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::KindGame.StepMarker), out __mptr4)) { if ((__en->Flags & __KEF.Inverse) != 0) continue; throw new System.InvalidOperationException("Tl: marker values are not published for this library."); }
 global::KindGame.StepMarker __m4 = *(global::KindGame.StepMarker*)__mptr4;
 var __mf4 = new Tl.MarkerFrame<global::KindGame.StepMarker>(in __m4, __tick, 0, __kflags);
 __v = global::KindGame.Steps.OnStep(in __mf4);
@@ -1361,6 +1370,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1396,7 +1406,7 @@ break;
 case 1:
 {
 byte* __mptr4;
-if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::KindGame.StepMarker), out __mptr4)) throw new System.InvalidOperationException("Tl: marker values are not published for this library.");
+if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::KindGame.StepMarker), out __mptr4)) { if ((__en->Flags & __KEF.Inverse) != 0) continue; throw new System.InvalidOperationException("Tl: marker values are not published for this library."); }
 global::KindGame.StepMarker __m4 = *(global::KindGame.StepMarker*)__mptr4;
 var __mf4 = new Tl.MarkerFrame<global::KindGame.StepMarker>(in __m4, __tick, 0, __kflags);
 __v = global::KindGame.Steps.OnStep(in __mf4);
@@ -1504,6 +1514,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1583,6 +1594,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1685,6 +1697,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1768,6 +1781,7 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
+if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1858,6 +1872,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+if (players.Kinds is {} store && !store.Current(world)) return;
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::KindGame.Motion>(); if (this.WalkStat.IsEmpty) this.WalkStat = __bind.Column<global::KindGame.WalkStat>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::KindGame.JumpPower>(); if (this.Stamina.IsEmpty) this.Stamina = __bind.Column<global::KindGame.Stamina>(); if (this.Heat.IsEmpty) this.Heat = __bind.Column<global::KindGame.Heat>(); }
 int __len = players.EntityCapacity;
 __len = this.Motion.Length;
@@ -1897,6 +1912,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Kinds_global__Kin
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+if (players.Kinds is {} store && !store.Current(world)) return;
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::KindGame.Motion>(); if (this.WalkStat.IsEmpty) this.WalkStat = __bind.Column<global::KindGame.WalkStat>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::KindGame.JumpPower>(); if (this.Stamina.IsEmpty) this.Stamina = __bind.Column<global::KindGame.Stamina>(); if (this.Heat.IsEmpty) this.Heat = __bind.Column<global::KindGame.Heat>(); }
 int __len = players.EntityCapacity;
 __len = this.Motion.Length;
@@ -1935,6 +1951,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+if (players.Kinds is {} store && !store.Current(world)) return;
 var __bind = players.Kinds; if (__bind != null) { if (this.Health.IsEmpty) this.Health = __bind.Column<global::KindGame.Health>(); }
 int __len = players.EntityCapacity;
 __len = this.Health.Length;
@@ -1954,6 +1971,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Kinds_global__Kin
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+if (players.Kinds is {} store && !store.Current(world)) return;
 var __bind = players.Kinds; if (__bind != null) { if (this.Health.IsEmpty) this.Health = __bind.Column<global::KindGame.Health>(); }
 int __len = players.EntityCapacity;
 __len = this.Health.Length;

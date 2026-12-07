@@ -195,7 +195,7 @@ public sealed unsafe class KindTickTests : IDisposable
                     {
                         var entry = table->At(row, j);
                         if (table->KindOf(entry) != k) continue;
-                        var flags = (byte)(entry->Flags & ~(KindEntryFlags.HasProvenance | KindEntryFlags.Deferred));
+                        var flags = (byte)(entry->Flags & ~(KindEntryFlags.HasProvenance | KindEntryFlags.Deferred | KindEntryFlags.Inverse));
                         if ((entry->Flags & KindEntryFlags.Span) != 0) flags &= unchecked((byte)~(byte)KindEntryFlags.Synthetic);
                         have.Add(new Key(flags, entry->Timeline == 0 ? (byte)0 : entry->Slot, entry->Timeline, entry->Step, entry->Timeline == 0 ? (byte)0 : entry->Feeder, entry->Timeline == 0 ? *(int*)((byte*)entry + table->ValueAt) : 0));
                     }
@@ -301,7 +301,7 @@ public sealed unsafe class KindTickTests : IDisposable
                         var entry = table->At(row, j);
                         hash = (hash ^ entry->Timeline) * 1099511628211ul;
                         hash = (hash ^ entry->Step) * 1099511628211ul;
-                        hash = (hash ^ (ulong)(entry->Flags & ~(KindEntryFlags.HasProvenance | KindEntryFlags.Deferred))) * 1099511628211ul;
+                        hash = (hash ^ (ulong)(entry->Flags & ~(KindEntryFlags.HasProvenance | KindEntryFlags.Deferred | KindEntryFlags.Inverse))) * 1099511628211ul;
                     }
                 }
             }

@@ -50,6 +50,7 @@ public sealed unsafe class KindGlideTests
 
     struct RecordingRows : IKindRows
     {
+        public bool HasMarker(ushort timeline, int window) => true;
         public List<string> Log;
         public KindEntry* Entries;
         public int Appended;

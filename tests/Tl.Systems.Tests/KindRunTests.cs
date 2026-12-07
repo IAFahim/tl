@@ -326,6 +326,115 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Theory]
+    [InlineData("layout")]
+    [InlineData("binding")]
+    [InlineData("restore")]
+    [InlineData("queued")]
+    public void RebindingDropsOnlyThatRowsHistory(string change)
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 5, 0, declareDelta: true, bind: true));
+        using var players = new PlaybackTable(2);
+        using var store = new KindStore(world, players);
+        using var parameters = new ParamTable(1, 1, 2);
+        using var image = new PlaybackImage();
+        var layout = parameters.AddLayout([0]);
+        parameters.SetLayout(0, layout);
+        parameters.ValuesOf(0)[0] = 3;
+        players.Params = parameters.Rows;
+        var stamina = new Stamina[2];
+        var movement = new Movement { Motion = new Motion[2], WalkStat = new WalkStat[2], JumpPower = new JumpPower[2], Stamina = stamina, Heat = new Heat[2] };
+        players.Start(0, 1);
+        players.Start(1, 1);
+        for (var i = 0; i < 3; i++)
+        {
+            world.Tick(players);
+            movement.Run(world, players);
+        }
+        Assert.Equal(3, stamina[0].Value);
+        Assert.Equal(5, stamina[1].Value);
+        players.Save(image);
+
+        if (change == "queued")
+        {
+            world.Tick(players, false);
+            movement.Run(world, players, false);
+            world.Tick(players, false);
+        }
+        if (change == "binding") players.Params = default;
+        else parameters.SetLayout(0, 0);
+        if (change == "restore") players.Restore(image);
+
+        for (var i = 0; i < 3; i++)
+        {
+            if (i != 0 || change != "queued") world.Tick(players, false);
+            movement.Run(world, players, false);
+        }
+        Assert.Equal(3, stamina[0].Value);
+        Assert.Equal(0, stamina[1].Value);
+    }
+
+    [Fact]
+    public void ARemovedMarkerCannotBeConsumedAfterItsInverseWasQueued()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0, marker: true));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        players.Start(0, 1);
+        for (var i = 0; i < 3; i++)
+        {
+            world.Tick(players);
+            movement.Run(world, players);
+        }
+        world.Tick(players, false);
+        movement.Run(world, players, false);
+        world.Tick(players, false);
+        var kind = store.IndexOf("KindGame.StatChange");
+        Assert.True((store.Table(kind)->At(0, 0)->Flags & KindEntryFlags.Inverse) != 0);
+        var marker = default(StepMarker);
+        MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
+        movement.Run(world, players, false);
+        Assert.Equal(3, stamina[0].Value);
+    }
+
+    [Fact]
+    public void TickWithTheOldWorldsStoreThrowsBeforeRewinding()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0, marker: true));
+        using var replacement = new TimelineWorld(HandoverLibrary(2, 3, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        players.Start(0, 1);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+
+        var error = Assert.Throws<InvalidOperationException>(() => replacement.Tick(players, false));
+        Assert.Contains("Attach a KindStore", error.Message);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        world.Tick(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+    }
+
+    [Fact]
+    public void RegisteringUnrelatedMarkersKeepsDamageDisabledOnRewind()
+    {
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        Step();
+        Assert.Equal(975, _health[0].Value);
+        var kind = _store.IndexOf("KindGame.Damage");
+        _store.Table(kind)->SetEnabled(_store.RowOf(0, kind), false);
+
+        var marker = default(StepMarker);
+        MarkerTableRegistry.Register(_world, Run, &marker, sizeof(StepMarker), 0);
+        for (var i = 0; i < 4; i++) Step(false);
+        Assert.False(_store.Table(kind)->IsEnabled(_store.RowOf(0, kind)));
+        Assert.Equal(975, _health[0].Value);
+    }
+
+    [Theory]
     [InlineData(-2)]
     [InlineData(0)]
     public void ReloadDoesNotInvertAnActiveTickZeroPulse(int replacement)

@@ -81,6 +81,7 @@ type Tl.IKindPulseSink
 type Tl.IKindRows
   Method Tl.KindEntry* Append(Int32, Tl.LibraryFeeder*, Tl.KindProvenance)
   Method Void ClearSlot(Int32, Int32)
+  Method Boolean HasMarker(UInt16, Int32)
   Method Tl.MotionHistory HistoryOf(Int32, Int32)
   Method Void Purge(Int32, Byte)
   Method Tl.KindCrossing* ReserveCrossings(Int32, UInt16)
@@ -209,6 +210,7 @@ type Tl.KindEntryFlags
   Field Tl.KindEntryFlags Deferred
   Field Tl.KindEntryFlags HasProvenance
   Field Tl.KindEntryFlags Interrupted
+  Field Tl.KindEntryFlags Inverse
   Field Tl.KindEntryFlags Pulse
   Field Tl.KindEntryFlags Ready
   Field Tl.KindEntryFlags Span
@@ -311,8 +313,10 @@ type Tl.KindStats
   Field Int32 Overflows
   Field Int32 Rows
 type Tl.KindStore
+  Method Boolean CanUndo(Tl.KindTable*, Tl.KindEntry*, Int32)
   Method Void ClearPulseHits(Int32, Int32)
   Method System.Span`1[T] Column[T]()
+  Method Boolean Current(Tl.TimelineWorld)
   Method Void Dispose()
   Property Int64 DroppedPulses
   Method Boolean FedByParams(Int32)
@@ -562,6 +566,7 @@ type Tl.ParamRows
   Property Int32 Bound
   Method Byte* Copy(Byte*, Byte*, Int32, UInt16*, Int32, Int32)
   Field Tl.ParamHeader* Header
+  Method UInt32 Revision(Int32)
 type Tl.ParamTable
   Method Int32 AddLayout(System.ReadOnlySpan`1[System.UInt16])
   Method Void Dispose()
