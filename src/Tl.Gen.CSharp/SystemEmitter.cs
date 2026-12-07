@@ -454,7 +454,7 @@ internal sealed class SystemEmitter
         W("var __spw = __pspilled[__kw]; var __dnw = __pdn == null ? 0ul : __pdn[__kw] & __kba; var __lim = __n - (__kw << 6);");
         W($"var __dna = __dnw & ~({string.Join(" | ", fused.ConvertAll(static i => $"__ka{i}"))}) & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0ul : (1ul << __lim) - 1);");
         var rest = $"__dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, {string.Join(", ", fused.ConvertAll(static i => $"__kb{i}, __vb{i}, __vf{i}, __dt{i}"))}, __dh{string.Concat(columns.ConvertAll(static c => ", " + c))}";
-        W($"if (__dnw != 0) {{ __Unsafe.InitBlock(__dh, 0, {fused.Count * 8}); var __left = __pspe > 4 ? __dnw : (__dnw & __spw) | {name}Small(__dnw & ~__spw, {rest}); if (__left != 0) {name}Dense(__left, {rest}); }}");
+        W($"if (__dnw != 0) {{ __Unsafe.InitBlock(__dh, 0, {fused.Count * 8}); var __left = __pspe > 4 ? __dnw : (__dnw & __spw) | {name}Small(__dnw & ~__spw, {rest}); if (__left != 0) {name}Dense(__pview.BlockOrigins, __pslots, __spw, __left, {rest}); }}");
         W("for (var __kb = __kba & ~__dna; __kb != 0; __kb &= __kb - 1)\n{\nvar __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit; var __e = __row;\nif (__e >= __n) break;");
         W("var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
         foreach (var i in fused) W($"{assignment.Kinds[i].ValueTypeName} __ft{i} = default; var __fh{i} = false;");
@@ -512,11 +512,11 @@ internal sealed class SystemEmitter
         DenseHas(assignment, fused, false);
         foreach (var i in fused) W($"if (__fh{i}) {assignment.Kinds[i].TypeName}.Apply(in __ft{i}{ApplyTail(shape, assignment.Kinds[i])});");
         W("}\nreturn __bits;\n}");
-        W($"{hot}void {name}Dense{sig}");
+        W($"{hot}void {name}Dense(ushort* __pborg, Tl.Playback* __pslots, ulong __spw, {sig.Substring(1)}");
         W("for (; __bits != 0; __bits &= __bits - 1)\n{\nvar __bit = __Store.TrailingZeros(__bits); var __e = __base + __bit;");
-        W("var __org = __porg + (nuint)__e * __pspe;");
+        W("var __org = (__spw >> __bit & 1) == 0 ? __porg + (nuint)__e * __pspe : __pborg + *(int*)(__pslots + (nuint)__e * __pspe);");
         DenseTotals(assignment, fused, lanes, true);
-        W("for (nint __i = 0, __cnt = global::System.Math.Min(__pcounts[__e], (int)__pspe); __i < __cnt; __i++)");
+        W("for (nint __i = 0, __cnt = __pcounts[__e]; __i < __cnt; __i++)");
         DenseSlot(assignment, fused, lanes, "__i");
         DenseHas(assignment, fused, true);
         W("if ((__apply >> __bit & 1) != 0)\n{");
