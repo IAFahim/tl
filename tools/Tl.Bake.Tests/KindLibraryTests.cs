@@ -240,7 +240,8 @@ public class KindLibraryTests
             var damage = kinds.Table(kinds.IndexOf("KindFixture.Damage"));
             Assert.Equal(8, damage->ValueAt);
             Assert.Equal(108, damage->Inline * damage->Stride);
-            Assert.Equal(114, damage->StorageBytesPerRow);
+            Assert.Equal(150, damage->StorageBytesPerRow);
+            Assert.Equal(150, kinds.GetStats(kinds.IndexOf("KindFixture.Damage")).BytesPerRow);
             Assert.InRange(damage->Inline * damage->Stride, 1, 128);
         }
         finally { Directory.Delete(dir, true); }

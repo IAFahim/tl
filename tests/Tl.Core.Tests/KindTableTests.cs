@@ -69,7 +69,17 @@ public sealed unsafe class KindTableTests
             Assert.Equal(0, table->Length[r]);
         }
         Assert.Equal(0b111ul, table->Enabled[0]);
-        Assert.Equal(6 + 2 * sizeof(KindEntry), table->StorageBytesPerRow);
+    });
+
+    [Theory]
+    [InlineData(2, 8)]
+    [InlineData(5, 12)]
+    public void StorageBytesPerRowIncludesTheInlineFiringCells(int inline, int stride) => With([3, 5], inline, stride, p =>
+    {
+        var table = (KindTable*)p;
+        var actualInlineBytes = table->Data(1) - table->Data(0);
+        Assert.Equal(inline * (stride + sizeof(uint)), actualInlineBytes);
+        Assert.Equal(6 + actualInlineBytes, table->StorageBytesPerRow);
     });
 
     [Fact]
