@@ -207,6 +207,79 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(0, table->Length[row]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RestorePreservesPendingFastHitsThroughTheNextTick(bool enabled)
+    {
+        (int Health, float X, int Hits)[] Trace(bool restore, bool recreate)
+        {
+            string[] names = ["KindGame.Damage", "KindGame.Locomotion"];
+            ulong[] reach = [3, 1, 3, 3];
+            using var original = new PlaybackTable(N);
+            using var originalStore = new KindStore(_world, original, names, reach);
+            using var image = new PlaybackImage();
+            var motion = new Motion[N];
+            var stats = new WalkStat[N];
+            stats[0].Value = 1;
+            var health = new Health[N];
+            health[0].Value = 1000;
+            void Consume(PlaybackTable players)
+            {
+                new Movement { Motion = motion, WalkStat = stats }.Run(_world, players);
+                new Vitals { Health = health }.Run(_world, players);
+            }
+
+            original.Start(0, Run);
+            original.Start(0, Stomp);
+            for (var i = 0; i < 2; i++)
+            {
+                _world.Tick(original);
+                Consume(original);
+            }
+            _world.Tick(original);
+            var damage = originalStore.IndexOf(names[0]);
+            Assert.Equal(1, originalStore.PulseHitsOf(damage)->Count);
+            originalStore.Table(damage)->SetEnabled(0, enabled);
+            if (restore) original.Save(image);
+
+            using var replacement = recreate ? new PlaybackTable(N) : null;
+            using var replacementStore = replacement == null ? null : new KindStore(_world, replacement, names, reach);
+            if (recreate) originalStore.Dispose();
+            var players = replacement ?? original;
+            var store = replacementStore ?? originalStore;
+            if (restore) players.Restore(image);
+            image.Dispose();
+
+            var trace = new (int, float, int)[4];
+            for (var i = 0; i < trace.Length; i++)
+            {
+                if (i == 1) store.Table(damage)->SetEnabled(0, true);
+                _world.Tick(players);
+                if (i == 0)
+                {
+                    var table = store.Table(damage);
+                    Assert.Equal(enabled ? 1 : 0, table->Length[0]);
+                    if (enabled)
+                    {
+                        var firing = table->Provenance(0, 0);
+                        Assert.Equal((2, 1, 0, 1), ((int)firing.Tick, (int)firing.Direction, (int)firing.Substep, firing.Batch));
+                    }
+                }
+                Consume(players);
+                trace[i] = (health[0].Value, motion[0].X, store.PulseHitsOf(damage)->Count);
+            }
+            return trace;
+        }
+
+        var uninterrupted = Trace(false, false);
+        Assert.Equal(enabled
+            ? [(975, 6f, 0), (975, 8f, 0), (965, 10f, 0), (965, 12f, 0)]
+            : new[] { (1000, 6f, 0), (1000, 8f, 0), (990, 10f, 0), (990, 12f, 0) }, uninterrupted);
+        Assert.Equal(uninterrupted, Trace(true, false));
+        Assert.Equal(uninterrupted, Trace(true, true));
+    }
+
     [Fact]
     public void AHitDisabledAtDispatchDoesNotReplayAfterReenable()
     {
@@ -362,7 +435,6 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData("recreate identical", 3)]
     [InlineData("recreate without reload", 3)]
     [InlineData("recreate with smaller reach", 3)]
-    [InlineData("recreate with restore", 3)]
     public void ReloadStartsFreshNextHistory(string edit, int rewoundStamina)
     {
         var pulse = edit is "new pulse" or "recreate" ? 0 : edit is "payload" or "binding" ? 5 : 3;
@@ -406,20 +478,12 @@ public sealed unsafe class KindRunTests : IDisposable
         };
         var ordinal = store.IndexOf("KindGame.StatChange");
         var recreate = edit.StartsWith("recreate", StringComparison.Ordinal);
-        var reload = edit is not ("recreate without reload" or "recreate with smaller reach" or "recreate with restore");
-        using var image = edit == "recreate with restore" ? new PlaybackImage() : null;
-        if (image != null) players.Save(image);
+        var reload = edit is not ("recreate without reload" or "recreate with smaller reach");
         if (edit == "inactive row") players.SetPlaying(0, false);
         if (recreate) store.Dispose();
         if (reload) world.Reload(after);
         var nextReach = edit == "recreate with smaller reach" ? 0ul : reach;
         using var replacement = recreate ? new KindStore(world, players, ["KindGame.StatChange"], [nextReach]) : null;
-        if (image != null)
-        {
-            players.Restore(image);
-            Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
-            Assert.True(players.HistoryOf(0, 0).Empty);
-        }
         if (nextReach != reach) Assert.Equal(-1, replacement!.RowOf(0, ordinal));
         Step(false);
         Assert.NotEqual(1, players.View.SlotOf(0, 0)->Timeline);

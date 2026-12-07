@@ -630,6 +630,7 @@ public sealed unsafe partial class KindStore : IDisposable
             m.Io(h->Items, n * (long)sizeof(KindPulseHit));
             h->Count = n;
         }
+        _tablePulses = m.PulseTables(_pulseValues, _kindCount, _tablePulses, _tickTablePulses);
     }
 
     public void Sync(TimelineWorld world)

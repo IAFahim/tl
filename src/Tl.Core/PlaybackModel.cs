@@ -634,6 +634,17 @@ public sealed unsafe class PlaybackTable : IDisposable
         ClosingList.Image(_closing, m);
         _keys.Image(m);
         _history.Image(m);
+        var generation = HistoryGeneration;
+        if (saving) m.HistoryGeneration = generation;
+        else if (m.HistoryGeneration != generation)
+            for (var i = 0; i < _history.Capacity; i++)
+            {
+                ref var record = ref _history.Items[i];
+                if (record.Key == 0) continue;
+                ref var history = ref record.Value;
+                if (history.Generation == m.HistoryGeneration) history.Generation = generation;
+                else history = default;
+            }
         _kinds?.Image(m);
         m.End();
     }

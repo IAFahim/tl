@@ -267,6 +267,55 @@ public sealed unsafe class PlaybackImageTests
     }
 
     [Fact]
+    public void KindBackedRestoreKeepsTheReturnPointAndInstanceKeyInAFreshStore()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 2 },
+            new() { Id = 2, Duration = 3 }
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var restored = new PlaybackTable(1);
+        using var fresh = new KindStore(world, restored);
+        using var image = new PlaybackImage();
+        players.Start(0, 1, 0, 71);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal((2, 0, 71u), Observe(players));
+
+        (int Timeline, int Tick, uint Key)[] RewindThenPlay(PlaybackTable table)
+        {
+            var trace = new (int, int, uint)[4];
+            for (var i = 0; i < trace.Length; i++)
+            {
+                world.Tick(table, i >= 2);
+                trace[i] = Observe(table);
+            }
+            return trace;
+        }
+
+        static (int Timeline, int Tick, uint Key) Observe(PlaybackTable table)
+        {
+            var slot = table.View.SlotOf(0, 0);
+            return (slot->Timeline, slot->Tick, table.InstanceKeyOf(0, 0));
+        }
+
+        players.Save(image);
+        var uninterrupted = RewindThenPlay(players);
+        Assert.Equal([(1, 1, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
+        players.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(players));
+        restored.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(restored));
+        store.Dispose();
+        using var recreated = new KindStore(world, players);
+        players.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(players));
+    }
+
+    [Fact]
     public void AWorldSwitchValidatesSlotsBeforeBindingToTheNewLibrary()
     {
         using var world = new TimelineWorld(Library());

@@ -6,15 +6,58 @@ public sealed unsafe class PlaybackImage : IDisposable
 {
     byte* _data;
     long _capacity, _at;
+    KindPulseValues* _pulseValues;
+    int _pulseValueCount;
+    ulong _pulseTables;
     internal bool Saving;
+    internal uint HistoryGeneration;
 
     public long Length { get; private set; }
 
     internal void Begin(bool saving)
     {
         if (!saving && Length == 0) throw new InvalidOperationException("The image holds no saved table.");
+        if (saving) FreePulseTables();
         Saving = saving;
         _at = 0;
+    }
+
+    internal ulong PulseTables(KindPulseValues* values, int count, ulong available, ulong tick)
+    {
+        if (Saving)
+        {
+            var needed = available | tick;
+            if (needed != 0)
+            {
+                _pulseValues = KindStore.Zeroed<KindPulseValues>(count);
+                _pulseValueCount = count;
+            }
+            for (var bits = needed; bits != 0; bits &= bits - 1)
+            {
+                var kind = KindStore.Tz(bits);
+                _pulseValues[kind] = values[kind].Clone();
+            }
+            return _pulseTables = available;
+        }
+
+        var restored = _pulseTables | tick;
+        for (var extra = available & ~restored; extra != 0; extra &= extra - 1)
+            values[KindStore.Tz(extra)].Free();
+        for (var bits = restored; bits != 0; bits &= bits - 1)
+        {
+            var kind = KindStore.Tz(bits);
+            if (values[kind].Data == null) values[kind] = _pulseValues[kind].Clone();
+        }
+        return _pulseTables;
+    }
+
+    void FreePulseTables()
+    {
+        for (var k = 0; k < _pulseValueCount; k++) _pulseValues[k].Free();
+        NativeMemory.AlignedFree(_pulseValues);
+        _pulseValues = null;
+        _pulseValueCount = 0;
+        _pulseTables = 0;
     }
 
     internal void Io(void* p, long bytes)
@@ -65,13 +108,18 @@ public sealed unsafe class PlaybackImage : IDisposable
 
     public void Dispose()
     {
+        FreePulseTables();
         NativeMemory.AlignedFree(_data);
         _data = null;
         _capacity = Length = 0;
         GC.SuppressFinalize(this);
     }
 
-    ~PlaybackImage() => NativeMemory.AlignedFree(_data);
+    ~PlaybackImage()
+    {
+        FreePulseTables();
+        NativeMemory.AlignedFree(_data);
+    }
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
