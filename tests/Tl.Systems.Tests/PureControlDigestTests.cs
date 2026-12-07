@@ -99,6 +99,15 @@ public sealed class PureControlDigestTests
         });
     }
 
+    [Fact]
+    public void MixedControlDenseCoverageMatchesTheSharedReceipt()
+    {
+        var controls = Host.Value.GetType("KindPure.PureControls", true)!;
+        var expected = (int)controls.GetField("MixedDenseRowSteps")!.GetRawConstantValue()!;
+        var actual = (int)Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("MixedDenseRowSteps")!.Invoke(null, null)!;
+        Assert.Equal(expected, actual);
+    }
+
     [Theory]
     [InlineData(0, 0xE75038D29470FB0DUL)]
     [InlineData(1, 0x27C7AE40CEE0F18FUL)]

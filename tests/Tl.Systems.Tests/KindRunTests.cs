@@ -145,6 +145,128 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
+    public void DisabledGamePulsesDoNotAccumulateOrReplay()
+    {
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        var damage = _store.Pulses<int>("KindGame.Damage");
+        damage.To(0, 23);
+        _world.Tick(_players);
+        table->SetEnabled(row, false);
+        for (var i = 0; i < 64; i++)
+        {
+            damage.To(0, 17);
+            Step();
+            Assert.Equal(1, table->Length[row]);
+        }
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        Step();
+        Assert.Equal(977, _health[0].Value);
+        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, _store.DroppedPulses);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyAuthoredPulsesAdmittedWhileEnabledCanBeDeferred(bool fast)
+    {
+        _store.PulseHitsEnabled = fast;
+        Step();
+        Step();
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        Assert.Equal(fast ? 1 : 0, _store.PulseHitsOf(kind)->Count);
+        table->SetEnabled(row, false);
+        var arrivingRow = _store.RowOf(1, kind);
+        table->SetEnabled(arrivingRow, false);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        for (var i = 0; i < 12; i++)
+        {
+            _players.Start(1, Stomp);
+            Step();
+            Step();
+            Step();
+            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(0, table->Length[arrivingRow]);
+        }
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        table->SetEnabled(arrivingRow, true);
+        Step();
+        Assert.Equal(1000, _health[1].Value);
+        Assert.Equal(975, _health[0].Value);
+        Assert.Equal(0, table->Length[row]);
+    }
+
+    [Fact]
+    public void ADisabledFastRecipientCannotConsumeTheHitEvenIfEnabledBeforeVitals()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        _players.Start(1, Stomp);
+        Step();
+        Step();
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        table->SetEnabled(row, false);
+
+        _world.Tick(_players);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Items[0].Entity);
+        table->SetEnabled(row, true);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+        Assert.Equal(0, table->Length[row]);
+    }
+
+    [Fact]
+    public void ReloadInvalidatesTheReturnPointOfAPlaybackThatAlreadyHandedOver()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(10));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        players.Start(0, 1);
+        for (var i = 0; i <= 10; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+
+        world.Reload(HandoverLibrary(2));
+        world.Tick(players, false);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        world.Tick(players, false);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Timeline);
+    }
+
+    static byte[] HandoverLibrary(uint duration)
+    {
+        var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
+        var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = 12 };
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 1, End = 2 });
+        source.Tracks.Add(track);
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target"], [], 60);
+        var catalog = Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]);
+        var tlb = Gen.Tlb.LibraryBake.BakeTyped(source, manifest);
+        return LibraryAssembler.Assemble([
+            new LibraryPart { Name = "source", Tlb = tlb, Next = 2, Kinds = Gen.Tlb.LibraryBake.KindPayload("source", tlb, catalog) },
+            new LibraryPart { Name = "target", Tlb = Gen.Tlb.LibraryBake.BakeTyped(target, manifest) }
+        ], 60, LibrarySettings.Default);
+    }
+
+    [Fact]
     public void ReloadKeepsTheTickAndReentersSpansWithoutRepeatingStartPulses()
     {
         _players.Start(0, Jump);

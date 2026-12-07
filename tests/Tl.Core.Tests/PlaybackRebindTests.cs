@@ -35,6 +35,25 @@ public sealed unsafe class PlaybackRebindTests
         Assert.Equal(0x56, unstarted.Phase);
     }
 
+    [Fact]
+    public void ReturningThroughNextUsesTheCurrentDuration()
+    {
+        var timelines = stackalloc LibraryTimeline[2];
+        timelines[0] = new LibraryTimeline { Duration = 10, Next = 2 };
+        timelines[1] = new LibraryTimeline { Duration = 4 };
+        var slot = new Playback { Timeline = 1, Tick = 9 };
+        var history = default(MotionHistory);
+        Assert.Equal(PlaybackMotion.Handed, PlaybackRules.Move(ref slot, timelines, 2, true, &history));
+        Assert.Equal(2, slot.Timeline);
+
+        timelines[0].Duration = 2;
+        Assert.Equal(PlaybackMotion.Returned, PlaybackRules.Move(ref slot, timelines, 2, false, &history));
+        Assert.Equal(1, slot.Timeline);
+        Assert.Equal(1, slot.Tick);
+        Assert.Equal(PlaybackMotion.Stepped, PlaybackRules.Move(ref slot, timelines, 2, false, &history));
+        Assert.Equal(0, slot.Tick);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

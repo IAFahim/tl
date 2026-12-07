@@ -30,6 +30,18 @@ namespace KindPure
         public static ulong Digest(int control, byte[] first, byte[] second)
             => Digest(Trace((PureControl)control, first, second, null));
 
+        public static int MixedDenseRowSteps()
+        {
+            var dense = 0;
+            Trace(PureControl.Mixed, PureControls.Library(false), PureControls.Library(true), (table, _, _) =>
+            {
+                var view = table.SystemView;
+                for (var row = 0; row < table.EntityCapacity; row++)
+                    if (view.IsDense(row)) dense++;
+            });
+            return dense;
+        }
+
         static ulong Digest(ulong[] hashes)
         {
             var digest = TlStateHash.Begin();
