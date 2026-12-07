@@ -89,7 +89,7 @@ Large cells add 83-94 percent per worker. 10k x 40 is a 2 ms step where fork and
 
 ## Rollback ring and exact backward time
 
-Landed on main as `PlaybackImage` (#681): `PlaybackTable.Save(image)` and `Restore(image)` copy the whole mutable world (slots with their stale run tails, counts, spill and playing bits, blocks and free heads, clocks, queues, the closing list and the kind tables, pulse queues and hits). A ring is N images; exact backward time for accumulating kinds is a restore to an earlier image. `DenseOracleTests.RestoringAfterDivergentFramesRejoinsTheWorldThatNeverLeft` (this branch) runs 1 to 6 divergent frames on one arm, restores, and checks byte equality with an arm that never left, at 48 x 3, 256 x 5 (spilled) and 40 x 24; it catches dropped free heads, slow pulse masks and pulse hits that the older restore test missed.
+Landed on main as `PlaybackImage` (#681): `PlaybackTable.Save(image)` and `Restore(image)` copy the mutable playback state (slots with their stale run tails, counts, spill and playing bits, blocks and free heads, clocks, queues, the closing list and the kind tables, pulse queues and hits). A rollback ring keeps earlier images with the corresponding gameplay columns. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. `DenseOracleTests.RestoringAfterDivergentFramesRejoinsTheWorldThatNeverLeft` (this branch) runs 1 to 6 divergent frames on one arm, restores, and checks byte equality with an arm that never left, at 48 x 3, 256 x 5 (spilled) and 40 x 24; it catches dropped free heads, slow pulse masks and pulse hits that the older restore test missed.
 
 ## Tried and rejected (exact but slower)
 

@@ -217,7 +217,7 @@ name, so the attribute types may live in any assembly:
   consumer: a span feeder. `K` must accept spans.
 - `[Tl.Pulse(typeof(K), On = …)]` with `On` `0` Start, `1` End (on an `ITrack`
   consumer) or `2` Marker (on an `IMarker<T>` consumer): a pulse feeder. `K`
-  must accept pulses.
+  must accept pulses. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 - A feeder returns exactly the kind's value type.
 
 Spans are not stored per entity. When a library loads, both hosts build one `KindScore` from this section: for every `(timeline, tick, kind)` it lists the span windows live at that tick (pair order, with the step resolved for that tick). A kind's generated loop walks each entity's playback slots (a rated playback's per-crossing copies by substep) and evaluates the spans listed for the slot's `(timeline, tick)`; playbacks that have not begun, have ended, are stopping, or are waiting to re-enter list nothing, and paused ones list spans without evaluating them. Within one entity the spans combine rated copies first (by source slot, then crossing), then the other slots in slot order, each in authored pair order. A kind's per-entity row holds only what is not a pure function of the playback: timeline pulses (start, end, marker, synthetic and interrupted), game pulses and a foreign feeder's ready values. A kind that accepts spans only keeps no inline entries.
