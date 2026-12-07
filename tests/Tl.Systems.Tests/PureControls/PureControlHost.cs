@@ -52,6 +52,49 @@ namespace KindPure
         public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
             => Trace(null, PureControls.LoopingLibrary(), null, observe);
 
+        public static int Promotion(string motion)
+        {
+            using var world = new TimelineWorld(PureControls.PromotionLibrary());
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            var stamina = new Stamina[1];
+            void Step(bool forward)
+            {
+                world.Tick(table, forward);
+                new Movement { Stamina = stamina }.Run(world, table, forward);
+                new Vitals().Run(world, table, forward);
+            }
+            Step(true);
+            Step(true);
+            PureControls.PromotionCase(new Players { Table = table }.Request, Enum.Parse<PromotionMotion>(motion), Step);
+            return stamina[0].Value;
+        }
+
+        public static ushort[] ClockCycle()
+        {
+            using var world = new TimelineWorld(PureControls.ClockLibrary());
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            void Step()
+            {
+                world.Tick(table);
+                new Movement().Run(world, table);
+                new Vitals().Run(world, table);
+            }
+            Step();
+            Step();
+            table.Start(0, 1);
+            Step();
+            Step();
+            var view = table.SystemView;
+            if (!view.IsDense(0) || view.Clock != 4 || view.CountOf(0) != 1)
+                throw new InvalidOperationException("The single live slot must be dense at clock 4.");
+            for (var i = 0; i < 65536; i++) Step();
+            view = table.SystemView;
+            var unusedOrigins = new ReadOnlySpan<ushort>(view.Origins + 1, view.SlotsPerEntity - 1);
+            return new[] { table.View.SlotOf(0, 0)->Tick, unusedOrigins[0], unusedOrigins[1], unusedOrigins[2] };
+        }
+
         static ulong[] Trace(PureControl? script, byte[] first, byte[]? second, Action<PlaybackTable, KindStore, int>? observe)
         {
             var rows = PureControls.Rows;

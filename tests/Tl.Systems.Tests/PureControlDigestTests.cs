@@ -47,6 +47,30 @@ public sealed class PureControlDigestTests
 
     static FieldInfo StoreField(string name) => typeof(KindStore).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
 
+    [Theory]
+    [InlineData("Returned", 28)]
+    [InlineData("Parked", 20)]
+    [InlineData("Handed", 31)]
+    public void PromotionCreditsOnlyCrossingsAndTheForwardBegin(string motion, int expected)
+    {
+        var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("Promotion")!;
+        Assert.Equal(expected, (int)method.Invoke(null, [motion])!);
+    }
+
+    [Fact]
+    public void PromotionKeepsTheLastAcceptedHitAndDropsTheRejectedHit()
+    {
+        var method = Host.Value.GetType("KindPure.PureControls", true)!.GetMethod("FilteredPromotion")!;
+        Assert.Equal(new[] { 2, 1, 1, 254, 3, 3, 1, 0 }, (int[])method.Invoke(null, null)!);
+    }
+
+    [Fact]
+    public void DenseClockRolloverDoesNotLandUnusedInlineSlots()
+    {
+        var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("ClockCycle")!;
+        Assert.Equal(new ushort[] { 2, 0, 0, 0 }, (ushort[])method.Invoke(null, null)!);
+    }
+
     [Fact]
     public unsafe void ConcurrentSettlementOfCertifiedRowsMatchesEveryExplicitStepThroughSeekAndRewind()
     {
