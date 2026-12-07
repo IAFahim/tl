@@ -189,7 +189,6 @@ public sealed unsafe class KindRunTests : IDisposable
         table->SetEnabled(row, false);
         var arrivingRow = _store.RowOf(1, kind);
         table->SetEnabled(arrivingRow, false);
-        new Vitals { Health = _health }.Run(_world, _players, true);
         for (var i = 0; i < 12; i++)
         {
             _players.Start(1, Stomp);
@@ -206,6 +205,32 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(1000, _health[1].Value);
         Assert.Equal(fast ? 1000 : 975, _health[0].Value);
         Assert.Equal(0, table->Length[row]);
+    }
+
+    [Fact]
+    public void AHitDisabledAtDispatchDoesNotReplayAfterReenable()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, false);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        Step();
+        Assert.Equal(1000, _health[0].Value);
+
+        _players.Start(0, Stomp, 2);
+        Step();
+        Assert.Equal(975, _health[0].Value);
     }
 
     [Fact]
