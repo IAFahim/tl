@@ -88,10 +88,10 @@ public sealed unsafe class KindTableTests
         var table = (KindTable*)p;
         for (ushort i = 0; i < 40; i++) Add(table, 0, 1, i);
         for (ushort i = 0; i < 9; i++) Add(table, 1, 1, i);
-        Assert.Equal(2, table->ColdOverflows());
+        Assert.Equal(2, table->Stats().Overflows);
         table->Clear(0);
         table->Clear(1);
-        Assert.Equal(1, table->ColdOverflows());
+        Assert.Equal(1, table->Stats().Overflows);
         Assert.True((table->Spilled[0] & 1ul) == 0);
         for (ushort i = 0; i < 40; i++) Add(table, 0, 2, i);
         Assert.Equal(Enumerable.Range(0, 40).Select(i => (ushort)i), Steps(table, 0));
@@ -104,7 +104,7 @@ public sealed unsafe class KindTableTests
         var table = (KindTable*)p;
         for (ushort i = 0; i < 64; i++) Add(table, 0, 1, i);
         table->Clear(0);
-        Assert.Equal(0, table->ColdOverflows());
+        Assert.Equal(0, table->Stats().Overflows);
         Add(table, 0, 3, 7);
         Assert.Equal([(ushort)7], Steps(table, 0));
     });
@@ -117,8 +117,8 @@ public sealed unsafe class KindTableTests
         Add(table, 1, 1, 100);
         Assert.Equal(Enumerable.Range(0, 9).Select(i => (ushort)i), Steps(table, 0));
         Assert.Equal([(ushort)100], Steps(table, 1));
-        Assert.Equal(9, table->ColdMaxLength());
-        Assert.Equal(1, table->ColdOverflows());
+        Assert.Equal(9, table->Stats().MaxLength);
+        Assert.Equal(1, table->Stats().Overflows);
         Assert.True(table->IsActive(0));
         Assert.True((table->Spilled[0] & 1ul) != 0);
         Assert.True((table->Spilled[0] & 2ul) == 0);

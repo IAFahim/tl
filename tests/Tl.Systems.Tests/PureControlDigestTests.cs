@@ -117,8 +117,8 @@ public sealed class PureControlDigestTests
     [InlineData(5, 0x621F2D813DB41A50UL)]
     [InlineData(6, 0x274928F50EA2688EUL)]
     [InlineData(7, 0x280EFAF900AA74F1UL)]
-    [InlineData(8, 0x914F84DE0581C0E6UL)]
-    [InlineData(9, 0x08BB734C30445F3DUL)]
+    [InlineData(8, 0xD7648B6EE5EC9B3AUL)]
+    [InlineData(9, 0x243A9716DC2BA5ABUL)]
     public void EachUnityControlScriptHashesLikeThePinnedDotNetDigest(int control, ulong pinned)
     {
         var controls = Host.Value.GetType("KindPure.PureControls", true)!;

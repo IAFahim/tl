@@ -231,31 +231,44 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
-    public void ReloadInvalidatesTheReturnPointOfAPlaybackThatAlreadyHandedOver()
+    public void ReloadClampsTheReturnPointAndRetainsItsTickZeroInverse()
     {
         using var world = new TimelineWorld(HandoverLibrary(10));
         using var players = new PlaybackTable(1);
         using var store = new KindStore(world, players);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
         players.Start(0, 1);
-        for (var i = 0; i <= 10; i++) world.Tick(players);
+        for (var i = 0; i <= 10; i++)
+        {
+            world.Tick(players);
+            movement.Run(world, players, true);
+        }
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
-        Assert.False(players.HistoryOf(0, 0).Empty);
+        Assert.Equal(3, stamina[0].Value);
 
         world.Reload(HandoverLibrary(2));
         world.Tick(players, false);
+        movement.Run(world, players, false);
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
-        Assert.True(players.HistoryOf(0, 0).Empty);
         world.Tick(players, false);
-        Assert.Equal(0, players.View.SlotOf(0, 0)->Timeline);
+        movement.Run(world, players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
+        Assert.Equal(3, stamina[0].Value);
+        world.Tick(players, false);
+        movement.Run(world, players, false);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        Assert.Equal(0, stamina[0].Value);
     }
 
     static byte[] HandoverLibrary(uint duration)
     {
         var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
         var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = 12 };
-        var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack) };
-        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 1, End = 2 });
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(StatTrack) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(StatClip), Start = 0, End = 1, Data = BitConverter.GetBytes(3) });
         source.Tracks.Add(track);
         var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target"], [], 60);
         var catalog = Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]);

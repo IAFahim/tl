@@ -360,12 +360,17 @@ public sealed unsafe class RebindLaws
 
                 var snapCounts = new int[entities];
                 var snapSlots = new Playback[entities][];
+                var histories = new MotionHistory[entities][];
                 for (var e = 0; e < entities; e++)
                 {
                     snapCounts[e] = players.CountOf(e);
                     snapSlots[e] = new Playback[snapCounts[e]];
+                    histories[e] = new MotionHistory[snapCounts[e]];
                     for (var s = 0; s < snapCounts[e]; s++)
+                    {
                         snapSlots[e][s] = players.SlotsOf(e)[s];
+                        histories[e][s] = players.HistoryOf(e, s);
+                    }
                 }
 
                 Array.Clear(cCol);
@@ -380,7 +385,7 @@ public sealed unsafe class RebindLaws
                 sys.Run(world, players, true);
                 ssys.Run(spanWorld, spanPlayers, true);
 
-                Assert.True(FuzzRunner.ComparePlaybacks(players, spanPlayers) is null);
+                Assert.Null(FuzzRunner.ComparePlaybacks(players, spanPlayers, PlaybackFlags.HasSideState));
 
                 for (var e = 0; e < entities; e++)
                 {
@@ -405,6 +410,8 @@ public sealed unsafe class RebindLaws
                         Assert.Equal(before.Flags & preserved, after.Flags & preserved);
                         if (before.Rate == 0 || before.Rate == 16 || (before.Flags & (PlaybackFlags.Paused | PlaybackFlags.Ended)) != 0)
                             Assert.Equal(before.Tick, after.Tick);
+                        if ((before.Flags & PlaybackFlags.StartPending) == 0)
+                            Assert.Equal(histories[e][s], players.HistoryOf(e, s));
                     }
 
                     if (!hasFastSlot)

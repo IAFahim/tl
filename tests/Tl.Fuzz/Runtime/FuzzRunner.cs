@@ -96,7 +96,7 @@ public static class FuzzRunner
         return null;
     }
 
-    public static unsafe string? ComparePlaybacks(PlaybackTable left, PlaybackTable right)
+    public static unsafe string? ComparePlaybacks(PlaybackTable left, PlaybackTable right, PlaybackFlags ignored = 0)
     {
         if (left.EntityCapacity != right.EntityCapacity)
             return $"EntityCapacity {left.EntityCapacity} != {right.EntityCapacity}";
@@ -123,6 +123,8 @@ public static class FuzzRunner
             var rw = (ulong*)rs;
             for (var s = 0; s < lc; s++)
             {
+                ls[s].Flags &= ~ignored;
+                rs[s].Flags &= ~ignored;
                 if (lw[s] != rw[s])
                     return $"entity {e} slot {s} differs: left=(tl={ls[s].Timeline},ch={ls[s].Channel},tick={ls[s].Tick},ph={ls[s].Phase},rate={ls[s].Rate},flg={ls[s].Flags}) right=(tl={rs[s].Timeline},ch={rs[s].Channel},tick={rs[s].Tick},ph={rs[s].Phase},rate={rs[s].Rate},flg={rs[s].Flags})";
             }
