@@ -4,6 +4,26 @@ namespace Tl.Core.Tests;
 
 public sealed unsafe class KindTableTests
 {
+    [Fact]
+    public void ClearingTheBatchAllowsAPulseToBeDeferredAgain()
+    {
+        var table = KindTable.Create(0, [0], 4, 12);
+        try
+        {
+            table->Append(0)->Flags = KindEntryFlags.Pulse;
+            table->SetProvenance(0, 0, new KindProvenance(3, -1, 2) { Batch = 4 });
+            table->SetProvenance(0, 0, new KindProvenance(3, -1, 2));
+            Assert.Equal(0, table->Deferred[0]);
+            Assert.False((table->At(0, 0)->Flags & KindEntryFlags.Deferred) != 0);
+            Assert.Equal(3, table->Provenance(0, 0).Tick);
+            Assert.Equal(-1, table->Provenance(0, 0).Direction);
+            table->Defer();
+            Assert.Equal(1, table->Deferred[0]);
+            Assert.Equal(3, table->Provenance(0, 0).Batch);
+        }
+        finally { KindTable.Free(table); }
+    }
+
     static void Add(KindTable* table, int row, ushort timeline, ushort step, KindEntryFlags flags = KindEntryFlags.Span, byte slot = 0)
     {
         var e = table->Append(row);
@@ -23,7 +43,23 @@ public sealed unsafe class KindTableTests
     }
 
     [Fact]
-    public void RowsStartEmptyEnabledAndInactive() => With([3, 5, 9], 2, 8, p =>
+    public void OrderedRowGrowthReachesUshortMaxWithoutLosingEntries() => With([0], 4, sizeof(KindEntry), p =>
+    {
+        var table = (KindTable*)p;
+        for (var i = 0; i < 32_769; i++) Add(table, 0, 1, (ushort)i);
+        Assert.Equal(32_769, table->Length[0]);
+        Assert.Equal(Enumerable.Range(0, 32_769).Select(i => (ushort)i), Steps(table, 0));
+        for (var i = 32_769; i < ushort.MaxValue; i++) Add(table, 0, 1, (ushort)i);
+        Assert.Equal(ushort.MaxValue, table->Length[0]);
+        table->SetProvenance(0, ushort.MaxValue - 1, new KindProvenance(42, -1, 15));
+        Assert.Throws<InvalidOperationException>(() => table->Append(0));
+        Assert.Equal((ushort)42, table->Provenance(0, ushort.MaxValue - 1).Tick);
+        Assert.Equal(ushort.MaxValue, table->Length[0]);
+        Assert.Equal(Enumerable.Range(0, ushort.MaxValue).Select(i => (ushort)i), Steps(table, 0));
+    });
+
+    [Fact]
+    public void RowsStartEmptyEnabledAndInactive() => With([3, 5, 9], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         Assert.Equal(3, table->Rows);
@@ -33,19 +69,29 @@ public sealed unsafe class KindTableTests
             Assert.Equal(0, table->Length[r]);
         }
         Assert.Equal(0b111ul, table->Enabled[0]);
-        Assert.Equal(6 + 2 * 8, table->StorageBytesPerRow);
+    });
+
+    [Theory]
+    [InlineData(2, 8)]
+    [InlineData(5, 12)]
+    public void StorageBytesPerRowIncludesTheInlineFiringCells(int inline, int stride) => With([3, 5], inline, stride, p =>
+    {
+        var table = (KindTable*)p;
+        var actualInlineBytes = table->Data(1) - table->Data(0);
+        Assert.Equal(inline * (stride + sizeof(uint)), actualInlineBytes);
+        Assert.Equal(6 + actualInlineBytes, table->StorageBytesPerRow);
     });
 
     [Fact]
-    public void ClearingABurstReleasesItsHeapAndClearingASmallRowKeepsIt() => With([0, 1], 2, 12, p =>
+    public void ClearingABurstReleasesItsHeapAndClearingASmallRowKeepsIt() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 40; i++) Add(table, 0, 1, i);
         for (ushort i = 0; i < 9; i++) Add(table, 1, 1, i);
-        Assert.Equal(2, table->ColdOverflows());
+        Assert.Equal(2, table->Stats().Overflows);
         table->Clear(0);
         table->Clear(1);
-        Assert.Equal(1, table->ColdOverflows());
+        Assert.Equal(1, table->Stats().Overflows);
         Assert.True((table->Spilled[0] & 1ul) == 0);
         for (ushort i = 0; i < 40; i++) Add(table, 0, 2, i);
         Assert.Equal(Enumerable.Range(0, 40).Select(i => (ushort)i), Steps(table, 0));
@@ -53,33 +99,33 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void AnInlineFreeTableReleasesABurstAndGrowsAgain() => With([0], 0, 8, p =>
+    public void AnInlineFreeTableReleasesABurstAndGrowsAgain() => With([0], 0, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 64; i++) Add(table, 0, 1, i);
         table->Clear(0);
-        Assert.Equal(0, table->ColdOverflows());
+        Assert.Equal(0, table->Stats().Overflows);
         Add(table, 0, 3, 7);
         Assert.Equal([(ushort)7], Steps(table, 0));
     });
 
     [Fact]
-    public void AppendKeepsOrderAndSpillsToTheHeapPastInline() => With([0, 1], 2, 12, p =>
+    public void AppendKeepsOrderAndSpillsToTheHeapPastInline() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 9; i++) Add(table, 0, 1, i);
         Add(table, 1, 1, 100);
         Assert.Equal(Enumerable.Range(0, 9).Select(i => (ushort)i), Steps(table, 0));
         Assert.Equal([(ushort)100], Steps(table, 1));
-        Assert.Equal(9, table->ColdMaxLength());
-        Assert.Equal(1, table->ColdOverflows());
+        Assert.Equal(9, table->Stats().MaxLength);
+        Assert.Equal(1, table->Stats().Overflows);
         Assert.True(table->IsActive(0));
         Assert.True((table->Spilled[0] & 1ul) != 0);
         Assert.True((table->Spilled[0] & 2ul) == 0);
     });
 
     [Fact]
-    public void InlineZeroRowsSpillThroughTheDensePointerArray() => With([0, 1], 0, 8, p =>
+    public void InlineZeroRowsSpillThroughTheDensePointerArray() => With([0, 1], 0, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         for (ushort i = 0; i < 5; i++) Add(table, 0, 1, i);
@@ -91,7 +137,7 @@ public sealed unsafe class KindTableTests
     });
 
     [Fact]
-    public void ClearEmptiesARowAndDropsItsActiveBit() => With([0, 1], 2, 8, p =>
+    public void ClearEmptiesARowAndDropsItsActiveBit() => With([0, 1], 2, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
         Add(table, 0, 1, 1, KindEntryFlags.Pulse);
@@ -115,4 +161,56 @@ public sealed unsafe class KindTableTests
         table->SetEnabled(65, true);
         Assert.Equal((1ul << 6) - 1, table->Enabled[1]);
     });
+
+    [Theory]
+    [InlineData(false, 8)]
+    [InlineData(true, 12)]
+    public void PulseProvenanceKeepsItsRouteAndPayloadAcrossGrowthPurgeAndImage(bool grouped, int valueAt)
+    {
+        var table = KindTable.Create(1, [0], 1, valueAt + sizeof(int), grouped);
+        try
+        {
+            Assert.Equal(8, sizeof(KindEntry));
+            Assert.Equal(valueAt, table->ValueAt);
+            Assert.Equal(valueAt + sizeof(int), table->Stride);
+            for (var i = 0; i < 16; i++)
+            {
+                var entry = table->Append(0);
+                *entry = new KindEntry { Timeline = 1, Slot = (byte)i, Owner = 7, Flags = KindEntryFlags.Pulse };
+                if (grouped) *(ushort*)((byte*)entry + 8) = 6;
+                *(int*)((byte*)entry + valueAt) = 1024 + i;
+                table->SetProvenance(0, i, new KindProvenance((ushort)(i + 30), -1, (byte)i));
+            }
+            Assert.Equal(0, table->Deferred[0]);
+            table->Defer();
+            Assert.Equal(16, table->Deferred[0]);
+            table->Purge(0, 0, 1);
+            Assert.Equal(15, table->Deferred[0]);
+            using var image = new PlaybackImage();
+            image.Begin(true);
+            table->Image(image);
+            image.End();
+            table->Clear(0);
+            table->Append(0);
+            Assert.Equal(default, table->Provenance(0, 0));
+            image.Begin(false);
+            table->Image(image);
+            image.End();
+            Assert.Equal(15, table->Length[0]);
+            Assert.Equal(15, table->Deferred[0]);
+            for (var i = 0; i < 15; i++)
+            {
+                var entry = table->At(0, i);
+                Assert.Equal(7, entry->Owner);
+                Assert.Equal(grouped ? 6 : 1, table->KindOf(entry));
+                Assert.Equal(1025 + i, *(int*)((byte*)entry + valueAt));
+                var fired = table->Provenance(0, i);
+                Assert.Equal(31 + i, fired.Tick);
+                Assert.Equal(-1, fired.Direction);
+                Assert.Equal(1 + i, fired.Substep);
+            }
+        }
+        finally { KindTable.Free(table); }
+    }
+
 }

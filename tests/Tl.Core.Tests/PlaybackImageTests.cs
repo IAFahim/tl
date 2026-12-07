@@ -275,7 +275,7 @@ public sealed unsafe class PlaybackImageTests
         players.Start(0, 2);
         world.ApplyRequests(players);
         world.Advance(players);
-        Assert.Equal(world._generation, other._generation);
+        Assert.NotEqual(world.PlaybackEpoch, other.PlaybackEpoch);
         Assert.Throws<ArgumentException>(() => other.ApplyRequests(players));
         Assert.Same(world, players.Library);
         Assert.True(players.IsPlaying(0, 2));

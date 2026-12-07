@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Reflection.Emit;
 using KindGame;
 using Tl;
 using Xunit;
@@ -90,6 +92,24 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
+    public void AQueuedHitKeepsItsFiringTickUntilVitalsRun()
+    {
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players, true);
+        Assert.Equal(1000, _health[0].Value);
+        _players.Seek(1, Jump, 0);
+        _world.Tick(_players, true);
+
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(975, _health[0].Value);
+        Assert.Equal(1000, _health[1].Value);
+        Step();
+        Assert.Equal(975, _health[0].Value);
+    }
+
+    [Fact]
     public void BulletsAndTimelineHitsSumIntoOneHealthWritePerStep()
     {
         var bullets = _store.Pulses<int>("KindGame.Damage");
@@ -124,6 +144,444 @@ public sealed unsafe class KindRunTests : IDisposable
         _store.Table(kind)->SetEnabled(row, true);
         Step();
         Assert.Equal(4f, _motion[0].X);
+    }
+
+    [Fact]
+    public void DisabledGamePulsesDoNotAccumulateOrReplay()
+    {
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        var damage = _store.Pulses<int>("KindGame.Damage");
+        damage.To(0, 23);
+        _world.Tick(_players);
+        table->SetEnabled(row, false);
+        for (var i = 0; i < 64; i++)
+        {
+            damage.To(0, 17);
+            Step();
+            Assert.Equal(1, table->Length[row]);
+        }
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        Step();
+        Assert.Equal(977, _health[0].Value);
+        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, _store.DroppedPulses);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeferredFastHitsAreDroppedWhenDisabledAtFlush(bool fast)
+    {
+        _store.PulseHitsEnabled = fast;
+        Step();
+        Step();
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        Assert.Equal(fast ? 1 : 0, _store.PulseHitsOf(kind)->Count);
+        table->SetEnabled(row, false);
+        var arrivingRow = _store.RowOf(1, kind);
+        table->SetEnabled(arrivingRow, false);
+        for (var i = 0; i < 12; i++)
+        {
+            _players.Start(1, Stomp);
+            Step();
+            Step();
+            Step();
+            Assert.Equal(fast ? 0 : 1, table->Length[row]);
+            Assert.Equal(0, table->Length[arrivingRow]);
+        }
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        table->SetEnabled(arrivingRow, true);
+        Step();
+        Assert.Equal(1000, _health[1].Value);
+        Assert.Equal(fast ? 1000 : 975, _health[0].Value);
+        Assert.Equal(0, table->Length[row]);
+    }
+
+    [Fact]
+    public void AHitDisabledAtDispatchDoesNotReplayAfterReenable()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, false);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        table->SetEnabled(row, true);
+        Step();
+        Assert.Equal(1000, _health[0].Value);
+
+        _players.Start(0, Stomp, 2);
+        Step();
+        Assert.Equal(975, _health[0].Value);
+    }
+
+    [Fact]
+    public void AShortDispatchDropsItsDisabledHitAndKeepsTheRest()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        _players.Start(1, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        Assert.Equal(2, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, false);
+        new Vitals { Health = _health.AsSpan(0, 1) }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(1000, _health[1].Value);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, true);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+    }
+
+    [Fact]
+    public void ADisabledFastRecipientCannotConsumeTheHitEvenIfEnabledBeforeVitals()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        _players.Start(1, Stomp);
+        Step();
+        Step();
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        table->SetEnabled(row, false);
+
+        _world.Tick(_players);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Items[0].Entity);
+        table->SetEnabled(row, true);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+        Assert.Equal(0, table->Length[row]);
+    }
+
+    [Theory]
+    [InlineData(false, false, 975)]
+    [InlineData(true, false, 975)]
+    [InlineData(false, true, 1000)]
+    [InlineData(true, true, 1000)]
+    public void AnAdmittedHitUsesFiringValueOnlyIfEnabledAtFlush(bool pause, bool disable, int health)
+    {
+        var stomp = new Gen.Tlb.TypedTimeline { Name = "stomp", Duration = 5 };
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack), Data = BitConverter.GetBytes(1f) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 2, End = 3, Data = BitConverter.GetBytes(25) });
+        stomp.Tracks.Add(track);
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["stomp"], [], 60);
+        var tlb = Gen.Tlb.LibraryBake.BakeTyped(stomp, manifest);
+        var catalog = Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]);
+        var settings = LibrarySettings.Default;
+        settings.Params = [new LibraryParamDecl { Name = "damage", Type = ParamType.Int }];
+        var library = LibraryAssembler.Assemble([
+            new LibraryPart { Name = "stomp", Tlb = tlb, Kinds = Gen.Tlb.LibraryBake.KindPayload("stomp", tlb, catalog),
+                Params = [new LibraryParam { Name = "damage", ClipStart = 2, Width = 4 }] }
+        ], 60, settings);
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var parameters = new ParamTable(1, 1, 1);
+        var values = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = values };
+        var kind = store.IndexOf("KindGame.Damage");
+        var damage = store.Table(kind);
+        world.Tick(players);
+        vitals.Run(world, players);
+        players.Start(0, 1, 1);
+        world.Tick(players);
+        vitals.Run(world, players);
+        world.Tick(players);
+        Assert.Equal(1, store.PulseHitsOf(kind)->Count);
+        Assert.Equal(1000, values[0].Value);
+
+        if (pause) players.Pause(0, 1);
+        if (disable)
+        {
+            players.SetPlaying(0, false);
+            damage->SetEnabled(0, false);
+        }
+        parameters.SetLayout(0, parameters.AddLayout([0]));
+        parameters.ValuesOf(0)[0] = 7;
+        players.Params = parameters.Rows;
+        world.Tick(players);
+        Assert.Equal(pause, (players.View.SlotOf(0, 0)->Flags & PlaybackFlags.Paused) != 0);
+        Assert.Equal(0, store.PulseHitsOf(kind)->Count);
+        if (disable)
+        {
+            damage->SetEnabled(0, true);
+            players.SetPlaying(0, true);
+        }
+        vitals.Run(world, players);
+        Assert.Equal(health, values[0].Value);
+
+        players.Start(0, 1, 2);
+        world.Tick(players);
+        vitals.Run(world, players);
+        Assert.Equal(health - 7, values[0].Value);
+    }
+
+    [Theory]
+    [InlineData("duration", 3)]
+    [InlineData("new pulse", 0)]
+    [InlineData("catalog", 3)]
+    [InlineData("delta", 3)]
+    [InlineData("successor", 3)]
+    [InlineData("unrelated", 3)]
+    [InlineData("inactive row", 3)]
+    [InlineData("identical", 3)]
+    [InlineData("payload", 0)]
+    [InlineData("binding", 3)]
+    [InlineData("recreate", 0)]
+    [InlineData("recreate identical", 3)]
+    [InlineData("recreate without reload", 3)]
+    [InlineData("recreate with smaller reach", 3)]
+    [InlineData("recreate with restore", 3)]
+    public void ReloadStartsFreshNextHistory(string edit, int rewoundStamina)
+    {
+        var pulse = edit is "new pulse" or "recreate" ? 0 : edit is "payload" or "binding" ? 5 : 3;
+        var before = HandoverLibrary(10, pulse, edit == "payload" ? 1u : 0u, omitSourceKinds: edit == "payload",
+            declareDelta: edit == "binding", bind: edit == "binding");
+        using var world = new TimelineWorld(before);
+        using var players = new PlaybackTable(1);
+        var reach = pulse == 0 || edit == "payload" ? 0ul : 1ul;
+        using var store = new KindStore(world, players, ["KindGame.StatChange"], [reach]);
+        using var parameters = new ParamTable(1, 1, 1);
+        if (edit == "binding")
+        {
+            parameters.SetLayout(0, parameters.AddLayout([0]));
+            parameters.ValuesOf(0)[0] = 3;
+            players.Params = parameters.Rows;
+        }
+        var stamina = new Stamina[1];
+        void Step(bool forward)
+        {
+            world.Tick(players, forward);
+            var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+            movement.Run(world, players, forward);
+        }
+
+        players.Start(0, 1);
+        for (var i = 0; i <= 10; i++) Step(true);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        Assert.Equal(edit == "binding" ? 3 : reach == 0 ? 0 : pulse, stamina[0].Value);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+
+        var after = edit switch
+        {
+            "duration" => HandoverLibrary(2, 3, 0),
+            "new pulse" or "recreate" or "payload" => HandoverLibrary(10, 5, 1),
+            "catalog" => HandoverLibrary(10, 3, 0, shiftCatalog: true),
+            "delta" or "binding" => HandoverLibrary(10, 5, 0, declareDelta: edit == "binding"),
+            "successor" => HandoverLibrary(10, 3, 0, targetDuration: 13),
+            "unrelated" => HandoverLibrary(10, 3, 0, witnessDelta: 2),
+            _ => before
+        };
+        var ordinal = store.IndexOf("KindGame.StatChange");
+        var recreate = edit.StartsWith("recreate", StringComparison.Ordinal);
+        var reload = edit is not ("recreate without reload" or "recreate with smaller reach" or "recreate with restore");
+        using var image = edit == "recreate with restore" ? new PlaybackImage() : null;
+        if (image != null) players.Save(image);
+        if (edit == "inactive row") players.SetPlaying(0, false);
+        if (recreate) store.Dispose();
+        if (reload) world.Reload(after);
+        var nextReach = edit == "recreate with smaller reach" ? 0ul : reach;
+        using var replacement = recreate ? new KindStore(world, players, ["KindGame.StatChange"], [nextReach]) : null;
+        if (image != null)
+        {
+            players.Restore(image);
+            Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+            Assert.True(players.HistoryOf(0, 0).Empty);
+        }
+        if (nextReach != reach) Assert.Equal(-1, replacement!.RowOf(0, ordinal));
+        Step(false);
+        Assert.NotEqual(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        if (edit == "catalog") Assert.Equal(ordinal + 1, store.IndexOf("KindGame.StatChange"));
+        Step(false);
+        Assert.False(players.IsPlaying(0, 1));
+        for (var i = 0; i < 9; i++) Step(false);
+        Assert.Equal(rewoundStamina, stamina[0].Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ParameterRebindingKeepsTheNextReturnPoint(bool withKinds)
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 5, 0, declareDelta: true, bind: true));
+        using var players = new PlaybackTable(1);
+        using var store = withKinds ? new KindStore(world, players) : null;
+        using var parameters = new ParamTable(1, 1, 1);
+        var layout = parameters.AddLayout([0]);
+        parameters.SetLayout(0, layout);
+        players.Params = parameters.Rows;
+        players.Start(0, 1);
+
+        if (withKinds)
+            for (var i = 0; i < 3; i++) world.Tick(players);
+        else
+        {
+            world.ApplyRequests(players);
+            for (var i = 0; i < 2; i++) world.Advance(players);
+        }
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        parameters.SetLayout(0, 0);
+
+        if (withKinds) world.Tick(players, false);
+        else world.Advance(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
+    }
+
+    [Fact]
+    public void AForwardPulseStaysAppliedAfterExitingTickZero()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        players.Start(0, 1);
+        world.Tick(players);
+        movement.Run(world, players);
+        Assert.Equal(3, stamina[0].Value);
+
+        world.Tick(players, false);
+        movement.Run(world, players, false);
+        Assert.Equal(3, stamina[0].Value);
+    }
+
+    [Fact]
+    public void MarkerRegistrationKeepsAQueuedForwardPulseAndTheNextReturnPoint()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        var marker = default(StepMarker);
+        players.Start(0, 1);
+        world.Tick(players);
+        MarkerTableRegistry.Register(world, 3, &marker, sizeof(StepMarker), 0);
+        movement.Run(world, players);
+        Assert.Equal(3, stamina[0].Value);
+        for (var i = 0; i < 2; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+
+        MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
+        world.Tick(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
+    }
+
+    [Fact]
+    public void TickWithTheOldWorldsStoreThrowsBeforeRewinding()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0, marker: true));
+        using var replacement = new TimelineWorld(HandoverLibrary(2, 3, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        players.Start(0, 1);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+
+        var error = Assert.Throws<InvalidOperationException>(() => replacement.Tick(players, false));
+        Assert.Contains("Attach a KindStore", error.Message);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Throws<InvalidOperationException>(() => replacement.ApplyRequests(players, false));
+        Assert.Throws<InvalidOperationException>(() => new Movement().Run(replacement, players, false));
+        world.Tick(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+    }
+
+    [Fact]
+    public void RegisteringUnrelatedMarkersKeepsDamageDisabledOnRewind()
+    {
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        Step();
+        Assert.Equal(975, _health[0].Value);
+        var kind = _store.IndexOf("KindGame.Damage");
+        _store.Table(kind)->SetEnabled(_store.RowOf(0, kind), false);
+
+        var marker = default(StepMarker);
+        MarkerTableRegistry.Register(_world, Run, &marker, sizeof(StepMarker), 0);
+        for (var i = 0; i < 4; i++) Step(false);
+        Assert.False(_store.Table(kind)->IsEnabled(_store.RowOf(0, kind)));
+        Assert.Equal(975, _health[0].Value);
+    }
+
+    static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration = 12,
+        bool shiftCatalog = false, bool omitSourceKinds = false, bool declareDelta = false, bool bind = false, int witnessDelta = 1, bool marker = false)
+    {
+        var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
+        var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = targetDuration };
+        var witness = new Gen.Tlb.TypedTimeline { Name = "witness", Duration = 2 };
+        if (delta != 0) source.Tracks.Add(StatPulse(marker ? 0 : delta, pulseAt));
+        if (marker) source.Markers.Add(new Gen.Tlb.TypedMarker { Type = typeof(StepMarker), Tick = 0, Data = BitConverter.GetBytes(delta) });
+        if (witnessDelta != 0) witness.Tracks.Add(StatPulse(witnessDelta, 0));
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target", "witness"], [], 60);
+        var catalog = Gen.Tlb.LibraryBake.Kinds(shiftCatalog ? [typeof(HitTrack).Assembly, EarlierKind()] : [typeof(HitTrack).Assembly]);
+        var tlb = Gen.Tlb.LibraryBake.BakeTyped(source, manifest);
+        var witnessTlb = Gen.Tlb.LibraryBake.BakeTyped(witness, manifest);
+        var settings = LibrarySettings.Default;
+        if (declareDelta) settings.Params = [new LibraryParamDecl { Name = "delta", Type = ParamType.Int }];
+        return LibraryAssembler.Assemble([
+            new LibraryPart { Name = "source", Tlb = tlb, Next = 2,
+                Kinds = omitSourceKinds || delta == 0 ? null : Gen.Tlb.LibraryBake.KindPayload("source", tlb, catalog),
+                Params = bind ? [new LibraryParam { Name = "delta", ClipStart = pulseAt, Width = 4 }] : null },
+            new LibraryPart { Name = "target", Tlb = Gen.Tlb.LibraryBake.BakeTyped(target, manifest) },
+            new LibraryPart { Name = "witness", Tlb = witnessTlb, Kinds = witnessDelta == 0 ? null : Gen.Tlb.LibraryBake.KindPayload("witness", witnessTlb, catalog) }
+        ], 60, settings);
+    }
+
+    static Gen.Tlb.TypedTrack StatPulse(int delta, uint tick)
+    {
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(StatTrack) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(StatClip), Start = tick, End = tick + 1, Data = BitConverter.GetBytes(delta) });
+        return track;
+    }
+
+    static Assembly EarlierKind()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("EarlierKind"), AssemblyBuilderAccess.Run);
+        var kind = assembly.DefineDynamicModule("Kinds").DefineType("Aardvark", TypeAttributes.Public | TypeAttributes.Sealed, typeof(ValueType));
+        var attribute = typeof(TimelineKindAttribute);
+        kind.SetCustomAttribute(new CustomAttributeBuilder(attribute.GetConstructor(Type.EmptyTypes)!, [],
+            [attribute.GetProperty(nameof(TimelineKindAttribute.Mode))!], [KindMode.Each]));
+        kind.DefineMethod("Apply", MethodAttributes.Public | MethodAttributes.Static, typeof(void), [typeof(int)]).GetILGenerator().Emit(OpCodes.Ret);
+        kind.CreateType();
+        return assembly;
     }
 
     [Fact]

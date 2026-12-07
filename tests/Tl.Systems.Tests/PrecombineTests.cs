@@ -103,7 +103,7 @@ public sealed class PrecombineTests
                     for (var e = 0; e < rows; e++)
                     {
                         h.Column(in pre[e]);
-                        h.Slots(players.View.RunOf(e), players.View.CountOf(e));
+                        h.Slots(players.View, players, e);
                     }
                     hashes[step] = h.Value;
                 }
@@ -181,7 +181,7 @@ public sealed class PrecombineTests
                         h.Int((int)(pre[e].Tally >> 64));
                         h.Int((int)(pre[e].Tally >> 32));
                         h.Int((int)pre[e].Tally);
-                        h.Slots(players.View.RunOf(e), players.View.CountOf(e));
+                        h.Slots(players.View, players, e);
                         var listed = 0;
                         for (var s = 0; s < players.View.CountOf(e); s++) if (players.View.RunOf(e)[s].Timeline != 0 && KindScore.Listed(players.View.RunOf(e)[s].Flags)) listed++;
                         most = Math.Max(most, listed);
@@ -252,7 +252,7 @@ public sealed class PrecombineTests
                     for (var e = 0; e < rows; e++)
                     {
                         h.Column(in peak[e]);
-                        h.Slots(players.View.RunOf(e), players.View.CountOf(e));
+                        h.Slots(players.View, players, e);
                     }
                     hashes[step] = h.Value;
                 }

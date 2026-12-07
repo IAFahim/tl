@@ -14,9 +14,9 @@ dotnet run --project tools/Tl.Bake -- run demos/stats/stats.scene.json --steps 6
 
 | Step | Health | Attack (Base + Bonus) | Running hash |
 |---|---|---|---|
-| 200 | 64 | 20 | 15215298177589687405 |
-| 450 | 53 | 20 | 17573985342977318404 |
-| 600 | 72 | 10 | 13171269908726092120 |
+| 200 | 64 | 20 | 1736941759326868133 |
+| 450 | 53 | 20 | 17536459014900680354 |
+| 600 | 72 | 10 | 17066186686448159530 |
 
 Health is not clamped by the pack (a clamp cannot be undone, so rewind would drift); a game clamps when it draws.
 

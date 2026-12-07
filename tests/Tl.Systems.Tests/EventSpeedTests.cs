@@ -31,7 +31,7 @@ public sealed class EventSpeedTests
 
             public struct Ding { public int Rings; }
             public struct Dong { public int Rings; }
-            public struct Hum { public int Rings; }
+            public struct Hum { public int Rings; public int Tick; }
 
             [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
             public struct ChimeKind
@@ -51,7 +51,7 @@ public sealed class EventSpeedTests
                 public static void ExecuteActive(in TlFrame<ChimeClip> frame, ref Events<Hum> hums)
                 {
                     if (frame.Clip.Rings < 0) throw new System.InvalidOperationException("chime failed");
-                    hums.Raise(new Hum { Rings = frame.Clip.Rings });
+                    hums.Raise(new Hum { Rings = frame.Clip.Rings, Tick = frame.Tick });
                 }
             }
         }
@@ -81,7 +81,7 @@ public sealed class EventSpeedTests
                     if (kinds) world.Tick(players, forward);
                     else
                     {
-                        world.ApplyRequests(players);
+                        world.ApplyRequests(players, forward);
                         world.Advance(players, forward);
                     }
                     new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer }.Run(world, players, forward);
@@ -91,6 +91,80 @@ public sealed class EventSpeedTests
                     trace[step] = "start " + d + " end " + e + " active " + h + " chime " + chime[0].Count;
                 }
                 return trace;
+            }
+
+            public static (int Slot, int Tick)[] AtCapacity(byte[] library, int count, ushort rate)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var store = new KindStore(world, players);
+                using var dings = new Events<Speedy.Ding>(count);
+                using var dongs = new Events<Speedy.Dong>(count);
+                using var hums = new Events<Speedy.Hum>(count * 16);
+                var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = new Speedy.Chime[1], E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                for (var slot = 0; slot < count; slot++) players.Start(0, 1);
+                world.Tick(players);
+                system.Run(world, players);
+                hums.Drain();
+                players.SetSpeed(0, 1, rate);
+                world.Tick(players);
+                system.Run(world, players);
+                hums.Drain();
+                world.Tick(players);
+                using var image = new PlaybackImage();
+                players.Save(image);
+                world.Tick(players);
+                players.Restore(image);
+                system.Run(world, players);
+                return hums.Drain().ToArray().Select(static e => (e.Slot, e.Value.Tick)).ToArray();
+            }
+
+            public static int[] RewindPulse(byte[] library, int mode)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var store = new KindStore(world, players);
+                using var dings = new Events<Speedy.Ding>(8);
+                using var dongs = new Events<Speedy.Dong>(8);
+                using var hums = new Events<Speedy.Hum>(8);
+                using var image = new PlaybackImage();
+                var chime = new Speedy.Chime[1];
+                int Step(bool forward)
+                {
+                    world.Tick(players, forward);
+                    var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                    system.Run(world, players, forward);
+                    dings.Drain();
+                    dongs.Drain();
+                    hums.Drain();
+                    return chime[0].Count;
+                }
+
+                players.Start(0, 1);
+                Step(true);
+                if (mode == 0)
+                {
+                    Step(true);
+                    return new[] { Step(false), Step(false), Step(false) };
+                }
+                if (mode == 2)
+                {
+                    Step(true);
+                    Step(true);
+                    Step(true);
+                    return new[] { Step(false), Step(false), Step(false), Step(false) };
+                }
+
+                players.Pause(0, 1);
+                var paused = Step(false);
+                players.Resume(0, 1);
+                players.SetSpeed(0, 1, 8);
+                var fractional = Step(false);
+                players.Save(image);
+                var exit = Step(false);
+                players.Restore(image);
+                chime[0].Count = fractional;
+                return new[] { paused, fractional, exit, Step(false), Step(false) };
             }
 
             public static bool ParallelFailure(byte[] library)
@@ -192,15 +266,48 @@ public sealed class EventSpeedTests
         Assert.Equal(fast[0], fast[2]);
     }
 
-    [Fact(Skip = "Requires an owner decision on storing whether the initial pulse was applied.")]
-    public void RewindBeforeStartUndoesTheFirstPulseExactlyOnce()
+    [Theory]
+    [InlineData(53, 64, 4, 4)]
+    [InlineData(PlaybackTable.MaxSlots, 255, 15, 16)]
+    public void EveryRatedCrossingEmitsItsSourceSlotAndTick(int count, int rate, int initialTick, int crossings)
+    {
+        var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
+        var actual = ((int Slot, int Tick)[])host.GetMethod("AtCapacity")!.Invoke(null, [Chimes((80, [(0, 80, 1)])), count, (ushort)rate])!;
+        var expected = from slot in Enumerable.Range(0, count)
+                       from tick in Enumerable.Range(initialTick + 1, crossings)
+                       select (slot, tick);
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void RewindBeforeStartKeepsTheFirstPulseApplied()
     {
         var library = Chimes((3, [(0, 1, 5)]));
         var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
         var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true, 0])!;
         Assert.EndsWith("chime 5", trace[0], StringComparison.Ordinal);
-        Assert.EndsWith("chime 0", trace[1], StringComparison.Ordinal);
+        Assert.EndsWith("chime 5", trace[1], StringComparison.Ordinal);
         Assert.Equal(trace[1], trace[2]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void RewindAppliesOnlyPulsesAtCrossedTicks(int mode)
+    {
+        var built = Assemblies.Value;
+        var chime = built.Domain.GetType("Speedy.ChimeClip", true)!;
+        var library = mode == 2
+            ? TestDomain.Library([
+                new TypedTimeline { Name = "chimes0", Duration = 1, Next = "chimes1", Tracks = { TestDomain.Track(chime, (0, 1, TestDomain.Pack(5))) } },
+                new TypedTimeline { Name = "chimes1", Duration = 1, Loops = true, Tracks = { TestDomain.Track(chime, (0, 1, TestDomain.Pack(3))) } },
+            ], built.Domain)
+            : Chimes((3, [(0, 1, 5)]));
+        var host = built.Host.GetType("SpeedyHost", true)!;
+        var actual = (int[])host.GetMethod("RewindPulse")!.Invoke(null, [library, mode])!;
+        int[] expected = mode switch { 0 => [0, 0, 0], 1 => [5, 5, 5, 5, 5], _ => [11, 8, 8, 8] };
+        Assert.Equal(expected, actual);
     }
 
     [Fact]

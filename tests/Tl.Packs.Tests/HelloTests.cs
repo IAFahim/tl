@@ -5,7 +5,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class HelloTests
 {
-    const ulong Hash = 4684325832958264737UL;
+    const ulong Hash = 13966574682605917409UL;
 
     static string Demo(string file) => Path.Combine(ForceTests.Root(), "demos", "hello", file);
 

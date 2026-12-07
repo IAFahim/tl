@@ -273,7 +273,7 @@ static unsafe class Program
             }
             if (active <= capacity)
                 for (var slot = active; slot < capacity; slot++)
-                    if (((ulong*)run)[slot] != 0) throw new InvalidOperationException($"Unused inline slot oracle row={entity} slot={slot}.");
+                    if (*(ulong*)(run + slot) != 0) throw new InvalidOperationException($"Unused inline slot oracle row={entity} slot={slot}.");
         }
         var words = (entities + 63) >> 6;
         var tail = entities & 63;

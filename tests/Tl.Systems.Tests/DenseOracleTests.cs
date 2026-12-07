@@ -122,6 +122,120 @@ public sealed class DenseOracleTests
                 return "";
             }
 
+            public static int[] RewindAlternatingZeroPulse(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                var ping = arm.Kinds.Table(arm.Kinds.IndexOf("DenseGame.Ping"));
+                var hurt = arm.Kinds.Table(arm.Kinds.IndexOf("DenseGame.Hurt"));
+                arm.Players.Start(0, 7);
+                ping->SetEnabled(0, false);
+                hurt->SetEnabled(0, false);
+                arm.Step(true, null, true, true);
+                for (var wrap = 0; wrap < 6; wrap++)
+                {
+                    ping->SetEnabled(0, (wrap & 1) != 0);
+                    hurt->SetEnabled(0, (wrap & 1) != 0);
+                    arm.Step(true, null, true, true);
+                    arm.Step(true, null, true, true);
+                }
+                var trace = new int[12];
+                for (var i = 0; i < trace.Length; i++)
+                {
+                    arm.Step(false, null, true, true);
+                    var slot = *arm.Players.View.SlotOf(0, 0);
+                    trace[i] = slot.Tick + (PlaybackRules.IsParked(slot.Flags) ? 2 : 0);
+                }
+                return trace;
+            }
+
+            public static int[] RewindZeroPulse(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 12; step++) arm.Step(true, null, true, true);
+                var before = arm.Bodies[0].Pings;
+                arm.Step(false, null, true, true);
+                return new[] { before, arm.Bodies[0].Pings };
+            }
+
+            public static bool SeekPurgesDeferredZeroPulse(byte[] library)
+            {
+                using var a = new Arm(library, 1, 4);
+                a.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) a.Step(true, null, true, true);
+                var ping = a.Kinds.IndexOf("DenseGame.Ping");
+                var before = a.Bodies[0].Pings;
+                a.World.Tick(a.Players);
+                if (a.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                a.Players.Seek(0, 5, 2);
+                a.Kinds.Pulses<int>("DenseGame.Ping").To(0, 7);
+                a.Step(true, null, true, true);
+                return a.Bodies[0].Pings == unchecked(before * 13 + 7);
+            }
+
+            public static bool SeekPurgesBeforeFlushingAFullKindRow(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                arm.World.Tick(arm.Players);
+                if (arm.Kinds.PulseHitsOf(ping)->Count != 1) return false;
+                var table = arm.Kinds.Table(ping);
+                for (var i = 0; i < ushort.MaxValue; i++) *table->Append(0) = default;
+                arm.Players.Seek(0, 5, 2);
+                arm.World.ApplyRequests(arm.Players);
+                return table->Length[0] == ushort.MaxValue && arm.Kinds.PulseHitsOf(ping)->Count == 0;
+            }
+
+            public static bool ResetReturnsTheCrossingBuffer(byte[] library)
+            {
+                using var arm = new Arm(library, 2, 4);
+                arm.Players.Start(0, 5, 0);
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                var original = arm.Kinds.CrossingsOf(0);
+                if (original == null || arm.Kinds.SamplesOf(0) != 2) return false;
+                arm.Players.Reset(0);
+                arm.Players.Start(1, 5, 0);
+                arm.Players.SetSpeed(1, 5, 32);
+                arm.World.Tick(arm.Players);
+                return arm.Kinds.CrossingsOf(0) == null && arm.Kinds.CrossingsOf(1) == original;
+            }
+
+            public static bool RatedDeferredPulseSurvivesShorterStep(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 3);
+                arm.Step(true, null, true, true);
+                var before = arm.Bodies[0].Pings;
+                arm.Players.SetSpeed(0, 5, 32);
+                arm.World.Tick(arm.Players);
+                arm.Players.SetSpeed(0, 5, 24);
+                arm.Step(true, null, true, true);
+                return arm.Bodies[0].Pings == unchecked((before * 13 + 3) * 13 + 13);
+            }
+
+            public static int[] DirectEntriesBeforeCurrentPulse(byte[] library)
+            {
+                using var arm = new Arm(library, 1, 4);
+                arm.Players.Start(0, 5, 4);
+                for (var step = 0; step < 6; step++) arm.Step(true, null, true, true);
+                var ping = arm.Kinds.IndexOf("DenseGame.Ping");
+                var table = arm.Kinds.Table(ping);
+                var before = arm.Bodies[0].Pings;
+                foreach (var value in new[] { 7, 11 })
+                {
+                    var entry = table->Append(0);
+                    *entry = new KindEntry { Flags = KindEntryFlags.Pulse };
+                    *(int*)((byte*)entry + table->ValueAt) = value;
+                }
+                arm.Step(true, null, true, true);
+                var after = arm.Bodies[0].Pings;
+                new PingSystem { Body = arm.Bodies }.Run(arm.World, arm.Players, true);
+                return [arm.Kinds.PulseValueBytes(ping) > 0 ? 1 : 0, before, after, arm.Bodies[0].Pings, table->Length[0]];
+            }
+
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)
             {
                 using var a = new Arm(library, rows, 4);
@@ -157,12 +271,23 @@ public sealed class DenseOracleTests
             static Arm[] Seed(Arm[] arms, int rows, int slots, ref uint rng)
             {
                 for (var e = 0; e < rows; e++)
+                {
+                    if ((e & 7) == 0)
+                    {
+                        foreach (var arm in arms)
+                        {
+                            arm.Players.Start(e, 1, 5);
+                            arm.Players.Start(e, 1, 8);
+                        }
+                        continue;
+                    }
                     for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
                     {
                         var timeline = (ushort)(1 + Next(ref rng) % Timelines);
                         var at = (ushort)(Next(ref rng) % 40);
                         foreach (var arm in arms) arm.Players.Start(e, timeline, at);
                     }
+                }
                 return arms;
             }
 
@@ -180,7 +305,7 @@ public sealed class DenseOracleTests
                 }
                 for (var e = 0; e < rows; e++)
                 {
-                    if (Next(ref rng) % (uint)calm != 0) continue;
+                    if ((e & 7) == 0 || Next(ref rng) % (uint)calm != 0) continue;
                     var roll = Next(ref rng);
                     foreach (var arm in arms) Control(arm.Players, e, roll);
                     stats[1]++;
@@ -240,7 +365,7 @@ public sealed class DenseOracleTests
                 var hash = TlStateHash.Begin();
                 fixed (Body* body = a.Bodies) hash.Bytes((byte*)body, a.Bodies.Length * sizeof(Body));
                 var view = a.Players.View;
-                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(view.RunOf(e), view.CountOf(e));
+                for (var e = 0; e < a.Bodies.Length; e++) hash.Slots(in view, a.Players, e);
                 for (var w = 0; w < a.Players.PlayingWords; w++) hash.Lane(a.Players.Playing[w]);
                 hash.Lane((ulong)a.Kinds.DroppedPulses);
                 hash.Lane((ulong)a.Players.DroppedStarts);
@@ -357,6 +482,7 @@ public sealed class DenseOracleTests
         public Assembly Host = null!;
         public byte[] First = null!;
         public byte[] Second = null!;
+        public byte[] NoNext = null!;
     }
 
     static readonly CSharpParseOptions Parse = new(LanguageVersion.Latest);
@@ -384,10 +510,10 @@ public sealed class DenseOracleTests
         var host = Compile("DenseHost", DenseHostSource, references.Append(MetadataReference.CreateFromImage(domain)), false);
         var context = new AssemblyLoadContext("DenseGame");
         var loaded = context.LoadFromStream(new MemoryStream(domain));
-        return new Built { Host = context.LoadFromStream(new MemoryStream(host)), First = Library(loaded, false), Second = Library(loaded, true) };
+        return new Built { Host = context.LoadFromStream(new MemoryStream(host)), First = Library(loaded, false), Second = Library(loaded, true), NoNext = Library(loaded, false, false) };
     }
 
-    static byte[] Library(Assembly domain, bool second)
+    static byte[] Library(Assembly domain, bool second, bool handover = true)
     {
         var shift = second ? 1u : 0u;
         var bump = second ? 2 : 0;
@@ -406,12 +532,13 @@ public sealed class DenseOracleTests
         var timelines = new List<TypedTimeline>
         {
             new() { Name = "a-loop", Duration = 20 + shift, Loops = true, Tracks = { Ping((3, 7, 2), (11, 16, 5)), Ping((0, 3, 9), (16, 20, 6)), Ping((0, 5, 4), (12, 16, 1)), Flare((0, 4, 1.25f, 3), (9, 14, -0.5f, 7)), Flare((2, 11, 0.375f, 2)), Step((0, 9, 3, 1, 1.5f), (6, 15, 5, 2, 2.25f)), Step((4, 18, 2, 1, 0.7f)), Push((2, 12, 4), (12, 19, 6)), Tally((1, 6, 2, 3), (10, 17, 4, 5)), Lane((0, 8, -0f, 2, int.MaxValue, 7, 0, 10, 1, 0f, 1), (5, 14, 0f, -1, -4, int.MinValue, 1, 20, 1, -0f, 2), (12, 20, 1.5f, 3, int.MinValue, int.MaxValue, 6, 30, 2, 1.25f, -1)), Lane((2, 10, -0f, 0, 3, 3, 4, 40, 1, -0f, 0)) } },
-            new() { Name = "b-head", Duration = 9, Next = "c-tail", Tracks = { Ping((1, 6, 3)), Flare((0, 5, 2.5f, 1)), Step((0, 9, 1, 0, 0.4f)), Push((3, 8, 2)), Tally((2, 5, 1, 2)), Lane((0, 9, -0f, 1, 9, -9, 2, 5, 0, -0f, 3)) } },
+            new() { Name = "b-head", Duration = 9, Next = handover ? "c-tail" : null, Tracks = { Ping((1, 6, 3)), Flare((0, 5, 2.5f, 1)), Step((0, 9, 1, 0, 0.4f)), Push((3, 8, 2)), Tally((2, 5, 1, 2)), Lane((0, 9, -0f, 1, 9, -9, 2, 5, 0, -0f, 3)) } },
             new() { Name = "c-tail", Duration = 13, Hold = true, Tracks = { Ping((6, 12, 4)), Step((5, 11, 7, 2, 1.1f)), Push((0, 13, 3)), Tally((4, 9, 3, 1)), Lane((2, 11, 0f, 4, -7, 7, 8, 6, 3, 0.5f, 1)) } },
             new() { Name = "d-once", Duration = 7, Tracks = { Step((0, 7, 4, 1, 0.9f)), Tally((0, 3, 2, 4)), Lane((0, 7, -2.25f, 2, 1, 1, 0, 8, 1, -0f, 0)) } },
             new() { Name = "e-spin", Duration = 5, Loops = true, Tracks = { Ping((1, 4, 6)), Ping((0, 2, 3)), Flare((0, 3, 0.625f, 4)), Step((0, 5, 2, 2, 0.3f)), Push((1, 4, 1)), Tally((2, 4, 1, 1)), Lane((0, 5, -0f, 1, int.MaxValue, int.MinValue, 16, 9, 1, 0f, 1)) } },
             new() { Name = "f-long", Duration = 31 + 2 * shift, Loops = true, Tracks = { Ping((2, 9, 1), (14, 22, 8)), Step((3, 20, 6, 1, 1.25f), (15, 28, 2, 1, 0.5f)), Push((0, 31, 2)), Tally((5, 12, 2, 2), (20, 26, 3, 3)), Lane((3, 20, 0.75f, -2, 11, -11, 3, 12, 2, -0.5f, 2), (15, 28, -0f, 5, int.MinValue, int.MaxValue, 0, 13, 2, 0f, -3)), Lane((10, 25, 0f, 1, 2, -2, 1, 14, 2, -0f, 1)) } },
         };
+        if (!handover) timelines.Add(new() { Name = "z-two", Duration = 2, Loops = true, Tracks = { Ping((0, 1, 3)) } });
         var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), [], 60);
         var kinds = LibraryBake.Kinds([domain]);
         var parts = new List<LibraryPart>();
@@ -421,6 +548,59 @@ public sealed class DenseOracleTests
             parts.Add(new LibraryPart { Name = timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) });
         }
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    [Fact]
+    public void AlternatingPulseEnablementDoesNotCreateWrapHistory()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("RewindAlternatingZeroPulse")!;
+        Assert.Equal(new[] { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0 }, (int[])run.Invoke(null, [game.NoNext])!);
+    }
+
+    [Fact]
+    public void ADeferredPrecombinedPulseStaysAppliedWhenRewindExitsTickZero()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("RewindZeroPulse")!;
+        var trace = (int[])run.Invoke(null, [game.NoNext])!;
+        Assert.Equal(trace[0], trace[1]);
+    }
+
+    [Fact]
+    public void SeekPurgesDeferredPrecombinedTickZeroPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("SeekPurgesDeferredZeroPulse")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Theory]
+    [InlineData("SeekPurgesBeforeFlushingAFullKindRow")]
+    [InlineData("ResetReturnsTheCrossingBuffer")]
+    public void SideStorageRemainsBoundedAcrossRequests(string witness)
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod(witness)!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DeferredRatedPulseDrainsWhenTheNextStepCrossesFewerTicks()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("RatedDeferredPulseSurvivesShorterStep")!;
+        Assert.True((bool)run.Invoke(null, [game.First])!);
+    }
+
+    [Fact]
+    public void DirectlyAppendedPulsesDrainAsAnOrderedBatchBeforeTheCurrentPulse()
+    {
+        var game = Game.Value;
+        var run = game.Host.GetType("DenseHost", true)!.GetMethod("DirectEntriesBeforeCurrentPulse")!;
+        var trace = (int[])run.Invoke(null, [game.First])!;
+        var expected = unchecked((trace[1] * 13 + (7 * 7 + 11)) * 13 + 3);
+        Assert.Equal(new[] { 1, trace[1], expected, expected, 0 }, trace);
     }
 
     static long[] Play(int rows, int slots, int steps, int calm, int workers)

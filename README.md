@@ -9,7 +9,7 @@
 | Gameplay programmer | Decides when an entity starts a timeline; declares systems listing which entity data clip code may touch | A little |
 | Tl | Bakes timelines, stores each once, plays them on many entities, calls clip code at the right ticks | n/a |
 
-A timeline never lives on an entity. All timelines live once in the shared library the bootstrap loads. What an entity stores is a short list of **playbacks**: `{timeline, tick}` pairs. Jump id 2 vs slide id 5 just means "manifest index 2 vs 5".
+A timeline never lives on an entity. All timelines live once in the shared library the bootstrap loads. What an entity stores is a short list of **playbacks**, each with a timeline, tick and control state. Jump id 2 vs slide id 5 just means "manifest index 2 vs 5".
 
 [![ci](https://github.com/IAFahim/tl/actions/workflows/ci.yml/badge.svg)](https://github.com/IAFahim/tl/actions/workflows/ci.yml)
 
@@ -166,7 +166,7 @@ dotnet run -c Release --no-build
 dotnet run -c Release --no-build -- --verify
 ```
 
-You see the hero run, jump exactly back to the takeoff height, and hand over to `run`; the slider's mid-slide button press detonates the barrel on the action channel; `--verify` proves `Jump_lands_exactly_where_it_took_off`, exact rewind, and a stable state hash across two 600-step runs.
+You see the hero run, jump exactly back to the takeoff height, and hand over to `run`; the slider's mid-slide button press detonates the barrel on the action channel; `--verify` proves `Jump_lands_exactly_where_it_took_off`, exact rewind within the rising clip, and a stable state hash across two 600-step runs.
 
 No game behaviour lives in tl. The jump-arc math is `Jump.Evaluate` (toolbox, once per clip type); pressing Attack to detonate is the host setting one `InputState` cell (gameplay, your ECS); sliding into a barrel needs no slide-specific code — the designer arranged an `InputWindow` clip plus a `Cue`/`Stomp` pair the toolbox already provided.
 

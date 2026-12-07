@@ -28,8 +28,97 @@ namespace KindPure
         }
 
         public static ulong Digest(int control, byte[] first, byte[] second)
+            => Digest(Trace((PureControl)control, first, second, null));
+
+        public static int MixedDenseRowSteps()
         {
-            var script = (PureControl)control;
+            var dense = 0;
+            Trace(PureControl.Mixed, PureControls.Library(false), PureControls.Library(true), (table, _, _) =>
+            {
+                var view = table.SystemView;
+                for (var row = 0; row < table.EntityCapacity; row++)
+                    if (view.IsDense(row)) dense++;
+            });
+            return dense;
+        }
+
+        static ulong Digest(ulong[] hashes)
+        {
+            var digest = TlStateHash.Begin();
+            foreach (var hash in hashes) digest.Lane(hash);
+            return digest.Value;
+        }
+
+        public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
+            => Trace(null, PureControls.LoopingLibrary(), null, observe);
+
+        public static int Promotion(string motion)
+        {
+            using var world = new TimelineWorld(PureControls.PromotionLibrary());
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            var stamina = new Stamina[1];
+            void Step(bool forward)
+            {
+                world.Tick(table, forward);
+                new Movement { Stamina = stamina }.Run(world, table, forward);
+                new Vitals().Run(world, table, forward);
+            }
+            Step(true);
+            Step(true);
+            PureControls.PromotionCase(new Players { Table = table }.Request, Enum.Parse<PromotionMotion>(motion), Step);
+            return stamina[0].Value;
+        }
+
+        public static int FlushArcHit(bool disable)
+        {
+            using var world = new TimelineWorld(PureControls.Library(false));
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            var health = new[] { new Health { Value = 1_000_000 } };
+            var vitals = new Vitals { Health = health };
+            table.Start(0, PureControls.Arc, 1);
+            world.Tick(table);
+            vitals.Run(world, table);
+            world.Tick(table);
+            var kind = store.IndexOf("KindPure.Damage");
+            if (store.PulseHitsOf(kind)->Count != 1) throw new InvalidOperationException("The Arc hit must be pending at tick 2.");
+            var damage = store.Table(kind);
+            damage->SetEnabled(0, !disable);
+            world.Tick(table);
+            damage->SetEnabled(0, true);
+            world.Tick(table);
+            vitals.Run(world, table);
+            return health[0].Value;
+        }
+
+        public static ushort[] ClockCycle()
+        {
+            using var world = new TimelineWorld(PureControls.ClockLibrary());
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            void Step()
+            {
+                world.Tick(table);
+                new Movement().Run(world, table);
+                new Vitals().Run(world, table);
+            }
+            Step();
+            Step();
+            table.Start(0, 1);
+            Step();
+            Step();
+            var view = table.SystemView;
+            if (!view.IsDense(0) || view.Clock != 4 || view.CountOf(0) != 1)
+                throw new InvalidOperationException("The single live slot must be dense at clock 4.");
+            for (var i = 0; i < 65536; i++) Step();
+            view = table.SystemView;
+            var unusedOrigins = new ReadOnlySpan<ushort>(view.Origins + 1, view.SlotsPerEntity - 1);
+            return new[] { table.View.SlotOf(0, 0)->Tick, unusedOrigins[0], unusedOrigins[1], unusedOrigins[2] };
+        }
+
+        static ulong[] Trace(PureControl? script, byte[] first, byte[]? second, Action<PlaybackTable, KindStore, int>? observe)
+        {
             var rows = PureControls.Rows;
             var kindNames = typeof(WalkTrack).Assembly.GetTypes().Where(t => t.Namespace == "KindPure" && t.IsDefined(typeof(TimelineKindAttribute), false)).Select(static t => t.FullName!).OrderBy(static n => n, StringComparer.Ordinal).ToArray();
             using var world = new TimelineWorld(first);
@@ -51,17 +140,19 @@ namespace KindPure
             }
             var rng = PureControls.Seed;
             var onSecond = false;
-            var digest = TlStateHash.Begin();
-            for (var step = 0; step < PureControls.StepsOf(script); step++)
+            var hashes = new ulong[script is PureControl control ? PureControls.StepsOf(control) : PureControls.CertifiedSteps];
+            for (var step = 0; step < hashes.Length; step++)
             {
-                PureControls.Requests(script, step, ref rng, players);
-                if (PureControls.SecondLibrary(script, step) != onSecond)
+                if (script is PureControl scenario) PureControls.Requests(scenario, step, ref rng, players);
+                else PureControls.CertifiedRequests(step, players);
+                if (script is PureControl shared && PureControls.SecondLibrary(shared, step) != onSecond)
                 {
                     onSecond = !onSecond;
-                    world.Reload(onSecond ? second : first);
+                    world.Reload(onSecond ? second! : first);
                 }
-                var forward = PureControls.Forward(script, step);
+                var forward = script is PureControl direction ? PureControls.Forward(direction, step) : PureControls.CertifiedForward(step);
                 world.Tick(table, forward);
+                observe?.Invoke(table, store, step);
                 new Movement { Motion = motion, WalkStat = stat, JumpPower = power, Stamina = stamina }.Run(world, table, forward);
                 new Vitals { Health = health }.Run(world, table, forward);
                 var h = TlStateHash.Begin();
@@ -71,11 +162,11 @@ namespace KindPure
                     h.Float(motion[e].Y);
                     h.Int(stamina[e].Value);
                     h.Int(health[e].Value);
-                    h.Slots(table.View.RunOf(e), table.View.CountOf(e));
+                    h.Slots(table.View, table, e);
                 }
-                digest.Lane(h.Value);
+                hashes[step] = h.Value;
             }
-            return digest.Value;
+            return hashes;
         }
     }
 }

@@ -8,7 +8,7 @@ public sealed unsafe class KindUnityHashTests : IDisposable
 {
     const ushort Jump = 1, PotionHop = 2, Run = 3, SpeedBoost = 5, Stomp = 6;
     const int N = 4;
-    const ulong Pinned = 13943614770702343869UL;
+    const ulong Pinned = 2316599254021897917UL;
 
     readonly TimelineWorld _world;
     readonly PlaybackTable _players = new(N);

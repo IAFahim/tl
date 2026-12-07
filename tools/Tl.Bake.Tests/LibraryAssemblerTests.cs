@@ -95,6 +95,25 @@ public sealed unsafe class LibraryAssemblerTests
     }
 
     [Fact]
+    public void ByteBudgetSelectsTheSameInlineCapacityForReassembledParts()
+    {
+        var input = Inputs();
+        var settings = input.Settings;
+        settings.Kinds = new Dictionary<string, KindOverride>
+        {
+            ["KindFixture.Damage"] = new(gamePulses: 32, maxInlineBytes: 128),
+        };
+        var bytes = LibraryAssembler.Assemble(input.Parts, input.TickRate, settings, out var capacities);
+        var damage = capacities.Single(c => c.Name == "KindFixture.Damage");
+        Assert.Equal(12, damage.EntryBytes);
+        Assert.Equal(10, damage.Capacity);
+        using var world = new TimelineWorld(bytes);
+        var kinds = world.View.Kinds;
+        var index = Enumerable.Range(0, kinds.KindCount).Single(k => kinds.NameOf(k) == damage.Name);
+        Assert.Equal(10u, kinds.Kinds[index].Capacity);
+    }
+
+    [Fact]
     public void PartsBakedAgainstDifferentKindsFail()
     {
         var input = Inputs();
@@ -129,6 +148,37 @@ public sealed unsafe class LibraryAssemblerTests
         part.Refs = [(uint)part.Tlb.Length, 1u];
         parts[withNext] = part;
         Assert.Contains("outside its data", Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble(parts, input.TickRate, input.Settings)).Message);
+    }
+
+    [Fact]
+    public void DeduplicatesPatchedContentInFirstOccurrenceOrderWithoutMutatingInputs()
+    {
+        var original = File.ReadAllBytes(Golden("fixtures", "minimal.tlb"));
+        var clip = checked((int)(U32(original, 28) + U32(original, (int)U32(original, 28) + 24)));
+        var different = (byte[])original.Clone();
+        BinaryPrimitives.WriteUInt16LittleEndian(different.AsSpan(clip), 3);
+        var parts = new List<LibraryPart>
+        {
+            new() { Name = "a-original", Tlb = original },
+            new() { Name = "b-different", Tlb = different },
+            new() { Name = "c-patched", Tlb = original, Refs = [(uint)clip, 2u, (uint)clip, 3u] },
+            new() { Name = "d-original-copy", Tlb = (byte[])original.Clone() },
+            new() { Name = "e-unchanged-ref", Tlb = different, Refs = [(uint)clip, 3u] },
+        };
+        for (var i = 0; i < 48; i++)
+            parts.Add(new LibraryPart { Name = $"f-duplicate-{i:D2}", Tlb = original });
+
+        var bytes = LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+        uint Offset(int i) => U32(bytes, 64 + 32 * i + 16);
+        Assert.Equal(Offset(0) + (uint)((original.Length + 7) & ~7), Offset(1));
+        Assert.Equal(Offset(1), Offset(2));
+        Assert.Equal(Offset(0), Offset(3));
+        Assert.Equal(Offset(1), Offset(4));
+        Assert.Equal(Offset(0), Offset(parts.Count - 1));
+        Assert.Equal(File.ReadAllBytes(Golden("fixtures", "minimal.tlb")), original);
+        Assert.Equal(different, bytes.AsSpan((int)Offset(1), different.Length).ToArray());
+        using var world = new TimelineWorld(bytes);
+        Assert.Equal(parts.Count, world.View.TimelineCount);
     }
 
     [Fact]

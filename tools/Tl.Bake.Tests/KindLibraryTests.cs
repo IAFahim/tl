@@ -211,7 +211,7 @@ public class KindLibraryTests
     }
 
     [Fact]
-    public void StackDepthChannelsCapsAndOverridesApply()
+    public unsafe void StackDepthChannelsCapsAndOverridesApply()
     {
         var dir = Stage(d => File.WriteAllText(Path.Combine(d, "tl.project.json"), """
             {
@@ -234,6 +234,15 @@ public class KindLibraryTests
             Assert.Equal(2, caps["Lift"]);
             Assert.Equal(9, caps["Damage"]);
             Assert.Equal(1, caps["StatChange"]);
+            using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(dir, "game.tlib")));
+            using var players = new PlaybackTable(1);
+            using var kinds = new KindStore(world, players);
+            var damage = kinds.Table(kinds.IndexOf("KindFixture.Damage"));
+            Assert.Equal(8, damage->ValueAt);
+            Assert.Equal(108, damage->Inline * damage->Stride);
+            Assert.Equal(150, damage->StorageBytesPerRow);
+            Assert.Equal(150, kinds.GetStats(kinds.IndexOf("KindFixture.Damage")).BytesPerRow);
+            Assert.InRange(damage->Inline * damage->Stride, 1, 128);
         }
         finally { Directory.Delete(dir, true); }
     }

@@ -8,7 +8,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class InfluenceTests
 {
-    internal const ulong Pinned = 16394742172836270126UL;
+    internal const ulong Pinned = 11919029966980232776UL;
     internal const ushort Glow = 1;
 
     static byte[] Bytes<T>(T value) where T : unmanaged => MemoryMarshal.AsBytes(new Span<T>(ref value)).ToArray();

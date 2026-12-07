@@ -182,7 +182,7 @@ public sealed unsafe class RebindLaws
     }
 
     [Fact]
-    public void Reload_SameBytesMidRun_PreservesPlaybackStateAndReplaysZeroPulses()
+    public void Reload_SameBytesMidRun_PreservesPositionAndClearsHistoryWithoutRepeatingPulses()
     {
         FuzzRunner.Run("T8-SameBytesRebind", 0x54380001UL, 30, (rng, _) =>
         {
@@ -380,7 +380,7 @@ public sealed unsafe class RebindLaws
                 sys.Run(world, players, true);
                 ssys.Run(spanWorld, spanPlayers, true);
 
-                Assert.True(FuzzRunner.ComparePlaybacks(players, spanPlayers) is null);
+                Assert.Null(FuzzRunner.ComparePlaybacks(players, spanPlayers, PlaybackFlags.HasSideState));
 
                 for (var e = 0; e < entities; e++)
                 {
@@ -405,6 +405,8 @@ public sealed unsafe class RebindLaws
                         Assert.Equal(before.Flags & preserved, after.Flags & preserved);
                         if (before.Rate == 0 || before.Rate == 16 || (before.Flags & (PlaybackFlags.Paused | PlaybackFlags.Ended)) != 0)
                             Assert.Equal(before.Tick, after.Tick);
+                        if ((before.Flags & PlaybackFlags.StartPending) == 0)
+                            Assert.True(players.HistoryOf(e, s).Empty);
                     }
 
                     if (!hasFastSlot)

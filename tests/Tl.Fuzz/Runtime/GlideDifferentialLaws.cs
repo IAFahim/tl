@@ -352,19 +352,28 @@ public sealed unsafe class GlideDifferentialLaws
     {
         public int Events;
 
-        public KindEntry* Append(int row, LibraryFeeder* feeder)
+        public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance)
         {
             Events++;
             return null;
         }
 
-        public void Purge(int row, byte slot, ushort timeline) => Events++;
-        public Playback* Reserve(int row, int used, int length)
+        Dictionary<(int, int), MotionHistory>? _history;
+        public MotionHistory HistoryOf(int row, int slot) => _history?.GetValueOrDefault((row, slot)) ?? default;
+        public void SetHistory(int row, int slot, in MotionHistory history)
+        {
+            if (history.Empty) _history?.Remove((row, slot));
+            else (_history ??= new())[(row, slot)] = history;
+        }
+
+        public void Purge(int row, byte slot) => Events++;
+        public KindCrossing* ReserveCrossings(int row, ushort length)
         {
             Events++;
             return null;
         }
-        public void Sampled(int row, int samples) { }
+        public void Sampled(int row, ushort samples) { }
+        public void ClearSlot(int row, int slot) { }
         public void Seal() { }
     }
 
@@ -427,11 +436,11 @@ public sealed unsafe class GlideDifferentialLaws
                     for (var step = 0; step < horizon; step++)
                     {
                         var kept = KindRules.TickEntity(in tables, expected, roundSlots, ref rows, 0, stepDir);
-                        GlideKernel.RunScalar((ulong*)slots, roundSlots, worldRev);
+                        for (var i = 0; i < roundSlots; i++) GlideKernel.RunScalar((ulong*)(slots + i), 1, worldRev);
                         Assert.True(kept);
                         Assert.Equal(0, rows.Events);
                         for (var s = 0; s < roundSlots; s++)
-                            Assert.Equal(((ulong*)expected)[s], ((ulong*)slots)[s]);
+                            Assert.Equal(*(ulong*)(expected + s), *(ulong*)(slots + s));
                     }
                 }
             }

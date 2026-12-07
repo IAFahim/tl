@@ -9,9 +9,6 @@ public sealed unsafe class PlaybackCapacityTests
     [Fact]
     public void OneBigEntityLeavesEveryOtherEntityInline()
     {
-        // Slots are filled directly: the Start pipeline dedupes by timeline
-        // and the test libraries hold at most 4 timelines, so a 154-wide
-        // entity cannot be reached through Start.
         using var players = new PlaybackTable(40_001);
         var big = new PlaybackTable.Slots(players, 0);
         for (var i = 0; i < 154; i++)
@@ -33,10 +30,12 @@ public sealed unsafe class PlaybackCapacityTests
         Assert.Equal(154, view.SlotOf(0, 153)->Timeline);
         Assert.Equal(4, view.SlotOf(40_000, 3)->Timeline);
 
-        // Slots 1,280,032 + counts 160,004 + Spilled 5,008 + one 256-block
-        // arena (2,048) = 1,447,092 native bytes (main: 82.09 MB).
-        Console.WriteLine($"native bytes: {players.NativeBytes}");
-        Assert.True(players.NativeBytes <= 1_600_000, $"native bytes {players.NativeBytes}");
+        const long rows = 40_001;
+        var inline = rows * 4 * sizeof(Playback);
+        const long counts = rows * sizeof(int);
+        const long spilled = (rows + 63) / 64 * sizeof(ulong);
+        var arena = 512 * sizeof(Playback);
+        Assert.Equal(inline + counts + spilled + arena, players.NativeBytes);
     }
 
     [Fact]
@@ -80,7 +79,7 @@ public sealed unsafe class PlaybackCapacityTests
     }
 
     [Fact]
-    public void RatedSamplingReservesOnlyTheRatedEntity()
+    public void RatedSamplingKeepsAllLiveRowsInline()
     {
         using var world = new TimelineWorld(Kinds());
         using var players = new PlaybackTable(4);
@@ -95,19 +94,23 @@ public sealed unsafe class PlaybackCapacityTests
             runs[e] = players.View.RunOf(e);
             Assert.Equal(4, players.CountOf(e));
         }
-        // Slot 2 of entity 0 runs at 2x on the last tick of the looping
-        // duration-40 timeline, so the rated path reserves count +
-        // crossings (4 + 2) for entity 0 only.
         players.View.SlotOf(0, 2)->Rate = 32;
         players.View.SlotOf(0, 2)->Tick = 39;
+        var other = runs[0][1];
         world.Tick(players);
+        Assert.Equal(other.Timeline, runs[0][1].Timeline);
+        Assert.Equal(other.Tick + 1, runs[0][1].Tick);
+        Assert.Equal(8, sizeof(KindCrossing));
+        Assert.NotEqual((nint)runs[0], (nint)store.CrossingsOf(0));
         Assert.Equal(4, players.CountOf(0));
-        Assert.NotEqual((nint)runs[0], (nint)players.View.RunOf(0));
+        Assert.Equal((nint)runs[0], (nint)players.View.RunOf(0));
+        Assert.Equal(2, store.SamplesOf(0));
         Assert.Equal((ushort)3, players.View.SlotOf(0, 2)->Timeline);
         for (var e = 1; e < 4; e++)
         {
             Assert.Equal(4, players.CountOf(e));
             Assert.Equal((nint)runs[e], (nint)players.View.RunOf(e));
+            Assert.Equal(0, store.SamplesOf(e));
         }
     }
 }
