@@ -234,6 +234,33 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
+    public void AShortDispatchDropsItsDisabledHitAndKeepsTheRest()
+    {
+        Step();
+        Step();
+        _players.Start(0, Stomp);
+        _players.Start(1, Stomp);
+        Step();
+        Step();
+        _world.Tick(_players);
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        Assert.Equal(2, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, false);
+        new Vitals { Health = _health.AsSpan(0, 1) }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(1000, _health[1].Value);
+        Assert.Equal(1, _store.PulseHitsOf(kind)->Count);
+
+        table->SetEnabled(row, true);
+        new Vitals { Health = _health }.Run(_world, _players, true);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+    }
+
+    [Fact]
     public void ADisabledFastRecipientCannotConsumeTheHitEvenIfEnabledBeforeVitals()
     {
         Step();
