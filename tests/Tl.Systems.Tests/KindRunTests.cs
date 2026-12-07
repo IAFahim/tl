@@ -233,17 +233,34 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Theory]
-    [InlineData(3, 2u, 3, 0, false, false, 3)]
-    [InlineData(0, 10u, 5, 1, false, false, 0)]
-    [InlineData(3, 10u, 3, 0, true, false, 3)]
-    [InlineData(3, 10u, 5, 0, false, false, 3)]
-    [InlineData(3, 10u, 3, 0, false, true, 0)]
-    public void ReloadKeepsNextHistoryOnlyForAnUnchangedPredecessorAndCatalog(
-        int pulse, uint duration, int replacementPulse, uint pulseAt, bool shiftCatalog, bool changeTarget, int rewoundStamina)
+    [InlineData("duration", 3)]
+    [InlineData("new pulse", 0)]
+    [InlineData("catalog", 3)]
+    [InlineData("delta", 3)]
+    [InlineData("successor", 3)]
+    [InlineData("unrelated", 3)]
+    [InlineData("identical", 3)]
+    [InlineData("payload", 0)]
+    [InlineData("binding", 3)]
+    [InlineData("recreate", 0)]
+    [InlineData("recreate identical", 3)]
+    [InlineData("recreate without reload", 0)]
+    public void ReloadStartsFreshNextHistory(string edit, int rewoundStamina)
     {
-        using var world = new TimelineWorld(HandoverLibrary(10, pulse, 0, 12, false));
+        var pulse = edit is "new pulse" or "recreate" ? 0 : edit is "payload" or "binding" ? 5 : 3;
+        var before = HandoverLibrary(10, pulse, edit == "payload" ? 1u : 0u, omitSourceKinds: edit == "payload",
+            declareDelta: edit == "binding", bind: edit == "binding");
+        using var world = new TimelineWorld(before);
         using var players = new PlaybackTable(1);
-        using var store = new KindStore(world, players, ["KindGame.StatChange"], [pulse == 0 ? 0ul : 1ul]);
+        var reach = pulse == 0 || edit == "payload" ? 0ul : 1ul;
+        using var store = new KindStore(world, players, ["KindGame.StatChange"], [reach]);
+        using var parameters = new ParamTable(1, 1, 1);
+        if (edit == "binding")
+        {
+            parameters.SetLayout(0, parameters.AddLayout([0]));
+            parameters.ValuesOf(0)[0] = 3;
+            players.Params = parameters.Rows;
+        }
         var stamina = new Stamina[1];
         void Step(bool forward)
         {
@@ -256,49 +273,90 @@ public sealed unsafe class KindRunTests : IDisposable
         for (var i = 0; i <= 10; i++) Step(true);
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
-        Assert.Equal(pulse, stamina[0].Value);
+        Assert.Equal(edit == "binding" ? 3 : reach == 0 ? 0 : pulse, stamina[0].Value);
         Assert.False(players.HistoryOf(0, 0).Empty);
 
+        var after = edit switch
+        {
+            "duration" => HandoverLibrary(2, 3, 0),
+            "new pulse" or "recreate" or "payload" => HandoverLibrary(10, 5, 1),
+            "catalog" => HandoverLibrary(10, 3, 0, shiftCatalog: true),
+            "delta" or "binding" => HandoverLibrary(10, 5, 0, declareDelta: edit == "binding"),
+            "successor" => HandoverLibrary(10, 3, 0, targetDuration: 13),
+            "unrelated" => HandoverLibrary(10, 3, 0, witnessDelta: 2),
+            _ => before
+        };
         var ordinal = store.IndexOf("KindGame.StatChange");
-        world.Reload(HandoverLibrary(duration, replacementPulse, pulseAt, changeTarget ? 13u : 12u, shiftCatalog));
-        Step(false);
-        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
-        Assert.Equal(!changeTarget, players.HistoryOf(0, 0).Empty);
-        if (shiftCatalog) Assert.Equal(ordinal + 1, store.IndexOf("KindGame.StatChange"));
-
-        Step(false);
-        if (changeTarget)
+        var recreate = edit.StartsWith("recreate", StringComparison.Ordinal);
+        var reload = edit != "recreate without reload";
+        if (recreate) store.Dispose();
+        if (reload) world.Reload(after);
+        using var replacement = recreate ? new KindStore(world, players, ["KindGame.StatChange"], [reach]) : null;
+        if (reload)
         {
-            Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
-            Assert.Equal(9, players.View.SlotOf(0, 0)->Tick);
-            Assert.Equal(3, stamina[0].Value);
-            for (var i = 0; i < 9; i++) Step(false);
-            Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+            Step(false);
+            Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+            Assert.True(players.HistoryOf(0, 0).Empty);
         }
-        else
-        {
-            for (var i = 0; i < 10; i++) Step(false);
-            Assert.False(players.IsPlaying(0, 1));
-        }
+        if (edit == "catalog") Assert.Equal(ordinal + 1, store.IndexOf("KindGame.StatChange"));
+        Step(false);
+        Assert.Equal(!reload, players.IsPlaying(0, 1));
+        for (var i = 0; i < 9; i++) Step(false);
         Assert.Equal(rewoundStamina, stamina[0].Value);
     }
 
-    static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration, bool shiftCatalog)
+    [Theory]
+    [InlineData(-2)]
+    [InlineData(0)]
+    public void ReloadDoesNotInvertAnActiveTickZeroPulse(int replacement)
+    {
+        using var world = new TimelineWorld(HandoverLibrary(10, -1, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players, ["KindGame.StatChange"], [1]);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        players.Start(0, 1);
+        for (var step = 0; step < 2; step++)
+        {
+            world.Tick(players);
+            movement.Run(world, players, true);
+        }
+        Assert.Equal(-1, stamina[0].Value);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+
+        world.Reload(HandoverLibrary(10, replacement, 0, witnessDelta: replacement == 0 ? 0 : 1));
+        for (var step = 0; step < 2; step++)
+        {
+            world.Tick(players, false);
+            movement.Run(world, players, false);
+        }
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        Assert.Equal(-1, stamina[0].Value);
+    }
+
+    static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration = 12,
+        bool shiftCatalog = false, bool omitSourceKinds = false, bool declareDelta = false, bool bind = false, int witnessDelta = 1)
     {
         var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
         var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = targetDuration };
         var witness = new Gen.Tlb.TypedTimeline { Name = "witness", Duration = 2 };
         if (delta != 0) source.Tracks.Add(StatPulse(delta, pulseAt));
-        witness.Tracks.Add(StatPulse(1, 0));
+        if (witnessDelta != 0) witness.Tracks.Add(StatPulse(witnessDelta, 0));
         var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target", "witness"], [], 60);
         var catalog = Gen.Tlb.LibraryBake.Kinds(shiftCatalog ? [typeof(HitTrack).Assembly, EarlierKind()] : [typeof(HitTrack).Assembly]);
         var tlb = Gen.Tlb.LibraryBake.BakeTyped(source, manifest);
         var witnessTlb = Gen.Tlb.LibraryBake.BakeTyped(witness, manifest);
+        var settings = LibrarySettings.Default;
+        if (declareDelta) settings.Params = [new LibraryParamDecl { Name = "delta", Type = ParamType.Int }];
         return LibraryAssembler.Assemble([
-            new LibraryPart { Name = "source", Tlb = tlb, Next = 2, Kinds = Gen.Tlb.LibraryBake.KindPayload("source", tlb, catalog) },
+            new LibraryPart { Name = "source", Tlb = tlb, Next = 2,
+                Kinds = omitSourceKinds || delta == 0 ? null : Gen.Tlb.LibraryBake.KindPayload("source", tlb, catalog),
+                Params = bind ? [new LibraryParam { Name = "delta", ClipStart = pulseAt, Width = 4 }] : null },
             new LibraryPart { Name = "target", Tlb = Gen.Tlb.LibraryBake.BakeTyped(target, manifest) },
-            new LibraryPart { Name = "witness", Tlb = witnessTlb, Kinds = Gen.Tlb.LibraryBake.KindPayload("witness", witnessTlb, catalog) }
-        ], 60, LibrarySettings.Default);
+            new LibraryPart { Name = "witness", Tlb = witnessTlb, Kinds = witnessDelta == 0 ? null : Gen.Tlb.LibraryBake.KindPayload("witness", witnessTlb, catalog) }
+        ], 60, settings);
     }
 
     static Gen.Tlb.TypedTrack StatPulse(int delta, uint tick)

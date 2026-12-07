@@ -182,7 +182,7 @@ public sealed unsafe class RebindLaws
     }
 
     [Fact]
-    public void Reload_SameBytesMidRun_PreservesPlaybackStateAndReplaysZeroPulses()
+    public void Reload_SameBytesMidRun_PreservesPositionAndClearsHistoryWithoutRepeatingPulses()
     {
         FuzzRunner.Run("T8-SameBytesRebind", 0x54380001UL, 30, (rng, _) =>
         {
@@ -360,17 +360,12 @@ public sealed unsafe class RebindLaws
 
                 var snapCounts = new int[entities];
                 var snapSlots = new Playback[entities][];
-                var histories = new MotionHistory[entities][];
                 for (var e = 0; e < entities; e++)
                 {
                     snapCounts[e] = players.CountOf(e);
                     snapSlots[e] = new Playback[snapCounts[e]];
-                    histories[e] = new MotionHistory[snapCounts[e]];
                     for (var s = 0; s < snapCounts[e]; s++)
-                    {
                         snapSlots[e][s] = players.SlotsOf(e)[s];
-                        histories[e][s] = players.HistoryOf(e, s);
-                    }
                 }
 
                 Array.Clear(cCol);
@@ -411,7 +406,7 @@ public sealed unsafe class RebindLaws
                         if (before.Rate == 0 || before.Rate == 16 || (before.Flags & (PlaybackFlags.Paused | PlaybackFlags.Ended)) != 0)
                             Assert.Equal(before.Tick, after.Tick);
                         if ((before.Flags & PlaybackFlags.StartPending) == 0)
-                            Assert.Equal(histories[e][s], players.HistoryOf(e, s));
+                            Assert.True(players.HistoryOf(e, s).Empty);
                     }
 
                     if (!hasFastSlot)

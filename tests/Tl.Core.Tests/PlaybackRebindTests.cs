@@ -36,32 +36,23 @@ public sealed unsafe class PlaybackRebindTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ReturningThroughNextRequiresTheOriginalPredecessor(bool changed)
+    [InlineData(0ul)]
+    [InlineData(4ul)]
+    public void ReturningThroughNextRestoresItsTickAndMask(ulong mask)
     {
         var timelines = stackalloc LibraryTimeline[2];
         timelines[0] = new LibraryTimeline { Duration = 10, Next = 2 };
         timelines[1] = new LibraryTimeline { Duration = 4 };
         var slot = new Playback { Timeline = 1, Tick = 9 };
         var history = default(MotionHistory);
-        history.Mask = 4;
+        history.Mask = mask;
         Assert.Equal(PlaybackMotion.Handed, PlaybackRules.Move(ref slot, timelines, 2, true, &history));
         Assert.Equal(2, slot.Timeline);
 
-        if (changed) timelines[0].Duration = 2;
-        else timelines[1].Duration = 3;
-        history.Rebind(stackalloc ulong[] { changed ? 1ul : 0ul, changed ? 0ul : 1ul }, 0);
-        if (changed)
-        {
-            Assert.True(history.Empty);
-            Assert.Equal(PlaybackMotion.Removed, PlaybackRules.Move(ref slot, timelines, 2, false, &history));
-            return;
-        }
         Assert.Equal(PlaybackMotion.Returned, PlaybackRules.Move(ref slot, timelines, 2, false, &history));
         Assert.Equal(1, slot.Timeline);
         Assert.Equal(9, slot.Tick);
-        Assert.Equal(4ul, history.Mask);
+        Assert.Equal(mask, history.Mask);
     }
 
     [Theory]
