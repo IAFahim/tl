@@ -350,7 +350,6 @@ public sealed unsafe class GlideDifferentialLaws
 
     struct OracleKindRows : IKindRows
     {
-        public bool HasMarker(ushort timeline, int window) => true;
         public int Events;
 
         public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance)

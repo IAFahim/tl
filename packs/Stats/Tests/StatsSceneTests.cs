@@ -6,7 +6,7 @@ namespace Tl.Pack.Stats.Tests
 {
     public class StatsSceneTests
     {
-        const ulong CliHash = 10987236305586908780UL;
+        const ulong CliHash = 17066186686448159530UL;
 
         [Test]
         public void TheDemoSceneGivesTheCliHashAndCheckpointsInUnity()
@@ -19,8 +19,8 @@ namespace Tl.Pack.Stats.Tests
             var data = global::Tl.Unity.Editor.TlSceneRunner.Read(File.ReadAllBytes(scene), library);
             var seen = new Dictionary<int, ulong>();
             var hash = global::Tl.Unity.Editor.TlSceneRunner.Run(data, library, 600, (step, h) => seen[step] = h);
-            Assert.AreEqual(12358757530904562421UL, seen[200]);
-            Assert.AreEqual(13686262488727268178UL, seen[450]);
+            Assert.AreEqual(1736941759326868133UL, seen[200]);
+            Assert.AreEqual(17536459014900680354UL, seen[450]);
             Assert.AreEqual(CliHash, hash);
         }
     }

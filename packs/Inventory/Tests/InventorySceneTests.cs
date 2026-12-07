@@ -5,9 +5,9 @@ namespace Tl.Pack.Inventory.Tests
 {
     public class InventorySceneTests
     {
-        const ulong CliHash = 8717835331757123660UL;
-        const ulong FastHash = 7737715785016604435UL;
-        const ulong MixedHash = 17455204905838973404UL;
+        const ulong CliHash = 3685127046838425096UL;
+        const ulong FastHash = 12868531973391114407UL;
+        const ulong MixedHash = 3868938547492460125UL;
 
         [Test]
         public void TheDemoSceneGivesTheCliHashInUnity()

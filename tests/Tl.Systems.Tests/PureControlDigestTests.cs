@@ -51,7 +51,7 @@ public sealed class PureControlDigestTests
     public unsafe void ConcurrentSettlementOfCertifiedRowsMatchesEveryExplicitStepThroughSeekAndRewind()
     {
         var dense = StoreField("DenseEnabled");
-        var certified = StoreField("_deferWraps");
+        var certified = StoreField("_directWraps");
         var expected = CertifiedTrace((_, store, _) => dense.SetValue(store, false));
         var serial = CertifiedTrace((table, store, step) =>
         {
@@ -73,7 +73,7 @@ public sealed class PureControlDigestTests
     }
 
     [Fact]
-    public unsafe void RestoreDiscardsTheUnsettledSegmentAndSpillsNeverReserveDenseOrigins()
+    public unsafe void RestoreLeavesDenseModeAndSpillsNeverReserveDenseOrigins()
     {
         using var image = new PlaybackImage();
         CertifiedTrace((table, store, step) =>
@@ -82,12 +82,8 @@ public sealed class PureControlDigestTests
             if (step == 80)
             {
                 Assert.True(table.SystemView.IsDense(0));
-                var anchor = (ushort*)Pointer.Unbox(StoreField("_denseSince").GetValue(store)!);
-                var since = anchor[0];
-                Assert.NotEqual(table.SystemView.Clock, since);
                 table.Restore(image);
                 Assert.False(table.SystemView.IsDense(0));
-                Assert.Equal(since, anchor[0]);
                 for (var i = 0; i < 64; i++) table.Start(0, 4, 1);
             }
             if (step == 81)
@@ -109,16 +105,16 @@ public sealed class PureControlDigestTests
     }
 
     [Theory]
-    [InlineData(0, 0xE75038D29470FB0DUL)]
-    [InlineData(1, 0x27C7AE40CEE0F18FUL)]
-    [InlineData(2, 0x6A6A2675D1B1C4A7UL)]
-    [InlineData(3, 0xBB43CA6FCF202054UL)]
-    [InlineData(4, 0x165EA3ADE02CEA05UL)]
-    [InlineData(5, 0x621F2D813DB41A50UL)]
-    [InlineData(6, 0x274928F50EA2688EUL)]
-    [InlineData(7, 0x280EFAF900AA74F1UL)]
-    [InlineData(8, 0x914F84DE0581C0E6UL)]
-    [InlineData(9, 0x08BB734C30445F3DUL)]
+    [InlineData(0, 0xEEEDD7E633288DF3UL)]
+    [InlineData(1, 0x7761CFF143A233BEUL)]
+    [InlineData(2, 0xC716AB32D9ABDAB9UL)]
+    [InlineData(3, 0xF13FADDBE4C91692UL)]
+    [InlineData(4, 0xACFCB48118D71CEEUL)]
+    [InlineData(5, 0x349B466DE8A0CD66UL)]
+    [InlineData(6, 0xC7D9EDBF1CA8A407UL)]
+    [InlineData(7, 0x5984392BE60FF5B1UL)]
+    [InlineData(8, 0xF466A78B946CA864UL)]
+    [InlineData(9, 0xCA840499B24EF729UL)]
     public void EachUnityControlScriptHashesLikeThePinnedDotNetDigest(int control, ulong pinned)
     {
         var controls = Host.Value.GetType("KindPure.PureControls", true)!;

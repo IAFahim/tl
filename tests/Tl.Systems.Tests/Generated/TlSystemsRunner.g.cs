@@ -142,7 +142,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -160,7 +159,7 @@ switch (__r & 0xff)
 case 0:
 {
 byte* __mptr1;
-if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::Game.FootstepMarker), out __mptr1)) { if ((__en->Flags & __KEF.Inverse) != 0) continue; throw new System.InvalidOperationException("Tl: marker values are not published for this library."); }
+if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::Game.FootstepMarker), out __mptr1)) throw new System.InvalidOperationException("Tl: marker values are not published for this library.");
 global::Game.FootstepMarker __m1 = *(global::Game.FootstepMarker*)__mptr1;
 var __mf1 = new Tl.MarkerFrame<global::Game.FootstepMarker>(in __m1, __tick, 0, __kflags);
 __v = global::Game.Footsteps.Evaluate(in __mf1);
@@ -235,7 +234,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -253,7 +251,7 @@ switch (__r & 0xff)
 case 0:
 {
 byte* __mptr1;
-if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::Game.FootstepMarker), out __mptr1)) { if ((__en->Flags & __KEF.Inverse) != 0) continue; throw new System.InvalidOperationException("Tl: marker values are not published for this library."); }
+if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof(global::Game.FootstepMarker), out __mptr1)) throw new System.InvalidOperationException("Tl: marker values are not published for this library.");
 global::Game.FootstepMarker __m1 = *(global::Game.FootstepMarker*)__mptr1;
 var __mf1 = new Tl.MarkerFrame<global::Game.FootstepMarker>(in __m1, __tick, 0, __kflags);
 __v = global::Game.Footsteps.Evaluate(in __mf1);
@@ -381,7 +379,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -519,7 +516,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -652,7 +648,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -790,7 +785,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -870,7 +864,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -946,7 +939,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1046,7 +1038,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1126,7 +1117,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1313,7 +1303,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1451,7 +1440,6 @@ __en->Flags &= ~__KEF.Ready;
 }
 else
 {
-if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;
 var __r = __routes[__en->Feeder];
 if ((__r >> 8) != __me) continue;
 var __prov = __kt->Provenance(__row, __j);
@@ -1790,7 +1778,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
-if (players.Kinds is {} store && !store.Current(world)) return;
+players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::Game.Motion>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::Game.JumpPower>(); if (this.Stats.IsEmpty) this.Stats = __bind.Column<global::Game.Stats>(); if (this.Input.IsEmpty) this.Input = __bind.Column<global::Game.InputState>(); if (this.Triggers.IsEmpty) this.Triggers = __bind.Column<global::Game.Trigger>(); if (this.Footsteps.IsEmpty) this.Footsteps = __bind.Column<global::Game.FootstepCue>(); }
 int __len = players.EntityCapacity;
 __len = this.Motion.Length;
@@ -1835,7 +1823,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Runner_global__Ga
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
-if (players.Kinds is {} store && !store.Current(world)) return;
+players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::Game.Motion>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::Game.JumpPower>(); if (this.Stats.IsEmpty) this.Stats = __bind.Column<global::Game.Stats>(); if (this.Input.IsEmpty) this.Input = __bind.Column<global::Game.InputState>(); if (this.Triggers.IsEmpty) this.Triggers = __bind.Column<global::Game.Trigger>(); if (this.Footsteps.IsEmpty) this.Footsteps = __bind.Column<global::Game.FootstepCue>(); }
 int __len = players.EntityCapacity;
 __len = this.Motion.Length;
@@ -1882,7 +1870,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
-if (players.Kinds is {} store && !store.Current(world)) return;
+players.Kinds?.Sync(world);
 int __len = players.EntityCapacity;
 if (__len > players.EntityCapacity) throw new System.ArgumentException("global::Game.Signals: column length exceeds table capacity.");
 TlSystems.TlSystem_Runner_global__Game_Signals.Run(world, players, forward, __len, this.Cues, this.Hits);
@@ -1900,7 +1888,7 @@ TlSystems.TlSystem_Runner_global__Game_Signals.RunEventRange(world, players, for
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
-if (players.Kinds is {} store && !store.Current(world)) return;
+players.Kinds?.Sync(world);
 int __len = players.EntityCapacity;
 if (__len > players.EntityCapacity) throw new System.ArgumentException("global::Game.Signals: column length exceeds table capacity.");
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Runner_global__Game_Signals.Run(world, players, forward, __len, this.Cues, this.Hits); return; }

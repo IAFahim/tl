@@ -551,20 +551,20 @@ public sealed class DenseOracleTests
     }
 
     [Fact]
-    public void SixAlternatingWrapsParkAtTheFourRunFloor()
+    public void AlternatingPulseEnablementDoesNotCreateWrapHistory()
     {
         var game = Game.Value;
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("RewindAlternatingZeroPulse")!;
-        Assert.Equal(new[] { 1, 0, 1, 0, 1, 0, 1, 0, 2, 2, 2, 2 }, (int[])run.Invoke(null, [game.NoNext])!);
+        Assert.Equal(new[] { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0 }, (int[])run.Invoke(null, [game.NoNext])!);
     }
 
     [Fact]
-    public void RewindUndoesThePrecombinedZeroPulseInAnUnkeyedLibraryWithoutHandovers()
+    public void ADeferredPrecombinedPulseStaysAppliedWhenRewindExitsTickZero()
     {
         var game = Game.Value;
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("RewindZeroPulse")!;
         var trace = (int[])run.Invoke(null, [game.NoNext])!;
-        Assert.Equal(unchecked(trace[0] * 13 + 3), trace[1]);
+        Assert.Equal(trace[0], trace[1]);
     }
 
     [Fact]

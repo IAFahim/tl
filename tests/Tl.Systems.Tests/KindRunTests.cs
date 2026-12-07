@@ -173,7 +173,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OnlyAuthoredPulsesAdmittedWhileEnabledCanBeDeferred(bool fast)
+    public void DeferredFastHitsAreDroppedWhenDisabledAtFlush(bool fast)
     {
         _store.PulseHitsEnabled = fast;
         Step();
@@ -196,7 +196,7 @@ public sealed unsafe class KindRunTests : IDisposable
             Step();
             Step();
             Step();
-            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(fast ? 0 : 1, table->Length[row]);
             Assert.Equal(0, table->Length[arrivingRow]);
         }
         Assert.Equal(1000, _health[0].Value);
@@ -204,7 +204,7 @@ public sealed unsafe class KindRunTests : IDisposable
         table->SetEnabled(arrivingRow, true);
         Step();
         Assert.Equal(1000, _health[1].Value);
-        Assert.Equal(975, _health[0].Value);
+        Assert.Equal(fast ? 1000 : 975, _health[0].Value);
         Assert.Equal(0, table->Length[row]);
     }
 
@@ -248,12 +248,11 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData("recreate without reload", 3)]
     [InlineData("recreate with smaller reach", 3)]
     [InlineData("recreate with restore", 3)]
-    [InlineData("marker", 3)]
     public void ReloadStartsFreshNextHistory(string edit, int rewoundStamina)
     {
         var pulse = edit is "new pulse" or "recreate" ? 0 : edit is "payload" or "binding" ? 5 : 3;
         var before = HandoverLibrary(10, pulse, edit == "payload" ? 1u : 0u, omitSourceKinds: edit == "payload",
-            declareDelta: edit == "binding", bind: edit == "binding", marker: edit == "marker");
+            declareDelta: edit == "binding", bind: edit == "binding");
         using var world = new TimelineWorld(before);
         using var players = new PlaybackTable(1);
         var reach = pulse == 0 || edit == "payload" ? 0ul : 1ul;
@@ -292,7 +291,7 @@ public sealed unsafe class KindRunTests : IDisposable
         };
         var ordinal = store.IndexOf("KindGame.StatChange");
         var recreate = edit.StartsWith("recreate", StringComparison.Ordinal);
-        var reload = edit is not ("recreate without reload" or "recreate with smaller reach" or "recreate with restore" or "marker");
+        var reload = edit is not ("recreate without reload" or "recreate with smaller reach" or "recreate with restore");
         using var image = edit == "recreate with restore" ? new PlaybackImage() : null;
         if (image != null) players.Save(image);
         if (edit == "inactive row") players.SetPlaying(0, false);
@@ -307,14 +306,6 @@ public sealed unsafe class KindRunTests : IDisposable
             Assert.True(players.HistoryOf(0, 0).Empty);
         }
         if (nextReach != reach) Assert.Equal(-1, replacement!.RowOf(0, ordinal));
-        var marker = default(StepMarker);
-        if (edit == "marker")
-        {
-            Assert.True(MarkerTableRegistry.TryResolve(world, 1, 0, sizeof(StepMarker), out _));
-            MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
-            Assert.False(MarkerTableRegistry.TryResolve(world, 1, 0, sizeof(StepMarker), out _));
-        }
-
         Step(false);
         Assert.NotEqual(1, players.View.SlotOf(0, 0)->Timeline);
         Assert.True(players.HistoryOf(0, 0).Empty);
@@ -326,76 +317,75 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Theory]
-    [InlineData("layout")]
-    [InlineData("binding")]
-    [InlineData("restore")]
-    [InlineData("queued")]
-    public void RebindingDropsOnlyThatRowsHistory(string change)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ParameterRebindingKeepsTheNextReturnPoint(bool withKinds)
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 5, 0, declareDelta: true, bind: true));
-        using var players = new PlaybackTable(2);
-        using var store = new KindStore(world, players);
-        using var parameters = new ParamTable(1, 1, 2);
-        using var image = new PlaybackImage();
+        using var players = new PlaybackTable(1);
+        using var store = withKinds ? new KindStore(world, players) : null;
+        using var parameters = new ParamTable(1, 1, 1);
         var layout = parameters.AddLayout([0]);
         parameters.SetLayout(0, layout);
-        parameters.ValuesOf(0)[0] = 3;
         players.Params = parameters.Rows;
-        var stamina = new Stamina[2];
-        var movement = new Movement { Motion = new Motion[2], WalkStat = new WalkStat[2], JumpPower = new JumpPower[2], Stamina = stamina, Heat = new Heat[2] };
         players.Start(0, 1);
-        players.Start(1, 1);
-        for (var i = 0; i < 3; i++)
-        {
-            world.Tick(players);
-            movement.Run(world, players);
-        }
-        Assert.Equal(3, stamina[0].Value);
-        Assert.Equal(5, stamina[1].Value);
-        players.Save(image);
 
-        if (change == "queued")
+        if (withKinds)
+            for (var i = 0; i < 3; i++) world.Tick(players);
+        else
         {
-            world.Tick(players, false);
-            movement.Run(world, players, false);
-            world.Tick(players, false);
+            world.ApplyRequests(players);
+            for (var i = 0; i < 2; i++) world.Advance(players);
         }
-        if (change == "binding") players.Params = default;
-        else parameters.SetLayout(0, 0);
-        if (change == "restore") players.Restore(image);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        parameters.SetLayout(0, 0);
 
-        for (var i = 0; i < 3; i++)
-        {
-            if (i != 0 || change != "queued") world.Tick(players, false);
-            movement.Run(world, players, false);
-        }
-        Assert.Equal(3, stamina[0].Value);
-        Assert.Equal(0, stamina[1].Value);
+        if (withKinds) world.Tick(players, false);
+        else world.Advance(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
 
     [Fact]
-    public void ARemovedMarkerCannotBeConsumedAfterItsInverseWasQueued()
+    public void AForwardPulseStaysAppliedAfterExitingTickZero()
     {
-        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0, marker: true));
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
         using var players = new PlaybackTable(1);
         using var store = new KindStore(world, players);
         var stamina = new Stamina[1];
         var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
         players.Start(0, 1);
-        for (var i = 0; i < 3; i++)
-        {
-            world.Tick(players);
-            movement.Run(world, players);
-        }
+        world.Tick(players);
+        movement.Run(world, players);
+        Assert.Equal(3, stamina[0].Value);
+
         world.Tick(players, false);
-        movement.Run(world, players, false);
-        world.Tick(players, false);
-        var kind = store.IndexOf("KindGame.StatChange");
-        Assert.True((store.Table(kind)->At(0, 0)->Flags & KindEntryFlags.Inverse) != 0);
-        var marker = default(StepMarker);
-        MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
         movement.Run(world, players, false);
         Assert.Equal(3, stamina[0].Value);
+    }
+
+    [Fact]
+    public void MarkerRegistrationKeepsAQueuedForwardPulseAndTheNextReturnPoint()
+    {
+        using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var stamina = new Stamina[1];
+        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+        var marker = default(StepMarker);
+        players.Start(0, 1);
+        world.Tick(players);
+        MarkerTableRegistry.Register(world, 3, &marker, sizeof(StepMarker), 0);
+        movement.Run(world, players);
+        Assert.Equal(3, stamina[0].Value);
+        for (var i = 0; i < 2; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+
+        MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
+        world.Tick(players, false);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
 
     [Fact]
@@ -412,6 +402,8 @@ public sealed unsafe class KindRunTests : IDisposable
         var error = Assert.Throws<InvalidOperationException>(() => replacement.Tick(players, false));
         Assert.Contains("Attach a KindStore", error.Message);
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Throws<InvalidOperationException>(() => replacement.ApplyRequests(players, false));
+        Assert.Throws<InvalidOperationException>(() => new Movement().Run(replacement, players, false));
         world.Tick(players, false);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
     }
@@ -432,37 +424,6 @@ public sealed unsafe class KindRunTests : IDisposable
         for (var i = 0; i < 4; i++) Step(false);
         Assert.False(_store.Table(kind)->IsEnabled(_store.RowOf(0, kind)));
         Assert.Equal(975, _health[0].Value);
-    }
-
-    [Theory]
-    [InlineData(-2)]
-    [InlineData(0)]
-    public void ReloadDoesNotInvertAnActiveTickZeroPulse(int replacement)
-    {
-        using var world = new TimelineWorld(HandoverLibrary(10, -1, 0));
-        using var players = new PlaybackTable(1);
-        using var store = new KindStore(world, players, ["KindGame.StatChange"], [1]);
-        var stamina = new Stamina[1];
-        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
-        players.Start(0, 1);
-        for (var step = 0; step < 2; step++)
-        {
-            world.Tick(players);
-            movement.Run(world, players, true);
-        }
-        Assert.Equal(-1, stamina[0].Value);
-        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
-        Assert.False(players.HistoryOf(0, 0).Empty);
-
-        world.Reload(HandoverLibrary(10, replacement, 0, witnessDelta: replacement == 0 ? 0 : 1));
-        for (var step = 0; step < 2; step++)
-        {
-            world.Tick(players, false);
-            movement.Run(world, players, false);
-        }
-        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
-        Assert.True(players.HistoryOf(0, 0).Empty);
-        Assert.Equal(-1, stamina[0].Value);
     }
 
     static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration = 12,

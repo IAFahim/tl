@@ -280,13 +280,13 @@ public sealed class EventSpeedTests
     }
 
     [Fact]
-    public void RewindBeforeStartUndoesTheFirstPulseExactlyOnce()
+    public void RewindBeforeStartKeepsTheFirstPulseApplied()
     {
         var library = Chimes((3, [(0, 1, 5)]));
         var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
         var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true, 0])!;
         Assert.EndsWith("chime 5", trace[0], StringComparison.Ordinal);
-        Assert.EndsWith("chime 0", trace[1], StringComparison.Ordinal);
+        Assert.EndsWith("chime 5", trace[1], StringComparison.Ordinal);
         Assert.Equal(trace[1], trace[2]);
     }
 
@@ -294,7 +294,7 @@ public sealed class EventSpeedTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void RewindRetainsExactlyTheOutstandingTickZeroPulses(int mode)
+    public void RewindAppliesOnlyPulsesAtCrossedTicks(int mode)
     {
         var built = Assemblies.Value;
         var chime = built.Domain.GetType("Speedy.ChimeClip", true)!;
@@ -306,7 +306,7 @@ public sealed class EventSpeedTests
             : Chimes((3, [(0, 1, 5)]));
         var host = built.Host.GetType("SpeedyHost", true)!;
         var actual = (int[])host.GetMethod("RewindPulse")!.Invoke(null, [library, mode])!;
-        int[] expected = mode switch { 0 => [0, 0, 0], 1 => [5, 5, 0, 0, 0], _ => [11, 8, 5, 0] };
+        int[] expected = mode switch { 0 => [0, 0, 0], 1 => [5, 5, 5, 5, 5], _ => [11, 8, 8, 8] };
         Assert.Equal(expected, actual);
     }
 

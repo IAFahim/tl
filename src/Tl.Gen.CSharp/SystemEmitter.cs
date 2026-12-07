@@ -832,7 +832,7 @@ internal sealed class SystemEmitter
             if (feeder.Trigger == FeederTrigger.Marker)
             {
                 W($"byte* __mptr{c};");
-                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof({consumer.MarkerTypeName}), out __mptr{c})) {{ if ((__en->Flags & __KEF.Inverse) != 0) continue; throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\"); }}");
+                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
                 W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__mptr{c};");
                 W($"var __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
                 W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, $"__mf{c}")});");
@@ -888,7 +888,6 @@ internal sealed class SystemEmitter
             Close();
             Open("else");
         }
-        W("if ((__en->Flags & __KEF.Inverse) != 0 && !__ks.CanUndo(__kt, __en, __e)) continue;");
         W("var __r = __routes[__en->Feeder];");
         W("if ((__r >> 8) != __me) continue;");
         W("var __prov = __kt->Provenance(__row, __j);");
@@ -1039,7 +1038,7 @@ internal sealed class SystemEmitter
         var safe = shape.Safe;
         void LenCheck()
         {
-            W("if (players.Kinds is {} store && !store.Current(world)) return;");
+            W("players.Kinds?.Sync(world);");
             var columns = shape.Columns;
             if (columns.Count > 0)
                 W($"var __bind = players.Kinds; if (__bind != null) {{ {string.Concat(columns.Select(static f => $"if (this.{f.Name}.IsEmpty) this.{f.Name} = __bind.Column<{f.ElementTypeName}>(); "))}}}");

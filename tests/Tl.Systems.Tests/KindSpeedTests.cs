@@ -59,7 +59,7 @@ public sealed unsafe class KindSpeedTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RewindOnlyInvertsKindsThatFiredInTheSelectedOccurrence(bool loop)
+    public void BackwardExitKeepsThePulsesFromEnabledKinds(bool loop)
     {
         var timeline = new TypedTimeline
         {
@@ -107,20 +107,22 @@ public sealed unsafe class KindSpeedTests
         for (var run = 0; run < 2; run++)
         {
             world.Tick(players, false);
-            Assert.Equal(loop ? 0 : 1, damage->Length[0]);
-            Assert.Equal(loop ? 1 : 0, stat->Length[0]);
+            Assert.Equal(0, damage->Length[0]);
+            Assert.Equal(0, stat->Length[0]);
             movement.Run(world, players, false);
             vitals.Run(world, players, false);
-            Assert.Equal(0, stamina[0].Value);
+            Assert.Equal(loop ? 9 : 0, stamina[0].Value);
+            Assert.Equal(-5, health[0].Value);
             if (loop)
             {
                 world.Tick(players, false);
                 world.Tick(players, false);
-                Assert.Equal(1, damage->Length[0]);
-                Assert.Equal(0, stat->Length[0]);
-                Assert.Equal(0, damage->Provenance(0, 0).Tick);
-                Assert.Equal(-1, damage->Provenance(0, 0).Direction);
+                Assert.Equal(1, stat->Length[0]);
+                Assert.Equal(0, stat->Provenance(0, 0).Tick);
+                Assert.Equal(-1, stat->Provenance(0, 0).Direction);
+                movement.Run(world, players, false);
                 vitals.Run(world, players, false);
+                Assert.Equal(0, stamina[0].Value);
             }
             players.Restore(image);
             stamina[0].Value = loop ? 9 : 0;
