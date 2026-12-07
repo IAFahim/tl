@@ -70,6 +70,28 @@ namespace KindPure
             return stamina[0].Value;
         }
 
+        public static int FlushArcHit(bool disable)
+        {
+            using var world = new TimelineWorld(PureControls.Library(false));
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            var health = new[] { new Health { Value = 1_000_000 } };
+            var vitals = new Vitals { Health = health };
+            table.Start(0, PureControls.Arc, 1);
+            world.Tick(table);
+            vitals.Run(world, table);
+            world.Tick(table);
+            var kind = store.IndexOf("KindPure.Damage");
+            if (store.PulseHitsOf(kind)->Count != 1) throw new InvalidOperationException("The Arc hit must be pending at tick 2.");
+            var damage = store.Table(kind);
+            damage->SetEnabled(0, !disable);
+            world.Tick(table);
+            damage->SetEnabled(0, true);
+            world.Tick(table);
+            vitals.Run(world, table);
+            return health[0].Value;
+        }
+
         public static ushort[] ClockCycle()
         {
             using var world = new TimelineWorld(PureControls.ClockLibrary());

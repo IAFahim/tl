@@ -233,6 +233,69 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false, false, 975)]
+    [InlineData(true, false, 975)]
+    [InlineData(false, true, 1000)]
+    [InlineData(true, true, 1000)]
+    public void AnAdmittedHitUsesFiringValueOnlyIfEnabledAtFlush(bool pause, bool disable, int health)
+    {
+        var stomp = new Gen.Tlb.TypedTimeline { Name = "stomp", Duration = 5 };
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack), Data = BitConverter.GetBytes(1f) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 2, End = 3, Data = BitConverter.GetBytes(25) });
+        stomp.Tracks.Add(track);
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["stomp"], [], 60);
+        var tlb = Gen.Tlb.LibraryBake.BakeTyped(stomp, manifest);
+        var catalog = Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]);
+        var settings = LibrarySettings.Default;
+        settings.Params = [new LibraryParamDecl { Name = "damage", Type = ParamType.Int }];
+        var library = LibraryAssembler.Assemble([
+            new LibraryPart { Name = "stomp", Tlb = tlb, Kinds = Gen.Tlb.LibraryBake.KindPayload("stomp", tlb, catalog),
+                Params = [new LibraryParam { Name = "damage", ClipStart = 2, Width = 4 }] }
+        ], 60, settings);
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var parameters = new ParamTable(1, 1, 1);
+        var values = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = values };
+        var kind = store.IndexOf("KindGame.Damage");
+        var damage = store.Table(kind);
+        world.Tick(players);
+        vitals.Run(world, players);
+        players.Start(0, 1, 1);
+        world.Tick(players);
+        vitals.Run(world, players);
+        world.Tick(players);
+        Assert.Equal(1, store.PulseHitsOf(kind)->Count);
+        Assert.Equal(1000, values[0].Value);
+
+        if (pause) players.Pause(0, 1);
+        if (disable)
+        {
+            players.SetPlaying(0, false);
+            damage->SetEnabled(0, false);
+        }
+        parameters.SetLayout(0, parameters.AddLayout([0]));
+        parameters.ValuesOf(0)[0] = 7;
+        players.Params = parameters.Rows;
+        world.Tick(players);
+        Assert.Equal(pause, (players.View.SlotOf(0, 0)->Flags & PlaybackFlags.Paused) != 0);
+        Assert.Equal(0, store.PulseHitsOf(kind)->Count);
+        if (disable)
+        {
+            damage->SetEnabled(0, true);
+            players.SetPlaying(0, true);
+        }
+        vitals.Run(world, players);
+        Assert.Equal(health, values[0].Value);
+
+        players.Start(0, 1, 2);
+        world.Tick(players);
+        vitals.Run(world, players);
+        Assert.Equal(health - 7, values[0].Value);
+    }
+
+    [Theory]
     [InlineData("duration", 3)]
     [InlineData("new pulse", 0)]
     [InlineData("catalog", 3)]

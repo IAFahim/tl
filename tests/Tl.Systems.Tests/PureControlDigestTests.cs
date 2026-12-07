@@ -64,6 +64,15 @@ public sealed class PureControlDigestTests
         Assert.Equal(new[] { 2, 1, 1, 254, 3, 3, 1, 0 }, (int[])method.Invoke(null, null)!);
     }
 
+    [Theory]
+    [InlineData(false, 999_997)]
+    [InlineData(true, 1_000_000)]
+    public void AnArcHitIsDeliveredOnlyIfItsKindIsEnabledAtFlush(bool disable, int expected)
+    {
+        var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("FlushArcHit")!;
+        Assert.Equal(expected, (int)method.Invoke(null, [disable])!);
+    }
+
     [Fact]
     public void DenseClockRolloverDoesNotLandUnusedInlineSlots()
     {
