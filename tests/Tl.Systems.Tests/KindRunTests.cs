@@ -239,17 +239,21 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData("delta", 3)]
     [InlineData("successor", 3)]
     [InlineData("unrelated", 3)]
+    [InlineData("inactive row", 3)]
     [InlineData("identical", 3)]
     [InlineData("payload", 0)]
     [InlineData("binding", 3)]
     [InlineData("recreate", 0)]
     [InlineData("recreate identical", 3)]
-    [InlineData("recreate without reload", 0)]
+    [InlineData("recreate without reload", 3)]
+    [InlineData("recreate with smaller reach", 3)]
+    [InlineData("recreate with restore", 3)]
+    [InlineData("marker", 3)]
     public void ReloadStartsFreshNextHistory(string edit, int rewoundStamina)
     {
         var pulse = edit is "new pulse" or "recreate" ? 0 : edit is "payload" or "binding" ? 5 : 3;
         var before = HandoverLibrary(10, pulse, edit == "payload" ? 1u : 0u, omitSourceKinds: edit == "payload",
-            declareDelta: edit == "binding", bind: edit == "binding");
+            declareDelta: edit == "binding", bind: edit == "binding", marker: edit == "marker");
         using var world = new TimelineWorld(before);
         using var players = new PlaybackTable(1);
         var reach = pulse == 0 || edit == "payload" ? 0ul : 1ul;
@@ -288,19 +292,35 @@ public sealed unsafe class KindRunTests : IDisposable
         };
         var ordinal = store.IndexOf("KindGame.StatChange");
         var recreate = edit.StartsWith("recreate", StringComparison.Ordinal);
-        var reload = edit != "recreate without reload";
+        var reload = edit is not ("recreate without reload" or "recreate with smaller reach" or "recreate with restore" or "marker");
+        using var image = edit == "recreate with restore" ? new PlaybackImage() : null;
+        if (image != null) players.Save(image);
+        if (edit == "inactive row") players.SetPlaying(0, false);
         if (recreate) store.Dispose();
         if (reload) world.Reload(after);
-        using var replacement = recreate ? new KindStore(world, players, ["KindGame.StatChange"], [reach]) : null;
-        if (reload)
+        var nextReach = edit == "recreate with smaller reach" ? 0ul : reach;
+        using var replacement = recreate ? new KindStore(world, players, ["KindGame.StatChange"], [nextReach]) : null;
+        if (image != null)
         {
-            Step(false);
+            players.Restore(image);
             Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
             Assert.True(players.HistoryOf(0, 0).Empty);
         }
+        if (nextReach != reach) Assert.Equal(-1, replacement!.RowOf(0, ordinal));
+        var marker = default(StepMarker);
+        if (edit == "marker")
+        {
+            Assert.True(MarkerTableRegistry.TryResolve(world, 1, 0, sizeof(StepMarker), out _));
+            MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
+            Assert.False(MarkerTableRegistry.TryResolve(world, 1, 0, sizeof(StepMarker), out _));
+        }
+
+        Step(false);
+        Assert.NotEqual(1, players.View.SlotOf(0, 0)->Timeline);
+        Assert.True(players.HistoryOf(0, 0).Empty);
         if (edit == "catalog") Assert.Equal(ordinal + 1, store.IndexOf("KindGame.StatChange"));
         Step(false);
-        Assert.Equal(!reload, players.IsPlaying(0, 1));
+        Assert.False(players.IsPlaying(0, 1));
         for (var i = 0; i < 9; i++) Step(false);
         Assert.Equal(rewoundStamina, stamina[0].Value);
     }
@@ -337,12 +357,13 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration = 12,
-        bool shiftCatalog = false, bool omitSourceKinds = false, bool declareDelta = false, bool bind = false, int witnessDelta = 1)
+        bool shiftCatalog = false, bool omitSourceKinds = false, bool declareDelta = false, bool bind = false, int witnessDelta = 1, bool marker = false)
     {
         var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
         var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = targetDuration };
         var witness = new Gen.Tlb.TypedTimeline { Name = "witness", Duration = 2 };
-        if (delta != 0) source.Tracks.Add(StatPulse(delta, pulseAt));
+        if (delta != 0) source.Tracks.Add(StatPulse(marker ? 0 : delta, pulseAt));
+        if (marker) source.Markers.Add(new Gen.Tlb.TypedMarker { Type = typeof(StepMarker), Tick = 0, Data = BitConverter.GetBytes(delta) });
         if (witnessDelta != 0) witness.Tracks.Add(StatPulse(witnessDelta, 0));
         var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target", "witness"], [], 60);
         var catalog = Gen.Tlb.LibraryBake.Kinds(shiftCatalog ? [typeof(HitTrack).Assembly, EarlierKind()] : [typeof(HitTrack).Assembly]);

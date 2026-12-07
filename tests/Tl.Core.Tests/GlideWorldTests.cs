@@ -175,13 +175,13 @@ public sealed unsafe class GlideWorldTests
     }
 
     [Fact]
-    public void WorldIdentityAndReloadInvalidateEvenWhenGenerationsMatch()
+    public void WorldSwitchAndReloadInvalidateTheHorizon()
     {
         var longBytes = Library(1024);
         var shortBytes = Library(3);
         using var longWorld = new TimelineWorld(longBytes);
         using var shortWorld = new TimelineWorld(shortBytes);
-        Assert.Equal(longWorld._generation, shortWorld._generation);
+        Assert.NotEqual(longWorld.PlaybackEpoch, shortWorld.PlaybackEpoch);
         using var old = new PlaybackTable(1);
         using var fast = new PlaybackTable(1, 4, 255);
         old.Start(0, 1, 1);
