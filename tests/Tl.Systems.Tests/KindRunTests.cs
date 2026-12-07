@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Reflection.Emit;
 using KindGame;
 using Tl;
 using Xunit;
@@ -230,53 +232,92 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(0, table->Length[row]);
     }
 
-    [Fact]
-    public void ReloadClampsTheReturnPointAndRetainsItsTickZeroInverse()
+    [Theory]
+    [InlineData(3, 2u, 3, 0, false, false, 3)]
+    [InlineData(0, 10u, 5, 1, false, false, 0)]
+    [InlineData(3, 10u, 3, 0, true, false, 3)]
+    [InlineData(3, 10u, 5, 0, false, false, 3)]
+    [InlineData(3, 10u, 3, 0, false, true, 0)]
+    public void ReloadKeepsNextHistoryOnlyForAnUnchangedPredecessorAndCatalog(
+        int pulse, uint duration, int replacementPulse, uint pulseAt, bool shiftCatalog, bool changeTarget, int rewoundStamina)
     {
-        using var world = new TimelineWorld(HandoverLibrary(10));
+        using var world = new TimelineWorld(HandoverLibrary(10, pulse, 0, 12, false));
         using var players = new PlaybackTable(1);
-        using var store = new KindStore(world, players);
+        using var store = new KindStore(world, players, ["KindGame.StatChange"], [pulse == 0 ? 0ul : 1ul]);
         var stamina = new Stamina[1];
-        var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
-        players.Start(0, 1);
-        for (var i = 0; i <= 10; i++)
+        void Step(bool forward)
         {
-            world.Tick(players);
-            movement.Run(world, players, true);
+            world.Tick(players, forward);
+            var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
+            movement.Run(world, players, forward);
         }
-        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
-        Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
-        Assert.Equal(3, stamina[0].Value);
 
-        world.Reload(HandoverLibrary(2));
-        world.Tick(players, false);
-        movement.Run(world, players, false);
+        players.Start(0, 1);
+        for (var i = 0; i <= 10; i++) Step(true);
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
-        world.Tick(players, false);
-        movement.Run(world, players, false);
-        Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
-        Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
-        Assert.Equal(3, stamina[0].Value);
-        world.Tick(players, false);
-        movement.Run(world, players, false);
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
-        Assert.Equal(0, stamina[0].Value);
+        Assert.Equal(pulse, stamina[0].Value);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+
+        var ordinal = store.IndexOf("KindGame.StatChange");
+        world.Reload(HandoverLibrary(duration, replacementPulse, pulseAt, changeTarget ? 13u : 12u, shiftCatalog));
+        Step(false);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(!changeTarget, players.HistoryOf(0, 0).Empty);
+        if (shiftCatalog) Assert.Equal(ordinal + 1, store.IndexOf("KindGame.StatChange"));
+
+        Step(false);
+        if (changeTarget)
+        {
+            Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
+            Assert.Equal(9, players.View.SlotOf(0, 0)->Tick);
+            Assert.Equal(3, stamina[0].Value);
+            for (var i = 0; i < 9; i++) Step(false);
+            Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
+        }
+        else
+        {
+            for (var i = 0; i < 10; i++) Step(false);
+            Assert.False(players.IsPlaying(0, 1));
+        }
+        Assert.Equal(rewoundStamina, stamina[0].Value);
     }
 
-    static byte[] HandoverLibrary(uint duration)
+    static byte[] HandoverLibrary(uint duration, int delta, uint pulseAt, uint targetDuration, bool shiftCatalog)
     {
         var source = new Gen.Tlb.TypedTimeline { Name = "source", Duration = duration, Next = "target" };
-        var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = 12 };
-        var track = new Gen.Tlb.TypedTrack { Type = typeof(StatTrack) };
-        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(StatClip), Start = 0, End = 1, Data = BitConverter.GetBytes(3) });
-        source.Tracks.Add(track);
-        var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target"], [], 60);
-        var catalog = Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]);
+        var target = new Gen.Tlb.TypedTimeline { Name = "target", Duration = targetDuration };
+        var witness = new Gen.Tlb.TypedTimeline { Name = "witness", Duration = 2 };
+        if (delta != 0) source.Tracks.Add(StatPulse(delta, pulseAt));
+        witness.Tracks.Add(StatPulse(1, 0));
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["source", "target", "witness"], [], 60);
+        var catalog = Gen.Tlb.LibraryBake.Kinds(shiftCatalog ? [typeof(HitTrack).Assembly, EarlierKind()] : [typeof(HitTrack).Assembly]);
         var tlb = Gen.Tlb.LibraryBake.BakeTyped(source, manifest);
+        var witnessTlb = Gen.Tlb.LibraryBake.BakeTyped(witness, manifest);
         return LibraryAssembler.Assemble([
             new LibraryPart { Name = "source", Tlb = tlb, Next = 2, Kinds = Gen.Tlb.LibraryBake.KindPayload("source", tlb, catalog) },
-            new LibraryPart { Name = "target", Tlb = Gen.Tlb.LibraryBake.BakeTyped(target, manifest) }
+            new LibraryPart { Name = "target", Tlb = Gen.Tlb.LibraryBake.BakeTyped(target, manifest) },
+            new LibraryPart { Name = "witness", Tlb = witnessTlb, Kinds = Gen.Tlb.LibraryBake.KindPayload("witness", witnessTlb, catalog) }
         ], 60, LibrarySettings.Default);
+    }
+
+    static Gen.Tlb.TypedTrack StatPulse(int delta, uint tick)
+    {
+        var track = new Gen.Tlb.TypedTrack { Type = typeof(StatTrack) };
+        track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(StatClip), Start = tick, End = tick + 1, Data = BitConverter.GetBytes(delta) });
+        return track;
+    }
+
+    static Assembly EarlierKind()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("EarlierKind"), AssemblyBuilderAccess.Run);
+        var kind = assembly.DefineDynamicModule("Kinds").DefineType("Aardvark", TypeAttributes.Public | TypeAttributes.Sealed, typeof(ValueType));
+        var attribute = typeof(TimelineKindAttribute);
+        kind.SetCustomAttribute(new CustomAttributeBuilder(attribute.GetConstructor(Type.EmptyTypes)!, [],
+            [attribute.GetProperty(nameof(TimelineKindAttribute.Mode))!], [KindMode.Each]));
+        kind.DefineMethod("Apply", MethodAttributes.Public | MethodAttributes.Static, typeof(void), [typeof(int)]).GetILGenerator().Emit(OpCodes.Ret);
+        kind.CreateType();
+        return assembly;
     }
 
     [Fact]
