@@ -126,13 +126,6 @@ public unsafe struct KindTable
 
     bool IsSpilled(int row) => (Spilled[row >> 6] & (1ul << (row & 63))) != 0;
 
-    static void SetBit(ulong* words, int row, bool value)
-    {
-        var bit = 1ul << row;
-        if (value) words[row >> 6] |= bit;
-        else words[row >> 6] &= ~bit;
-    }
-
     internal bool IsEnabled(int row) => (Enabled[row >> 6] >> row & 1) != 0;
 
     byte* InlineRow(int row) => _inline + (nuint)row * (nuint)_rowBytes;
@@ -148,7 +141,7 @@ public unsafe struct KindTable
     public KindEntry* Append(int row)
     {
         var length = Length[row];
-        if (length == Capacity(row)) Grow(row);
+        if (length == Capacity(row)) Grow(row, length + 1);
         Length[row] = (ushort)(length + 1);
         SetBit(Active, row, true);
         var entry = At(row, length);
@@ -184,17 +177,20 @@ public unsafe struct KindTable
     }
 
     void WriteProvenance(int row, int index, KindProvenance value)
+        => ReserveProvenance(row, index + 1)[index + 1] = value;
+
+    KindProvenance* ReserveProvenance(int row, int needed, PlaybackImage? image = null)
     {
         if (_provenance == null) _provenance = (KindProvenance**)Zeroed((nuint)Rows * (nuint)sizeof(nint));
         var values = _provenance[row];
         var capacity = values == null ? 0 : *(int*)values;
-        if (index >= capacity)
-        {
-            var size = Math.Max(index + 1, Math.Max(4, capacity * 2));
-            values = _provenance[row] = Resize(values, values == null ? 0 : capacity + 1, size + 1);
-            *(int*)values = size;
-        }
-        values[index + 1] = value;
+        if (needed <= capacity) return values;
+        var size = Math.Max(needed, Math.Max(4, capacity * 2));
+        values = Resize(values, capacity == 0 ? 0 : capacity + 1, size + 1, image);
+        if (image?.Reserving == true) return null;
+        _provenance[row] = values;
+        *(int*)values = size;
+        return values;
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -206,14 +202,16 @@ public unsafe struct KindTable
         Buffer.MemoryCopy(entry, At(row, to), Stride, Stride);
     }
 
-    void Grow(int row)
+    void Grow(int row, int needed)
     {
-        var capacity = Math.Min(Math.Max(4, Capacity(row) * 2), ushort.MaxValue);
-        if (capacity == Capacity(row)) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
+        var capacity = Capacity(row);
+        if (needed <= capacity) return;
+        if (needed > ushort.MaxValue) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
+        capacity = Math.Min(Math.Max(needed, Math.Max(4, capacity * 2)), ushort.MaxValue);
         var raw = (byte*)Zeroed(RowBytes(capacity));
         var length = Length[row];
-        Buffer.MemoryCopy(Data(row), raw + 8, (long)capacity * Stride, (long)length * Stride);
-        Buffer.MemoryCopy(Firing(row), raw + 8 + (long)capacity * Stride, capacity * 4L, length * 4L);
+        Copy(Data(row), raw + 8, length * Stride);
+        Copy(Firing(row), (uint*)(raw + 8 + (long)capacity * Stride), length);
         InstallRow(row, capacity, raw);
     }
 
@@ -240,36 +238,17 @@ public unsafe struct KindTable
         }
         var deferred = m.Reserving ? m.Read(Rows * 2L) : null;
         if (!m.Reserving) m.Io(Deferred, Rows * 2L);
-        var hasProvenance = _provenance != null;
         for (var r = 0; r < Rows; r++)
         {
             var n = m.Of(Length[r]);
-            if (Capacity(r) < n)
-            {
-                var raw = (byte*)m.Acquire(RowBytes(n));
-                if (install) InstallRow(r, n, raw);
-            }
             if (install) Length[r] = n;
+            if (n == 0) continue;
+            if (m.Reserving) Grow(r, n);
             m.Io(Data(r), (long)n * Stride);
             m.Io(Firing(r), n * 4L);
             if ((m.Reserving ? Unsafe.ReadUnaligned<ushort>(deferred + r * 2L) : Deferred[r]) == 0) continue;
             var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[r]) : 0);
-            if (!hasProvenance)
-            {
-                var all = (KindProvenance**)m.Acquire((nuint)Rows * (nuint)sizeof(nint));
-                if (install) _provenance = all;
-                hasProvenance = true;
-            }
-            var row = _provenance == null ? null : _provenance[r];
-            if (row == null || *(int*)row < count)
-            {
-                row = m.Replace(row, count + 1);
-                if (install)
-                {
-                    _provenance[r] = row;
-                    *(int*)row = count;
-                }
-            }
+            var row = ReserveProvenance(r, count, m);
             m.Io(row + 1, (long)count * sizeof(KindProvenance));
         }
     }

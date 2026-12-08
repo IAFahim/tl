@@ -36,12 +36,7 @@ public unsafe struct KindPulseBuffer
     }
 
     [MethodImpl(NoInlining)]
-    void Grow(int count)
-    {
-        var next = Math.Max(Capacity == 0 ? 64 : Capacity * 2, Count + count);
-        Items = Resize(Items, Count, next);
-        Capacity = next;
-    }
+    void Grow(int count) => Reserve(ref Items, ref Capacity, Count + count, Count, 64, null);
 
     internal void Rewind(int entity)
     {

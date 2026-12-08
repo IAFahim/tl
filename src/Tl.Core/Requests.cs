@@ -40,7 +40,7 @@ public unsafe struct RequestQueue
     int _count;
     int _capacity;
     int _sequence;
-    RequestRecord* _scratch;
+    RequestRecord* Scratch => _items + _capacity;
 
     public int Count => _count;
     public ref readonly RequestRecord Item(int index) => ref _items[index];
@@ -50,11 +50,11 @@ public unsafe struct RequestQueue
 
     internal static void Add(RequestQueue* queue, int entity, int slot, ushort timeline, ushort at, RequestOp op, uint key)
     {
-        if (queue->_count == queue->_capacity) Grow(queue);
+        queue->Reserve(queue->_count + 1);
         queue->_items[queue->_count++] = new RequestRecord(entity, slot, timeline, at, op, queue->_sequence++, key);
     }
 
-    public static void SortStable(RequestQueue* queue) => SortWith(queue->_items, queue->_count, queue->_scratch);
+    public static void SortStable(RequestQueue* queue) => SortWith(queue->_items, queue->_count, queue->Scratch);
 
     public static void Sort(RequestRecord* items, int count, RequestRecord* scratch) => SortWith(items, count, scratch);
 
@@ -118,8 +118,7 @@ public unsafe struct RequestQueue
     {
         if (queue->_count != 0 || queue->_capacity <= Math.Max(4096, drained * 8)) return;
         NativeMemory.AlignedFree(queue->_items);
-        NativeMemory.AlignedFree(queue->_scratch);
-        queue->_items = queue->_scratch = null;
+        queue->_items = null;
         queue->_capacity = 0;
     }
 
@@ -133,24 +132,13 @@ public unsafe struct RequestQueue
     public static void Free(RequestQueue* queue)
     {
         NativeMemory.AlignedFree(queue->_items);
-        NativeMemory.AlignedFree(queue->_scratch);
         NativeMemory.AlignedFree(queue);
     }
 
     internal static void Image(RequestQueue* queue, PlaybackImage m)
     {
         var n = m.Of(queue->_count);
-        if (n > queue->_capacity)
-        {
-            var items = m.Replace(queue->_items, n);
-            var scratch = m.Replace(queue->_scratch, n);
-            if (!m.Reserving)
-            {
-                queue->_items = items;
-                queue->_scratch = scratch;
-                queue->_capacity = n;
-            }
-        }
+        queue->Reserve(n, m);
         m.Io(queue->_items, (long)n * sizeof(RequestRecord));
         var sequence = m.Of(queue->_sequence);
         if (m.Installing)
@@ -160,13 +148,8 @@ public unsafe struct RequestQueue
         }
     }
 
-    static void Grow(RequestQueue* queue)
-    {
-        var next = queue->_capacity == 0 ? 16 : queue->_capacity * 2;
-        queue->_items = KindStore.Resize(queue->_items, queue->_count, next);
-        queue->_scratch = KindStore.Resize(queue->_scratch, 0, next);
-        queue->_capacity = next;
-    }
+    void Reserve(int needed, PlaybackImage? image = null)
+        => KindStore.Reserve(ref _items, ref _capacity, needed, _count, 16, image, 2);
 }
 
 public unsafe struct ClosingList
@@ -209,26 +192,13 @@ public unsafe struct ClosingList
     internal static void Image(ClosingList* list, PlaybackImage m)
     {
         var n = m.Of(list->_count);
-        if (n > list->_capacity)
-        {
-            var items = m.Replace(list->_items, n);
-            if (!m.Reserving)
-            {
-                list->_items = items;
-                list->_capacity = n;
-            }
-        }
+        list->Reserve(n, m);
         m.Io(list->_items, (long)n * sizeof(Entry));
         if (m.Installing) list->_count = n;
     }
 
-    void Reserve(int size)
-    {
-        if (size <= _capacity) return;
-        var capacity = Math.Max(size, Math.Max(8, _capacity * 2));
-        _items = KindStore.Resize(_items, _count, capacity);
-        _capacity = capacity;
-    }
+    void Reserve(int needed, PlaybackImage? image = null)
+        => KindStore.Reserve(ref _items, ref _capacity, needed, _count, 8, image);
 }
 
 public readonly unsafe struct Requests(RequestQueue* queue, int entity, int slot)

@@ -172,11 +172,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal ulong* PlayingBits => _playing;
     public int PlayingWords => _playingWords;
 
-    internal void SetPlaying(int entity, bool value)
-    {
-        if (value) _playing[entity >> 6] |= 1ul << (entity & 63);
-        else _playing[entity >> 6] &= ~(1ul << (entity & 63));
-    }
+    internal void SetPlaying(int entity, bool value) => SetBit(_playing, entity, value);
 
     internal void AttachKinds(KindStore? kinds)
     {
@@ -194,11 +190,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal bool IsDense(int entity) => _dense != null && (_dense[entity >> 6] >> (entity & 63) & 1) != 0;
 
-    internal void SetDense(int entity, bool value)
-    {
-        if (value) _dense[entity >> 6] |= 1ul << (entity & 63);
-        else _dense[entity >> 6] &= ~(1ul << (entity & 63));
-    }
+    internal void SetDense(int entity, bool value) => SetBit(_dense, entity, value);
 
     internal ushort* OriginsOf(int entity) => IsSpilled(entity) ? _blockOrigins + *(int*)InlineRun(entity) : _origins + (nuint)entity * (nuint)_slotsPerEntity;
 
@@ -392,21 +384,32 @@ public sealed unsafe class PlaybackTable : IDisposable
     void Reserve(int needed)
     {
         if (needed <= _blocksCapacity) return;
-        var capacity = Math.Max(_blocksCapacity == 0 ? 256 : _blocksCapacity * 2, needed);
-        _blocks = Resize(_blocks, _blocksUsed, capacity);
-        if (_origins != null)
+        var capacity = Math.Max(Math.Max(256, _blocksCapacity * 2), needed);
+        var blocks = Zeroed<Playback>(capacity);
+        ushort* origins = null;
+        ushort* due = null;
+        try
         {
-            var origins = (ushort*)Zeroed((nuint)capacity * 4u);
-            if (_blockOrigins != null)
-            {
-                new ReadOnlySpan<ushort>(_blockOrigins, _blocksUsed).CopyTo(new Span<ushort>(origins, _blocksUsed));
-                new ReadOnlySpan<ushort>(_blockOrigins + _blocksCapacity, _blocksUsed).CopyTo(new Span<ushort>(origins + capacity, _blocksUsed));
-                NativeMemory.AlignedFree(_blockOrigins);
-            }
-            _blockOrigins = origins;
+            if (_origins != null) origins = Zeroed<ushort>(2 * capacity);
+            if (Next != null) due = Zeroed<ushort>(capacity);
         }
+        catch
+        {
+            Free4(blocks, origins, due, null);
+            throw;
+        }
+        Copy(_blocks, blocks, _blocksUsed);
+        if (due != null) Copy(_blockDue, due, _blocksUsed);
+        if (origins != null)
+        {
+            Copy(_blockOrigins, origins, _blocksUsed);
+            Copy(_blockOrigins + _blocksCapacity, origins + capacity, _blocksUsed);
+        }
+        Free4(_blocks, _blockOrigins, _blockDue, null);
+        _blocks = blocks;
+        _blockOrigins = origins;
+        _blockDue = due;
         _blocksCapacity = capacity;
-        if (Next != null) _blockDue = Resize(_blockDue, _blocksUsed, capacity);
     }
 
     void FreeBlock(int offset, int capacity)
@@ -421,8 +424,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         var offset = *(int*)inline;
         var capacity = *(int*)((byte*)inline + 4);
         if (count < 0) count = _counts[entity];
-        new ReadOnlySpan<Playback>(_blocks + (nuint)offset, count).CopyTo(new Span<Playback>(inline, count));
-        if (_blockDue != null) new ReadOnlySpan<ushort>(_blockDue + (nuint)offset, count).CopyTo(new Span<ushort>(InlineDue(entity), count));
+        Copy(_blocks + (nuint)offset, inline, count);
+        if (_blockDue != null) Copy(_blockDue + (nuint)offset, InlineDue(entity), count);
         _spilled[entity >> 6] &= ~(1ul << (entity & 63));
         FreeBlock(offset, capacity);
     }
@@ -443,7 +446,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (oldCapacity >= size) return _blocks + oldOffset;
         var offset = AllocBlock(size);
         var source = spilled ? _blocks + oldOffset : inline;
-        new ReadOnlySpan<Playback>(source, count).CopyTo(new Span<Playback>(_blocks + offset, count));
+        Copy(source, _blocks + offset, count);
         if (spilled) FreeBlock(oldOffset, oldCapacity);
         else _spilled[entity >> 6] |= 1ul << (entity & 63);
         *(int*)inline = offset;
@@ -607,7 +610,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (m is null) throw new ArgumentNullException(nameof(m));
         m.Begin(saving, reserving);
-        m.Same(_entities);
+        m.Same(~_entities);
         m.Same(_slotsPerEntity);
         if (saving) _kinds?.Sync();
         m.Same((long)LibraryEpoch, saving || Library == null || Library.PlaybackEpoch == LibraryEpoch);
@@ -628,17 +631,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.Io(_spilled, _spilledWords * 8L);
         m.Io(_playing, _playingWords * 8L);
         var used = m.Of(_blocksUsed);
-        if (used > _blocksCapacity)
-        {
-            var blocks = m.Replace(_blocks, used);
-            var due = Next == null ? null : m.Replace(_blockDue, used);
-            if (!reserving)
-            {
-                _blocks = blocks;
-                _blockDue = due;
-                _blocksCapacity = used;
-            }
-        }
+        if (reserving) Reserve(used);
         m.Io(_blocks, (long)used * Playback.Bytes);
         fixed (int* heads = _freeHeads) m.Io(heads, _freeHeads.Length * 4L);
         if (m.Installing) _blocksUsed = used;

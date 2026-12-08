@@ -52,17 +52,34 @@ namespace KindPure
         public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
             => Trace(null, PureControls.LoopingLibrary(), null, observe);
 
-        public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe)
+        public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe, bool restore)
         {
             using var world = new TimelineWorld(PureControls.SpilledLibrary());
-            using var table = new PlaybackTable(1);
-            using var store = new KindStore(world, table);
+            using var source = new PlaybackTable(1, 4, 255);
+            using var store = new KindStore(world, source);
+            using var target = restore ? new PlaybackTable(1, 4, 255) : null;
+            using var targetStore = target == null ? null : new KindStore(world, target);
+            using var image = restore ? new PlaybackImage() : null;
             setup(store);
+            var table = source;
             var motion = new Motion[1];
             var stat = new[] { new WalkStat { Value = 1 } };
             var power = new[] { new JumpPower { Value = 1 } };
             var health = new[] { new Health { Value = 100 } };
             var hashes = new ulong[17];
+            if (target != null)
+            {
+                setup(targetStore!);
+                target.Start(0, 3);
+                for (var i = 0; i < 3; i++)
+                {
+                    world.Tick(target);
+                    new Movement { Motion = new Motion[1], WalkStat = stat, JumpPower = power }.Run(world, target);
+                    new Vitals().Run(world, target);
+                }
+                if (!target.SystemView.IsDense(0) || target.SystemView.Blocks != null)
+                    throw new InvalidOperationException("The destination must be dense with only inline storage.");
+            }
             var damage = store.Table(store.IndexOf("KindPure.Damage"));
             for (var step = 0; step < hashes.Length; step++)
             {
@@ -82,6 +99,15 @@ namespace KindPure
                 new Movement { Motion = motion, WalkStat = stat, JumpPower = power }.Run(world, table, forward);
                 new Vitals { Health = health }.Run(world, table, forward);
                 observe(table, step, health[0].Value);
+                if (step == 4 && target != null)
+                {
+                    table.Save(image!);
+                    target.Restore(image!);
+                    if (target.CountOf(0) != 5 || target.SystemView.BlockOrigins == null)
+                        throw new InvalidOperationException("Restore must install five playbacks and their spill companions.");
+                    table = target;
+                    damage = targetStore!.Table(targetStore.IndexOf("KindPure.Damage"));
+                }
                 var hash = TlStateHash.Begin();
                 hash.Float(motion[0].X);
                 hash.Float(motion[0].Y);

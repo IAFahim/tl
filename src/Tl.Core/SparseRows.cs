@@ -70,7 +70,7 @@ internal unsafe struct SparseRows<T> where T : unmanaged
     {
         var count = image.Of(_count);
         var capacity = image.Of(Capacity);
-        var items = Capacity == capacity ? Items : image.Replace(Items, capacity);
+        var items = Capacity == capacity ? Items : KindStore.Resize(Items, 0, capacity, image);
         image.Io(items, (long)capacity * sizeof(Record));
         if (image.Installing)
         {

@@ -39,13 +39,6 @@ public sealed unsafe class PlaybackImage : IDisposable
         return (void*)data;
     }
 
-    internal T* Replace<T>(T* previous, int count) where T : unmanaged
-    {
-        var data = (T*)Acquire((nuint)count * (nuint)sizeof(T));
-        if (!Reserving) NativeMemory.AlignedFree(previous);
-        return data;
-    }
-
     internal void ReleaseReservations()
     {
         if (_allocations == null) return;
@@ -64,7 +57,13 @@ public sealed unsafe class PlaybackImage : IDisposable
     internal void Io(void* p, long bytes)
     {
         if (bytes <= 0) return;
-        if (Saving && _at + bytes > _capacity)
+        if (!Saving)
+        {
+            var data = Read(bytes);
+            if (!Reserving) Buffer.MemoryCopy(data, p, bytes, bytes);
+            return;
+        }
+        if (_at + bytes > _capacity)
         {
             var capacity = Math.Max(_at + bytes, _capacity * 2);
             var data = (byte*)NativeMemory.AlignedAlloc((nuint)capacity, 64);
@@ -73,13 +72,7 @@ public sealed unsafe class PlaybackImage : IDisposable
             _data = data;
             _capacity = capacity;
         }
-        if (Saving) Buffer.MemoryCopy(p, _data + _at, bytes, bytes);
-        else
-        {
-            var data = Read(bytes);
-            if (!Reserving) Buffer.MemoryCopy(data, p, bytes, bytes);
-            return;
-        }
+        Buffer.MemoryCopy(p, _data + _at, bytes, bytes);
         _at += bytes;
     }
 
@@ -103,15 +96,10 @@ public sealed unsafe class PlaybackImage : IDisposable
     internal void Same(ulong* values, int count)
     {
         if (Saving) Io(values, count * 8L);
-        else
-        {
-            var bytes = count * 8L;
-            if (bytes > Length - _at || !new ReadOnlySpan<ulong>(values, count).SequenceEqual(new ReadOnlySpan<ulong>(_data + _at, count))) Mismatch();
-            _at += bytes;
-        }
+        else if (!new ReadOnlySpan<ulong>(values, count).SequenceEqual(new ReadOnlySpan<ulong>(Read(count * 8L), count))) Mismatch();
     }
 
-    static void Mismatch() => throw new InvalidOperationException("The image was saved from a table of another shape or library.");
+    internal static void Mismatch() => throw new InvalidOperationException("The image version, table shape, or library does not match.");
 
     internal void End()
     {
