@@ -663,17 +663,12 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         var cap = totalSteps * 2 + (int)markerCount;
         if (cap == 0) return;
         var events = new List<LibraryEvent>(cap);
-        var flatIdx = 0;
-        for (var s = 0; s < tl->StageCount; s++)
+        for (var i = 0; i < totalSteps; i++)
         {
-            var st = tl->Stages + s;
-            for (var k = 0; k < st->StepCount; k++, flatIdx++)
-            {
-                var step = flat + flatIdx;
-                events.Add(new LibraryEvent { Tick = step->WindowStart, Kind = 0, StepIndex = flatIdx, Marker = uint.MaxValue });
-                var endTick = step->WindowEnd > 0 ? step->WindowEnd - 1u : 0u;
-                if (endTick != step->WindowStart) events.Add(new LibraryEvent { Tick = endTick, Kind = 1, StepIndex = flatIdx, Marker = uint.MaxValue });
-            }
+            var step = flat + i;
+            events.Add(new() { Tick = step->WindowStart, StepIndex = i, Marker = uint.MaxValue });
+            var end = step->WindowEnd > 0 ? step->WindowEnd - 1u : 0u;
+            if (end != step->WindowStart) events.Add(new() { Tick = end, Kind = 1, StepIndex = i, Marker = uint.MaxValue });
         }
         var mp = tlbBase + markerOff;
         var off = 0u;
@@ -681,7 +676,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         {
             if (mp == tlbBase) break;
             var tick = U32(mp + off);
-            events.Add(new LibraryEvent { Tick = tick, Kind = 2, StepIndex = -1, Marker = m });
+            events.Add(new() { Tick = tick, Kind = 2, StepIndex = -1, Marker = m });
             var size = U32(mp + off, 4);
             off += 16u + ((size + 3u) & ~3u);
         }
@@ -697,10 +692,5 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     }
 
     static int CompareEvents(LibraryEvent a, LibraryEvent b)
-    {
-        if (a.Tick != b.Tick) return a.Tick.CompareTo(b.Tick);
-        if (a.Kind != b.Kind) return a.Kind.CompareTo(b.Kind);
-        if (a.StepIndex != b.StepIndex) return a.StepIndex.CompareTo(b.StepIndex);
-        return a.Marker.CompareTo(b.Marker);
-    }
+        => (a.Tick, a.Kind, a.StepIndex, a.Marker).CompareTo((b.Tick, b.Kind, b.StepIndex, b.Marker));
 }

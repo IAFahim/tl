@@ -395,7 +395,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         }
         catch
         {
-            Free4(blocks, origins, due, null);
+            Free4(blocks, origins, due);
             throw;
         }
         Copy(_blocks, blocks, _blocksUsed);
@@ -405,7 +405,7 @@ public sealed unsafe class PlaybackTable : IDisposable
             Copy(_blockOrigins, origins, _blocksUsed);
             Copy(_blockOrigins + _blocksCapacity, origins + capacity, _blocksUsed);
         }
-        Free4(_blocks, _blockOrigins, _blockDue, null);
+        Free4(_blocks, _blockOrigins, _blockDue);
         _blocks = blocks;
         _blockOrigins = origins;
         _blockDue = due;
@@ -426,7 +426,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (count < 0) count = _counts[entity];
         Copy(_blocks + (nuint)offset, inline, count);
         if (_blockDue != null) Copy(_blockDue + (nuint)offset, InlineDue(entity), count);
-        _spilled[entity >> 6] &= ~(1ul << (entity & 63));
+        SetBit(_spilled, entity, false);
         FreeBlock(offset, capacity);
     }
 
@@ -448,7 +448,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         var source = spilled ? _blocks + oldOffset : inline;
         Copy(source, _blocks + offset, count);
         if (spilled) FreeBlock(oldOffset, oldCapacity);
-        else _spilled[entity >> 6] |= 1ul << (entity & 63);
+        else SetBit(_spilled, entity, true);
         *(int*)inline = offset;
         *(int*)((byte*)inline + 4) = size;
         return _blocks + offset;
@@ -661,7 +661,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         ClosingList.Free(_closing);
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _origins);
-        Free4(_blocks, _blockOrigins, null, null);
+        Free4(_blocks, _blockOrigins);
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

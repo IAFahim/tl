@@ -52,12 +52,12 @@ namespace KindPure
         public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
             => Trace(null, PureControls.LoopingLibrary(), null, observe);
 
-        public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe, bool restore)
+        public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe, bool restore, int horizon)
         {
             using var world = new TimelineWorld(PureControls.SpilledLibrary());
-            using var source = new PlaybackTable(1, 4, 255);
+            using var source = new PlaybackTable(1, 4, horizon);
             using var store = new KindStore(world, source);
-            using var target = restore ? new PlaybackTable(1, 4, 255) : null;
+            using var target = restore ? new PlaybackTable(1, 4, horizon) : null;
             using var targetStore = target == null ? null : new KindStore(world, target);
             using var image = restore ? new PlaybackImage() : null;
             setup(store);

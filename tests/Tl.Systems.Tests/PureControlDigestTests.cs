@@ -131,8 +131,10 @@ public sealed class PureControlDigestTests
         Assert.Equal(Run(false), Run(true));
     }
 
-    [Fact]
-    public unsafe void CertifiedSpillMatchesExplicitPulsesNextHistoryAndKeys()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
+    public unsafe void CertifiedSpillMatchesExplicitPulsesNextHistoryAndKeys(int horizon)
     {
         var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("SpilledTrace")!;
         ulong[] Run(bool dense, bool restore = false) => (ulong[])method.Invoke(null, [
@@ -162,7 +164,7 @@ public sealed class PureControlDigestTests
                 if (step == 14)
                     Assert.Equal(new uint[] { 31, 0, 33, 34 }, Enumerable.Range(1, 4).Select(i => table.InstanceKeyOf(0, i)));
                 if (step == 16) Assert.False(table.IsPlaying(0, 3));
-            }), restore])!;
+            }), restore, horizon])!;
         var exact = Run(false);
         Assert.Equal(exact, Run(true));
         Assert.Equal(exact, Run(true, true));

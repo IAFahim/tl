@@ -109,17 +109,18 @@ public sealed unsafe class PlaybackImage : IDisposable
 
     public void Dispose()
     {
+        Release();
+        GC.SuppressFinalize(this);
+    }
+
+    ~PlaybackImage() => Release();
+
+    void Release()
+    {
         ReleaseReservations();
         NativeMemory.AlignedFree(_data);
         _data = null;
         _capacity = Length = 0;
-        GC.SuppressFinalize(this);
-    }
-
-    ~PlaybackImage()
-    {
-        ReleaseReservations();
-        NativeMemory.AlignedFree(_data);
     }
 }
 

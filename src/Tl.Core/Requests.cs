@@ -1,3 +1,5 @@
+using static Tl.KindStore;
+
 namespace Tl;
 
 public enum RequestOp : byte
@@ -51,7 +53,7 @@ public unsafe struct RequestQueue
     internal static void Add(RequestQueue* queue, int entity, int slot, ushort timeline, ushort at, RequestOp op, uint key)
     {
         queue->Reserve(queue->_count + 1);
-        queue->_items[queue->_count++] = new RequestRecord(entity, slot, timeline, at, op, queue->_sequence++, key);
+        queue->_items[queue->_count++] = new(entity, slot, timeline, at, op, queue->_sequence++, key);
     }
 
     public static void SortStable(RequestQueue* queue) => SortWith(queue->_items, queue->_count, queue->Scratch);
@@ -122,18 +124,9 @@ public unsafe struct RequestQueue
         queue->_capacity = 0;
     }
 
-    public static RequestQueue* Create()
-    {
-        var queue = (RequestQueue*)NativeMemory.AlignedAlloc((nuint)sizeof(RequestQueue), 8u);
-        NativeMemory.Clear(queue, (nuint)sizeof(RequestQueue));
-        return queue;
-    }
+    public static RequestQueue* Create() => Zeroed<RequestQueue>(1);
 
-    public static void Free(RequestQueue* queue)
-    {
-        NativeMemory.AlignedFree(queue->_items);
-        NativeMemory.AlignedFree(queue);
-    }
+    public static void Free(RequestQueue* queue) => Free4(queue->_items, queue);
 
     internal static void Image(RequestQueue* queue, PlaybackImage m)
     {
@@ -172,18 +165,14 @@ public unsafe struct ClosingList
     public static void Add(ClosingList* list, int entity, int slot, in Playback playback)
     {
         list->Reserve(list->_count + 1);
-        list->_items[list->_count++] = new Entry { Entity = entity, Slot = slot, Playback = playback };
+        list->_items[list->_count++] = new() { Entity = entity, Slot = slot, Playback = playback };
     }
 
     public static void Clear(ClosingList* list) => list->_count = 0;
 
-    public static ClosingList* Create() => KindStore.Zeroed<ClosingList>(1);
+    public static ClosingList* Create() => Zeroed<ClosingList>(1);
 
-    public static void Free(ClosingList* list)
-    {
-        NativeMemory.AlignedFree(list->_items);
-        NativeMemory.AlignedFree(list);
-    }
+    public static void Free(ClosingList* list) => Free4(list->_items, list);
 
     internal static void Image(ClosingList* list, PlaybackImage m)
     {

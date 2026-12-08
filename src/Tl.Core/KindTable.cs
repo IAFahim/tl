@@ -93,7 +93,7 @@ public unsafe struct KindTable
         t->Stride = entryBytes;
         t->Words = (t->Rows + 63) >> 6;
         t->Entity = Zeroed<int>(t->Rows);
-        for (var r = 0; r < t->Rows; r++) t->Entity[r] = entities[r];
+        entities.CopyTo(new Span<int>(t->Entity, t->Rows));
         t->_rowBytes = inlineCapacity * (entryBytes + 4);
         t->_inline = (byte*)Zeroed((nuint)t->Rows * (nuint)t->_rowBytes);
         t->Length = Zeroed<ushort>(2 * t->Rows);
@@ -199,7 +199,7 @@ public unsafe struct KindTable
         var entry = At(row, from);
         if ((entry->Flags & KindEntryFlags.Deferred) != 0) WriteProvenance(row, to, _provenance[row][from + 1]);
         else if ((entry->Flags & HasProvenance) != 0) Firing(row)[to] = Firing(row)[from];
-        Buffer.MemoryCopy(entry, At(row, to), Stride, Stride);
+        Copy((byte*)entry, (byte*)At(row, to), Stride);
     }
 
     void Grow(int row, int needed)
@@ -208,17 +208,10 @@ public unsafe struct KindTable
         if (needed <= capacity) return;
         if (needed > ushort.MaxValue) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
         capacity = Math.Min(Math.Max(needed, Math.Max(4, capacity * 2)), ushort.MaxValue);
-        var raw = (byte*)Zeroed(RowBytes(capacity));
+        var raw = (byte*)Zeroed(8u + (nuint)capacity * (nuint)(Stride + 4));
         var length = Length[row];
         Copy(Data(row), raw + 8, length * Stride);
         Copy(Firing(row), (uint*)(raw + 8 + (long)capacity * Stride), length);
-        InstallRow(row, capacity, raw);
-    }
-
-    nuint RowBytes(int capacity) => 8u + (nuint)capacity * (nuint)(Stride + 4);
-
-    void InstallRow(int row, int capacity, byte* raw)
-    {
         *(int*)raw = capacity;
         if (IsSpilled(row)) NativeMemory.AlignedFree(HeapOf(row));
         if (Inline == 0) _heap[row] = raw;

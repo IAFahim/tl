@@ -590,8 +590,40 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(975, health[0].Value);
     }
 
-    [Fact]
-    public void ReloadCountsEveryPulseFromAnIncompatibleHit()
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void ReloadKeepsTheFiringValueInTheHitBufferAndInTheKindTable(int ticks, bool reload)
+    {
+        using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var health = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = health };
+        vitals.Run(world, players);
+        players.Start(0, 1);
+        for (var tick = 0; tick < ticks; tick++) world.Tick(players);
+
+        var kind = store.IndexOf("KindGame.Damage");
+        var table = store.Table(kind);
+        Assert.Equal(ticks == 3 ? 1 : 0, store.PulseHitsOf(kind)->Count);
+        Assert.Equal(ticks == 4 ? 1 : 0, table->Length[0]);
+        if (ticks == 4) Assert.True((table->At(0, 0)->Flags & KindEntryFlags.Ready) != 0);
+        if (reload) world.Reload(DamageLibrary([50], typeof(HitTrack).Assembly));
+
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+        Assert.Equal(0, store.DroppedPulses);
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReloadCountsEveryPulseFromAnIncompatibleHit(bool flush)
     {
         using var world = new TimelineWorld(DamageLibrary([25, 50], typeof(HitTrack).Assembly));
         using var players = new PlaybackTable(1);
@@ -603,6 +635,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(1, hits->Count);
         var cell = hits->Items[0].Cell;
         Assert.Equal(2, values->Start[cell + 1] - values->Start[cell]);
+        if (flush) world.Tick(players);
 
         world.Reload(DamageLibrary([]));
         world.Tick(players);

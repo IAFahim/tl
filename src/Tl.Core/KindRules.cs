@@ -26,7 +26,7 @@ public unsafe struct KindPulseBuffer
     internal void Push(int entity, int cell, int slot = 0)
     {
         if (Count == Capacity) Grow(1);
-        Items[Count++] = new KindPulseHit { Entity = entity, Cell = cell, Slot = (byte)slot };
+        Items[Count++] = new() { Entity = entity, Cell = cell, Slot = (byte)slot };
     }
 
     [MethodImpl(Inline)]
@@ -36,7 +36,7 @@ public unsafe struct KindPulseBuffer
     }
 
     [MethodImpl(NoInlining)]
-    void Grow(int count) => Reserve(ref Items, ref Capacity, Count + count, Count, 64, null);
+    void Grow(int count) => Reserve(ref Items, ref Capacity, Count + count, Count, 64);
 
     internal void Rewind(int entity)
     {
