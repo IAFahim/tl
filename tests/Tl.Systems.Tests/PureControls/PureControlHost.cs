@@ -52,6 +52,46 @@ namespace KindPure
         public static ulong[] CertifiedTrace(Action<PlaybackTable, KindStore, int> observe)
             => Trace(null, PureControls.LoopingLibrary(), null, observe);
 
+        public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe)
+        {
+            using var world = new TimelineWorld(PureControls.SpilledLibrary());
+            using var table = new PlaybackTable(1);
+            using var store = new KindStore(world, table);
+            setup(store);
+            var motion = new Motion[1];
+            var stat = new[] { new WalkStat { Value = 1 } };
+            var power = new[] { new JumpPower { Value = 1 } };
+            var health = new[] { new Health { Value = 100 } };
+            var hashes = new ulong[17];
+            var damage = store.Table(store.IndexOf("KindPure.Damage"));
+            for (var step = 0; step < hashes.Length; step++)
+            {
+                switch (step)
+                {
+                    case 2:
+                        table.Start(0, 1, 0, 17);
+                        for (uint key = 31; key <= 34; key++) table.Start(0, 3, 0, key);
+                        break;
+                    case 5: damage->SetEnabled(0, false); break;
+                    case 6: damage->SetEnabled(0, true); break;
+                    case 14: table.StopInstance(0, 32); break;
+                    case 15: table.Stop(0, 3); break;
+                }
+                var forward = step < 12;
+                world.Tick(table, forward);
+                new Movement { Motion = motion, WalkStat = stat, JumpPower = power }.Run(world, table, forward);
+                new Vitals { Health = health }.Run(world, table, forward);
+                observe(table, step, health[0].Value);
+                var hash = TlStateHash.Begin();
+                hash.Float(motion[0].X);
+                hash.Float(motion[0].Y);
+                hash.Int(health[0].Value);
+                hash.Slots(table.View, table, 0);
+                hashes[step] = hash.Value;
+            }
+            return hashes;
+        }
+
         public static int Promotion(string motion)
         {
             using var world = new TimelineWorld(PureControls.PromotionLibrary());

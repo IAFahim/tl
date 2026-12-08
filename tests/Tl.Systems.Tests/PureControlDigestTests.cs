@@ -106,26 +106,64 @@ public sealed class PureControlDigestTests
     }
 
     [Fact]
-    public unsafe void RestoreLeavesDenseModeAndSpillsNeverReserveDenseOrigins()
+    public unsafe void RestoringASpilledRowMatchesAnUndisturbedWorld()
     {
         using var image = new PlaybackImage();
-        CertifiedTrace((table, store, step) =>
+        ulong[] Run(bool restore) => CertifiedTrace((table, _, step) =>
         {
-            if (step == 0) table.Save(image);
-            if (step == 80)
+            if (step == 0)
             {
-                Assert.True(table.SystemView.IsDense(0));
-                table.Restore(image);
-                Assert.False(table.SystemView.IsDense(0));
+                Assert.True(table.SystemView.BlockOrigins == null);
                 for (var i = 0; i < 64; i++) table.Start(0, 4, 1);
             }
-            if (step == 81)
+            if (step == 80)
             {
-                Assert.True(table.CountOf(0) > table.SlotsPerEntity);
-                Assert.False(table.SystemView.IsDense(0));
-                Assert.True(table.SystemView.BlockOrigins == null);
+                Assert.Equal(66, table.CountOf(0));
+                Assert.True(table.SystemView.IsDense(0));
+                if (restore)
+                {
+                    table.Save(image);
+                    table.Restore(image);
+                    Assert.False(table.SystemView.IsDense(0));
+                }
             }
         });
+        Assert.Equal(Run(false), Run(true));
+    }
+
+    [Fact]
+    public unsafe void CertifiedSpillMatchesExplicitPulsesNextHistoryAndKeys()
+    {
+        var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("SpilledTrace")!;
+        ulong[] Run(bool dense) => (ulong[])method.Invoke(null, [
+            (Action<KindStore>)(store => store.DenseEnabled = dense),
+            (Action<PlaybackTable, int, int>)((table, step, health) =>
+            {
+                var view = table.SystemView;
+                if (!dense)
+                {
+                    Assert.False(view.IsDense(0));
+                    Assert.True(view.BlockOrigins == null);
+                }
+                if (step is 4 or 5 or 11)
+                {
+                    Assert.Equal(dense, view.IsDense(0));
+                    Assert.Equal(5, table.CountOf(0));
+                }
+                if (step is 4 or 5 or 6) Assert.Equal(100, health);
+                if (step == 5) Assert.Equal((ushort)3, table.View.SlotOf(0, 0)->Tick);
+                if (step == 10) Assert.Equal((ushort)2, table.View.SlotOf(0, 0)->Timeline);
+                if (step == 13)
+                {
+                    var slot = table.View.SlotOf(0, 0);
+                    Assert.Equal(((ushort)1, (ushort)7), (slot->Timeline, slot->Tick));
+                    Assert.Equal(17u, table.InstanceKeyOf(0, 0));
+                }
+                if (step == 14)
+                    Assert.Equal(new uint[] { 31, 0, 33, 34 }, Enumerable.Range(1, 4).Select(i => table.InstanceKeyOf(0, i)));
+                if (step == 16) Assert.False(table.IsPlaying(0, 3));
+            })])!;
+        Assert.Equal(Run(false), Run(true));
     }
 
     [Fact]
