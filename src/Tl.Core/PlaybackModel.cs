@@ -610,7 +610,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         if (m is null) throw new ArgumentNullException(nameof(m));
         m.Begin(saving, reserving);
-        m.Same(~_entities);
+        m.Same((uint)~_entities);
         m.Same(_slotsPerEntity);
         if (saving) _kinds?.Sync();
         m.Same((long)LibraryEpoch, saving || Library == null || Library.PlaybackEpoch == LibraryEpoch);

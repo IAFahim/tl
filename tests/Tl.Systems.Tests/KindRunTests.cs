@@ -373,15 +373,57 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(enabled ? 965 : 990, _health[0].Value);
     }
 
+    [Theory]
+    [InlineData(4)]
+    [InlineData(64)]
+    public void DispatchPairsWithPendingHitsBeforeAndAfterSameStoreRestore(int entities)
+    {
+        using var players = new PlaybackTable(entities);
+        using var store = new KindStore(_world, players);
+        using var image = new PlaybackImage();
+        var evaluator = PrepareDamage(_world, players, store, 25);
+        var kind = store.IndexOf("KindGame.Damage");
+        for (var entity = 0; entity < entities; entity++) players.Start(entity, Stomp);
+        for (var tick = 0; tick < 3; tick++) _world.Tick(players);
+
+        var eval = new ConstantPulse(25);
+        int[] Delivered()
+        {
+            var hits = store.PulseHitsOf(kind);
+            Assert.Equal(entities, hits->Count);
+            var values = store.DispatchPulseValues<int, ConstantPulse>(kind, 0, ref eval);
+            Assert.True(values != null);
+            var delivered = new int[entities];
+            for (var i = 0; i < hits->Count; i++)
+            {
+                var hit = hits->Items[i];
+                Assert.InRange(hit.Cell, 0, values->Cells - 1);
+                for (var value = values->Start[hit.Cell]; value < values->Start[hit.Cell + 1]; value++)
+                    delivered[hit.Entity] += ((int*)values->Data)[value];
+            }
+            return delivered;
+        }
+
+        Assert.True(evaluator != null && evaluator->Cells < 64);
+        var before = Delivered();
+        Assert.All(before, value => Assert.Equal(25, value));
+        players.Save(image);
+        players.Restore(image);
+        Assert.Equal(before, Delivered());
+        Assert.True(store.PulseValues<int, ConstantPulse>(kind, 0, ref eval) == null);
+        store.ClearPulseHits(kind, entities);
+        Assert.True(store.PulseValues<int, ConstantPulse>(kind, 0, ref eval) == evaluator);
+    }
+
     [Fact]
-    public void ASecondRestoreKeepsPublicPulseValuesOnTheEvaluatorTable()
+    public void ASecondRestoreKeepsTheEvaluatorTableWhileCapturesArePending()
     {
         using var target = new PlaybackTable(N);
         using var destination = new KindStore(_world, target);
         using var small = new PlaybackImage();
         using var large = new PlaybackImage();
         Assert.True(PrepareDamage(_world, _players, _store, 25) != null);
-        var expected = PrepareDamage(_world, target, destination, 10);
+        var retained = PrepareDamage(_world, target, destination, 10);
         var kind = _store.IndexOf("KindGame.Damage");
 
         void SaveHits(PlaybackImage image, int count)
@@ -400,8 +442,8 @@ public sealed unsafe class KindRunTests : IDisposable
         SaveHits(large, N);
         target.Restore(small);
         var eval = new ConstantPulse(100);
-        var retained = destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval);
-        Assert.True(retained == expected);
+        Assert.True(retained != null);
+        Assert.True(destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval) == null);
         var starts = retained->Start;
         var values = retained->Data;
         var capture = destination.DispatchPulseValues<int, ConstantPulse>(kind, 0, ref eval);
@@ -409,11 +451,12 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.True(destination.DispatchPulseValues<int, ConstantPulse>(kind, 1, ref eval) == null);
         target.Restore(large);
 
-        Assert.True(retained == destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval));
+        Assert.True(destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval) == null);
         Assert.True(starts == retained->Start && values == retained->Data);
         Assert.All(new ReadOnlySpan<int>(values, starts[retained->Cells]).ToArray().Where(value => value != 0), value => Assert.Equal(10, value));
         new Vitals { Health = _health }.Run(_world, target);
         Assert.All(_health, health => Assert.Equal(975, health.Value));
+        Assert.True(retained == destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval));
     }
 
     [Theory]
@@ -439,7 +482,7 @@ public sealed unsafe class KindRunTests : IDisposable
         }
 
         var before = Library(25);
-        int[] Trace(byte[]? after)
+        int[] Trace(byte[]? after, bool removesDamage = false)
         {
             using var world = new TimelineWorld(before);
             using var players = new PlaybackTable(2);
@@ -463,6 +506,7 @@ public sealed unsafe class KindRunTests : IDisposable
             Assert.Equal(1, store.PulseHitsOf(kind)->Count);
             store.Table(kind)->SetEnabled(entity, !disabled);
 
+            if (removesDamage) store.Pulses<int>(damage).To(entity, 10);
             if (after != null) world.Reload(after);
             if (tickBeforeDelivery)
             {
@@ -479,6 +523,7 @@ public sealed unsafe class KindRunTests : IDisposable
             new Vitals { Health = health }.Run(world, players);
             var first = health[entity].Value;
             kind = store.IndexOf(damage);
+            Assert.Equal(removesDamage ? 2 : 0, store.DroppedPulses);
             if (kind >= 0) store.Table(kind)->SetEnabled(entity, true);
             new Vitals { Health = health }.Run(world, players);
             Assert.Equal(first, health[entity].Value);
@@ -497,7 +542,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal([delivered, delivered - 25], uninterrupted);
         Assert.Equal(uninterrupted, Trace(before));
         Assert.Equal([delivered, delivered - 50], Trace(Library(50)));
-        Assert.Equal([1000, 1000], Trace(Library(null)));
+        Assert.Equal([1000, 1000], Trace(Library(null), removesDamage: true));
     }
 
     [Fact]
@@ -975,15 +1020,47 @@ public sealed unsafe class KindRunTests : IDisposable
     [Fact]
     public void ReloadDropsStoppingSlotsWithoutReenteringThem()
     {
-        _players.Start(0, Jump);
+        _players.Start(0, Jump, 0, 42);
         Step();
         _players.Stop(0, Jump);
         _world.ApplyRequests(_players);
         _world.Reload(File.ReadAllBytes(Path("game.tlib")));
         Step();
         Assert.Equal(0, _players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(0u, _players.InstanceKeyOf(0, 0));
         Assert.Equal(6f, _motion[0].Y);
         Assert.Equal(-1, _stamina[0].Value);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StopInstanceFindsTheSurvivingKeyAfterReload(bool withKinds)
+    {
+        using var players = new PlaybackTable(N);
+        using var kinds = withKinds ? new KindStore(_world, players) : null;
+        void Step()
+        {
+            if (withKinds) _world.Tick(players);
+            else
+            {
+                _world.ApplyRequests(players);
+                _world.Advance(players);
+            }
+        }
+
+        players.Start(0, Run, 0, 42);
+        players.Start(0, Stomp, 0, 43);
+        Step();
+        _world.Reload(File.ReadAllBytes(Path("game.tlib")));
+        Step();
+        Assert.Equal(42u, players.InstanceKeyOf(0, 0));
+        players.StopInstance(0, 42);
+        Step();
+        Assert.False(players.IsPlaying(0, Run));
+        Assert.True(players.IsPlaying(0, Stomp));
+        Assert.Equal(0u, players.InstanceKeyOf(0, 0));
+        Assert.Equal(43u, players.InstanceKeyOf(0, 1));
     }
 
     [Fact]

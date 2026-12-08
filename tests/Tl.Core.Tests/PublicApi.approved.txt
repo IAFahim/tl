@@ -313,6 +313,7 @@ type Tl.KindStats
 type Tl.KindStore
   Method Void ClearPulseHits(Int32, Int32)
   Method System.Span`1[T] Column[T]()
+  Method Tl.KindPulseValues* DispatchPulseValues[T,TEval](Int32, Int32, TEval ByRef)
   Method Void Dispose()
   Property Int64 DroppedPulses
   Method Boolean FedByParams(Int32)
