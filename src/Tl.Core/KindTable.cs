@@ -132,11 +132,17 @@ public unsafe struct KindTable
     {
         m.Io(Active, Words * 8L);
         m.Io(Enabled, Words * 8L);
+        m.Io(Length, Rows * 2L);
         for (var r = 0; r < Rows; r++)
         {
-            var n = m.Of(Length[r]);
-            for (Length[r] = 0; Capacity(r) < n;) Grow(r);
-            Length[r] = n;
+            var n = Length[r];
+            if (n == 0) continue;
+            if (Capacity(r) < n)
+            {
+                Length[r] = 0;
+                do Grow(r); while (Capacity(r) < n);
+                Length[r] = n;
+            }
             m.Io(Data(r), (long)n * Stride);
         }
     }

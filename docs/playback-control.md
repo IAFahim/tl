@@ -126,7 +126,7 @@ players.Restore(image);
 saved.CopyTo(health, 0);
 ```
 
-The image is native memory that grows to fit on the first save and is reused after that, so a warm save or restore allocates no managed memory. Keep one image per frame you may return to and dispose them. Restore rejects an empty image or a mismatch in capacity, inline slot count, world, loaded library revision, or per-entity kind reach. It checks compatibility before settling any rows or copying state. Save settles lazy and dense rows without changing their playback values.
+The image is native memory that grows to fit on the first save and is reused after that, so a warm save or restore allocates no managed memory. Keep one image per frame you may return to and dispose them. Restore rejects an empty image or a mismatch in capacity, inline slot count, world, loaded library revision, or per-entity kind reach. It checks compatibility before settling any rows or copying state. Save writes settled playback values into the image and keeps dense rows on their fast path. Restore drops the destination’s stale dense cache without materializing it; playback reconstructs the cache as play resumes.
 
 On the kind-free .NET path, `Advance` retains the frames crossed by a rated slot on its removal step. The table owns the retained copies in its native closing list until the next advance or disposal. Generated systems dispatch them with the source slot and ordinary frame flags. A negative slot in that list encodes a retained crossing as the bitwise complement of the source slot. Nonnegative slots identify interruptions.
 

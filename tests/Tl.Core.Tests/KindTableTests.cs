@@ -22,6 +22,53 @@ public sealed unsafe class KindTableTests
         finally { KindTable.Free(table); }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void ImageOverwritesDirtyRowsGrowsSpillsAndReusesTheSameFrame(int inline)
+    {
+        var entities = Enumerable.Range(0, 131).ToArray();
+        var from = KindTable.Create(0, entities, inline, 12);
+        var to = KindTable.Create(0, entities, inline, 12);
+        using var image = new PlaybackImage();
+        try
+        {
+            for (var frame = 0; frame < 9; frame++)
+            {
+                for (var r = 0; r < entities.Length; r++)
+                {
+                    from->Clear(r);
+                    var n = (r + frame) % 31 == 0 ? 67 : (r + frame) % 7 == 0 ? 1 : 0;
+                    from->SetEnabled(r, (r + frame) % 5 != 0);
+                    for (var i = 0; i < n; i++)
+                    {
+                        var entry = from->Append(r);
+                        new Span<byte>(entry, 12).Fill((byte)(i * 13 + r + frame));
+                    }
+                    if ((r ^ frame) % 3 == 0) to->Append(r)->Timeline = 62000;
+                }
+                image.Begin(true);
+                from->Image(image);
+                image.End();
+                for (var pass = 0; pass < 2; pass++)
+                {
+                    image.Begin(false);
+                    to->Image(image);
+                    image.End();
+                    Assert.Equal(new ReadOnlySpan<ulong>(from->Active, from->Words).ToArray(), new ReadOnlySpan<ulong>(to->Active, to->Words).ToArray());
+                    Assert.Equal(new ReadOnlySpan<ulong>(from->Enabled, from->Words).ToArray(), new ReadOnlySpan<ulong>(to->Enabled, to->Words).ToArray());
+                    for (var r = 0; r < entities.Length; r++)
+                    {
+                        Assert.Equal(from->Length[r], to->Length[r]);
+                        Assert.True(new ReadOnlySpan<byte>(from->Data(r), from->Length[r] * 12)
+                            .SequenceEqual(new ReadOnlySpan<byte>(to->Data(r), to->Length[r] * 12)));
+                    }
+                }
+            }
+        }
+        finally { KindTable.Free(from); KindTable.Free(to); }
+    }
+
     [Fact]
     public void RowsStartEmptyEnabledAndInactive() => With([3, 5, 9], 2, 8, p =>
     {

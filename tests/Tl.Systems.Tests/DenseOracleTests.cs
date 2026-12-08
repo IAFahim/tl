@@ -259,13 +259,22 @@ public sealed class DenseOracleTests
                 var digests = new ulong[steps];
                 var bodies = new Body[rows];
                 var saved = (Rng: 0u, Forward: true);
+                ulong savedDigest = 0;
                 for (var step = 0; step < steps; step++)
                 {
                     Script(arms, second, rows, step, steps, calm, ref rng, ref forward, stats);
                     if (step == at)
                     {
+                        var dense = new bool[rows];
+                        for (var e = 0; e < rows; e++) dense[e] = a.Players.SystemView.IsDense(e);
                         a.Players.Save(image);
+                        for (var e = 0; e < rows; e++)
+                        {
+                            if (dense[e] != a.Players.SystemView.IsDense(e)) return $"save changed entity {e}'s dense path";
+                            if (dense[e]) stats[8]++;
+                        }
                         a.Bodies.CopyTo(bodies, 0);
+                        savedDigest = Digest(a);
                         saved = (rng, forward);
                     }
                     Drive(arms, step, forward, workers, stats);
@@ -276,7 +285,10 @@ public sealed class DenseOracleTests
                     var before = GC.GetAllocatedBytesForCurrentThread();
                     a.Players.Restore(image);
                     if (pass == 1 && GC.GetAllocatedBytesForCurrentThread() != before) return "a warm restore allocated managed memory";
+                    for (var e = 0; e < rows; e++)
+                        if (a.Players.SystemView.IsDense(e)) return $"restore left a stale dense flag at entity {e}";
                     bodies.CopyTo(a.Bodies, 0);
+                    if (Digest(a) != savedDigest) return "restored state differed before running the first replay frame";
                     (rng, forward) = saved;
                     for (var step = at; step < steps; step++)
                     {
@@ -442,9 +454,10 @@ public sealed class DenseOracleTests
     public void RestoringASavedImageReplaysEverySlotAndColumnThroughDenseRowsPulsesAndWorkers(int rows, int slots, int steps, int calm, int workers)
     {
         var game = Game.Value;
-        var stats = new long[8];
+        var stats = new long[9];
         var differs = (string)game.Host.GetType("DenseHost", true)!.GetMethod("Rewind")!.Invoke(null, [game.First, game.Second, rows, slots, steps, calm, workers, stats])!;
         Assert.True(differs.Length == 0, differs);
+        Assert.True(stats[8] > 0, "the save did not exercise the dense path");
         Assert.True(stats[DenseSteps] > 0 && (stats[Spilled] > 0 || slots > 16) && stats[GamePulses] > 0 && stats[Rewinds] > 0, "the script ran no dense row, spill, game pulse or world rewind.");
     }
 

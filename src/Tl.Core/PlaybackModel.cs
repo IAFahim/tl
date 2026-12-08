@@ -91,15 +91,12 @@ public sealed unsafe class PlaybackTable : IDisposable
     Playback* _slots;
     readonly int* _counts;
     readonly int _entities;
-    readonly int _slotsPerEntity;
     readonly ulong* _spilled;
-    readonly int _spilledWords;
     Playback* _blocks;
     int _blocksCapacity;
     int _blocksUsed;
     readonly int[] _freeHeads;
     readonly ulong* _playing;
-    readonly int _playingWords;
     KindStore? _kinds;
     readonly RequestQueue* _consumer;
     readonly RequestQueue* _pending;
@@ -135,15 +132,14 @@ public sealed unsafe class PlaybackTable : IDisposable
         if ((uint)horizonLimit > Horizon.Max) throw new ArgumentOutOfRangeException(nameof(horizonLimit));
         if (horizonLimit != 0 && (!BitConverter.IsLittleEndian || sizeof(Playback) != 8)) throw new PlatformNotSupportedException("Glide requires little-endian 8-byte playback storage.");
         _entities = entityCapacity;
-        _slotsPerEntity = slotsPerEntity;
+        SlotsPerEntity = slotsPerEntity;
         _slots = (Playback*)KindStore.Zeroed((nuint)entityCapacity * (nuint)slotsPerEntity * 8u);
         _counts = (int*)KindStore.Zeroed((nuint)entityCapacity * 4u);
-        _spilledWords = (entityCapacity + 63) >> 6;
-        _spilled = (ulong*)KindStore.Zeroed((nuint)_spilledWords * 8u);
+        PlayingWords = (entityCapacity + 63) >> 6;
+        _spilled = (ulong*)KindStore.Zeroed((nuint)PlayingWords * 8u);
         _freeHeads = new int[9];
         for (var i = 0; i < _freeHeads.Length; i++) _freeHeads[i] = -1;
-        _playingWords = (entityCapacity + 63) >> 6;
-        _playing = (ulong*)KindStore.Zeroed((nuint)_playingWords * 8u);
+        _playing = (ulong*)KindStore.Zeroed((nuint)PlayingWords * 8u);
         _consumer = RequestQueue.Create();
         _pending = RequestQueue.Create();
         _closing = ClosingList.Create();
@@ -166,7 +162,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     public long DroppedStarts { get; private set; }
     public ulong* Playing { get { Escape(); return _playing; } }
     internal ulong* PlayingBits => _playing;
-    public int PlayingWords => _playingWords;
+    public int PlayingWords { get; }
 
     internal void SetPlaying(int entity, bool value)
     {
@@ -181,11 +177,11 @@ public sealed unsafe class PlaybackTable : IDisposable
         _kinds = kinds;
     }
 
-    public int SlotsPerEntity => _slotsPerEntity;
+    public int SlotsPerEntity { get; }
     public PlaybackView View { get { Escape(); SettleAll(); return RawView; } }
     public PlaybackView SystemView => RawView;
     public ulong* SystemPlaying { get { SettleAll(); return _playing; } }
-    internal PlaybackView RawView => new(_slots, _counts, _spilled, _blocks, _entities, _slotsPerEntity, _dense, _origins, _blockOrigins, DenseClock, Frozen ? Clock : (ushort)0, Forward);
+    internal PlaybackView RawView => new(_slots, _counts, _spilled, _blocks, _entities, SlotsPerEntity, _dense, _origins, _blockOrigins, DenseClock, Frozen ? Clock : (ushort)0, Forward);
     internal ulong* DenseBits => _dense;
 
     internal bool IsDense(int entity) => _dense != null && (_dense[entity >> 6] >> (entity & 63) & 1) != 0;
@@ -196,17 +192,17 @@ public sealed unsafe class PlaybackTable : IDisposable
         else _dense[entity >> 6] &= ~(1ul << (entity & 63));
     }
 
-    internal ushort* OriginsOf(int entity) => IsSpilled(entity) ? _blockOrigins + *(int*)InlineRun(entity) : _origins + (nuint)entity * (nuint)_slotsPerEntity;
+    internal ushort* OriginsOf(int entity) => IsSpilled(entity) ? _blockOrigins + *(int*)InlineRun(entity) : _origins + (nuint)entity * (nuint)SlotsPerEntity;
 
-    internal ushort* InlineDues => _origins + (nuint)_entities * (nuint)_slotsPerEntity;
+    internal ushort* InlineDues => _origins + (nuint)_entities * (nuint)SlotsPerEntity;
 
-    internal ushort* DuesOf(int entity) => IsSpilled(entity) ? _blockOrigins + (nuint)_blocksCapacity + (nuint)(*(int*)InlineRun(entity)) : _origins + (nuint)_entities * (nuint)_slotsPerEntity + (nuint)entity * (nuint)_slotsPerEntity;
+    internal ushort* DuesOf(int entity) => IsSpilled(entity) ? _blockOrigins + (nuint)_blocksCapacity + (nuint)(*(int*)InlineRun(entity)) : _origins + (nuint)_entities * (nuint)SlotsPerEntity + (nuint)entity * (nuint)SlotsPerEntity;
 
     internal void EnsureDense()
     {
         if (_dense != null) return;
-        _dense = (ulong*)KindStore.Zeroed((nuint)_playingWords * 8u);
-        _origins = (ushort*)KindStore.Zeroed((nuint)_entities * (nuint)_slotsPerEntity * 4u);
+        _dense = (ulong*)KindStore.Zeroed((nuint)PlayingWords * 8u);
+        _origins = (ushort*)KindStore.Zeroed((nuint)_entities * (nuint)SlotsPerEntity * 4u);
         if (_blocksCapacity != 0) _blockOrigins = (ushort*)KindStore.Zeroed((nuint)_blocksCapacity * 4u);
     }
 
@@ -218,12 +214,12 @@ public sealed unsafe class PlaybackTable : IDisposable
     void SettleAll()
     {
         if (_dense == null || Settled || _kinds == null) return;
-        for (var w = 0; w < _playingWords; w++)
+        for (var w = 0; w < PlayingWords; w++)
             for (var bits = _dense[w]; bits != 0; bits &= bits - 1) _kinds.Settle((w << 6) + KindStore.Tz(bits));
         Settled = true;
     }
     public int HorizonLimit => _limit;
-    ushort* InlineDue(int entity) => _due + (nuint)entity * (nuint)_slotsPerEntity;
+    ushort* InlineDue(int entity) => _due + (nuint)entity * (nuint)SlotsPerEntity;
     internal ushort* DueOf(int entity) => IsSpilled(entity) ? _blockDue + *(int*)InlineRun(entity) : InlineDue(entity);
 
     void Escape() { Thaw(); _limit = 0; }
@@ -294,15 +290,15 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal int RunCapacity(int entity)
     {
         var inline = InlineRun(entity);
-        return IsSpilled(entity) ? *(int*)((byte*)inline + 4) : _slotsPerEntity;
+        return IsSpilled(entity) ? *(int*)((byte*)inline + 4) : SlotsPerEntity;
     }
 
     internal long NativeBytes =>
-        (long)_entities * _slotsPerEntity * 8
+        (long)_entities * SlotsPerEntity * 8
         + (long)_entities * 4
-        + (long)_spilledWords * 8
+        + (long)PlayingWords * 8
         + (long)_blocksCapacity * 8
-        + (Next == null ? 0 : ((long)_entities * (_slotsPerEntity + 1) + _blocksCapacity) * 2);
+        + (Next == null ? 0 : ((long)_entities * (SlotsPerEntity + 1) + _blocksCapacity) * 2);
     public bool IsPlaying(int entity, ushort timeline)
     {
         var slots = new Slots(this, entity);
@@ -312,7 +308,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     void EnterGate() { var spin = new SpinWait(); while (Interlocked.CompareExchange(ref _growGate, 1, 0) != 0) spin.SpinOnce(); }
     void ExitGate() => Volatile.Write(ref _growGate, 0);
 
-    Playback* InlineRun(int entity) => _slots + (nuint)entity * (nuint)_slotsPerEntity;
+    Playback* InlineRun(int entity) => _slots + (nuint)entity * (nuint)SlotsPerEntity;
 
     static int NextPow2(int needed)
     {
@@ -403,7 +399,7 @@ public sealed unsafe class PlaybackTable : IDisposable
             var inline = InlineRun(entity);
             var count = Math.Max(_counts[entity], used);
             var needed = Math.Max(length, count);
-            if (needed <= _slotsPerEntity)
+            if (needed <= SlotsPerEntity)
             {
                 if (IsSpilled(entity)) Unspill(entity, inline, count);
                 return inline;
@@ -443,7 +439,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         new Span<Playback>(slots, _counts[entity]).Clear();
         _counts[entity] = 0;
         if (IsSpilled(entity)) Unspill(entity, InlineRun(entity));
-        new Span<Playback>(InlineRun(entity), _slotsPerEntity).Clear();
+        new Span<Playback>(InlineRun(entity), SlotsPerEntity).Clear();
         SetPlaying(entity, false);
     }
 
@@ -454,7 +450,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         var count = _counts[entity];
         while (count > 0 && slots[count - 1].Timeline == 0) count--;
         _counts[entity] = count;
-        if (count <= _slotsPerEntity && IsSpilled(entity)) Unspill(entity, InlineRun(entity));
+        if (count <= SlotsPerEntity && IsSpilled(entity)) Unspill(entity, InlineRun(entity));
     }
 
     internal Playback* SlotsOf(int entity)
@@ -505,7 +501,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         {
             var count = _table._counts[_entity];
             if (count == MaxSlots) return false;
-            if (count >= _table.RunCapacity(_entity) || (_table.IsSpilled(_entity) && count <= _table._slotsPerEntity))
+            if (count >= _table.RunCapacity(_entity) || (_table.IsSpilled(_entity) && count <= _table.SlotsPerEntity))
                 _items = _table.Reserve(_entity, count + 1);
             _items[count] = playback;
             _table._counts[_entity] = count + 1;
@@ -557,17 +553,17 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (m is null) throw new ArgumentNullException(nameof(m));
         m.Begin(saving);
         m.Same(_entities);
-        m.Same(_slotsPerEntity);
+        m.Same(SlotsPerEntity);
         if (saving) _kinds?.Sync();
         m.Same((long)(_kinds?.LibraryEpoch ?? LibraryEpoch), saving || _kinds != null || Library == null || Library.PlaybackEpoch == LibraryEpoch);
         m.Same(_kinds?.Shape ?? -1);
         _kinds?.MatchRows(m);
         Thaw();
-        _kinds?.UndenseAll();
-        m.Io(_slots, (long)_entities * _slotsPerEntity * 8);
+        if (saving) SettleAll(); else if (_dense != null) NativeMemory.Clear(_dense, (nuint)PlayingWords * 8);
+        m.Io(_slots, (long)_entities * SlotsPerEntity * 8);
         m.Io(_counts, _entities * 4L);
-        m.Io(_spilled, _spilledWords * 8L);
-        m.Io(_playing, _playingWords * 8L);
+        m.Io(_spilled, PlayingWords * 8L);
+        m.Io(_playing, PlayingWords * 8L);
         var used = m.Of(_blocksUsed);
         Reserve(used);
         m.Io(_blocks, used * 8L);

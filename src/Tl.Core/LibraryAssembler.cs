@@ -174,38 +174,46 @@ public static class LibraryAssembler
     {
         if (part.Tlb == null || part.Tlb.Length == 0)
             throw new InvalidOperationException("Tl: timeline '" + part.Name + "' has no TLB bytes.");
-        var bytes = (byte[])part.Tlb.Clone();
-        if (HasHeader(bytes) && U32(bytes, LibraryLayout.TlbNextAt) != 0)
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(LibraryLayout.TlbNextAt), part.Next <= count ? part.Next : 0u);
+        var bytes = part.Tlb;
+        var next = part.Next <= count ? part.Next : 0u;
+        if (HasHeader(bytes) && U32(bytes, LibraryLayout.TlbNextAt) is var old && old != 0 && old != next)
+        {
+            bytes = (byte[])bytes.Clone();
+            Put(bytes, LibraryLayout.TlbNextAt, next);
+        }
         if (part.Refs != null)
             for (var i = 0; i + 1 < part.Refs.Length; i += 2)
             {
                 var at = (long)part.Refs[i];
                 if (at + 2 > bytes.Length)
                     throw new InvalidOperationException("Tl: timeline '" + part.Name + "' has a timeline reference outside its data; rebake it.");
-                BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan((int)at), part.Refs[i + 1] <= count ? (ushort)part.Refs[i + 1] : (ushort)0);
+                var value = part.Refs[i + 1] <= count ? (ushort)part.Refs[i + 1] : (ushort)0;
+                if (BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan((int)at)) == value) continue;
+                if (ReferenceEquals(bytes, part.Tlb)) bytes = (byte[])bytes.Clone();
+                BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan((int)at), value);
             }
         return bytes;
     }
 
     static KindPayload?[] Payloads(IReadOnlyList<LibraryPart> parts, out KindPayload? catalog)
     {
-        var payloads = new KindPayload?[parts.Count];
+        var payloads = Array.Empty<KindPayload?>();
         catalog = null;
         var catalogName = "";
         for (var i = 0; i < parts.Count; i++)
         {
             var payload = KindPayload.Read(parts[i].Kinds, parts[i].Name);
-            payloads[i] = payload;
             if (payload == null)
                 continue;
             if (catalog == null)
             {
                 catalog = payload;
                 catalogName = parts[i].Name;
+                payloads = new KindPayload?[parts.Count];
             }
             else if (!catalog.SameCatalog(payload))
                 throw new InvalidOperationException("Tl: timeline '" + parts[i].Name + "' was baked against different kinds than '" + catalogName + "'; rebake both after the compile.");
+            payloads[i] = payload;
         }
         return payloads;
     }
@@ -371,38 +379,30 @@ public static class LibraryAssembler
     static byte[] Emit(IReadOnlyList<LibraryPart> parts, byte[][] tlbs, uint tickRate, byte[]? kindSection, byte[]? paramSection)
     {
         var count = parts.Count;
-        var unique = new List<byte[]>();
-        var uniqueAt = new List<uint>();
-        var index = new int[count];
+        Dictionary<byte[], uint>? seen = null;
+        var offsets = new uint[count];
+        uint strings = 0, blobBytes = 0;
         for (var i = 0; i < count; i++)
         {
-            var found = -1;
-            for (var u = 0; u < unique.Count && found < 0; u++)
-                if (unique[u].AsSpan().SequenceEqual(tlbs[i]))
-                    found = u;
-            if (found < 0)
+            strings += (uint)Encoding.UTF8.GetByteCount(parts[i].Name);
+            var tlb = tlbs[i];
+            if (i != 0)
             {
-                found = unique.Count;
-                unique.Add(tlbs[i]);
-                uniqueAt.Add(0);
+                if (ReferenceEquals(tlb, tlbs[i - 1]) || seen == null && tlb.AsSpan().SequenceEqual(tlbs[0]))
+                {
+                    offsets[i] = offsets[i - 1];
+                    continue;
+                }
+                seen ??= new Dictionary<byte[], uint>(TlbContent.Instance) { [tlbs[0]] = 0 };
+                if (seen.TryGetValue(tlb, out offsets[i])) continue;
+                seen.Add(tlb, blobBytes);
             }
-            index[i] = found;
-        }
-        var names = new byte[count][];
-        var strings = 0u;
-        for (var i = 0; i < count; i++)
-        {
-            names[i] = Encoding.UTF8.GetBytes(parts[i].Name);
-            strings += (uint)names[i].Length;
+            offsets[i] = blobBytes;
+            blobBytes += (uint)((tlb.Length + 7) & ~7);
         }
         var entries = (uint)count * LibraryLayout.ManifestRowBytes;
         var blobAt = (LibraryLayout.ManifestAt + entries + strings + 7u) & ~7u;
-        var cursor = blobAt;
-        for (var u = 0; u < unique.Count; u++)
-        {
-            uniqueAt[u] = cursor;
-            cursor += (uint)((unique[u].Length + 7) & ~7);
-        }
+        var cursor = blobAt + blobBytes;
         var kindAt = kindSection == null ? 0u : cursor;
         if (kindSection != null)
             cursor += (uint)kindSection.Length;
@@ -425,25 +425,46 @@ public static class LibraryAssembler
         Put(span, 36, paramAt);
         Put(span, 40, paramSection == null ? 0u : (uint)paramSection.Length);
         var nameAt = LibraryLayout.ManifestAt + entries;
+        uint written = 0;
         for (var i = 0; i < count; i++)
         {
             var at = (int)(LibraryLayout.ManifestAt + (uint)i * LibraryLayout.ManifestRowBytes);
             Put(span, at, (uint)(i + 1));
             Put(span, at + 4, ChannelOf(tlbs[i]));
             Put(span, at + 8, nameAt);
-            Put(span, at + 12, (uint)names[i].Length);
-            Put(span, at + 16, uniqueAt[index[i]]);
+            var length = (uint)Encoding.UTF8.GetBytes(parts[i].Name.AsSpan(), span.Slice((int)nameAt));
+            Put(span, at + 12, length);
+            Put(span, at + 16, blobAt + offsets[i]);
             Put(span, at + 20, (uint)tlbs[i].Length);
-            names[i].CopyTo(bytes, (int)nameAt);
-            nameAt += (uint)names[i].Length;
+            nameAt += length;
+            if (offsets[i] == written)
+            {
+                tlbs[i].CopyTo(bytes, (int)(blobAt + written));
+                written += (uint)((tlbs[i].Length + 7) & ~7);
+            }
         }
-        for (var u = 0; u < unique.Count; u++)
-            unique[u].CopyTo(bytes, (int)uniqueAt[u]);
         kindSection?.CopyTo(bytes, (int)kindAt);
         paramSection?.CopyTo(bytes, (int)paramAt);
         using (var sha = SHA256.Create())
             sha.ComputeHash(bytes, 0, (int)(total - LibraryLayout.DigestBytes)).CopyTo(bytes, (int)(total - LibraryLayout.DigestBytes));
         return bytes;
+    }
+
+    sealed class TlbContent : IEqualityComparer<byte[]>
+    {
+        internal static readonly TlbContent Instance = new();
+        public bool Equals(byte[]? a, byte[]? b) => ReferenceEquals(a, b) || a.AsSpan().SequenceEqual(b);
+        public int GetHashCode(byte[] bytes)
+        {
+            var hash = new HashCode();
+#if NET
+            hash.AddBytes(bytes);
+#else
+            foreach (var word in System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(bytes)) hash.Add(word);
+            for (var i = bytes.Length & ~3; i < bytes.Length; i++) hash.Add(bytes[i]);
+#endif
+            return hash.ToHashCode();
+        }
     }
 
     static uint U32(ReadOnlySpan<byte> bytes, int at) => LibraryLayout.U32(bytes, at);

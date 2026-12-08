@@ -139,6 +139,48 @@ public sealed unsafe class PlaybackImageTests
         Assert.True(image.Length >= length / 2);
     }
 
+    [Theory]
+    [InlineData(0, 31)]
+    [InlineData(7, 64)]
+    [InlineData(255, 130)]
+    public void LateInputReplayedFromARotatingImageRingMatchesAnAuthoritativeTwin(int horizon, int entities)
+    {
+        const int frames = 93, ringSize = 8;
+        using var world = new TimelineWorld(Library());
+        using var truth = new PlaybackTable(entities, 2, horizon);
+        using var predicted = new PlaybackTable(entities, 2, horizon);
+        world.ApplyRequests(truth);
+        world.ApplyRequests(predicted);
+        var ring = Enumerable.Range(0, ringSize).Select(_ => new PlaybackImage()).ToArray();
+        try
+        {
+            void Step(PlaybackTable table, int frame, bool confirmed)
+            {
+                uint state = 0x9E3779B9u * (uint)(frame + 1);
+                Controls(table, ref state);
+                if (frame % ringSize == 0 && confirmed) table.Start((frame * 19) % entities, 1, 2);
+                world.ApplyRequests(table);
+                world.Advance(table, (frame / 11) % 2 == 0);
+            }
+            for (var t = 0; t < frames; t++)
+            {
+                predicted.Save(ring[t % ringSize]);
+                Step(truth, t, true);
+                Step(predicted, t, false);
+                if (t % ringSize != 5) continue;
+                var from = t - 5;
+                predicted.Restore(ring[from % ringSize]);
+                for (var i = from; i <= t; i++) Step(predicted, i, true);
+                Assert.Equal(Digest(truth), Digest(predicted));
+            }
+            var last = (frames - 1) / ringSize * ringSize;
+            predicted.Restore(ring[last % ringSize]);
+            for (var t = last; t < frames; t++) Step(predicted, t, true);
+            Assert.Equal(Digest(truth), Digest(predicted));
+        }
+        finally { foreach (var image in ring) image.Dispose(); }
+    }
+
     [Fact]
     public void RestoreRefusesAnEmptyImageAndATableOfAnotherShape()
     {
