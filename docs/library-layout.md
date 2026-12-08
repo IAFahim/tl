@@ -208,11 +208,14 @@ name, so the attribute types may live in any assembly:
     never started a playback, and after a playback has ended. A paused or
     running playback keeps its entries, so `Idle` does not run under it; a row
     disabled through `KindTable.SetEnabled` skips `Idle` like it skips entries.
-  - Rewind: whether a row has entries is restored exactly by running backward, so
-    a `Run(..., forward: false)` calls `Idle` on the same ticks a forward run does.
-    An `Idle` that assigns (`=`) therefore rewinds to the same column value. An
-    `Idle` that accumulates (`+=`) has no value to rewind to and is the author's
-    to keep consistent.
+  - Rewind: `Idle` runs for the current step when an enabled row has no entries
+    at that step. It does not guarantee exact rewind. A pulse delivered at tick
+    zero stays applied when playback exits tick zero backward. A kind that takes
+    both spans and pulses can also see different entries on a synthetic re-entry
+    at tick zero than on the original start at that tick. An `Idle` that assigns
+    (`=`) writes its idle value only on steps where it runs. An `Idle` that
+    accumulates (`+=`) has no value to rewind to. Coupled snapshot restore is the
+    way to recover earlier gameplay state.
 - `[Tl.Feeds(typeof(K))]` on a public static method of an `ITrack<TTrack, TClip>`
   consumer: a span feeder. `K` must accept spans.
 - `[Tl.Pulse(typeof(K), On = …)]` with `On` `0` Start, `1` End (on an `ITrack`

@@ -131,7 +131,7 @@ The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free
 
 ## Save and restore
 
-`PlaybackTable.Save(image)` copies the table's playback state into a `PlaybackImage`, and `Restore(image)` puts it back, so a rollback host can replay the same steps. The image holds every slot and spill block, the playing bits, the queued and drained requests, the closing list, the counters, the instance keys, the four-record histories and wrap counts. With a `KindStore` attached it also stores the current crossings, kind entries, queued pulses and pulse hits. Your own columns (the `Span<T>` fields of a system, `[TlState]` data) stay yours: save and restore them beside the image.
+`PlaybackTable.Save(image)` copies the table's playback state into a `PlaybackImage`, and `Restore(image)` puts it back, so a rollback host can replay the same steps. The image holds every slot and spill block, the playing bits, the queued and drained requests, the closing list, the counters, the instance keys, the four-record histories and wrap counts. With a `KindStore` attached it also stores the current crossings, kind entries, queued pulses and pulse hits. Gameplay columns, including your own `Span<T>` fields and store-owned `kinds.Column<T>()` spans (`[TlState]` data), are not in the image: save and restore them beside it.
 
 Deferred pulses preserve their original dispatch batches, including separate crossings in a rated step. Each kind applies those batches in firing order before consuming the current step. Custom hosts should recompile against the updated `KindRules.Close` signature and pass the signed world step to capture interruption direction. The Unity snapshot writer emits format 5.
 

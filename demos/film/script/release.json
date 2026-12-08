@@ -52,7 +52,7 @@
     {
       "show": "inventory",
       "title": "Inventory, with rewind",
-      "text": "Inventory. Loot fills the bag, and a craft clip turns wood into planks. Now rewind. The bag is empty again, because every pulse is signed by the direction of play. Play it again, and it fills the same way.",
+      "text": "Inventory. Loot fills the bag, and a craft clip turns wood into planks. Now rewind. In this scripted sequence the bag is empty again, because each pulse is signed by the direction of play. A backward exit leaves a delivered tick-zero pulse applied. Play it again, and it fills the same way.",
       "stepAt": [
         0,
         450,
