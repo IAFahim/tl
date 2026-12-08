@@ -28,8 +28,8 @@ changes it. The same JSON gives the same hashes in Unity (Burst jobs), where `pa
 
 Motion sets values (a position, a yaw) instead of adding to them, so a rewind cannot restore a value from before a clip: after the
 backward run the crowd does not return to the hashes of the same ticks going forward. That is how the pack is written, not a Tl
-limit (the Inventory demo, which adds and removes, rewinds to an empty bag). The scene keeps the rewind so both hosts are checked on the
-backward path too.
+limit. The Inventory test rewinds its scripted sequence to an empty bag, though a backward exit leaves a delivered tick-zero pulse
+applied. The scene keeps the rewind so both hosts are checked on the backward path too.
 
 For speed (ns per entity at 10,000 and 100,000 dancers) see the Unity Crowd demo.
 

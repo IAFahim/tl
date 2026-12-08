@@ -208,16 +208,19 @@ name, so the attribute types may live in any assembly:
     never started a playback, and after a playback has ended. A paused or
     running playback keeps its entries, so `Idle` does not run under it; a row
     disabled through `KindTable.SetEnabled` skips `Idle` like it skips entries.
-  - Rewind: whether a row has entries is restored exactly by running backward, so
-    a `Run(..., forward: false)` calls `Idle` on the same ticks a forward run does.
-    An `Idle` that assigns (`=`) therefore rewinds to the same column value. An
-    `Idle` that accumulates (`+=`) has no value to rewind to and is the author's
-    to keep consistent.
+  - Rewind: `Idle` runs for the current step when an enabled row has no entries
+    at that step. It does not guarantee exact rewind. A pulse delivered at tick
+    zero stays applied when playback exits tick zero backward. A kind that takes
+    both spans and pulses can also see different entries on a synthetic re-entry
+    at tick zero than on the original start at that tick. An `Idle` that assigns
+    (`=`) writes its idle value only on steps where it runs. An `Idle` that
+    accumulates (`+=`) has no value to rewind to. Coupled snapshot restore is the
+    way to recover earlier gameplay state.
 - `[Tl.Feeds(typeof(K))]` on a public static method of an `ITrack<TTrack, TClip>`
   consumer: a span feeder. `K` must accept spans.
 - `[Tl.Pulse(typeof(K), On = …)]` with `On` `0` Start, `1` End (on an `ITrack`
   consumer) or `2` Marker (on an `IMarker<T>` consumer): a pulse feeder. `K`
-  must accept pulses.
+  must accept pulses. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 - A feeder returns exactly the kind's value type.
 
 Spans are not stored per entity. When a library loads, both hosts build one `KindScore` from this section: for every `(timeline, tick, kind)` it lists the span windows live at that tick (pair order, with the step resolved for that tick). A kind's generated loop walks each entity's playback slots (a rated playback's per-crossing copies by substep) and evaluates the spans listed for the slot's `(timeline, tick)`; playbacks that have not begun, have ended, are stopping, or are waiting to re-enter list nothing, and paused ones list spans without evaluating them. Within one entity the spans combine rated copies first (by source slot, then crossing), then the other slots in slot order, each in authored pair order. A kind's per-entity row holds only what is not a pure function of the playback: timeline pulses (start, end, marker, synthetic and interrupted), game pulses and a foreign feeder's ready values. A kind that accepts spans only keeps no inline entries.

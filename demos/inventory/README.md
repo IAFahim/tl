@@ -3,8 +3,7 @@
 A bag fills from one 600-tick timeline (`loot_run.json`): Give clips add items, a Take clip removes a potion, a Craft clip turns
 4 Wood into 2 Plank (consume at its start, produce at its end), and two Pickup markers add 10 Coin and 1 Gem. The scene
 (`inventory.scene.json`) plays for 450 steps, rewinds for 450, then starts the timeline again at step 900 and runs 600 more.
-The signed pulses on crossed ticks empty the bag during rewind. Tick-zero pulses stay applied on backward exit.
-[tl#707](https://github.com/IAFahim/tl/issues/707) tracks undo for that exit.
+This demo’s bag is empty at the end of its scripted rewind. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 
 ## Run it
 

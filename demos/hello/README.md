@@ -40,7 +40,7 @@ Goal: while the player jumps 5 forward, it also moves 2 to the side, so the posi
      }
 ```
 
-**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` makes rewinding work for free.
+**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` signs the move for the direction of travel. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 
 ```diff
 -        public static float JumpAtClipStart(in TlFrame<TeleportClip> frame)
