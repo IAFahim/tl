@@ -81,6 +81,8 @@ public sealed unsafe partial class KindStore : IDisposable
     ulong* _pulseMasks;
     KindPulseBuffer* _pulseHits;
     KindPulseValues* _pulseValues;
+    KindPulseValues* _capturedPulses;
+    ulong _capturedPulseMask;
     ulong* _closedEntity;
     ulong _tablePulses;
     ulong _boundKinds, _reachable;
@@ -304,6 +306,7 @@ public sealed unsafe partial class KindStore : IDisposable
                 ptr = (nint)v->Data;
             }
         }
+        if ((_capturedPulseMask >> kind & 1) != 0) return _capturedPulses + kind;
         return (_tickTablePulses >> kind & 1) != 0 && ptr != default && v->Part == part ? v : null;
     }
 
@@ -322,6 +325,7 @@ public sealed unsafe partial class KindStore : IDisposable
             }
         if (kept == 0 && buf->Capacity > Math.Max(4096, buf->Count * 8)) buf->Free();
         buf->Count = kept;
+        if (_capturedPulseMask != 0 && kept == 0) _capturedPulseMask &= ~(1ul << kind);
     }
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
@@ -451,14 +455,24 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Purge(int entity, int slot) => _kindRows.Purge(entity, (byte)slot);
 
-    KindCrossing* ReserveCrossings(int entity, ushort length)
+    KindCrossing* ReserveCrossings(int entity, ushort length, PlaybackImage? image = null)
     {
         ref var row = ref _crossings.GetOrAdd((uint)entity + 1);
         if (row.Capacity >= length) return row.Items;
-        ReturnCrossings(row);
+        if (image != null)
+        {
+            var items = image.Replace(row.Items, length);
+            if (image.Installing)
+            {
+                row.Items = items;
+                row.Capacity = length;
+            }
+            return items;
+        }
         var capacity = 1;
         while (capacity < length) capacity *= 2;
         if (_crossingPool == null) _crossingPool = Zeroed<KindCrossingRow>(13);
+        ReturnCrossings(row);
         ref var pooled = ref _crossingPool[Tz((uint)capacity)];
         row.Items = pooled.Items == null ? Zeroed<KindCrossing>(capacity) : pooled.Items;
         row.Capacity = (ushort)capacity;
@@ -469,9 +483,12 @@ public sealed unsafe partial class KindStore : IDisposable
     void ReturnCrossings(KindCrossingRow row)
     {
         if (row.Items == null) return;
-        ref var pooled = ref _crossingPool[Tz(row.Capacity)];
-        if (pooled.Items == null) pooled = row;
-        else NativeMemory.AlignedFree(row.Items);
+        if (_crossingPool != null && (row.Capacity & (row.Capacity - 1)) == 0)
+        {
+            ref var pooled = ref _crossingPool[Tz(row.Capacity)];
+            if (pooled.Items == null) { pooled = row; return; }
+        }
+        NativeMemory.AlignedFree(row.Items);
     }
 
     internal void ResetEntity(int entity)
@@ -484,7 +501,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (_closedEntity != null) _closedEntity[w] &= b;
         for (var k = 0; k < _kindCount; k++)
         {
-            if (_pulseHits != null && _pulseHits[k].Count > 0) StripPulseHits(_pulseHits + k, entity);
+            if (_pulseHits != null && _pulseHits[k].Count > 0) StripPulseHits(k, entity);
             var row = RowOf(entity, k);
             if (row >= 0 && _tables[k] != null)
             {
@@ -504,8 +521,9 @@ public sealed unsafe partial class KindStore : IDisposable
         }
     }
 
-    static void StripPulseHits(KindPulseBuffer* buf, int entity, int slot = -1)
+    void StripPulseHits(int kind, int entity, int slot = -1)
     {
+        var buf = _pulseHits + kind;
         var kept = 0;
         var items = buf->Items;
         var count = buf->Count;
@@ -516,6 +534,7 @@ public sealed unsafe partial class KindStore : IDisposable
             kept++;
         }
         buf->Count = kept;
+        if (_capturedPulseMask != 0 && kept == 0) _capturedPulseMask &= ~(1ul << kind);
     }
 
     internal void Close(int entity, int slot, ref Playback playback, bool forward)
@@ -568,7 +587,7 @@ public sealed unsafe partial class KindStore : IDisposable
             {
                 var kind = Tz(kinds);
                 var row = Store.RowOf(entity, kind);
-                if (Store._pulseHits != null) StripPulseHits(Store._pulseHits + kind, row, slot);
+                if (Store._pulseHits != null) Store.StripPulseHits(kind, row, slot);
                 Store._tables[kind]->Purge(row, slot, 0);
             }
             var key = (uint)entity + 1;
@@ -584,27 +603,29 @@ public sealed unsafe partial class KindStore : IDisposable
     }
 
     internal long Shape => (long)_generation << 8 | (uint)_kindCount;
-    internal ulong Epoch => _epoch;
     internal void MatchRows(PlaybackImage m) => m.Same(_mask, _players.EntityCapacity);
 
     internal void Image(PlaybackImage m)
     {
-        var words = _players.PlayingWords;
-        if (!m.Saving) ClearSamples();
-        _sampled = m.Of(_sampled);
-        if (_sampled)
+        var install = m.Installing;
+        if (install) ClearSamples();
+        var sampled = m.Of(_sampled);
+        if (sampled)
             for (var i = 0; i < _players.EntityCapacity; i++)
             {
                 var count = m.Of((ushort)SamplesOf(i));
                 if (count == 0) continue;
-                m.Io(m.Saving ? CrossingsOf(i) : ReserveCrossings(i, count), (long)count * sizeof(KindCrossing));
-                if (!m.Saving) _crossings.GetOrAdd((uint)i + 1).Count = count;
+                var crossings = m.Saving ? CrossingsOf(i) : ReserveCrossings(i, count, m);
+                m.Io(crossings, (long)count * sizeof(KindCrossing));
+                if (install) _crossings.GetOrAdd((uint)i + 1).Count = count;
             }
-        if (_closedEntity != null) m.Io(_closedEntity, words * 8L);
-        _hasClosed = m.Of(_hasClosed);
-        _tickTablePulses = m.Of(_tickTablePulses);
-        _slowPulseMask = m.Of(_slowPulseMask);
-        DroppedPulses = m.Of(DroppedPulses);
+        m.Io(_closedEntity, _players.PlayingWords * 8L);
+        m.Io(ref _hasClosed);
+        var tick = m.Of(_tickTablePulses);
+        m.Io(ref _slowPulseMask);
+        var dropped = m.Of(DroppedPulses);
+        var captured = 0ul;
+        var hasCapture = _capturedPulses != null;
         for (var k = 0; k < _kindCount; k++)
         {
             var t = _tables[k];
@@ -614,23 +635,121 @@ public sealed unsafe partial class KindStore : IDisposable
             var n = m.Of(q->Count);
             if (n > q->Capacity)
             {
-                q->Items = Resize(q->Items, 0, n * q->Stride);
-                q->Capacity = n;
+                var items = m.Replace(q->Items, n * q->Stride);
+                if (install)
+                {
+                    q->Items = items;
+                    q->Capacity = n;
+                }
             }
             m.Io(q->Items, (long)n * q->Stride);
-            q->Count = n;
-            if (_pulseHits == null) continue;
+            if (install) q->Count = n;
             var h = _pulseHits + k;
             n = m.Of(h->Count);
-            if (!m.Saving)
+            if (n > h->Capacity)
             {
-                h->Count = 0;
-                h->Room(n);
+                var items = m.Replace(h->Items, n);
+                if (install)
+                {
+                    h->Items = items;
+                    h->Capacity = n;
+                }
             }
-            m.Io(h->Items, n * (long)sizeof(KindPulseHit));
-            h->Count = n;
+            if (m.Saving && n != 0 && (_capturedPulseMask >> k & 1) != 0)
+            {
+                var cells = OriginalCells(_capturedPulses + k);
+                for (var i = 0; i < n; i++)
+                {
+                    var hit = h->Items[i];
+                    hit.Cell = cells[hit.Cell];
+                    m.Of(hit);
+                }
+            }
+            else m.Io(h->Items, (long)n * sizeof(KindPulseHit));
+            if (n != 0)
+            {
+                ImagePulseValues(m, k, n, ref hasCapture);
+                captured |= 1ul << k;
+            }
+            if (install) h->Count = n;
         }
-        _tablePulses = m.PulseTables(_pulseValues, _kindCount, _tablePulses, _tickTablePulses);
+        if (install)
+        {
+            _sampled = sampled;
+            _capturedPulseMask = captured;
+            _t.FastPulseMask = _tickTablePulses = (tick & _tablePulses) | captured;
+            DroppedPulses = dropped;
+        }
+    }
+
+    const int PendingPulseVersion = 1;
+
+    static int* OriginalCells(KindPulseValues* capture) => capture->Start + capture->Cells + 1;
+
+    void ImagePulseValues(PlaybackImage m, int kind, int count, ref bool hasCapture)
+    {
+        m.Same(PendingPulseVersion);
+        var hits = _pulseHits[kind].Items;
+        var stride = _valueBytes[kind];
+        if (m.Saving)
+        {
+            var values = (_capturedPulseMask >> kind & 1) != 0 ? _capturedPulses + kind : _pulseValues + kind;
+            var total = 0;
+            for (var i = 0; i < count; i++)
+                total = checked(total + (values->Start[hits[i].Cell + 1] - values->Start[hits[i].Cell]));
+            m.Of(total);
+            for (var i = 0; i < count; i++)
+            {
+                var start = values->Start[hits[i].Cell];
+                var length = values->Start[hits[i].Cell + 1] - start;
+                m.Of(length);
+                m.Io(values->Data + (nuint)start * (nuint)stride, (long)length * stride);
+            }
+            return;
+        }
+
+        var valueCount = m.Of(0);
+        if (!hasCapture)
+        {
+            var all = (KindPulseValues*)m.Acquire((nuint)_kindCount * (nuint)sizeof(KindPulseValues));
+            if (!m.Reserving) _capturedPulses = all;
+            hasCapture = true;
+        }
+        var capture = _capturedPulses == null ? null : _capturedPulses + kind;
+        var offset = (2L * count * sizeof(int) + sizeof(int) + 63) & ~63L;
+        var bytes = offset + (long)valueCount * stride;
+        if (capture == null || capture->Bytes < bytes)
+        {
+            var start = (int*)m.Acquire((nuint)bytes);
+            if (!m.Reserving)
+            {
+                NativeMemory.AlignedFree(capture->Start);
+                capture->Start = start;
+                capture->Bytes = bytes;
+            }
+        }
+        if (!m.Reserving)
+        {
+            capture->Cells = count;
+            capture->Data = (byte*)capture->Start + offset;
+            capture->Stride = stride;
+            capture->Start[0] = 0;
+        }
+        var at = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var length = m.Of(0);
+            var data = m.Read((long)length * stride);
+            if (!m.Reserving)
+            {
+                OriginalCells(capture)[i] = hits[i].Cell;
+                hits[i].Cell = i;
+                capture->Start[i + 1] = at + length;
+                var size = (long)length * stride;
+                if (size != 0) Buffer.MemoryCopy(data, capture->Data + (long)at * stride, size, size);
+            }
+            at += length;
+        }
     }
 
     public void Sync(TimelineWorld world)
@@ -655,9 +774,18 @@ public sealed unsafe partial class KindStore : IDisposable
     void FlushPulseHits(int kind)
     {
         _slowPulseMask |= 1ul << kind;
+        if ((_capturedPulseMask >> kind & 1) != 0)
+        {
+            FlushPulseHits<int>(kind, _capturedPulses + kind);
+            _capturedPulseMask &= ~(1ul << kind);
+        }
+        else FlushPulseHits<byte>(kind, _pulseValues + kind);
+    }
+
+    void FlushPulseHits<T>(int kind, KindPulseValues* values)
+    {
         var hits = _pulseHits + kind;
         var table = _tables[kind];
-        var values = _pulseValues + kind;
         var bytes = _valueBytes[kind];
         var items = hits->Items;
         var starts = values->Start;
@@ -678,8 +806,9 @@ public sealed unsafe partial class KindStore : IDisposable
             {
                 var hit = items[h];
                 var cell = hit.Cell;
-                var timeline = TimelineOfPulse(cell >> 1);
-                var firing = new KindProvenance((ushort)((cell >> 1) - _pulseBase[timeline - 1]), (sbyte)(1 - 2 * (cell & 1)), 0) { Batch = 1 };
+                var firingCell = typeof(T) == typeof(int) ? OriginalCells(values)[cell] : cell;
+                var timeline = TimelineOfPulse(firingCell >> 1);
+                var firing = new KindProvenance((ushort)((firingCell >> 1) - _pulseBase[timeline - 1]), (sbyte)(1 - 2 * (firingCell & 1)), 0) { Batch = 1 };
                 for (var n = starts[cell]; n < starts[cell + 1]; n++)
                 {
                     var entry = table->At(row, index);
@@ -1129,7 +1258,11 @@ public sealed unsafe partial class KindStore : IDisposable
             for (var k = 0; k < _kindCount; k++) _pulseHits[k].Free();
         if (_pulseValues != null)
             for (var k = 0; k < _kindCount; k++) _pulseValues[k].Free();
-        Free4(_tables, _mask, _offset, null);
+        if (_capturedPulses != null)
+            for (var k = 0; k < _kindCount; k++) NativeMemory.AlignedFree(_capturedPulses[k].Start);
+        Free4(_tables, _mask, _offset, _capturedPulses);
+        _capturedPulses = null;
+        _capturedPulseMask = 0;
         Free4(_rows, _closure, _pairs, _pairStart);
         for (var i = 0; i < _crossings.Capacity; i++) NativeMemory.AlignedFree(_crossings.Items[i].Value.Items);
         if (_crossingPool != null)
@@ -1181,7 +1314,6 @@ public sealed unsafe partial class KindStore : IDisposable
         foreach (var column in _columns.Values) NativeMemory.AlignedFree((void*)column);
         _columns.Clear();
         _players.AttachKinds(null);
-        _players.LibraryEpoch = _epoch;
         GC.SuppressFinalize(this);
     }
 

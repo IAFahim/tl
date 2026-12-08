@@ -6,58 +6,59 @@ public sealed unsafe class PlaybackImage : IDisposable
 {
     byte* _data;
     long _capacity, _at;
-    KindPulseValues* _pulseValues;
-    int _pulseValueCount;
-    ulong _pulseTables;
-    internal bool Saving;
-    internal uint HistoryGeneration;
+    List<nint>? _allocations;
+    int _allocation;
+    internal bool Saving { get; private set; }
+    internal bool Reserving { get; private set; }
+
+    internal bool Installing => !Saving && !Reserving;
 
     public long Length { get; private set; }
 
-    internal void Begin(bool saving)
+    internal void Begin(bool saving, bool reserving = false)
     {
-        if (!saving && Length == 0) throw new InvalidOperationException("The image holds no saved table.");
-        if (saving) FreePulseTables();
+        if (saving) Length = 0;
+        else if (Length == 0) throw new InvalidOperationException("The image holds no saved table.");
         Saving = saving;
+        Reserving = reserving;
         _at = 0;
+        _allocation = 0;
     }
 
-    internal ulong PulseTables(KindPulseValues* values, int count, ulong available, ulong tick)
+    internal void* Acquire(nuint bytes)
     {
-        if (Saving)
+        if (Reserving)
         {
-            var needed = available | tick;
-            if (needed != 0)
-            {
-                _pulseValues = KindStore.Zeroed<KindPulseValues>(count);
-                _pulseValueCount = count;
-            }
-            for (var bits = needed; bits != 0; bits &= bits - 1)
-            {
-                var kind = KindStore.Tz(bits);
-                _pulseValues[kind] = values[kind].Clone();
-            }
-            return _pulseTables = available;
+            var allocations = _allocations ??= new();
+            allocations.Add(0);
+            allocations[^1] = (nint)KindStore.Zeroed(bytes);
+            return null;
         }
-
-        var restored = _pulseTables | tick;
-        for (var extra = available & ~restored; extra != 0; extra &= extra - 1)
-            values[KindStore.Tz(extra)].Free();
-        for (var bits = restored; bits != 0; bits &= bits - 1)
-        {
-            var kind = KindStore.Tz(bits);
-            if (values[kind].Data == null) values[kind] = _pulseValues[kind].Clone();
-        }
-        return _pulseTables;
+        var data = _allocations![_allocation];
+        _allocations[_allocation++] = 0;
+        return (void*)data;
     }
 
-    void FreePulseTables()
+    internal T* Replace<T>(T* previous, int count) where T : unmanaged
     {
-        for (var k = 0; k < _pulseValueCount; k++) _pulseValues[k].Free();
-        NativeMemory.AlignedFree(_pulseValues);
-        _pulseValues = null;
-        _pulseValueCount = 0;
-        _pulseTables = 0;
+        var data = (T*)Acquire((nuint)count * (nuint)sizeof(T));
+        if (!Reserving) NativeMemory.AlignedFree(previous);
+        return data;
+    }
+
+    internal void ReleaseReservations()
+    {
+        if (_allocations == null) return;
+        foreach (var data in _allocations) NativeMemory.AlignedFree((void*)data);
+        _allocations.Clear();
+    }
+
+    internal byte* Read(long bytes)
+    {
+        if (bytes < 0 || bytes > Length - _at) Mismatch();
+        var data = _data + _at;
+        _at += bytes;
+        return data;
     }
 
     internal void Io(void* p, long bytes)
@@ -73,14 +74,25 @@ public sealed unsafe class PlaybackImage : IDisposable
             _capacity = capacity;
         }
         if (Saving) Buffer.MemoryCopy(p, _data + _at, bytes, bytes);
-        else Buffer.MemoryCopy(_data + _at, p, bytes, bytes);
+        else
+        {
+            var data = Read(bytes);
+            if (!Reserving) Buffer.MemoryCopy(data, p, bytes, bytes);
+            return;
+        }
         _at += bytes;
     }
 
     internal T Of<T>(T value) where T : unmanaged
     {
+        if (!Saving) return Unsafe.ReadUnaligned<T>(Read(sizeof(T)));
         Io(&value, sizeof(T));
         return value;
+    }
+
+    internal void Io<T>(ref T value) where T : unmanaged
+    {
+        fixed (T* p = &value) Io(p, sizeof(T));
     }
 
     internal void Same(long value, bool valid = true)
@@ -104,11 +116,12 @@ public sealed unsafe class PlaybackImage : IDisposable
     internal void End()
     {
         if (Saving) Length = _at;
+        else if (Reserving && _at != Length) Mismatch();
     }
 
     public void Dispose()
     {
-        FreePulseTables();
+        ReleaseReservations();
         NativeMemory.AlignedFree(_data);
         _data = null;
         _capacity = Length = 0;
@@ -117,7 +130,7 @@ public sealed unsafe class PlaybackImage : IDisposable
 
     ~PlaybackImage()
     {
-        FreePulseTables();
+        ReleaseReservations();
         NativeMemory.AlignedFree(_data);
     }
 }

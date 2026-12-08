@@ -360,28 +360,6 @@ public unsafe struct KindPulseValues
         }
     }
 
-    internal readonly KindPulseValues Clone()
-    {
-        var startBytes = (Cells + 1L) * sizeof(int);
-        var dataBytes = Math.Max(Stride, Bytes - startBytes);
-        var copy = this;
-        copy.Start = null;
-        copy.Data = null;
-        try
-        {
-            copy.Start = (int*)NativeMemory.AlignedAlloc((nuint)startBytes, 64);
-            copy.Data = (byte*)NativeMemory.AlignedAlloc((nuint)dataBytes, 64);
-            Buffer.MemoryCopy(Start, copy.Start, startBytes, startBytes);
-            Buffer.MemoryCopy(Data, copy.Data, dataBytes, dataBytes);
-            return copy;
-        }
-        catch
-        {
-            copy.Free();
-            throw;
-        }
-    }
-
     internal void Free()
     {
         NativeMemory.AlignedFree(Start);

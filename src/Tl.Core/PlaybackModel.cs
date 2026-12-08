@@ -317,7 +317,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         return history;
     }
 
-    uint HistoryGeneration => (uint)(_kinds?.Epoch ?? LibraryEpoch);
+    uint HistoryGeneration => (uint)LibraryEpoch;
 
     internal void SetHistory(int entity, int slot, MotionHistory history)
     {
@@ -593,12 +593,20 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public void Save(PlaybackImage image) => Image(image, true);
 
-    public void Restore(PlaybackImage image) => Image(image, false);
+    public void Restore(PlaybackImage image)
+    {
+        try
+        {
+            Image(image, false, true);
+            Image(image, false);
+        }
+        finally { image?.ReleaseReservations(); }
+    }
 
-    void Image(PlaybackImage m, bool saving)
+    void Image(PlaybackImage m, bool saving, bool reserving = false)
     {
         if (m is null) throw new ArgumentNullException(nameof(m));
-        m.Begin(saving);
+        m.Begin(saving, reserving);
         m.Same(_entities);
         m.Same(_slotsPerEntity);
         if (saving) _kinds?.Sync();
@@ -610,7 +618,7 @@ public sealed unsafe class PlaybackTable : IDisposable
             Thaw();
             _kinds?.UndenseAll();
         }
-        else
+        else if (!reserving)
         {
             Frozen = false;
             if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
@@ -620,31 +628,31 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.Io(_spilled, _spilledWords * 8L);
         m.Io(_playing, _playingWords * 8L);
         var used = m.Of(_blocksUsed);
-        Reserve(used);
+        if (used > _blocksCapacity)
+        {
+            var blocks = m.Replace(_blocks, used);
+            var due = Next == null ? null : m.Replace(_blockDue, used);
+            if (!reserving)
+            {
+                _blocks = blocks;
+                _blockDue = due;
+                _blocksCapacity = used;
+            }
+        }
         m.Io(_blocks, (long)used * Playback.Bytes);
-        _blocksUsed = used;
         fixed (int* heads = _freeHeads) m.Io(heads, _freeHeads.Length * 4L);
-        Clock = m.Of(Clock);
-        DenseClock = m.Of(DenseClock);
-        DroppedStarts = m.Of(DroppedStarts);
-        _wait = m.Of(_wait);
-        _back = m.Of(_back);
+        if (m.Installing) _blocksUsed = used;
+        m.Io(ref Clock);
+        m.Io(ref DenseClock);
+        var dropped = m.Of(DroppedStarts);
+        if (m.Installing) DroppedStarts = dropped;
+        m.Io(ref _wait);
+        m.Io(ref _back);
         RequestQueue.Image(_consumer, m);
         RequestQueue.Image(_pending, m);
         ClosingList.Image(_closing, m);
         _keys.Image(m);
         _history.Image(m);
-        var generation = HistoryGeneration;
-        if (saving) m.HistoryGeneration = generation;
-        else if (m.HistoryGeneration != generation)
-            for (var i = 0; i < _history.Capacity; i++)
-            {
-                ref var record = ref _history.Items[i];
-                if (record.Key == 0) continue;
-                ref var history = ref record.Value;
-                if (history.Generation == m.HistoryGeneration) history.Generation = generation;
-                else history = default;
-            }
         _kinds?.Image(m);
         m.End();
     }

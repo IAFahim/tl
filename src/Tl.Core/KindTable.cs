@@ -210,11 +210,18 @@ public unsafe struct KindTable
     {
         var capacity = Math.Min(Math.Max(4, Capacity(row) * 2), ushort.MaxValue);
         if (capacity == Capacity(row)) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
-        var raw = (byte*)Zeroed(8u + (nuint)capacity * (nuint)(Stride + 4));
-        *(int*)raw = capacity;
+        var raw = (byte*)Zeroed(RowBytes(capacity));
         var length = Length[row];
         Buffer.MemoryCopy(Data(row), raw + 8, (long)capacity * Stride, (long)length * Stride);
         Buffer.MemoryCopy(Firing(row), raw + 8 + (long)capacity * Stride, capacity * 4L, length * 4L);
+        InstallRow(row, capacity, raw);
+    }
+
+    nuint RowBytes(int capacity) => 8u + (nuint)capacity * (nuint)(Stride + 4);
+
+    void InstallRow(int row, int capacity, byte* raw)
+    {
+        *(int*)raw = capacity;
         if (IsSpilled(row)) NativeMemory.AlignedFree(HeapOf(row));
         if (Inline == 0) _heap[row] = raw;
         else *(byte**)InlineRow(row) = raw;
@@ -225,25 +232,45 @@ public unsafe struct KindTable
     {
         m.Io(Active, Words * 8L);
         m.Io(Enabled, Words * 8L);
-        if (!m.Saving)
+        var install = m.Installing;
+        if (install)
         {
             Disabled = Rows;
             for (var w = 0; w < Words; w++) Disabled -= Pop(Enabled[w]);
         }
-        m.Io(Deferred, Rows * 2L);
+        var deferred = m.Reserving ? m.Read(Rows * 2L) : null;
+        if (!m.Reserving) m.Io(Deferred, Rows * 2L);
+        var hasProvenance = _provenance != null;
         for (var r = 0; r < Rows; r++)
         {
             var n = m.Of(Length[r]);
-            for (Length[r] = 0; Capacity(r) < n;) Grow(r);
-            Length[r] = n;
+            if (Capacity(r) < n)
+            {
+                var raw = (byte*)m.Acquire(RowBytes(n));
+                if (install) InstallRow(r, n, raw);
+            }
+            if (install) Length[r] = n;
             m.Io(Data(r), (long)n * Stride);
             m.Io(Firing(r), n * 4L);
-            if (Deferred[r] != 0)
+            if ((m.Reserving ? Unsafe.ReadUnaligned<ushort>(deferred + r * 2L) : Deferred[r]) == 0) continue;
+            var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[r]) : 0);
+            if (!hasProvenance)
             {
-                var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[r]) : 0);
-                if (!m.Saving) WriteProvenance(r, count - 1, default);
-                m.Io(_provenance[r] + 1, (long)count * sizeof(KindProvenance));
+                var all = (KindProvenance**)m.Acquire((nuint)Rows * (nuint)sizeof(nint));
+                if (install) _provenance = all;
+                hasProvenance = true;
             }
+            var row = _provenance == null ? null : _provenance[r];
+            if (row == null || *(int*)row < count)
+            {
+                row = m.Replace(row, count + 1);
+                if (install)
+                {
+                    _provenance[r] = row;
+                    *(int*)row = count;
+                }
+            }
+            m.Io(row + 1, (long)count * sizeof(KindProvenance));
         }
     }
 

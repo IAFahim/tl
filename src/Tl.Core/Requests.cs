@@ -140,10 +140,24 @@ public unsafe struct RequestQueue
     internal static void Image(RequestQueue* queue, PlaybackImage m)
     {
         var n = m.Of(queue->_count);
-        while (n > queue->_capacity) Grow(queue);
+        if (n > queue->_capacity)
+        {
+            var items = m.Replace(queue->_items, n);
+            var scratch = m.Replace(queue->_scratch, n);
+            if (!m.Reserving)
+            {
+                queue->_items = items;
+                queue->_scratch = scratch;
+                queue->_capacity = n;
+            }
+        }
         m.Io(queue->_items, (long)n * sizeof(RequestRecord));
-        queue->_count = n;
-        queue->_sequence = m.Of(queue->_sequence);
+        var sequence = m.Of(queue->_sequence);
+        if (m.Installing)
+        {
+            queue->_count = n;
+            queue->_sequence = sequence;
+        }
     }
 
     static void Grow(RequestQueue* queue)
@@ -195,9 +209,17 @@ public unsafe struct ClosingList
     internal static void Image(ClosingList* list, PlaybackImage m)
     {
         var n = m.Of(list->_count);
-        list->Reserve(n);
+        if (n > list->_capacity)
+        {
+            var items = m.Replace(list->_items, n);
+            if (!m.Reserving)
+            {
+                list->_items = items;
+                list->_capacity = n;
+            }
+        }
         m.Io(list->_items, (long)n * sizeof(Entry));
-        list->_count = n;
+        if (m.Installing) list->_count = n;
     }
 
     void Reserve(int size)

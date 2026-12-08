@@ -316,6 +316,52 @@ public sealed unsafe class PlaybackImageTests
     }
 
     [Fact]
+    public void AnInterruptedOverwriteInvalidatesThePreviousImage()
+    {
+        using var players = new PlaybackTable(1);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        Assert.True(image.Length > 0);
+
+        image.Begin(true);
+        image.Of(17);
+        Assert.Equal(0, image.Length);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+
+        players.Save(image);
+        players.Restore(image);
+    }
+
+    [Fact]
+    public void RepublishingTheSameLibraryRejectsTheImageAndDropsTheReturnPoint()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 2 },
+            new() { Id = 2, Duration = 3 }
+        };
+        var publication = new LibraryView { Timelines = timelines, TimelineCount = 2 };
+        using var world = new TimelineWorld();
+        world.AdoptView(publication);
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var image = new PlaybackImage();
+        players.Start(0, 1, 0, 71);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.HistoryOf(0, 0).Predecessor);
+        players.Save(image);
+
+        world.AdoptView(publication);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        store.Sync(world);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        world.Tick(players, false);
+        Assert.False(players.IsPlaying(0, 1));
+    }
+
+    [Fact]
     public void AWorldSwitchValidatesSlotsBeforeBindingToTheNewLibrary()
     {
         using var world = new TimelineWorld(Library());
