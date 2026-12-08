@@ -140,12 +140,8 @@ public unsafe struct RequestQueue
         var n = m.Of(queue->_count);
         queue->Reserve(n, m);
         m.Io(queue->_items, (long)n * sizeof(RequestRecord));
-        var sequence = m.Of(queue->_sequence);
-        if (m.Installing)
-        {
-            queue->_count = n;
-            queue->_sequence = sequence;
-        }
+        m.Io(ref queue->_sequence);
+        if (m.Installing) queue->_count = n;
     }
 
     void Reserve(int needed, PlaybackImage? image = null)

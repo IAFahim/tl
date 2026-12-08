@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using KindGame;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Tl;
 using Xunit;
 
@@ -459,6 +461,21 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.True(retained == destination.PulseValues<int, ConstantPulse>(kind, 0, ref eval));
     }
 
+    static byte[] DamageLibrary(int[] amounts, params Assembly[] assemblies)
+    {
+        var stomp = new Gen.Tlb.TypedTimeline { Name = "stomp", Duration = 5 };
+        foreach (var amount in amounts)
+        {
+            var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack), Data = BitConverter.GetBytes(1f) };
+            track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 2, End = 3, Data = BitConverter.GetBytes(amount) });
+            stomp.Tracks.Add(track);
+        }
+        var manifest = Gen.Tlb.LibraryBake.Manifest(["stomp"], [], 60);
+        var tlb = Gen.Tlb.LibraryBake.BakeTyped(stomp, manifest);
+        var kinds = assemblies.Length == 0 ? null : Gen.Tlb.LibraryBake.KindPayload("stomp", tlb, Gen.Tlb.LibraryBake.Kinds(assemblies));
+        return LibraryAssembler.Assemble([new LibraryPart { Name = "stomp", Tlb = tlb, Kinds = kinds }], 60, LibrarySettings.Default);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
@@ -466,22 +483,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData(true, true)]
     public void ReloadKeepsAdmittedHitsWithTheirFiringValue(bool tickBeforeDelivery, bool disabled)
     {
-        static byte[] Library(int? amount)
-        {
-            var stomp = new Gen.Tlb.TypedTimeline { Name = "stomp", Duration = 5 };
-            var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack), Data = BitConverter.GetBytes(1f) };
-            if (amount is { } value)
-            {
-                track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 2, End = 3, Data = BitConverter.GetBytes(value) });
-                stomp.Tracks.Add(track);
-            }
-            var manifest = Gen.Tlb.LibraryBake.Manifest(["stomp"], [], 60);
-            var tlb = Gen.Tlb.LibraryBake.BakeTyped(stomp, manifest);
-            var kinds = amount == null ? null : Gen.Tlb.LibraryBake.KindPayload("stomp", tlb, Gen.Tlb.LibraryBake.Kinds([typeof(HitTrack).Assembly]));
-            return LibraryAssembler.Assemble([new LibraryPart { Name = "stomp", Tlb = tlb, Kinds = kinds }], 60, LibrarySettings.Default);
-        }
-
-        var before = Library(25);
+        var before = DamageLibrary([25], typeof(HitTrack).Assembly);
         int[] Trace(byte[]? after, bool removesDamage = false)
         {
             using var world = new TimelineWorld(before);
@@ -541,8 +543,116 @@ public sealed unsafe class KindRunTests : IDisposable
         var uninterrupted = Trace(null);
         Assert.Equal([delivered, delivered - 25], uninterrupted);
         Assert.Equal(uninterrupted, Trace(before));
-        Assert.Equal([delivered, delivered - 50], Trace(Library(50)));
-        Assert.Equal([1000, 1000], Trace(Library(null), removesDamage: true));
+        Assert.Equal([delivered, delivered - 50], Trace(DamageLibrary([50], typeof(HitTrack).Assembly)));
+        Assert.Equal([1000, 1000], Trace(DamageLibrary([]), removesDamage: true));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReloadDeliversTheCapturedValueWhenAForeignFeederJoinsFirst(bool tickBeforeDelivery)
+    {
+        var foreign = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("ForeignDamage"), AssemblyBuilderAccess.Run);
+        var track = foreign.DefineDynamicModule("Tracks").DefineType("ForeignHit", TypeAttributes.Public | TypeAttributes.Sealed, typeof(ValueType));
+        track.AddInterfaceImplementation(typeof(ITrack<HitTrack, HitClip>));
+        var start = track.DefineMethod("Start", MethodAttributes.Public | MethodAttributes.Static, typeof(int), [typeof(Frame<HitTrack, HitClip>).MakeByRefType()]);
+        start.SetCustomAttribute(new CustomAttributeBuilder(typeof(PulseAttribute).GetConstructor([typeof(Type)])!, [typeof(Damage)],
+            [typeof(PulseAttribute).GetProperty(nameof(PulseAttribute.On))!], [ClipEvent.Start]));
+        var il = start.GetILGenerator();
+        il.Emit(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ret);
+        track.CreateType();
+
+        using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var health = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = health };
+        vitals.Run(world, players);
+        players.Start(0, 1);
+        for (var tick = 0; tick < 3; tick++) world.Tick(players);
+        const string damage = "KindGame.Damage";
+        Assert.Equal(1, store.PulseHitsOf(store.IndexOf(damage))->Count);
+
+        world.Reload(DamageLibrary([50], typeof(HitTrack).Assembly, foreign));
+        if (tickBeforeDelivery) world.Tick(players);
+        store.Sync(world);
+        store.Join(damage, sizeof(int), "ForeignHit.Start:1", 1, out var foreignPart);
+        Assert.Equal(0, foreignPart);
+        var eval = new ConstantPulse(0);
+        var foreignReceivedCapture = store.DispatchPulseValues<int, ConstantPulse>(store.IndexOf(damage), foreignPart, ref eval) != null;
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+        Assert.False(foreignReceivedCapture);
+        Assert.Equal(0, store.DroppedPulses);
+        Assert.Equal(0, store.PulseHitsOf(store.IndexOf(damage))->Count);
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+    }
+
+    [Fact]
+    public void ReloadCountsEveryPulseFromAnIncompatibleHit()
+    {
+        using var world = new TimelineWorld(DamageLibrary([25, 50], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var values = PrepareDamage(world, players, store, 25);
+        players.Start(0, 1);
+        for (var tick = 0; tick < 3; tick++) world.Tick(players);
+        var hits = store.PulseHitsOf(store.IndexOf("KindGame.Damage"));
+        Assert.Equal(1, hits->Count);
+        var cell = hits->Items[0].Cell;
+        Assert.Equal(2, values->Start[cell + 1] - values->Start[cell]);
+
+        world.Reload(DamageLibrary([]));
+        world.Tick(players);
+        Assert.Equal(2, store.DroppedPulses);
+    }
+
+    [Fact]
+    public void ReloadDropsQueuedPulsesWhenTheKindOnlyAcceptsSpans()
+    {
+        const string damage = "KindGame.Damage";
+        using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var pulses = store.Pulses<int>(damage);
+        pulses.To(0, 25);
+        pulses.To(0, 50);
+
+        const string spans = """
+            extern alias Game;
+            using Tl;
+            using HitClip = Game::KindGame.HitClip;
+            using HitTrack = Game::KindGame.HitTrack;
+            namespace KindGame;
+            [TlKind(Accepts = KindEntries.Spans, Mode = KindMode.Each)]
+            public struct Damage
+            {
+                public static void Apply(in int damage) { }
+            }
+            public struct SpanDamage : ITrack<HitTrack, HitClip>
+            {
+                [Feeds(typeof(Damage))]
+                public static int Evaluate(in Frame<HitTrack, HitClip> frame) => frame.Clip.Amount;
+            }
+            """;
+        var game = MetadataReference.CreateFromFile(typeof(HitTrack).Assembly.Location, MetadataReferenceProperties.Assembly.WithAliases(["Game"]));
+        var compilation = CSharpCompilation.Create("SpanDamage", [CSharpSyntaxTree.ParseText(spans)], EmissionTests.References().Append(game),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var assembly = new MemoryStream();
+        var result = compilation.Emit(assembly);
+        Assert.True(result.Success, string.Join("\n", result.Diagnostics));
+
+        world.Reload(DamageLibrary([25], Assembly.Load(assembly.ToArray())));
+        store.Sync(world);
+        var kind = store.IndexOf(damage);
+        Assert.True(kind >= 0);
+        Assert.Throws<ArgumentException>(() => store.Pulses<int>(damage));
+        Assert.Equal(2, store.DroppedPulses);
+        world.Tick(players);
+        Assert.Equal(0, store.Table(kind)->Length[0]);
+        Assert.Equal(2, store.DroppedPulses);
     }
 
     [Fact]
@@ -1061,6 +1171,49 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.True(players.IsPlaying(0, Stomp));
         Assert.Equal(0u, players.InstanceKeyOf(0, 0));
         Assert.Equal(43u, players.InstanceKeyOf(0, 1));
+    }
+
+    struct PlaybackRows(PlaybackTable players) : IKindRows
+    {
+        public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance) => throw new NotSupportedException();
+        public void Purge(int row, byte slot) { }
+        public MotionHistory HistoryOf(int row, int slot) => players.HistoryOf(row, slot);
+        public void SetHistory(int row, int slot, in MotionHistory history) => players.SetHistory(row, slot, history);
+        public KindCrossing* ReserveCrossings(int row, ushort length) => throw new NotSupportedException();
+        public void Sampled(int row, ushort samples) => throw new NotSupportedException();
+        public void ClearSlot(int row, int slot) => players.ClearSlot(row, slot);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReloadClearsReturnHistoryAndStopInstanceStillStopsTheSurvivingKey(bool useUnityRebindRule)
+    {
+        var library = HandoverLibrary(duration: 1, delta: 0, pulseAt: 0, witnessDelta: 0);
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(1);
+        players.Start(0, 1, 0, 42);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        Assert.True(players.IsPlaying(0, 2));
+        Assert.Equal(1, players.HistoryOf(0, 0).Predecessor);
+        world.Reload(library);
+        if (useUnityRebindRule)
+        {
+            var tables = new KindTables { Timelines = world._view.Timelines, TimelineCount = world._view.TimelineCount };
+            var rows = new PlaybackRows(players);
+            Assert.True(KindRules.Rebind(in tables, ref rows, 0, ref *players.View.SlotOf(0, 0), 0));
+            Assert.True(players.HistoryOf(0, 0).Empty);
+            world.BindPlaybacks(players);
+        }
+        else world.ApplyRequests(players);
+
+        Assert.True(players.IsPlaying(0, 2));
+        Assert.Equal(42u, players.InstanceKeyOf(0, 0));
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        players.StopInstance(0, 42);
+        world.ApplyRequests(players);
+        Assert.False(players.IsPlaying(0, 2));
     }
 
     [Fact]

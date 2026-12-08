@@ -139,9 +139,12 @@ public static unsafe class KindRules
     {
         if (s.Timeline == 0) return false;
         rows.Purge(row, (byte)slot);
-        if ((s.Flags & HasSideState) != 0) rows.ClearSlot(row, slot);
-        s.Flags &= ~HasSideState;
-        return PlaybackRules.Rebind(ref s, t.Timelines, t.TimelineCount);
+        var side = (s.Flags & HasSideState) != 0;
+        var kept = PlaybackRules.Rebind(ref s, t.Timelines, t.TimelineCount);
+        if (!side) return kept;
+        if (kept) rows.SetHistory(row, slot, default);
+        else rows.ClearSlot(row, slot);
+        return kept;
     }
 
     public static void Close<TRows>(in KindTables t, ref TRows rows, int row, ref Playback s, int slot, int stepDir = 1) where TRows : struct, IKindRows

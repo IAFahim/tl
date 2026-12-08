@@ -4,7 +4,7 @@
 
 When a live library is replaced, both hosts rebind playbacks on replaced timelines. The rule removes entries belonging to the old playback, clamps its tick to the replacement timeline, and preserves pause, direction and held state. An active playback keeps its tick for the replacement step and re-enters only the active spans, marked synthetic on that step. Clip-start, clip-end and marker pulses are not repeated. A playback that has not started yet still begins once. A stopping playback is removed.
 
-Publishing, reloading or swapping a library starts a new history for `Next` return points. Surviving playbacks keep their instance keys across a library reload. Registering markers and changing parameter bindings preserve return points.
+Publishing, reloading or swapping a library clears `Next` return points and preserves instance keys on surviving playbacks on both hosts. Registering markers and changing parameter bindings preserve return points.
 
 A span feeder sees `Synthetic` on the step its playback began mid-clip or re-entered after a replacement or a seek, and not on the later ticks of that clip: spans come from the library's load-time table, not from per-entity entries that carried the flag.
 
@@ -135,9 +135,9 @@ A pending fast hit saves its firing-time value bytes. The destination keeps its 
 
 The .NET image uses the first header word for version and entity capacity. The current format widens the unsigned 32-bit complement of the entity count to 64 bits. Restore rejects earlier formats before reserving storage. An eight-byte pending-kind mask marks the kinds with saved hits. Each marked kind stores its hit count and evaluator part. Each hit stores its entity, slot, firing timeline, tick, direction and evaluated values. An empty hit mask requires no allocation once the image is warm.
 
-The image owns its bytes. The destination copies pending hits into a separate, 64-byte-aligned block. Dispatch borrows the capture for the matching part, uses hit-local cell indices and finishes its worker ranges before the coordinator clears or compacts the hits. The next restore may replace or overwrite those bytes.
+The image owns its bytes. The destination copies pending hits into a separate, 64-byte-aligned block. Dispatch borrows the capture for the kind's current owner part, even if a foreign feeder joined first after reload. It uses hit-local cell indices and finishes its worker ranges before the coordinator clears or compacts the hits. The next restore may replace or overwrite those bytes.
 
-On reload, the .NET store captures nonempty fast hit queues before releasing their tables. It carries evaluated values and decoded firing provenance by kind name and entity, even if the next library changes the value it would evaluate at that crossing. The store adds hits and queued pulses from absent or incompatible kinds to `DroppedPulses`. The current kind's enablement governs delivery, and each hit is consumed once.
+On reload, the .NET store captures nonempty fast hit queues before releasing their tables. It carries evaluated values and decoded firing provenance by kind name and entity, even if the next library changes the value it would evaluate at that crossing. For absent kinds, changed value widths or kinds that become spans-only, `DroppedPulses` counts every captured value and queued pulse. The current kind's enablement governs delivery, and each hit is consumed once.
 
 Deferred pulses preserve their original dispatch batches, including separate crossings in a rated step. Each kind applies those batches in firing order before consuming the current step. Custom hosts should recompile against the updated `KindRules.Close` signature and pass the signed world step to capture interruption direction.
 

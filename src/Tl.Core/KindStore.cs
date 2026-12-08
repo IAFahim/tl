@@ -287,7 +287,8 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         if ((uint)kind >= (uint)_kindCount) return null;
         var capture = Captured(kind);
-        if (capture != null && (!dispatch || capture->Part != part)) return null;
+        if (capture != null && (!dispatch || (_parts[kind] is { } parts
+            ? (uint)part >= (uint)parts.Count || parts[part] != 0 : capture->Part != part))) return null;
         var v = _pulseValues + kind;
         var ptr = Volatile.Read(ref *(nint*)&v->Data);
         if (ptr == default && Volatile.Read(ref v->Cells) >= 0)
@@ -322,7 +323,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (buf == null) return;
         var first = limit < _players.EntityCapacity ? buf->LowerBound(limit) : buf->Count;
         var kept = buf->Count - first;
-        if (kept != 0) new Span<KindPulseHit>(buf->Items + first, kept).CopyTo(new(buf->Items, kept));
+        if (kept != 0) Copy(buf->Items + first, buf->Items, kept);
         if (kept == 0 && buf->Capacity > Math.Max(4096, buf->Count * 8)) buf->Free();
         buf->Count = kept;
         if (_capturedPulseMask != 0 && kept == 0) _capturedPulseMask &= ~(1ul << kind);
@@ -698,7 +699,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (kind < 0)
         {
             m.Read((long)count * (2 * sizeof(int) + sizeof(byte) + sizeof(PulseFiring)) + (long)valueCount * stride);
-            if (m.Installing) DroppedPulses += count;
+            if (m.Installing) DroppedPulses += valueCount;
             return;
         }
         if (_capturedPulses == null) _capturedPulses = Zeroed<KindPulseValues>(_kindCount);
@@ -759,7 +760,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return pending;
     }
 
-    void ImagePendingPulses(PlaybackImage m, ulong pending = 0, string[]? names = null, int[]? sizes = null)
+    void ImagePendingPulses(PlaybackImage m, ulong pending, string[]? names = null, int[]? sizes = null)
     {
         for (var bits = m.Of(pending); bits != 0; bits &= bits - 1)
         {
@@ -767,10 +768,11 @@ public sealed unsafe partial class KindStore : IDisposable
             var stride = (sizes ?? _valueBytes)[kind];
             var count = m.Of(m.Saving ? _pulseHits[kind].Count : 0);
             var next = names == null ? kind : IndexOf(names[kind]);
-            if (next >= 0 && (_valueBytes[next] != stride || _pulseModes[next] == 0)) next = -1;
-            ImagePulseHits(m, next, count, stride);
+            ImagePulseHits(m, AcceptsPulse(next, stride) ? next : -1, count, stride);
         }
     }
+
+    bool AcceptsPulse(int kind, int bytes) => kind >= 0 && _valueBytes[kind] == bytes && _pulseModes[kind] != 0;
 
     public void Sync(TimelineWorld world)
     {
@@ -980,15 +982,15 @@ public sealed unsafe partial class KindStore : IDisposable
             if (hits != null)
             {
                 hits.Begin(false, true);
-                ImagePendingPulses(hits, names: names, sizes: sizes);
+                ImagePendingPulses(hits, 0, names, sizes);
                 hits.End();
                 hits.Begin(false);
-                ImagePendingPulses(hits, names: names, sizes: sizes);
+                ImagePendingPulses(hits, 0, names, sizes);
             }
             for (var k = 0; k < names.Length; k++)
             {
                 var next = IndexOf(names[k]);
-                if (next < 0 || _valueBytes[next] != sizes[k]) DroppedPulses += queues[k].Count;
+                if (!AcceptsPulse(next, sizes[k])) DroppedPulses += queues[k].Count;
                 else (_queues[next], queues[k]) = (queues[k], default(PulseQueue));
             }
         }
@@ -1237,9 +1239,6 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static T* Zeroed<T>(int count) where T : unmanaged => (T*)Zeroed((nuint)count * (nuint)sizeof(T));
 
-    internal static void* Allocate(nuint bytes, PlaybackImage? image)
-        => image == null ? Zeroed(bytes) : image.Acquire(bytes);
-
     internal static void Reserve<T>(ref T* items, ref int capacity, int needed, int used, int minimum, PlaybackImage? image, int stride = 1)
         where T : unmanaged
     {
@@ -1253,7 +1252,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static T* Resize<T>(T* items, int used, int count, PlaybackImage? image = null) where T : unmanaged
     {
-        var result = (T*)Allocate((nuint)count * (nuint)sizeof(T), image);
+        var result = image == null ? Zeroed<T>(count) : (T*)image.Acquire((nuint)count * (nuint)sizeof(T));
         if (image?.Reserving == true) return null;
         if (image == null) Copy(items, result, used);
         NativeMemory.AlignedFree(items);
