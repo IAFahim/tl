@@ -43,6 +43,64 @@ public sealed unsafe class KindTableTests
     }
 
     [Fact]
+    public void ImageKeepsUnalignedRowLengthsInterleavedWithFiringAndDeferredProvenance()
+    {
+        var a = KindTable.Create(0, [0, 1, 2], 2, 12);
+        var b = KindTable.Create(0, [0, 1, 2], 2, 12);
+        using var image = new PlaybackImage();
+        try
+        {
+            Add(a, 0, 1, 40, KindEntryFlags.Pulse);
+            a->SetProvenance(0, 0, new KindProvenance(137, -1, 4) { Batch = 9 });
+            *(uint*)((byte*)a->At(0, 0) + 8) = 654321;
+            Add(a, 2, 2, 41, KindEntryFlags.Pulse);
+            a->SetProvenance(2, 0, new KindProvenance(256, 1, 6));
+            a->SetEnabled(1, false);
+            Add(b, 1, 3, 99);
+            image.Begin(true);
+            image.Of<byte>(29);
+            a->Image(image);
+            image.End();
+            Assert.Equal(1 + 16 + 6 + 6 + 2 * 16 + 4 + 8, image.Length);
+
+            image.Begin(false);
+            Assert.Equal((byte)29, image.Of<byte>(0));
+            Assert.Equal(5ul, image.Of(0ul));
+            Assert.Equal(5ul, image.Of(0ul));
+            Assert.Equal((ushort)1, image.Of<ushort>(0));
+            Assert.Equal((ushort)0, image.Of<ushort>(0));
+            Assert.Equal((ushort)0, image.Of<ushort>(0));
+            Assert.Equal((ushort)1, image.Of<ushort>(0));
+            Assert.Equal((ushort)1, image.Of<KindEntry>(default).Timeline);
+            Assert.Equal(654321u, image.Of(0u));
+            Assert.Equal(0u, image.Of(0u));
+            Assert.Equal(1, image.Of(0));
+            var deferred = image.Of<KindProvenance>(default);
+            Assert.Equal(((ushort)137, (sbyte)-1, (byte)4, 9), (deferred.Tick, deferred.Direction, deferred.Substep, deferred.Batch));
+            Assert.Equal((ushort)0, image.Of<ushort>(0));
+            Assert.Equal((ushort)1, image.Of<ushort>(0));
+            Assert.Equal((ushort)2, image.Of<KindEntry>(default).Timeline);
+            Assert.Equal(0u, image.Of(0u));
+            var firing = image.Of(0u);
+            var firingBytes = (byte*)&firing;
+            Assert.Equal((ushort)256, *(ushort*)firingBytes);
+            Assert.Equal((byte)1, firingBytes[2]);
+            Assert.Equal((byte)6, firingBytes[3]);
+            image.End();
+
+            image.Begin(false);
+            image.Of<byte>(0);
+            b->Image(image);
+            image.End();
+            Assert.Equal(0, b->Length[1]);
+            Assert.Equal(1, b->Disabled);
+            Assert.Equal(9, b->Provenance(0, 0).Batch);
+            Assert.Equal((ushort)256, b->Provenance(2, 0).Tick);
+        }
+        finally { KindTable.Free(a); KindTable.Free(b); }
+    }
+
+    [Fact]
     public void OrderedRowGrowthReachesUshortMaxWithoutLosingEntries() => With([0], 4, sizeof(KindEntry), p =>
     {
         var table = (KindTable*)p;
