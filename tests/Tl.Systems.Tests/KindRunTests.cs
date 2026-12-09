@@ -620,6 +620,115 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(975, health[0].Value);
     }
 
+    static byte[] HitLibrary((string Name, int[] Amounts)[] timelines, params Assembly[] assemblies)
+    {
+        var manifest = Gen.Tlb.LibraryBake.Manifest(timelines.Select(static t => t.Name).ToList(), [], 60);
+        var kinds = Gen.Tlb.LibraryBake.Kinds(assemblies);
+        var parts = new List<LibraryPart>();
+        foreach (var (name, amounts) in timelines)
+        {
+            var timeline = new Gen.Tlb.TypedTimeline { Name = name, Duration = 5 };
+            foreach (var amount in amounts)
+            {
+                var track = new Gen.Tlb.TypedTrack { Type = typeof(HitTrack), Data = BitConverter.GetBytes(1f) };
+                track.Clips.Add(new Gen.Tlb.TypedClip { Type = typeof(HitClip), Start = 2, End = 3, Data = BitConverter.GetBytes(amount) });
+                timeline.Tracks.Add(track);
+            }
+            var tlb = Gen.Tlb.LibraryBake.BakeTyped(timeline, manifest);
+            parts.Add(new LibraryPart { Name = name, Tlb = tlb, Kinds = Gen.Tlb.LibraryBake.KindPayload(name, tlb, kinds) });
+        }
+        return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    static readonly Lazy<(Assembly Probe, MethodInfo Run)> ForeignDamageFeeder = new(static () =>
+    {
+        const string probe = """
+            using KindGame;
+            using Tl;
+            namespace ForeignProbe;
+            public struct ForeignHit : ITrack<HitTrack, HitClip>
+            {
+                [Pulse(typeof(Damage), On = ClipEvent.Start)]
+                public static int Start(in Frame<HitTrack, HitClip> frame) => 0;
+            }
+            public static class ForeignFeeder
+            {
+                public static void Run(TimelineWorld world, PlaybackTable players) => new Tl.Generated.TlAuto_ForeignDamageProbe().Run(world, players);
+            }
+            """;
+        var references = EmissionTests.References().Append(MetadataReference.CreateFromFile(typeof(HitTrack).Assembly.Location));
+        var image = TestDomain.Compile("ForeignDamageProbe", probe, references, "ForeignDamageProbe", out _, out _);
+        var assembly = Assembly.Load(image);
+        return (assembly, assembly.GetType("ForeignProbe.ForeignFeeder", true)!.GetMethod("Run")!);
+    });
+
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, false)]
+    [InlineData(3, true)]
+    [InlineData(4, true)]
+    public void AGeneratedForeignFeederLeavesACarriedHitToItsOwner(int ticks, bool timelineRemoved)
+    {
+        var (probe, foreignFeeder) = ForeignDamageFeeder.Value;
+        var stomp = timelineRemoved ? (ushort)2 : (ushort)1;
+        using var world = new TimelineWorld(timelineRemoved
+            ? HitLibrary([("idle", []), ("stomp", [25])], typeof(HitTrack).Assembly)
+            : DamageLibrary([25], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var health = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = health };
+        vitals.Run(world, players);
+        players.Start(0, stomp);
+        for (var tick = 0; tick < ticks; tick++) world.Tick(players);
+        if (timelineRemoved)
+        {
+            players.Stop(0, stomp);
+            world.ApplyRequests(players);
+        }
+
+        world.Reload(timelineRemoved
+            ? HitLibrary([("idle", [50])], typeof(HitTrack).Assembly, probe)
+            : DamageLibrary([50], typeof(HitTrack).Assembly, probe));
+        world.Tick(players);
+        var table = store.Table(store.IndexOf("KindGame.Damage"));
+        Assert.Equal(1, table->Length[0]);
+        Assert.Equal(stomp, table->At(0, 0)->Timeline);
+        foreignFeeder.Invoke(null, [world, players]);
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+        Assert.Equal(0, store.DroppedPulses);
+        vitals.Run(world, players);
+        Assert.Equal(975, health[0].Value);
+    }
+
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void SeekClearsAnAdmittedHitWhetherOrNotTheLibraryWasReloaded(int ticks, bool reload)
+    {
+        using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        var health = new[] { new Health { Value = 1000 } };
+        var vitals = new Vitals { Health = health };
+        vitals.Run(world, players);
+        players.Start(0, 1);
+        for (var tick = 0; tick < ticks; tick++) world.Tick(players);
+        if (reload) world.Reload(DamageLibrary([50], typeof(HitTrack).Assembly));
+
+        players.Seek(0, 1, 0);
+        world.Tick(players);
+        vitals.Run(world, players);
+        Assert.Equal(1000, health[0].Value);
+        Assert.Equal(0, store.DroppedPulses);
+        for (var tick = 0; tick < 2; tick++) world.Tick(players);
+        vitals.Run(world, players);
+        Assert.Equal(reload ? 950 : 975, health[0].Value);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

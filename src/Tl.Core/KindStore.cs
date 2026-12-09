@@ -1026,7 +1026,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     continue;
                 }
                 var table = _tables[kind];
-                WritePulse(table, table->Append(target), kind, (byte*)entry + source->ValueAt, bytes)->Flags = pulse;
+                *WritePulse(table, table->Append(target), kind, (byte*)entry + source->ValueAt, bytes) = new() { Timeline = entry->Timeline, Slot = entry->Slot, Flags = pulse };
                 table->SetProvenance(target, table->Length[target] - 1, source->Provenance(row, i));
                 _slowPulseMask |= 1ul << kind;
             }

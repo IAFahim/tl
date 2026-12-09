@@ -870,7 +870,7 @@ internal sealed class SystemEmitter
         Open("for (var __j = 0; __j < __len; __j++)");
         W("var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
         if (kind.Group.Length > 0) W("if (__kt->KindOf(__en) != __kid) continue;");
-        if (feed) W("if (__en->Timeline == 0 || (__en->Flags & __KEF.Span) != 0) continue;");
+        if (feed) W("if (__en->Timeline == 0 || (__en->Flags & (__KEF.Span | __KEF.Ready)) != 0) continue;");
         if (!feed)
         {
             Open("if ((__deferred | __smp) != 0)");
