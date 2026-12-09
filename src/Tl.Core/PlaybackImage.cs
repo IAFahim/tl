@@ -88,7 +88,7 @@ public sealed unsafe class PlaybackImage : IDisposable
         fixed (T* p = &value) Io(p, sizeof(T));
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(KindStore.Inline)]
     internal ushort RowLength(ushort value)
     {
         if (!Saving || _at + 2 > _capacity) return Of(value);

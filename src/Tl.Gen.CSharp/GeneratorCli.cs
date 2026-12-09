@@ -96,7 +96,7 @@ public static class GeneratorCli
         return 0;
     }
 
-    private static CSharpCompilation Compilation(
+    static CSharpCompilation Compilation(
         IReadOnlyList<CompileSource> sources,
         IReadOnlyList<CompilationReference> references,
         IReadOnlyDictionary<string, string> options,
@@ -128,7 +128,7 @@ public static class GeneratorCli
         return CSharpCompilation.Create("Tl.Generated.Authoring", trees, metadata, compilationOptions);
     }
 
-    private static NullableContextOptions Nullable(string value)
+    static NullableContextOptions Nullable(string value)
         => value.ToLowerInvariant() switch
         {
             "disable" => NullableContextOptions.Disable,
@@ -138,7 +138,7 @@ public static class GeneratorCli
             _ => throw new ArgumentException($"Invalid nullable mode '{value}'."),
         };
 
-    private static string Report(JobReadResult model, IReadOnlyList<CompileArtifact> artifacts, string backend)
+    static string Report(JobReadResult model, IReadOnlyList<CompileArtifact> artifacts, string backend)
     {
         var writer = new System.Text.StringBuilder();
         var sourceBytes = artifacts.Sum(static artifact => System.Text.Encoding.UTF8.GetByteCount(artifact.Content));
@@ -153,13 +153,13 @@ public static class GeneratorCli
         return writer.ToString();
     }
 
-    private static void AddSymbols(string value, ISet<string> symbols)
+    static void AddSymbols(string value, ISet<string> symbols)
     {
         foreach (var symbol in value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             symbols.Add(symbol);
     }
 
-    private static void ReadOptions(string path, IDictionary<string, string> options)
+    static void ReadOptions(string path, IDictionary<string, string> options)
     {
         foreach (var line in File.ReadAllLines(path))
         {
@@ -169,7 +169,7 @@ public static class GeneratorCli
         }
     }
 
-    private static void ReadReferences(string path, ICollection<CompilationReference> references)
+    static void ReadReferences(string path, ICollection<CompilationReference> references)
     {
         foreach (var line in File.ReadAllLines(path))
         {
@@ -181,9 +181,9 @@ public static class GeneratorCli
         }
     }
 
-    private static bool Boolean(string? value) => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    static bool Boolean(string? value) => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 
-    private static string ReferenceIdentity(CompilationReference reference)
+    static string ReferenceIdentity(CompilationReference reference)
     {
         try
         {
@@ -196,7 +196,7 @@ public static class GeneratorCli
         }
     }
 
-    private static int Error(string message, int code = 1)
+    static int Error(string message, int code = 1)
     {
         Console.Error.WriteLine(message);
         return code;

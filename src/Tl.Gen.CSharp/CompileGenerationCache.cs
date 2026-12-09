@@ -34,7 +34,7 @@ internal static class CompileGenerationCache
     internal const string ManifestFileName = "TlGenCompile.manifest.json";
     internal const string SourceListFileName = "TlGenCompile.sources";
     internal const string ReportFileName = "TlGenCompile.report.txt";
-    private const int FormatVersion = 5;
+    const int FormatVersion = 5;
 
     internal static string GetKey(
         IReadOnlyList<CompileSource> sources,
@@ -189,7 +189,7 @@ internal static class CompileGenerationCache
         WriteManifest(outputDirectory, manifest);
     }
 
-    private static bool IsOwnedPath(string relativePath)
+    static bool IsOwnedPath(string relativePath)
     {
         if (string.IsNullOrEmpty(relativePath)
             || Path.IsPathRooted(relativePath)
@@ -205,7 +205,7 @@ internal static class CompileGenerationCache
         return SyntaxFacts.IsValidIdentifier(relativePath[..^5]);
     }
 
-    private static void Append(IncrementalHash hash, string value)
+    static void Append(IncrementalHash hash, string value)
     {
         var bytes = Encoding.UTF8.GetBytes(value);
         Span<byte> length = stackalloc byte[sizeof(int)];
@@ -214,7 +214,7 @@ internal static class CompileGenerationCache
         hash.AppendData(bytes);
     }
 
-    private static void Append(IncrementalHash hash, Assembly assembly)
+    static void Append(IncrementalHash hash, Assembly assembly)
     {
         var identity = AssemblyIdentity(assembly.GetName());
         Append(hash, identity.Name);
@@ -225,22 +225,22 @@ internal static class CompileGenerationCache
     internal static (string Name, string Version) AssemblyIdentity(AssemblyName assembly)
         => (assembly.Name ?? "", assembly.Version?.ToString() ?? "");
 
-    private static string HashContent(string content) =>
+    static string HashContent(string content) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
-    private static string GetSourceList(IEnumerable<string> paths)
+    static string GetSourceList(IEnumerable<string> paths)
     {
         var content = string.Join('\n', paths.OrderBy(static path => path, StringComparer.Ordinal));
         return content.Length == 0 ? content : content + "\n";
     }
 
-    private static string HashFile(string path)
+    static string HashFile(string path)
     {
         using var stream = File.OpenRead(path);
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static void WriteIfChanged(string path, string content)
+    static void WriteIfChanged(string path, string content)
     {
         if (File.Exists(path) && File.ReadAllText(path) == content)
             return;
@@ -248,7 +248,7 @@ internal static class CompileGenerationCache
         WriteAtomic(path, content);
     }
 
-    private static void WriteManifest(string outputDirectory, CompileGenerationManifest manifest)
+    static void WriteManifest(string outputDirectory, CompileGenerationManifest manifest)
     {
         var path = Path.Combine(outputDirectory, ManifestFileName);
         var content = JobEmitter.Normalize(JsonSerializer.Serialize(manifest, CompileManifestJsonContext.Default.CompileGenerationManifest)) + "\n";
@@ -258,7 +258,7 @@ internal static class CompileGenerationCache
         WriteAtomic(path, content);
     }
 
-    private static void WriteAtomic(string path, string content)
+    static void WriteAtomic(string path, string content)
     {
         var temporaryPath = Path.Combine(
             Path.GetDirectoryName(path)!,

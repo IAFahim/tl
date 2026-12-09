@@ -83,9 +83,9 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         GenericNameSyntax generic => generic.Identifier.Text,
         _ => "",
     };
-    private static readonly Analysis Empty = new([], []);
+    static readonly Analysis Empty = new([], []);
 
-    private static Analysis AnalyzeModels(ImmutableArray<SystemTypeModel> ordered, CancellationToken cancellation)
+    static Analysis AnalyzeModels(ImmutableArray<SystemTypeModel> ordered, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
         if (ordered.Length == 0) return Empty;
@@ -98,7 +98,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         return new Analysis(read.Diagnostics, artifacts);
     }
 
-    private static Analysis Analyze(ImmutableArray<TypeAnalysis?> models, CancellationToken cancellation)
+    static Analysis Analyze(ImmutableArray<TypeAnalysis?> models, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
         var model = JobReader.Merge(models.Where(static analysis => analysis is not null).Select(static analysis => analysis!).ToList());
@@ -108,19 +108,19 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         return new Analysis(model.Diagnostics, artifacts);
     }
 
-    private static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<Analysis> analysis)
+    static void Register(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<Analysis> analysis)
     {
         context.RegisterSourceOutput(analysis, static (production, result) => Produce(production, result));
         context.RegisterSourceOutput(analysis.Combine(context.CompilationProvider), static (production, pair) => Report(production, pair.Left, pair.Right));
     }
 
-    private static void Produce(SourceProductionContext context, Analysis analysis)
+    static void Produce(SourceProductionContext context, Analysis analysis)
     {
         foreach (var artifact in analysis.Artifacts)
             context.AddSource(artifact.RelativePath, SourceText.From(JobEmitter.Normalize(artifact.Content), new UTF8Encoding(false)));
     }
 
-    private static void Report(SourceProductionContext context, Analysis analysis, Compilation compilation)
+    static void Report(SourceProductionContext context, Analysis analysis, Compilation compilation)
     {
         var trees = ((CSharpCompilation)compilation).SyntaxTrees;
         foreach (var diagnostic in analysis.Diagnostics)
@@ -133,7 +133,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         }
     }
 
-    private static Location Location(DeclarationDiagnostic diagnostic, ImmutableArray<SyntaxTree> trees)
+    static Location Location(DeclarationDiagnostic diagnostic, ImmutableArray<SyntaxTree> trees)
     {
         if (diagnostic.SpanStart < 0)
             return Microsoft.CodeAnalysis.Location.None;

@@ -16,10 +16,10 @@ internal sealed record TypeAnalysis(
     public bool Equals(TypeAnalysis? other) => other is not null && Fingerprint == other.Fingerprint;
     public override int GetHashCode() => Fingerprint.GetHashCode();
 
-    private string? _fingerprint;
+    string? _fingerprint;
     internal string Fingerprint => _fingerprint ??= Build();
 
-    private string Build()
+    string Build()
     {
         var builder = new StringBuilder(TypeName);
         Append(builder, ContractSite?.Fingerprint ?? "");
@@ -65,7 +65,7 @@ internal static class TypeAnalyzer
             : new TypeAnalysis(name, null, job.Value.Consumers, job.Value.Diagnostics);
     }
 
-    private static DeclarationDiagnostic? ContractSite(TypeDeclarationSyntax syntax, Compilation compilation)
+    static DeclarationDiagnostic? ContractSite(TypeDeclarationSyntax syntax, Compilation compilation)
     {
         foreach (var token in syntax.DescendantTokens())
             if (token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == "ITrack")
@@ -73,7 +73,7 @@ internal static class TypeAnalyzer
         return null;
     }
 
-    private static (IReadOnlyList<JobConsumer> Consumers, IReadOnlyList<DeclarationDiagnostic> Diagnostics)? Job(
+    static (IReadOnlyList<JobConsumer> Consumers, IReadOnlyList<DeclarationDiagnostic> Diagnostics)? Job(
         INamedTypeSymbol type,
         Compilation compilation,
         (INamedTypeSymbol Job, INamedTypeSymbol Frame, INamedTypeSymbol Blend) contracts,
@@ -133,7 +133,7 @@ internal static class TypeAnalyzer
         return false;
     }
 
-    private static (INamedTypeSymbol Job, INamedTypeSymbol Frame, INamedTypeSymbol Blend)? Contract(Compilation compilation)
+    static (INamedTypeSymbol Job, INamedTypeSymbol Frame, INamedTypeSymbol Blend)? Contract(Compilation compilation)
     {
         INamedTypeSymbol?[] types = [compilation.GetTypeByMetadataName("Tl.ITrack`2"), compilation.GetTypeByMetadataName("Tl.Frame`2"), compilation.GetTypeByMetadataName("Tl.IBlend`1")];
         return types.Any(static type => type is null) ? null : (types[0]!, types[1]!, types[2]!);
