@@ -7,6 +7,7 @@ Live projects, receipts, and retained evidence for the tl playback engine.
 | Project | Gate | Receipt |
 | --- | --- | --- |
 | `KindShape` | `benchmark.yml` and ARM64 CI smoke | Owner-scale pure and entity-dependent kind workloads |
+| `Tl710.ZeroHitAb` | `tl710-zero-hit-ab.yml` | Hosted read-only .NET A/B for #710; measures warm zero-hit restore and warmed save on pinned revisions. Logical playback hash parity and per-revision image sizes are checked; it is not a Studio or Unity gate. |
 
 ## Standalone probes (not in `tl.slnx`)
 

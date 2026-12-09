@@ -1,0 +1,49 @@
+name: TL 710 zero-hit restore and save A/B
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tl710-zero-hit-ab.yml"
+      - "benchmarks/Tl710.ZeroHitAb/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  zero-hit-ab-linux-x64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: 1bff04d9c63e3a0c1bb08c796cfdb17d0945ee05
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: IAFahim/tl
+          ref: ef69eb727bfe2dcbda1ae1cb7b89559b9cf06780
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: "10.0.403"
+      - name: Validate and measure exact same-host A/B
+        shell: bash
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          python3 harness/benchmarks/Tl710.ZeroHitAb/compare.py baseline candidate | tee "$RUNNER_TEMP/tl710-ab.json"
+          {
+            printf '### TL #710 zero-hit A/B: .NET only\n\n```json\n'
+            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); del r["results"]; print(json.dumps(r,indent=2))' "$RUNNER_TEMP/tl710-ab.json"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tl710-zero-hit-ab
+          path: ${{ runner.temp }}/tl710-ab.json
+          if-no-files-found: error
