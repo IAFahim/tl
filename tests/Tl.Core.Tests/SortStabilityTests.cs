@@ -79,6 +79,22 @@ public unsafe class SortStabilityTests
         }
     }
 
+    [Theory]
+    [InlineData(19)]
+    [InlineData(20)]
+    [InlineData(21)]
+    public void RequestSortPreservesEqualKeyOrderAndInstanceKeys(int count)
+    {
+        int[] keys = [int.MaxValue, int.MinValue, -1, 0, int.MinValue, 1];
+        var items = Enumerable.Range(0, count).Select(i => new RequestRecord(keys[i % keys.Length], keys[(i + 1) % keys.Length],
+            (ushort)(i + 3), (ushort)(count - i), (RequestOp)(i & 15), count - i, (uint)(i + 101))).ToArray();
+        var expected = items.OrderBy(r => r.Entity).ThenBy(r => r.Slot).ToArray();
+        fixed (RequestRecord* a = items, b = new RequestRecord[count])
+            RequestQueue.Sort(a, count, b);
+        for (var i = 0; i < count; i++)
+            Assert.True(Same(expected[i], items[i]) && expected[i].InstanceKey == items[i].InstanceKey);
+    }
+
     static bool Same(in RequestRecord x, in RequestRecord y) =>
         x.Entity == y.Entity && x.Slot == y.Slot && x.Timeline == y.Timeline && x.At == y.At && x.Op == y.Op && x.Sequence == y.Sequence;
 

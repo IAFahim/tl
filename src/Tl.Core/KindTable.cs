@@ -233,7 +233,7 @@ public unsafe struct KindTable
         if (!m.Reserving) m.Io(Deferred, Rows * 2L);
         for (var r = 0; r < Rows; r++)
         {
-            var n = m.Of(Length[r]);
+            var n = m.RowLength(Length[r]);
             if (install) Length[r] = n;
             if (n == 0) continue;
             if (m.Reserving) Grow(r, n);
