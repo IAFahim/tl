@@ -33,7 +33,7 @@ internal static class PairLayout
         }
     }
 
-    private static ulong Hash(string text)
+    static ulong Hash(string text)
     {
         var hash = 14695981039346656037ul;
         foreach (var c in text) hash = (hash ^ c) * 1099511628211ul;

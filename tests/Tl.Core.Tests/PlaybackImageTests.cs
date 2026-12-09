@@ -267,6 +267,136 @@ public sealed unsafe class PlaybackImageTests
     }
 
     [Fact]
+    public void KindBackedRestoreKeepsTheReturnPointAndInstanceKeyInAFreshStore()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 2 },
+            new() { Id = 2, Duration = 3 }
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var restored = new PlaybackTable(1);
+        using var fresh = new KindStore(world, restored);
+        using var image = new PlaybackImage();
+        players.Start(0, 1, 0, 71);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal((2, 0, 71u), Observe(players));
+
+        (int Timeline, int Tick, uint Key)[] RewindThenPlay(PlaybackTable table)
+        {
+            var trace = new (int, int, uint)[4];
+            for (var i = 0; i < trace.Length; i++)
+            {
+                world.Tick(table, i >= 2);
+                trace[i] = Observe(table);
+            }
+            return trace;
+        }
+
+        static (int Timeline, int Tick, uint Key) Observe(PlaybackTable table)
+        {
+            var slot = table.View.SlotOf(0, 0);
+            return (slot->Timeline, slot->Tick, table.InstanceKeyOf(0, 0));
+        }
+
+        players.Save(image);
+        var uninterrupted = RewindThenPlay(players);
+        Assert.Equal([(1, 1, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
+        players.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(players));
+        restored.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(restored));
+        store.Dispose();
+        using var recreated = new KindStore(world, players);
+        players.Restore(image);
+        Assert.Equal(uninterrupted, RewindThenPlay(players));
+    }
+
+    [Fact]
+    public void LegacyImageAtTheNextReturnPointIsRejectedBeforeReservingStorage()
+    {
+        const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 2 },
+            new() { Id = 2, Duration = 3 }
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
+        using var source = new PlaybackTable(1);
+        using var store = new KindStore(world, source);
+        using var target = new PlaybackTable(1);
+        using var targetStore = new KindStore(world, target);
+        using var image = new PlaybackImage();
+        source.Start(0, 1);
+        for (var i = 0; i < 3; i++) world.Tick(source);
+        Assert.Equal(((ushort)2, (ushort)0), (source.View.SlotOf(0, 0)->Timeline, source.View.SlotOf(0, 0)->Tick));
+        Assert.Equal(0, store.KindCount);
+
+        var history = (SparseRows<MotionHistory>)typeof(PlaybackTable).GetField("_history", fields)!.GetValue(source)!;
+        ref var returnPoint = ref history.GetOrAdd(SparseRows.Key(0, 0));
+        Assert.Equal((ushort)1, returnPoint.Predecessor);
+        var storeEpoch = (ulong)typeof(KindStore).GetField("_epoch", fields)!.GetValue(store)!;
+        returnPoint.Generation = (uint)storeEpoch;
+        source.Save(image);
+        *(long*)System.Reflection.Pointer.Unbox(typeof(PlaybackImage).GetField("_data", fields)!.GetValue(image)!) = source.EntityCapacity;
+        var before = Digest(target);
+
+        Assert.Throws<InvalidOperationException>(() => target.Restore(image));
+        Assert.Null(typeof(PlaybackImage).GetField("_allocations", fields)!.GetValue(image));
+        Assert.Equal(before, Digest(target));
+    }
+
+    [Fact]
+    public void AnInterruptedOverwriteInvalidatesThePreviousImage()
+    {
+        using var players = new PlaybackTable(1);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        Assert.True(image.Length > 0);
+
+        image.Begin(true);
+        image.Of(17);
+        Assert.Equal(0, image.Length);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+
+        players.Save(image);
+        players.Restore(image);
+    }
+
+    [Fact]
+    public void RepublishingTheSameLibraryRejectsTheImageAndDropsTheReturnPoint()
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Next = 2, Duration = 2 },
+            new() { Id = 2, Duration = 3 }
+        };
+        var publication = new LibraryView { Timelines = timelines, TimelineCount = 2 };
+        using var world = new TimelineWorld();
+        world.AdoptView(publication);
+        using var players = new PlaybackTable(1);
+        using var store = new KindStore(world, players);
+        using var image = new PlaybackImage();
+        players.Start(0, 1, 0, 71);
+        for (var i = 0; i < 3; i++) world.Tick(players);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        Assert.Equal(1, players.HistoryOf(0, 0).Predecessor);
+        players.Save(image);
+
+        world.AdoptView(publication);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        store.Sync(world);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.True(players.HistoryOf(0, 0).Empty);
+        world.Tick(players, false);
+        Assert.False(players.IsPlaying(0, 1));
+    }
+
+    [Fact]
     public void AWorldSwitchValidatesSlotsBeforeBindingToTheNewLibrary()
     {
         using var world = new TimelineWorld(Library());

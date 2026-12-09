@@ -642,7 +642,7 @@ internal sealed class SystemEmitter
         if (values) W("var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
         if (kind.PrecombinedPulses)
         {
-            W($"var __kpe = default(KindPulses_{index}); var __kpv = __ks.PulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
+            W($"var __kpe = default(KindPulses_{index}); var __kpv = __ks.DispatchPulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
             Open("if (__kpv != null)");
             W("var __hp = __ks.PulseHitsOf(__kid);");
             W("var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);");
@@ -870,7 +870,7 @@ internal sealed class SystemEmitter
         Open("for (var __j = 0; __j < __len; __j++)");
         W("var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
         if (kind.Group.Length > 0) W("if (__kt->KindOf(__en) != __kid) continue;");
-        if (feed) W("if (__en->Timeline == 0 || (__en->Flags & __KEF.Span) != 0) continue;");
+        if (feed) W("if (__en->Timeline == 0 || (__en->Flags & (__KEF.Span | __KEF.Ready)) != 0) continue;");
         if (!feed)
         {
             Open("if ((__deferred | __smp) != 0)");

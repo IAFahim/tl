@@ -299,7 +299,7 @@ public unsafe class PlaybackRulesTests
     }
 
     [Fact]
-    public void KindFreeReloadClearsKeysFromTheRetainedAndVacatedSlots()
+    public void KindFreeReloadKeepsTheRetainedKeyAndClearsTheVacatedKey()
     {
         var timelines = stackalloc LibraryTimeline[2];
         timelines[0] = new LibraryTimeline { Duration = 3 };
@@ -314,7 +314,7 @@ public unsafe class PlaybackRulesTests
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
         world.ApplyRequests(players);
         Assert.Equal(1, players.View.CountOf(0));
-        Assert.Equal(0u, players.InstanceKeyOf(0, 0));
+        Assert.Equal(42u, players.InstanceKeyOf(0, 0));
         Assert.Equal(0u, players.InstanceKeyOf(0, 1));
         players.Start(0, 1);
         world.ApplyRequests(players);

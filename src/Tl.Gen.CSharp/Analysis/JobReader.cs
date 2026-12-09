@@ -17,7 +17,7 @@ public static class JobReader
         return Merge(Walk(compilation, consumerTrees));
     }
 
-    private static List<TypeAnalysis> Walk(CSharpCompilation compilation, Dictionary<string, SyntaxTree>? consumerTrees)
+    static List<TypeAnalysis> Walk(CSharpCompilation compilation, Dictionary<string, SyntaxTree>? consumerTrees)
     {
         var analyses = new List<TypeAnalysis>();
         foreach (var tree in compilation.SyntaxTrees)
@@ -55,7 +55,7 @@ public static class JobReader
         return new(consumers, errors);
     }
 
-    private static List<TypeAnalysis> Order(IReadOnlyList<TypeAnalysis> analyses)
+    static List<TypeAnalysis> Order(IReadOnlyList<TypeAnalysis> analyses)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var unique = new List<TypeAnalysis>();

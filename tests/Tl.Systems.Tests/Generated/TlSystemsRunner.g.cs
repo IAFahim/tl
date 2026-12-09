@@ -825,7 +825,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
-var __kpe = default(KindPulses_3); var __kpv = __ks.PulseValues<global::Game.StatClip, KindPulses_3>(__kid, __me, ref __kpe);
+var __kpe = default(KindPulses_3); var __kpv = __ks.DispatchPulseValues<global::Game.StatClip, KindPulses_3>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
 var __hp = __ks.PulseHitsOf(__kid);
@@ -999,7 +999,7 @@ if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
-var __kpe = default(KindPulses_3); var __kpv = __ks.PulseValues<global::Game.StatClip, KindPulses_3>(__kid, __me, ref __kpe);
+var __kpe = default(KindPulses_3); var __kpv = __ks.DispatchPulseValues<global::Game.StatClip, KindPulses_3>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
 var __hp = __ks.PulseHitsOf(__kid);

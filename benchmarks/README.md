@@ -17,6 +17,7 @@ Each owns a README that carries its verdict and cites its receipt directories un
 - `ParamsFed` — what a chained clip field costs the kinds it feeds (#692 G1b, G2): rebaked against chained libraries with no, half and every entity bound, hash-checked arms (`ParamsFed/README.md`).
 - `Glide` — lazy slot ticks A/B on the kind-free `TimelineWorld.Advance` path against eager stepping, oracle-checked and hash-equal arms (`Glide/README.md`, `docs/PERF-GLIDE.md`).
 - `LibraryAssembly` — synchronous library assembly time and managed allocation, with byte-identical output checks (`LibraryAssembly/README.md`).
+- `ZeroHitRestore` — 1M-entity snapshot restore without active hits, with timing, allocation and digest checks (`ZeroHitRestore/README.md`).
 - `ConsumerFusion` — consumer fusion inlining verdict, JIT/NativeAOT proof, and measurements.
 - `LiveBatch` — retired post-cutover (harness measured the removed 3.x batch path; receipts kept, see `LiveBatch/README.md`). P0 baseline for the roadmap 4.10 gates, raw runs under `LiveBatch/results/`.
 - `Systems`, `Systems21`, `SystemsCompare`, and the original `Kinds` prototype are archived with their receipts. Use revision `7c90cde7` to reproduce the removed .NET consumer measurements.

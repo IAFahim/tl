@@ -88,6 +88,10 @@ public sealed unsafe class KindTableTests
             Assert.Equal((byte)6, firingBytes[3]);
             image.End();
 
+            image.Begin(false, true);
+            image.Of<byte>(0);
+            b->Image(image);
+            image.End();
             image.Begin(false);
             image.Of<byte>(0);
             b->Image(image);

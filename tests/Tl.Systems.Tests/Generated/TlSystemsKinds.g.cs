@@ -1464,7 +1464,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
-var __kpe = default(KindPulses_0); var __kpv = __ks.PulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
+var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
 var __hp = __ks.PulseHitsOf(__kid);
@@ -1645,7 +1645,7 @@ if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
-var __kpe = default(KindPulses_0); var __kpv = __ks.PulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
+var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
 var __hp = __ks.PulseHitsOf(__kid);

@@ -63,5 +63,5 @@ internal static class JobEmitter
 
 
 
-    private static void Line(StringBuilder writer, string text) => writer.Append(text).Append('\n');
+    static void Line(StringBuilder writer, string text) => writer.Append(text).Append('\n');
 }
