@@ -1016,7 +1016,7 @@ public sealed unsafe partial class KindStore : IDisposable
             for (var i = 0; i < source->Length[row]; i++)
             {
                 var entry = source->At(row, i);
-                if ((entry->Flags & (pulse | Span)) != pulse) continue;
+                if ((entry->Flags & (Pulse | Span)) != Pulse || (entry->Timeline != 0 && (entry->Flags & Ready) == 0)) continue;
                 var old = source->KindOf(entry);
                 var kind = kinds[old];
                 var bytes = sizes[old];
@@ -1026,8 +1026,8 @@ public sealed unsafe partial class KindStore : IDisposable
                     continue;
                 }
                 var table = _tables[kind];
-                *WritePulse(table, table->Append(target), kind, (byte*)entry + source->ValueAt, bytes) = new() { Timeline = entry->Timeline, Slot = entry->Slot, Flags = pulse };
-                table->SetProvenance(target, table->Length[target] - 1, source->Provenance(row, i));
+                *WritePulse(table, table->Append(target), kind, (byte*)entry + source->ValueAt, bytes) = new() { Timeline = entry->Timeline, Slot = entry->Slot, Flags = entry->Flags & pulse };
+                if (entry->Timeline != 0 || (entry->Flags & HasProvenance) != 0) table->SetProvenance(target, table->Length[target] - 1, source->Provenance(row, i));
                 _slowPulseMask |= 1ul << kind;
             }
         }

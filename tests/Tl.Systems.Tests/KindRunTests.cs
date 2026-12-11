@@ -175,6 +175,49 @@ public sealed unsafe class KindRunTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ReloadKeepsOrCountsOneAdmittedGamePulse(bool removeKind)
+    {
+        const string name = "KindGame.Damage";
+        var kind = _store.IndexOf(name);
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        var damage = _store.Pulses<int>(name);
+        damage.To(0, 23);
+        _world.Tick(_players);
+        table->SetEnabled(row, false);
+        for (var i = 0; i < 64; i++)
+        {
+            damage.To(0, 17);
+            Step();
+        }
+        Assert.Equal(1, table->Length[row]);
+        Assert.Equal(1000, _health[0].Value);
+
+        var admitted = table->At(row, 0)->Flags;
+        _world.Reload(removeKind ? DamageLibrary([]) : File.ReadAllBytes(Path("game.tlib")));
+        Step();
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(removeKind ? 1 : 0, _store.DroppedPulses);
+        if (!removeKind)
+        {
+            kind = _store.IndexOf(name);
+            table = _store.Table(kind);
+            row = _store.RowOf(0, kind);
+            Assert.False(table->IsEnabled(row));
+            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(admitted, table->At(row, 0)->Flags);
+            table->SetEnabled(row, true);
+        }
+        Step();
+        Assert.Equal(removeKind ? 1000 : 977, _health[0].Value);
+        Step();
+        Assert.Equal(removeKind ? 1000 : 977, _health[0].Value);
+        Assert.Equal(removeKind ? 1 : 0, _store.DroppedPulses);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void DeferredFastHitsAreDroppedWhenDisabledAtFlush(bool fast)
     {
         _store.PulseHitsEnabled = fast;
