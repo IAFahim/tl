@@ -638,7 +638,7 @@ internal sealed class SystemEmitter
             Close(2);
         }
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
-        if (!feed && kind.Accepts == 2) DropDisabled("", "__kt->Active[__kw]", bound);
+        if (!feed && kind.Accepts != 0) DropDisabled("", "__kt->Active[__kw]", bound);
         W(spanless ? "var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];" : "var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);");
         if (bound) W("if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
         Open("while (__kb != 0)");

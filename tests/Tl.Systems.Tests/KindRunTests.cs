@@ -218,6 +218,34 @@ public sealed unsafe class KindRunTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void ADisabledPulseOnlyOwnerDropsAuthoredButKeepsAdmittedGameDamage(bool runDisabled)
+    {
+        _store.PulseHitsEnabled = false;
+        var kind = _store.IndexOf("KindGame.Damage");
+        var table = _store.Table(kind);
+        var row = _store.RowOf(0, kind);
+        _players.Start(0, Stomp);
+        Step();
+        Step();
+        _store.Pulses<int>("KindGame.Damage").To(0, 23);
+        _world.Tick(_players);
+        Assert.Equal(2, table->Length[row]);
+        table->SetEnabled(row, false);
+        var owner = new Vitals { Health = _health };
+        if (runDisabled) owner.Run(_world, _players);
+        Assert.Equal(1000, _health[0].Value);
+        Assert.Equal(runDisabled ? 1 : 2, table->Length[row]);
+        table->SetEnabled(row, true);
+        owner.Run(_world, _players);
+        Assert.Equal(runDisabled ? 977 : 952, _health[0].Value);
+        owner.Run(_world, _players);
+        Assert.Equal(runDisabled ? 977 : 952, _health[0].Value);
+        Assert.Equal(0, table->Length[row]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void DeferredFastHitsAreDroppedWhenDisabledAtFlush(bool fast)
     {
         _store.PulseHitsEnabled = fast;
@@ -240,7 +268,7 @@ public sealed unsafe class KindRunTests : IDisposable
             Step();
             Step();
             Step();
-            Assert.Equal(fast ? 0 : 1, table->Length[row]);
+            Assert.Equal(0, table->Length[row]);
             Assert.Equal(0, table->Length[arrivingRow]);
         }
         Assert.Equal(1000, _health[0].Value);
@@ -248,7 +276,7 @@ public sealed unsafe class KindRunTests : IDisposable
         table->SetEnabled(arrivingRow, true);
         Step();
         Assert.Equal(1000, _health[1].Value);
-        Assert.Equal(fast ? 1000 : 975, _health[0].Value);
+        Assert.Equal(1000, _health[0].Value);
         Assert.Equal(0, table->Length[row]);
     }
 
