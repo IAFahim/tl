@@ -209,6 +209,32 @@ public sealed class PrecombineTests
                 return state;
             }
 
+            public static ulong[] CrossFiringOrder(byte[] library, bool runOwner,bool prepared,Action<KindStore> setup)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(1);
+                using var kinds = new KindStore(world,players);
+                setup(kinds);
+                var peak=new Peak[1];var gain=new Gain[1];
+                var f=new Tl.Generated.TlAuto_Tl_Precombine_PeakGame{C0_Gain=gain};
+                var o=new Tl.Generated.TlAuto_Tl_Precombine_PeakPack{C0_Peak=peak};
+                players.Start(0,1);
+                world.Tick(players);f.Run(world,players);o.Run(world,players);
+                world.Tick(players);f.Run(world,players);o.Run(world,players);
+                world.Tick(players);
+                var t=kinds.Table(kinds.IndexOf("PeakPack.PeakKind"));
+                int Pending(bool ready){int c=0;for(int j=0;j<t->Length[0];j++){var q=t->At(0,j);if(q->Timeline!=0 && (q->Flags&(KindEntryFlags.Span|KindEntryFlags.Pulse))==KindEntryFlags.Pulse && ((q->Flags&KindEntryFlags.Ready)!=0)==ready)c++;} return c;}
+                int cold=Pending(false);
+                if(prepared) f.Run(world,players);
+                t->SetEnabled(0,false); f.Run(world,players);
+                int beforeC=Pending(false), beforeR=Pending(true);
+                if (runOwner) o.Run(world, players);
+                var afterC=Pending(false); var afterR=Pending(true);
+                t->SetEnabled(0,true);peak[0].Top = -9999f;
+                f.Run(world,players);o.Run(world,players);var first=peak[0].Top;
+                peak[0].Top = -9999f; f.Run(world,players);o.Run(world,players);
+                return new ulong[]{(ulong)cold,(ulong)beforeC,(ulong)beforeR,(ulong)afterC,(ulong)afterR,(ulong)(first==777f?1:0),(ulong)(peak[0].Top==777f?1:0)};
+            }
             public static ulong[] Play(byte[] library, int rows, int steps, Action<KindStore> setup)
             {
                 using var world = new TimelineWorld(library);
@@ -281,7 +307,8 @@ public sealed class PrecombineTests
 
     static readonly CSharpParseOptions Parse = new(LanguageVersion.Latest);
     static readonly Lazy<Pair> Pre = new(BuildPre);
-    static readonly Lazy<Pair> Peak = new(BuildPeak);
+    static readonly Lazy<Pair> Peak = new(() => BuildPeak(false));
+    static readonly Lazy<Pair> ForeignPulse = new(() => BuildPeak(true));
 
     static byte[] Compile(string name, string source, IEnumerable<MetadataReference> references, bool generate, Variant into)
     {
@@ -321,13 +348,13 @@ public sealed class PrecombineTests
         return variant;
     }
 
-    static Variant PeakVariant(bool fast)
+    static Variant PeakVariant(bool fast, bool foreignPulse)
     {
         var variant = new Variant();
         var references = EmissionTests.References().ToList();
-        var pack = Compile("Tl.Precombine.PeakPack", Toggle(EmissionTests.ReadResource("Tl.Systems.Tests.Precombine.PeakPack.cs"), fast), references, true, variant);
+        var pack = Compile("Tl.Precombine.PeakPack", Toggle(EmissionTests.ReadResource(foreignPulse ? "Tl.Systems.Tests.Precombine.ForeignPulseOwner.cs" : "Tl.Systems.Tests.Precombine.PeakPack.cs"), fast), references, true, variant);
         var packReference = MetadataReference.CreateFromImage(pack);
-        var game = Compile("Tl.Precombine.PeakGame", EmissionTests.ReadResource("Tl.Systems.Tests.Precombine.PeakGame.cs"), references.Append(packReference), true, variant);
+        var game = Compile("Tl.Precombine.PeakGame", EmissionTests.ReadResource(foreignPulse ? "Tl.Systems.Tests.Precombine.ForeignPulseFeeder.cs" : "Tl.Systems.Tests.Precombine.PeakGame.cs"), references.Append(packReference), true, variant);
         var host = Compile("PeakHost", PeakHostSource, references.Append(packReference).Append(MetadataReference.CreateFromImage(game)), false, variant);
         var context = new AssemblyLoadContext("Peak" + (fast ? "Fast" : "Plain"));
         variant.Domain = context.LoadFromStream(new MemoryStream(pack));
@@ -346,9 +373,9 @@ public sealed class PrecombineTests
         return pair;
     }
 
-    static Pair BuildPeak()
+    static Pair BuildPeak(bool foreignPulse)
     {
-        var pair = new Pair { Fast = PeakVariant(true), Plain = PeakVariant(false) };
+        var pair = new Pair { Fast = PeakVariant(true, foreignPulse), Plain = PeakVariant(false, foreignPulse) };
         pair.First = PeakLibrary(pair.Fast.Domain, pair.Fast.Game!);
         Assert.Equal(pair.First, PeakLibrary(pair.Plain.Domain, pair.Plain.Game!));
         return pair;
@@ -423,6 +450,25 @@ public sealed class PrecombineTests
     {
         for (var step = 0; step < steps; step++)
             Assert.True(plain[step] == fast[step], $"the precombined path first differs from the span walk at step {step}.");
+    }
+
+    [Theory]
+    [InlineData(false,false,false)]
+    [InlineData(false,false,true)]
+    [InlineData(false,true,false)]
+    [InlineData(false,true,true)]
+    [InlineData(true,false,false)]
+    [InlineData(true,false,true)]
+    [InlineData(true,true,false)]
+    [InlineData(true,true,true)]
+    public void ADisabledForeignAuthoredPulseIsDroppedOnlyWhenItsOwnerRuns(bool fast,bool owner,bool ready)
+    {
+        var p = ForeignPulse.Value;
+        var v = fast ? p.Fast : p.Plain;
+        Assert.Equal(fast, v.Generated.Contains("internal static bool Fused(", StringComparison.Ordinal));
+        var got=(ulong[])v.Host.GetType("PeakHost",true)!.GetMethod("CrossFiringOrder")!.Invoke(null,new object?[]{p.First,owner,ready,(Action<KindStore>)(k=>k.PulseHitsEnabled=false)})!;
+        Assert.Equal(1ul,got[0]); Assert.Equal(ready?0ul:1ul,got[1]); Assert.Equal(ready?1ul:0ul,got[2]);
+        Assert.Equal(!owner&&!ready?1ul:0ul,got[3]); Assert.Equal(!owner&&ready?1ul:0ul,got[4]); Assert.Equal(owner?0ul:1ul,got[5]); Assert.Equal(0ul,got[6]);
     }
 
     [Fact]

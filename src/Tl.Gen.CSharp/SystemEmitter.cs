@@ -20,11 +20,10 @@ internal sealed class SystemEmitter
         _source.Append("namespace TlSystems\n");
         _source.Append("{\n");
         W($"internal sealed class TlCompiled_{id} {{ }}");
-        foreach (var assignment in assignments)
-            EmitSystem(assignment, id, feedKey);
+        var systems = assignments.Select(a => (a, shape: new KernelShape(a, id))).ToArray();
+        foreach (var (a, shape) in systems) EmitSystem(a, shape, feedKey);
         _source.Append("}\n");
-        foreach (var assignment in assignments)
-            EmitRun(assignment, id);
+        foreach (var (a, shape) in systems) EmitRun(a, shape);
         return _source.ToString().Replace("\r\n", "\n");
     }
 
@@ -82,94 +81,63 @@ internal sealed class SystemEmitter
 
     static string Bare(string typeName) => typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName.Substring(8) : typeName;
 
-    static string NamespaceOf(string typeName)
-    {
-        var bare = Bare(typeName);
-        var dot = bare.LastIndexOf('.');
-        return dot < 0 ? "" : bare.Substring(0, dot);
-    }
-
-    static string ShortNameOf(string typeName)
-    {
-        var bare = Bare(typeName);
-        var dot = bare.LastIndexOf('.');
-        var plus = bare.LastIndexOf('+');
-        var cut = dot > plus ? dot : plus;
-        return cut < 0 ? bare : bare.Substring(cut + 1);
-    }
-
     sealed class KernelShape
     {
-        public List<SystemField> Columns = new();
-        public List<SystemField> Contexts = new();
-        public List<SystemField> Events = new();
-        public bool[] UsedColumns = Array.Empty<bool>();
-        public bool[] UsedContexts = Array.Empty<bool>();
-        public string Safe = "";
-    }
+        public readonly List<SystemField> Columns = new(), Contexts = new(), Events = new();
+        public readonly List<int> UsedColumns = new(), UsedContexts = new();
+        public readonly string Safe;
 
-    static KernelShape ShapeOf(SystemAssignment assignment, string id)
-    {
-        var shape = new KernelShape { Safe = $"{id}_{Sanitize(assignment.System.TypeName)}" };
-        foreach (var field in assignment.System.Fields)
+        public KernelShape(SystemAssignment a, string id)
         {
-            switch (field.Kind)
-            {
-                case SystemFieldKind.Column:
-                case SystemFieldKind.ColumnReadOnly: shape.Columns.Add(field); break;
-                case SystemFieldKind.Context: shape.Contexts.Add(field); break;
-                case SystemFieldKind.Events: shape.Events.Add(field); break;
-            }
-        }
-        shape.UsedColumns = new bool[shape.Columns.Count];
-        shape.UsedContexts = new bool[shape.Contexts.Count];
-        var parameters = new List<ConsumerParam>();
-        foreach (var consumer in assignment.Consumers)
-            foreach (var method in consumer.Methods)
-                parameters.AddRange(method.Params);
-        foreach (var kind in assignment.Kinds)
-        {
-            parameters.AddRange(kind.ApplyParams);
-            if (kind.IdleParams is not null) parameters.AddRange(kind.IdleParams);
-        }
-        foreach (var parameter in parameters)
-        {
-            if (parameter.Kind is ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly)
-            {
-                var at = shape.Columns.FindIndex(field => field.ElementTypeName == parameter.TypeName);
-                if (at >= 0 && (parameter.Kind == ConsumerParamKind.ColumnReadOnly || shape.Columns[at].Kind == SystemFieldKind.Column)) shape.UsedColumns[at] = true;
-                else
+            foreach (var f in a.System.Fields)
+                switch (f.Kind)
                 {
-                    var ctx = shape.Contexts.FindIndex(field => field.ElementTypeName == parameter.TypeName);
-                    if (ctx >= 0) shape.UsedContexts[ctx] = true;
+                    case SystemFieldKind.Column:
+                    case SystemFieldKind.ColumnReadOnly: Columns.Add(f); break;
+                    case SystemFieldKind.Context: Contexts.Add(f); break;
+                    case SystemFieldKind.Events: Events.Add(f); break;
                 }
+            Safe = $"{id}_{Sanitize(a.System.TypeName)}";
+            foreach (var c in a.Consumers)
+                foreach (var m in c.Methods) Bind(m.Params);
+            foreach (var k in a.Kinds)
+            {
+                Bind(k.ApplyParams);
+                if (k.IdleParams is not null) Bind(k.IdleParams);
+            }
+            UsedColumns.Sort();
+            UsedContexts.Sort();
+        }
+
+        void Bind(IReadOnlyList<ConsumerParam> ps)
+        {
+            foreach (var p in ps)
+            {
+                if (p.Kind is not (ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly)) continue;
+                var i = Find(Columns, p.TypeName);
+                if (i >= 0 && (p.Kind == ConsumerParamKind.ColumnReadOnly || Columns[i].Kind == SystemFieldKind.Column))
+                    Mark(UsedColumns, i);
+                else Mark(UsedContexts, Find(Contexts, p.TypeName));
             }
         }
-        return shape;
-    }
 
-    static int ColumnOf(KernelShape shape, string element, bool writable)
-    {
-        for (var i = 0; i < shape.Columns.Count; i++)
+        static void Mark(List<int> used, int i) { if (i >= 0 && !used.Contains(i)) used.Add(i); }
+        public static int Find(List<SystemField> fields, string type)
         {
-            if (!shape.UsedColumns[i] || shape.Columns[i].ElementTypeName != element) continue;
-            if (!writable || shape.Columns[i].Kind == SystemFieldKind.Column) return i;
+            for (var i = 0; i < fields.Count; i++) if (fields[i].ElementTypeName == type) return i;
+            return -1;
         }
-        return -1;
-    }
-
-    static int ContextOf(KernelShape shape, string element)
-    {
-        for (var i = 0; i < shape.Contexts.Count; i++)
-            if (shape.UsedContexts[i] && shape.Contexts[i].ElementTypeName == element) return i;
-        return -1;
-    }
-
-    static int EventOf(KernelShape shape, string element)
-    {
-        for (var i = 0; i < shape.Events.Count; i++)
-            if (shape.Events[i].ElementTypeName == element) return i;
-        return -1;
+        public int Column(string type, bool writable)
+        {
+            foreach (var i in UsedColumns)
+                if (Columns[i].ElementTypeName == type && (!writable || Columns[i].Kind == SystemFieldKind.Column)) return i;
+            return -1;
+        }
+        public int Context(string type)
+        {
+            foreach (var i in UsedContexts) if (Contexts[i].ElementTypeName == type) return i;
+            return -1;
+        }
     }
 
     static bool IsTlFrame(IReadOnlyList<ConsumerParam> parameters)
@@ -182,9 +150,8 @@ internal sealed class SystemEmitter
 
     static bool IsEvent(ConsumerMethod method) => method.Kind is ConsumerMethodKind.ExecuteActive or ConsumerMethodKind.OnClipStart or ConsumerMethodKind.OnClipEnd;
 
-    void EmitSystem(SystemAssignment assignment, string id, int feedKey)
+    void EmitSystem(SystemAssignment assignment, KernelShape shape, int feedKey)
     {
-        var shape = ShapeOf(assignment, id);
         var consumers = assignment.Consumers;
         Open($"internal static unsafe class TlSystem_{shape.Safe}");
         for (var c = 0; c < consumers.Count; c++)
@@ -253,9 +220,9 @@ internal sealed class SystemEmitter
     static string ListArgs(KernelShape s, Func<int, string> col, string mid, Func<int, string> ctx, Func<int, string>? ev = null)
     {
         var sb = new StringBuilder();
-        for (var i = 0; i < s.Columns.Count; i++) if (s.UsedColumns[i]) sb.Append(", ").Append(col(i));
+        foreach (var i in s.UsedColumns) sb.Append(", ").Append(col(i));
         sb.Append(", ").Append(mid);
-        for (var i = 0; i < s.Contexts.Count; i++) if (s.UsedContexts[i]) sb.Append(", ").Append(ctx(i));
+        foreach (var i in s.UsedContexts) sb.Append(", ").Append(ctx(i));
         if (ev != null) for (var i = 0; i < s.Events.Count; i++) sb.Append(", ").Append(ev(i));
         return sb.ToString();
     }
@@ -354,7 +321,7 @@ internal sealed class SystemEmitter
     static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)
     {
         foreach (var p in ps)
-            if (p.Kind == ConsumerParamKind.Context || (p.Kind is (ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly) && ColumnOf(shape, p.TypeName, p.Kind == ConsumerParamKind.Column) < 0 && ContextOf(shape, p.TypeName) >= 0))
+            if (p.Kind == ConsumerParamKind.Context || (p.Kind is (ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly) && shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column) < 0 && shape.Context(p.TypeName) >= 0))
                 return true;
         return false;
     }
@@ -444,13 +411,16 @@ internal sealed class SystemEmitter
         W($"for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __kt{f0}->Words; __kw++)\n{{");
         W("var __plw = __pl[__kw];");
         foreach (var i in fused) W($"var __ka{i} = __kt{i}->Active[__kw]; var __kb{i} = __kt{i}->Enabled[__kw] & (__ka{i} | __plw);");
-        W("if (__ph != null)\n{\nvar __bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
+        W("var __bw = 0ul; if (__ph != null)\n{\n__bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
         foreach (var i in fused) W($"__kb{i} &= ~__bw;");
         Close();
+        foreach (var i in fused)
+            if (!assignment.Kinds[i].Foreign && assignment.Kinds[i].Accepts == 2)
+                DropDisabled(i.ToString(), $"__ka{i} & ~__bw", false);
         W($"var __kba = {string.Join(" | ", fused.ConvertAll(static i => $"__kb{i}"))};");
         W("if (__kba == 0) continue;");
         var columns = new List<string>();
-        for (var c = 0; c < shape.Columns.Count; c++) if (shape.UsedColumns[c]) columns.Add($"__c{c}");
+        foreach (var c in shape.UsedColumns) columns.Add($"__c{c}");
         W("var __spw = __pspilled[__kw]; var __dnw = __pdn == null ? 0ul : __pdn[__kw] & __kba; var __lim = __n - (__kw << 6);");
         W($"var __dna = __dnw & ~({string.Join(" | ", fused.ConvertAll(static i => $"__ka{i}"))}) & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0ul : (1ul << __lim) - 1);");
         var rest = $"__dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, {string.Join(", ", fused.ConvertAll(static i => $"__kb{i}, __vb{i}, __vf{i}, __dt{i}"))}, __dh{string.Concat(columns.ConvertAll(static c => ", " + c))}";
@@ -493,7 +463,7 @@ internal sealed class SystemEmitter
         }
         W("}\n}\nreturn true;\n}");
         var typed = new List<string>();
-        for (var c = 0; c < shape.Columns.Count; c++) if (shape.UsedColumns[c]) typed.Add($", {shape.Columns[c].ElementTypeName}* __c{c}");
+        foreach (var c in shape.UsedColumns) typed.Add($", {shape.Columns[c].ElementTypeName}* __c{c}");
         var sig = $"(ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, {string.Join(", ", fused.ConvertAll(i => $"ulong __kb{i}, int __vb{i}, int __vf{i}, {assignment.Kinds[i].ValueTypeName}* __dt{i}"))}, ulong* __dh{string.Concat(typed)})\n{{{string.Concat(fused.ConvertAll(i => $"\nvar __vm{i} = 1u << __vb{i}; var __vd{i} = __vdata + __vf{i};"))}";
         var hot = "[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic ";
         var lanes = fused.Exists(i => Lanes(assignment.Kinds[i]));
@@ -668,6 +638,7 @@ internal sealed class SystemEmitter
             Close(2);
         }
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
+        if (!feed && kind.Accepts == 2) DropDisabled("", "__kt->Active[__kw]", bound);
         W(spanless ? "var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];" : "var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);");
         if (bound) W("if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
         Open("while (__kb != 0)");
@@ -737,6 +708,19 @@ internal sealed class SystemEmitter
     }
 
     const string BatchLoop = "for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())";
+
+    void DropDisabled(string suffix, string active, bool bound)
+    {
+        var t = "__kt" + suffix;
+        W($"for (var __d = {active} & ~{t}->Enabled[__kw]; __d != 0; __d &= __d - 1)");
+        W("{");
+        if (suffix.Length > 0) W($"var __kt = {t}; var __stride = __kt->Stride;");
+        W("var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;");
+        if (bound) W("if (__only && ((uint)__kw >= (uint)(__ph->Count + 63 >> 6) || (__ph->Words[__kw] & (1ul << __row)) == 0 || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;");
+        W("var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);");
+        EmitDrop($"__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid{suffix}");
+        Close();
+    }
 
     void EmitDrop(string drop)
     {
@@ -1017,24 +1001,25 @@ internal sealed class SystemEmitter
                 case ConsumerParamKind.Context:
                 {
                     var writable = parameter.Kind == ConsumerParamKind.Column;
-                    var column = parameter.Kind == ConsumerParamKind.Context ? -1 : ColumnOf(shape, parameter.TypeName, writable);
-                    args.Add(column >= 0 ? $"{(writable ? "ref" : "in")} __c{column}[__e]" : $"{parameter.Modifier}__ctx{ContextOf(shape, parameter.TypeName)}");
+                    var column = parameter.Kind == ConsumerParamKind.Context ? -1 : shape.Column(parameter.TypeName, writable);
+                    args.Add(column >= 0 ? $"{(writable ? "ref" : "in")} __c{column}[__e]" : $"{parameter.Modifier}__ctx{shape.Context(parameter.TypeName)}");
                     break;
                 }
                 case ConsumerParamKind.Events:
-                    args.Add($"ref __eb{EventOf(shape, SystemReader.EventElement(parameter.TypeName))}");
+                    args.Add($"ref __eb{KernelShape.Find(shape.Events, SystemReader.EventElement(parameter.TypeName))}");
                     break;
             }
         }
         return string.Join(", ", args);
     }
 
-    void EmitRun(SystemAssignment assignment, string id)
+    void EmitRun(SystemAssignment assignment, KernelShape shape)
     {
         var system = assignment.System;
-        var shape = ShapeOf(assignment, id);
-        var ns = NamespaceOf(system.TypeName);
-        var shortName = ShortNameOf(system.TypeName);
+        var bare = Bare(system.TypeName);
+        var dot = bare.LastIndexOf('.');
+        var ns = dot < 0 ? "" : bare.Substring(0, dot);
+        var shortName = bare.Substring(Math.Max(dot, bare.LastIndexOf('+')) + 1);
         var safe = shape.Safe;
         void LenCheck()
         {
@@ -1052,7 +1037,7 @@ internal sealed class SystemEmitter
             W($"if (__len > players.EntityCapacity) throw new System.ArgumentException(\"{system.TypeName}: column length exceeds table capacity.\");");
         }
         var pins = new List<string>();
-        for (var i = 0; i < shape.Columns.Count; i++) if (shape.UsedColumns[i]) pins.Add($"fixed ({shape.Columns[i].ElementTypeName}* __p{i} = this.{shape.Columns[i].Name})");
+        foreach (var i in shape.UsedColumns) pins.Add($"fixed ({shape.Columns[i].ElementTypeName}* __p{i} = this.{shape.Columns[i].Name})");
         void WithPins(Action body)
         {
             foreach (var pin in pins) { W(pin); W("{"); }
@@ -1075,9 +1060,9 @@ internal sealed class SystemEmitter
             var eventCount = shape.Events.Count;
             var init = new StringBuilder("var __st = new __PS { ");
             W("unsafe struct __PS { public System.IntPtr __w; public System.IntPtr __p;");
-            for (var i = 0; i < shape.Columns.Count; i++) if (shape.UsedColumns[i]) { W($"public {shape.Columns[i].ElementTypeName}* __c{i};"); init.Append($"__c{i} = __p{i}, "); }
+            foreach (var i in shape.UsedColumns) { W($"public {shape.Columns[i].ElementTypeName}* __c{i};"); init.Append($"__c{i} = __p{i}, "); }
             W("public int __n; public int __forward;");
-            for (var i = 0; i < shape.Contexts.Count; i++) if (shape.UsedContexts[i]) W($"public void* __x{i};");
+            foreach (var i in shape.UsedContexts) W($"public void* __x{i};");
             for (var i = 0; i < eventCount; i++) W($"public {shape.Events[i].TypeName}* __ev{i};");
             Close();
             W("static unsafe void __PChunk(void* __p, int __fw, int __ew, int __chunk) { var __s = (__PS*)__p; var world = (Tl.TimelineWorld)Tl.TlWorkers.Target(__s->__w); var players = (Tl.PlaybackTable)Tl.TlWorkers.Target(__s->__p); var forward = __s->__forward != 0;");
@@ -1102,7 +1087,7 @@ internal sealed class SystemEmitter
                 if (eventCount > 0) W("try {");
                 for (var i = 0; i < eventCount; i++)
                     W($"for (var __i = 0; __i < __chunks; __i++) __segs{i}[__i] = new {shape.Events[i].TypeName}(128);");
-                for (var i = 0; i < shape.Contexts.Count; i++) if (shape.UsedContexts[i]) init.Append($"__x{i} = __Unsafe.AsPointer(ref this.{shape.Contexts[i].Name}), ");
+                foreach (var i in shape.UsedContexts) init.Append($"__x{i} = __Unsafe.AsPointer(ref this.{shape.Contexts[i].Name}), ");
                 init.Append("__n = __len, __forward = forward ? 1 : 0 };");
                 W(init.ToString());
                 W("var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }");
