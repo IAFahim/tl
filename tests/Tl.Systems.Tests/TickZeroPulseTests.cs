@@ -158,6 +158,60 @@ public sealed unsafe class TickZeroPulseTests
         }
     }
 
+    [Theory]
+    [InlineData(ClipEvent.Start, false, false)]
+    [InlineData(ClipEvent.Start, false, true)]
+    [InlineData(ClipEvent.Start, true,  false)]
+    [InlineData(ClipEvent.Start, true,  true)]
+    [InlineData(ClipEvent.End, false, false)]
+    [InlineData(ClipEvent.End, false, true)]
+    [InlineData(ClipEvent.End, true, false)]
+    [InlineData(ClipEvent.End, true, true)]
+    [InlineData(ClipEvent.Marker, false, false)]
+    [InlineData(ClipEvent.Marker, false, true)]
+    [InlineData(ClipEvent.Marker, true,  false)]
+    [InlineData(ClipEvent.Marker, true,  true)]
+    public void ReloadChainMustNotDependOnAnIntermediateSync(ClipEvent trigger, bool replace, bool midSync)
+    {
+        using var trial = new Trial(trigger);
+        trial.CheckReloadChain(trigger, replace, midSync);
+    }
+
+    [Theory]
+    [InlineData(ClipEvent.Start, true, true)]
+    [InlineData(ClipEvent.Start, true, false)]
+    [InlineData(ClipEvent.Start, false, true)]
+    [InlineData(ClipEvent.Start, false, false)]
+    [InlineData(ClipEvent.Marker, true, true)]
+    [InlineData(ClipEvent.Marker, true, false)]
+    [InlineData(ClipEvent.Marker, false, true)]
+    [InlineData(ClipEvent.Marker, false, false)]
+    public void PublicationRetiresImagesSeparatelyFromColdHits(ClipEvent trigger, bool valid, bool restore)
+    {
+        using var trial = new Trial(trigger);
+        trial.CheckImageAndDelivery(trigger,valid,restore);
+    }
+
+    sealed class ProbeModule : ITlModule
+    {
+        int _thread = -1;
+        internal bool Reject { set => _thread = value ? Environment.CurrentManagedThreadId : -1; }
+        public int PairCount => _thread == Environment.CurrentManagedThreadId ? throw new InvalidOperationException("test-module-materialization") : 0;
+        public ulong PairKey(int n) => throw new NotSupportedException();
+        public int FoldLaneBytes(int n) => throw new NotSupportedException();
+        public void FoldStep(int n,byte* t,byte* a,byte* b,float v,ushort k,ushort w,ushort j,ushort h,ushort d,sbyte dir,byte* lane) => throw new NotSupportedException();
+    }
+
+    [Theory]
+    [InlineData(ClipEvent.Start, true)]
+    [InlineData(ClipEvent.End, true)]
+    [InlineData(ClipEvent.Start, false)]
+    [InlineData(ClipEvent.End, false)]
+    public void RetryAfterIncompletePublication(ClipEvent trigger,bool interrupt)
+    {
+        using var t=new Trial(trigger);
+        t.CheckModuleFailure(trigger,interrupt);
+    }
     sealed class Trial : IDisposable
     {
         readonly TimelineWorld _world;
@@ -208,6 +262,44 @@ public sealed unsafe class TickZeroPulseTests
             }
         }
 
+        public void CheckReloadChain(ClipEvent trigger, bool replace, bool midSync)
+        {
+            _store.PulseHitsEnabled = false;
+            void Dispatch()
+            {
+                fixed (int* f = _feeds)
+                {
+                    _probe[0].Calls = (nint)f;
+                    new PulseExitSystem { Primary = _primary, Secondary = _secondary, Probe = _probe }.Run(_world, Players);
+                }
+            }
+            Dispatch();
+            Start(Source);
+            _world.Tick(Players);
+            int kind = _store.IndexOf(typeof(PrimaryPulseKind).FullName!);
+            var row = _store.RowOf(0, kind);
+            var table = _store.Table(kind);
+            Assert.Equal(0, _store.PulseHitsOf(kind)->Count);
+            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(KindEntryFlags.Pulse, table->At(row,0)->Flags & (KindEntryFlags.Pulse | KindEntryFlags.Ready | KindEntryFlags.Span));
+            var a=Bake();
+            if (replace) _parts[Source-1] = Part(PulseTimeline(trigger, amount:7));
+            var b=Bake();
+            Assert.Equal(!replace,a.AsSpan().SequenceEqual(b));
+            _world.Reload(b);
+            if (midSync) _store.Sync(_world);
+            _world.Reload(a);
+            _store.Sync(_world);
+            var dropped = _store.DroppedPulses;
+            Dispatch();
+            var first = _primary[0].Value;
+            Dispatch();
+            Console.WriteLine($"chain {trigger} replace={replace} midSync={midSync} first={first} repeat={_primary[0].Value} feed={_feeds[0]} apply={_primary[0].ApplyCalls} drops={dropped}");
+            Assert.Equal(0L,(long)dropped);
+            var carry = !replace && trigger != ClipEvent.Marker;
+            AssertEffects(carry ? 3 : 0, carry ? 1 : 0);
+        }
+
         public void AssertEffects(int primary, int primaryCalls, int secondary = 0, int secondaryCalls = 0)
         {
             Assert.Equal((primary, primaryCalls, primaryCalls), (_primary[0].Value, _feeds[0], _primary[0].ApplyCalls));
@@ -251,6 +343,97 @@ public sealed unsafe class TickZeroPulseTests
                 Assert.Equal(-1, _store.RowOf(0, kind));
             }
             else _store.Sync(_world);
+        }
+
+        public void CheckImageAndDelivery(ClipEvent trigger,bool valid,bool restore)
+        {
+            _store.PulseHitsEnabled = false;
+            void Dispatch()
+            {
+                fixed(int* f=_feeds)
+                {
+                    _probe[0].Calls=(nint)f;
+                    new PulseExitSystem{Primary=_primary,Secondary=_secondary,Probe=_probe}.Run(_world,Players);
+                }
+            }
+            _world.Tick(Players);
+            Dispatch();
+            using var empty=new PlaybackImage();
+            Players.Save(empty);
+            Assert.Equal(0,Players.CountOf(0));
+            Start(Source,42);
+            _world.Tick(Players);
+            var k=_store.IndexOf(typeof(PrimaryPulseKind).FullName!);
+            var table=_store.Table(k);
+            var row=_store.RowOf(0,k);
+            Assert.Equal(1,table->Length[row]);
+            var entry=*table->At(row,0);
+            var slot=Slot(0);
+            var before=_world.PlaybackEpoch;
+            var data=Bake();
+            if(valid) _world.Reload(data);
+            else
+            {
+                data[^1]^=1;
+                Assert.Contains("digest mismatch",Assert.Throws<ArgumentException>(()=>_world.Reload(data)).Message);
+            }
+            Assert.Equal(valid,before!=_world.PlaybackEpoch);
+            if(restore && !valid)
+            {
+                Players.Restore(empty);
+                Assert.Equal(0,Players.CountOf(0));
+                Assert.Equal(0,_store.Table(k)->Length[row]);
+            }
+            else
+            {
+                if(restore)
+                    Assert.Contains("does not match",Assert.Throws<InvalidOperationException>(()=>Players.Restore(empty)).Message);
+                Assert.Equal(1,Players.CountOf(0));
+                Assert.Equal(slot, Slot(0));
+                Assert.Equal(42u,Players.InstanceKeyOf(0,0));
+                Assert.Equal(1,table->Length[row]);
+                Assert.Equal(entry,*table->At(row,0));
+            }
+            _store.Sync(_world);
+            Dispatch();
+            var first=_primary[0].Value;
+            Dispatch();
+            Console.WriteLine($"image trigger={trigger} valid={valid} restore={restore} epochChanged={before!=_world.PlaybackEpoch} first={first} repeat={_primary[0].Value} calls={_primary[0].ApplyCalls} drops={_store.DroppedPulses}");
+            var delivered = !valid ? !restore : trigger != ClipEvent.Marker;
+            AssertEffects(delivered ? 3 : 0, delivered ? 1 : 0);
+            Assert.Equal(0L,(long)_store.DroppedPulses);
+        }
+
+        public void CheckModuleFailure(ClipEvent ev,bool interrupt)
+        {
+            var a=Bake();
+            _store.PulseHitsEnabled=false;
+            void Run()
+            {
+                fixed(int* ptr=_feeds) {
+                    _probe[0].Calls=(nint)ptr;
+                    new PulseExitSystem{Primary=_primary,Secondary=_secondary,Probe=_probe}.Run(_world,Players);
+                }
+            }
+            Run(); Start(Source,31); _world.Tick(Players);
+            using var image=new PlaybackImage(); Players.Save(image);
+            var probe=new ProbeModule(); TlGenerated.Install(probe);
+            var old=_world.PlaybackEpoch;
+            try {
+                if(interrupt)
+                {
+                    probe.Reject=true;
+                    var ex=Assert.Throws<InvalidOperationException>(()=>_world.Reload(a));
+                    Assert.Equal("test-module-materialization",ex.Message);
+                }
+                else _world.Reload(a);
+            } finally { probe.Reject=false; }
+            Assert.NotEqual(old,_world.PlaybackEpoch);
+            // Only resynchronize or dispatch after a subsequent complete load.
+            _world.Reload(a); _store.Sync(_world);
+            Assert.Throws<InvalidOperationException>(()=>Players.Restore(image));
+            for(int i=0;i<2;i++) { Run(); AssertEffects(interrupt?0:3,interrupt?0:1); }
+            Assert.Equal(0UL,(ulong)_store.DroppedPulses);
         }
 
         byte[] Bake() => LibraryAssembler.Assemble(_parts, 60, _settings);
