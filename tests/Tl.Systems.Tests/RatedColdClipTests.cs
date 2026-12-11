@@ -130,7 +130,66 @@ public sealed unsafe class RatedColdClipTests
         Assert.Equal(0L, (long)store.DroppedPulses);
     }
 
-    static byte[] Bake(bool marker, int first)
+    sealed class DirectionProbe(ulong key) : ITlModule
+    {
+        internal int Thread = Environment.CurrentManagedThreadId;
+        public int PairCount => Thread == Environment.CurrentManagedThreadId ? 1 : 0;
+        public ulong PairKey(int index) => key;
+        public int FoldLaneBytes(int index) => sizeof(int);
+        public void FoldStep(int index, byte* track, byte* a, byte* b, float blend, ushort tick,
+            ushort length, ushort within, ushort trackIndex, ushort duration, sbyte dir, byte* lane)
+        {
+            Assert.Equal(8, (int)duration);
+            Assert.Equal(1, (int)length);
+            Assert.Equal(0, (int)within);
+            Assert.Equal(*(int*)a, *(int*)b);
+            *(int*)lane = *(int*)a * 100 + tick * 10 + dir;
+        }
+    }
+
+    [Fact]
+    public void ColdLayoutKeepsTheTwoFoldLanesAndFollowingBakedMarker()
+    {
+        var archive = Bake(true, 3, true);
+        using var initial = new TimelineWorld(archive);
+        var tl = initial.SystemView.Timelines;
+        ulong key = 0;
+        for (var s = 0; s < tl->StageCount; s++)
+            if (tl->Stages[s].StepCount > 0) key = tl->Stages[s].Steps->PairKey;
+        Assert.NotEqual(0ul, key);
+        var probe = new DirectionProbe(key);
+        TlGenerated.Install(probe);
+        try
+        {
+            using var rebuilt = new TimelineWorld(archive);
+            tl = rebuilt.SystemView.Timelines;
+            var seen = new HashSet<uint>();
+            for (var s = 0; s < tl->StageCount; s++)
+                for (var i = 0; i < tl->Stages[s].StepCount; i++)
+                {
+                    var p = tl->Stages[s].Steps + i;
+                    var t = p->WindowStart;
+                    var expected = (t == 1 ? 3 : 5) * 100 + (int)t * 10;
+                    var lanes = (int*)p->FoldLane;
+                    Assert.True(lanes != null);
+                    Assert.Equal((expected+1,expected-1), (lanes[0],lanes[1]));
+                    seen.Add(t);
+                }
+            Assert.True(seen.SetEquals([1u,2u]));
+            Assert.True(MarkerTableRegistry.TryResolve(rebuilt,1,0,sizeof(int),out var m));
+            Assert.Equal(11, *(int*)m);
+            Assert.True(MarkerTableRegistry.TryResolve(rebuilt, 1, 1, 16, out var wide));
+            Assert.Equal(16L, wide - m);
+            Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 0, 0 }, new ReadOnlySpan<byte>(wide, 16).ToArray());
+            Assert.Equal(new byte[12], new ReadOnlySpan<byte>(m + 4, 12).ToArray());
+            Assert.False(MarkerTableRegistry.TryResolve(rebuilt, 1, 1, 17, out _));
+            Assert.False(MarkerTableRegistry.TryResolve(rebuilt, 1, 2, 1, out _));
+        }
+        finally { probe.Thread = -1; }
+    }
+
+
+    static byte[] Bake(bool marker, int first, bool mixedWidths = false)
     {
         var line = new TypedTimeline { Name = "line", Duration = 8 };
         for (var tick = 1; tick <= 2; tick++)
@@ -145,6 +204,8 @@ public sealed unsafe class RatedColdClipTests
         }
         if (marker)
             line.Markers.Add(new TypedMarker { Type = typeof(RatedClipMarker), Tick = 2, Data = BitConverter.GetBytes(11) });
+        if (mixedWidths)
+            line.Markers.Add(new TypedMarker { Type = typeof(RatedClipWideMarker), Tick = 3, Data = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] });
         var baked = LibraryBake.BakeTyped(line, LibraryBake.Manifest(["line"], [], 60));
         var catalog = LibraryBake.Kinds([typeof(RatedClipKind).Assembly]);
         var kinds = LibraryBake.KindPayload("line", baked, catalog);
@@ -152,6 +213,7 @@ public sealed unsafe class RatedColdClipTests
     }
 }
 
+public struct RatedClipWideMarker { public int A, B, C; }
 public struct RatedClipAmount { public int Value; }
 public struct RatedClipMarker { public int Value; }
 
