@@ -139,7 +139,7 @@ The .NET image uses the first header word for version and entity capacity. The c
 
 The image owns its bytes. The destination copies pending hits into a separate, 64-byte-aligned block. Dispatch borrows the capture for the kind's current owner part, even if a foreign feeder joined first after reload. It uses hit-local cell indices and finishes its worker ranges before the coordinator clears or compacts the hits. The next restore may replace or overwrite those bytes.
 
-On reload, the .NET store carries evaluated pulses by kind name and entity from both fast hit queues and kind rows. The values and firing batches survive even if the next library changes what it would evaluate at that crossing. A carried row entry keeps its firing timeline and slot, so seeking that playback clears it as it would without the reload. Generated feeders, foreign ones included, skip it, so its captured value is delivered unchanged. For absent kinds, changed value widths or kinds that become spans-only, `DroppedPulses` counts every carried value and queued pulse. Game pulses already merged into a kind row and pulses not yet evaluated are not carried and not counted ([tl#714](https://github.com/IAFahim/tl/issues/714)). The current kind's enablement governs delivery, and each hit is consumed once.
+On reload, the .NET store carries evaluated pulses by kind name and entity from both fast hit queues and kind rows. The values and firing batches survive even if the next library changes what it would evaluate at that crossing. A carried row entry keeps its firing timeline and slot, so seeking that playback clears it as it would without the reload. Generated feeders, foreign ones included, skip it, so its captured value is delivered unchanged. For absent kinds, changed value widths or kinds that become spans-only, `DroppedPulses` counts every carried value and queued pulse. Admitted game pulses already merged into a kind row also survive reload, even if the row is disabled. If the destination kind is incompatible, each of those pulses counts toward `DroppedPulses`. Unevaluated authored pulses are still not carried or counted ([tl#714](https://github.com/IAFahim/tl/issues/714)). The current kind's enablement governs delivery, and each hit is consumed once.
 
 Deferred pulses preserve their original dispatch batches, including separate crossings in a rated step. Each kind applies those batches in firing order before consuming the current step. Custom hosts should recompile against the updated `KindRules.Close` signature and pass the signed world step to capture interruption direction. The Unity snapshot writer emits format 5.
 
@@ -186,7 +186,7 @@ Only what still differs, and why:
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `TimelineKindTick.DroppedStarts`; `TL_CHECKED` throws at the end of the step | a job cannot throw |
 | Checked builds | `Debug` or `TlChecked=true` | scripting define `TL_CHECKED` | |
 | Save and restore | `PlaybackTable.Save`/`Restore` with a `PlaybackImage` | n/a | ECS worlds snapshot themselves |
-| Pulses waiting in kind rows across a library reload | evaluated pulses kept; merged game pulses and unevaluated pulses dropped without a count | kept | open in tl#714 |
+| Pulses waiting in kind rows across a library reload | evaluated authored pulses and admitted game pulses kept; unevaluated authored pulses dropped without a count | kept | open in tl#714 |
 
 ## Migration: save and restore (#681)
 
