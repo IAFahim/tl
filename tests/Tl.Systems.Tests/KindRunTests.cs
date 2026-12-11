@@ -133,6 +133,47 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(0, _store.DroppedPulses);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AnUnratedCapturedHitAndGamePulseSurviveARatedSiblingReload(bool rated, bool reload)
+    {
+        var vitals = new Vitals { Health = _health };
+        vitals.Run(_world, _players);
+        _players.Start(0, Stomp);
+        _players.Start(1, Stomp);
+        for (var i = 0; i < 2; i++)
+        {
+            _world.Tick(_players);
+            vitals.Run(_world, _players);
+        }
+        if (rated) _players.SetSpeed(1, Stomp, 32);
+        _store.Pulses<int>("KindGame.Damage").To(0, 23);
+        _world.Tick(_players);
+
+        var kind = _store.IndexOf("KindGame.Damage");
+        var row = _store.RowOf(0, kind);
+        var hits = _store.PulseHitsOf(kind);
+        var table = _store.Table(kind);
+        Assert.Equal(0, _store.SamplesOf(0));
+        Assert.Equal(rated ? 2 : 0, _store.SamplesOf(1));
+        Assert.Equal(rated ? 1 : 2, hits->Count);
+        Assert.Equal(0, hits->Items[0].Entity);
+        Assert.Equal(1, table->Length[row]);
+        Assert.Equal(0, table->At(row, 0)->Timeline);
+
+        if (reload) _world.Reload(File.ReadAllBytes(Path("game.tlib")));
+        vitals.Run(_world, _players);
+        Assert.Equal(952, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+        vitals.Run(_world, _players);
+        Assert.Equal(952, _health[0].Value);
+        Assert.Equal(975, _health[1].Value);
+        Assert.Equal(0, _store.DroppedPulses);
+    }
+
     [Fact]
     public void ADisabledKindRowSkipsItsEntriesUntilEnabledAgain()
     {

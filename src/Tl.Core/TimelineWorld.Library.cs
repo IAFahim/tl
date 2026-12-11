@@ -46,6 +46,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     static long _playbackEpoch;
     internal static ulong NextPlaybackEpoch() => (ulong)Interlocked.Increment(ref _playbackEpoch);
     internal ulong PlaybackEpoch { get; private set; }
+    internal ulong ClipEpoch;
     uint _manifestOff;
     int _manifestCount;
     uint _paramOff;
@@ -161,8 +162,11 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     public void Reload(ReadOnlySpan<byte> library)
     {
         Validate(library);
+        var same = _base != null && library[^32..].SequenceEqual(new(_base + _view.ByteCount - 32, 32));
+        var epoch = ClipEpoch;
         Free();
         LoadLibrary(library, false);
+        if (same) ClipEpoch = epoch;
     }
 
     public void Dispose()
@@ -201,19 +205,14 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             _arenas.Clear();
             _ownsView = false;
         }
-        _view.Timelines = null;
+        _view = new() { Version = _view.Version, NoNext = _view.NoNext };
         _base = null;
-        _view.TimelineCount = 0;
-        _view.ByteCount = 0;
-        _view.Kinds = default;
-        _view.Texts = null;
-        _view.TextCount = 0;
-        _manifestCount = 0;
         _paramOff = 0;
         TrackFree(_chained);
         _chained = null;
-        _chainedCount = 0;
+        _chainedCount = _manifestCount = 0;
         PlaybackEpoch = NextPlaybackEpoch();
+        ClipEpoch = PlaybackEpoch;
     }
 
     internal static LibraryError Check(ReadOnlySpan<byte> library, out int offset) => Check(library, out offset, out _);
