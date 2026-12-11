@@ -186,6 +186,7 @@ Only what still differs, and why:
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `TimelineKindTick.DroppedStarts`; `TL_CHECKED` throws at the end of the step | a job cannot throw |
 | Checked builds | `Debug` or `TlChecked=true` | scripting define `TL_CHECKED` | |
 | Save and restore | `PlaybackTable.Save`/`Restore` with a `PlaybackImage` | n/a | ECS worlds snapshot themselves |
+| Pending pulses when the owner runs a disabled kind row | Authored pulses are discarded; admitted game pulses wait for re-enable | Authored pulses are discarded; admitted game pulses wait for re-enable | Pulse-only and mixed kinds; distinct from reload |
 | Pulses waiting in kind rows across a library reload | evaluated authored pulses and admitted game pulses kept; unevaluated authored pulses dropped without a count | kept | open in tl#714 |
 
 ## Migration: save and restore (#681)

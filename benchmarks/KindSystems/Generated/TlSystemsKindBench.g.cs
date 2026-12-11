@@ -1191,6 +1191,21 @@ if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
 }
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
+for (var __d = __kt->Active[__kw] & ~__kt->Enabled[__kw]; __d != 0; __d &= __d - 1)
+{
+var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;
+var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);
+var __kept = 0;
+for (var __j = 0; __j < __len; __j++)
+{
+var __q = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid) { if ((__q->Flags & __KEF.Deferred) != 0) __kt->Deferred[__row]--; continue; }
+if (__kept != __j) __kt->CopyEntry(__row, __j, __kept);
+__kept++;
+}
+__len = __kept;
+if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
+}
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 while (__kb != 0)
 {
@@ -1374,6 +1389,22 @@ if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
 }
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
+for (var __d = __kt->Active[__kw] & ~__kt->Enabled[__kw]; __d != 0; __d &= __d - 1)
+{
+var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;
+if (__only && ((uint)__kw >= (uint)(__ph->Count + 63 >> 6) || (__ph->Words[__kw] & (1ul << __row)) == 0 || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
+var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);
+var __kept = 0;
+for (var __j = 0; __j < __len; __j++)
+{
+var __q = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if (__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid) { if ((__q->Flags & __KEF.Deferred) != 0) __kt->Deferred[__row]--; continue; }
+if (__kept != __j) __kt->CopyEntry(__row, __j, __kept);
+__kept++;
+}
+__len = __kept;
+if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
+}
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
