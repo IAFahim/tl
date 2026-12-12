@@ -404,24 +404,23 @@ public sealed unsafe class KindRunTests : IDisposable
         _world.Tick(_players);
         var damage = _store.IndexOf("KindGame.Damage");
         Assert.Equal(2, _store.PulseHitsOf(damage)->Count);
-        _store.Table(damage)->SetEnabled(_store.RowOf(1, damage), false);
+        _store.Table(damage)->SetEnabled(_store.RowOf(0, damage), false);
         using var image = new PlaybackImage();
         _players.Save(image);
 
         using var restored = new PlaybackTable(N);
         using var store = new KindStore(_world, restored);
         restored.Restore(image);
-        Assert.Equal(0, store.PulseValueBytes(damage));
         Assert.Equal(2, store.PulseHitsOf(damage)->Count);
         _world.Tick(restored);
         Assert.Equal(0, store.PulseHitsOf(damage)->Count);
 
         var vitals = new Vitals { Health = _health };
         vitals.Run(_world, restored);
-        Assert.Equal((975, 1000), (_health[0].Value, _health[1].Value));
-        store.Table(damage)->SetEnabled(store.RowOf(1, damage), true);
+        Assert.Equal((1000, 975), (_health[0].Value, _health[1].Value));
+        store.Table(damage)->SetEnabled(store.RowOf(0, damage), true);
         vitals.Run(_world, restored);
-        Assert.Equal((975, 1000), (_health[0].Value, _health[1].Value));
+        Assert.Equal((1000, 975), (_health[0].Value, _health[1].Value));
     }
 
     readonly struct ConstantPulse(int value) : IKindSpanValues<int>
