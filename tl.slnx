@@ -21,6 +21,7 @@
     <Project Path="tests/Tl.Gen.CSharp.Tests/Tl.Gen.CSharp.Tests.csproj" />
     <Project Path="tests/Tl.Packs.Tests/Tl.Packs.Tests.csproj" />
     <Project Path="tests/Tl.Params.Tests/Tl.Params.Tests.csproj" />
+    <Project Path="tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/KindShape/KindShape.csproj" />
