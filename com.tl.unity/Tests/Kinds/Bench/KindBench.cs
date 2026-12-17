@@ -7,16 +7,6 @@ using UnityEngine;
 
 namespace KindGame
 {
-    // K3 Unity performance receipts (plan 4.12 rows vs the .NET K2 gates).
-    // Shapes mirror benchmarks/KindSystems K-A..K-F at N=20000, all entities
-    // carrying all four kinds (worst case; K4 exact sets only shrink this):
-    //   A  every entity plays Run (one walk entry each)
-    //   B  10% of entities play Run (bit skipping)
-    //   C  Run started staggered over the 40-tick loop (no sorting on host)
-    //   D  Run from tick 0, measuring ticks 1..24: no boundary events
-    //   F  8 game damage pulses per entity per step vs 1
-    // Run headless: -executeMethod KindGame.KindBench.RunBatch [-kindsBench <path>]
-    // Rows are logged with the TlKindBench: prefix and appended to the log file.
     public static class KindBench
     {
         const int N = 100000;
@@ -149,8 +139,6 @@ namespace KindGame
 
         static void RowF(StreamWriter log)
         {
-            // Batched into one stream per step (the fair analog of the .NET
-            // queued pulses): one stream writer carries all of a step's sends.
             const int NF = 2000;
             const int Steps = 24;
             double one = PulseSteps(NF, Steps, 1);

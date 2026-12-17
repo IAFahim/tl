@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# usage: [TL_UNITY_PACKS=1] eng/check-samples-together.sh <URP project that lists com.tl.unity and com.unity.test-framework, without testables>
-# Imports every com.tl.unity sample into the project, builds every demo scene and the hub, runs the PlayMode tests and checks the
-# demo numbers (Force 4.0333 m, Events 15 strikes and health 10, Crowd two rows at 0 B, Many At Once height on every tick it saw)
-# and that no second timeline library appears.
-# TL_UNITY_PACKS=1 first adds every pack under external/tl-kinds/packs to the project (the Force pack next to the Force demo's own
-# ForceClip) and also checks the Motion (0 mismatches), Stats and Inventory (final bag, pickups at ticks 420 and 480) demos.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) windows=1 ;; *) windows=0 ;; esac

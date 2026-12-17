@@ -1,7 +1,6 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
@@ -46,6 +45,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     static long _playbackEpoch;
     internal static ulong NextPlaybackEpoch() => (ulong)Interlocked.Increment(ref _playbackEpoch);
     internal ulong PlaybackEpoch { get; private set; }
+    internal ulong ClipEpoch;
     uint _manifestOff;
     int _manifestCount;
     uint _paramOff;
@@ -161,8 +161,11 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     public void Reload(ReadOnlySpan<byte> library)
     {
         Validate(library);
+        var same = _base != null && library[^32..].SequenceEqual(new(_base + _view.ByteCount - 32, 32));
+        var epoch = ClipEpoch;
         Free();
         LoadLibrary(library, false);
+        if (same) ClipEpoch = epoch;
     }
 
     public void Dispose()
@@ -201,19 +204,14 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             _arenas.Clear();
             _ownsView = false;
         }
-        _view.Timelines = null;
+        _view = new() { Version = _view.Version, NoNext = _view.NoNext };
         _base = null;
-        _view.TimelineCount = 0;
-        _view.ByteCount = 0;
-        _view.Kinds = default;
-        _view.Texts = null;
-        _view.TextCount = 0;
-        _manifestCount = 0;
         _paramOff = 0;
         TrackFree(_chained);
         _chained = null;
-        _chainedCount = 0;
+        _chainedCount = _manifestCount = 0;
         PlaybackEpoch = NextPlaybackEpoch();
+        ClipEpoch = PlaybackEpoch;
     }
 
     internal static LibraryError Check(ReadOnlySpan<byte> library, out int offset) => Check(library, out offset, out _);
@@ -245,16 +243,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         if (kinds && (kindOff % 8 != 0 || kindOff < blobOff || kindLen < 64 || (ulong)kindOff + kindLen > total - 32u))
             return (KindSectionOutOfBounds, 28, "game.tlib kind section out of bounds; rebake with current tl.");
         var digestAt = (int)(total - 32u);
-#if NET
         Span<byte> calc = stackalloc byte[32];
-        if (!SHA256.TryHashData(library.Slice(0, digestAt), calc, out _)) return (DigestFailure, digestAt, "game.tlib digest failure.");
-        var calcSpan = calc;
-#else
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        sha.AppendData(library.Slice(0, digestAt));
-        var calcSpan = sha.GetHashAndReset();
-#endif
-        if (!library.Slice(digestAt).SequenceEqual(calcSpan)) return (DigestMismatch, digestAt, "game.tlib digest mismatch; file is corrupt or truncated.");
+        HashSha256(library.Slice(0, digestAt), calc);
+        if (!library.Slice(digestAt).SequenceEqual(calc)) return (DigestMismatch, digestAt, "game.tlib digest mismatch; file is corrupt or truncated.");
         if (count == 0) return (None, -1, "");
         var durations = new LibraryTimeline[count];
         Dictionary<ulong, string>? texts = null;
@@ -447,8 +438,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
                 cursor++;
             }
         }
-        BuildEvents(tl, blob, markerOff, markerCount, totalSteps, flat);
-        MaterializeSteps(tl, blob, pairs, header->PairCount, flat, totalSteps, header->Duration, markerOff, markerCount);
+        var markers = blob + markerOff;
+        BuildEvents(tl, markers, markerCount, totalSteps, flat);
+        MaterializeSteps(tl, markers, pairs, header->PairCount, flat, totalSteps, markerCount);
     }
     static nuint Align16(nuint v) => (v + 15u) & ~(nuint)15u;
 
@@ -562,101 +554,75 @@ public sealed unsafe partial class TimelineWorld : IDisposable
 
     public ParamType ParamTypeOf(int param) => (uint)param < (uint)ParamCount ? (ParamType)Decl(param)[6] : ParamType.Float;
 
-    void MaterializeSteps(LibraryTimeline* tl, byte* tlbBase, NativePair* pairs, uint pairCount, LibraryStep* flat, int totalSteps, uint duration, uint markerOff, uint markerCount)
+    static byte* NextMarker(byte* row) => row + 16 + ((U32(row, 4) + 3u) & ~3u);
+
+    void MaterializeSteps(LibraryTimeline* tl, byte* markers, NativePair* pairs, uint pairCount, LibraryStep* flat, int totalSteps, uint markerCount)
     {
+        var duration = (ushort)tl->Duration;
         var registry = _systems ??= new SystemRegistry();
         registry.RefreshModules();
-        var total = (nuint)0;
-        var strideMax = 0u;
-        for (var i = 0; i < totalSteps; i++)
-        {
-            var dst = flat + i;
-            if (dst->Pair >= pairCount) continue;
-            var pe = pairs + dst->Pair;
-            var second = dst->FactorSpan != 0 ? pe->ClipValueBytes : 0u;
-            total += Align16((nuint)(pe->TrackValueBytes + pe->ClipValueBytes + second));
-            var window = dst->WindowEnd > dst->WindowStart ? dst->WindowEnd - dst->WindowStart : 0u;
-            if (window > 0 && registry.TryGet(dst->PairKey, out var entry))
-            {
-                var laneBytes = entry.Module.FoldLaneBytes(entry.Index);
-                if (laneBytes > 0) total += Align16((nuint)window * 2u * (uint)laneBytes);
-            }
-        }
-        var stride = 0u;
-        if (markerCount > 0)
-        {
-            var mp = tlbBase + markerOff;
-            var off = 0u;
-            for (uint m = 0; m < markerCount; m++)
-            {
-                var size = U32(mp + off, 4);
-                if (size > strideMax) strideMax = size;
-                off += 16u + ((size + 3u) & ~3u);
-            }
-            stride = (strideMax + 7u) & ~7u;
-            if (stride == 0) stride = 8u;
-            total += Align16((nuint)markerCount * stride);
-        }
+        uint width = 0;
+        var row = markers;
+        for (uint m = 0; m < markerCount; m++, row = NextMarker(row)) width = Math.Max(width, U32(row, 4));
+        var stride = Math.Max(8u, width + 7u & ~7u);
+        var total = Layout(null) + Align16((nuint)markerCount * stride);
         if (total == 0) return;
-        var arena = (byte*)TrackAlloc(total);
-        NativeMemory.Clear(arena, total);
+        var arena = (byte*)TrackZero(total);
         _arenas.Add((nint)arena);
-        var cursor = arena;
-        for (var i = 0; i < totalSteps; i++)
+        var table = arena + Layout(arena);
+        row = markers;
+        for (uint m = 0; m < markerCount; m++, row = NextMarker(row))
+            Copy(row + 16, table + m * stride, U32(row, 4));
+        if (markerCount != 0) MarkerTableRegistry.Register(this, tl->Id, table, (int)stride, (int)markerCount);
+
+        nuint Layout(byte* block)
         {
-            var dst = flat + i;
-            dst->FrameRow = null;
-            dst->FoldLane = null;
-            if (dst->Pair >= pairCount) continue;
-            var pe = pairs + dst->Pair;
-            var trackLen = pe->TrackValueBytes;
-            var firstLen = pe->ClipValueBytes;
-            var secondLen = dst->FactorSpan != 0 ? pe->ClipValueBytes : 0u;
-            var trackSrc = (byte*)pe + pe->TrackPoolOffset + (nuint)dst->TrackValueIndex * trackLen;
-            var firstSrc = (byte*)pe + pe->ClipPoolOffset + (nuint)dst->FirstValueIndex * firstLen;
-            new ReadOnlySpan<byte>(trackSrc, (int)trackLen).CopyTo(new Span<byte>(cursor, (int)trackLen));
-            new ReadOnlySpan<byte>(firstSrc, (int)firstLen).CopyTo(new Span<byte>(cursor + trackLen, (int)firstLen));
-            var rowBase = cursor;
-            var secondPtr = rowBase + trackLen;
-            if (secondLen != 0)
+            nuint offset = 0;
+            for (var i = 0; i < totalSteps; i++)
             {
-                var secondSrc = (byte*)pe + pe->ClipPoolOffset + (nuint)dst->SecondValueIndex * firstLen;
-                new ReadOnlySpan<byte>(secondSrc, (int)secondLen).CopyTo(new Span<byte>(rowBase + trackLen + firstLen, (int)secondLen));
-                secondPtr = rowBase + trackLen + firstLen;
+                var step = flat + i;
+                if (block != null) step->FrameRow = step->FoldLane = null;
+                if (step->Pair >= pairCount) continue;
+                var pair = pairs + step->Pair;
+                var track = pair->TrackValueBytes;
+                var clip = pair->ClipValueBytes;
+                var second = step->FactorSpan != 0 ? clip : 0u;
+                var frame = block + offset;
+                var first = frame + track;
+                var next = second != 0 ? first + clip : first;
+                offset += Align16(track + clip + second);
+                if (block != null)
+                {
+                    step->FrameRow = frame;
+                    var clips = (byte*)pair + pair->ClipPoolOffset;
+                    Copy((byte*)pair + pair->TrackPoolOffset + (nuint)step->TrackValueIndex * track, frame, track);
+                    Copy(clips + (nuint)step->FirstValueIndex * clip, first, clip);
+                    if (second != 0) Copy(clips + (nuint)step->SecondValueIndex * clip, next, clip);
+                }
+                var window = step->WindowEnd > step->WindowStart ? step->WindowEnd - step->WindowStart : 0u;
+                if (window == 0 || !registry.TryGet(step->PairKey, out var entry)) continue;
+                var lane = entry.Module.FoldLaneBytes(entry.Index);
+                if (lane <= 0) continue;
+                var lanes = block + offset;
+                offset += Align16((nuint)window * 2u * (uint)lane);
+                if (block == null) continue;
+                step->FoldLane = lanes;
+                for (uint w = 0; w < window; w++)
+                {
+                    var tick = step->WindowStart + w;
+                    float blend = step->FactorSpan == 0 ? 0f : step->FactorSpan <= 1 ? 0.5f : unchecked(tick - step->FactorStart) / (float)unchecked(step->FactorSpan - 1);
+                    var at = lanes + (nuint)w * 2u * (uint)lane;
+                    for (var side = 0; side < 2; side++)
+                        entry.Module.FoldStep(entry.Index, frame, first, next, blend, (ushort)tick, (ushort)window, (ushort)w, (ushort)step->TrackIndex, duration, (sbyte)(1 - 2 * side), at + (nuint)side * (uint)lane);
+                }
             }
-            dst->FrameRow = rowBase;
-            cursor += Align16((nuint)(trackLen + firstLen + secondLen));
-            var window = dst->WindowEnd > dst->WindowStart ? dst->WindowEnd - dst->WindowStart : 0u;
-            if (window == 0 || !registry.TryGet(dst->PairKey, out var entry)) continue;
-            var laneBytes = entry.Module.FoldLaneBytes(entry.Index);
-            if (laneBytes <= 0) continue;
-            dst->FoldLane = cursor;
-            for (uint w = 0; w < window; w++)
-            {
-                var tick = dst->WindowStart + w;
-                float blend = dst->FactorSpan == 0 ? 0f : dst->FactorSpan <= 1 ? 0.5f : unchecked(tick - dst->FactorStart) / (float)unchecked(dst->FactorSpan - 1);
-                var at = cursor + (nuint)w * 2u * (uint)laneBytes;
-                entry.Module.FoldStep(entry.Index, rowBase, rowBase + trackLen, secondPtr, blend, (ushort)tick, (ushort)window, (ushort)w, (ushort)dst->TrackIndex, (ushort)duration, 1, at);
-                entry.Module.FoldStep(entry.Index, rowBase, rowBase + trackLen, secondPtr, blend, (ushort)tick, (ushort)window, (ushort)w, (ushort)dst->TrackIndex, (ushort)duration, -1, at + (uint)laneBytes);
-            }
-            cursor += Align16((nuint)window * 2u * (uint)laneBytes);
-        }
-        if (markerCount > 0)
-        {
-            var table = cursor;
-            var mp = tlbBase + markerOff;
-            var off = 0u;
-            for (uint m = 0; m < markerCount; m++)
-            {
-                var size = U32(mp + off, 4);
-                new ReadOnlySpan<byte>(mp + off + 16, (int)size).CopyTo(new Span<byte>(table + m * stride, (int)size));
-                off += 16u + ((size + 3u) & ~3u);
-            }
-            MarkerTableRegistry.Register(this, tl->Id, table, (int)stride, (int)markerCount);
+            return offset;
         }
     }
 
-    void BuildEvents(LibraryTimeline* tl, byte* tlbBase, uint markerOff, uint markerCount, int totalSteps, LibraryStep* flat)
+    static void Copy(byte* from, byte* to, uint size) => new ReadOnlySpan<byte>(from, (int)size).CopyTo(new Span<byte>(to, (int)size));
+
+    void BuildEvents(LibraryTimeline* tl, byte* markers, uint markerCount, int totalSteps, LibraryStep* flat)
     {
         if (tl->Duration == 0) return;
         tl->EventTickBits = (ulong*)TrackZero(((tl->Duration + 63u) >> 6) * 8u);
@@ -670,16 +636,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             var end = step->WindowEnd > 0 ? step->WindowEnd - 1u : 0u;
             if (end != step->WindowStart) events.Add(new() { Tick = end, Kind = 1, StepIndex = i, Marker = uint.MaxValue });
         }
-        var mp = tlbBase + markerOff;
-        var off = 0u;
-        for (uint m = 0; m < markerCount; m++)
-        {
-            if (mp == tlbBase) break;
-            var tick = U32(mp + off);
-            events.Add(new() { Tick = tick, Kind = 2, StepIndex = -1, Marker = m });
-            var size = U32(mp + off, 4);
-            off += 16u + ((size + 3u) & ~3u);
-        }
+        for (uint m = 0; m < markerCount; m++, markers = NextMarker(markers))
+            events.Add(new() { Tick = U32(markers), Kind = 2, StepIndex = -1, Marker = m });
         events.Sort(CompareEvents);
         if (events.Count == 0) return;
         tl->Events = (LibraryEvent*)TrackAlloc((nuint)events.Count * (nuint)sizeof(LibraryEvent));
@@ -693,4 +651,6 @@ public sealed unsafe partial class TimelineWorld : IDisposable
 
     static int CompareEvents(LibraryEvent a, LibraryEvent b)
         => (a.Tick, a.Kind, a.StepIndex, a.Marker).CompareTo((b.Tick, b.Kind, b.StepIndex, b.Marker));
+
+    internal static void HashSha256(ReadOnlySpan<byte> src, Span<byte> dst){Span<uint> s=stackalloc uint[8],k=stackalloc uint[64],w=stackalloc uint[64];for(int n=2,i=0;i<64;n++){bool p=true;for(int d=2;d*d<=n;d++)if(n%d==0){p=false;break;}if(p){if(i<8){var q=Math.Sqrt(n);s[i]=(uint)((q-Math.Floor(q))*4294967296.0);}var r=Math.Pow(n,1.0/3.0);k[i++]=(uint)((r-Math.Floor(r))*4294967296.0);}}Span<byte> t=stackalloc byte[128];t.Clear();int full=src.Length&~63,rem=src.Length-full,pad=rem<56?64:128;src.Slice(full).CopyTo(t);t[rem]=0x80;for(int i=0;i<8;i++)t[pad-8+i]=(byte)(((ulong)src.Length<<3)>>(56-i*8));uint R(uint v,int n)=>(v>>n)|(v<<(32-n));for(int o=0;o<full+pad;o+=64){var b=o<full?src.Slice(o,64):t.Slice(o-full,64);for(int i=0;i<16;i++)w[i]=((uint)b[i*4]<<24)|((uint)b[i*4+1]<<16)|((uint)b[i*4+2]<<8)|b[i*4+3];for(int i=16;i<64;i++){uint p=w[i-15],q=w[i-2];w[i]=w[i-16]+(R(p,7)^R(p,18)^(p>>3))+w[i-7]+(R(q,17)^R(q,19)^(q>>10));}uint A=s[0],B=s[1],C=s[2],D=s[3],E=s[4],F=s[5],G=s[6],H=s[7];for(int i=0;i<64;i++){uint t1=H+(R(E,6)^R(E,11)^R(E,25))+((E&F)^(~E&G))+k[i]+w[i],t2=(R(A,2)^R(A,13)^R(A,22))+((A&B)^(A&C)^(B&C));H=G;G=F;F=E;E=D+t1;D=C;C=B;B=A;A=t1+t2;}s[0]+=A;s[1]+=B;s[2]+=C;s[3]+=D;s[4]+=E;s[5]+=F;s[6]+=G;s[7]+=H;}for(int i=0;i<32;i++)dst[i]=(byte)(s[i>>2]>>(24-(i&3)*8));}
 }

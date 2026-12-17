@@ -1,7 +1,4 @@
 name: installer
-# The one-line Linux installer from IAFahim/tl, run as a new user runs it: a fresh URP project on the newest Unity 7,
-# com.tl.unity and the packs from their git URLs (main), every demo imported and built, every demo's PlayMode test and numbers.
-# Runs on demand, on each release tag, when this file or a sample changes, and every Wednesday (tl's installer lives in another repo).
 on:
   workflow_dispatch:
   push:
@@ -35,7 +32,6 @@ jobs:
           set -euo pipefail
           project="$RUNNER_TEMP/TlInstallerCheck"
           rm -rf "$project" "$TL_HOME"
-          # A tl branch with this branch's name tests installer changes before they merge; otherwise tl main.
           ref=main
           if [ "$GITHUB_REF_TYPE" = branch ] && git ls-remote --exit-code --heads https://github.com/IAFahim/tl.git "$BRANCH" >/dev/null 2>&1; then ref="$BRANCH"; fi
           echo "installer from tl $ref"

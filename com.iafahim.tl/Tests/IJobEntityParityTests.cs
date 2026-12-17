@@ -1,10 +1,3 @@
-// Deviation (gate-5 Part 2 receipt): TimelineIJobEntityTickJob carries no
-// [BurstCompile]. Burst cannot compile the static-table TickUnmanaged overload
-// (UnmanagedTable's static constructor calls NativeMemory.AlignedAlloc ->
-// UnsafeUtility.Malloc icall -> Burst error BC1091 at editor load). The table is
-// internal to Tl.Runtime.Unity and the InternalsVisibleTo ban forbids capturing
-// it test-side, so the genuine generated query/Schedule path runs on Mono; Burst
-// parity of the tick path itself is receipted by the Burst coordinator arm.
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;

@@ -1,5 +1,5 @@
 #if NET
-using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics;using N=System.Runtime.Intrinsics.Arm.AdvSimd;using A=System.Runtime.Intrinsics.Arm.AdvSimd.Arm64;
 #endif
 
 using static Tl.PlaybackFlags;
@@ -232,8 +232,8 @@ public sealed unsafe partial class KindStore
         var to = (ushort)(from + step);
         var leave = _leave + (step > 0 ? 0 : 1 + 2 * _rowHalf);
         var fastPulse = _t.FastPulseMask;
-        var landings = stackalloc Landing[WordSlots];
-        var map = stackalloc ulong[WordSlots / 64];
+        var landings = stackalloc Landing[direct ? 0 : 64 * stride];
+        var map = stackalloc ulong[stride];
         var magic = (ulong)uint.MaxValue / (ulong)stride + 1;
         for (var w = first; w < end; w++)
         {
@@ -370,9 +370,7 @@ public sealed unsafe partial class KindStore
         for (var m = 0; m < words; m++) map[m] = 0;
         var i = 0;
 #if NET
-        if (BitConverter.IsLittleEndian && Vector256.IsHardwareAccelerated)
-            for (var target = Vector256.Create(at); i + 16 <= n; i += 16)
-                ((ushort*)map)[i >> 4] = (ushort)Vector256.Equals(Vector256.Load(dues + i), target).ExtractMostSignificantBits();
+        if(BitConverter.IsLittleEndian&&Vector256.IsHardwareAccelerated)for(var t=Vector256.Create(at);i+16<=n;i+=16)((ushort*)map)[i>>4]=(ushort)Vector256.Equals(Vector256.Load(dues+i),t).ExtractMostSignificantBits();else if(BitConverter.IsLittleEndian&&A.IsSupported)for(var t=Vector128.Create(at);i+16<=n;i+=16){var e0=Vector128.Equals(Vector128.Load(dues+i),t);var e1=Vector128.Equals(Vector128.Load(dues+i+8),t);if(A.MaxAcross(e0|e1).ToScalar()==0)continue;var p=N.ExtractNarrowingUpper(N.ExtractNarrowingLower(e0),e1)&Vector128.Create(0x8040201008040201ul).AsByte();p=A.AddPairwise(p,p);p=A.AddPairwise(p,p);((ushort*)map)[i>>4]=A.AddPairwise(p,p).AsUInt16().ToScalar();}
 #endif
         for (; i < n; i++)
             if (dues[i] == at) map[i >> 6] |= 1ul << (i & 63);

@@ -104,7 +104,6 @@ namespace Tl.Unity.Tests
             var managed = new NativeArray<int>(1, Allocator.TempJob);
             try
             {
-                // A cold editor can run the managed copy first; retry with fresh unsorted input until Burst has compiled the job (bounded).
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 do
                 {

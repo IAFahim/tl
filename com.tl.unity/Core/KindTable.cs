@@ -280,22 +280,24 @@ public unsafe struct KindTable
     {
         for (var w = 0; w < Words; w++)
             for (var active = Active[w]; active != 0; active &= active - 1)
-            {
-                var row = (w << 6) + Tz(active);
-                var length = Length[row];
-                var first = 1;
-                if (Deferred[row] != 0)
-                    for (var j = 0; j < length; j++)
-                        if ((At(row, j)->Flags & KindEntryFlags.Deferred) != 0) first = Math.Max(first, Provenance(row, j).Batch + 1);
-                for (var j = 0; j < length; j++)
-                {
-                    var flags = At(row, j)->Flags;
-                    if ((flags & (Pulse | KindEntryFlags.Deferred)) != Pulse) continue;
-                    var provenance = Provenance(row, j);
-                    provenance.Batch = first + provenance.Substep;
-                    SetProvenance(row, j, provenance);
-                }
-            }
+                Defer((w << 6) + Tz(active));
+    }
+
+    [MethodImpl(KindStore.Inline)]
+    internal void Defer(int row)
+    {
+        var len = Length[row];
+        var first = 1;
+        if (Deferred[row] != 0)
+            for (var j = 0; j < len; j++)
+                if ((At(row, j)->Flags & KindEntryFlags.Deferred) != 0) first = Math.Max(first, Provenance(row, j).Batch + 1);
+        for (var j = 0; j < len; j++)
+        {
+            if ((At(row, j)->Flags & (Pulse | KindEntryFlags.Deferred)) != Pulse) continue;
+            var p = Provenance(row, j);
+            p.Batch = first + p.Substep;
+            SetProvenance(row, j, p);
+        }
     }
 
     public void Clear(int row)

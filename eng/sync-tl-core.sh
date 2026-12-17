@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# usage: eng/sync-tl-core.sh [--check]
-# Copies tl's src/Tl.Core from the pinned external/tl-kinds submodule into com.tl.unity/Core,
-# so the package carries the exact Tl.Core it compiles against. --check fails if Core is stale.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 src="$root/external/tl-kinds/src/Tl.Core"
