@@ -267,6 +267,24 @@ public sealed unsafe class PlaybackImageTests
         Assert.Equal(before, Digest(players));
     }
 
+    [Fact]
+    public void AKindBackedTableRefusesAnImageSavedBeforeAnyBindAndKeepsItsState()
+    {
+        using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib")));
+        using var neverTicked = new PlaybackTable(1);
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        using var image = new PlaybackImage();
+        neverTicked.Start(0, 1);
+        neverTicked.Save(image);
+        players.Start(0, 1);
+        world.Tick(players);
+        var before = Digest(players);
+        Assert.Throws<InvalidOperationException>(() => players.Restore(image));
+        Assert.Equal(before, Digest(players));
+        Assert.Same(world, players.Library);
+    }
+
     [Theory]
     [InlineData(0UL, 0UL)]
     [InlineData(0UL, ulong.MaxValue)]
