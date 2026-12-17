@@ -28,7 +28,7 @@ namespace Tl.Unity.Editor
                 Add(baker, entity, added, ComponentType.ReadWrite(descriptor.Enabled));
                 reached.Add(index);
             }
-            foreach (var buffer in registry.EventBuffers)
+            foreach (var buffer in baker.IsBakingForEditor() ? registry.EventBuffers : TlTimelinePacker.PlayerEventBuffers)
                 Add(baker, entity, added, ComponentType.ReadWrite(buffer));
             if (reached.Count == 0)
                 return;

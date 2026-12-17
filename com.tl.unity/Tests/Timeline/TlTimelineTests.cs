@@ -173,6 +173,19 @@ namespace Tl.Unity.Tracks.Tests
             Assert.IsTrue(baked.World.EntityManager.HasBuffer<TimelineEvent<AutoKinds.Ding>>(entity), "the bell gets the Ding event buffer");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OnlyEditorBakesIncludeEventPayloadsFromTestAssemblies(bool forPlayer)
+        {
+            var timeline = Timeline("BuildEvents");
+            timeline.CreateTrack<TlTrack>(null, "Clock");
+            timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            timeline.fixedDuration = 1;
+            using var baked = new Baked(forPlayer, Director("Clock", timeline).gameObject);
+            var entity = baked.Single<TlTimelineSet>();
+            Assert.AreEqual(!forPlayer, baked.World.EntityManager.HasBuffer<TimelineEvent<AutoKinds.Ding>>(entity));
+        }
+
         [Test]
         public void KindFreeSceneRowsAdvanceAndRaiseClipEvents()
         {
@@ -1869,12 +1882,19 @@ namespace Tl.Unity.Tracks.Tests
             public readonly World World;
             readonly BlobAssetStore _blobs;
 
-            public Baked(params GameObject[] roots)
+            public Baked(params GameObject[] roots) : this(false, RequireKinds(roots)) { }
+
+            static GameObject[] RequireKinds(GameObject[] roots)
             {
                 FixtureKinds.Require();
+                return roots;
+            }
+
+            public Baked(bool forPlayer, params GameObject[] roots)
+            {
                 var hybrid = typeof(Baker<>).Assembly;
                 var utility = hybrid.GetType("Unity.Entities.BakingUtility", true);
-                var flags = Enum.Parse(utility.GetNestedType("BakingFlags", BindingFlags.Public | BindingFlags.NonPublic), "AssignName");
+                var flags = Enum.Parse(utility.GetNestedType("BakingFlags", BindingFlags.Public | BindingFlags.NonPublic), forPlayer ? "AssignName, IsBuildingForPlayer" : "AssignName");
                 World = new World("TlTimelineBakingTest");
                 _blobs = new BlobAssetStore(128);
                 var settings = Activator.CreateInstance(hybrid.GetType("Unity.Entities.BakingSettings", true), flags, _blobs);

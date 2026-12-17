@@ -17,6 +17,22 @@ namespace Tl.Unity.Editor
     public static class TlTimelinePacker
     {
         static BakeKinds s_Catalog;
+        static Type[] s_PlayerEventBuffers;
+
+        internal static IReadOnlyList<Type> PlayerEventBuffers => s_PlayerEventBuffers ??= CollectPlayerEventBuffers();
+
+        static Type[] CollectPlayerEventBuffers()
+        {
+            var buffers = TimelineKindSets.Registry.EventBuffers;
+            if (buffers.Count == 0)
+                return Array.Empty<Type>();
+
+            static string PayloadAssembly(Type buffer) =>
+                (buffer.IsGenericType ? buffer.GetGenericArguments()[0] : buffer).Assembly.GetName().Name;
+
+            var tests = TestAssemblyPaths(new HashSet<string>(buffers.Select(PayloadAssembly), StringComparer.Ordinal));
+            return buffers.Where(buffer => !tests.ContainsKey(PayloadAssembly(buffer))).ToArray();
+        }
 
         public static BakeKinds Catalog => s_Catalog ??= LibraryBake.Kinds(KindAssemblies());
 
