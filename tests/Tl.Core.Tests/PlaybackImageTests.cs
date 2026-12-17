@@ -139,6 +139,46 @@ public sealed unsafe class PlaybackImageTests
         Assert.True(image.Length >= length / 2);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(64)]
+    public void AnImageSavedBeforeTheFirstTickRestoresAndReplaysTheStraightRun(int limit)
+    {
+        const int Steps = 160, Later = 40;
+        using var world = new TimelineWorld(Library());
+        using var players = new PlaybackTable(70, 2, limit);
+        using var first = new PlaybackImage();
+        using var later = new PlaybackImage();
+        var digests = new ulong[Steps];
+        var rngAfterControls = new uint[Steps];
+        uint rng = 0x725A11u;
+        for (var step = 0; step < Steps; step++)
+        {
+            Controls(players, ref rng);
+            rngAfterControls[step] = rng;
+            if (step == 0) players.Save(first);
+            if (step == Later) players.Save(later);
+            world.ApplyRequests(players);
+            world.Advance(players);
+            digests[step] = Digest(players);
+        }
+        Assert.NotEqual(digests[0], digests[Steps - 1]);
+        foreach (var replayFrom in new[] { 0, Later, 0 })
+        {
+            players.Restore(first);
+            if (replayFrom == Later) players.Restore(later);
+            rng = rngAfterControls[replayFrom];
+            for (var step = replayFrom; step < Steps; step++)
+            {
+                if (step != replayFrom) Controls(players, ref rng);
+                world.ApplyRequests(players);
+                world.Advance(players);
+                Assert.Equal(digests[step], Digest(players));
+            }
+        }
+        Assert.Same(world, players.Library);
+    }
+
     [Fact]
     public void RestoreRefusesAnEmptyImageAndATableOfAnotherShape()
     {
