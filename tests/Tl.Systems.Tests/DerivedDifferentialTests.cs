@@ -28,7 +28,7 @@ public sealed class DerivedDifferentialTests
                 using var world = new TimelineWorld(library);
                 using var players = new PlaybackTable(rows);
                 using var kinds = new KindStore(world, players);
-                /*DECL*/
+                @DECL@
                 var all = new List<byte>();
                 var rng = 0x9E3779B9u;
                 for (var step = 0; step < steps; step++)
@@ -70,7 +70,7 @@ public sealed class DerivedDifferentialTests
                     }
                     world.Tick(players, forward);
                     new /*AUTO*/ { /*INIT*/ }.Run(world, players, forward);
-                    /*SNAP*/
+                    @SNAP@
                 }
                 return all.ToArray();
             }
@@ -179,7 +179,7 @@ public sealed class DerivedDifferentialTests
                 using var world = new TimelineWorld(library);
                 using var players = new PlaybackTable(rows);
                 using var kinds = new KindStore(world, players);
-                /*DECL*/
+                @DECL@
                 var all = new List<byte>();
                 players.Start(0, 1);
                 for (var step = 0; step < 10; step++)
@@ -189,11 +189,11 @@ public sealed class DerivedDifferentialTests
                 }
                 if (mode == 0) players.StopAll(0);
                 else players.Reset(0);
-                /*CLEAR*/
+                @CLEAR@
                 players.Start(0, 2);
                 world.Tick(players, true);
                 new /*AUTO*/ { /*INIT*/ }.Run(world, players, true);
-                /*SNAP*/
+                @SNAP@
                 return all.ToArray();
             }
         }

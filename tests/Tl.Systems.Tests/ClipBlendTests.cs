@@ -74,14 +74,14 @@ public sealed class ClipBlendTests
                 using var world = new TimelineWorld(library);
                 using var players = new PlaybackTable(rows);
                 using var kinds = new KindStore(world, players);
-                /*DECL*/
+                @DECL@
                 var all = new List<byte>();
                 players.Start(0, 1);
                 for (var step = 0; step < steps; step++)
                 {
                     world.Tick(players, true);
                     new /*AUTO*/ { /*INIT*/ }.Run(world, players, true);
-                    /*SNAP*/
+                    @SNAP@
                 }
                 return all.ToArray();
             }

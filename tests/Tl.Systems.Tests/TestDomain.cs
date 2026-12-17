@@ -60,10 +60,10 @@ internal sealed class TestDomain
         var image = Compile(name, source, references, id, out var generated, out var warnings);
         var columns = AutoColumns(generated, id);
         var host = hostTemplate
-            .Replace("/*DECL*/", string.Join("\n", columns.Select(static (c, i) => $"var a{i} = new {c.Type}[rows];")))
+            .Replace("@DECL@", string.Join("\n", columns.Select(static (c, i) => $"var a{i} = new {c.Type}[rows];")))
             .Replace("/*INIT*/", string.Join(", ", columns.Select(static (c, i) => $"{c.Field} = a{i}")))
-            .Replace("/*CLEAR*/", string.Join(" ", columns.Select(static (c, i) => $"global::System.Array.Clear(a{i});")))
-            .Replace("/*SNAP*/", string.Join("\n", columns.Select(static (c, i) => $"all.AddRange(global::System.Runtime.InteropServices.MemoryMarshal.AsBytes<{c.Type}>(a{i}).ToArray());")))
+            .Replace("@CLEAR@", string.Join(" ", columns.Select(static (c, i) => $"global::System.Array.Clear(a{i});")))
+            .Replace("@SNAP@", string.Join("\n", columns.Select(static (c, i) => $"all.AddRange(global::System.Runtime.InteropServices.MemoryMarshal.AsBytes<{c.Type}>(a{i}).ToArray());")))
             .Replace("/*AUTO*/", "Tl.Generated.TlAuto_" + id);
         var hostImage = Compile(name + "Host", host, references.Append(MetadataReference.CreateFromImage(image)), "", out _, out _);
         var context = new AssemblyLoadContext(name, false);
