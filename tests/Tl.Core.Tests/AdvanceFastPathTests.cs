@@ -3,8 +3,6 @@ using Xunit;
 
 namespace Tl.Core.Tests;
 
-// PlaybackRules.Advance has an inline fast path for the common step; everything else goes through Move.
-// This proves the two agree for EVERY flag byte, tick, direction and timeline shape (not a sample).
 public sealed unsafe class AdvanceFastPathTests
 {
     [Fact]
@@ -14,11 +12,11 @@ public sealed unsafe class AdvanceFastPathTests
         var timelines = (LibraryTimeline*)NativeMemory.AllocZeroed((nuint)count, (nuint)sizeof(LibraryTimeline));
         try
         {
-            timelines[0].Duration = 5;                          // id 1: plain
-            timelines[1].Duration = 5; timelines[1].Loop = 1;   // id 2: loops
-            timelines[2].Duration = 5; timelines[2].Hold = 1;   // id 3: holds its last frame
-            timelines[3].Duration = 5; timelines[3].Next = 1;   // id 4: hands over to id 1
-            timelines[4].Duration = 0;                          // id 5: empty
+            timelines[0].Duration = 5;
+            timelines[1].Duration = 5; timelines[1].Loop = 1;
+            timelines[2].Duration = 5; timelines[2].Hold = 1;
+            timelines[3].Duration = 5; timelines[3].Next = 1;
+            timelines[4].Duration = 0;
             var checkedCases = 0;
             var fast = 0;
             foreach (var forward in new[] { true, false })

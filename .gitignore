@@ -1,17 +1,13 @@
-# IDE
 .idea/
 
-# Build output
 **/bin/
 **/obj/
 packs/**/bin~/
 packs/**/obj~/
 artifacts/
 
-# BenchmarkDotNet
 BenchmarkDotNet.Artifacts/
 
-# Timestamped local benchmark runs; named labels (validated/, release/) are committed receipts
 benchmarks/*/results/20*
 benchmarks/Alpha/results/final/full/
 benchmarks/Alpha/results/final/focused/
@@ -20,20 +16,16 @@ benchmarks/Alpha/results/final/**/*.log
 benchmarks/Alpha/results/final/**/*.csv
 benchmarks/Alpha/results/final/**/*.html
 
-# Generated fixtures
 benchmarks/*/Generated/
 
-# Rider per-user settings
 *.DotSettings.user
 __pycache__/
 !benchmarks/ConsumerFusion/Generated/
 
-# agent loop transport (authority lives in issue #56)
 /NEXT-TASK.md
 /WORK-REPORT.md
 /.tl-loop/
 /.zcode/
 
-# baked sample artifact (CI and README quick start regenerate it)
 samples/Runner/game.tlib
 tl.db

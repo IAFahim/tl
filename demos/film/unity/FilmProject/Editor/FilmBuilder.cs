@@ -11,9 +11,6 @@ using UnityEngine.Playables;
 using UnityEngine.Timeline;
 using UnityEngine.UIElements;
 
-// Builds the film as a Unity Timeline from what make_film.py wrote to out/unity/<film>/ (set FILM_UNITY_DIR to that folder).
-// Every Tl clip becomes a clip on a Tl track, the voices become clips on an audio track, so the designer can edit the film
-// in the Timeline window. Scene: Assets/Film/Film.unity (a SubScene with the director, a UIDocument that renders into a RenderTexture).
 public static class FilmBuilder
 {
     const string Folder = "Assets/Film";
@@ -90,7 +87,7 @@ public static class FilmBuilder
         var timeline = TlTimelines.CreateAsset();
         AssetDatabase.CreateAsset(timeline, path);
         timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
-        timeline.fixedDuration = json.duration / TicksPerSecond;      // a clip past the timeline's end makes the bake empty
+        timeline.fixedDuration = json.duration / TicksPerSecond;
         foreach (var source in json.tracks)
         {
             var track = timeline.CreateTrack<TlTrack>(null, source.type.Replace("Clip", ""));

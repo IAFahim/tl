@@ -10,9 +10,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// Plays the film scene in Unity at a fixed 30 frames per second (so one frame is one film tick) and saves the UI RenderTexture
-// as jpg frames, plus cues.csv: the frame where each voice starts, read from Tl's OnScreen column in Unity.
-// Environment: FILM_UNITY_DIR (out/unity/<film>), FILM_FOOTAGE_DIR (out/unity/footage), FILM_FRAMES_DIR (output), FILM_TICKS (frames to save).
 public class FilmRender
 {
     [UnityTest, Timeout(7200000)]

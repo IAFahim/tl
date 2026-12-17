@@ -429,7 +429,6 @@ public sealed unsafe class TickZeroPulseTests
                 else _world.Reload(a);
             } finally { probe.Reject=false; }
             Assert.NotEqual(old,_world.PlaybackEpoch);
-            // Only resynchronize or dispatch after a subsequent complete load.
             _world.Reload(a); _store.Sync(_world);
             Assert.Throws<InvalidOperationException>(()=>Players.Restore(image));
             for(int i=0;i<2;i++) { Run(); AssertEffects(interrupt?0:3,interrupt?0:1); }

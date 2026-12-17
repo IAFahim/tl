@@ -15,9 +15,9 @@ import hashlib, json, math, os, re, shutil, subprocess, sys, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 FPS = 30
-LEAD = 0.5     # seconds of quiet before a scene's voice starts
-TAIL = 0.7     # seconds of quiet after it
-FILMS = ["release", "tutorial"]   # timeline numbers follow name order: release = 1, tutorial = 2
+LEAD = 0.5
+TAIL = 0.7
+FILMS = ["release", "tutorial"]
 
 
 def run(cmd, **kw):
@@ -78,17 +78,17 @@ def scene_plan(scene, scene_start, scene_end, starts):
     show, n = scene["show"], len(starts)
     start_of = lambda k: starts[min(max(k, 0), n - 1)]
     end_of = lambda k: starts[k + 1] if k + 1 < n else scene_end
-    events, sweeps = [], []          # events: (tick, whole mask now); sweeps: (start, end, from, to)
+    events, sweeps = [], []
     if show in ("title", "outro"):
-        events.append((scene_start, 0b11))                      # bit 0 title, bit 1 subtitle
+        events.append((scene_start, 0b11))
         if show == "outro":
             mask = 0b11
-            for i in range(4):                                  # bits 2..5: clip, track, kind, column
+            for i in range(4):
                 mask |= 1 << (2 + i)
                 events.append((start_of(i), mask))
     elif show == "pipeline":
         mask = 0
-        for i in range(5):                                      # the five boxes, one per sentence after the first
+        for i in range(5):
             mask |= 1 << i
             events.append((start_of(i + 1), mask))
     elif show == "code":
@@ -111,7 +111,7 @@ def scene_plan(scene, scene_start, scene_end, starts):
                 events.append((a + round((b - a) * j / (1.6 * len(indexes))), mask))
     elif show in ("numberline", "stats", "inventory"):
         targets = scene.get("playheadAt") or scene.get("stepAt")
-        sweeps.append((scene_start, starts[0], 0, 0))           # a new scene starts its number at 0
+        sweeps.append((scene_start, starts[0], 0, 0))
         previous = 0
         for k in range(n):
             to = targets[min(k, len(targets) - 1)]
@@ -120,7 +120,7 @@ def scene_plan(scene, scene_start, scene_end, starts):
                 sweeps.append((a, a + max(2, round(0.8 * (end_of(k) - a))), previous, to))
             previous = to
     events = sorted({tick: mask for tick, mask in events}.items())
-    reveals, at, mask = [], scene_start, 0                      # Reveal clips follow each other across the whole scene
+    reveals, at, mask = [], scene_start, 0
     for tick, new_mask in events:
         if tick > at: reveals.append((at, tick, mask))
         at, mask = max(tick, at), new_mask
@@ -133,10 +133,10 @@ def build_timeline(film, script):
     os.makedirs(os.path.join(HERE, "audio"), exist_ok=True)
     scenes, captions, beats = [], [], []
     reveal_clips, sweep_clips = [], []
-    footage_names = []                  # footage ids are 1-based positions in this list
-    footage_spans = []                  # (start, end, id): the footage plays while the scene's voice speaks
+    footage_names = []
+    footage_spans = []
     cursor, line = 0, 0
-    caption_segments = []     # (start, end, line)
+    caption_segments = []
     for i, scene in enumerate(script["scenes"], 1):
         info = tts(scene, script["voice_id"])
         lead, tail = round(LEAD * FPS), round(TAIL * FPS)
@@ -148,9 +148,9 @@ def build_timeline(film, script):
         first_line = line + 1
         starts = []
         for text, first_word in sents:
-            if len(words) == word_count:      # timing words match the spoken words one to one
+            if len(words) == word_count:
                 t = words[first_word][1]
-            else:                              # numbers or symbols split differently: fall back to a share of the speech
+            else:
                 t = info["duration"] * first_word / max(1, word_count)
             starts.append(voice_start + round(t * FPS))
             line += 1
@@ -171,7 +171,7 @@ def build_timeline(film, script):
         beats.extend(starts)
         cursor += length
     ticks = cursor + FPS
-    footage_segments, at = [], 0         # a column keeps its last value when no clip covers a tick, so the gaps get explicit "none" clips
+    footage_segments, at = [], 0
     for a, b, footage_id in footage_spans:
         if a > at: footage_segments.append((at, a, 0))
         footage_segments.append((a, b, footage_id))
@@ -313,7 +313,7 @@ def main():
         states = os.path.join(HERE, "out", film + ".states.json")
         run(["dotnet", "run", "--no-build", "-c", "Release", "--project", "demos/film", "--", library, str(number), str(ticks), states], cwd=ROOT)
         film_states = json.load(open(states, encoding="utf-8"))
-        cues, previous = [], 0        # audio cues are read back from what Tl produced: the tick where Voice changes
+        cues, previous = [], 0
         for tick, voice in enumerate(film_states["voice"]):
             if voice != previous and voice: cues.append((tick, voice))
             previous = voice
@@ -326,7 +326,7 @@ def main():
             length = scenes[voice - 1]["voice_len"] / FPS
             audio_tags.append(f'<audio id="voice-{voice}" data-start="{tick / FPS:.3f}" data-duration="{length:.3f}" '
                               f'data-track-index="2" data-volume="1" src="assets/voice-{voice}.mp3"></audio>')
-        spans, previous, start = [], 0, 0   # footage spans are read back from what Tl produced too: where the Footage column is not 0
+        spans, previous, start = [], 0, 0
         for tick, footage in enumerate(film_states["footage"] + [0]):
             if footage != previous:
                 if previous: spans.append((previous, start, tick))
@@ -341,7 +341,7 @@ def main():
                               f'data-track-index="1" muted playsinline src="assets/{video}"></video>')
             footage_start[footage] = a
         unity_names = sorted({sc["unity"] for sc in scripts[film]["scenes"] if sc.get("unity")})
-        for name in unity_names:         # a scene can follow the timeline tick by tick with a stack of recorded frames (small jpgs)
+        for name in unity_names:
             frames = os.path.join(assets, "unity-" + name)
             shutil.rmtree(frames, ignore_errors=True)
             os.makedirs(frames)

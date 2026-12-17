@@ -54,8 +54,6 @@ public sealed class IncrementalParityTests
         }
         """, "ParityEvents"));
 
-    // Phase 8 domains: derived kinds (Sum/Set/While), their errors, and the TLGEN113/114 warnings must come out of the
-    // incremental pipeline exactly as the whole-compilation reader produces them.
     [Fact]
     public void DerivedSumDomainMatches() => AssertParity(KindEmissionTests.Compile(DerivedKindTests.Head + DerivedKindTests.Track("Sum<Teleported>"), "ParitySum"));
 

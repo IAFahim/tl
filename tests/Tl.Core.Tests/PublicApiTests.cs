@@ -35,7 +35,7 @@ public class PublicApiTests
                 .OrderBy(m => m.Name, StringComparer.Ordinal))
             {
                 if (!IsAuthoringApi(member) || member is MethodBase { IsSpecialName: true })
-                    continue; // Skip property getters/setters/event add/remove
+                    continue;
                 sb.AppendLine($"  {member.MemberType} {member}");
             }
         }

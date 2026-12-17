@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Tl for Unity installer (Linux, macOS, Windows Git Bash). Safe to run again.
-#   curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | bash -s -- <project-path>
-# Makes (or updates) a Universal 3D (URP) project on the newest Unity 7 editor with com.tl.unity from its git URL,
-# imports every demo sample, builds their scenes and the Tl Demos hub, runs every demo's PlayMode test and prints one line per demo.
-#   TL_DEMOS=all (default) or a comma list (force,events,crowd,motion,stats,inventory); --no-tests skips the test step.
 set -euo pipefail
 
 PKG_NAME="com.tl.unity"

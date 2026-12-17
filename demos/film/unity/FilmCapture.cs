@@ -12,8 +12,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// Records a demo as PNG frames. Time.captureFramerate = 60 makes every rendered frame exactly 1/60 s, so one frame is one Tl tick.
-// ticks.csv: frame, the tick of the first playing timeline, and the position of the first entity that has one.
 public class FilmCapture
 {
     const int Width = 1280, Height = 720;

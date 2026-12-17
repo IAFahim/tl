@@ -48,8 +48,6 @@ public sealed unsafe class TwoTrackD10Tests
     [Fact]
     public void ComposeRunsOncePerActiveStepWithItsOwnTrackValuesForward()
     {
-        // D10: overlap ticks run twice (once per step) with per-step values
-        // (6 + 50), not twice the shared lane (100).
         float[] effects = [6, 6, 56, 56, 56, 56, 50, 50];
         int[] runs = [1, 1, 2, 2, 2, 2, 1, 1];
         var samples = SampleLoop(true);

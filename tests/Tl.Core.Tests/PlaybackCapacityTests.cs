@@ -87,7 +87,7 @@ public sealed unsafe class PlaybackCapacityTests
         for (var e = 0; e < 4; e++)
             for (var tl = 1; tl <= 4; tl++)
                 players.Start(e, (ushort)tl);
-        world.Tick(players); // begins all playbacks
+        world.Tick(players);
         var runs = new Playback*[4];
         for (var e = 0; e < 4; e++)
         {

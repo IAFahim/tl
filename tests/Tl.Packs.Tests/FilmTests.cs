@@ -5,7 +5,6 @@ using Xunit;
 
 namespace Tl.Packs.Tests;
 
-// The release and tutorial videos are Tl timelines (demos/film). These tests run them and check what the film shows, tick by tick.
 public sealed class FilmTests
 {
     static string Demo(params string[] parts) => Path.Combine([ForceTests.Root(), "demos", "film", .. parts]);
@@ -47,10 +46,10 @@ public sealed class FilmTests
         Assert.True(screen[^1].Flashes >= scenes, "every scene start flashes once");
 
         var footage = screen.Select(s => s.Footage).Where(f => f != 0).Distinct().ToArray();
-        Assert.Equal(Enumerable.Range(1, footage.Length), footage);   // each recorded clip plays in one stretch, in order
+        Assert.Equal(Enumerable.Range(1, footage.Length), footage);
         Assert.Equal(0, screen[^1].Footage);
-        Assert.Contains(screen, s => s.Reveal != 0);      // elements are revealed by Reveal clips
-        Assert.Contains(screen, s => s.Sweep > 0f);       // and numbers glide by Sweep clips
+        Assert.Contains(screen, s => s.Reveal != 0);
+        Assert.Contains(screen, s => s.Sweep > 0f);
     }
 
     [Fact]

@@ -6,16 +6,13 @@ using Film;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Draws the film with UI Toolkit. It owns no timing: every element, caption and number comes from the OnScreen column that Tl
-// fills from the Timeline's clips. A Reveal clip's mask says which elements exist (they are instantiated and removed as the mask
-// changes), a Sweep clip's value moves playheads and counters, a Footage clip picks the recorded frame.
 public sealed class FilmUi : MonoBehaviour
 {
     public UIDocument Document;
     public TextAsset DataJson;
 
     public static readonly string FootageDir = Environment.GetEnvironmentVariable("FILM_FOOTAGE_DIR") ?? "";
-    public const int TicksPerVideoFrame = 2;     // Tl runs 60 ticks per second in Unity, the recorded footage plays at 30 frames per second
+    public const int TicksPerVideoFrame = 2;
 
     FilmData _data;
     FilmPresenters.Presenter[] _scenes;
@@ -113,7 +110,6 @@ static class FilmPresenters
     static Font Mono => _mono != null ? _mono : _mono = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 24);
     public static void UseMono(VisualElement e) => e.style.unityFontDefinition = new StyleFontDefinition(FontDefinition.FromFont(Mono));
 
-    // The elements of a scene exist only while their bit is set: a bit turning on instantiates the element, turning off removes it.
     sealed class RevealSet
     {
         readonly VisualElement _container;
@@ -279,7 +275,6 @@ static class FilmPresenters
             _name = L("", "explain-name", explain);
             _text = L("", "explain-text", explain);
 
-            // the real Teleport.cs: without the using and namespace lines, dedented, split into its four blocks
             var lines = new List<string>();
             foreach (var raw in data.helloCode.Replace("\r", "").Split('\n'))
                 if (!Regex.IsMatch(raw, @"^\s*using |^\s*namespace |^\s*[{}]\s*$") || Regex.IsMatch(raw, @"^\s{4,}[{}]"))
@@ -294,7 +289,6 @@ static class FilmPresenters
                     continue;
                 }
                 if (block < 0) block = 0;
-                // UI Toolkit collapses leading spaces, so the indentation becomes non-breaking spaces
                 var indent = lines[i].Length - lines[i].TrimStart().Length;
                 var line = L(new string(' ', indent) + lines[i].TrimStart(), "code-line", panel);
                 _blocks[block].Add(line);

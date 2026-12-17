@@ -2,34 +2,24 @@ using Tl;
 
 namespace Film;
 
-// A video is a timeline. These clips are what the film's editor drops on it.
-
-// Which scene is on screen for these ticks.
 [TlClip("Film/Scene")]
 public struct SceneClip { public int Scene; }
 
-// Which caption line is on screen for these ticks (0 means no caption).
 [TlClip("Film/Caption")]
 public struct CaptionClip { public int Line; }
 
-// A voice line starts speaking at the first tick of this clip.
 [TlClip("Film/Voice")]
 public struct VoiceClip { public int Line; }
 
-// Which recorded Unity footage plays while this clip is on the timeline (0 means none).
 [TlClip("Film/Footage")]
 public struct FootageClip { public int Footage; }
 
-// Which UI elements of the current scene are on screen while this clip plays: one bit per element.
-// Clips follow each other, so each one carries the whole set (a new element means a new clip).
 [TlClip("Film/Reveal")]
 public struct RevealClip { public uint Mask; }
 
-// A number that glides from From to To over the clip: a playhead, a step counter, a footage frame.
 [TlClip("Film/Sweep")]
 public struct SweepClip { public float From; public float To; }
 
-// A beat: something on screen flashes once, at the first tick of this clip.
 [TlClip("Film/Beat")]
 public struct BeatClip { public int Weight; }
 
@@ -146,7 +136,6 @@ public struct Flash
     public static void Apply(in int weight, ref OnScreen screen) => screen.Flashes += weight;
 }
 
-// What the film shows at one tick. The page reads this column for every frame it renders.
 [TlState]
 public partial struct OnScreen
 {

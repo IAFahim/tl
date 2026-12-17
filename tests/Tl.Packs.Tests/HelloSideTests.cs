@@ -2,7 +2,6 @@ using Xunit;
 
 namespace Tl.Packs.Tests;
 
-// demos/hello-side: Hello Tl plus a Side that travels with the forward move, clip -> track -> kind -> column, the walk-through in demos/hello/README.md.
 public sealed class HelloSideTests
 {
     [Fact]

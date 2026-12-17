@@ -7,7 +7,6 @@ namespace Film;
 
 public static class Host
 {
-    // Runs timeline number `timeline` (1 = first by name) for `ticks` ticks and returns what is on screen at every tick.
     public static OnScreen[] Run(byte[] library, int timeline, int ticks)
     {
         using var world = new TimelineWorld(library);
@@ -26,7 +25,6 @@ public static class Host
         return perTick;
     }
 
-    // One number per tick for each field, as JSON: {"fps":30,"scene":[...],"phase":[...],"caption":[...],"voice":[...],"footage":[...],"flashes":[...]}
     public static string ToJson(OnScreen[] perTick, int fps)
     {
         var json = new StringBuilder();
@@ -46,7 +44,6 @@ public static class Host
     static void Column(StringBuilder json, string name, OnScreen[] perTick, Func<OnScreen, string> field)
         => json.Append(",\"").Append(name).Append("\":[").AppendJoin(',', perTick.Select(field)).Append(']');
 
-    // film <library.tlib> <timeline number> <ticks> <out.json>
     public static int Main(string[] args)
     {
         if (args.Length != 4) { Console.Error.WriteLine("Usage: FilmTl <library.tlib> <timeline number> <ticks> <out.json>"); return 1; }

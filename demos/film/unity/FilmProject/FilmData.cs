@@ -2,7 +2,6 @@ using System;
 using Film;
 using Unity.Entities;
 
-// What make_film.py writes to out/unity/<film>/film.json (read with JsonUtility, so plain arrays and public fields only).
 [Serializable] public class FilmLine { public int at; public string text; }
 
 [Serializable]
@@ -46,8 +45,6 @@ public class FilmData
     }
 }
 
-// The one place the UI looks at Tl: a system copies the OnScreen column into a plain struct each frame.
-// Reading a column from managed code outside a system throws when Tl's job is still writing it; a system does not.
 public static class FilmBridge
 {
     public static OnScreen Current;
