@@ -1,5 +1,4 @@
 using Bin = System.Buffers.Binary.BinaryPrimitives;
-using System.Security.Cryptography;
 using System.Text;
 using static Tl.LibraryLayout;
 
@@ -444,8 +443,7 @@ public static class LibraryAssembler
         }
         kindSection?.CopyTo(bytes, (int)kindAt);
         paramSection?.CopyTo(bytes, (int)paramAt);
-        using (var sha = SHA256.Create())
-            sha.ComputeHash(bytes, 0, (int)end).CopyTo(bytes, (int)end);
+        TimelineWorld.HashSha256(bytes.AsSpan(0, (int)end), bytes.AsSpan((int)end, 32));
         return bytes;
     }
 

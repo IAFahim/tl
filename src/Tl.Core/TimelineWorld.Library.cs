@@ -1,7 +1,6 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
@@ -244,16 +243,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         if (kinds && (kindOff % 8 != 0 || kindOff < blobOff || kindLen < 64 || (ulong)kindOff + kindLen > total - 32u))
             return (KindSectionOutOfBounds, 28, "game.tlib kind section out of bounds; rebake with current tl.");
         var digestAt = (int)(total - 32u);
-#if NET
         Span<byte> calc = stackalloc byte[32];
-        if (!SHA256.TryHashData(library.Slice(0, digestAt), calc, out _)) return (DigestFailure, digestAt, "game.tlib digest failure.");
-        var calcSpan = calc;
-#else
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        sha.AppendData(library.Slice(0, digestAt));
-        var calcSpan = sha.GetHashAndReset();
-#endif
-        if (!library.Slice(digestAt).SequenceEqual(calcSpan)) return (DigestMismatch, digestAt, "game.tlib digest mismatch; file is corrupt or truncated.");
+        HashSha256(library.Slice(0, digestAt), calc);
+        if (!library.Slice(digestAt).SequenceEqual(calc)) return (DigestMismatch, digestAt, "game.tlib digest mismatch; file is corrupt or truncated.");
         if (count == 0) return (None, -1, "");
         var durations = new LibraryTimeline[count];
         Dictionary<ulong, string>? texts = null;
@@ -659,4 +651,6 @@ public sealed unsafe partial class TimelineWorld : IDisposable
 
     static int CompareEvents(LibraryEvent a, LibraryEvent b)
         => (a.Tick, a.Kind, a.StepIndex, a.Marker).CompareTo((b.Tick, b.Kind, b.StepIndex, b.Marker));
+
+    internal static void HashSha256(ReadOnlySpan<byte> src, Span<byte> dst){Span<uint> s=stackalloc uint[8],k=stackalloc uint[64],w=stackalloc uint[64];for(int n=2,i=0;i<64;n++){bool p=true;for(int d=2;d*d<=n;d++)if(n%d==0){p=false;break;}if(p){if(i<8){var q=Math.Sqrt(n);s[i]=(uint)((q-Math.Floor(q))*4294967296.0);}var r=Math.Pow(n,1.0/3.0);k[i++]=(uint)((r-Math.Floor(r))*4294967296.0);}}Span<byte> t=stackalloc byte[128];t.Clear();int full=src.Length&~63,rem=src.Length-full,pad=rem<56?64:128;src.Slice(full).CopyTo(t);t[rem]=0x80;for(int i=0;i<8;i++)t[pad-8+i]=(byte)(((ulong)src.Length<<3)>>(56-i*8));uint R(uint v,int n)=>(v>>n)|(v<<(32-n));for(int o=0;o<full+pad;o+=64){var b=o<full?src.Slice(o,64):t.Slice(o-full,64);for(int i=0;i<16;i++)w[i]=((uint)b[i*4]<<24)|((uint)b[i*4+1]<<16)|((uint)b[i*4+2]<<8)|b[i*4+3];for(int i=16;i<64;i++){uint p=w[i-15],q=w[i-2];w[i]=w[i-16]+(R(p,7)^R(p,18)^(p>>3))+w[i-7]+(R(q,17)^R(q,19)^(q>>10));}uint A=s[0],B=s[1],C=s[2],D=s[3],E=s[4],F=s[5],G=s[6],H=s[7];for(int i=0;i<64;i++){uint t1=H+(R(E,6)^R(E,11)^R(E,25))+((E&F)^(~E&G))+k[i]+w[i],t2=(R(A,2)^R(A,13)^R(A,22))+((A&B)^(A&C)^(B&C));H=G;G=F;F=E;E=D+t1;D=C;C=B;B=A;A=t1+t2;}s[0]+=A;s[1]+=B;s[2]+=C;s[3]+=D;s[4]+=E;s[5]+=F;s[6]+=G;s[7]+=H;}for(int i=0;i<32;i++)dst[i]=(byte)(s[i>>2]>>(24-(i&3)*8));}
 }
