@@ -9,7 +9,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class ForceTests
 {
-    internal const ulong Pinned = 3970355745865571602UL;
+    internal const ulong Pinned = 16993713455929553462UL;
 
     internal static string Root()
     {
@@ -62,10 +62,10 @@ public sealed class ForceTests
     static float3 Evaluate(in ForceClip clip, int within, int length)
         => clip.Direction * clip.Strength * clip.Falloff.Evaluate(length == 0 ? 0f : within / (float)length);
 
-    static float3 Reference(int steps)
+    static float3 PushOnLastStep(int steps)
     {
         var force = new float3(0f);
-        for (var tick = 0; tick < steps && tick < 180; tick++)
+        for (var tick = 0; tick < steps; tick++)
         {
             var total = new float3(0f);
             var any = false;
@@ -79,7 +79,7 @@ public sealed class ForceTests
                 total = any ? total + Evaluate(Lift, tick - 30, 120) : Evaluate(Lift, tick - 30, 120);
                 any = true;
             }
-            if (any) force += total;
+            force = any ? total : new float3(0f);
         }
         return force;
     }
@@ -97,6 +97,44 @@ public sealed class ForceTests
             new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = states }.Run(world, players, true);
         }
         return states;
+    }
+
+    static float3 PushAfter(byte[] library, int forwardSteps, int reverseSteps, bool stopBeforeLastStep = false)
+    {
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(1);
+        using var kinds = new KindStore(world, players);
+        var states = new ForceState[1];
+        players.Start(0, 3);
+        var steps = forwardSteps + reverseSteps;
+        for (var step = 0; step < steps; step++)
+        {
+            if (stopBeforeLastStep && step == steps - 1) players.StopAll(0);
+            var forward = step < forwardSteps;
+            world.Tick(players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = states }.Run(world, players, forward);
+        }
+        return states[0].Value;
+    }
+
+    static void AssertSameBits(float3 expected, float3 actual)
+    {
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected.x), BitConverter.SingleToInt32Bits(actual.x));
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected.y), BitConverter.SingleToInt32Bits(actual.y));
+        Assert.Equal(BitConverter.SingleToInt32Bits(expected.z), BitConverter.SingleToInt32Bits(actual.z));
+    }
+
+    [Fact]
+    public void PlayingBackwardPushesTheOtherWayAndAStoppedTimelinePushesNothing()
+    {
+        var library = Library();
+        for (var stepsBack = 1; stepsBack <= 3; stepsBack++)
+        {
+            var pushForward = PushAfter(library, 61 - stepsBack, 0);
+            Assert.NotEqual(0f, pushForward.x);
+            AssertSameBits(-pushForward, PushAfter(library, 61, stepsBack));
+        }
+        AssertSameBits(new float3(0f), PushAfter(library, 61, 0, stopBeforeLastStep: true));
     }
 
     static uint Next(ref uint state)
@@ -158,7 +196,7 @@ public sealed class ForceTests
         var library = Library();
         foreach (var steps in new[] { 1, 31, 119, 120, 151, 200 })
         {
-            var expected = Reference(steps);
+            var expected = PushOnLastStep(steps);
             var actual = Single(library, steps)[0].Value;
             Assert.Equal(BitConverter.SingleToInt32Bits(expected.x), BitConverter.SingleToInt32Bits(actual.x));
             Assert.Equal(BitConverter.SingleToInt32Bits(expected.y), BitConverter.SingleToInt32Bits(actual.y));
