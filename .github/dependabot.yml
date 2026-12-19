@@ -6,6 +6,8 @@ updates:
       interval: weekly
     labels:
       - area:ci
+    ignore:
+      - dependency-name: Microsoft.CodeAnalysis*
   - package-ecosystem: github-actions
     directory: /
     schedule:
