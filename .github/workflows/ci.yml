@@ -155,3 +155,10 @@ jobs:
         env:
           DOTNET_EnableHWIntrinsic: "0"
         run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false
+      - run: dotnet build tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -m:1 -p:NuGetAudit=false -p:TlCoreTfm=netstandard2.1
+      - name: netstandard2.1 Tl.Core (the build Unity consumes)
+        run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false -p:TlCoreTfm=netstandard2.1
+      - name: netstandard2.1 Tl.Core, scalar tier (DOTNET_EnableHWIntrinsic=0)
+        env:
+          DOTNET_EnableHWIntrinsic: "0"
+        run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false -p:TlCoreTfm=netstandard2.1
