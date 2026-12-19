@@ -57,6 +57,13 @@ namespace Tl.Pack.Motion
         public int Priority;
     }
 
+    [TlClip("Motion/Step")]
+    public struct StepClip
+    {
+        public float3 By;
+        public TlCurve Ease;
+    }
+
     [TlClip("Motion/Scale")]
     public struct ScaleClip
     {
@@ -92,6 +99,18 @@ namespace Tl.Pack.Motion
         public static void Apply(in Placed total, ref Pose pose)
         {
             pose.Position = total.Value;
+            pose.Has |= 1;
+        }
+    }
+
+    [TlKind(Order = 1)]
+    public struct MotionStep
+    {
+        public static void Combine(ref float3 total, in float3 next) => total += next;
+
+        public static void Apply(in float3 total, ref Pose pose)
+        {
+            pose.Position += total;
             pose.Has |= 1;
         }
     }
@@ -137,6 +156,22 @@ namespace Tl.Pack.Motion
         [Feeds(typeof(MotionPosition))]
         public static Placed Evaluate(in TlFrame<MoveClip> frame)
             => new Placed { Value = Ease.Lerp(frame.Clip.From, frame.Clip.To, frame.Clip.Ease.Evaluate(frame.Progress)), Priority = frame.Clip.Priority };
+    }
+
+    public struct StepTrack : ITlTrack<StepClip>
+    {
+        public static float Along(int within, int length) => length <= 1 ? 1f : (within < 0 ? 0 : within >= length ? length - 1 : within) / (float)(length - 1);
+
+        [Feeds(typeof(MotionStep))]
+        public static float3 Evaluate(in TlFrame<StepClip> frame)
+        {
+            int within = frame.WithinClip;
+            float here = frame.Clip.Ease.Evaluate(Along(within, frame.ClipLength));
+            float there = frame.IsBackward
+                ? frame.Clip.Ease.Evaluate(Along(within + 1, frame.ClipLength))
+                : within == 0 ? frame.Clip.Ease.Evaluate(0f) : frame.Clip.Ease.Evaluate(Along(within - 1, frame.ClipLength));
+            return frame.Clip.By * (here - there);
+        }
     }
 
     public struct ScaleTrack : ITlTrack<ScaleClip>

@@ -203,7 +203,9 @@ public sealed class SceneRunTests
     public void TheCrowdSceneGivesItsPinnedCheckpointsAndTheCommittedLibraryMatchesTheJson()
     {
         var scene = Demo("crowd", "crowd.scene.json");
-        Assert.Equal(File.ReadAllBytes(Demo("crowd", "crowd.tlib")), RunCommand.BakeProject(scene, File.ReadAllBytes(scene), [typeof(Tl.Pack.Motion.Pose).Assembly.Location]));
+        var baked = RunCommand.BakeProject(scene, File.ReadAllBytes(scene), [typeof(Tl.Pack.Motion.Pose).Assembly.Location]);
+        if (Environment.GetEnvironmentVariable("TL_UPDATE_SNAPSHOT") == "1") File.WriteAllBytes(Demo("crowd", "crowd.tlib"), baked);
+        Assert.Equal(File.ReadAllBytes(Demo("crowd", "crowd.tlib")), baked);
         var (hash, text) = Run("crowd", "crowd.scene.json", typeof(Tl.Pack.Motion.Pose), 600, 150);
         Assert.Contains("step 150 hash=4483540017221611796\n", text);
         Assert.Contains("step 300 hash=3023856772940684917\n", text);
