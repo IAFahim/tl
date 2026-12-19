@@ -135,6 +135,78 @@ public sealed class MotionTests
         Assert.Equal(4, checks);
     }
 
+    static readonly StepClip StepBack = new() { By = new float3(-1.5f, 0f, 0.5f), Ease = Ramp() };
+
+    static byte[] StepLibrary()
+    {
+        var timelines = new List<TypedTimeline>
+        {
+            new() { Name = "snap", Duration = 1, Tracks = { Track((0, 1, StepBack)) } },
+            new() { Name = "step_back", Duration = 40, Tracks = { Track((0, 30, StepBack)) } },
+        };
+        var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), [], 60);
+        var kinds = LibraryBake.Kinds([typeof(Pose).Assembly]);
+        var parts = new List<LibraryPart>();
+        foreach (var timeline in timelines)
+        {
+            var tlb = LibraryBake.BakeTyped(timeline, manifest);
+            parts.Add(new LibraryPart { Name = timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) });
+        }
+        return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    static void Near(float3 expected, float3 actual)
+    {
+        Assert.InRange(actual.x, expected.x - 1e-5f, expected.x + 1e-5f);
+        Assert.InRange(actual.y, expected.y - 1e-5f, expected.y + 1e-5f);
+        Assert.InRange(actual.z, expected.z - 1e-5f, expected.z + 1e-5f);
+    }
+
+    [Fact]
+    public void AStepMovesEachUnitByTheSameOffsetFromWhereItIsAndPlaysBackExactly()
+    {
+        using var world = new TimelineWorld(StepLibrary());
+        using var players = new PlaybackTable(3);
+        using var kinds = new KindStore(world, players);
+        var starts = new[] { new float3(3f, 0f, 0f), new float3(-7f, 2f, 1f), new float3(0f) };
+        var poses = new Pose[3];
+        var tints = new Tint[3];
+        for (var e = 0; e < 3; e++) poses[e].Position = starts[e];
+        players.Start(0, 2);
+        players.Start(1, 2);
+        players.Start(2, 1);
+        void Step(bool forward)
+        {
+            world.Tick(players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = poses, C1_Tint = tints }.Run(world, players, forward);
+        }
+
+        var seen = new List<float3[]>();
+        for (var tick = 0; tick < 36; tick++)
+        {
+            Step(true);
+            seen.Add(new[] { poses[0].Position, poses[1].Position, poses[2].Position });
+            if (tick == 0) Near(starts[2] + StepBack.By, poses[2].Position);
+            if (tick == 14)
+                for (var e = 0; e < 2; e++) Near(starts[e] + StepBack.By * StepBack.Ease.Evaluate(StepTrack.Along(14, 30)), poses[e].Position);
+        }
+        for (var e = 0; e < 2; e++)
+        {
+            Near(starts[e] + StepBack.By, poses[e].Position);
+            Assert.Equal(1, poses[e].Has);
+        }
+        Near(starts[2] + StepBack.By, poses[2].Position);
+
+        for (var back = 1; back <= 20; back++)
+        {
+            Step(false);
+            for (var e = 0; e < 2; e++) Near(seen[35 - back][e], poses[e].Position);
+        }
+        for (var e = 0; e < 2; e++) Assert.NotEqual(seen[35][e].x, poses[e].Position.x);
+        for (var tick = 0; tick < 20; tick++) Step(true);
+        for (var e = 0; e < 2; e++) Near(seen[35][e], poses[e].Position);
+    }
+
     [Fact]
     public void SixHundredStepsKeepThePinnedHashAndAllocateNothingWarm()
     {
