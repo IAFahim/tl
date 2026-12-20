@@ -1,7 +1,10 @@
 .hud {
-    flex-grow: 1;
-    padding: 28px;
+    align-self: flex-start;
     align-items: flex-start;
+    margin: 20px;
+    padding: 20px 24px 12px 24px;
+    background-color: rgba(18, 22, 30, 0.85);
+    border-radius: 8px;
 }
 
 .title {
