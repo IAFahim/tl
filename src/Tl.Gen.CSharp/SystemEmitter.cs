@@ -885,6 +885,7 @@ internal sealed class SystemEmitter
         else
         {
             Close();
+            if (kind.Accepts == 2 && kind.IdleParams is not null) W("__listed = true;");
             W(ApplyOrAccumulate(kind, "__v", tail));
         }
         Close();
