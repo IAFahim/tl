@@ -7,8 +7,10 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Tl.Generated;
 using Tl.Unity.Editor;
+using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Scenes;
+using Unity.Transforms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -164,6 +166,9 @@ namespace Tl.Unity.Record.Tests
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 Assert.Ignore("Requires a real graphics device; run without -nographics to verify deterministic PNG pictures.");
 
+            const int frames = 60;
+            const int every = 10;
+            const int samples = frames / every;
             var scenePath = BuildTestScene();
             var outA = NewTempDirectory();
             var outB = NewTempDirectory();
@@ -174,45 +179,40 @@ namespace Tl.Unity.Record.Tests
 
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             yield return new EnterPlayMode();
-            yield return TlFrameRecorder.RecordInPlayMode(new TlFrameRecorder.Settings
-            {
-                Frames = 60,
-                Every = 10,
-                Width = 320,
-                Height = 180,
-                OutputFolder = SessionState.GetString(OutAKey, string.Empty)
-            });
+            yield return RecordActor(OutAKey, frames, every);
             yield return new ExitPlayMode();
 
             var resultA = TlFrameRecorder.LastResult;
             Assert.IsTrue(resultA != null && resultA.Succeeded, resultA?.Error);
-            Assert.AreEqual(6, resultA.PicturesWritten);
+            Assert.AreEqual(samples, resultA.PicturesWritten);
 
             EditorSceneManager.OpenScene(SessionState.GetString(ScenePathKey, string.Empty), OpenSceneMode.Single);
             yield return new EnterPlayMode();
-            yield return TlFrameRecorder.RecordInPlayMode(new TlFrameRecorder.Settings
-            {
-                Frames = 60,
-                Every = 10,
-                Width = 320,
-                Height = 180,
-                OutputFolder = SessionState.GetString(OutBKey, string.Empty)
-            });
+            yield return RecordActor(OutBKey, frames, every);
             yield return new ExitPlayMode();
 
             var resultB = TlFrameRecorder.LastResult;
             var dirA = SessionState.GetString(OutAKey, string.Empty);
             var dirB = SessionState.GetString(OutBKey, string.Empty);
             Assert.IsTrue(resultB != null && resultB.Succeeded, resultB?.Error);
-            Assert.AreEqual(6, resultB.PicturesWritten);
+            Assert.AreEqual(samples, resultB.PicturesWritten);
             Assert.IsFalse(File.Exists(Path.Combine(dirB, "stale.png")));
+            var csvA = Path.Combine(dirA, "ticks.csv");
             Assert.AreEqual(
-                File.ReadAllText(Path.Combine(dirA, "ticks.csv")),
+                File.ReadAllText(csvA),
                 File.ReadAllText(Path.Combine(dirB, "ticks.csv")),
                 "ticks.csv matches across runs");
 
-            for (var tick = 0; tick < 60; tick += 10)
+            var rows = ParseCsv(csvA);
+            Assert.AreEqual(samples, rows.Count);
+            Assert.AreEqual(samples, Directory.GetFiles(dirA, "*.png").Length);
+            Assert.AreEqual(samples, Directory.GetFiles(dirB, "*.png").Length);
+            for (var i = 0; i < rows.Count; i++)
             {
+                var row = rows[i];
+                Assert.AreEqual(i * every, row.Frame, "capture frame index");
+                Assert.AreEqual(rows[0].Tick + i * every, row.Tick, "timeline ticks between samples");
+                var tick = row.Tick;
                 var name = "tick_" + tick.ToString("D4", CultureInfo.InvariantCulture) + ".png";
                 var pathA = Path.Combine(dirA, name);
                 var pathB = Path.Combine(dirB, name);
@@ -225,7 +225,78 @@ namespace Tl.Unity.Record.Tests
                 Assert.AreEqual(0x50, bytesA[1]);
                 Assert.AreEqual(0x4E, bytesA[2]);
                 Assert.AreEqual(0x47, bytesA[3]);
+                AssertActorVisible(bytesA, name);
+                AssertActorVisible(bytesB, name);
                 CollectionAssert.AreEqual(bytesA, bytesB, "PNG bytes are identical across runs for " + name);
+            }
+        }
+
+        static IEnumerator RecordActor(string folderKey, int frames, int every)
+        {
+            var camera = Camera.main;
+            var actor = GameObject.Find("Recorded Actor").transform;
+            var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Playback>(), ComponentType.ReadOnly<LocalTransform>());
+            void PlaceActor(Camera rendering)
+            {
+                if (rendering != camera || query.IsEmpty)
+                    return;
+                var position = manager.GetComponentData<LocalTransform>(query.GetSingletonEntity()).Position;
+                actor.position = new Vector3(position.x, position.y, position.z);
+            }
+
+            void BeforeRender(ScriptableRenderContext context, Camera rendering) => PlaceActor(rendering);
+            var dir = NewTempDirectory();
+#if !UNITY_7000_0_OR_NEWER
+            Camera.onPreCull += PlaceActor;
+#endif
+            RenderPipelineManager.beginCameraRendering += BeforeRender;
+            try
+            {
+                var settings = new TlFrameRecorder.Settings
+                {
+                    Frames = every,
+                    Every = every,
+                    Width = 320,
+                    Height = 180,
+                    Camera = camera,
+                    OutputFolder = dir
+                };
+                yield return TlFrameRecorder.RecordInPlayMode(settings);
+                var result = TlFrameRecorder.LastResult;
+                Assert.IsTrue(result != null && result.Succeeded, result?.Error);
+                Assert.AreEqual(1, result.PicturesWritten);
+                settings.Frames = frames;
+                settings.OutputFolder = SessionState.GetString(folderKey, string.Empty);
+                yield return TlFrameRecorder.RecordInPlayMode(settings);
+            }
+            finally
+            {
+                RenderPipelineManager.beginCameraRendering -= BeforeRender;
+#if !UNITY_7000_0_OR_NEWER
+                Camera.onPreCull -= PlaceActor;
+#endif
+                DeleteDirectoryIfPresent(dir);
+            }
+        }
+
+        static void AssertActorVisible(byte[] bytes, string name)
+        {
+            var image = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(image.LoadImage(bytes), name);
+                Assert.AreEqual(320, image.width, name);
+                Assert.AreEqual(180, image.height, name);
+                var visible = 0;
+                foreach (var pixel in image.GetPixels32())
+                    if (pixel.r > 180 && pixel.g > 180 && pixel.b < 60)
+                        visible++;
+                Assert.GreaterOrEqual(visible, 16, "yellow actor visible in " + name);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(image);
             }
         }
 
@@ -317,6 +388,20 @@ namespace Tl.Unity.Record.Tests
                 Directory.Delete(dir, true);
         }
 
+        static void SetUnlit(GameObject target, Color color)
+        {
+            var shader = GraphicsSettings.currentRenderPipeline == null
+                ? Shader.Find("Unlit/Color")
+                : Shader.Find("Universal Render Pipeline/Unlit");
+            Assert.IsNotNull(shader);
+            var material = new Material(shader) { color = color };
+            AssetDatabase.CreateAsset(material, TempAssetsFolder + "/" + target.name + ".mat");
+            var renderer = target.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
         static string BuildTestScene()
         {
             if (Directory.Exists(TempAssetsFolder))
@@ -346,9 +431,7 @@ namespace Tl.Unity.Record.Tests
             AssetDatabase.SaveAssets();
 
             var objects = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cube.name = "Actor";
-            UnityEngine.Object.DestroyImmediate(cube.GetComponent<Collider>());
+            var cube = new GameObject("Actor");
             cube.transform.position = new Vector3(0f, 0.5f, 0f);
             var director = cube.AddComponent<PlayableDirector>();
             director.playableAsset = timeline;
@@ -363,11 +446,18 @@ namespace Tl.Unity.Record.Tests
             camera.transform.position = new Vector3(3.75f, 4f, -10f);
             camera.transform.LookAt(new Vector3(3.75f, 0.5f, 0f));
 
+            var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visual.name = "Recorded Actor";
+            UnityEngine.Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.transform.position = new Vector3(0f, -100f, 0f);
+            SetUnlit(visual, Color.yellow);
+
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.position = new Vector3(3.75f, 0f, 0f);
             ground.transform.localScale = new Vector3(2f, 1f, 0.6f);
 
+            SetUnlit(ground, Color.gray);
             var host = new GameObject("Objects");
             var subScene = host.AddComponent<SubScene>();
             subScene.SceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(objectsPath);
