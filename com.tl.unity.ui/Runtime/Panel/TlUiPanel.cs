@@ -260,6 +260,8 @@ namespace TlUi
             if (_boundWorld != world)
                 StopReceivingEvents();
             _boundWorld = world;
+            if (DataSource is ITlUiReadoutSource readout)
+                readout.FollowPanel(this);
             var entityManager = world.EntityManager;
             _switchesQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<UiSwitches>());
             _channelsQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<UiChannels>());
@@ -1086,6 +1088,8 @@ namespace TlUi
                         RegisterCommand(command, state.Element);
             if (DataSource is ITlUiDataSource dataBridge)
             {
+                if (dataBridge is ITlUiReadoutSource readout)
+                    readout.FollowPanel(this);
                 root.dataSource = dataBridge.Source;
                 root.dataSourcePath = dataBridge.PathToData;
                 if (dataBridge is ITlUiReadOnlySource readOnly)
