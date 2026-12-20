@@ -139,7 +139,7 @@ public static unsafe class PlaybackRules
         where TSlots : struct, IPlaybackSlots
         => Start(ref slots, timelines, timelineCount, timeline, at, out replaced, 0, out _);
 
-    internal static bool Start<TSlots>(ref TSlots slots, LibraryTimeline* timelines, int timelineCount, ushort timeline, ushort at, out bool replaced, uint key, out bool full)
+    static bool Start<TSlots>(ref TSlots slots, LibraryTimeline* timelines, int timelineCount, ushort timeline, ushort at, out bool replaced, uint key, out bool full)
         where TSlots : struct, IPlaybackSlots
     {
         full = replaced = false;
