@@ -50,6 +50,7 @@ def arm(work, ref, name, gate):
                 shutil.copy2(repo / file, tree / file)
     else:
         sh("git", "clone", "-q", "--no-checkout", repo, tree)
+        sh("git", "fetch", "-q", "origin", "+refs/*:refs/copied/*", cwd=tree)
         sh("git", "checkout", "-q", sh("git", "rev-parse", ref, cwd=repo).strip(), cwd=tree)
     bench = tree / "benchmarks" / "KindShape"
     program = (bench / "Program.cs").read_text()
