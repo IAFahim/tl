@@ -478,27 +478,34 @@ namespace Tl.Unity
         }
 
         [MethodImpl(Inline)]
-        static v256 Words(ushort* frame, byte* cells, bool wide, v256 low)
+        static ulong Four(ushort* frame, byte* cells, bool wide)
         {
-            if (IsAvx2Supported)
+            if (wide)
             {
-                if (!wide)
-                {
-                    var at = mm256_loadu_si256(cells);
-                    return mm256_blend_epi16(mm256_i32gather_epi32(frame, mm256_and_si256(at, low), 2), mm256_i32gather_epi32(frame - 1, mm256_srli_epi32(at, 16), 2), 0xAA);
-                }
-                var x = mm256_and_si256(mm256_i32gather_epi32(frame, mm256_loadu_si256(cells), 2), low);
-                var y = mm256_and_si256(mm256_i32gather_epi32(frame, mm256_loadu_si256(cells + 32), 2), low);
-                return mm256_permute4x64_epi64(mm256_packus_epi32(x, y), 0xD8);
+                var far = (int*)cells;
+                return frame[far[0]] | (ulong)frame[far[1]] << 16 | (ulong)frame[far[2]] << 32 | (ulong)frame[far[3]] << 48;
             }
-            else return default;
+            var at = *(ulong*)cells;
+            return frame[(ushort)at] | (ulong)frame[(ushort)(at >> 16)] << 16 | (ulong)frame[(ushort)(at >> 32)] << 32 | (ulong)frame[at >> 48] << 48;
         }
+
+        [MethodImpl(Inline)]
+        static v256 Words(ushort* frame, byte* cells, bool wide)
+        {
+            var next = wide ? 16 : 8;
+            return new v256(Four(frame, cells, wide), Four(frame, cells + next, wide), Four(frame, cells + 2 * next, wide), Four(frame, cells + 3 * next, wide));
+        }
+
+        [MethodImpl(Inline)]
+        static ulong Two(byte* table, int size, uint lanes) => *(uint*)(table + (long)(lanes & 0xFFFF) * size) | (ulong)*(uint*)(table + (long)(lanes >> 16) * size) << 32;
+
+        [MethodImpl(Inline)]
+        static v256 Eight(byte* table, v128 lanes) => new v256(Two(table, 4, lanes.UInt0), Two(table, 4, lanes.UInt1), Two(table, 4, lanes.UInt2), Two(table, 4, lanes.UInt3));
 
         static void Gather<T>(byte* cells, bool wide, int columns, int lanes, PackWordPlan* word, ushort* frame, ushort* to) where T : unmanaged, ITop
         {
             if (IsAvx2Supported)
             {
-                var low = mm256_set1_epi32(0xFFFF);
                 var sums = mm256_set1_epi16((short)word->Sums);
                 var rank = mm256_set1_epi16((short)word->Rank);
                 var second = Down(word->Second);
@@ -513,8 +520,8 @@ namespace Tl.Unity
                     var p = cells + i * size;
                     for (var k = 0; k < columns; k++, p += lanes * size)
                     {
-                        Add<T>(Words(frame, p, wide, low), sums, second, third, rank, many, ref a0, ref b0, ref c0, ref k0);
-                        Add<T>(Words(frame, p + 16 * size, wide, low), sums, second, third, rank, many, ref a1, ref b1, ref c1, ref k1);
+                        Add<T>(Words(frame, p, wide), sums, second, third, rank, many, ref a0, ref b0, ref c0, ref k0);
+                        Add<T>(Words(frame, p + 16 * size, wide), sums, second, third, rank, many, ref a1, ref b1, ref c1, ref k1);
                     }
                     Close(a0, b0, c0, k0, up, between, key, parts, top, to + i, lanes);
                     Close(a1, b1, c1, k1, up, between, key, parts, top, to + i + 16, lanes);
@@ -523,7 +530,7 @@ namespace Tl.Unity
                 {
                     v256 a = default, b = default, c = default, best = default;
                     var p = cells + i * size;
-                    for (var k = 0; k < columns; k++, p += lanes * size) Add<T>(Words(frame, p, wide, low), sums, second, third, rank, many, ref a, ref b, ref c, ref best);
+                    for (var k = 0; k < columns; k++, p += lanes * size) Add<T>(Words(frame, p, wide), sums, second, third, rank, many, ref a, ref b, ref c, ref best);
                     Close(a, b, c, best, up, between, key, parts, top, to + i, lanes);
                 }
             }
@@ -548,6 +555,9 @@ namespace Tl.Unity
             if (word->HasTop) Drop(sums + 3 * Most, (byte*)(to + word->SumCount * lanes), 2, lanes);
         }
 
+        [MethodImpl(Inline)]
+        static v256 Far(float* rise, int* cells) => new v256(rise[cells[0]], rise[cells[1]], rise[cells[2]], rise[cells[3]], rise[cells[4]], rise[cells[5]], rise[cells[6]], rise[cells[7]]);
+
         static void Gather(byte* cells, bool wide, int columns, int lanes, float* rise, float* to)
         {
             if (IsAvx2Supported)
@@ -559,19 +569,8 @@ namespace Tl.Unity
                     var p = cells + i * size;
                     for (var k = 0; k < columns; k++, p += lanes * size)
                     {
-                        v256 x, y;
-                        if (wide)
-                        {
-                            x = mm256_loadu_si256(p);
-                            y = mm256_loadu_si256(p + 32);
-                        }
-                        else
-                        {
-                            x = mm256_cvtepu16_epi32(X86.Sse2.loadu_si128(p));
-                            y = mm256_cvtepu16_epi32(X86.Sse2.loadu_si128(p + 16));
-                        }
-                        a = mm256_add_ps(a, mm256_i32gather_ps(rise, x, 4));
-                        b = mm256_add_ps(b, mm256_i32gather_ps(rise, y, 4));
+                        a = mm256_add_ps(a, wide ? Far(rise, (int*)p) : Eight((byte*)rise, X86.Sse2.loadu_si128(p)));
+                        b = mm256_add_ps(b, wide ? Far(rise, (int*)p + 8) : Eight((byte*)rise, X86.Sse2.loadu_si128(p + 16)));
                     }
                     mm256_storeu_ps(to + i, a);
                     mm256_storeu_ps(to + i + 8, b);
@@ -834,6 +833,15 @@ namespace Tl.Unity
                 for (var i = 0; i < count; i++) to[i] += from[i] << up;
         }
 
+        [MethodImpl(Inline)]
+        static void Wide([NoAlias] long* table, ulong lanes, [NoAlias] long* to)
+        {
+            to[0] = table[(ushort)lanes];
+            to[1] = table[(ushort)(lanes >> 16)];
+            to[2] = table[(ushort)(lanes >> 32)];
+            to[3] = table[lanes >> 48];
+        }
+
         static void Pick(ushort* lane, byte* table, int size, int lanes, v128 rows, byte* to)
         {
             if (IsAvx2Supported)
@@ -841,14 +849,13 @@ namespace Tl.Unity
                 for (var i = 0; i < lanes; i += 8)
                 {
                     var at = X86.Sse2.and_si128(X86.Sse2.loadu_si128(lane + i), Lanes((int)((i < 64 ? rows.ULong0 : rows.ULong1) >> (i & 63)) & 255));
-                    var x = mm256_cvtepu16_epi32(at);
                     if (size == 4)
                     {
-                        mm256_storeu_si256(to + 4 * i, mm256_i32gather_epi32(table, x, 4));
+                        mm256_storeu_si256(to + 4 * i, Eight(table, at));
                         continue;
                     }
-                    mm256_storeu_si256(to + 8 * i, mm256_i32gather_epi64(table, x.Lo128, 8));
-                    mm256_storeu_si256(to + 8 * i + 32, mm256_i32gather_epi64(table, x.Hi128, 8));
+                    Wide((long*)table, at.ULong0, (long*)to + i);
+                    Wide((long*)table, at.ULong1, (long*)to + i + 4);
                 }
             }
             else Pick(lane, table, size, rows, to, size);
