@@ -11,7 +11,7 @@ public sealed unsafe partial class KindStore
         internal ushort* Due;
         internal byte* Window;
         internal ulong Finite, Dirty;
-        internal int Columns, Capacity, Load, From;
+        internal int Columns, Capacity, Load, From, Kept;
         internal bool Live;
     }
 
@@ -30,7 +30,10 @@ public sealed unsafe partial class KindStore
     int _packEpoch = -1;
     int _packStep, _packTurned, _packLead;
     ulong _packLive, _packOwed;
+    ulong _packFirst, _packLater, _packKeep;
     int* _packFrom;
+    byte* _kept;
+    int _keptLanes;
     long _packBytes;
 
     internal long PackBytes => _packBytes + (_pack == null ? 0 : _pack->Bytes);
@@ -67,12 +70,37 @@ public sealed unsafe partial class KindStore
     public int PackRecord => _packLive == 0 ? 0 : _pack->Record;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public byte* PackTotals(int word, byte* scratch)
+    public ulong PackLanes(ulong kinds)
+    {
+        var lanes = 0ul;
+        for (kinds &= _packLive; kinds != 0; kinds &= kinds - 1) lanes |= _pack->Kind[Tz(kinds)].Lanes;
+        if (lanes == 0) return 0;
+        lock (_joinGate)
+        {
+            if (_packFirst == 0) _packFirst = lanes;
+            else if (_packFirst != lanes) _packLater |= lanes;
+        }
+        return lanes;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Optimized)]
+    public byte* PackTotals(int word, ulong lanes, byte* scratch)
     {
         var c = _chunks + word;
         if (c->Live) return c->Window + (nint)(_packStep - c->From) * _pack->Record;
+        var kept = (ulong*)(_kept + (nint)word * _keptLanes * 128);
+        if (c->Kept == _packStep && (lanes & ~_packKeep) == 0)
+        {
+            for (var m = _packKeep; m != 0; m &= m - 1, kept += 16)
+                if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
+            return scratch;
+        }
         if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch);
         else Gather((ushort*)c->Cells, c->Columns, scratch);
+        if ((_packKeep & ~lanes) == 0) return scratch;
+        for (var m = _packKeep; m != 0; m &= m - 1, kept += 16) PackKernels.Line((ulong*)(scratch + Tz(m) * 128), kept);
+        c->Kept = _packStep;
         return scratch;
     }
 
@@ -112,7 +140,10 @@ public sealed unsafe partial class KindStore
         if (_allowed != null)
             for (var k = 0; k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
         Free4(_chunks, _packed, _tries, null);
-        Free4(_allowed, _packFrom);
+        Free4(_allowed, _packFrom, _kept);
+        _kept = null;
+        _packLater = _packKeep = 0;
+        _keptLanes = 0;
         KindPack.Free(_pack);
         _pack = null;
         _packing = false;
@@ -291,6 +322,8 @@ public sealed unsafe partial class KindStore
             Copy(_tables[k]->Enabled, _allowed[k], words);
         }
         p->Gathers = true;
+        if (_packKeep != _packLater) Keep(words);
+        _packFirst = _packLater = 0;
         if (workers?.WorkerCount > 1 && words > 1)
         {
             var parts = Math.Min(workers.WorkerCount * 4, words);
@@ -314,6 +347,17 @@ public sealed unsafe partial class KindStore
         _packLead = 0;
         _packLive = p->Kinds;
         _packOwed = p->Pulses;
+    }
+
+    void Keep(int words)
+    {
+        _packKeep = _packLater;
+        var lanes = Pop(_packKeep);
+        if (lanes <= _keptLanes) return;
+        NativeMemory.AlignedFree(_kept);
+        _kept = (byte*)NativeMemory.AlignedAlloc((nuint)words * (nuint)lanes * 128, 64);
+        _packBytes += (long)words * (lanes - _keptLanes) * 128;
+        _keptLanes = lanes;
     }
 
     static void Repack(void* state, int first, int end, int part)

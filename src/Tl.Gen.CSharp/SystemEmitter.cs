@@ -343,7 +343,7 @@ internal sealed class SystemEmitter
         }
         W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic void Packed_{first}{head}\n{{");
         foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); var __pk{i} = __ks.PackedOf(__kid{i});");
-        W("var __size = __ks.PackRecord; if (__size == 0) return;");
+        W($"var __size = __ks.PackRecord; if (__size == 0) return; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
         W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;");
         foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
         var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
@@ -352,7 +352,7 @@ internal sealed class SystemEmitter
         W("for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)\n{");
         W("var __lim = __n - (__kw << 6); if (__lim <= 0) break;");
         W($"var __on = ({string.Join(" | ", kinds.ConvertAll(static i => $"__pk{i}[__kw]"))}) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;");
-        W("var __totals = __ks.PackTotals(__kw, __room);");
+        W("var __totals = __ks.PackTotals(__kw, __need, __room);");
         foreach (var i in kinds)
         {
             var k = assignment.Kinds[i];

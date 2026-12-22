@@ -358,6 +358,19 @@ internal static unsafe class PackKernels
         }
     }
 
+    [MethodImpl(Inline)]
+    internal static void Line(ulong* from, ulong* to)
+    {
+#if NET
+        if (Vector128.IsHardwareAccelerated)
+        {
+            for (var i = 0; i < 16; i += 4) Vector256.Load(from + i).Store(to + i);
+            return;
+        }
+#endif
+        for (var i = 0; i < 16; i++) to[i] = from[i];
+    }
+
     [MethodImpl(Optimized)]
     internal static ulong Marks(ushort* lane)
     {

@@ -511,6 +511,10 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
                 }
                 if (plan.Index >= 0) p->Fields[at - 1].Ref[plan.Index] = plan.Ref;
             }
+            for (var i = 0; i < kind->Marks; i++) kind->Lanes |= 1ul << kind->Mark[i] / 64;
+            for (var i = kind->First; i < at; i++)
+                if (p->Fields[i].Op == PackOp.Float) kind->Lanes |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
+                else for (var r = 0; r < p->Fields[i].Count; r++) kind->Lanes |= 1ul << p->Fields[i].Ref[r] / 64;
         }
         _fields.Clear();
     }

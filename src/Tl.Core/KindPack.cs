@@ -104,6 +104,7 @@ internal unsafe struct PackKind
 {
     internal const int Refs = 24;
     internal int First, Count, Bytes, Marks;
+    internal ulong Lanes;
     internal fixed ushort Mark[Refs];
 }
 
