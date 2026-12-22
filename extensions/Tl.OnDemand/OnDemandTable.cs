@@ -218,8 +218,8 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var room = history.Pieces.Count;
         var items = Zeroed<Piece>(room);
         history.Open(items, room);
-        Evaluate(plan, in history, columns, row);
-        NativeMemory.AlignedFree(items);
+        try { Evaluate(plan, in history, columns, row); }
+        finally { NativeMemory.AlignedFree(items); }
     }
 
     public void Write<T>(int entity, in T value) where T : unmanaged
@@ -271,7 +271,12 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var ticks = until - head->Anchor;
         if (ticks == 0) return;
         var slots = SlotsOf(head);
-        if (head->Count != 0 || _plan.Idles) Evaluate(_plan, slots, head->Count, ticks, ulong.MaxValue, RowOf(head), MemoOf(entity), false);
+        if (head->Count != 0 || _plan.Idles)
+        {
+            var row = *RowOf(head);
+            Evaluate(_plan, slots, head->Count, ticks, ulong.MaxValue, &row, MemoOf(entity), false);
+            *RowOf(head) = row;
+        }
         for (var i = 0; i < head->Count; i++)
         {
             var side = (slots[i].Flags & HasSideState) != 0 || slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
@@ -358,6 +363,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
     public void Tick()
     {
+        if (Now == int.MaxValue) throw new InvalidOperationException("This table has done 2,147,483,647 ticks, the most it can count. Make a new one and Write each entity's values to it.");
         Sync();
         Validate();
         if (_requests->Count != 0 || _due.Ready(Now)) Change();
@@ -562,11 +568,24 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
                 plan.Dispose();
                 throw new ArgumentException($"Entity {entity} plays timeline {playing[i].Timeline}, which the reloaded library doesn't hold. Stop it before the reload.");
             }
+        _kept = 0;
+        for (var i = 0; i <= _depth; i++) _frames[i].Used = 0;
+        try
+        {
+            for (var entity = 0; entity < _entities; entity++)
+            {
+                At(entity)->Written = false;
+                Settle(entity, At(entity), Now);
+            }
+        }
+        catch
+        {
+            plan.Dispose();
+            throw;
+        }
         for (var entity = 0; entity < _entities; entity++)
         {
             var head = At(entity);
-            Settle(entity, head, Now);
-            head->Written = false;
             var slots = SlotsOf(head);
             for (var i = 0; i < head->Count; i++)
             {
@@ -578,8 +597,6 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan.Dispose();
         _plan = plan;
         Remember();
-        _kept = 0;
-        for (var i = 0; i <= _depth; i++) _frames[i].Used = 0;
         _due.Renew(0);
         for (var entity = 0; entity < _entities; entity++) Expect(entity, At(entity));
     }

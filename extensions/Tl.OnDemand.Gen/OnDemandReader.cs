@@ -96,6 +96,11 @@ internal static partial class SystemReader
                     var parts = owner.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().Append(owner)
                         .Where(part => Purity.SourceOf(part, compilation) is not null).SelectMany(part => part.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.GetMembers()).Select(part.FindImplementationForInterfaceMember))
                         .Concat(owner.GetMembers("Fold")).OfType<IMethodSymbol>().Where(part => Purity.SourceOf(part, compilation) is not null);
+                    if (owner.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().FirstOrDefault(part => Purity.SourceOf(part, compilation) is null && !KindProof.Shipped(part.ContainingAssembly) && part.AllInterfaces.Any(static face => face.Name == "IBlend")) is { } blends)
+                    {
+                        Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' and blends with '{blends.Name}' from '{blends.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
+                        continue;
+                    }
                     if (!owner.GetMembers(feeder.MethodName).OfType<IMethodSymbol>().Concat(parts).All(time.Check))
                         Symbols.Error(errors, time.Where!, "TLGEN204", $"'{method}' feeds kind '{kind.Id}', but its value can't be worked out from time alone: {time.Why}. Change that, or play its timelines on a PlaybackTable.");
                 }
@@ -108,6 +113,7 @@ internal static partial class SystemReader
                 proof = prover.Kind(symbol!, kind.Each);
                 if (proof is null) Refuse(prover.Where!, prover.Why!);
             }
+            if (symbol is not null && ApplyLike(symbol, "Apply")!.Parameters[0].Type is var payload && (Overlap(payload) || payload.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)) Refuse(node, $"its value '{payload.Name}' is nullable or has fields that overlap");
             foreach (var p in used)
                 if (p.Kind == ConsumerParamKind.Column && Overlap(type.GetMembers(columns[At(p)].Name).OfType<IFieldSymbol>().First().Type)) Refuse(node, $"it changes '{p.TypeName.Replace("global::", "").Split('.').Last()}', whose fields overlap");
             if (errors.Items.Count != before) continue;
@@ -118,9 +124,9 @@ internal static partial class SystemReader
             foreach (var effect in proof!.Effects)
             {
                 if (effect.Change != Change.Add) continue;
-                var known = sums.Count;
-                sums.AddRange(LanesOf(kind, effect));
-                if (sums.Count == known) sums.Add(new(effect.Path.TrimStart('.'), "", LaneShape.Hidden, false));
+                var lanes = LanesOf(kind, effect).ToList();
+                sums.AddRange(lanes.Except(sums).ToList());
+                if (lanes.Count == 0) sums.Add(new(effect.Path.TrimStart('.'), "", LaneShape.Hidden, false));
             }
             if (sums.FirstOrDefault(static l => l.Shape != LaneShape.Number || !l.Writable) is { } hidden)
                 Error("TLGEN203", $"Kind '{kind.Id}' adds to '{name}.{hidden.Path.Replace("@", "")}' ({hidden.Type.Replace("global::", "")}), which can't be added up from here; make it a public or internal number field.");
@@ -136,10 +142,9 @@ internal static partial class SystemReader
             {
                 if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads, so every tick depends on the one before");
                 if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes, so every tick depends on the one before");
-                if (!proof.Adds || !earlier.Proof.Adds) continue;
                 foreach (var mine in proof.Effects)
                     foreach (var other in earlier.Proof.Effects)
-                        if ((mine.Change != other.Change || mine.Change == Change.Set) && LanesOf(kind, mine).Intersect(LanesOf(earlier.Kind, other)).FirstOrDefault() is { } both)
+                        if ((proof.Adds && earlier.Proof.Adds ? mine.Change != other.Change || mine.Change == Change.Set : mine.Change == Change.Or && other.Change == Change.Add || mine.Change == Change.Add && other.Change == Change.Or) && LanesOf(kind, mine).Intersect(LanesOf(earlier.Kind, other)).FirstOrDefault() is { } both)
                             Refuse(node, $"it changes '{both.Path.Replace("@", "")}' in a different way from kind '{earlier.Kind.Id}', so their order on every tick matters");
             }
             if (errors.Items.Count != before) continue;
@@ -154,8 +159,12 @@ internal static partial class SystemReader
         return Row(chosen, consumers.ConvertAll(static c => c.Consumer));
     }
 
+    static bool Explicit(ITypeSymbol type)
+        => type.OriginalDefinition is { MetadataToken: not 0 and var token, ContainingModule: { } module } && module.GetMetadata() is { } metadata
+            && (metadata.GetMetadataReader().GetTypeDefinition((System.Reflection.Metadata.TypeDefinitionHandle)System.Reflection.Metadata.Ecma335.MetadataTokens.EntityHandle(token)).Attributes & System.Reflection.TypeAttributes.LayoutMask) == System.Reflection.TypeAttributes.ExplicitLayout;
+
     static bool Overlap(ITypeSymbol type)
-        => type is INamedTypeSymbol { TypeKind: TypeKind.Struct, SpecialType: SpecialType.None } && (type.GetAttributes().Any(static a => a.AttributeClass?.Name == "StructLayoutAttribute" && a.ConstructorArguments.FirstOrDefault().Value is 2 or (short)2)
+        => type is INamedTypeSymbol { TypeKind: TypeKind.Struct, SpecialType: SpecialType.None } && (!Purity.Vector(type) && Explicit(type) || type.GetAttributes().Any(static a => a.AttributeClass?.Name == "StructLayoutAttribute" && a.ConstructorArguments.FirstOrDefault().Value is 2 or (short)2)
             || type.GetMembers().OfType<IFieldSymbol>().Any(static f => !f.IsStatic && Overlap(f.Type)));
 
     static IEnumerable<INamedTypeSymbol> TimelineTypes(CSharpCompilation compilation, IAssemblySymbol core)

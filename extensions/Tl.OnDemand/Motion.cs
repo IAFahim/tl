@@ -164,7 +164,7 @@ internal unsafe struct Motion
                     if ((s.Flags & HasSideState) != 0)
                     {
                         PlaybackRules.Move(ref s, Rules, Timelines, true, past);
-                        ((ulong*)past)[1] += (ulong)laps;
+                        if (!back) ((ulong*)past)[1] += (ulong)laps;
                     }
                     left -= laps * f.Duration + 1;
                     s.Tick = (ushort)(back ? f.Duration - 1 : 0);

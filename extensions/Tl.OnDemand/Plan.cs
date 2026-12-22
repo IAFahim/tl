@@ -422,12 +422,16 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             var total = tape.Values[first];
             for (var n = 1; n < count; n++) code.Combine(ref total, tape.Values[first + n]);
             code.Delta(in total, out ((i & 1) == 0 ? spans : pulses)[i >> 1]);
-            var key = Convert.ToBase64String(new ReadOnlySpan<byte>(&total, sizeof(TValue)));
-            if (!seen.TryGetValue(key, out at[i]))
-            {
-                seen[key] = at[i] = values.Count;
-                values.Add(total);
-            }
+            at[i] = Known(total);
+            for (var n = 0; count > 1 && n < count; n++) Known(tape.Values[first + n]);
+        }
+        int Known(TValue value)
+        {
+            var key = Convert.ToBase64String(new ReadOnlySpan<byte>(&value, sizeof(TValue)));
+            if (seen.TryGetValue(key, out var known)) return known;
+            seen[key] = values.Count;
+            values.Add(value);
+            return values.Count - 1;
         }
         if (values.Count > 512 || !Orders<TKind, TValue, TDelta, TSum>(code, values, out var level, out var levels, out plan->FirstWins) || levels > 32) return;
         plan->SpanDeltas = spans;
