@@ -69,6 +69,9 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasListed => _pack != null && _pack->HasLists;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasLists(int kind) => (_packLists >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -253,6 +256,7 @@ internal unsafe partial struct KindPackBuild
     void Lists(KindPack* p)
     {
         p->Lists = Zeroed<KindLists>(192);
+        p->HasLists = _lists.Count != 0;
         for (var i = 0; i < _lists.Count; i++)
         {
             ref var list = ref _lists[i];

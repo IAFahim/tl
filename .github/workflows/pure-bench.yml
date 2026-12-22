@@ -16,5 +16,5 @@ jobs:
       - run: bash eng/pure-bench.sh
         env:
           TL_BENCH_BASE: 06a87de
-          TL_BENCH_ROUNDS: 1
-          TL_BENCH_SHAPES: 10000x40,50000x100,50000x100,1000000x2,1000000x2
+          TL_BENCH_ROUNDS: 5
+          TL_BENCH_SHAPES: 10000x40,50000x100,1000000x2,1000000x4,20000x2,20000x4
