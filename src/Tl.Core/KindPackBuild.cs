@@ -139,11 +139,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool Encode(int kind, bool listed)
         => (listed ? lanes[kind].Pulses || lanes[kind].Alone || List(kind, 0) : Encode(kind)) && ((!listed && lanes[kind].Pulses) || !Side(kind) || List(kind, 1)) && Cue(kind);
 
-    bool Cue(int kind)
-    {
-        if ((Bound >> kind & 1) != 0 && !lanes[kind].Pulses && !lanes[kind].Alone) List(kind, 2);
-        return true;
-    }
+    bool Cue(int kind) => (Bound >> kind & 1) == 0 || lanes[kind].Pulses || lanes[kind].Alone || List(kind, 2);
 
     bool Encode(int kind)
     {
@@ -563,6 +559,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         var kinds = (_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds;
         var cost = stackalloc int[64];
+        new Span<int>(cost, 64).Clear();
         for (var i = 0; i < _plans.Count; i++)
             if (_plans[i].Kind >= 0) cost[_plans[i].Kind] += _plans[i].Tops ? 16 : _plans[i].Bits;
         var most = Tz(kinds);

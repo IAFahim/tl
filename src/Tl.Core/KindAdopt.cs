@@ -90,6 +90,19 @@ public sealed unsafe partial class KindStore
         if (held) Monitor.Exit(_joinGate);
     }
 
+    KindCrossing* Copies(int entity, out int samples)
+    {
+        samples = 0;
+        if (!_sampled) return null;
+        var held = Hold();
+        try
+        {
+            samples = SamplesOf(entity);
+            return samples == 0 ? null : CrossingsOf(entity);
+        }
+        finally { Release(held); }
+    }
+
     internal void Touch(int entity)
     {
         if (_packed == null) return;
@@ -202,7 +215,7 @@ public sealed unsafe partial class KindStore
     [MethodImpl(Optimized)]
     bool Seats(int entity, int n, Playback* slots, int* cells, bool back, ref PackEdge seen, out int samples)
     {
-        samples = SamplesOf(entity);
+        var copies = Copies(entity, out samples);
         var tie = n;
         for (var i = 0; i < n; i++)
         {
@@ -217,7 +230,6 @@ public sealed unsafe partial class KindStore
             seen |= edge;
         }
         if (samples == 0) return true;
-        var copies = CrossingsOf(entity);
         var room = stackalloc int[n];
         int first = 0, last = 0;
         for (var i = 0; i < samples; i++)
@@ -297,7 +309,7 @@ public sealed unsafe partial class KindStore
         if (samples != 0)
         {
             d->Fixed |= bit;
-            if (KindRules.Depth(CrossingsOf(entity), samples) > 1) (d->Deep, _deep) = (d->Deep | bit, true);
+            if (KindRules.Depth(Copies(entity, out samples), samples) > 1) (d->Deep, _deep) = (d->Deep | bit, true);
         }
         else d->Fixed &= ~bit;
         if ((seen & (PackEdge.Outside | PackEdge.Extra)) != 0) _tells[w] |= bit;
@@ -321,8 +333,8 @@ public sealed unsafe partial class KindStore
     int Crossed(int entity, KindCrossing* into, out bool cold)
     {
         var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), samples = SamplesOf(entity), from = n, count = 0, depth = 1;
-        var copies = samples == 0 ? null : CrossingsOf(entity);
+        int n = _players.CountOf(entity), from = n, count = 0, depth = 1;
+        var copies = Copies(entity, out var samples);
         cold = samples != 0 || Bounds(entity);
         for (var i = 0; i < n; i++)
         {
@@ -380,7 +392,7 @@ public sealed unsafe partial class KindStore
         for (var bits = d->Deep; bits != 0; bits &= bits - 1)
         {
             var e = (word << 6) + Tz(bits);
-            d->Depth = Math.Max(d->Depth, KindRules.Depth(CrossingsOf(e), SamplesOf(e)) - 1);
+            d->Depth = Math.Max(d->Depth, KindRules.Depth(Copies(e, out var n), n) - 1);
         }
         if (d->Depth == 0) return;
         var wide = _pack->Wide;
@@ -397,8 +409,8 @@ public sealed unsafe partial class KindStore
         for (var bits = d->Deep; bits != 0; bits &= bits - 1)
         {
             var e = (word << 6) + Tz(bits);
-            var copies = CrossingsOf(e);
-            for (int i = 0, n = SamplesOf(e); i < n; i++)
+            var copies = Copies(e, out var n);
+            for (var i = 0; i < n; i++)
             {
                 ref var copy = ref copies[i];
                 if (copy.Substep == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;

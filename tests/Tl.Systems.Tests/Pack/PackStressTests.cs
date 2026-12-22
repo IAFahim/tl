@@ -113,6 +113,19 @@ public sealed class PackStressTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void WhatPacksDoesNotDependOnWhatTheStackHeld()
+    {
+        for (var seed = 0; seed < 12; seed++)
+        {
+            var script = PackScript.Make(seed % 2 == 0 ? "calm" : "churn", seed).With(steps: 6);
+            PackTally clean = new(), dirty = new();
+            Assert.Null(Play(script.With(soil: 0), clean));
+            Assert.Null(Play(script.With(soil: 0x7F), dirty));
+            Assert.Equal(clean.Shape, dirty.Shape);
+        }
+    }
+
+    [Fact]
     public void ALongRunIsAskedForWithTheEnvironment()
     {
         var range = (Environment.GetEnvironmentVariable("TL_STRESS_SEEDS") ?? "").Split('-');
