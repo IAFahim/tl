@@ -254,13 +254,14 @@ public sealed unsafe partial class KindStore
         for (; owed != 0; owed &= owed - 1)
         {
             var kind = Tz(owed);
-            var fast = (_tickTablePulses >> kind & 1) != 0;
+            var hot = (_tickTablePulses >> kind & 1) != 0;
             var found = default(KindPulseBuffer);
             for (var w = _packFrom[kind] >> 6; w < _players.PlayingWords; w++)
                 for (var rows = _packed[w] & (_allowed[kind] == null ? ~0ul : _allowed[kind][w]); rows != 0; rows &= rows - 1)
                 {
                     var e = (w << 6) + Tz(rows);
                     if (e < _packFrom[kind]) continue;
+                    var fast = hot && !Rated(e);
                     var table = _tables[kind];
                     var on = table->IsEnabled(e);
                     var old = table->Length[e];
@@ -281,6 +282,14 @@ public sealed unsafe partial class KindStore
             Merge(_pulseHits + kind, in found);
             found.Free();
         }
+    }
+
+    bool Rated(int entity)
+    {
+        var slots = _players.SlotsOf(entity);
+        for (var i = _players.CountOf(entity) - 1; i >= 0; i--)
+            if (slots[i].Timeline != 0 && slots[i].Rate != 0) return true;
+        return false;
     }
 
     void Owe(int kind, int entity, bool fast, ref KindPulseBuffer found)
@@ -434,7 +443,7 @@ public sealed unsafe partial class KindStore
                 var kinds = cell < 0 ? 0 : _pulseMasks[cell] & ~_pack->Pulses;
                 if (pass == 0)
                 {
-                    if ((kinds & ~_t.FastPulseMask) != 0) return false;
+                    if ((kinds & ~_t.FastPulseMask) != 0 || kinds != 0 && Rated(entity)) return false;
                     due = Math.Min(due, DueOf(entity, i, s, step));
                     continue;
                 }
@@ -487,10 +496,8 @@ public sealed unsafe partial class KindStore
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
         {
             var s = slots + i;
-            if (s->Timeline == 0) continue;
-            if (s->Rate != 0) return 0;
-            if ((s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
-            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0) return 0;
+            if (s->Timeline == 0 || (s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
+            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0 || s->Rate != 0) return 0;
             var reverse = (s->Flags & Reverse) != 0;
             if (_pack->First[s->Timeline - 1 + (reverse ? _pack->Timelines : 0)] == 0)
             {
