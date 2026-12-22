@@ -21,7 +21,13 @@ namespace Tl.Unity
 
         sealed class Draft
         {
-            const int WordLimit = 8, FlagBits = 12, CellLimit = ushort.MaxValue + 1, Sum = 1, Most = 2, Least = 3, Or = 4, UShort = 3;
+            struct Reach
+            {
+                internal double Low, High, BackLow, BackHigh;
+                internal int Shift;
+            }
+
+            const int WordLimit = 8, FlagBits = 12, Fractions = 16, CellLimit = ushort.MaxValue + 1, Sum = 1, Most = 2, Least = 3, Or = 4, UShort = 3;
 
             readonly KindIndex _index;
             readonly global::Tl.KindLanes* _shapes;
@@ -30,9 +36,14 @@ namespace Tl.Unity
             readonly int[] _at;
             readonly int[] _kindOf = new int[64];
             readonly int[] _bitOf = new int[128];
+            readonly int[] _tops = new int[128];
+            readonly int[] _keys = new int[WordLimit];
+            readonly int[][] _widths = new int[128][];
+            readonly int[] _order;
+            readonly Reach[] _reach = new Reach[global::Tl.KindLanes.Most];
             readonly int _half;
-            ulong _spans, _pulses, _walkSpans, _walkPulses, _ringing, _idleSpans, _idlePulses, _holes, _zeros, _marked;
-            bool _solid;
+            ulong _spans, _pulses, _walkSpans, _walkPulses, _ringing, _idleSpans, _idlePulses, _listed, _quiet, _holes, _zeros, _floats, _marked;
+            bool _solid, _zero;
 
             internal Draft(in KindIndex index, global::Tl.KindLanes* shapes, ulong laneKinds, ulong spanKinds, ulong pulseKinds, bool mixed)
             {
@@ -64,19 +75,23 @@ namespace Tl.Unity
                     var shaped = shapes != null && (laneKinds & bit) != 0 && shapes[k].Fits;
                     if ((spans & bit) != 0)
                     {
-                        if (!Lists(k, shaped && !shapes[k].Pulses) && (pulses & bit) == 0) _idleSpans |= bit;
-                        else if (shaped && !shapes[k].Pulses) _spans |= bit;
+                        var packs = shaped && !shapes[k].Pulses;
+                        var lists = Lists(k, packs);
+                        if (!lists && (pulses & bit) == 0) _idleSpans |= bit;
+                        else if (packs && _widths[k] != null) _spans |= bit;
                         else _walkSpans |= bit;
+                        if (!lists) _quiet |= bit;
                     }
                     if ((pulses & bit) == 0) continue;
-                    if (Rings(k))
+                    if (Rings(k, shaped && shapes[k].Pulses))
                     {
-                        if (shaped && shapes[k].Pulses) _pulses |= bit;
+                        if (_widths[64 + k] != null) _pulses |= bit;
                         else _ringing |= bit;
                     }
                     else if ((spans & bit) == 0) _idlePulses |= bit;
                 }
                 _zeros &= _spans & ~_holes;
+                _order = Narrow();
             }
 
             bool Fits(int t, ulong spans)
@@ -93,8 +108,7 @@ namespace Tl.Unity
             bool Lists(int kind, bool shaped)
             {
                 ref var v = ref _index.Values[kind];
-                var linear = shaped && _shapes[kind].Linear && _shapes[kind].Combine == Sum;
-                bool any = false, holes = false, zeros = false;
+                bool any = false, holes = false, sums = shaped && _shapes[kind].Combine == Sum;
                 for (var t = 0; t < _index.TimelineCount; t++)
                 {
                     var at = _at[t] < 0 ? null : (byte*)v.HeadOf((ushort)(t + 1), 0);
@@ -105,42 +119,213 @@ namespace Tl.Unity
                         if (bits == 0) continue;
                         any = true;
                         holes |= bits != 7;
-                        if (!linear || zeros) continue;
-                        zeros = (bits & 2) != 0 && Zero(in _shapes[kind], at + v.Front) || (bits & 4) != 0 && Zero(in _shapes[kind], at + v.Back);
+                        if (!sums) continue;
+                        if ((bits & 2) != 0) Note(in _shapes[kind], at + v.Front, false);
+                        if ((bits & 4) != 0) Note(in _shapes[kind], at + v.Back, true);
                     }
                 }
                 if (holes) _holes |= 1ul << kind;
-                if (zeros) _zeros |= 1ul << kind;
+                if (shaped && any) Measure(kind, false);
                 return any;
             }
 
-            static bool Zero(in global::Tl.KindLanes shape, byte* value)
+            bool Rings(int kind, bool shaped)
             {
-                for (var i = 0; i < shape.Count; i++)
-                {
-                    var at = value + shape.List.At[i];
-                    if (shape.List.Type[i] == global::Tl.KindLanes.Float ? *(float*)at != 0 : global::Tl.KindLanes.Read(at, shape.List.Type[i]) != 0) return false;
-                }
-                return true;
-            }
-
-            bool Rings(int kind)
-            {
-                var start = _index.PulseValuesTable[kind].Start;
+                ref var v = ref _index.PulseValuesTable[kind];
+                bool any = false, many = false, sums = shaped && _shapes[kind].Combine == Sum;
+                var total = stackalloc byte[64];
                 for (var t = 0; t < _index.TimelineCount; t++)
                 {
                     if (_at[t] < 0 || _index.PulseBase[t] < 0) continue;
-                    var cell = 2 * _index.PulseBase[t];
-                    if (start[cell + 2 * (int)_index.Timelines[t].Duration] != start[cell]) return true;
+                    var start = v.Start + 2 * _index.PulseBase[t];
+                    var cells = 2 * (int)_index.Timelines[t].Duration;
+                    if (start[cells] == start[0]) continue;
+                    any = true;
+                    for (var c = 0; sums && c < cells; c++)
+                    {
+                        if (start[c] == start[c + 1]) continue;
+                        var from = v.Data + (long)start[c] * v.Stride;
+                        if (start[c + 1] - start[c] > 1)
+                        {
+                            many = true;
+                            UnsafeUtility.MemCpy(total, from, _shapes[kind].Bytes);
+                            for (var i = start[c] + 1; i < start[c + 1]; i++) _shapes[kind].Join(total, v.Data + (long)i * v.Stride);
+                            from = total;
+                        }
+                        Note(in _shapes[kind], from, (c & 1) != 0);
+                    }
                 }
-                return false;
+                if (shaped && any) Measure(64 + kind, many);
+                return any;
             }
+
+            void Note(in global::Tl.KindLanes shape, byte* value, bool back)
+            {
+                var zero = true;
+                for (var i = 0; i < shape.Count; i++)
+                {
+                    ref var reach = ref _reach[i];
+                    var at = value + shape.List.At[i];
+                    double v;
+                    if (shape.List.Type[i] == global::Tl.KindLanes.Float)
+                    {
+                        if (*(uint*)at == 0) continue;
+                        v = *(float*)at;
+                        if (v == 0 || double.IsNaN(v) || double.IsInfinity(v)) reach.Shift = Fractions;
+                        while (reach.Shift < Fractions && v * (1 << reach.Shift) != Math.Floor(v * (1 << reach.Shift))) reach.Shift++;
+                    }
+                    else
+                    {
+                        v = global::Tl.KindLanes.Read(at, shape.List.Type[i]);
+                        if (v == 0) continue;
+                    }
+                    zero = false;
+                    if (back)
+                    {
+                        reach.BackLow = Math.Max(reach.BackLow, -v);
+                        reach.BackHigh = Math.Max(reach.BackHigh, v);
+                    }
+                    else
+                    {
+                        reach.Low = Math.Max(reach.Low, -v);
+                        reach.High = Math.Max(reach.High, v);
+                    }
+                }
+                _zero |= zero;
+            }
+
+            void Measure(int use, bool many)
+            {
+                ref var shape = ref _shapes[use & 63];
+                var bit = 1ul << use;
+                var widths = new int[17];
+                if (shape.Combine != Sum)
+                {
+                    _tops[use] = shape.Combine is Most or Least ? shape.Count : 1;
+                    _widths[use] = widths;
+                    return;
+                }
+                for (var i = 0; i < shape.Count; i++)
+                {
+                    var r = _reach[i];
+                    _reach[i] = default;
+                    var scale = 1 << r.Shift;
+                    if (r.Shift == Fractions || shape.List.Type[i] == global::Tl.KindLanes.Float && scale * Math.Max(Math.Max(r.Low, r.High), Math.Max(r.BackLow, r.BackHigh)) > ushort.MaxValue)
+                    {
+                        widths[0]++;
+                        continue;
+                    }
+                    long low = (long)(scale * Math.Max(r.Low, r.BackLow)), high = (long)(scale * Math.Max(r.High, r.BackHigh));
+                    long turnedLow = (long)(scale * Math.Max(r.Low, r.BackHigh)), turnedHigh = (long)(scale * Math.Max(r.High, r.BackLow));
+                    if (!_mixed && Parts(turnedLow) + Parts(turnedHigh) < Parts(low) + Parts(high)) (low, high) = (turnedLow, turnedHigh);
+                    for (; low != 0; low >>= 8) widths[Width(low)]++;
+                    for (; high != 0; high >>= 8) widths[Width(high)]++;
+                }
+                if (widths[0] != 0)
+                {
+                    widths[1]++;
+                    _floats |= bit;
+                }
+                else if (_zero && !shape.Linear) widths[1]++;
+                else if (_zero && use < 64) _zeros |= bit;
+                _zero = false;
+                if (!many || widths[0] == 0) _widths[use] = widths;
+            }
+
+            static int Parts(long value)
+            {
+                var parts = 0;
+                for (; value != 0; value >>= 8) parts++;
+                return parts;
+            }
+
+            static int Width(long value)
+            {
+                var width = 0;
+                for (; value != 0 && width < 8; value >>= 1) width++;
+                return width;
+            }
+
+            int[] Narrow()
+            {
+                var order = new int[Pop(_spans) + Pop(_pulses)];
+                var next = 0;
+                for (var i = 0; i < 128; i++)
+                {
+                    if (!Packs(i)) continue;
+                    var weight = 16 * _tops[i] + 32 * _widths[i][0];
+                    for (var w = 1; w < 17; w++) weight += w * _widths[i][w];
+                    order[next++] = (i >> 6 << 24) + (weight << 7) + i;
+                }
+                Array.Sort(order);
+                var widths = new int[17];
+                var tops = 0;
+                ulong spans = 0;
+                for (var i = 0; i < order.Length; i++)
+                {
+                    order[i] &= 127;
+                    Add(widths, order[i], 1);
+                    tops += _tops[order[i]];
+                }
+                if (order.Length < 64 && Room(widths, tops, _spans, 0)) return order;
+                Array.Clear(widths, 0, widths.Length);
+                tops = next = 0;
+                foreach (var use in order)
+                {
+                    var bit = use < 64 ? 1ul << use : 0;
+                    Add(widths, use, 1);
+                    if (next < 63 && Room(widths, tops + _tops[use], spans | bit, 1))
+                    {
+                        next++;
+                        tops += _tops[use];
+                        spans |= bit;
+                        continue;
+                    }
+                    Add(widths, use, -1);
+                    Walk(1ul << use);
+                }
+                return order;
+            }
+
+            void Add(int[] widths, int use, int sign)
+            {
+                for (var w = 0; w < 17; w++) widths[w] += sign * _widths[use][w];
+            }
+
+            bool Room(int[] widths, int tops, ulong spans, int flags)
+            {
+                if (tops > WordLimit || widths[0] > WordLimit) return false;
+                for (var w = 0; w < tops; w++) _keys[w] = 15;
+                flags = Math.Max(flags, Pop(_holes & spans | _walkSpans & ~_quiet) + Pop(_ringing));
+                return Math.Min(Place(widths, tops, flags + Pop(_zeros & spans), 0), Place(widths, tops, flags, Pop(_zeros & spans))) >> 6 <= WordLimit;
+            }
+
+            int Place(int[] widths, int tops, int flags, int marks)
+            {
+                var room = stackalloc int[256];
+                var sums = stackalloc int[256];
+                var words = 0;
+                if (flags != 0) (room[words], sums[words++]) = (16 - flags, 0);
+                for (var w = 0; w < tops; w++) (room[words], sums[words++]) = (_keys[w], 0);
+                var slots = words;
+                for (var width = 16; width > 0; width--)
+                    for (var n = widths[width] + (width == 1 ? marks : 0); n > 0; n--, slots++)
+                    {
+                        if (words > 4 * WordLimit) return int.MaxValue;
+                        var w = 0;
+                        while (w < words && (sums[w] == 3 || room[w] < width)) w++;
+                        if (w == words) (room[words], sums[words++]) = (15, 0);
+                        room[w] -= width;
+                        sums[w]++;
+                    }
+                return words * 64 + slots;
+            }
+
+            bool Packs(int use) => ((use < 64 ? _spans : _pulses) >> use & 1) != 0;
 
             internal PackTables* Make()
             {
                 if (_half == 0) return null;
-                if ((_spans | _pulses) == ~0ul) Walk(1ul << 63);
-                Narrow();
                 for (var weighed = false;;)
                 {
                     var p = Pack(Flags(weighed));
@@ -153,38 +338,11 @@ namespace Tl.Unity
                     var lost = 0ul;
                     for (var i = 1; i < 64; i++)
                         if (_kindOf[i] >= 0 && (p->Kinds >> i & 1) == 0) lost |= 1ul << _kindOf[i];
-                    var again = (lost & _pulses) != 0;
                     Walk(lost);
-                    if (!again && !weighed)
-                    {
-                        weighed = true;
-                        again = Weigh(p);
-                    }
-                    if (!again) return Take(p);
+                    if (lost == 0 && (weighed || !Weigh(p))) return Take(p);
+                    weighed |= lost == 0;
                     global::Tl.KindPack.Free(p);
                 }
-            }
-
-            void Narrow()
-            {
-                var words = 0;
-                for (var i = 0; i < 128; i++) words += Tops(i);
-                for (var i = 127; i >= 0 && words + ((_holes & _spans | _ringing) != 0 ? 1 : 0) > WordLimit; i--)
-                {
-                    var tops = Tops(i);
-                    if (tops == 0) continue;
-                    words -= tops;
-                    Walk(1ul << i);
-                }
-            }
-
-            bool Packs(int use) => ((use < 64 ? _spans : _pulses) >> use & 1) != 0;
-
-            int Tops(int use)
-            {
-                if (!Packs(use)) return 0;
-                ref var shape = ref _shapes[use & 63];
-                return shape.Combine == Sum ? 0 : shape.Combine is Most or Least ? shape.Count : 1;
             }
 
             void Walk(ulong kinds)
@@ -203,18 +361,33 @@ namespace Tl.Unity
                 return value;
             }
 
+            int Bits() => Pop(_holes & _spans) + Pop(_listed) + Pop(_walkPulses);
+
             int Flags(bool weighed)
             {
                 _walkPulses = _ringing;
-                var fixedBits = Pop(_holes & _spans) + Pop(_walkPulses);
-                if (!weighed) _marked = fixedBits == 0 ? _zeros : 0;
-                if (fixedBits + Pop(_zeros & _spans & ~_marked) > FlagBits) _marked = _zeros;
-                for (; fixedBits > FlagBits && _walkPulses != 0; fixedBits--) _walkPulses &= ~Highest(_walkPulses);
-                for (; fixedBits > FlagBits; fixedBits--) Walk(Highest(_holes & _spans));
+                _listed = _walkSpans & ~_quiet;
+                if (!weighed)
+                {
+                    int tops = 0, zeros = Pop(_zeros & _spans);
+                    var widths = new int[17];
+                    for (var i = 0; i < 128; i++)
+                    {
+                        if (!Packs(i)) continue;
+                        Add(widths, i, 1);
+                        for (var n = 0; n < _tops[i]; n++) _keys[tops++] = 15;
+                    }
+                    _marked = Place(widths, tops, Bits(), zeros) <= Place(widths, tops, Bits() + zeros, 0) ? _zeros : 0;
+                }
+                if (Bits() + Pop(_zeros & _spans & ~_marked) > FlagBits) _marked = _zeros;
+                while (Bits() > FlagBits)
+                    if (_listed != 0) _listed &= ~Highest(_listed);
+                    else if (_walkPulses != 0) _walkPulses &= ~Highest(_walkPulses);
+                    else Walk(Highest(_holes & _spans));
                 var bits = 0;
                 for (var i = 0; i < 128; i++)
                 {
-                    var set = i < 64 ? (_holes | _zeros & ~_marked) & _spans : _walkPulses;
+                    var set = i < 64 ? (_holes | _zeros & ~_marked) & _spans | _listed : _walkPulses;
                     _bitOf[i] = (set >> i & 1) != 0 ? bits++ : -1;
                 }
                 _solid = bits == 0 && (_solid || (_spans | _pulses) == 0);
@@ -230,12 +403,12 @@ namespace Tl.Unity
                 var asked = flags != 0 || _solid ? 1ul : 0ul;
                 for (var i = 0; i < 64; i++) _kindOf[i] = -1;
                 var next = 1;
-                for (var i = 0; i < 128; i++)
+                foreach (var use in _order)
                 {
-                    var k = i & 63;
-                    if (!Packs(i)) continue;
+                    if (!Packs(use)) continue;
+                    var k = use & 63;
                     var shape = _shapes[k];
-                    lanes[next] = (_marked >> k & 1) == 0 ? shape : new global::Tl.KindLanes(shape.Combine, false, shape.Bytes) { Pulses = shape.Pulses, Count = shape.Count, List = shape.List };
+                    lanes[next] = ((_marked | _floats) >> k & 1) == 0 ? shape : new global::Tl.KindLanes(shape.Combine, false, shape.Bytes) { Pulses = shape.Pulses, Count = shape.Count, List = shape.List };
                     spans[next] = _index.Values[k];
                     pulses[next] = _index.PulseValuesTable[k];
                     asked |= 1ul << next;
@@ -308,15 +481,7 @@ namespace Tl.Unity
 
             bool Weigh(global::Tl.KindPack* p)
             {
-                var kinds = 0ul;
-                for (var i = 1; i < 64 && _kindOf[i] >= 0; i++)
-                {
-                    if ((_zeros & _spans & 1ul << _kindOf[i]) == 0) continue;
-                    var floats = false;
-                    for (var f = 0; f < p->Kind[i].Count; f++) floats |= p->Fields[p->Kind[i].First + f].Op == global::Tl.PackOp.Float;
-                    if (!floats) kinds |= 1ul << _kindOf[i];
-                }
-                var cost = 0;
+                int cost = 0, tops = 0, zeros = Pop(_zeros & _spans);
                 var widths = new int[17];
                 for (var w = 0; w < p->Words; w++)
                 {
@@ -324,38 +489,15 @@ namespace Tl.Unity
                     widths[p->Word[w].Second]++;
                     widths[p->Word[w].Third - p->Word[w].Second]++;
                     widths[p->Word[w].Bits - p->Word[w].Third]++;
+                    if (p->Word[w].Rank != 0 && (w != 0 || p->Kind[0].Marks == 0)) _keys[tops++] = p->Word[w].Key;
                 }
-                var count = Pop(kinds);
-                var flags = Pop(_holes & _spans) + Pop(_walkPulses) + (_solid ? 1 : 0);
-                if (_marked != 0) widths[1] -= count;
-                var listed = Place(p, widths, flags + count);
-                widths[1] += count;
-                var marks = Place(p, widths, flags);
+                var flags = Bits() + (_solid ? 1 : 0);
+                if (_marked != 0) widths[1] -= zeros;
+                var listed = Place(widths, tops, flags + zeros, 0);
+                var marks = Place(widths, tops, flags, zeros);
                 if (Math.Min(listed, marks) >= cost) return false;
-                _zeros = kinds;
-                _marked = listed < marks ? 0 : kinds;
+                _marked = listed < marks ? 0 : _zeros;
                 return true;
-            }
-
-            static int Place(global::Tl.KindPack* p, int[] widths, int flags)
-            {
-                var room = new int[128];
-                var sums = new int[128];
-                var words = 0;
-                if (flags != 0) room[words++] = 16 - flags;
-                for (var w = p->Kind[0].Marks != 0 ? 1 : 0; w < p->Words; w++)
-                    if (p->Word[w].Rank != 0) room[words++] = p->Word[w].Key;
-                var slots = words;
-                for (var width = 16; width > 0; width--)
-                    for (var n = widths[width]; n > 0; n--, slots++)
-                    {
-                        var w = 0;
-                        while (w < words && (sums[w] == 3 || room[w] < width)) w++;
-                        if (w == words) room[words++] = 15;
-                        room[w] -= width;
-                        sums[w]++;
-                    }
-                return words * 64 + slots;
             }
 
             PackTables* Take(global::Tl.KindPack* p)
@@ -432,7 +574,7 @@ namespace Tl.Unity
                 if (p->Kind[0].Marks != 0) tables->FlagSlot = Slot(tables, p->Kind[0].Mark[0]);
                 for (var k = 0; k < 64; k++)
                 {
-                    tables->Kind[k].Listed = (_spans >> k & 1) != 0 ? (short)_bitOf[k] : (short)PackTables.Unflagged;
+                    tables->Kind[k].Listed = (short)_bitOf[k];
                     tables->Kind[k].Walked = (short)_bitOf[64 + k];
                 }
                 for (var i = 1; i < 64 && _kindOf[i] >= 0; i++)
