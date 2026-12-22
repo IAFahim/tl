@@ -7,7 +7,6 @@ using System.Linq;
 using KindPure;
 using Tl.Unity;
 using Unity.Burst;
-using Unity.Burst.CompilerServices;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -107,7 +106,7 @@ namespace PackProbe
             ? side->Window + (long)tick * side->Lanes * 8
             : Ring + (long)(tick & 63) * RingBytes + side->Offset;
 
-        [SkipLocalsInit]
+        [Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
         {
             Mark(Managed);
@@ -173,7 +172,7 @@ namespace PackProbe
             else Kernels.Apply(lift, damage, stat, key, count, in T, in to);
         }
 
-        [SkipLocalsInit]
+        [Unity.Burst.CompilerServices.SkipLocalsInit]
         void Look(Side* side, int tick)
         {
             var starts = stackalloc int[256];

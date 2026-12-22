@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using KindPure;
 using Unity.Burst;
-using Unity.Burst.CompilerServices;
 using Unity.Burst.Intrinsics;
 using Unity.Collections.LowLevel.Unsafe;
 using static Unity.Burst.Intrinsics.X86.Avx;
@@ -97,7 +96,7 @@ namespace PackProbe
             }
         }
 
-        [SkipLocalsInit]
+        [Unity.Burst.CompilerServices.SkipLocalsInit]
         public static void RowsOfCells(ushort* cells, int lanes, int columns, int count, in Tables t, ulong* frame, ushort* o)
         {
             if (!X86.Sse4_1.IsSse41Supported) return;
@@ -116,7 +115,7 @@ namespace PackProbe
             Spread(totals, count, o);
         }
 
-        [SkipLocalsInit]
+        [Unity.Burst.CompilerServices.SkipLocalsInit]
         public static void RowsOfSlots(Tl.Playback** slots, int* lengths, int count, ushort clock, in Tables t, ushort* o)
         {
             if (!X86.Sse4_1.IsSse41Supported) return;
@@ -204,7 +203,7 @@ namespace PackProbe
             }
         }
 
-        [SkipLocalsInit]
+        [Unity.Burst.CompilerServices.SkipLocalsInit]
         public static void AheadPlain(int* starts, int columns, in Tables t, [NoAlias] ushort* row)
         {
             var a = stackalloc ushort[64];
