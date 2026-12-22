@@ -14,7 +14,7 @@ public bool Forward;
 [ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;
 [ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;
-public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;
 [global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
@@ -30,6 +30,14 @@ public ComponentTypeHandle<global::KindGame.DamageActive> DamageActiveHandle;
 public int KindSlot_0;
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
 public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+{
+var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
+var __room = stackalloc byte[__packed ? __pk.Room : 0];
+if (__packed) __pk.Load(in chunk, ref PlaybackHandle, __room);
+Run(in chunk, __packed, ref __pk);
+}
+[global::Unity.Burst.CompilerServices.SkipLocalsInit]
+internal void Run(in ArchetypeChunk chunk, bool __packed, ref global::Tl.Unity.KindPackRows __pk)
 {
 var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
@@ -97,14 +105,7 @@ else global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__disable
 var __w0 = ((__a0.ULong0 | __epl.ULong0) & __e0.ULong0) & __m0;
 var __w1 = ((__a0.ULong1 | __epl.ULong1) & __e0.ULong1) & __m1;
 if ((__w0 | __w1) == 0) return;
-Skip = default;
-var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
-if (__packed)
-{
-var __room = stackalloc byte[__pk.Room];
-__pk.Load(in chunk, ref PlaybackHandle, __room);
-Skip = new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __pk.Rows1 & __m1);
-}
+Skip = __packed ? new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;
 var __p0 = Skip.ULong0;
 var __p1 = Skip.ULong1;
 var __l0 = ((__a0.ULong0 & __e0.ULong0 & __m0) | (__a0.ULong1 & __e0.ULong1 & __m1)) != 0;

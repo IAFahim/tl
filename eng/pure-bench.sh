@@ -51,7 +51,7 @@ prepare head "$root/com.tl.unity" || exit 1
 for round in $(seq 1 "$rounds"); do
   arms="base head"; [ $((round % 2)) = 0 ] && arms="head base"
   for arm in $arms; do
-    "$unity" -batchmode -nographics -quit -projectPath "$cache/$arm" -executeMethod PureBench.Bench.Run -pureLog "$bench" -pureArm "$arm" "$@" -logFile "$out/run-$arm-$round.log" || { grep -nE 'Exception|rror' "$out/run-$arm-$round.log" | head -20 >&2; tail -40 "$out/run-$arm-$round.log" >&2; exit 1; }
+    "$unity" -batchmode -nographics -quit -projectPath "$cache/$arm" -executeMethod PureBench.Bench.Run -pureLog "$bench" -pureArm "$arm" ${TL_BENCH_SHAPES:+-pureShapes "$TL_BENCH_SHAPES"} "$@" -logFile "$out/run-$arm-$round.log" || { grep -nE 'Exception|rror' "$out/run-$arm-$round.log" | head -20 >&2; tail -40 "$out/run-$arm-$round.log" >&2; exit 1; }
     grep -E 'error BC[0-9]+' "$out/run-$arm-$round.log" | sort -u | head -20 >&2
   done
 done

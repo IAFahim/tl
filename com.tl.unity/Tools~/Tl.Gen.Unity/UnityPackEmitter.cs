@@ -67,12 +67,25 @@ namespace Tl.Gen.Unity
 
         static string PulseArgs(KindDecl kind, string own, string sums) => own + (Sums(kind) ? ", " + sums : "") + (kind.Each ? ", __playbacks" : "");
 
+        static void EmitChunkEntry(StringBuilder writer, string first, IReadOnlyList<string> systems)
+        {
+            W(writer, SkipInit);
+            W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in " + V128 + " chunkEnabledMask)");
+            W(writer, "{");
+            W(writer, "var __packed = " + first + "Pack.Begin(in chunk, ref " + first + "DenseChunkHandle, ref " + first + "PlaybackHandle, out var __pk);");
+            W(writer, "var __room = stackalloc byte[__packed ? __pk.Room : 0];");
+            W(writer, "if (__packed) __pk.Load(in chunk, ref " + first + "PlaybackHandle, __room);");
+            foreach (var system in systems) W(writer, system + "Run(in chunk, __packed, ref __pk);");
+            W(writer, "}");
+        }
+
         static void EmitPackedExecute(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, List<List<int>> runs)
         {
             var columns = new List<List<int>>();
             for (var k = 0; k < kinds.Count; k++) columns.Add(ApplyColumnIndices(shape, kinds[k].Decl.ApplyParams));
+            EmitChunkEntry(writer, "", new List<string> { "" });
             W(writer, SkipInit);
-            W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in " + V128 + " chunkEnabledMask)");
+            W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk)");
             W(writer, "{");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
@@ -94,14 +107,7 @@ namespace Tl.Gen.Unity
             for (var w = 0; w < 2; w++)
                 W(writer, "var __w" + w + " = (" + string.Join(" | ", wanted).Replace("#", w.ToString()) + ") & __m" + w + ";");
             W(writer, "if ((__w0 | __w1) == 0) return;");
-            W(writer, "Skip = default;");
-            W(writer, "var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);");
-            W(writer, "if (__packed)");
-            W(writer, "{");
-            W(writer, "var __room = stackalloc byte[__pk.Room];");
-            W(writer, "__pk.Load(in chunk, ref PlaybackHandle, __room);");
-            W(writer, "Skip = new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1);");
-            W(writer, "}");
+            W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
             var users = new List<string> { "__packed" };

@@ -35,6 +35,30 @@ namespace Tl.Gen.Unity
 
         static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };
 
+        static List<List<int>> Groups(IReadOnlyList<FusedSystem> systems)
+        {
+            var groups = new List<List<int>>();
+            var written = new Dictionary<string, bool>(StringComparer.Ordinal);
+            for (var s = 0; s < systems.Count; s++)
+            {
+                var model = systems[s].Model;
+                var own = new Dictionary<string, bool>(StringComparer.Ordinal);
+                foreach (var column in model.Columns)
+                {
+                    own[PublicColumnType(model, column)] = !column.ReadOnly;
+                    if (HasWrapperFallback(model, column)) own[column.ElementTypeName] = !column.ReadOnly;
+                }
+                if (groups.Count == 0 || own.Any(pair => written.TryGetValue(pair.Key, out var writes) && (writes || pair.Value)))
+                {
+                    groups.Add(new List<int>());
+                    written.Clear();
+                }
+                groups[groups.Count - 1].Add(s);
+                foreach (var pair in own) written[pair.Key] = pair.Value || written.TryGetValue(pair.Key, out var writes) && writes;
+            }
+            return groups;
+        }
+
         internal static string EmitFused(IReadOnlyList<FusedSystem> systems)
         {
             var first = systems[0].Model;
@@ -44,10 +68,23 @@ namespace Tl.Gen.Unity
                 foreach (var info in system.Kinds)
                     kinds.Add(info.Decl);
             var writer = new StringBuilder();
+            W(writer, "using Unity.Burst;");
+            W(writer, "using Unity.Collections;");
             W(writer, "using Unity.Entities;");
             W(writer, "using Unity.Jobs;");
             W(writer, "namespace " + ns);
             W(writer, "{");
+            var groups = Groups(systems);
+            foreach (var group in groups)
+            {
+                if (group.Count == 1) continue;
+                W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
+                W(writer, "public unsafe struct TlFusedChunkJob" + group[0] + " : IJobChunk");
+                W(writer, "{");
+                foreach (var s in group) W(writer, "public " + systems[s].Model.SystemTypeName + "ChunkJob System" + s + ";");
+                EmitChunkEntry(writer, "System" + group[0] + ".", group.ConvertAll(static s => "System" + s + "."));
+                W(writer, "}");
+            }
             W(writer, "public static partial class TimelineJobs");
             W(writer, "{");
             W(writer, "public unsafe struct Fused : global::Tl.Unity.ITlKindJobs");
@@ -56,19 +93,47 @@ namespace Tl.Gen.Unity
             W(writer, "public ulong Skip;");
             for (var s = 0; s < systems.Count; s++)
                 W(writer, "TimelineJobs." + systems[s].Model.SystemTypeName + " _system" + s + ";");
+            foreach (var group in groups)
+                if (group.Count > 1) W(writer, "EntityQuery _rows" + group[0] + ";");
             W(writer, "public void Create(ref SystemState state)");
             W(writer, "{");
             W(writer, "DenseEnabled = true;");
             for (var s = 0; s < systems.Count; s++)
                 W(writer, "_system" + s + " = TimelineJobs." + systems[s].Model.SystemTypeName + ".Create(ref state);");
+            foreach (var group in groups)
+            {
+                if (group.Count == 1) continue;
+                W(writer, "{");
+                W(writer, "var any = new NativeList<ComponentType>(8, Allocator.Temp);");
+                foreach (var s in group)
+                    foreach (var info in systems[s].Kinds)
+                        W(writer, "any.Add(ComponentType.ReadWrite<" + info.Entry + ">());");
+                W(writer, "_rows" + group[0] + " = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAny(ref any).Build(ref state);");
+                W(writer, "}");
+            }
             W(writer, "}");
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
             W(writer, "{");
             for (var s = 0; s < systems.Count; s++)
                 W(writer, "if ((Skip >> " + s + " & 1) == 0) _system" + s + ".Tables(index, dependsOn);");
             W(writer, "Register(in index);");
-            for (var s = 0; s < systems.Count; s++)
-                W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Schedule(ref state, view, index, forward, dependsOn);");
+            foreach (var group in groups)
+            {
+                if (group.Count > 1)
+                {
+                    W(writer, "if ((Skip & " + ((1ul << group.Count) - 1 << group[0]) + "ul) == 0)");
+                    W(writer, "{");
+                    W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, view, index, forward, dependsOn)")) + " };");
+                    W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
+                    foreach (var s in group) W(writer, "dependsOn = _system" + s + ".Pulses(ref state, index, dependsOn);");
+                    W(writer, "}");
+                    W(writer, "else");
+                    W(writer, "{");
+                }
+                foreach (var s in group)
+                    W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Schedule(ref state, view, index, forward, dependsOn);");
+                if (group.Count > 1) W(writer, "}");
+            }
             W(writer, "return dependsOn;");
             W(writer, "}");
             EmitRegister(writer, kinds);

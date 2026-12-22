@@ -14,6 +14,10 @@ Newest first. Taken from the commit history since the zero-config plan started (
 - Motion pack Spin turns the object on top of its rest rotation and writes the rotation only while the yaw changes; before, one Spin clip replaced the whole rotation with a yaw every frame for the rest of the object's life. Tint now also colours renderers on child objects of the director (the ones with no nearer Playable Director). The README says why the Clock pack has no Unity adapter. Studio audit 2026-12-18, gap 38.
 
 ### Changed
+- Kinds scheduled through `TimelineJobs.Fused` run on tl's packed engine: calm rows are skipped a chunk at a time, and the kind jobs read a whole chunk of 16-bit words with vector loads instead of walking each row's playbacks. Systems that share no written data now run in one pass over the chunks. Results are bit for bit the same. See **Packed rows** in `docs/KINDS.md`. NUMBERS
+- The packed engine replaces the dense row tables, `DenseDispatch` and the fused row walker. `TimelineDense.Clock` is a `long`; `TimelineDenseChunk` no longer has public fields; `IKindDenseFill` and `KindDenseBuild` are gone (only generated code used them).
+- Memory: a row's playback buffer gets the space its requests need instead of doubling, and the per-thread pulse lists shrink again after a burst of starts.
+- Unity snapshots write format 8 and still read formats 4 to 7.
 - Tl clips in the Timeline window are marked with a warning icon (its tooltip says why) when they set something Tl does not bake: **Ease In** / **Ease Out**, a Manual blend curve, or an overlap of a clip type without `IBlend` (Tl keeps the earlier clip). Baking logs one warning for ease and Manual curves. Before, the Timeline window offered these on every Tl clip and they were dropped without a word. Studio audit 2026-12-18, gap 23.
 
 ## 0.3.0-preview.2
