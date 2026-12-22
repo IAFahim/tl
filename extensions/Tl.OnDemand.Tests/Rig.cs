@@ -27,6 +27,17 @@ public static class Libraries
         return track;
     }
 
+    public static byte[] Single<T>(int duration, bool loops, params (int Start, int End, T Clip)[] clips) where T : unmanaged
+    {
+        var line = new TypedTimeline { Name = "only", Duration = (uint)duration, Loops = loops };
+        var track = new TypedTrack { Type = typeof(TlNoSettings<T>), Data = Raw(default(TlNoSettings<T>)) };
+        foreach (var (start, end, clip) in clips) track.Clips.Add(new TypedClip { Type = typeof(T), Start = (uint)start, End = (uint)end, Data = Raw(clip) });
+        line.Tracks.Add(track);
+        var tlb = LibraryBake.BakeTyped(line, LibraryBake.Manifest(["only"], [], 60));
+        var kinds = LibraryBake.Kinds([typeof(T).Assembly]);
+        return LibraryAssembler.Assemble([new LibraryPart { Name = "only", Tlb = tlb, Kinds = LibraryBake.KindPayload("only", tlb, kinds) }], 60, LibrarySettings.Default);
+    }
+
     public static byte[] Random(Shape shape)
     {
         var random = new Random(shape.Seed);
@@ -136,7 +147,7 @@ public sealed class Today : IDisposable
     public void Tick()
     {
         World.Tick(Players);
-        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C3_Score = _score, C4_Stance = _stance, C5_Shield = _shield }.Run(World, Players);
+        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C6_Score = _score, C7_Stance = _stance, C8_Shield = _shield }.Run(World, Players);
         new KindPure.Movement { Motion = _motion, WalkStat = _walk, JumpPower = _jump, Stamina = _stamina }.Run(World, Players);
         new KindPure.Vitals { Health = _health }.Run(World, Players);
         new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = _force }.Run(World, Players);

@@ -8,12 +8,14 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
     readonly Plan<TRow> _plan;
     readonly OnDemandLanes _lanes = new() { Items = new() };
     readonly int[] _count, _pick;
+    readonly double[] _peak;
     ulong _seed = 0x9E3779B97F4A7C15;
 
     internal Probe(Plan<TRow> plan)
     {
         _plan = plan;
         default(TRow).Lanes(ref _lanes);
+        _peak = new double[_lanes.Items.Count];
         _count = new int[plan.KindCount * Ticks];
         _pick = new int[plan.KindCount * Ticks * Most];
     }
@@ -55,9 +57,11 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
             var value = values[i];
             var applied = Row();
             var merged = applied;
+            Watch(&applied, true);
             code.Delta(in value, out var delta);
             code.Apply(in value, &applied);
             code.Merge(in delta, &merged);
+            Watch(&applied, false);
             if (!Same(&applied, &merged)) return false;
         }
         return true;
@@ -97,10 +101,15 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
             for (var i = 0; i < _pick.Length; i++) _pick[i] = Next(Math.Max(1, _plan.Kinds[i / (Ticks * Most)].Samples));
             var ticked = Row();
             var read = ticked;
+            Watch(&ticked, true);
             try
             {
                 var step = new Step { Probe = this, Row = &ticked };
-                for (; step.Tick < Ticks; step.Tick++) default(TRow).Kinds(ref step);
+                for (; step.Tick < Ticks; step.Tick++)
+                {
+                    default(TRow).Kinds(ref step);
+                    Watch(&ticked, false);
+                }
                 var script = new Script { Probe = this };
                 if (woven) new Woven<Script> { History = script, Row = &read }.Run<TRow>(_plan.KindCount);
                 else
@@ -208,7 +217,7 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
         foreach (var (offset, shape) in _lanes.Items)
         {
             var at = (byte*)&row + offset;
-            var wide = Next(5);
+            var wide = Next(6);
             long whole = wide < 2 ? Next(9) - 4 : wide < 4 ? Next(401) - 200 : Next(1 << 29) - (1 << 28);
             switch (shape)
             {
@@ -216,8 +225,8 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
                 case Shape.I16 or Shape.U16: *(short*)at = (short)whole; break;
                 case Shape.I32 or Shape.U32: *(int*)at = (int)whole; break;
                 case Shape.I64 or Shape.U64: *(long*)at = whole; break;
-                case Shape.F32: *(float*)at = wide < 4 ? whole * 0.25f : whole >> 12; break;
-                case Shape.F64: *(double*)at = wide < 4 ? whole * 0.25 : whole >> 12; break;
+                case Shape.F32: *(float*)at = wide < 4 ? whole * 0.25f : wide < 5 ? whole >> 12 : whole; break;
+                case Shape.F64: *(double*)at = wide < 4 ? whole * 0.25 : wide < 5 ? whole >> 12 : whole; break;
                 case Shape.Bool: *at = (byte)(whole & 1); break;
                 case Shape.Enum8: *at = (byte)Next(3); break;
                 case Shape.Enum16: *(short*)at = (short)Next(3); break;
@@ -228,18 +237,30 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
         return row;
     }
 
+    void Watch(TRow* row, bool first)
+    {
+        for (var i = 0; i < _peak.Length; i++)
+        {
+            var (offset, shape) = _lanes.Items[i];
+            var at = (byte*)row + offset;
+            var value = Math.Abs(shape == Shape.F32 ? *(float*)at : shape == Shape.F64 ? *(double*)at : 0);
+            _peak[i] = first ? value : Math.Max(_peak[i], value);
+        }
+    }
+
     bool Same(TRow* left, TRow* right)
     {
-        foreach (var (offset, shape) in _lanes.Items)
+        for (var i = 0; i < _peak.Length; i++)
         {
+            var (offset, shape) = _lanes.Items[i];
             byte* a = (byte*)left + offset, b = (byte*)right + offset;
             var same = shape switch
             {
                 Shape.I8 or Shape.U8 or Shape.Bool or Shape.Enum8 => *a == *b,
                 Shape.I16 or Shape.U16 or Shape.Enum16 => *(short*)a == *(short*)b,
                 Shape.I32 or Shape.U32 or Shape.Enum32 => *(int*)a == *(int*)b,
-                Shape.F32 => Close(*(float*)a, *(float*)b),
-                Shape.F64 => Close(*(double*)a, *(double*)b),
+                Shape.F32 => Close(*(float*)a, *(float*)b, _peak[i]),
+                Shape.F64 => Close(*(double*)a, *(double*)b, _peak[i]),
                 _ => *(long*)a == *(long*)b,
             };
             if (!same) return false;
@@ -247,6 +268,6 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
         return true;
     }
 
-    static bool Close(double a, double b)
-        => double.IsNaN(a) || double.IsInfinity(a) || double.IsNaN(b) || double.IsInfinity(b) || Math.Abs(a - b) <= 1e-3 * (1 + Math.Abs(a) + Math.Abs(b));
+    static bool Close(double a, double b, double peak)
+        => double.IsNaN(a) || double.IsInfinity(a) || double.IsNaN(b) || double.IsInfinity(b) || Math.Abs(a - b) <= 1e-5 * (1 + peak);
 }

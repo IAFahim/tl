@@ -68,6 +68,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _frames = Zeroed<Frame>(rewindTicks + 1);
     }
 
+    internal Plan<TRow> Plan => _plan;
     public int Now { get; private set; }
     public int EntityCapacity => _entities;
     public int SlotsPerEntity => _slots;

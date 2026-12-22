@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Tl.OnDemand.Tests;
 
-public sealed class Match : IDisposable
+public sealed unsafe class Match : IDisposable
 {
     readonly Random _random;
     readonly Shape _shape;
@@ -194,6 +194,29 @@ public sealed class Match : IDisposable
 
     readonly List<(ArenaView, PureView, PackView, PoseView)> _ahead = new();
 
+    public void Damage(int kind)
+    {
+        switch (kind)
+        {
+            case 1: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].Edges &= ~(plan->Blocks[row].Edges - 1) | 1); break;
+            case 2: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].First++); break;
+            case 3: Damage(_pure.Table, KindClass.Fold, static (plan, row) => plan->Bits[plan->Tracks[row].At] ^= 0xff); break;
+            case 4: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Lasts[plan->Blocks[row].First + 2].Values++); break;
+            case 5: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Quiet[plan->Blocks[row].First + 2]--); break;
+            case 6: Damage(_pack.Table, KindClass.Sum, static (plan, row) => ((int*)plan->Items)[3 * (plan->Blocks[row].First + 1) + 1]++); break;
+            default: for (var t = 0; t < _shape.Timelines; t++) if (_pose.Table.Plan.Motion.Facts[t].Duration > 2) _pose.Table.Plan.Motion.Facts[t].Duration--; break;
+        }
+    }
+
+    unsafe delegate void Harm(KindPlan* plan, int row);
+
+    static unsafe void Damage<TRow>(OnDemandTable<TRow> table, KindClass kind, Harm harm) where TRow : unmanaged, IOnDemandRow
+    {
+        for (var k = 0; k < table.Plan.KindCount; k++)
+            for (var row = 0; table.Plan.Kinds[k].Class == kind && row < 2 * table.Plan.Motion.Timelines; row++)
+                if (table.Plan.Kinds[k].Blocks != null && table.Plan.Kinds[k].Has(row)) harm(table.Plan.Kinds + k, row);
+    }
+
     public void Reload(Shape shape)
     {
         var library = Libraries.Random(shape);
@@ -204,7 +227,7 @@ public sealed class Match : IDisposable
         _pose.Reload(library);
     }
 
-    public static unsafe string Slots(PlaybackTable table, int e)
+    public static string Slots(PlaybackTable table, int e)
     {
         var view = table.View;
         return Show(new Span<Playback>(view.RunOf(e), view.CountOf(e)).ToArray().Where(static s => PlaybackRules.IsLive(in s)));

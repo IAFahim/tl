@@ -70,6 +70,57 @@ namespace Arena
         [Feeds(typeof(HeatKind))] public static float Warm(in TlFrame<HeatClip> frame) => frame.Clip.Rate * frame.Direction;
     }
 
+    [TlState] public partial struct Capped { public int Value; }
+    [TlState] public partial struct Fuel { public int Value; }
+    [TlState] public partial struct Spent { public int Value; }
+    public struct CappedClip { public int Gain; }
+    public struct FuelClip { public int Gain; }
+
+    [TlKind]
+    public struct CappedKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Capped capped) => capped.Value = Math.Min(20, capped.Value + total);
+    }
+
+    [TlKind]
+    public struct FuelKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Fuel fuel) => fuel.Value += total;
+    }
+
+    [TlKind]
+    public struct SpentKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, in Fuel fuel, ref Spent spent) => spent.Value += total * fuel.Value;
+    }
+
+    public struct CappedTrack : ITlTrack<CappedClip>
+    {
+        [Feeds(typeof(CappedKind))] public static int Gain(in TlFrame<CappedClip> frame) => frame.Clip.Gain;
+    }
+
+    public struct FuelTrack : ITlTrack<FuelClip>
+    {
+        [Feeds(typeof(FuelKind))] public static int Gain(in TlFrame<FuelClip> frame) => frame.Clip.Gain;
+        [Feeds(typeof(SpentKind))] public static int Spend(in TlFrame<FuelClip> frame) => 1;
+    }
+
+    [OnDemand]
+    public partial struct CappedView
+    {
+        public Capped Capped;
+    }
+
+    [OnDemand]
+    public partial struct FuelView
+    {
+        public Fuel Fuel;
+        public Spent Spent;
+    }
+
     [OnDemand]
     public partial struct ArenaView
     {
