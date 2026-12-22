@@ -224,7 +224,7 @@ namespace Tl.Unity
             if (chunks > world->BlockCapacity)
             {
                 state.CompleteDependency();
-                world->Reserve(chunks + chunks / 8);
+                world->Reserve(chunks + chunks / 8 + 8);
             }
             return world;
         }

@@ -533,7 +533,7 @@ namespace Tl.Unity
             if (block == null || block->Epoch != Pack->Epoch || (block->Exact0 | block->Exact1) != 0 || (block->Rows0 | block->Rows1) == 0) return false;
             if (block->Finite && (int)(DenseTo - block->Due) >= 0) return false;
             if (Index.TickFastPulses == null || (block->Reach & Dense->Pulses & ~*Index.TickFastPulses) != 0) return false;
-            if (block->OrderVersion != chunk.GetOrderVersion() || block->PlaybackVersion != chunk.GetChangeVersion(ref PlaybackHandle)) return false;
+            if (!block->Holds(in chunk) || block->PlaybackVersion != chunk.GetChangeVersion(ref PlaybackHandle)) return false;
             if (chunk.Has(ref RequestHandle) && (Sweep || chunk.DidChange(ref RequestHandle, LastSystemVersion))) return false;
             var count = chunk.Count;
             var playing = chunk.GetEnableableBits(ref PlayingHandle);
@@ -568,12 +568,26 @@ namespace Tl.Unity
         void Keep(in ArchetypeChunk chunk, PackBlock* block, BufferAccessor<Playback> buffers)
         {
             if (block->Live ? DenseTo - block->From >= PackTables.Ahead : block->Columns == 0) Advance(in chunk, block, buffers);
-            else if (!block->Live) AskFrame();
+            else if (!block->Live)
+            {
+                if (block->Marks != Pack->Marks) Mark(in chunk, block, buffers);
+                Pack->Ask(block->Columns * RowsOf(block));
+            }
         }
 
-        void AskFrame()
+        static int RowsOf(PackBlock* block) => global::Unity.Mathematics.math.countbits(block->Rows0) + global::Unity.Mathematics.math.countbits(block->Rows1);
+
+        void Mark(in ArchetypeChunk chunk, PackBlock* block, BufferAccessor<Playback> buffers)
         {
-            if (Pack->Gathers == 0) Pack->Gathers = 1;
+            block->Marks = Pack->Marks;
+            block->GatherFrom = DenseTo + 1u;
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                if (((row < 64 ? block->Rows0 : block->Rows1) >> (row & 63) & 1) == 0) continue;
+                var slots = (global::Tl.Playback*)buffers[row].GetUnsafeReadOnlyPtr();
+                for (var i = 0; i < buffers[row].Length; i++)
+                    if (slots[i].Timeline != 0) Pack->Use(slots[i].Timeline - 1, (slots[i].Flags & global::Tl.PlaybackFlags.Reverse) != 0);
+            }
         }
 
         static void Reserve(DynamicBuffer<Playback> buffer, TimelineRequest* requests, int count)
@@ -618,7 +632,7 @@ namespace Tl.Unity
             var count = chunk.Count;
             var ready = Pack != null && hasDenseChunk;
             var settleAll = !ready || playbackChanged;
-            var known = !settleAll && block != null && block->Epoch == Pack->Epoch && block->OrderVersion == chunk.GetOrderVersion();
+            var known = !settleAll && block != null && block->Epoch == Pack->Epoch && block->Holds(in chunk);
             var spans = ready ? Dense->SpanKinds : 0ul;
             var pulses = ready ? Dense->Pulses : 0ul;
             ulong pending0 = 0, pending1 = 0, held0 = 0, held1 = 0, holds = 0;
@@ -792,6 +806,7 @@ namespace Tl.Unity
                 block->Reach = ctx.Reach;
                 block->Epoch = Pack->Epoch;
                 block->OrderVersion = chunk.GetOrderVersion();
+                block->Fit(chunk.Count);
             }
             block->Rows0 = next.Rows0;
             block->Rows1 = next.Rows1;
@@ -825,11 +840,11 @@ namespace Tl.Unity
                     load += n;
                     widest = global::Unity.Mathematics.math.max(widest, n);
                 }
-                var rows = global::Unity.Mathematics.math.countbits(next.Rows0) + global::Unity.Mathematics.math.countbits(next.Rows1);
+                var rows = global::Unity.Mathematics.math.max(PackTables.AheadRows, RowsOf(block));
                 if (load < (known && block->Live ? PackTables.AheadStay : PackTables.AheadLoad) * rows)
                 {
-                    Column(in chunk, block, known && !block->Live && block->Columns != 0, widest, ref next, buffers);
-                    AskFrame();
+                    Column(in chunk, block, known && !block->Live && block->Columns != 0 && block->Marks == Pack->Marks, widest, ref next, buffers);
+                    Pack->Ask(block->Columns * RowsOf(block));
                     return;
                 }
                 if (!known || !block->Live) block->Columns = 0;
@@ -855,6 +870,7 @@ namespace Tl.Unity
             {
                 block->Columns = 0;
                 block->GatherFrom = DenseTo;
+                block->Marks = Pack->Marks;
                 next.Dirty0 = next.Rows0;
                 next.Dirty1 = next.Rows1;
             }

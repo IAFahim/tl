@@ -39,7 +39,7 @@ namespace Tl.Unity
 
     internal unsafe struct PackTables
     {
-        internal const int Ahead = 32, AheadLoad = 12, AheadStay = 8, Never = ushort.MaxValue, Pad = 16, Empty = 1;
+        internal const int Ahead = 32, AheadLoad = 12, AheadStay = 8, AheadRows = 8, Copied = 16, Never = ushort.MaxValue, Pad = 16, Empty = 1;
         internal int Timelines, Words, Slots, Floats, Cells, SpanCells;
         internal bool Wide, Mixed;
         internal ulong Kinds, Pulses, Walked, Spans;
@@ -88,7 +88,7 @@ namespace Tl.Unity
     {
         internal ArchetypeChunk Chunk;
         internal ulong Rows0, Rows1, Exact0, Exact1, Finite0, Finite1, Reach;
-        internal uint Epoch, OrderVersion, PlaybackVersion, Seen, From, Due, GatherFrom;
+        internal uint Epoch, OrderVersion, PlaybackVersion, Seen, From, Due, GatherFrom, Marks;
         internal int Lanes, Columns, Capacity;
         internal bool Live;
         [NativeDisableUnsafePtrRestriction] internal uint* Dues;
@@ -96,6 +96,22 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal byte* Window;
 
         internal readonly bool Finite => (Finite0 | Finite1) != 0;
+
+        internal readonly bool Holds(in ArchetypeChunk chunk) => OrderVersion == chunk.GetOrderVersion() && chunk.Count <= Lanes;
+
+        internal void Fit(int rows)
+        {
+            var lanes = math.min(128, rows + 15 & ~15);
+            if (lanes <= Lanes && 2 * lanes > Lanes) return;
+            KindDense.Free(Dues);
+            KindDense.Free(Cells);
+            KindDense.Free(Window);
+            Dues = null;
+            Cells = Window = null;
+            Columns = Capacity = 0;
+            Live = false;
+            Lanes = lanes;
+        }
 
         internal void Free()
         {
@@ -110,8 +126,8 @@ namespace Tl.Unity
     {
         const int Stamped = 2;
 
-        internal int Pool, BlockCount, BlockCapacity, FreeCount, Gathers, WantsMixed;
-        internal uint Epoch, Step, Spread, Publication;
+        internal int Pool, BlockCount, BlockCapacity, FreeCount, Gathers, Enough, WantsMixed;
+        internal uint Epoch, Step, Spread, Publication, Marks;
         internal int Built;
         internal bool Back, Sweep;
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
@@ -185,7 +201,7 @@ namespace Tl.Unity
             for (var t = 0; t < Tables->Timelines; t++)
                 if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
             for (var i = 0; i < Held; i++) Blocks[i].Free();
-            BlockCount = FreeCount = Gathers = 0;
+            BlockCount = FreeCount = Gathers = Enough = 0;
             UnsafeUtility.MemClear(Used, 2L * Tables->Timelines);
             Epoch++;
         }
@@ -219,6 +235,7 @@ namespace Tl.Unity
                 }
             Sweep = moved;
             Step = to;
+            Spread = to - 1u;
             if (Tables == null) return;
             if (Back != step < 0) Epoch++;
             Back = step < 0;
@@ -230,7 +247,19 @@ namespace Tl.Unity
                 Now[t] = now < 0 ? duration - 1 : now == duration ? 0 : now;
             }
             if (Gathers == 0) return;
+            var used = 0L;
+            for (var v = 0; v < 2 * Tables->Timelines; v++)
+                if (Used[v] != 0) used += Tables->Duration[v < Tables->Timelines ? v : v - Tables->Timelines];
+            var few = (long)PackTables.Copied * Gathers < used;
+            Enough = (int)math.min(used / PackTables.Copied + 1, int.MaxValue / 2);
             Gathers = 0;
+            if (few)
+            {
+                if (to % 256 != 0) return;
+                UnsafeUtility.MemClear(Used, 2L * Tables->Timelines);
+                Marks++;
+                return;
+            }
             if (Frame == null)
             {
                 Frame = (ushort*)KindDense.Zeroed(2L * Tables->Words * Tables->Cells + 4 * PackTables.Pad) + PackTables.Pad;
@@ -249,6 +278,11 @@ namespace Tl.Unity
             if (*at == Stamped) return true;
             *at = 1;
             return false;
+        }
+
+        internal void Ask(int slots)
+        {
+            if (Gathers <= Enough) global::System.Threading.Interlocked.Add(ref Gathers, slots);
         }
 
         internal PackBlock* Find(in ArchetypeChunk chunk, in TimelineDenseChunk info)
@@ -273,7 +307,7 @@ namespace Tl.Unity
             var block = Blocks + at;
             *block = default;
             block->Chunk = chunk;
-            block->Lanes = math.min(128, chunk.Capacity + 15 & ~15);
+            block->Fit(chunk.Count);
             return block;
         }
     }
@@ -320,7 +354,7 @@ namespace Tl.Unity
             rows.Back = Back;
             rows.Walks = Walks;
             var block = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
-            if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && (!block->Live || Sequence - block->From < PackTables.Ahead))
+            if (block != null && block->Epoch == World->Epoch && block->Holds(in chunk) && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && (!block->Live || Sequence - block->From < PackTables.Ahead))
             {
                 rows.Block = block;
                 rows.Lanes = block->Lanes;
@@ -386,7 +420,7 @@ namespace Tl.Unity
         {
             if (Record != null) return;
             Record = (byte*)((ulong)(room + 63) & ~63ul);
-            if (Block != null && Block->Columns != 0 && World->Spread == Sequence && (int)(Sequence - Block->GatherFrom) >= 0)
+            if (Block != null && Block->Columns != 0 && Block->Marks == World->Marks && World->Spread == Sequence && (int)(Sequence - Block->GatherFrom) >= 0)
             {
                 KindPackKernels.Gather(Tables, World->Frame, World->Rise, Block->Cells, Block->Columns, Lanes, Record);
                 return;

@@ -176,15 +176,18 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 ## Packed rows
 
 Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
-whole chunk with a few vector loads instead of walking each row's playbacks.
+whole chunk with a few vector loads instead of walking each row's playbacks. The generated `TlKindSystem` and a system's own
+`TimelineJobs.<System>` jobs keep the exact path, because packing changes what a raw `Playback.Tick` holds.
 
 - **What a row stores.** A packed row's playbacks hold their phase against one world clock per timeline, so a calm row's bytes never
   change and the tick skips its chunk. Slot 0's `Phase` byte marks the row.
-- **Where values come from.** When the library loads, the values of every `Precombined` kind at every tick of every timeline are encoded
-  as bit fields in 16-bit words. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
+- **Where values come from.** The values of every `Precombined` kind at every tick of every timeline are encoded as bit fields in 16-bit
+  words. A job builds these tables after the first step, and again after a library swap or the first reversed playback. Rows take the
+  exact path until the tables are ready, so no step waits for them. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
   the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
+  A handful of rows on long timelines read the tables in place instead, so the step costs what plays, not what the library holds.
 - **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
-  the row is an eager or glide row. Rows with `TimelineClock` use the lazy path. A kind whose values do not fit the words is read per
+  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set. Rows with `TimelineClock` use the lazy path. A kind whose values do not fit the words is read per
   playback as before; the rest of the row still packs.
 - **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
   its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
@@ -192,6 +195,9 @@ whole chunk with a few vector loads instead of walking each row's playbacks.
   next tick hands out that step's pulses first. They come before newer entries already in the buffer.
 - **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
   `TimelineRequest` or `TlRequests`.
+- **When there is no `Fused`.** One system in the assembly with a context, event methods, a kind with `Idle`, a group, a derived kind, values
+  that depend on the entity, or more than 10 span kinds, and the generator makes no `TimelineJobs.Fused`. Code that names it then gets
+  warning `TLUNITY9110`, which says which system and why.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
 

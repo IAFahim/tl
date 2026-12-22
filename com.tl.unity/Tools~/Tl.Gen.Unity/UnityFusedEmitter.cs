@@ -13,24 +13,30 @@ namespace Tl.Gen.Unity
             public IReadOnlyList<UnityKindInfo> Kinds = null!;
         }
 
-        internal static bool Fusable(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds)
+        internal static bool Fusable(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds) => WhyExact(model, assignment, kinds).Length == 0;
+
+        internal static string WhyExact(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds)
         {
-            if (kinds.Count == 0 || model.Contexts.Count != 0 || EventConsumers(assignment).Count != 0) return false;
+            if (kinds.Count == 0) return "it has no kinds of its own";
+            if (model.Contexts.Count != 0) return "it takes a context";
+            if (EventConsumers(assignment).Count != 0) return "it has event methods";
             var shape = ShapeOf(model, assignment, kinds);
+            var values = 0;
             foreach (var info in kinds)
             {
                 var kind = info.Decl;
-                if (kind.Group.Length != 0 || kind.IdleParams is not null || kind.Derived != DerivedKind.None || BindsContext(shape, kind.ApplyParams)) return false;
-                if (kind.Accepts == 0 && !kind.Precombined) return false;
-                if (kind.Accepts == 1 && !kind.PrecombinedPulses) return false;
-                if (kind.Accepts > 1) return false;
+                var name = "its kind " + kind.Id + " ";
+                if (kind.Group.Length != 0) return name + "is in a group";
+                if (kind.IdleParams is not null) return name + "has Idle";
+                if (kind.Derived != DerivedKind.None) return name + "is derived";
+                if (BindsContext(shape, kind.ApplyParams)) return name + "takes a context";
+                if (kind.Accepts > 1) return name + "accepts both spans and pulses";
                 foreach (var feeder in FeedersOf(assignment, kind))
-                    if (NeedsLiveFeeder(shape, feeder.feeder)) return false;
+                    if (NeedsLiveFeeder(shape, feeder.feeder)) return name + "is fed by " + feeder.feeder.MethodName + ", which reads the entity's own data";
+                if (!(kind.Accepts == 0 ? kind.Precombined : kind.PrecombinedPulses)) return name + (kind.Accepts == 0 && !kind.Associative ? "takes spans and declares no Combine" : "has values that depend on the entity");
+                if (kind.Precombined && ++values > 10) return "it has more than 10 kinds that take spans";
             }
-            var values = 0;
-            foreach (var info in kinds)
-                if (info.Decl.Precombined) values++;
-            return values <= 10;
+            return "";
         }
 
         static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };

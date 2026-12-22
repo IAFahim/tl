@@ -119,7 +119,7 @@ public unsafe struct KindBuild
     internal bool Filling;
     internal bool Split;
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public byte Exact;
+    public bool Exact;
 
     public static KindBuild Of<TFill>(in KindScore score, LibraryTimeline* timelines, KindValues* views, int* row, bool byFeeder, ref TFill fill) where TFill : struct, IKindFill
         => Of(in score, timelines, views, row, byFeeder, ref fill, false);
@@ -166,18 +166,24 @@ public unsafe struct KindBuild
         return 2 * (at - 1) + 1 <= 65536 ? (int)(at - 1) : -1;
     }
 
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool Drop(int kind)
+    {
+        if (Filling) Views[kind].Part = -1;
+        return Filling;
+    }
+
     public void Add<T, TSpans>(int kind, int part, ushort* routes, ref TSpans spans, T identity = default) where T : unmanaged where TSpans : struct, IKindSpanValues<T>
     {
         if ((uint)kind >= 64 || routes == null) return;
         var v = Views + kind;
         var exact = Exact;
-        Exact = 0;
+        Exact = false;
         if (Filling)
         {
             if ((Kinds >> kind & 1) == 0) return;
-            v->Ordered = exact > 1;
-            try { v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity); }
-            catch when (exact != 0) { v->Part = -1; }
+            v->Ordered = exact;
+            v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity);
             return;
         }
         if ((Kinds >> kind & 1) != 0 || Shift > 27) return;

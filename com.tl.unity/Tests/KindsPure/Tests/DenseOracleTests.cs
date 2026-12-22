@@ -276,6 +276,30 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void ManyRowsReadTheCopiedTablesAndFewReadThemInPlace()
+        {
+            const int rows = 1200, few = 5;
+            using var dense = PureShapeBench.World(_shapeFirst, rows, 2);
+            using var plain = PureShapeBench.World(_shapeFirst, rows, 2, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            for (var step = 0; step < 560; step++)
+            {
+                if (step == 30 || step == 545)
+                    for (var row = few; row < rows; row++)
+                        both.Request(row, step == 30 ? global::Tl.RequestOp.StopAll : global::Tl.RequestOp.Start, (ushort)(step == 30 ? 0 : 1 + row % 400), 0);
+                if (step == 300) both.Request(1, global::Tl.RequestOp.Start, 77, 3);
+                dense.Step(step % 97 != 96);
+                plain.Step(step % 97 != 96);
+                if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
+                Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
+                if (step is not (29 or 256 or 320 or 528 or 559)) continue;
+                var clock = TimelineTicks.Dense(dense.Entities);
+                Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
+                Assert.AreEqual(step is 29 or 559, clock.World->Spread == clock.Sequence, "step " + step);
+            }
+        }
+
+        [Test]
         public void PackTablesBuiltByAWorkerChangeNoValueAndStallNoStep()
         {
             KindPackHook.Waits = false;
