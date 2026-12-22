@@ -135,7 +135,7 @@ namespace Tl.Unity
         internal static void Release(PackWorld* world)
         {
             if (world == null) return;
-            for (var i = 0; i < world->BlockCount; i++) world->Blocks[i].Free();
+            for (var i = 0; i < world->Held; i++) world->Blocks[i].Free();
             KindDense.Free(world->Blocks);
             KindDense.Free(world->Freed);
             world->Unbind();
@@ -185,15 +185,17 @@ namespace Tl.Unity
         {
             for (var t = 0; t < Tables->Timelines; t++)
                 if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
-            for (var i = 0; i < BlockCount; i++) Blocks[i].Free();
+            for (var i = 0; i < Held; i++) Blocks[i].Free();
             BlockCount = FreeCount = Gathers = 0;
             Spread = 0;
             Epoch++;
         }
 
-        internal void Reserve(int blocks)
+        readonly int Held => math.min(BlockCount, BlockCapacity);
+
+        internal void Reserve(int capacity)
         {
-            var capacity = math.max(blocks, 2 * BlockCapacity);
+            BlockCount = Held;
             var next = (PackBlock*)KindDense.Zeroed((long)capacity * UnsafeUtility.SizeOf<PackBlock>());
             var freed = (int*)KindDense.Zeroed((long)capacity * 4);
             UnsafeUtility.MemCpy(next, Blocks, (long)BlockCount * UnsafeUtility.SizeOf<PackBlock>());
@@ -208,7 +210,7 @@ namespace Tl.Unity
         internal void Turn(int step, uint to, bool moved)
         {
             FreeCount = math.max(0, FreeCount);
-            BlockCount = math.min(BlockCount, BlockCapacity);
+            BlockCount = Held;
             if (Sweep)
                 for (var i = 0; i < BlockCount; i++)
                 {

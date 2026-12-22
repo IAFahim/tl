@@ -410,7 +410,7 @@ var pv = Index.PulseValuesTable + Index.KindCount + Kind;
 var starts = pv->Start;
 if (starts == null || pv->Data == null)
 {
-for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Count = 0;
+for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Clear();
 }
 else
 {
@@ -497,7 +497,7 @@ spilled = true;
 }
 i = end;
 }
-lane->Count = 0;
+lane->Clear();
 }
 }
 Index.SpillCount[Kind] = 0;
@@ -508,7 +508,7 @@ var pv = Index.PulseValuesTable + Index.KindCount + Kind;
 var starts = pv->Start;
 if (starts == null || pv->Data == null)
 {
-for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Count = 0;
+for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Clear();
 }
 else
 {
@@ -548,7 +548,7 @@ global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemCpy(dst + Index.Value
 if (len == 0) info.Chunk.SetComponentEnabled(ref ActiveHandle, info.IndexInChunk, true);
 spilled = true;
 }
-lane->Count = 0;
+lane->Clear();
 }
 }
 Index.SpillCount[Kind] = 0;

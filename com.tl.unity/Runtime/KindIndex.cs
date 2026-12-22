@@ -35,9 +35,28 @@ namespace Tl.Unity
     [StructLayout(LayoutKind.Sequential, Size = 64)]
     public unsafe struct KindPulseLane
     {
+        const int Kept = 1024;
         public KindPulseHit* Items;
         public int Count;
         public int Capacity;
+        int _peak;
+
+        public void Clear()
+        {
+            _peak = Math.Max(_peak, Count);
+            Count = 0;
+        }
+
+        internal void Trim()
+        {
+            if (Count == 0 && Capacity > Kept && _peak <= Capacity >> 2)
+            {
+                UnsafeUtility.Free(Items, Allocator.Persistent);
+                Items = null;
+                Capacity = 0;
+            }
+            _peak = Count;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Push(in ArchetypeChunk chunk, Entity entity, int row, int cell, ushort timeline, byte slot, global::Tl.KindProvenance provenance)
@@ -233,7 +252,7 @@ namespace Tl.Unity
 
         internal void ClearPulseLanes()
         {
-            for (var i = 0; i < KindCount * ThreadCount; i++) PulseLanes[i].Count = 0;
+            for (var i = 0; i < KindCount * ThreadCount; i++) PulseLanes[i].Clear();
         }
 
         internal void ResetDispatch()

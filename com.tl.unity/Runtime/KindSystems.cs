@@ -221,12 +221,11 @@ namespace Tl.Unity
                 world->Bind(in index, clock);
             }
             var chunks = _query.CalculateChunkCountWithoutFiltering();
-            if (chunks + _denseState->Chunks > world->BlockCapacity)
+            if (chunks > world->BlockCapacity)
             {
                 state.CompleteDependency();
-                world->Reserve(chunks + _denseState->Chunks);
+                world->Reserve(chunks + chunks / 8);
             }
-            _denseState->Chunks = chunks;
             return world;
         }
 
@@ -342,7 +341,7 @@ namespace Tl.Unity
             _requestOrderVersion = orderVer;
             dependency = new KindPulseClearJob { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage, Handles = handles,
                 Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation, EnableHandles = _enableHandles,
-                Pack = pack, Step = stepDir, Sequence = dense.Sequence + 1u, Moved = moved }.Schedule(dependency);
+                Pack = pack, Step = stepDir, Sequence = dense.Sequence + 1u, Moved = moved, Trim = (now & 31) == 0 }.Schedule(dependency);
             var tick = new KindTickJob
             {
                 Index = index,

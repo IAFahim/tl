@@ -173,22 +173,27 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 - Memory: 2 B per slot (`PlaybackDue`, 4 inline in the chunk) and 2 B per row.
 - Measured (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 128 steps), tick job in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.31 -> 0.16 (duration 120), 0.27 -> 0.06 (600), 0.27 -> 0.04 (3000); 20,000 x 100 1.28 -> 0.94, 1.17 -> 0.35, 1.27 -> 0.13; 20,000 x 200 2.46 -> 1.71, 2.42 -> 0.72, 2.60 -> 0.26. The whole timeline frame (tick plus generated kind jobs) gains 1.1x to 2.4x: the generated kind jobs are unchanged, and at duration 120 most of the tick's remaining time is the kind events themselves (span begins and ends, pulses), which both paths must do.
 
-## Dense rows
+## Packed rows
 
-Schedule one generated `TimelineJobs.Fused` job set per library to combine compatible kind systems in one chunk walk. An eager or glide row can run dense
-when its live slots play at 1x, it has no sampled copies or pending pulse entries, and its span kinds use the shared precombined
-table. The tick system adds `TimelineDenseChunk` metadata to the archetype's chunks. Rows with `TimelineClock` use the lazy path.
+Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
+whole chunk with a few vector loads instead of walking each row's playbacks.
 
-- Each dense slot stores a two-byte origin and its next due clock in the existing `Playback` buffer. The table row is `origin + clock`.
-  The world clock lives on the tick system. The fused job reads spans and fast pulses in slot order and updates origins at loop wraps.
-- A non-looping end, a slow pulse, a request, a world direction change or a library change returns the row to explicit stepping.
-  A row can run dense again when it meets the eligibility rules.
-- A skipped consumer gets the lane hits on its next run. If the entire fused schedule skips a step, the next tick recovers that step's
-  hits before clearing the pulse lanes. Deferred hits precede newer entries already in the buffer.
-- Read slots with `TimelineTicks.Read`, which decodes dense and lazy playbacks. Write playback changes through `TimelineRequest` or
-  `TlRequests`.
-- `KindPure.DenseOracleTests` compares dense and explicit worlds through controls, rewinds, library swaps, wide rows and skipped
-  schedules, and checks the control digests against the .NET host.
+- **What a row stores.** A packed row's playbacks hold their phase against one world clock per timeline, so a calm row's bytes never
+  change and the tick skips its chunk. Slot 0's `Phase` byte marks the row.
+- **Where values come from.** When the library loads, the values of every `Precombined` kind at every tick of every timeline are encoded
+  as bit fields in 16-bit words. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
+  the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
+- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
+  the row is an eager or glide row. Rows with `TimelineClock` use the lazy path. A kind whose values do not fit the words is read per
+  playback as before; the rest of the row still packs.
+- **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
+  its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
+- **Skipped consumers.** A kind system that did not run gets the pulses it missed on its next run. If every kind system skips a step, the
+  next tick hands out that step's pulses first. They come before newer entries already in the buffer.
+- **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
+  `TimelineRequest` or `TlRequests`.
+- `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
+  and moved, copied and disabled entities, and checks the control digests against the .NET host.
 
 ## Kind Report
 
@@ -278,4 +283,4 @@ That script exercises `OnClipStart`; the `OnClipEnd` and `ExecuteActive`
 paths follow the same rules but have no Unity test yet.
 
 
-Unity snapshots now write format 7. Readers still accept released formats 4, 5, and 6. Format 7 stores both the dense lane mask and portable return-point side records. Old readers cannot restore a format 7 snapshot; update snapshot producers and consumers together.
+Unity snapshots now write format 8. Readers still accept released formats 4 to 7. Format 8 stores packed rows with their real ticks, and portable return-point side records. Old readers cannot restore a format 8 snapshot; update snapshot producers and consumers together.

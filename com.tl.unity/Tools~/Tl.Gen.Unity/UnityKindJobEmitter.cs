@@ -777,7 +777,7 @@ namespace Tl.Gen.Unity
             W(writer, "var starts = pv->Start;");
             W(writer, "if (starts == null || pv->Data == null)");
             W(writer, "{");
-            W(writer, "for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Count = 0;");
+            W(writer, "for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Clear();");
             W(writer, "}");
             W(writer, "else");
             W(writer, "{");
@@ -882,7 +882,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
             W(writer, "i = end;");
             W(writer, "}");
-            W(writer, "lane->Count = 0;");
+            W(writer, "lane->Clear();");
             W(writer, "}");
             W(writer, "}");
             W(writer, "Index.SpillCount[Kind] = 0;");
@@ -893,7 +893,7 @@ namespace Tl.Gen.Unity
             W(writer, "var starts = pv->Start;");
             W(writer, "if (starts == null || pv->Data == null)");
             W(writer, "{");
-            W(writer, "for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Count = 0;");
+            W(writer, "for (var th = 0; th < Index.ThreadCount; th++) (Index.PulseLanes + (Kind * Index.ThreadCount + th))->Clear();");
             W(writer, "}");
             W(writer, "else");
             W(writer, "{");
@@ -933,7 +933,7 @@ namespace Tl.Gen.Unity
             W(writer, "if (len == 0) info.Chunk.SetComponentEnabled(ref ActiveHandle, info.IndexInChunk, true);");
             W(writer, "spilled = true;");
             W(writer, "}");
-            W(writer, "lane->Count = 0;");
+            W(writer, "lane->Clear();");
             W(writer, "}");
             W(writer, "}");
             W(writer, "Index.SpillCount[Kind] = 0;");

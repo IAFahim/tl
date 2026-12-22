@@ -90,14 +90,29 @@ namespace PureBench
             var mean = 0.0;
             foreach (var sample in samples) mean += sample / measure;
             Array.Sort(samples);
+            var ticks = new double[measure];
+            var reads = new double[measure];
+            for (var i = 0; i < measure; i++)
+            {
+                var start = Stopwatch.GetTimestamp();
+                game.Step(true, true, false);
+                game.Entities.CompleteAllTrackedJobs();
+                ticks[i] = Since(start);
+                start = Stopwatch.GetTimestamp();
+                game.MovementHandle.Update(game.World.Unmanaged);
+                game.Entities.CompleteAllTrackedJobs();
+                reads[i] = Since(start);
+            }
+            Array.Sort(ticks);
+            Array.Sort(reads);
             var bytes = Profiler.GetTotalAllocatedMemoryLong() - held;
             var grown = Resident() - resident;
             var chunks = game.Entities.GetChunk(game.Rows[0]).Archetype;
             if (writer == null) return;
             var line = string.Format(CultureInfo.InvariantCulture,
-                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
+                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
                 arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - second, warmest,
-                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, game.DenseRows(), game.Hash());
+                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, game.DenseRows(), game.Hash(), ticks[measure / 2], reads[measure / 2]);
             writer.WriteLine(line);
             writer.Flush();
             UnityEngine.Debug.Log(line);

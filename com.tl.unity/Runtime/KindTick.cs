@@ -72,7 +72,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal PackWorld* Pack;
         internal int Step;
         internal uint Sequence;
-        internal bool Moved;
+        internal bool Moved, Trim;
 
         public void Execute()
         {
@@ -105,6 +105,8 @@ namespace Tl.Unity
                     FlushKind(k, baseLane);
                     Index.HeldBufferKinds[k] = 1;
                 }
+                if (Trim)
+                    for (var t = 0; t < Index.ThreadCount; t++) baseLane[t].Trim();
                 if (Index.DispatchesCarriedPulses(k)) Index.DispatchPulseValues[k] = Index.NativePulseValues[k];
                 if (AllowFastPulses && Index.HasPulseTable(k) && Index.HeldBufferKinds[k] == 0)
                     fast |= 1ul << k;
@@ -183,12 +185,12 @@ namespace Tl.Unity
                         insertAt += cnt;
                         if (len == 0) info.Chunk.SetComponentEnabled(ref *activeHandle, info.IndexInChunk, true);
                     }
-                    lane->Count = 0;
+                    lane->Clear();
                 }
             }
             else
             {
-                for (var th = 0; th < Index.ThreadCount; th++) baseLane[th].Count = 0;
+                for (var th = 0; th < Index.ThreadCount; th++) baseLane[th].Clear();
             }
         }
     }

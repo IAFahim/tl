@@ -165,7 +165,6 @@ namespace Tl.Unity
         internal PackWorld* World;
         internal ulong Index;
         internal uint Generation;
-        internal int Chunks;
         internal bool Stale;
 
         [BurstCompile]
