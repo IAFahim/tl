@@ -1,0 +1,13 @@
+diff --git a/src/Tl.Gen.CSharp/SystemEmitter.cs b/src/Tl.Gen.CSharp/SystemEmitter.cs
+index f0e3fda..2ee3dc1 100644
+--- a/src/Tl.Gen.CSharp/SystemEmitter.cs
++++ b/src/Tl.Gen.CSharp/SystemEmitter.cs
+@@ -1078,7 +1078,7 @@ internal sealed class SystemEmitter
+             {
+                 W($"if (workers.WorkerCount == 1) {{ TlSystems.TlSystem_{safe}.Run(world, players, forward{Args()}); return; }}");
+                 if (hasEvents) W($"TlSystems.TlSystem_{safe}.RunClose(world, players, forward{Args()});");
+-                W("var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);");
++                W("var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __chunks);");
+                 for (var i = 0; i < eventCount; i++)
+                 {
+                     var type = shape.Events[i].TypeName;
