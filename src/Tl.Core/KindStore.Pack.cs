@@ -10,10 +10,17 @@ public sealed unsafe partial class KindStore
         internal byte* Cells;
         internal ushort* Due;
         internal byte* Window;
-        internal byte* Below;
-        internal ulong Finite, Dirty, Near, Deep, Fixed;
-        internal int Columns, Capacity, Load, From, Kept, Depth, DeepBytes;
+        internal ulong Finite, Dirty, Near;
+        internal int From, Kept;
+        internal ushort Columns, Load;
         internal bool Live;
+    }
+
+    struct PackSide
+    {
+        internal byte* Below;
+        internal ulong Deep, Fixed;
+        internal int Depth, Room, Capacity;
     }
 
     internal const MethodImplOptions Optimized = (MethodImplOptions)512, Inline = MethodImplOptions.AggressiveInlining;
@@ -25,11 +32,12 @@ public sealed unsafe partial class KindStore
     ulong _laneKinds;
     KindPack* _pack;
     PackChunk* _chunks;
+    PackSide* _sides;
     ulong* _packed;
     ulong* _unpacked;
     ulong* _tries;
     ulong** _allowed;
-    bool _mixes, _mixing;
+    bool _mixes, _mixing, _deep;
     int _packEpoch = -1, _valuesEpoch;
     int _packStep, _packTurned, _packLead;
     ulong _packLive, _packOwed;
@@ -138,11 +146,11 @@ public sealed unsafe partial class KindStore
             {
                 NativeMemory.AlignedFree(_chunks[w].Due);
                 NativeMemory.AlignedFree(_chunks[w].Window);
-                NativeMemory.AlignedFree(_chunks[w].Below);
+                NativeMemory.AlignedFree(_sides[w].Below);
             }
         if (_allowed != null)
             for (var k = 0; k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
-        Free4(_chunks, _tries, _tells);
+        Free4(_chunks, _sides, _tries, _tells);
         Free4(_allowed, _packFrom, _kept);
         _kept = null;
         _packLater = _packKeep = 0;
@@ -150,6 +158,8 @@ public sealed unsafe partial class KindStore
         KindPack.Free(_pack);
         _pack = null;
         _chunks = null;
+        _sides = null;
+        _deep = false;
         _packed = _tries = _tells = null;
         _allowed = null;
         _packFrom = null;
@@ -191,6 +201,7 @@ public sealed unsafe partial class KindStore
         _tries = Zeroed<ulong>(words);
         _tells = Zeroed<ulong>(words);
         _chunks = Zeroed<PackChunk>(words);
+        _sides = Zeroed<PackSide>(words);
         _allowed = (ulong**)Zeroed(64 * (nuint)sizeof(nint));
         _packFrom = Zeroed<int>(64);
         Retry();
@@ -218,11 +229,12 @@ public sealed unsafe partial class KindStore
     {
         if (_packed == null) return;
         new Span<ulong>(_packed, _players.PlayingWords).Clear();
-        for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Near, _chunks[w].Deep, _chunks[w].Fixed, _chunks[w].Live) = (0, 0, 0, 0, 0, false);
+        for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Near, _sides[w].Deep, _sides[w].Fixed, _chunks[w].Live) = (0, 0, 0, 0, 0, false);
         _packLive = _packLists = _packOwed = 0;
         Retry();
     }
 
+    [MethodImpl(Inline)]
     int CellOf(int entity, int slot)
     {
         var at = slot * 64 + (entity & 63);
@@ -230,9 +242,10 @@ public sealed unsafe partial class KindStore
         return _pack->Wide ? ((int*)cells)[at] : ((ushort*)cells)[at];
     }
 
+    [MethodImpl(Optimized)]
     internal void Settle(int entity)
     {
-        if ((_chunks[entity >> 6].Fixed >> entity & 1) != 0) return;
+        if ((_sides[entity >> 6].Fixed >> entity & 1) != 0) return;
         var slots = _players.SlotsOf(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
         {
@@ -349,6 +362,8 @@ public sealed unsafe partial class KindStore
         _packStep++;
         if (back != p->Backward) _packTurned = _packStep;
         _packLead = step;
+        for (var w = 0; _deep && w < words; w++) _sides[w].Deep = 0;
+        _deep = false;
         _still = _t;
         _still.KindCount = 0;
         _still.PulseBase = null;
@@ -418,7 +433,7 @@ public sealed unsafe partial class KindStore
             var c = _chunks + w;
             var packed = _packed[w];
             var todo = _tries[w] & _players.PlayingBits[w] & ~packed;
-            _tries[w] = c->Deep = 0;
+            if (_tries[w] != 0) _tries[w] = 0;
             if (packed != 0)
             {
                 if (_packTurned == _packStep)
@@ -429,7 +444,7 @@ public sealed unsafe partial class KindStore
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
             }
-            if ((_packStep - w & 63) == 0 && _packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
+            if ((_packStep - w & 127) == 0 && packed != 0 && packed == _players.PlayingBits[w])
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
@@ -438,30 +453,31 @@ public sealed unsafe partial class KindStore
                 var e = (w << 6) + Tz(bits);
                 if (!Adopt(e, step) && _players.IsDense(e)) Leave(e);
             }
-            if (c->Deep != 0) Deepen(c, w);
+            if (_deep && _sides[w].Deep != 0) Deepen(c, w);
         }
     }
 
     void Widen(PackChunk* c, int columns, bool empty)
     {
-        if (empty) (c->Columns, c->Dirty, c->Near, c->Finite, c->Fixed) = (0, 0, 0, 0, 0);
+        var d = _sides + (c - _chunks);
+        if (empty) (c->Columns, c->Dirty, c->Near, c->Finite, d->Fixed) = (0, 0, 0, 0, 0);
         if (columns <= c->Columns) return;
         var stride = _pack->Wide ? 256 : 128;
-        if (columns > c->Capacity)
+        if (columns > d->Capacity)
         {
-            var capacity = Math.Max(columns, c->Capacity + c->Capacity / 2);
+            var capacity = Math.Max(columns, d->Capacity + d->Capacity / 2);
             var due = (ushort*)NativeMemory.AlignedAlloc((nuint)(128 + capacity * stride), 64);
             if (c->Due != null) Copy((byte*)c->Due, (byte*)due, 128 + c->Columns * stride);
-            Interlocked.Add(ref _packBytes, (long)(capacity - c->Capacity) * stride + (c->Due == null ? 128 : 0));
+            Interlocked.Add(ref _packBytes, (long)(capacity - d->Capacity) * stride + (c->Due == null ? 128 : 0));
             NativeMemory.AlignedFree(c->Due);
             c->Due = due;
             c->Cells = (byte*)due + 128;
-            c->Capacity = capacity;
+            d->Capacity = capacity;
         }
         int from = c->Columns * 64, count = (columns - c->Columns) * 64;
         if (_pack->Wide) new Span<int>((int*)c->Cells + from, count).Fill(KindPack.Empty);
         else new Span<ushort>((ushort*)c->Cells + from, count).Fill(KindPack.Empty);
-        c->Columns = columns;
+        c->Columns = (ushort)columns;
     }
 
     [MethodImpl(Optimized)]
@@ -473,8 +489,12 @@ public sealed unsafe partial class KindStore
             var c = _chunks + w;
             var packed = _packed[w];
             var dirty = c->Dirty & packed;
-            c->Dirty = 0;
-            if (packed == 0 || p->Record == 0 || c->Load < AheadLoad * Pop(packed)) { c->Live = false; continue; }
+            if (c->Dirty != 0) c->Dirty = 0;
+            if (packed == 0 || p->Record == 0 || c->Load < AheadLoad * Pop(packed))
+            {
+                if (c->Live) c->Live = false;
+                continue;
+            }
             var tick = _packStep - w & KindPack.Ahead - 1;
             var ready = c->Live && _packStep - c->From < KindPack.Ahead;
             if (tick != 0 && !ready && Pop(dirty) < Burst) { c->Live = false; continue; }

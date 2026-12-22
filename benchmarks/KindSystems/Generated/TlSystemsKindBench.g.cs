@@ -2296,7 +2296,7 @@ var __kid8 = __ks.IndexOf("KindBench.K15"); if (!__ks.HasLanes(__kid8)) Lanes_8(
 var __kid9 = __ks.IndexOf("KindBench.K16"); if (!__ks.HasLanes(__kid9)) Lanes_9(__ks, __kid9); __open &= 9 < __go || __ks.IsPacking(__kid9); __any |= __ks.IsPacking(__kid9); var __pk9 = __ks.PackedOf(9 >= __go && __open ? __kid9 : 64); __open &= 9 < __go || !__ks.Splits(__kid9);
 var __kid10 = __ks.IndexOf("KindBench.K17"); if (!__ks.HasLanes(__kid10)) Lanes_10(__ks, __kid10); __open &= 10 < __go || __ks.IsPacking(__kid10); __any |= __ks.IsPacking(__kid10); var __pk10 = __ks.PackedOf(10 >= __go && __open ? __kid10 : 64); __open &= 10 < __go || !__ks.Splits(__kid10);
 var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid0 | 1ul << __kid1 | 1ul << __kid2 | 1ul << __kid3 | 1ul << __kid4 | 1ul << __kid5 | 1ul << __kid6 | 1ul << __kid7 | 1ul << __kid8 | 1ul << __kid9 | 1ul << __kid10);
-var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1;
+var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1; var __deeps = __ks.Deepens;
 var __kt0 = __ks.Table(__kid0); var __dt0 = stackalloc int[64];
 var __kt1 = __ks.Table(__kid1); var __dt1 = stackalloc float[64];
 var __kt2 = __ks.Table(__kid2); var __dt2 = stackalloc float[64];
@@ -2404,7 +2404,7 @@ if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid0, __deep, __more, __dt0);
@@ -2487,7 +2487,7 @@ if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid1, __deep, __more, __dt1);
@@ -2570,7 +2570,7 @@ if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid2, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid2, __deep, __more, __dt2);
@@ -2653,7 +2653,7 @@ if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid3, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid3, __deep, __more, __dt3);
@@ -2736,7 +2736,7 @@ if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid4, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid4, __deep, __more, __dt4);
@@ -2819,7 +2819,7 @@ if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid5, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid5, __deep, __more, __dt5);
@@ -2902,7 +2902,7 @@ if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid6, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid6, __deep, __more, __dt6);
@@ -2985,7 +2985,7 @@ if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid7, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid7, __deep, __more, __dt7);
@@ -3068,7 +3068,7 @@ if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid8, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid8, __deep, __more, __dt8);
@@ -3151,7 +3151,7 @@ if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid9, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid9, __deep, __more, __dt9);
@@ -3234,7 +3234,7 @@ if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid10, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid10, __deep, __more, __dt10);

@@ -154,6 +154,7 @@ internal unsafe struct KindPack
         return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
     }
 
+    [MethodImpl(Inline)]
     internal readonly int TickOf(int timeline, bool reverse, int cell, int lead)
     {
         var duration = Duration[timeline];

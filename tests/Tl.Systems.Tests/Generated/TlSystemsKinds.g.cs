@@ -2147,7 +2147,7 @@ static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store _
 bool __open = true, __any = false;
 var __kid0 = __ks.IndexOf("KindGame.Damage"); if (!__ks.HasLanes(__kid0)) Lanes_0(__ks, __kid0); __open &= 0 < __go || __ks.IsPacking(__kid0); __any |= __ks.IsPacking(__kid0); var __pk0 = __ks.PackedOf(0 >= __go && __open ? __kid0 : 64); __open &= 0 < __go || !__ks.Splits(__kid0);
 var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid0);
-var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1;
+var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1; var __deeps = __ks.Deepens;
 var __kt0 = __ks.Table(__kid0); var __dt0 = stackalloc int[64];
 var __lanes = stackalloc int[64];
 for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)
@@ -2245,7 +2245,7 @@ if (__has) global::KindGame.Damage.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
-for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
 {
 var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __deep, __rows); var __side = 0ul;
 if (__more != 0) __ks.PackRead(__kid0, __deep, __more, __dt0);
