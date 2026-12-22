@@ -115,7 +115,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         get
         {
-            var bytes = (long)_entities * (_stride + _plan.MemoBytes) + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record) + (_depth + 1L) * sizeof(Frame);
+            var bytes = (long)_entities * (_stride + _plan.MemoBytes) + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record) + (_depth + 1L) * sizeof(Frame) + RequestQueue.CapacityOf(_requests) * 2L * sizeof(RequestRecord);
             for (var i = 0; i <= _depth; i++) bytes += _frames[i].Capacity;
             return bytes;
         }
@@ -366,7 +366,9 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (Now == int.MaxValue) throw new InvalidOperationException("This table has done 2,147,483,647 ticks, the most it can count. Make a new one and Write each entity's values to it.");
         Sync();
         Validate();
-        if (_requests->Count != 0 || _due.Ready(Now)) Change();
+        var sent = _requests->Count;
+        if (sent != 0 || _due.Ready(Now)) Change();
+        RequestQueue.Trim(_requests, sent);
         Now++;
         _kept = Math.Min(_kept + 1, _depth);
         _frames[Now % (_depth + 1)].Restart(DroppedStarts);
@@ -396,9 +398,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             RequestQueue.Clear(_requests);
             throw;
         }
-        var drained = _requests->Count;
         RequestQueue.Clear(_requests);
-        RequestQueue.Trim(_requests, drained);
     }
 
     void Validate()

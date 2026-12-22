@@ -144,6 +144,19 @@ public sealed unsafe class OnDemandTests
     }
 
     [Fact]
+    public void AQuietTickGivesBackTheMemoryOfManyRequests()
+    {
+        using var world = new TimelineWorld(Libraries.Single(7, true, (0, 7, new HeatClip { Rate = 0.1f })));
+        using var table = new OnDemandTable<ArenaView>(world, 8192);
+        var empty = table.NativeBytes;
+        for (var e = 0; e < 8192; e++) table[e].Start(1);
+        Assert.InRange(table.NativeBytes, empty + 8192 * sizeof(RequestRecord), long.MaxValue);
+        table.Tick();
+        table.Tick();
+        Assert.InRange(table.NativeBytes, 1, empty + 4096);
+    }
+
+    [Fact]
     public void AMillionTicksWithoutEditsKeepEveryEntityRight()
     {
         using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 }), (12, 13, new HeatClip { Rate = 5 })));
