@@ -323,7 +323,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     {
         plan->First = Own<int>(2L * Motion.Timelines);
         new Span<int>(plan->First, 2 * Motion.Timelines).Fill(-1);
-        if (plan->Class == KindClass.Unused) return;
         var last = plan->Class == KindClass.Last;
         var blocks = new List<Block>();
         var sums = new List<SumRun<TDelta, TSum>>();
