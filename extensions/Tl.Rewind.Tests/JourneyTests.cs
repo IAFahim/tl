@@ -137,6 +137,14 @@ public sealed class JourneyTests(ITestOutputHelper output)
         }, 1, 0, false, []));
 
     [Fact]
+    public void ASlotTheGameWroteItselfAfterTheLastRecordIsKeptWhenTheWorldLooksBack()
+        => Same(new(new PackScript
+        {
+            Seed = 5058, Flavor = "once", Library = 12, Rows = 136, Slots = 1, Steps = 76,
+            Acts = [new(PackOp.Start) { Step = 18, Entity = 135, A = 2 }, new(PackOp.Poke) { Step = 75, Entity = 135 }],
+        }, 40, 0, false, [new(75, TripKind.Early, 0, 5, 2116805725)]));
+
+    [Fact]
     public void ALongRunIsAskedForWithTheEnvironment()
     {
         if (!double.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_SECONDS"), out var seconds)) return;

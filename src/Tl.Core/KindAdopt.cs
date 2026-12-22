@@ -98,7 +98,7 @@ public sealed unsafe partial class KindStore
         _tries[entity >> 6] |= 1ul << entity;
     }
 
-    void Compare()
+    internal void Compare()
     {
         for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
             for (var bits = _packed[w] & ~_sides[w].Fixed; bits != 0; bits &= bits - 1)

@@ -291,7 +291,7 @@ public static unsafe partial class PackStressHost
                             break;
                     }
                 }
-                if (cut != null && buffer.Oldest == buffer.Latest) (between, cut) = (null, null);
+                if (cut != null && buffer.Oldest == buffer.Latest || between != null && right.Any(act => act.Step == now && act.Op == PackOp.Reload)) (between, cut) = (null, null);
                 if (cut != null)
                 {
                     doing = "acts before a cut";

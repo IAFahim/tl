@@ -136,6 +136,7 @@ internal sealed unsafe class RewindSlots : IDisposable
 
     internal void Record(RewindClock now, bool keep, bool keys)
     {
+        if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
         var timelines = Timelines(out var count);
         var whole = keep && keys && _since > KeyAfter * (long)_entities * (Head + _stride * Playback.Bytes);
         if (whole)
