@@ -320,7 +320,7 @@ namespace Tl.Unity
             rows.Sequence = Sequence;
             rows.Back = Back;
             var block = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
-            if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks))
+            if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && (!block->Live || Sequence - block->From < PackTables.Ahead))
             {
                 rows.Block = block;
                 rows.Lanes = block->Lanes;

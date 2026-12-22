@@ -440,7 +440,7 @@ namespace Tl.Unity
                 ctx.HadSampled = hadSampled;
                 var anyClosed = (ctx.Closed0 | ctx.Closed1) != 0;
                 var sink = new UnityPulseSink { Cursor = (KindCursor*)UnsafeUtility.AddressOf(ref ctx), EntityHandle = EntityHandle, Entities = null, ThreadIndex = ThreadIndex, IsActive = true };
-                var settleParamRows = hasPlaying && paramChunk && Space != null && clocks == null;
+                var settleParamRows = paramChunk && Space != null && clocks == null;
                 if (settleParamRows && block != null) block->Epoch = 0;
                 if (Space != null && clocks == null && !paramChunk)
                 {
