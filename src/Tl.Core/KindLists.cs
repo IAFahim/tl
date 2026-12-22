@@ -1,0 +1,198 @@
+using System.ComponentModel;
+using static Tl.KindStore;
+
+namespace Tl;
+
+[EditorBrowsable(EditorBrowsableState.Never)]
+public unsafe struct KindLists
+{
+    internal const int Values = 1, Cues = 2, Pulses = 4;
+    internal byte* Cells;
+    internal int* Where;
+    internal int* At;
+    internal byte* Data;
+    internal bool Wide;
+
+    [MethodImpl(Inline)]
+    public readonly byte* Of(int lane, int slot, out int count)
+    {
+        slot = slot * 64 + lane;
+        var at = At[Where[Wide ? ((int*)Cells)[slot] : ((ushort*)Cells)[slot]]];
+        count = at > 0 ? 1 : 0;
+        if (at >= 0) return Data + at;
+        count = *(int*)(Data - at);
+        return Data - at + 8;
+    }
+}
+
+[EditorBrowsable(EditorBrowsableState.Never)]
+public struct KindCue
+{
+    public int From, To;
+    public ushort Timeline, Tick;
+    public bool Backward;
+}
+
+public sealed unsafe partial class KindStore
+{
+    KindPulseValues* _lists;
+    ulong _packLists;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void List<T, TEval>(int kind, int part, bool pulses, ref TEval eval) where T : unmanaged where TEval : struct, IKindSpanValues<T>
+    {
+        var at = 2 * kind + (pulses ? 1 : 0);
+        if (_lists != null && _lists[at].Cells != 0 || !SpanValuesEnabled) return;
+        lock (_joinGate)
+        {
+            if (_lists == null) _lists = Zeroed<KindPulseValues>(128);
+            if (_lists[at].Cells != 0 || _routes[kind] == null) return;
+            var steps = new Steps { Store = this };
+            var built = new KindPulseValues { Cells = -1 };
+            try { built = pulses ? KindPulseValues.Build<T, TEval, Steps>(in _t, kind, part, _routes[kind], ref eval, ref steps) : KindPulseValues.Build<T, TEval>(in _score, _tls, kind, part, _routes[kind], ref eval); }
+            catch (Exception) { }
+            if (built.Cells == 0) built.Cells = 1;
+            _lists[at] = built;
+            _valuesEpoch++;
+        }
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasLists(int kind) => (_packLists >> kind & 1) != 0;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ulong ListRows(int kind, bool pulses, int word, byte* totals)
+    {
+        var mark = _pack->Kind[kind].Side[pulses ? 1 : 0];
+        if (mark == 0) return 0;
+        var rows = _packed[word];
+        if (pulses) rows = PulseRows(kind, word, rows);
+        return rows == 0 ? 0 : rows & PackKernels.Marks((ushort*)totals + mark - 1);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public KindLists ListsOf(int kind, bool pulses, int word)
+    {
+        var list = _pack->Lists[2 * kind + (pulses ? 1 : 0)];
+        list.Cells = _chunks[word].Cells;
+        list.Where = _pack->Where;
+        list.Wide = _pack->Wide;
+        return list;
+    }
+
+    ulong PulseRows(int kind, int word, ulong rows)
+    {
+        var from = _packFrom[kind] - (word << 6);
+        if (from > 0) rows = from >= 64 ? 0 : rows & ~0ul << from;
+        return _allowed[kind] == null ? rows : rows & _allowed[kind][word];
+    }
+
+    void ReleaseLists()
+    {
+        for (var k = 0; _lists != null && k < 128; k++) _lists[k].Free();
+        NativeMemory.AlignedFree(_lists);
+        _lists = null;
+    }
+}
+
+internal sealed unsafe partial class KindPackBuild
+{
+    sealed class Listing(int kind, bool pulses, int[] at, byte[] data, int length)
+    {
+        internal readonly int Kind = kind, Length = length;
+        internal readonly bool Pulses = pulses;
+        internal readonly int[] At = at;
+        internal readonly byte[] Data = data;
+    }
+
+    readonly List<Listing> _lists = new();
+    readonly Dictionary<ulong, int> _known = new();
+    byte[] _heap = [];
+    int _used;
+    ulong _listed;
+
+    bool Side(int kind) => lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null;
+
+    bool List(int kind, bool pulses)
+    {
+        var values = spans + kind;
+        var from = lanes[kind].Pulses ? table + kind : sides == null ? null : sides + 2 * kind + (pulses ? 1 : 0);
+        if (from != null && from->Data == null) from = null;
+        var cues = !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
+        var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
+        var at = new int[2 * _half];
+        var mark = new int[2 * _half];
+        _known.Clear();
+        _heap = new byte[4096];
+        _used = 16;
+        KindCue cue = default;
+        for (var t = 0; t < tables.TimelineCount; t++)
+        {
+            if (!_fits[t]) continue;
+            var duration = (int)tables.Timelines[t].Duration;
+            for (var tick = 0; tick < duration; tick++)
+                for (var d = 0; d < 2; d++)
+                {
+                    byte* value = null;
+                    var count = 0;
+                    if (pulses)
+                    {
+                        var cell = tables.PulseCell(t, tick, d);
+                        if (cell < 0) continue;
+                        count = from->Start[cell + 1] - from->Start[cell];
+                        value = from->Data + (nint)from->Start[cell] * size;
+                    }
+                    else
+                    {
+                        var cell = score.CellOf((ushort)(t + 1), tick, kind);
+                        if (cell < 0 || score.Start[cell] == score.Start[cell + 1]) continue;
+                        cue = new() { From = score.Start[cell], To = score.Start[cell + 1], Timeline = (ushort)(t + 1), Tick = (ushort)tick, Backward = d != 0 };
+                        count = 1;
+                        value = (byte*)&cue;
+                        if (!cues)
+                        {
+                            var head = from != null ? null : values->HeadOf((ushort)(t + 1), (ushort)tick);
+                            if (from != null) (count, cell) = (from->Start[2 * cell + d + 1] - from->Start[2 * cell + d], from->Start[2 * cell + d]);
+                            if (from != null ? count == 0 : head == null || (*head >> (values->Shift + 1 + d) & 1) == 0) return false;
+                            value = from != null ? from->Data + (nint)cell * size : (byte*)head + (d == 0 ? values->Front : values->Back);
+                        }
+                    }
+                    if (count == 0) continue;
+                    var row = Row(_half, _at[t], duration, tick, d);
+                    at[row] = Keep(value, count, size);
+                    mark[row] = 1;
+                }
+        }
+        _lists.Add(new Listing(kind, pulses, at, _heap, _used));
+        _plans.Add(new Plan(kind, mark, 1, null, 0) { Side = pulses ? 1 : 0 });
+        return true;
+    }
+
+    int Keep(byte* value, int count, int size)
+    {
+        var bytes = new ReadOnlySpan<byte>(value, count * size);
+        var hash = 14695981039346656037ul + (uint)count;
+        foreach (var b in bytes) hash = (hash ^ b) * 1099511628211;
+        for (; _known.TryGetValue(hash, out var at); hash++)
+            if (count == 1 ? at > 0 && bytes.SequenceEqual(_heap.AsSpan(at, size)) : at < 0 && BitConverter.ToInt32(_heap, -at) == count && bytes.SequenceEqual(_heap.AsSpan(8 - at, bytes.Length))) return at;
+        var to = _used + 7 & ~7;
+        _used = checked(to + bytes.Length + (count == 1 ? 0 : 8));
+        if (_used > _heap.Length) Array.Resize(ref _heap, Math.Max(_used, 2 * _heap.Length));
+        if (count != 1) BitConverter.TryWriteBytes(_heap.AsSpan(to), count);
+        bytes.CopyTo(_heap.AsSpan(count == 1 ? to : to + 8));
+        return _known[hash] = count == 1 ? to : -to;
+    }
+
+    void Lists(KindPack* p)
+    {
+        p->Lists = Zeroed<KindLists>(128);
+        foreach (var list in _lists)
+        {
+            var to = p->Lists + 2 * list.Kind + (list.Pulses ? 1 : 0);
+            to->At = Zeroed<int>(p->SpanCells);
+            to->Data = Zeroed<byte>(list.Length);
+            list.Data.AsSpan(0, list.Length).CopyTo(new Span<byte>(to->Data, list.Length));
+            p->Bytes += 4L * p->SpanCells + list.Length;
+        }
+    }
+}

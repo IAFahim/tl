@@ -809,7 +809,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return false;
     }
 
-    void FlushPulseHits(int kind, int batch = 1)
+    void FlushPulseHits(int kind)
     {
         _slowPulseMask |= 1ul << kind;
         var captured = Captured(kind);
@@ -845,7 +845,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     entry->Timeline = firing.Timeline;
                     entry->Slot = hit.Slot;
                     entry->Flags |= Ready;
-                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = batch });
+                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = 1 });
                 }
             }
             i = end;
@@ -905,7 +905,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (PackBegin()) PackPass(step, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
-        if (_pack != null) (_packLive, _packOwed) = (_pack->Kinds, _pack->Pulses);
+        if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
         _players.DenseClock = (ushort)(_players.DenseClock + step);
         _players.Settled = false;
         if (_hasClosed)
@@ -1348,6 +1348,7 @@ public sealed unsafe partial class KindStore : IDisposable
         Unpack();
         ReleasePack();
         ReleaseLanes();
+        ReleaseLists();
         FreeTables(_tables, _owner);
         FreeQueues(_queues, _kindCount);
         if (_windows != null)

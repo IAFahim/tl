@@ -55,29 +55,54 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+{ var __lf = default(KindParts_0); __ks.List<float, KindParts_0>(__kid, __me, false, ref __lf); }
+if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (float*)__at; __c > 0; __c--, __x++) { global::D10.TrackEffect.Apply(in __x[0], ref __c0[__e], ref __c1[__e]); }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -190,30 +215,55 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+{ var __lf = default(KindParts_0); __ks.List<float, KindParts_0>(__kid, __me, false, ref __lf); }
+if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (float*)__at; __c > 0; __c--, __x++) { global::D10.TrackEffect.Apply(in __x[0], ref __c0[__e], ref __c1[__e]); }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -309,6 +359,41 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindParts_0 : Tl.IKindSpanValues<float>
+{
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::D10.TwoTrackFoldTrack);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::D10.TwoTrackFoldClip);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+float __fd0_0 = default;
+global::D10.TwoTrackFold.Fold(in __f0, out __fd0_0);
+__v = global::D10.TwoTrackFold.Evaluate(in __fd0_0);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { }
+}
+static void Lanes_0(__Store __ks, int __kid) { var __l = new Tl.KindLanes(0, false, sizeof(float)) { Lists = 1, Idles = false }; __ks.AddLanes(__kid, __l, false); }
 }
 }
 namespace D10

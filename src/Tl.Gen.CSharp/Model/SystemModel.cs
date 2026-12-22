@@ -92,6 +92,11 @@ internal sealed record KindDecl(
     public bool Ordered { get; init; }
     public bool Precombined { get; init; }
     public bool PrecombinedPulses { get; init; }
+    public bool Listed { get; init; }
+    public bool Cued { get; init; }
+    public bool ListedPulses { get; init; }
+    public bool Pulsed => PrecombinedPulses || ListedPulses;
+    public bool TakesRef { get; init; }
     public int Monoid { get; init; }
     public bool Linear { get; init; }
     public bool Adds { get; init; }

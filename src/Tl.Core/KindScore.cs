@@ -238,13 +238,6 @@ public unsafe struct KindValues
         return head == null || (*head >> Shift & 7) == 0 ? null : (byte*)head;
     }
 
-    internal bool Mixes(int timeline, int ticks)
-    {
-        for (var t = Mixed ? 0 : ticks; t < ticks; t++)
-            if ((*HeadOf((ushort)(timeline + 1), (ushort)t) >> Shift & 7) is 2 or 4 or 6) return true;
-        return false;
-    }
-
     public void Fill<T, TSpans>(in KindScore score, LibraryTimeline* timelines, int kind, ushort* routes, bool byFeeder, ref TSpans spans, T identity = default) where T : unmanaged where TSpans : struct, IKindSpanValues<T>
     {
         for (var t = 0; t < TimelineCount; t++)
@@ -318,6 +311,7 @@ public unsafe struct KindPulseValues
     public int Stride;
     public int Cells;
     internal int Part;
+    internal int* Origin;
     public long Bytes;
 
     internal static KindPulseValues Build<T, TEval, TSteps>(in KindTables t, int kind, int part, ushort* routes, ref TEval eval, ref TSteps steps)
@@ -332,6 +326,7 @@ public unsafe struct KindPulseValues
         try
         {
             var vals = new List<T>();
+            var origins = new List<int>();
             var feeders = t.Sec.Feeders;
             for (var tl = 0; tl < t.TimelineCount; tl++)
             {
@@ -360,7 +355,9 @@ public unsafe struct KindPulseValues
                             if ((route >> 8) != part) continue;
                             var step = steps.StepOf(id, ev.Window, (ushort)tick);
                             if (step == null || tick < step->WindowStart || tick >= step->WindowEnd) continue;
-                            if (eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) vals.Add(v);
+                            if (!eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) continue;
+                            vals.Add(v);
+                            origins.Add(ev.Window << 16 | feeder->Ordinal);
                         }
                     }
                 }
@@ -369,6 +366,8 @@ public unsafe struct KindPulseValues
             var stride = sizeof(T);
             data = (byte*)Zeroed((nuint)Math.Max(1, vals.Count) * (nuint)stride);
             for (var i = 0; i < vals.Count; i++) *(T*)(data + (nuint)i * (nuint)stride) = vals[i];
+            var origin = Zeroed<int>(Math.Max(1, vals.Count));
+            for (var i = 0; i < vals.Count; i++) origin[i] = origins[i];
             return new KindPulseValues
             {
                 Start = start,
@@ -376,7 +375,8 @@ public unsafe struct KindPulseValues
                 Stride = stride,
                 Cells = cells,
                 Part = part,
-                Bytes = (long)(cells + 1) * 4 + (long)vals.Count * stride,
+                Origin = origin,
+                Bytes = (long)(cells + 1) * 4 + (long)vals.Count * (stride + 4),
             };
         }
         catch
@@ -387,10 +387,36 @@ public unsafe struct KindPulseValues
         }
     }
 
+    internal static KindPulseValues Build<T, TEval>(in KindScore score, LibraryTimeline* timelines, int kind, int part, ushort* routes, ref TEval eval)
+        where T : unmanaged where TEval : struct, IKindSpanValues<T>
+    {
+        var all = new KindPulseValues { Start = Zeroed<int>(2 * score.Cells + 1), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
+        var values = new List<T>();
+        for (var t = 0; t < score.TimelineCount; t++)
+            for (var tick = 0; tick < timelines[t].Duration; tick++)
+            {
+                var cell = score.CellOf((ushort)(t + 1), tick, kind);
+                if (cell < 0) break;
+                for (var d = 0; d < 2; d++)
+                {
+                    for (var f = score.Start[cell]; f < score.Start[cell + 1]; f++)
+                    {
+                        var span = score.Spans + f;
+                        var route = routes[span->Ordinal];
+                        if (route >> 8 == part && span->Step != null && eval.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var v)) values.Add(v);
+                    }
+                    all.Start[2 * cell + d + 1] = values.Count;
+                }
+            }
+        for (var n = 1; n <= all.Cells; n++) all.Start[n] = Math.Max(all.Start[n], all.Start[n - 1]);
+        all.Data = (byte*)Zeroed<T>(Math.Max(1, values.Count));
+        for (var i = 0; i < values.Count; i++) ((T*)all.Data)[i] = values[i];
+        return all;
+    }
+
     internal void Free()
     {
-        NativeMemory.AlignedFree(Start);
-        NativeMemory.AlignedFree(Data);
+        Free4(Start, Data, Origin);
         this = default;
     }
 }

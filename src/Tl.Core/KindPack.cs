@@ -11,6 +11,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
     internal readonly bool Linear = linear;
     internal readonly int Bytes = bytes;
     internal bool Pulses;
+    public byte Lists;
+    public bool Idles;
     internal int Count;
     internal LaneList List;
 
@@ -23,6 +25,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
         }
         Count++;
     }
+
+    internal readonly bool Alone => Lists == KindLists.Pulses && Count == 0;
 
     internal readonly bool Fits
     {
@@ -106,6 +110,7 @@ internal unsafe struct PackKind
     internal int First, Count, Bytes, Marks;
     internal ulong Lanes;
     internal fixed ushort Mark[Refs];
+    internal fixed ushort Side[2];
 }
 
 internal unsafe struct KindPack
@@ -113,7 +118,7 @@ internal unsafe struct KindPack
     internal const int Ahead = 64, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed;
-    internal ulong Kinds, Pulses;
+    internal ulong Kinds, Pulses, Listed;
     internal int* First;
     internal int* Now;
     internal int* Duration;
@@ -129,6 +134,7 @@ internal unsafe struct KindPack
     internal PackWord* Word;
     internal PackField* Fields;
     internal PackKind* Kind;
+    internal KindLists* Lists;
     internal long Clock;
     internal long Bytes;
     internal bool Gathers;
@@ -204,7 +210,9 @@ internal unsafe struct KindPack
         Free4(p->Lifts, p->Frame, p->Rise, p->Where);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
-        Free4(p->Word, p->Fields, p->Kind, p);
+        for (var i = 0; p->Lists != null && i < 128; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
+        Free4(p->Word, p->Fields, p->Kind, p->Lists);
+        NativeMemory.AlignedFree(p);
     }
 
     internal readonly ulong Has(int kind, byte* record, ulong rows)

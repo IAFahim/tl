@@ -50,25 +50,102 @@ Kinds(world, players, __ks, forward, __c0, __n, 0, 2147483647);
 }
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord)
 {
+var __w0 = Packed_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 0);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Caption"))) Kind_0_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
-var __w1 = Packed_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 1);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("IdleGame.Caption"))) Packed_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 1);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Footage"))) Kind_1_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
 }
-static void Lanes_1(__Store __ks, int __kid) { int __v = default; var __l = new Tl.KindLanes(5, false, sizeof(int)); __l.Add(&__v, &__v, 7); __l.Add(&__v, &__v, 4); __ks.AddLanes(__kid, __l, false); }
 [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-static bool Packed_1(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, int __go)
+static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;
+var __kid0 = __ks.IndexOf("IdleGame.Caption"); if (!__ks.HasLanes(__kid0)) Lanes_0(__ks, __kid0); __open &= 0 < __go || __ks.IsPacking(__kid0); __any |= __ks.IsPacking(__kid0); var __pk0 = __ks.PackedOf(0 >= __go && __open ? __kid0 : 64);
 var __kid1 = __ks.IndexOf("IdleGame.Footage"); if (!__ks.HasLanes(__kid1)) Lanes_1(__ks, __kid1); __open &= 1 < __go || __ks.IsPacking(__kid1); __any |= __ks.IsPacking(__kid1); var __pk1 = __ks.PackedOf(1 >= __go && __open ? __kid1 : 64);
-var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid1);
+var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid0 | 1ul << __kid1);
 var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;
+var __kt0 = __ks.Table(__kid0); var __dt0 = stackalloc int[64];
 var __kt1 = __ks.Table(__kid1); var __dt1 = stackalloc int[64];
 var __lanes = stackalloc int[64];
 for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)
 {
 var __lim = __n - (__kw << 6); if (__lim <= 0) break;
-var __on = (__pk1[__kw]) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;
+var __on = (__pk0[__kw] | __pk1[__kw]) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;
 var __totals = __ks.PackTotals(__kw, __need, __room);
+if (__kt0 != null)
+{
+var __rows = __on & __pk0[__kw] & __kt0->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid0)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); var __act = __kt0->Active[__kw] & __rows; var __calm = __hit & ~__act;
+var __none = __rows & ~__hit & ~__act; var __lw = __ks.ListedOf(__kid0) + __kw; *__lw = *__lw & ~__rows | __hit;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::IdleGame.Screen)) % 4 == 0)
+{
+var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
+var __p0 = (int)((byte*)&__c0[0].@Caption - (byte*)__c0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::IdleGame.Screen)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = __v1; 
+Tl.KindSimd.Store(__c0 + __at, __p0, sizeof(global::IdleGame.Screen), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid0, __totals, __calm | __hit & __act, __dt0);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::IdleGame.Caption.Apply(in __dt0[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt0; var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt0[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+int __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<int>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::IdleGame.Caption.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::IdleGame.Caption.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+for (; __none != 0; __none &= __none - 1) { var __e = (__kw << 6) + __Store.TrailingZeros(__none); global::IdleGame.Caption.Idle(ref __c0[__e]); }
+}
 if (__kt1 != null)
 {
 var __rows = __on & __pk1[__kw] & __kt1->Enabled[__kw];
@@ -78,12 +155,13 @@ var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __totals, __rows); v
 if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::IdleGame.Screen)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid1, __totals, (int)((byte*)&__dt1[0] - (byte*)__dt1), __lanes + 0);
+var __p0 = (int)((byte*)&__c0[0].@Footage - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
-var __o0 = Tl.KindSimd.Load(&__c0[__at].@Footage, sizeof(global::IdleGame.Screen)); var __v0 = __o0;
+var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::IdleGame.Screen)); var __v0 = __o0;
 var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
 __v0 = __v1; 
-Tl.KindSimd.Store(&__c0[__at].@Footage, sizeof(global::IdleGame.Screen), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
+Tl.KindSimd.Store(__c0 + __at, __p0, sizeof(global::IdleGame.Screen), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
 }
 __calm = 0;
 }
@@ -164,23 +242,36 @@ var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
+if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__gp & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
@@ -188,7 +279,21 @@ for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch
 var __sj = __batch.Substep;
 int __total = default;
 var __has = false;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::IdleGame.Caption.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 if (__kv != null)
 {
@@ -305,6 +410,7 @@ if (__len != 0) __kt->Clear(__row);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];
@@ -335,25 +441,38 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
-var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
+if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __pk = __ks.PackedOf(__kid);
+var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__gp & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
@@ -361,7 +480,21 @@ for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch
 var __sj = __batch.Substep;
 int __total = default;
 var __has = false;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::IdleGame.Caption.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
 {
@@ -480,6 +613,7 @@ if (__len != 0) __kt->Clear(__row);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];
@@ -541,6 +675,7 @@ return true;
 }
 public void Combine(ref int total, in int next) { var __a = total; __a = next; global::IdleGame.Caption.Combine(ref total, in next); __Same(__a, total); }
 }
+static void Lanes_0(__Store __ks, int __kid) { int __v = default; var __l = new Tl.KindLanes(5, false, sizeof(int)) { Lists = 1, Idles = true }; __l.Add(&__v, &__v, 7); __l.Add(&__v, &__v, 4); __ks.AddLanes(__kid, __l, false); }
 internal static void Kind_1(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_1Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_1Walk<byte>(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); }
 static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -560,26 +695,36 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
-var __pk = __ks.PackedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
+if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
@@ -587,7 +732,21 @@ for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch
 var __sj = __batch.Substep;
 int __total = default;
 var __has = false;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::IdleGame.Footage.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 if (__kv != null)
 {
@@ -723,27 +882,37 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
+if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
-var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+if (__gp != 0)
+{
+var __totals = __ks.PackTotals(__kw, __need, __room);
+__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+}
 while (__kb != 0)
 {
-var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
+var __own = (__gp >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
-if (__pview.IsDense(__e)) players.Settle(__e);
+if (!__own && __pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
 var __pulses = 0;
-var __listed = false;
+var __listed = __own && ((__g0) >> __bit & 1) != 0;
 var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
 var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
@@ -751,7 +920,21 @@ for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch
 var __sj = __batch.Substep;
 int __total = default;
 var __has = false;
-if (__sj >= 0)
+if (__own)
+{
+if (__batch.Substep == 0)
+{
+if ((__g0 >> __bit & 1) != 0)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l0.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::IdleGame.Footage.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
+}
+}
+}
+}
+else if (__sj >= 0)
 {
 if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
 {
@@ -920,6 +1103,7 @@ return true;
 }
 public void Combine(ref int total, in int next) { var __a = total; __a = next; global::IdleGame.Footage.Combine(ref total, in next); __Same(__a, total); }
 }
+static void Lanes_1(__Store __ks, int __kid) { int __v = default; var __l = new Tl.KindLanes(5, false, sizeof(int)) { Lists = 1, Idles = false }; __l.Add(&__v, &__v, 7); __l.Add(&__v, &__v, 4); __ks.AddLanes(__kid, __l, false); }
 internal struct KindFill : Tl.IKindFill
 {
 public __Store Store;

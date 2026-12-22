@@ -586,9 +586,26 @@ internal static partial class SystemReader
             }
             var routed = new List<KindDecl>();
             int precombined = 0, inferred = perSystem[a.System.TypeName].Count(static k => k.Associative);
-            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Route(kind, a, kindSites, diagnostics, ref kind.Inferred ? ref inferred : ref precombined));
+            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Listing(Route(kind, a, kindSites, diagnostics, ref kind.Inferred ? ref inferred : ref precombined), a));
             return a with { Kinds = routed, Parallel = parallel };
         }).ToList();
+    }
+
+    static KindDecl Listing(KindDecl kind, SystemAssignment a)
+    {
+        if (kind.Foreign) return kind;
+        var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
+        var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
+        var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
+        static bool Tables(FeederDecl f) => f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
+        var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
+        return kind with
+        {
+            Listed = listed,
+            Cued = spans.Count > 0 && !kind.Precombined && !listed,
+            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(static f => f.Trigger != FeederTrigger.Marker && Tables(f)),
+            TakesRef = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? [])) is not null,
+        };
     }
 
     static KindDecl Route(KindDecl kind, SystemAssignment a, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, List<DeclarationDiagnostic> diagnostics, ref int precombined)

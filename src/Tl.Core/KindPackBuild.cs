@@ -2,7 +2,7 @@ using static Tl.KindStore;
 
 namespace Tl;
 
-internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, KindValues* spans, KindPulseValues* pulses, uint* meta, bool mixed)
+internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore score, KindLanes* lanes, KindValues* spans, KindPulseValues* table, KindPulseValues* sides, uint* meta, bool mixed)
 {
     const int Widest = 8;
 
@@ -12,7 +12,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         internal readonly int[] Codes = codes;
         internal readonly PackTop? Top = top;
         internal readonly ushort Rank = rank;
-        internal int Field = -1, Index;
+        internal int Field = -1, Index, Side = -1;
         internal ushort Ref;
         internal int At, Word;
     }
@@ -24,26 +24,27 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     int[] _at = [];
     int _half;
     ulong _kinds, _pulseKinds;
-    bool[] _fits = [], _apart = [];
-    bool _again;
+    bool[] _fits = [];
 
     internal KindPack* Build(ulong kinds, int limit)
     {
-        _apart = new bool[tables.TimelineCount];
-        for (_kinds = kinds;;)
+        for (var k = _kinds = kinds; k != 0; k &= k - 1)
+            if (!lanes[Tz(k)].Fits) _listed |= k & (0ul - k);
+        while (true)
         {
-            _again = false;
             _plans.Clear();
+            _lists.Clear();
             Drop();
             _words.Clear();
             Admit();
             if (_half == 0) return null;
             var failed = 0ul;
             for (var k = _kinds; k != 0; k &= k - 1)
-                if (!Encode(Tz(k))) failed |= k & (0ul - k);
-            if (_again) continue;
+                if (!Encode(Tz(k), (_listed & k & (0ul - k)) != 0)) failed |= k & (0ul - k);
             if (failed == 0 && Place()) return Fill(limit);
-            _kinds &= ~(failed != 0 ? failed : 1ul << 63 - Leading(_kinds));
+            if (failed == 0) failed = 1ul << 63 - Leading((_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds);
+            _kinds &= ~(failed & _listed);
+            _listed |= failed;
         }
     }
 
@@ -65,19 +66,22 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     {
         _pulseKinds = 0;
         for (var k = _kinds; k != 0; k &= k - 1)
-            if (lanes[Tz(k)].Pulses) _pulseKinds |= k & (0ul - k);
+            if (Side(Tz(k))) _pulseKinds |= k & (0ul - k);
         _at = new int[tables.TimelineCount];
         _fits = new bool[tables.TimelineCount];
         _half = 0;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
-            var fits = _fits[t] = meta[t] != 0 && !_apart[t] && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
+            var fits = _fits[t] = meta[t] != 0 && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
             _at[t] = _half;
             if (fits) _half = checked(_half + (int)tables.Timelines[t].Duration);
         }
     }
 
     static int Row(int half, int at, int duration, int tick, int d) => d * half + at + (d == 0 ? tick : duration - 1 - tick);
+
+    bool Encode(int kind, bool listed)
+        => (listed ? lanes[kind].Pulses || lanes[kind].Alone || List(kind, false) : Encode(kind)) && ((!listed && lanes[kind].Pulses) || !Side(kind) || List(kind, true));
 
     bool Encode(int kind)
     {
@@ -106,7 +110,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
                         }
                         var cell = tables.PulseCell(t, tick, d);
                         if (cell < 0) continue;
-                        var p = pulses + kind;
+                        var p = table + kind;
                         for (var i = p->Start[cell]; i < p->Start[cell + 1]; i++)
                         {
                             var next = p->Data + (nint)i * p->Stride;
@@ -155,10 +159,8 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
                     if (has[r]) codes[r] = KindLanes.Read(values + (long)r * l.Bytes + at, type);
             if (!whole)
             {
-                if (many || _floats.Count == Widest) return false;
+                if (many || !l.Pulses && spans[kind].Mixed || _floats.Count == Widest) return false;
                 floats = true;
-                for (var t = 0; !l.Pulses && spans[kind].Mixed && t < _fits.Length; t++)
-                    if (_fits[t] && spans[kind].Mixes(t, (int)tables.Timelines[t].Duration)) _again = _apart[t] = true;
                 field.Lane = _floats.Count;
                 var column = new float[has.Length];
                 for (var r = 0; r < has.Length; r++) column[r] = has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f;
@@ -422,6 +424,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         p->Floats = _floats.Count;
         p->Record = p->Words * 512 + p->Floats * 256;
         p->Kinds = _kinds;
+        p->Listed = _listed & _kinds;
         p->Mixed = mixed;
         p->Pulses = _pulseKinds;
         p->First = Zeroed<int>(2 * count);
@@ -465,6 +468,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             new Span<float>(p->Rise, p->Floats * p->Cells).Fill(-0f);
         }
         p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 4L * _half + 27L * count;
+        Lists(p);
         for (var v = 0; v < 2 * count; v++)
         {
             int t = v % count, h = v / count, duration = p->Duration[t];
@@ -478,6 +482,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
                 foreach (var plan in _plans)
                     if (plan.Codes.Length != 0) p->Spans[plan.Word * p->SpanCells + to] |= (ushort)(plan.Codes[row] << plan.At);
                 for (var f = 0; f < p->Floats; f++) p->Lifts[f * p->SpanCells + to] = _floats[f][row];
+                foreach (var list in _lists) p->Lists[2 * list.Kind + (list.Pulses ? 1 : 0)].At[to] = list.At[row];
             }
         }
         Bind(p);
@@ -499,6 +504,12 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             foreach (var plan in _plans)
             {
                 if (plan.Kind != k) continue;
+                if (plan.Side >= 0)
+                {
+                    kind->Side[plan.Side] = (ushort)(plan.Ref + 1);
+                    kind->Lanes |= 1ul << plan.Ref / 64;
+                    continue;
+                }
                 if (plan.Codes.Length != 0 && (plan.Top == null || kind->Marks == 0)) kind->Mark[kind->Marks++] = plan.Ref;
                 if (plan.Field < 0) continue;
                 if (plan.Field != last)
