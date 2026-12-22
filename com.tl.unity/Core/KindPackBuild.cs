@@ -28,7 +28,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
 
     internal KindPack* Build(ulong kinds, int limit)
     {
-        for (_kinds = kinds; _kinds != 0;)
+        for (_kinds = kinds;;)
         {
             _plans.Clear();
             Drop();
@@ -41,8 +41,6 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             if (failed == 0 && Place()) return Fill(limit);
             _kinds &= ~(failed != 0 ? failed : 1ul << 63 - Leading(_kinds));
         }
-        Drop();
-        return null;
     }
 
     static int Leading(ulong value)
@@ -69,13 +67,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         _half = 0;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
-            var fits = meta[t] != 0 && tables.Timelines[t].Duration < ushort.MaxValue;
-            for (var p = tables.PairStart[t]; fits && p < tables.PairStart[t + 1]; p++)
-            {
-                var feeder = tables.Sec.Feeders + (tables.Pairs[p] & 0xffff);
-                fits = feeder->Trigger != 0 || (_kinds & ~_pulseKinds & 1ul << feeder->Kind) != 0;
-            }
-            _fits[t] = fits;
+            var fits = _fits[t] = meta[t] != 0 && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
             _at[t] = _half;
             if (fits) _half = checked(_half + (int)tables.Timelines[t].Duration);
         }
@@ -412,7 +404,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             word.Sums = (ushort)((1 << word.Bits) - 1);
             _words[w] = word;
         }
-        return _words.Count is > 0 and <= Widest;
+        return _words.Count <= Widest;
     }
 
     KindPack* Fill(int limit)
@@ -454,10 +446,10 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         p->SpanCells = p->SpanCells + 63 & ~63;
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
-        p->Spans = Zeroed<ushort>(p->Words * p->SpanCells);
+        p->Spans = Zeroed<ushort>(Math.Max(1, p->Words * p->SpanCells));
         p->Frame = Zeroed<ushort>(p->Words * p->Cells + 2 * KindPack.Pad);
         p->Where = Zeroed<int>(cells + KindPack.Pad);
-        p->Word = Zeroed<PackWord>(p->Words);
+        p->Word = Zeroed<PackWord>(Math.Max(1, p->Words));
         for (var w = 0; w < p->Words; w++) p->Word[w] = _words[w];
         if (p->Floats != 0)
         {

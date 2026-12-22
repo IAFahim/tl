@@ -133,14 +133,20 @@ public unsafe struct KindTable
 
     void Page(int word)
     {
-        if (_rowBytes == 0 || Volatile.Read(ref *(nint*)(_pages + word)) != 0) return;
-        var page = (nint)Zeroed(64 * (nuint)_rowBytes);
-        if (Interlocked.CompareExchange(ref *(nint*)(_pages + word), page, 0) != 0) NativeMemory.AlignedFree((void*)page);
+        if (_rowBytes == 0 || _pages[word] != null) return;
+        var page = (IntPtr)Zeroed(64 * (nuint)_rowBytes);
+        if (Interlocked.CompareExchange(ref *(IntPtr*)(_pages + word), page, IntPtr.Zero) != IntPtr.Zero) NativeMemory.AlignedFree((void*)page);
     }
 
     internal void Trim(int word)
     {
-        if (_pages[word] == null || Active[word] != 0 || Spilled[word] != 0) return;
+        if (Active[word] != 0) return;
+        for (; Spilled[word] != 0; Spilled[word] &= Spilled[word] - 1)
+        {
+            var row = (word << 6) + Tz(Spilled[word]);
+            NativeMemory.AlignedFree(HeapOf(row));
+            if (Inline == 0) _heap[row] = null;
+        }
         NativeMemory.AlignedFree(_pages[word]);
         _pages[word] = null;
     }
