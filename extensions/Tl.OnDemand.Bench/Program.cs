@@ -37,8 +37,8 @@ public static class Program
             for (var i = 0; i < 8 || clock.ElapsedMilliseconds < 400; i++) step();
             Thread.Sleep(200);
         }
-        var bytes = GC.GetAllocatedBytesForCurrentThread();
         var samples = new double[runs];
+        var bytes = GC.GetAllocatedBytesForCurrentThread();
         for (var r = 0; r < runs; r++)
         {
             var clock = Stopwatch.StartNew();
