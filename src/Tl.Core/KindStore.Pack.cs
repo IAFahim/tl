@@ -39,7 +39,7 @@ public sealed unsafe partial class KindStore
     ulong** _allowed;
     bool _mixes, _mixing, _deep, _waited;
     int _packEpoch = -1, _valuesEpoch;
-    int _packStep, _packTurned, _packLead, _packFresh;
+    int _packStep, _packTurned, _packMoved, _packLead, _packFresh;
     ulong _packLive, _packOwed;
     ulong _packFirst, _packLater, _packKeep;
     int* _packFrom;
@@ -451,10 +451,10 @@ public sealed unsafe partial class KindStore
             if (_tries[w] != 0) _tries[w] = 0;
             if (packed != 0)
             {
-                if (_packTurned == _packStep)
+                if (_packTurned == _packStep || _packMoved == _packStep)
                 {
                     c->Live = false;
-                    for (var bits = packed; bits != 0; bits &= bits - 1)
+                    for (var bits = _packTurned == _packStep ? packed : packed & c->Finite; bits != 0; bits &= bits - 1)
                         if (Redue((w << 6) + Tz(bits), step)) todo |= bits & 0ul - bits;
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
