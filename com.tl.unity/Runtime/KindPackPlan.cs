@@ -321,7 +321,6 @@ namespace Tl.Unity
                     for (var f = 0; f < p->Kind[i].Count; f++) floats |= p->Fields[p->Kind[i].First + f].Op == global::Tl.PackOp.Float;
                     if (!floats) kinds |= 1ul << _kindOf[i];
                 }
-                if ((_zeros & _spans) == 0) return false;
                 var cost = 0;
                 var widths = new int[17];
                 for (var w = 0; w < p->Words; w++)
