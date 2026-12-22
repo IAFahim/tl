@@ -125,7 +125,7 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
             {
                 if (!kinds[k].Pulses || columns[k].Count == 0) continue;
-                W(writer, "if (__l" + k + " && !(" + Ready(columns[k]).Substring(4) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
+                W(writer, "if (__l" + k + " && (" + string.Join(" || ", columns[k].ConvertAll(static c => "__c" + c + " == null")) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
             }
             for (var k = 0; k < kinds.Count; k++)
             {
