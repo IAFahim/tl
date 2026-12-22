@@ -47,12 +47,12 @@ namespace Arena
     {
         [Pulse(typeof(Sum<Score>), On = ClipEvent.Start)] public static Score Gain(in TlFrame<ScoreClip> frame) => new() { Points = frame.Direction * frame.Clip.Points, Bonus = frame.Clip.Bonus };
         [Feeds(typeof(Sum<Score>))] public static Score Drip(in TlFrame<ScoreClip> frame) => new() { Points = 1, Bonus = 0.5f };
-        [Pulse(typeof(Sum<Score>), On = ClipEvent.End)] public static Score Finish(in TlFrame<ScoreClip> frame) => new() { Points = (frame.Flags & FrameFlags.Interrupted) != 0 ? 100 : 10 };
+        [Pulse(typeof(Sum<Score>), On = ClipEvent.End)] public static Score Finish(in TlFrame<ScoreClip> frame) => new() { Points = (frame.Flags & FrameFlags.Interrupted) != 0 ? 100 : (frame.Flags & FrameFlags.Synthetic) != 0 ? 1000 : 10 };
     }
 
     public struct StanceTrack : ITlTrack<StanceClip>
     {
-        [Feeds(typeof(Set<Stance>))] public static Stance Hold(in TlFrame<StanceClip> frame) => new() { Kind = frame.Clip.Kind + (frame.IsBackward ? 100 : 0), Lean = frame.Clip.Lean * frame.WithinClip };
+        [Feeds(typeof(Set<Stance>))] public static Stance Hold(in TlFrame<StanceClip> frame) => new() { Kind = frame.Clip.Kind + (frame.IsBackward ? 100 : 0) + ((frame.Flags & FrameFlags.Synthetic) != 0 ? 1000 : 0), Lean = frame.Clip.Lean * frame.WithinClip };
     }
 
     public struct ShieldTrack : ITlTrack<ShieldClip>
@@ -108,6 +108,35 @@ namespace Arena
         [Feeds(typeof(SpentKind))] public static int Spend(in TlFrame<FuelClip> frame) => 1;
     }
 
+    [TlState] public partial struct Height { public int Value; }
+    public struct LiftClip { public int To; }
+    public struct ClimbClip { public int By; }
+
+    [TlKind]
+    public struct LiftKind
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Height height) => height.Value = total;
+    }
+
+    [TlKind(Accepts = KindEntries.Both, Order = 1)]
+    public struct ClimbKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Height height) => height.Value += total;
+    }
+
+    public struct LiftTrack : ITlTrack<LiftClip>
+    {
+        [Feeds(typeof(LiftKind))] public static int Lift(in TlFrame<LiftClip> frame) => frame.Clip.To + frame.WithinClip;
+    }
+
+    public struct ClimbTrack : ITlTrack<ClimbClip>
+    {
+        [Feeds(typeof(ClimbKind))] public static int Climb(in TlFrame<ClimbClip> frame) => (frame.Flags & FrameFlags.Synthetic) != 0 ? 1000 : frame.Clip.By;
+        [Pulse(typeof(ClimbKind), On = ClipEvent.End)] public static int Top(in TlFrame<ClimbClip> frame) => 10 * frame.Clip.By;
+    }
+
     [OnDemand]
     public partial struct CappedView
     {
@@ -157,5 +186,6 @@ namespace Arena
     public partial struct PoseView
     {
         public Tl.Pack.Motion.Pose Pose;
+        public Height Height;
     }
 }

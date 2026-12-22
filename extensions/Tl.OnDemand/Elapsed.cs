@@ -41,7 +41,6 @@ internal unsafe struct Elapsed : IHistory
                 if (p.Laps == 0 || (quiet = plan->QuietAt(p.Row, duration - 1)) < 0) continue;
                 back = p.To + duration - quiet;
             }
-            if (back >= p.To - p.From + p.Laps * duration) continue;
             best = Math.Max(best, Motion.TickOf(in Slots[p.Slot], p.Crossed - back));
         }
         return best;

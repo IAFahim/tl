@@ -61,7 +61,7 @@ public static class Libraries
             if (channels.Count != 0 && random.Next(4) == 0) line.Channel = channels[random.Next(channels.Count)];
             var tracks = 1 + random.Next(6);
             for (var n = 0; n < tracks; n++)
-                line.Tracks.Add(random.Next(19) switch
+                line.Tracks.Add(random.Next(21) switch
                 {
                     0 => Track<TlNoSettings<RageClip>, RageClip>(random, duration, false, () => new() { Gain = random.Next(1, 9) }),
                     1 => Track<TlNoSettings<ScoreClip>, ScoreClip>(random, duration, false, () => new() { Points = random.Next(1, 9), Bonus = Number(4) }),
@@ -81,6 +81,8 @@ public static class Libraries
                     15 => Track<TlNoSettings<Pack.Motion.MoveClip>, Pack.Motion.MoveClip>(random, duration, false, () => new() { From = Triple(9), To = Triple(9), Priority = random.Next(3) }),
                     16 => Track<TlNoSettings<Pack.Motion.StepClip>, Pack.Motion.StepClip>(random, duration, false, () => new() { By = Triple(9) }),
                     17 => Track<TlNoSettings<Pack.Influence.AuraClip>, Pack.Influence.AuraClip>(random, duration, false, () => new() { Gain = random.Next(1, 9) }),
+                    18 => Track<TlNoSettings<LiftClip>, LiftClip>(random, duration, false, () => new() { To = random.Next(-40, 40) }),
+                    19 => Track<TlNoSettings<ClimbClip>, ClimbClip>(random, duration, false, () => new() { By = random.Next(-4, 5) }),
                     _ => Track<TlNoSettings<Pack.Motion.SpinClip>, Pack.Motion.SpinClip>(random, duration, false, () => new() { FromYaw = Number(9), ToYaw = Number(9) }),
                 });
             for (var n = random.Next(3); n > 0; n--)
@@ -122,6 +124,7 @@ public sealed class Today : IDisposable
     readonly Pack.Stats.Attack[] _attack;
     readonly Pack.Motion.Tint[] _tint;
     readonly Pack.Motion.Pose[] _pose;
+    readonly Height[] _height;
 
     public Today(byte[] library, int entities, int slots)
     {
@@ -134,20 +137,20 @@ public sealed class Today : IDisposable
         Pose = new PoseView[entities];
         (_rage, _score, _stance, _shield, _trail, _heat) = (new Rage[entities], new Score[entities], new Stance[entities], new Shield[entities], new Trail[entities], new Heat[entities]);
         (_motion, _health, _stamina, _walk, _jump) = (new KindPure.Motion[entities], new KindPure.Health[entities], new KindPure.Stamina[entities], new KindPure.WalkStat[entities], new KindPure.JumpPower[entities]);
-        (_force, _emission, _bag, _life, _attack, _tint, _pose) = (new Pack.Force.Force[entities], new Pack.Influence.Emission[entities], new Pack.Inventory.Bag[entities], new Pack.Stats.Health[entities], new Pack.Stats.Attack[entities], new Pack.Motion.Tint[entities], new Pack.Motion.Pose[entities]);
+        (_force, _emission, _bag, _life, _attack, _tint, _pose, _height) = (new Pack.Force.Force[entities], new Pack.Influence.Emission[entities], new Pack.Inventory.Bag[entities], new Pack.Stats.Health[entities], new Pack.Stats.Attack[entities], new Pack.Motion.Tint[entities], new Pack.Motion.Pose[entities], new Height[entities]);
     }
 
     public void Push(int e)
     {
         (_rage[e], _score[e], _stance[e], _shield[e], _trail[e], _heat[e]) = (Arena[e].Rage, Arena[e].Score, Arena[e].Stance, Arena[e].Shield, Arena[e].Trail, Arena[e].Heat);
         (_motion[e], _health[e], _stamina[e], _walk[e], _jump[e]) = (Pure[e].Motion, Pure[e].Health, Pure[e].Stamina, Pure[e].Walk, Pure[e].Jump);
-        (_force[e], _emission[e], _bag[e], _life[e], _attack[e], _tint[e], _pose[e]) = (Pack[e].Force, Pack[e].Emission, Pack[e].Bag, Pack[e].Health, Pack[e].Attack, Pack[e].Tint, Pose[e].Pose);
+        (_force[e], _emission[e], _bag[e], _life[e], _attack[e], _tint[e], _pose[e], _height[e]) = (Pack[e].Force, Pack[e].Emission, Pack[e].Bag, Pack[e].Health, Pack[e].Attack, Pack[e].Tint, Pose[e].Pose, Pose[e].Height);
     }
 
     public void Tick()
     {
         World.Tick(Players);
-        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C6_Score = _score, C7_Stance = _stance, C8_Shield = _shield }.Run(World, Players);
+        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C6_Height = _height, C7_Score = _score, C8_Stance = _stance, C9_Shield = _shield }.Run(World, Players);
         new KindPure.Movement { Motion = _motion, WalkStat = _walk, JumpPower = _jump, Stamina = _stamina }.Run(World, Players);
         new KindPure.Vitals { Health = _health }.Run(World, Players);
         new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = _force }.Run(World, Players);
@@ -160,7 +163,7 @@ public sealed class Today : IDisposable
             Arena[e] = new() { Rage = _rage[e], Score = _score[e], Stance = _stance[e], Shield = _shield[e], Trail = _trail[e], Heat = _heat[e] };
             Pure[e] = new() { Motion = _motion[e], Health = _health[e], Stamina = _stamina[e], Walk = _walk[e], Jump = _jump[e] };
             Pack[e] = new() { Force = _force[e], Emission = _emission[e], Bag = _bag[e], Health = _life[e], Attack = _attack[e], Tint = _tint[e] };
-            Pose[e] = new() { Pose = _pose[e] };
+            Pose[e] = new() { Pose = _pose[e], Height = _height[e] };
         }
     }
 

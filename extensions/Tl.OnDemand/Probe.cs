@@ -98,6 +98,8 @@ internal sealed unsafe class Probe<TRow> where TRow : unmanaged, IOnDemandRow
         {
             for (var i = 0; i < _count.Length; i++)
                 _count[i] = _plan.Kinds[i / Ticks].Samples == 0 ? 0 : Math.Max(0, Next(Most + 3) - 2);
+            for (var k = 0; k < _plan.KindCount; k++)
+                if (Next(4) == 0) new Span<int>(_count, k * Ticks, Ticks).Clear();
             for (var i = 0; i < _pick.Length; i++) _pick[i] = Next(Math.Max(1, _plan.Kinds[i / (Ticks * Most)].Samples));
             var ticked = Row();
             var read = ticked;

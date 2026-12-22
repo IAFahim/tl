@@ -145,6 +145,7 @@ public sealed unsafe class Match : IDisposable
         _today.Pure[e].Walk.Value = _random.Next(4);
         _today.Pack[e].Health.Value = _random.Next(100);
         _today.Pose[e].Pose.Position.x = _random.Next(100);
+        _today.Pose[e].Height.Value = _random.Next(100);
         _today.Push(e);
         Watch(e);
         _arena.Table.Write(e, _today.Arena[e].Rage);
@@ -152,6 +153,7 @@ public sealed unsafe class Match : IDisposable
         _pure.Table.Write(e, _today.Pure[e].Walk);
         _pack.Table.Write(e, _today.Pack[e].Health);
         _pose.Table.Write(e, _today.Pose[e].Pose);
+        _pose.Table.Write(e, _today.Pose[e].Height);
         Compare(e);
     }
 

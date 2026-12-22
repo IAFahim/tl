@@ -117,8 +117,9 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         if ((uint)entity >= (uint)_entities) Outside(entity);
         if (ahead < 0) throw new ArgumentOutOfRangeException(nameof(ahead));
+        if (ahead == 0) return Read<T>(entity);
         var head = At(entity);
-        var due = ahead == 0 ? 0 : DueOf(entity, head);
+        var due = DueOf(entity, head);
         return due == 0 || due > Now - head->Anchor + ahead ? ReadAt<T>(head, Now + ahead, entity, false) : Foresee<T>(entity, Now + ahead);
     }
 
