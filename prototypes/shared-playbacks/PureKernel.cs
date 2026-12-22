@@ -251,6 +251,15 @@ static unsafe class PureKernel
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void Spread(float* current, int stride, int* rows, float* lanes)
+    {
+        var low = Vector256.Load(rows);
+        var high = Vector256.Load(rows + 8);
+        for (var part = 0; part < 3; part++, current += stride, lanes += 16)
+            Vector512.Create(Avx2.GatherVector256(current, low, 4), Avx2.GatherVector256(current, high, 4)).Store(lanes);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Apply(in PureColumns columns, int first, float* totals)
     {
         var none = Vector512.Create(None);

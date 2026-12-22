@@ -43,6 +43,7 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
     readonly ulong* _dirty;
     ulong* _now;
     int* _rowOf;
+    float* _current;
     int* _sharers;
     int* _freeRows;
     int _freeCount;
@@ -69,6 +70,7 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
         }
         if (!shareRows) return;
         _rowOf = Zeroed<int>((long)_blocks * Block);
+        _current = Zeroed<float>((long)_blocks * Block * 3);
         _sharers = Zeroed<int>((long)_blocks * Block);
         _freeRows = Zeroed<int>(entities);
         for (var e = 0; e < entities; e++) _sharers[_rowOf[e] = e] = 1;
@@ -80,7 +82,7 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
 
     public override long NativeBytes => (long)_blocks * Block * _slots * sizeof(T) + (_blocks * Block + 63) / 64 * 8
         + (_direct ? _moments.Ids * 8L : (long)_blocks * Block * Ahead * 12)
-        + (_rowOf == null ? 0 : (long)_blocks * Block * 12);
+        + (_rowOf == null ? 0 : (long)_blocks * Block * 24);
 
     int RowOf(int entity) => _rowOf == null ? entity : _rowOf[entity];
 
@@ -248,6 +250,7 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
         _columns = columns;
         if (_direct) Refresh();
         else Run(&EvaluateLane, workers);
+        if (_rowOf != null) Run(&CollectLane, workers);
         Run(&ApplyLane, workers);
         for (var i = 0; i < _lateCount; i++)
         {
@@ -282,18 +285,11 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
 
     static void EvaluateLane(void* state, int first, int end, int chunk) => Self(state).Evaluate(first, end);
 
+    static void CollectLane(void* state, int first, int end, int chunk) => Self(state).Collect(first * 4, Math.Min(end * 4, Self(state)._blocks));
+
     static void ApplyLane(void* state, int first, int end, int chunk) => Self(state).Apply(first * 4, Math.Min(end * 4, Self(state)._blocks));
 
-    void Refresh()
-    {
-        var lift = (uint*)_moments.Lift;
-        var mix = _moments.Mix;
-        for (var id = 0; id < _moments.Ids; id++)
-        {
-            var row = _moments.RowOf(T.CreateTruncating(id));
-            _now[id] = lift[row] | (ulong)mix[row] << 32;
-        }
-    }
+    void Refresh() => _moments.CopyNow(_now);
 
     float* TotalsOf(int block, int lane) => _totals + ((long)block * Ahead + lane) * Block * 3;
 
@@ -329,7 +325,7 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
         for (var b = from; b < end; b++)
         {
             float* totals;
-            if (_rowOf != null) Gather(b, totals = lanes);
+            if (_rowOf != null) PureKernel.Spread(_current, _blocks * Block, _rowOf + b * Block, totals = lanes);
             else if (_direct) PureKernel.Gather(_moments, _now, _ids + (long)b * Block * _slots, _slots, totals = lanes);
             else totals = TotalsOf(b, LaneOf(b));
             var first = b * Block;
@@ -338,21 +334,20 @@ public sealed unsafe class SharedTable<T> : SharedTable where T : unmanaged, IBi
         }
     }
 
-    void Gather(int block, float* lanes)
+    void Collect(int from, int end)
     {
-        for (var i = 0; i < Block; i++)
+        var used = _entities - _freeCount;
+        var stride = _blocks * Block;
+        for (var b = from; b < end && b * Block < used; b++)
         {
-            var row = _rowOf[block * Block + i];
-            var from = TotalsOf(row / Block, LaneOf(row / Block)) + row % Block;
-            lanes[i] = from[0];
-            lanes[i + Block] = from[Block];
-            lanes[i + 2 * Block] = from[2 * Block];
+            var totals = TotalsOf(b, LaneOf(b));
+            for (var part = 0; part < 3; part++) Vector512.Load(totals + part * Block).Store(_current + part * stride + b * Block);
         }
     }
 
     public override void Dispose()
     {
         _moments.Dispose();
-        foreach (var at in new nint[] { (nint)_ids, (nint)_totals, (nint)_dirty, (nint)_now, (nint)_rowOf, (nint)_sharers, (nint)_freeRows, (nint)_late }) Free((void*)at);
+        foreach (var at in new nint[] { (nint)_ids, (nint)_totals, (nint)_dirty, (nint)_now, (nint)_rowOf, (nint)_current, (nint)_sharers, (nint)_freeRows, (nint)_late }) Free((void*)at);
     }
 }

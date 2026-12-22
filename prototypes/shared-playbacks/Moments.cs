@@ -45,6 +45,7 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
     readonly int* _ring;
     readonly int* _turn;
     readonly long* _entry;
+    readonly ulong* _both;
 
     public readonly int Ids, Rows, Mortal;
     public readonly T* Origin;
@@ -89,6 +90,7 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
         Mix = Zeroed<uint>(rows);
         Speeds = Zeroed<float>(256);
         _entry = Zeroed<long>(rows);
+        _both = Zeroed<ulong>(rows);
         Speeds[0] = -0f;
         var speeds = 1;
         for (var r = 0; r < rows; r++) Lift[r] = -0f;
@@ -111,6 +113,7 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
             }
             for (var p = 0; p < _ring[t]; p++) Origin[_first[t] + p] = T.CreateTruncating(_row[t] + p);
         }
+        for (var r = 0; r < rows; r++) _both[r] = ((uint*)Lift)[r] | (ulong)Mix[r] << 32;
     }
 
     uint Pack(in BakedTick value, ref int speeds)
@@ -124,7 +127,7 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
         return (uint)value.Damage | (uint)value.Stamina << 16 | (value.Priority + 1u) << 8 | (uint)index << 24;
     }
 
-    public long Bytes => (long)Ids * sizeof(T) + (long)Rows * 16 + 1024 + (long)_timelines * 20;
+    public long Bytes => (long)Ids * sizeof(T) + (long)Rows * 24 + 1024 + (long)_timelines * 20;
 
     public void Turn()
     {
@@ -135,6 +138,20 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
             var p = _turn[t] == 0 ? _ring[t] - 1 : _turn[t] - 1;
             _turn[t] = p;
             Origin[_first[t] + p] = T.CreateTruncating(_row[t] - Clock);
+        }
+    }
+
+    public void CopyNow(ulong* now)
+    {
+        now[0] = _both[Ahead];
+        for (var t = 1; t <= _timelines; t++)
+        {
+            var to = now + _first[t];
+            var from = _both + _row[t];
+            var turn = _turn[t];
+            var rest = _ring[t] - turn;
+            new Span<ulong>(from, rest).CopyTo(new Span<ulong>(to + turn, rest));
+            new Span<ulong>(from + rest, turn).CopyTo(new Span<ulong>(to, turn));
         }
     }
 
@@ -167,6 +184,6 @@ public sealed unsafe class Moments<T> : IDisposable where T : unmanaged, IBinary
 
     public void Dispose()
     {
-        foreach (var at in new nint[] { (nint)_first, (nint)_row, (nint)_length, (nint)_ring, (nint)_turn, (nint)_entry, (nint)Origin, (nint)Lift, (nint)Mix, (nint)Speeds }) Free((void*)at);
+        foreach (var at in new nint[] { (nint)_first, (nint)_row, (nint)_length, (nint)_ring, (nint)_turn, (nint)_entry, (nint)_both, (nint)Origin, (nint)Lift, (nint)Mix, (nint)Speeds }) Free((void*)at);
     }
 }
