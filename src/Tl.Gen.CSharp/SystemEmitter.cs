@@ -322,7 +322,7 @@ internal sealed class SystemEmitter
         foreach (var i in values)
         {
             var kind = assignment.Kinds[i];
-            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}{(kind.Inferred ? $"__b.Exact = {(kind.Ordered ? 2 : 1)}; " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(Store.IndexOf(\"{kind.Id}\"), __me, __r, ref __s, __id); }}");
+            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}var __at = Store.IndexOf(\"{kind.Id}\"); {(kind.Ordered ? "__b.Exact = true; " : "")}{(kind.Inferred ? "try { " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(__at, __me, __r, ref __s, __id); {(kind.Inferred ? "} catch when (__b.Drop(__at)) { } " : "")}}}");
         }
         Close(2);
     }
