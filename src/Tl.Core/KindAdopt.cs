@@ -92,6 +92,19 @@ public sealed unsafe partial class KindStore
         if (held) Monitor.Exit(_joinGate);
     }
 
+    KindCrossing* Copies(int entity, out int samples)
+    {
+        samples = 0;
+        if (!_sampled) return null;
+        var held = Hold();
+        try
+        {
+            samples = SamplesOf(entity);
+            return samples == 0 ? null : CrossingsOf(entity);
+        }
+        finally { Release(held); }
+    }
+
     internal void Touch(int entity)
     {
         if (_packed == null) return;
@@ -126,7 +139,7 @@ public sealed unsafe partial class KindStore
     bool Bounds(int entity)
     {
         var h = _players.Params.Header;
-        return _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
+        return _packBound != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
     }
 
     bool Speaks(int entity)
@@ -323,9 +336,9 @@ public sealed unsafe partial class KindStore
     int Crossed(int entity, KindCrossing* into, out bool cold)
     {
         var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), samples = SamplesOf(entity), from = n, count = 0, depth = 1;
-        var copies = samples == 0 ? null : CrossingsOf(entity);
-        cold = samples != 0 || _packBound != 0 && Bounds(entity);
+        int n = _players.CountOf(entity), from = n, count = 0, depth = 1;
+        var copies = Copies(entity, out var samples);
+        cold = samples != 0 || Bounds(entity);
         for (var i = 0; i < n; i++)
         {
             if (slots[i].Timeline == 0) continue;

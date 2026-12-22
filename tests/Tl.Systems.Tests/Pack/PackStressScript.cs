@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Tl.Systems.Tests;
@@ -41,7 +42,7 @@ public sealed record PackReference(string Name, Action<KindStore> Set);
 
 public sealed class PackTally
 {
-    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames, Work, Worded, Listed;
+    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames, Work, Worded, Listed, Shape;
     public readonly long[] Ops = new long[(int)PackOp.Poke + 1];
     public readonly SortedSet<string> Unwritten = new(StringComparer.Ordinal), Written = new(StringComparer.Ordinal);
 
@@ -80,13 +81,14 @@ public sealed class PackScript
     public int Reach { get; init; }
     public int Mute { get; init; }
     public bool Slow { get; init; }
+    public byte Soil { get; init; } = 0xA5;
     public IReadOnlyList<PackAct> Acts { get; init; } = [];
     public IReadOnlyList<(int Timeline, int Track)> Without { get; init; } = [];
 
-    internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, int? mute = null, bool? slow = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
+    internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, int? mute = null, bool? slow = null, byte? soil = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
     {
         Profile = Profile, Seed = Seed, Flavor = Flavor, Library = Library, Own = Own, Rows = rows ?? Rows, Slots = slots ?? Slots, Steps = steps ?? Steps, Workers = workers ?? Workers,
-        Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Acts = acts ?? Acts, Without = without ?? Without,
+        Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Soil = soil ?? Soil, Acts = acts ?? Acts, Without = without ?? Without,
     };
 
     static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
@@ -96,6 +98,14 @@ public sealed class PackScript
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
     public int Packed(KindStore kinds) => kinds.PackedEntities;
     public long Work(KindStore kinds) => kinds.PackWork;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public unsafe void Dirty()
+    {
+        var bytes = stackalloc byte[1 << 16];
+        new Span<byte>(bytes, 1 << 16).Fill(Soil);
+        if (bytes[Seed & 1023] != Soil) throw new InvalidOperationException();
+    }
 
     public PackAct[] Sorted() => Acts.OrderBy(static a => a.Step).ThenBy(static a => a.Frame).ThenBy(static a => a.At).ToArray();
 
@@ -111,6 +121,7 @@ public sealed class PackScript
         if (Reach != 0) text.Append($" Reach = {Reach},");
         if (Mute != 0) text.Append($" Mute = {Mute},");
         if (Slow) text.Append(" Slow = true,");
+        if (Soil != 0xA5) text.Append($" Soil = {Soil},");
         if (Without.Count != 0) text.Append($"\n    Without = [{string.Join(", ", Without.Select(static w => $"({w.Timeline}, {w.Track})"))}],");
         text.Append("\n    Acts =\n    [\n");
         foreach (var act in Sorted()) text.Append("        ").Append(act).Append(",\n");
@@ -138,8 +149,9 @@ public sealed class PackScript
             Limit = random.Pick([65536, 65536, 1024, 1]),
             Watch = random.Pick([1, 1, 3, 17]),
             Reach = reach,
-            Mute = random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
+            Mute = shape.Steps < 5000 && random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
             Slow = random.Chance(shape.Slow),
+            Soil = random.Pick<byte>([0xA5, 0xFF, 0x7F, 1]),
         };
         return script.With(acts: new PackWriter(script, shape, random).Write());
     }

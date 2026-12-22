@@ -96,7 +96,7 @@ public sealed partial class PackStressTests(ITestOutputHelper output)
     [InlineData("rated", 10)]
     [InlineData("rewinds", 10)]
     [InlineData("events", 8)]
-    [InlineData("pulses", 10)]
+    [InlineData("pulses", 12)]
     [InlineData("alone", 24)]
     [InlineData("again", 10)]
     [InlineData("returns", 8)]
@@ -113,6 +113,19 @@ public sealed partial class PackStressTests(ITestOutputHelper output)
             if (Check(profile, seed, tally, 20) is { } report) Assert.Fail(report);
         output.WriteLine($"{profile} on {Tier}: {seeds} seeds in {watch.Elapsed.TotalSeconds:0.00} s, {tally}");
         if (ExpectPacked) Assert.True(tally.Packed > 0, "no entity was packed");
+    }
+
+    [Fact]
+    public void WhatPacksDoesNotDependOnWhatTheStackHeld()
+    {
+        for (var seed = 0; seed < 12; seed++)
+        {
+            var script = PackScript.Make(seed % 2 == 0 ? "calm" : "churn", seed).With(steps: 6);
+            PackTally clean = new(), dirty = new();
+            Assert.Null(Play(script.With(soil: 0), clean));
+            Assert.Null(Play(script.With(soil: 0x7F), dirty));
+            Assert.Equal(clean.Shape, dirty.Shape);
+        }
     }
 
     [Fact]

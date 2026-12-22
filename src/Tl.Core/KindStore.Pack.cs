@@ -37,7 +37,7 @@ public sealed unsafe partial class KindStore
     ulong* _unpacked;
     ulong* _tries;
     ulong** _allowed;
-    bool _mixes, _mixing, _deep, _waited;
+    bool _mixes, _mixing, _deep, _waited, _plain;
     int _packEpoch = -1, _valuesEpoch;
     static long _serials;
     int _packStep, _packTurned, _packLead, _packFresh, _counts;
@@ -397,7 +397,7 @@ public sealed unsafe partial class KindStore
 
     bool PackBegin()
     {
-        if (!DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
+        if (_plain || !DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
         {
             Unpack();
             _packLive = _packLists = 0;

@@ -338,6 +338,7 @@ public static unsafe class PackStressHost
             foreach (var arm in lead)
             {
                 Doing = arm.Name + " tick";
+                script.Dirty();
                 arm.World.Tick(arm.Players, forward, arm.Workers);
             }
             if (Do(lead, ref i, end, 1, frame, ref forward) is { } late) return late;
@@ -348,6 +349,7 @@ public static unsafe class PackStressHost
                     foreach (var arm in lead)
                     {
                         Doing = arm.Name + " system " + PackScript.SystemNames[s];
+                        script.Dirty();
                         arm.Run(s, forward, spans[s], Step + frame);
                     }
                     if (frame != 0) lead[0].Discard();
@@ -620,6 +622,7 @@ public static unsafe class PackStressHost
             tally.Work = script.Work(arms[0].Kinds);
             for (var k = 0; k < arms[0].Kinds.KindCount; k++)
             {
+                tally.Shape = tally.Shape * 31 + (arms[0].Kinds.IsPacking(k) ? 1 : 2);
                 if (arms[0].Kinds.IsPacking(k)) tally.Worded++;
                 if (arms[0].Kinds.HasLists(k)) tally.Listed++;
             }
