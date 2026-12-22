@@ -35,7 +35,7 @@ public static unsafe class Bench
         void Cell<TSum>(Shape s, PureTables<TSum> tables, int rows, int active) where TSum : unmanaged, INumber<TSum> => Measure(s, timelines, tables, rows, active, certified);
     }
 
-    static void Begin(IArm arm, Shape shape, int entities, int slots, string starts)
+    static void Begin(IArm arm, Shape shape, int entities, int slots, string starts, ushort[] playing)
     {
         var random = new Random(12345);
         for (var e = 0; e < entities; e++)
@@ -44,6 +44,7 @@ public static unsafe class Bench
                 var timeline = starts == "pattern" ? (e * 7 + k * 13) % shape.Timelines : random.Next(shape.Timelines);
                 var at = starts == "pattern" ? (e * 31 + k * 17) % 30 : starts == "sync" ? 0 : random.Next(Shapes.DurationOf(shape, timeline));
                 arm.Start(e, (ushort)(timeline + 1), at);
+                if (playing.Length != 0) playing[e * slots + k] = (ushort)(timeline + 1);
             }
     }
 
@@ -58,21 +59,22 @@ public static unsafe class Bench
         var shift = Number("--tile", entities <= 1 << 16 || fit <= 1 ? 30 : Math.Max(16, BitOperations.Log2((uint)(entities / fit - 1)) + 1));
         var library = only == "edge" ? [] : Shapes.Bake(timelines);
         using var workers = Number("--workers", 1) > 1 ? new TlWorkers(Number("--workers", 1)) : null;
-        var arms = new List<(string Name, IArm Arm, List<double> All, List<double> Medians, double Setup, long Resident)>();
+        var arms = new List<(string Name, IArm Arm, List<double> All, List<double> Medians, double Setup, long Resident, ushort[] Playing)>();
         EdgeArm<TSum>? edge = null;
         var churn = Number("--churn", 0);
-        var room = slots + (churn == 0 ? 0 : 4);
+        var room = slots + (churn == 0 ? 0 : 8);
         foreach (var name in new[] { "today", "edge", "wheel" })
         {
             if (only != "both" && !only.Split(',').Contains(name) || only == "both" && name == "wheel") continue;
             var before = Resident();
+            var playing = churn == 0 ? [] : new ushort[entities * slots];
             var clock = Stopwatch.StartNew();
             IArm arm = name == "today" ? new TodayArm(library, entities, room, false) : name == "wheel" ? new WheelArm<TSum>(tables, entities, slots) : edge = new EdgeArm<TSum>(tables, entities, room, shift, false);
-            Begin(arm, shape, entities, slots, starts);
+            Begin(arm, shape, entities, slots, starts, playing);
             arm.Step(workers);
             var setup = clock.Elapsed.TotalMilliseconds;
             for (var i = 0; i < warmup; i++) arm.Step(workers);
-            arms.Add((name, arm, [], [], setup, Resident() - before));
+            arms.Add((name, arm, [], [], setup, Resident() - before, playing));
         }
         if (edge != null) edge.Schedule.Held.Wide = Arg("--apply", "wide") == "wide";
         long allocated = 0;
@@ -87,7 +89,7 @@ public static unsafe class Bench
                 for (var i = 0; i < measure; i++)
                 {
                     var from = Stopwatch.GetTimestamp();
-                    for (var c = 0; c < churn; c++) Replace(arm.Arm, random, entities, shape);
+                    for (var c = 0; c < churn; c++) Replace(arm.Arm, random, entities, slots, shape, arm.Playing);
                     arm.Arm.Step(workers);
                     samples[i] = Stopwatch.GetElapsedTime(from).TotalMilliseconds;
                 }
@@ -108,7 +110,7 @@ public static unsafe class Bench
             arm.All.Sort();
             typical[a] = arm.Medians[arm.Medians.Count / 2];
             if (arm.Arm is WheelArm<TSum> wheel) text.Append(CultureInfo.InvariantCulture, $" | wheelBytes={wheel.NativeBytes / active:F2}");
-            text.Append(CultureInfo.InvariantCulture, $" | {arm.Name} ms={typical[a]:F3} range={arm.Medians[0]:F3}-{arm.Medians[^1]:F3} p99={arm.All[arm.All.Count * 99 / 100]:F3} ns/active={typical[a] * 1e6 / active:F3} setupMs={arm.Setup:F0} residentPerRow={arm.Resident / entities}");
+            text.Append(CultureInfo.InvariantCulture, $" | {arm.Name} ms={typical[a]:F3} range={arm.Medians[0]:F3}-{arm.Medians[^1]:F3} p99={arm.All[arm.All.Count * 99 / 100]:F3} max={arm.All[^1]:F3} ns/active={typical[a] * 1e6 / active:F3} setupMs={arm.Setup:F0} residentPerRow={arm.Resident / entities}");
         }
         if (edge != null)
         {
@@ -122,13 +124,15 @@ public static unsafe class Bench
         foreach (var arm in arms) arm.Arm.Dispose();
     }
 
-    static void Replace(IArm arm, Random random, int entities, Shape shape)
+    static void Replace(IArm arm, Random random, int entities, int slots, Shape shape, ushort[] playing)
     {
         var entity = random.Next(entities);
-        var (from, to) = ((ushort)(1 + random.Next(shape.Timelines)), (ushort)(1 + random.Next(shape.Timelines)));
-        var at = random.Next(Shapes.DurationOf(shape, to - 1));
-        arm.Stop(entity, from);
-        if (arm.HasRoom(entity)) arm.Start(entity, to, at);
+        ref var held = ref playing[entity * slots + random.Next(slots)];
+        arm.Stop(entity, held);
+        held = (ushort)(1 + random.Next(shape.Timelines));
+        var at = random.Next(Shapes.DurationOf(shape, held - 1));
+        if (!arm.HasRoom(entity)) throw new InvalidOperationException("The prototype holds a fixed number of slots per entity.");
+        arm.Start(entity, held, at);
     }
 
     static string Differences(IArm today, IArm edge, int entities)

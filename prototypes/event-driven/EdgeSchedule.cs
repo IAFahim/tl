@@ -319,7 +319,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
 
     void Admit()
     {
-        if (_pendingCount > 4096) Widen();
+        if (_pendingCount > 4096 && _pendingCount > Playing() / 8) Widen();
         var kept = 0;
         for (var i = 0; i < _pendingCount; i++)
         {
@@ -406,6 +406,13 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
                 for (var t = 0; t < _tileCount; t++) Visits += _tiles[t].Lists[_edges[k].Hits[i].Row].Count;
             Crossed += _edges[k].Count;
         }
+    }
+
+    long Playing()
+    {
+        var playing = 0L;
+        for (var t = 0; t < _tileCount; t++) playing += _tiles[t].Live;
+        return playing;
     }
 
     void Widen()
