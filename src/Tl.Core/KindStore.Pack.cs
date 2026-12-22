@@ -26,7 +26,7 @@ public sealed unsafe partial class KindStore
     ulong* _unpacked;
     ulong* _tries;
     ulong** _allowed;
-    bool _packing;
+    bool _packing, _mixes, _mixing;
     int _packEpoch = -1;
     int _packStep, _packTurned, _packLead;
     ulong _packLive, _packOwed;
@@ -134,7 +134,8 @@ public sealed unsafe partial class KindStore
         _unpacked = Zeroed<ulong>(words);
         _packEpoch = _denseEpoch;
         if (kinds == 0) return;
-        _pack = new KindPackBuild(_t, _shapes, _values, _pulseValues, _spanMeta).Build(kinds, PackLimit);
+        _mixing = _mixes;
+        _pack = new KindPackBuild(_t, _shapes, _values, _pulseValues, _spanMeta, _mixing).Build(kinds, PackLimit);
         if (_pack == null) return;
         _packed = Zeroed<ulong>(words);
         _tries = Zeroed<ulong>(words);
@@ -256,7 +257,7 @@ public sealed unsafe partial class KindStore
             if (_packed != null) { Unpack(); _packLive = 0; }
             return _packing = false;
         }
-        if (_packEpoch != _denseEpoch) BuildPack();
+        if (_packEpoch != _denseEpoch || _mixes != _mixing) BuildPack();
         return _packing = _pack != null;
     }
 
@@ -382,7 +383,13 @@ public sealed unsafe partial class KindStore
         {
             var s = slots + i;
             if (s->Timeline == 0 || (s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
-            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0 || s->Rate != 0 || _pack->First[s->Timeline - 1] == 0) return 0;
+            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0 || s->Rate != 0) return 0;
+            var reverse = (s->Flags & Reverse) != 0;
+            if (_pack->First[s->Timeline - 1 + (reverse ? _pack->Timelines : 0)] == 0)
+            {
+                if (reverse && _pack->First[s->Timeline - 1] != 0) _mixes = true;
+                return 0;
+            }
             due = Math.Min(due, DueOf(entity, i, s, step));
             live++;
         }

@@ -2,7 +2,7 @@ using static Tl.KindStore;
 
 namespace Tl;
 
-internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, KindValues* spans, KindPulseValues* pulses, uint* meta)
+internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, KindValues* spans, KindPulseValues* pulses, uint* meta, bool mixed)
 {
     const int Widest = 8;
 
@@ -169,6 +169,8 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
                 _plans.Add(new Plan(kind, [], 0, null, 0) { Field = _fields.Count - 1, Index = -1 });
                 continue;
             }
+            field.Flip = !mixed && Parts(codes, true) < Parts(codes, false);
+            for (var r = _half; field.Flip && r < codes.Length; r++) codes[r] = -codes[r];
             _fields.Add(field);
             var part = 0;
             for (var sign = 0; sign < 2; sign++)
@@ -205,6 +207,18 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         return true;
     }
 
+    int Parts(long[] codes, bool flip)
+    {
+        long low = 0, high = 0;
+        for (var r = 0; r < codes.Length; r++)
+        {
+            var code = flip && r >= _half ? -codes[r] : codes[r];
+            low = Math.Max(low, -code);
+            high = Math.Max(high, code);
+        }
+        return (Width(low) + 7) / 8 + (Width(high) + 7) / 8;
+    }
+
     static bool Whole(in KindLanes l, bool[] has, byte* values, int at, long[] codes, out int shift)
     {
         shift = 0;
@@ -226,95 +240,102 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         return true;
     }
 
-    PackField Table(int at, int size, int entries, byte[] data)
+    static PackField Table(int at, int size, int entries, byte[] data)
     {
-        var table = Zeroed<byte>(Math.Max(1, entries * size));
-        data.CopyTo(new Span<byte>(table, entries * size));
-        return new PackField { Op = PackOp.Table, At = at, Size = size, Count = 1, Table = table };
+        var table = Zeroed<byte>(Math.Max(1, data.Length));
+        data.CopyTo(new Span<byte>(table, data.Length));
+        return new PackField { Op = PackOp.Table, At = at, Size = size, Count = 1, Table = table, Back = data.Length > entries * size ? entries * size : 0 };
     }
 
-    bool Top(int kind, int[] codes, int bits, PackTop top, int free, PackField field)
+    void Top(int kind, int[] codes, int bits, PackTop top, int free, PackField field)
     {
         _fields.Add(field);
         _plans.Add(new Plan(kind, codes, bits, top, (ushort)(0xFFFF << 16 - bits + free)) { Field = _fields.Count - 1 });
+    }
+
+    sealed class Ranking
+    {
+        internal readonly Dictionary<string, (long Priority, int Id)> Ids = new(StringComparer.Ordinal);
+        internal readonly SortedDictionary<long, int> Counts = new();
+        internal readonly Dictionary<long, int> Order = new();
+        internal int Most = 1;
+
+        internal void Add(string name, long priority)
+        {
+            if (Ids.ContainsKey(name)) return;
+            Counts.TryGetValue(priority, out var count);
+            Ids.Add(name, (priority, count));
+            Counts[priority] = count + 1;
+            Most = Math.Max(Most, count + 1);
+        }
+
+        internal void Rank(bool descending)
+        {
+            foreach (var priority in Counts.Keys) Order.Add(priority, descending ? Counts.Count - Order.Count : Order.Count + 1);
+        }
+    }
+
+    bool Ranks(int kind, bool[] has, byte* values, int stride, int at, int size, bool descending, Func<IntPtr, (string, long)> read)
+    {
+        var sides = mixed ? 1 : 2;
+        var ranks = new Ranking[sides];
+        int ids = 1, orders = 0;
+        for (var side = 0; side < sides; side++)
+        {
+            var ranking = ranks[side] = new Ranking();
+            for (var r = side * _half; r < (mixed ? has.Length : (side + 1) * _half); r++)
+            {
+                if (!has[r]) continue;
+                var (name, priority) = read((IntPtr)(values + (long)r * stride));
+                ranking.Add(name, priority);
+            }
+            ranking.Rank(descending);
+            ids = Math.Max(ids, ranking.Most);
+            orders = Math.Max(orders, ranking.Counts.Count);
+        }
+        int free = Width(ids - 1), bits = Width(orders) + free, entries = 1 << bits;
+        if (bits > 15) return false;
+        if (orders == 0) return true;
+        var codes = new int[has.Length];
+        var data = new byte[sides * entries * size];
+        for (var r = 0; r < has.Length; r++)
+        {
+            if (!has[r]) continue;
+            var value = values + (long)r * stride;
+            var side = mixed || r < _half ? 0 : 1;
+            var (priority, id) = ranks[side].Ids[read((IntPtr)value).Item1];
+            codes[r] = ranks[side].Order[priority] << free | id;
+            new ReadOnlySpan<byte>(value + at, size).CopyTo(data.AsSpan((side * entries + codes[r]) * size));
+        }
+        Top(kind, codes, bits, free == 0 ? PackTop.Most : PackTop.Last, free, Table(at, size, entries, data));
         return true;
     }
 
     bool Picks(int kind, ref KindLanes l, bool[] has, byte* values)
     {
-        var ids = new Dictionary<string, (long Priority, int Id)>(StringComparer.Ordinal);
-        var ranks = new SortedDictionary<long, int>();
+        var at = new int[l.Count];
+        var type = new int[l.Count];
+        for (var i = 0; i < l.Count; i++) (at[i], type[i]) = (l.At[i], l.Type[i]);
         var name = new char[2 * l.Bytes];
-        string Name(byte* value)
+        return Ranks(kind, has, values, l.Bytes, 0, l.Bytes, false, value =>
         {
             var n = 0;
-            for (var i = 1; i < _lanesCount; i++)
-                for (var b = 0; b < KindLanes.SizeOf(_lanesType[i]); b++) name[n++] = (char)value[_lanesAt[i] + b];
-            return new string(name, 0, n);
-        }
-        _lanesCount = l.Count;
-        for (var i = 0; i < l.Count; i++) (_lanesAt[i], _lanesType[i]) = (l.At[i], l.Type[i]);
-        for (var r = 0; r < has.Length; r++)
-        {
-            if (!has[r]) continue;
-            var value = values + (long)r * l.Bytes;
-            var priority = KindLanes.Read(value + l.At[0], l.Type[0]);
-            ranks.TryGetValue(priority, out var count);
-            var key = Name(value);
-            if (ids.ContainsKey(key)) continue;
-            ids.Add(key, (priority, count));
-            ranks[priority] = count + 1;
-        }
-        var most = 1;
-        var order = new Dictionary<long, int>();
-        foreach (var (priority, count) in ranks)
-        {
-            most = Math.Max(most, count);
-            order.Add(priority, order.Count + 1);
-        }
-        int free = Width(most - 1), bits = Width(ranks.Count) + free;
-        if (bits > 15) return false;
-        if (bits == 0) return true;
-        var codes = new int[has.Length];
-        var data = new byte[(1 << bits) * l.Bytes];
-        for (var r = 0; r < has.Length; r++)
-        {
-            if (!has[r]) continue;
-            var value = values + (long)r * l.Bytes;
-            var (priority, id) = ids[Name(value)];
-            codes[r] = order[priority] << free | id;
-            new ReadOnlySpan<byte>(value, l.Bytes).CopyTo(data.AsSpan(codes[r] * l.Bytes));
-        }
-        return Top(kind, codes, bits, free == 0 ? PackTop.Most : PackTop.Last, free, Table(0, l.Bytes, 1 << bits, data));
+            for (var i = 1; i < at.Length; i++)
+                for (var b = 0; b < KindLanes.SizeOf(type[i]); b++) name[n++] = (char)((byte*)value)[at[i] + b];
+            return (new string(name, 0, n), KindLanes.Read((byte*)value + at[0], type[0]));
+        });
     }
-
-    int _lanesCount;
-    readonly int[] _lanesAt = new int[KindLanes.Most], _lanesType = new int[KindLanes.Most];
 
     bool Ranks(int kind, ref KindLanes l, bool[] has, byte* values)
     {
         for (var i = 0; i < l.Count; i++)
         {
-            int at = l.At[i], type = l.Type[i], size = KindLanes.SizeOf(type), sign = l.Combine == 2 ? 1 : -1;
-            var distinct = new SortedSet<long>();
-            for (var r = 0; r < has.Length; r++)
-                if (has[r]) distinct.Add(KindLanes.Read(values + (long)r * l.Bytes + at, type));
-            var bits = Width(distinct.Count);
-            if (bits > 15) return false;
-            if (bits == 0) return true;
-            var rank = new Dictionary<long, int>();
-            var data = new byte[(1 << bits) * size];
-            foreach (var value in distinct)
+            int at = l.At[i], type = l.Type[i];
+            if (!Ranks(kind, has, values, l.Bytes, at, KindLanes.SizeOf(type), l.Combine == 3, value =>
             {
-                var code = sign > 0 ? rank.Count + 1 : distinct.Count - rank.Count;
-                rank.Add(value, code);
-                var copy = value;
-                new ReadOnlySpan<byte>(&copy, size).CopyTo(data.AsSpan(code * size));
-            }
-            var codes = new int[has.Length];
-            for (var r = 0; r < has.Length; r++)
-                if (has[r]) codes[r] = rank[KindLanes.Read(values + (long)r * l.Bytes + at, type)];
-            Top(kind, codes, bits, PackTop.Most, 0, Table(at, size, 1 << bits, data));
+                var read = KindLanes.Read((byte*)value + at, type);
+                return (read.ToString(System.Globalization.CultureInfo.InvariantCulture), read);
+            })) return false;
         }
         return true;
     }
@@ -403,6 +424,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         p->Floats = _floats.Count;
         p->Record = p->Words * 512 + p->Floats * 256;
         p->Kinds = _kinds;
+        p->Mixed = mixed;
         p->Pulses = _pulseKinds;
         p->First = Zeroed<int>(2 * count);
         p->Now = Zeroed<int>(count);
@@ -418,8 +440,11 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             int t = v % count, h = v / count;
             if (!_fits[t]) continue;
             var duration = p->Duration[t] = (int)tables.Timelines[t].Duration;
-            p->First[v] = p->Cells;
-            p->Cells += duration;
+            if (mixed || h == 0)
+            {
+                p->First[v] = p->Cells;
+                p->Cells += duration;
+            }
             p->Span[v] = p->SpanCells;
             p->SpanCells += duration + KindPack.Ahead;
             p->CalmAt[v] = h * _half + _at[t];

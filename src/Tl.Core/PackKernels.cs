@@ -384,7 +384,7 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Optimized)]
-    internal static void Sum(ushort* words, PackField* f, int* to)
+    internal static void Sum(ushort* words, PackField* f, uint minus, int* to)
     {
         var scaled = f->Op == PackOp.Scaled;
 #if NET
@@ -396,7 +396,7 @@ internal static unsafe class PackKernels
                 for (var r = 0; r < f->Count; r++)
                 {
                     var x = Vector256.WidenLower(Vector128.Load(words + f->Ref[r] + i).ToVector256Unsafe()).AsInt32() << f->Up[r];
-                    sum = (f->Minus >> r & 1) == 0 ? sum + x : sum - x;
+                    sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
                 }
                 if (scaled) sum = (Vector256.ConvertToSingle(sum) * f->Scale).AsInt32();
                 sum.Store(to + i);
@@ -410,7 +410,7 @@ internal static unsafe class PackKernels
             for (var r = 0; r < f->Count; r++)
             {
                 var x = words[f->Ref[r] + i] << f->Up[r];
-                sum = (f->Minus >> r & 1) == 0 ? sum + x : sum - x;
+                sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
             }
             if (scaled) *(float*)(to + i) = sum * f->Scale;
             else to[i] = sum;

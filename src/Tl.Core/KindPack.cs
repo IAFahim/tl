@@ -84,8 +84,9 @@ internal unsafe struct PackField
 {
     internal const int Refs = 9;
     internal PackOp Op;
-    internal int At, Size, Count, Lane;
+    internal int At, Size, Count, Lane, Back;
     internal uint Minus;
+    internal bool Flip;
     internal float Scale;
     internal byte* Table;
     internal fixed ushort Ref[Refs];
@@ -105,7 +106,7 @@ internal unsafe struct KindPack
 {
     internal const int Ahead = 64, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
-    internal bool Wide;
+    internal bool Wide, Mixed;
     internal ulong Kinds, Pulses;
     internal int* First;
     internal int* Now;
@@ -209,18 +210,19 @@ internal unsafe struct KindPack
         has &= rows;
         if (has == 0) return 0;
         var sums = stackalloc int[64];
+        var side = _back && !Mixed;
         for (var i = 0; i < k.Count; i++)
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
             if (f->Op == PackOp.Table)
             {
-                PackKernels.Look(words + f->Ref[0], f->Table, f->Size, has, to, k.Bytes);
+                PackKernels.Look(words + f->Ref[0], f->Table + (side ? f->Back : 0), f->Size, has, to, k.Bytes);
                 continue;
             }
             var from = (void*)sums;
             if (f->Op == PackOp.Float) from = record + Words * 512 + f->Lane * 256;
-            else PackKernels.Sum(words, f, sums);
+            else PackKernels.Sum(words, f, side && f->Flip ? ~f->Minus : f->Minus, sums);
             PackKernels.Put((byte*)from, f->Size, has, to, k.Bytes);
         }
         return has;
