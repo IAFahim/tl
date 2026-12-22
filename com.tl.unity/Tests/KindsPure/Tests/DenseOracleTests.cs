@@ -276,6 +276,45 @@ namespace KindPure
         }
 
         [Test]
+        public void ARowSwitchedOffBetweenTickAndKindsStillGetsItsPulse([Values] bool prefab)
+        {
+            using var dense = new PureWorld(2, PureControls.TickZeroLibrary(), true);
+            using var plain = new PureWorld(2, PureControls.TickZeroLibrary(), false);
+            foreach (var world in new[] { dense, plain })
+            {
+                world.Start(0, PureControls.Loop, 0);
+                world.Start(1, PureControls.Loop, 0);
+            }
+            var crossed = 0;
+            for (var step = 0; step < 90; step++)
+            {
+                var row = dense.Rows[0];
+                var before = dense.Entities.GetComponentData<Movement_StaminaData>(row).Value.Value;
+                foreach (var world in new[] { dense, plain })
+                {
+                    world.Step(true, true, runKinds: false);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step > 5) Off(world, true);
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step > 5) Off(world, false);
+                }
+                for (var i = 0; i < 2; i++)
+                    Assert.AreEqual(plain.Entities.GetComponentData<Movement_StaminaData>(plain.Rows[i]).Value.Value, dense.Entities.GetComponentData<Movement_StaminaData>(dense.Rows[i]).Value.Value, "step " + step + " row " + i);
+                if (step > 5 && dense.Entities.GetComponentData<Movement_StaminaData>(row).Value.Value != before) crossed++;
+            }
+            Assert.Greater(crossed, 1);
+
+            void Off(PureWorld world, bool off)
+            {
+                if (prefab && off) world.Entities.AddComponent<Prefab>(world.Rows[0]);
+                else if (prefab) world.Entities.RemoveComponent<Prefab>(world.Rows[0]);
+                else if (off) world.Entities.AddComponent<Disabled>(world.Rows[0]);
+                else world.Entities.RemoveComponent<Disabled>(world.Rows[0]);
+            }
+        }
+
+        [Test]
         public unsafe void APackedRowWithATickPastItsEndIsLeftAlone()
         {
             using var world = new PureWorld(1, _first, true);

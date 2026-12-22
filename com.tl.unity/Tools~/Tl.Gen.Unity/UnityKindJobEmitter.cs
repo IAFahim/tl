@@ -982,7 +982,8 @@ namespace Tl.Gen.Unity
             W(writer, "{");
             W(writer, "EntityQuery _query;");
             W(writer, "EntityQuery _params;");
-            if (packs) W(writer, "EntityQuery _dense;");
+            var away = packs && kinds.Any(static k => k.Pulses);
+            if (packs) W(writer, "EntityQuery _dense" + (away ? ", _away" : "") + ";");
             if (pulseFast.Count > 0)
                 W(writer, "EntityStorageInfoLookup _Storage;");
             foreach (var handle in handles)
@@ -995,6 +996,7 @@ namespace Tl.Gen.Unity
                 W(writer, "jobs._Storage = state.GetEntityStorageInfoLookup();");
             if (packs)
                 W(writer, "jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);");
+                if (away) W(writer, "jobs._away = global::Tl.Unity.KindPackView.AwayRows(ref state);");
             if (!packs && kinds.Count == 1 && kinds[0].Decl.Accepts == 1 && kinds[0].Decl.IdleParams is null && events.Count == 0)
             {
                 W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAllRW<" + kinds[0].Entry + ">().WithAllRW<" + kinds[0].Active + ">();");
@@ -1028,10 +1030,11 @@ namespace Tl.Gen.Unity
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
             W(writer, "var job = Prepare(ref state, view, index, forward" + contextArgs + ", dependsOn);");
-            W(writer, "return Pulses(ref state, index" + contextArgs + ", job.ScheduleParallel(_query, dependsOn));");
+            W(writer, "return Pulses(ref state, index" + contextArgs + ", " + (away ? "Away(in job.Pack, index, " : "") + "job.ScheduleParallel(_query, dependsOn)" + (away ? ")" : "") + ");");
             W(writer, "}");
             if (packs)
             {
+                if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
                 W(writer, "public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
                 W(writer, "{");
                 for (var k = 0; k < kinds.Count; k++)
