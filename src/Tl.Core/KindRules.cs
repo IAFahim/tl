@@ -154,6 +154,7 @@ public static unsafe class KindRules
             Boundary(in t, ref rows, row, slot, ref s, Direction(s.Flags, stepDir), 0, true);
         if ((s.Flags & HasSideState) != 0) rows.ClearSlot(row, slot);
         s.Flags = (s.Flags & (Reverse | Paused | Ended | StartPending)) | Stopping;
+        PlaybackRules.Forgive(ref s);
     }
 
     static int Direction(PlaybackFlags flags, int step) => (flags & Reverse) == 0 ? step : -step;

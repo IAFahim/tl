@@ -77,6 +77,13 @@ public static unsafe class PlaybackRules
         if (slot.Rate == 16 && (slot.Phase & 15) == 0) slot.Rate = 0;
     }
 
+    internal static void Forgive(ref Playback slot)
+    {
+        if ((slot.Phase & Owes) == 0) return;
+        slot.Phase &= 0xFF ^ Owes;
+        Plain(ref slot);
+    }
+
     internal static bool Turns(ref Playback slot)
     {
         if ((slot.Flags & (ReenterPending | Began)) == ReenterPending) slot.Phase &= 0xFF ^ Owes;
@@ -344,11 +351,7 @@ public static unsafe class PlaybackRules
 
     static AdvanceResult Step(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward, MotionHistory* history)
     {
-        if ((slot.Phase & Owes) != 0)
-        {
-            slot.Phase &= 0xFF ^ Owes;
-            Plain(ref slot);
-        }
+        Forgive(ref slot);
         for (var crossings = Moves(slot.Flags, forward) ? Cross(ref slot) : 1; crossings > 0; crossings--)
         {
             var result = TryAdvance(ref slot, timelines, timelineCount, forward)
