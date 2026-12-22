@@ -107,6 +107,7 @@ namespace Tl.Gen.Unity
             for (var w = 0; w < 2; w++)
                 W(writer, "var __w" + w + " = (" + string.Join(" | ", wanted).Replace("#", w.ToString()) + ") & __m" + w + ";");
             W(writer, "if (!__packed && (__w0 | __w1) == 0) return;");
+            W(writer, "if (__packed && Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) __pk.Walk();");
             W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
