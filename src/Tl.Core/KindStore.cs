@@ -388,11 +388,35 @@ public sealed unsafe partial class KindStore : IDisposable
     public uint MarkerOf(ushort timeline, int window) => HasWindow(timeline - 1, window)
         ? _sec.Windows(_sec.Timelines + timeline - 1)[window].Pair : uint.MaxValue;
 
-    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part)
+    public static bool Pick(ushort* org, nint n, ushort clk, byte* head, nuint stride, int bit, byte* f, int s, int b, out uint any, out nuint at)
+    {
+        var found = false;
+        var best = 0;
+        (any, at) = (0, 0);
+        for (nint i = 0; i < n; i++)
+        {
+            var o = (nuint)(ushort)(org[i] + clk) * stride;
+            var m = *(uint*)(head + o);
+            var w = (*(int*)(f + o) ^ b) >> s;
+            any |= m;
+            if ((m >> bit & 1) != 0 && (!found || w >= best)) (found, best, at) = (true, w, o);
+        }
+        return found;
+    }
+
+    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part) => Join(kind, valueBytes, signature, key, out part, false);
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part, bool packs)
     {
         lock (_joinGate)
         {
             part = 0;
+            if (!packs && !_plain)
+            {
+                _plain = true;
+                Unpack();
+            }
             if (_joined.TryGetValue((kind, key), out var cached))
             {
                 part = cached.Part;
@@ -793,6 +817,12 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void Sync()
     {
         if (_generation != _world.PlaybackEpoch) Rebuild();
+        if (_packOwed != 0 && _packBound != Bound) Owe();
+        if (_markers == _world.MarkerEpoch) return;
+        Pay();
+        ReleaseLists();
+        _markers = _world.MarkerEpoch;
+        _valuesEpoch++;
     }
 
     static bool HasActive(KindTable* t)
@@ -869,6 +899,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         var words = _players.PlayingWords;
         if (_players.Viewed && _players.Settled) Compare();
+        _players.Unview();
         ClearSamples();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
@@ -906,7 +937,6 @@ public sealed unsafe partial class KindStore : IDisposable
         _players.Time += step;
         _players.Steps++;
         _players.Settled = false;
-        if (_players.Viewed) _players.SettleAll();
         if (_hasClosed)
         {
             Clear(_closedEntity, (nuint)words * 8);
@@ -1349,6 +1379,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (_windows != null)
             for (var g = 0; g < _windowTotal; g++) AlignedFree(_windows[g].Steps);
         _joined.Clear();
+        _plain = false;
         _feeding.Clear();
         for (var r = 0; r < _routes.Length; r++) AlignedFree(_routes[r]);
         _routes = [];

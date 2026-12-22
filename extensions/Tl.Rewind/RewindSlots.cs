@@ -150,7 +150,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         var playing = _players.PlayingBits;
         for (var w = 0; w < _words; w++)
         {
-            var rows = _players.Viewed ? ~0ul : _players.Stirred[w] | (playing[w] | _played[w]) & ~Calm(w);
+            var rows = _players.Viewed ? ~0ul : _players.Stirred[w] | playing[w] ^ _played[w] | (playing[w] | _played[w]) & ~Calm(w);
             _players.Stirred[w] = 0;
             for (; rows != 0; rows &= rows - 1)
             {

@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 
 namespace Tl.Systems.Tests;
 
-public sealed class PackStressTests(ITestOutputHelper output)
+public sealed partial class PackStressTests(ITestOutputHelper output)
 {
     static readonly bool ExpectPacked = true;
 
@@ -59,6 +59,7 @@ public sealed class PackStressTests(ITestOutputHelper output)
     static byte[] Library(PackScript script, int variant)
     {
         var game = Game.Value;
+        if (script.Own is { } own) return own.Bake(game.Domain, game.Kinds);
         var key = $"{script.Flavor} {script.Library} {variant} {string.Join(" ", script.Without)}";
         if (game.Baked.TryGetValue(key, out var bytes)) return bytes;
         if (game.Baked.Count > 200) game.Baked.Clear();
@@ -73,7 +74,7 @@ public sealed class PackStressTests(ITestOutputHelper output)
 
     static void Same(PackScript script)
     {
-        if (Play(script, new PackTally()) is { } fault) Assert.Fail(script.Print(fault, PackLibrary.Make(script.Flavor, script.Library, 0, script.Without)));
+        if (Play(script, new PackTally()) is { } fault) Assert.Fail(script.Print(fault, script.Own ?? PackLibrary.Make(script.Flavor, script.Library, 0, script.Without)));
     }
 
     static string? Check(string profile, int seed, PackTally tally, double shrink)
@@ -95,7 +96,9 @@ public sealed class PackStressTests(ITestOutputHelper output)
     [InlineData("rated", 10)]
     [InlineData("rewinds", 10)]
     [InlineData("events", 8)]
-    [InlineData("pulses", 10)]
+    [InlineData("pulses", 12)]
+    [InlineData("alone", 24)]
+    [InlineData("again", 10)]
     [InlineData("returns", 8)]
     [InlineData("everything", 12)]
     [InlineData("full", 4)]
@@ -110,6 +113,19 @@ public sealed class PackStressTests(ITestOutputHelper output)
             if (Check(profile, seed, tally, 20) is { } report) Assert.Fail(report);
         output.WriteLine($"{profile} on {Tier}: {seeds} seeds in {watch.Elapsed.TotalSeconds:0.00} s, {tally}");
         if (ExpectPacked) Assert.True(tally.Packed > 0, "no entity was packed");
+    }
+
+    [Fact]
+    public void WhatPacksDoesNotDependOnWhatTheStackHeld()
+    {
+        for (var seed = 0; seed < 12; seed++)
+        {
+            var script = PackScript.Make(seed % 2 == 0 ? "calm" : "churn", seed).With(steps: 6);
+            PackTally clean = new(), dirty = new();
+            Assert.Null(Play(script.With(soil: 0), clean));
+            Assert.Null(Play(script.With(soil: 0x7F), dirty));
+            Assert.Equal(clean.Shape, dirty.Shape);
+        }
     }
 
     [Fact]
@@ -166,6 +182,7 @@ sealed class PackShrinker(Func<PackScript, PackFault?> play, double seconds)
         Try(_best.With(workers: 0));
         Try(_best.With(slow: false));
         Try(_best.With(reach: 0));
+        Try(_best.With(mute: 0));
         Try(_best.With(limit: 65536));
         if (_fault.Entity >= 0) Try(_best.With(acts: Only(_fault.Entity)));
         Entities();

@@ -56,7 +56,8 @@ public sealed class PackLibrary
 {
     static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix", "Blend"];
     static readonly string[] Taps = ["Hit", "Combo", "Glow", "Prize", "Chime", "Gong", "Bell"];
-    static readonly string[] Wild = ["Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Stray", "Purse", "Turn"];
+    static readonly string[] Wild = ["Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Bent", "Stray", "Purse", "Turn"];
+    static readonly string[] Everything = [.. Tame, .. Taps, .. Wild];
     static readonly int[] Short = [1, 2, 3, 5, 7, 9, 13, 20, 31];
     static readonly int[] Usual = [3, 9, 20, 40, 63, 64, 65, 90, 127, 128, 129, 300, 420, 700];
     static readonly float[] Coarse = [0.1f, 0.2f, 0.3f, 0.7f, -0.1f, -0.7f, 1.1f, 3.3f, -0f, 0f, 1e8f, -1e8f, 1e-7f, 0.333f];
@@ -73,13 +74,16 @@ public sealed class PackLibrary
         for (var n = plan.Between(0, 2); n > 0; n--) palette.Add(plan.Pick(Taps));
         if (flavor == "chimes") palette.AddRange(["Chime", "Gong", "Bell"]);
         if (flavor == "taps") palette.AddRange(["Hit", "Combo", "Glow", "Prize"]);
+        if (flavor == "alone") palette = [plan.Pick(Wild), plan.Pick(Everything)];
+        if (flavor == "alone") palette.RemoveAt(plan.Below(3) == 0 && !Taps.Contains(palette[1]) ? 0 : 1);
         var count = plan.Between(5, 12);
+        var silent = flavor == "alone" && plan.Chance(700);
         var wildest = flavor switch { "wild" => 700, "plain" or "long" => 150, _ => 300 };
         var size = plan.Below(8) switch { < 4 => 0, < 6 => 1, 6 => 2, _ => 3 };
         for (var t = 0; t < count; t++)
         {
             var timeline = new PackTimeline("t" + (t + 1).ToString("00")) { Tame = !plan.Chance(wildest) || t == 0 };
-            var clips = timeline.Tame ? palette : [plan.Pick(Wild), plan.Pick(Wild), plan.Pick(palette)];
+            var clips = timeline.Tame || flavor == "alone" ? palette : [plan.Pick(Wild), plan.Pick(Wild), plan.Pick(palette)];
             timeline.Duration = plan.Chance(flavor is "once" or "chains" ? 700 : 300) ? plan.Pick(Short) : plan.Pick(Usual);
             if (flavor == "long" && t < 2) timeline.Duration = plan.Between(20000, 40000);
             if (variant != 0 && fill.Chance(500)) timeline.Duration = Math.Max(1, timeline.Duration + fill.Between(-2, 2));
@@ -97,7 +101,7 @@ public sealed class PackLibrary
                 Lay(ref fill, timeline.Duration, track, size);
                 if (!without.Contains((t, k))) timeline.Tracks.Add(track);
             }
-            for (var m = plan.Below(8) - 5; m > 0; m--)
+            for (var m = silent ? 0 : plan.Below(8) - 5; m > 0; m--)
             {
                 var marker = (fill.Chance(300) ? 0 : fill.Below(timeline.Duration), fill.Between(-5, 5));
                 if (!without.Contains((t, -1))) timeline.Markers.Add(marker);
@@ -152,7 +156,7 @@ public sealed class PackLibrary
         "Prize" => [Number(ref random, size), random.Between(-1, 2)],
         "Chime" or "Gong" or "Bell" or "Debt" or "Stray" => [Number(ref random, Math.Min(size, 1))],
         "Each" or "Big" => [Number(ref random, size), Any(ref random)],
-        "Tuned" => [Number(ref random, Math.Min(size, 1)), Any(ref random), random.Chance(500)],
+        "Tuned" or "Bent" => [Number(ref random, Math.Min(size, 1)), Any(ref random), random.Chance(500)],
         "Purse" => [Number(ref random, size), Any(ref random)],
         "Turn" => [Any(ref random), random.Below(9)],
         _ => [Number(ref random, size), Number(ref random, Math.Min(size, 1))],
@@ -175,7 +179,7 @@ public sealed class PackLibrary
                 foreach (var c in track.Clips)
                 {
                     laid.Clips.Add(new TypedClip { Type = clip, Start = (uint)c.Start, End = (uint)c.End, Data = TestDomain.Pack(c.Data) });
-                    if (track.Clip != "Tuned") continue;
+                    if (track.Clip is not ("Tuned" or "Bent")) continue;
                     binds.Add(new LibraryParam { Name = "amount", Track = (byte)k, ClipStart = (uint)c.Start, FieldOffset = 0, Width = 4 });
                     binds.Add(new LibraryParam { Name = "height", Track = (byte)k, ClipStart = (uint)c.Start, FieldOffset = 4, Width = 4 });
                     binds.Add(new LibraryParam { Name = "back", Track = (byte)k, ClipStart = (uint)c.Start, FieldOffset = 8, Width = 1 });

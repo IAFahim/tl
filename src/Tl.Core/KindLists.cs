@@ -47,6 +47,7 @@ public sealed unsafe partial class KindStore
 {
     KindPulseValues* _lists;
     ulong _packLists;
+    int _markers;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void List<T, TEval>(int kind, int part, bool pulses, ref TEval eval) where T : unmanaged where TEval : struct, IKindSpanValues<T>

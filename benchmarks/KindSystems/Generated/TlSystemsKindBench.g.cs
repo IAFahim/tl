@@ -2280,7 +2280,7 @@ if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7")))
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]
 static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;
@@ -2342,7 +2342,7 @@ global::KindBench.Dmg.Apply(in __dt0[__bit], ref __c1[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt0; var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt0; var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2444,7 +2444,7 @@ global::KindBench.K0.Apply(in __dt1[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt1; var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt1; var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2527,7 +2527,7 @@ global::KindBench.K1.Apply(in __dt2[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt2; var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt2; var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2610,7 +2610,7 @@ global::KindBench.K10.Apply(in __dt3[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt3; var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt3; var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2693,7 +2693,7 @@ global::KindBench.K11.Apply(in __dt4[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt4; var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt4; var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2776,7 +2776,7 @@ global::KindBench.K12.Apply(in __dt5[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt5; var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt5; var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2859,7 +2859,7 @@ global::KindBench.K13.Apply(in __dt6[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt6; var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt6; var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2942,7 +2942,7 @@ global::KindBench.K14.Apply(in __dt7[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt7; var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt7; var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -3025,7 +3025,7 @@ global::KindBench.K15.Apply(in __dt8[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt8; var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt8; var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -3108,7 +3108,7 @@ global::KindBench.K16.Apply(in __dt9[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt9; var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt9; var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -3191,7 +3191,7 @@ global::KindBench.K17.Apply(in __dt10[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt10; var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt10; var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -3254,7 +3254,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.Dmg");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -3479,7 +3479,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.Dmg");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -3763,7 +3763,7 @@ static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K0");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -3957,7 +3957,7 @@ static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K0");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -4241,7 +4241,7 @@ static void Kind_2Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K1");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -4435,7 +4435,7 @@ static void Kind_2_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K1");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -4719,7 +4719,7 @@ static void Kind_3Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K10");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -4913,7 +4913,7 @@ static void Kind_3_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K10");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -5197,7 +5197,7 @@ static void Kind_4Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K11");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -5391,7 +5391,7 @@ static void Kind_4_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K11");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -5675,7 +5675,7 @@ static void Kind_5Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K12");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -5869,7 +5869,7 @@ static void Kind_5_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K12");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -6153,7 +6153,7 @@ static void Kind_6Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K13");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -6347,7 +6347,7 @@ static void Kind_6_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K13");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -6631,7 +6631,7 @@ static void Kind_7Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K14");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -6825,7 +6825,7 @@ static void Kind_7_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K14");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -7109,7 +7109,7 @@ static void Kind_8Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K15");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -7303,7 +7303,7 @@ static void Kind_8_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K15");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -7587,7 +7587,7 @@ static void Kind_9Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K16");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -7781,7 +7781,7 @@ static void Kind_9_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K16");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -8065,7 +8065,7 @@ static void Kind_10Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K17");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -8259,7 +8259,7 @@ static void Kind_10_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K17");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -8543,7 +8543,7 @@ static void Kind_11Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K18", sizeof(float), "KindBench.C18.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K18", sizeof(float), "KindBench.C18.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K18");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -8710,7 +8710,7 @@ static void Kind_11_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K18", sizeof(float), "KindBench.C18.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K18", sizeof(float), "KindBench.C18.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K18");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -8948,7 +8948,7 @@ static void Kind_12Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K19", sizeof(float), "KindBench.C19.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K19", sizeof(float), "KindBench.C19.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K19");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -9115,7 +9115,7 @@ static void Kind_12_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K19", sizeof(float), "KindBench.C19.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K19", sizeof(float), "KindBench.C19.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K19");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -9353,7 +9353,7 @@ static void Kind_13Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K2", sizeof(float), "KindBench.C2.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K2", sizeof(float), "KindBench.C2.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K2");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -9520,7 +9520,7 @@ static void Kind_13_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K2", sizeof(float), "KindBench.C2.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K2", sizeof(float), "KindBench.C2.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K2");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -9758,7 +9758,7 @@ static void Kind_14Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K20", sizeof(float), "KindBench.C20.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K20", sizeof(float), "KindBench.C20.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K20");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -9925,7 +9925,7 @@ static void Kind_14_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K20", sizeof(float), "KindBench.C20.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K20", sizeof(float), "KindBench.C20.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K20");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -10163,7 +10163,7 @@ static void Kind_15Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K21", sizeof(float), "KindBench.C21.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K21", sizeof(float), "KindBench.C21.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K21");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -10330,7 +10330,7 @@ static void Kind_15_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K21", sizeof(float), "KindBench.C21.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K21", sizeof(float), "KindBench.C21.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K21");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -10568,7 +10568,7 @@ static void Kind_16Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K22", sizeof(float), "KindBench.C22.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K22", sizeof(float), "KindBench.C22.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K22");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -10735,7 +10735,7 @@ static void Kind_16_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K22", sizeof(float), "KindBench.C22.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K22", sizeof(float), "KindBench.C22.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K22");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -10973,7 +10973,7 @@ static void Kind_17Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K23", sizeof(float), "KindBench.C23.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K23", sizeof(float), "KindBench.C23.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K23");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -11140,7 +11140,7 @@ static void Kind_17_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K23", sizeof(float), "KindBench.C23.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K23", sizeof(float), "KindBench.C23.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K23");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -11378,7 +11378,7 @@ static void Kind_18Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K24", sizeof(float), "KindBench.C24.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K24", sizeof(float), "KindBench.C24.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K24");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -11545,7 +11545,7 @@ static void Kind_18_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K24", sizeof(float), "KindBench.C24.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K24", sizeof(float), "KindBench.C24.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K24");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -11783,7 +11783,7 @@ static void Kind_19Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K25", sizeof(float), "KindBench.C25.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K25", sizeof(float), "KindBench.C25.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K25");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -11950,7 +11950,7 @@ static void Kind_19_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K25", sizeof(float), "KindBench.C25.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K25", sizeof(float), "KindBench.C25.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K25");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -12188,7 +12188,7 @@ static void Kind_20Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K26", sizeof(float), "KindBench.C26.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K26", sizeof(float), "KindBench.C26.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K26");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -12355,7 +12355,7 @@ static void Kind_20_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K26", sizeof(float), "KindBench.C26.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K26", sizeof(float), "KindBench.C26.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K26");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -12593,7 +12593,7 @@ static void Kind_21Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K27", sizeof(float), "KindBench.C27.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K27", sizeof(float), "KindBench.C27.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K27");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -12760,7 +12760,7 @@ static void Kind_21_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K27", sizeof(float), "KindBench.C27.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K27", sizeof(float), "KindBench.C27.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K27");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -12998,7 +12998,7 @@ static void Kind_22Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K28", sizeof(float), "KindBench.C28.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K28", sizeof(float), "KindBench.C28.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K28");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -13165,7 +13165,7 @@ static void Kind_22_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K28", sizeof(float), "KindBench.C28.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K28", sizeof(float), "KindBench.C28.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K28");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -13403,7 +13403,7 @@ static void Kind_23Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K29", sizeof(float), "KindBench.C29.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K29", sizeof(float), "KindBench.C29.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K29");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -13570,7 +13570,7 @@ static void Kind_23_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K29", sizeof(float), "KindBench.C29.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K29", sizeof(float), "KindBench.C29.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K29");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -13808,7 +13808,7 @@ static void Kind_24Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K3", sizeof(float), "KindBench.C3.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K3", sizeof(float), "KindBench.C3.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K3");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -13975,7 +13975,7 @@ static void Kind_24_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K3", sizeof(float), "KindBench.C3.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K3", sizeof(float), "KindBench.C3.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K3");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -14213,7 +14213,7 @@ static void Kind_25Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K30", sizeof(float), "KindBench.C30.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K30", sizeof(float), "KindBench.C30.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K30");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -14380,7 +14380,7 @@ static void Kind_25_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K30", sizeof(float), "KindBench.C30.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K30", sizeof(float), "KindBench.C30.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K30");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -14618,7 +14618,7 @@ static void Kind_26Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K31", sizeof(float), "KindBench.C31.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K31", sizeof(float), "KindBench.C31.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K31");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -14785,7 +14785,7 @@ static void Kind_26_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K31", sizeof(float), "KindBench.C31.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K31", sizeof(float), "KindBench.C31.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K31");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -15023,7 +15023,7 @@ static void Kind_27Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K32", sizeof(float), "KindBench.C32.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K32", sizeof(float), "KindBench.C32.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K32");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -15190,7 +15190,7 @@ static void Kind_27_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K32", sizeof(float), "KindBench.C32.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K32", sizeof(float), "KindBench.C32.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K32");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -15428,7 +15428,7 @@ static void Kind_28Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K33", sizeof(float), "KindBench.C33.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K33", sizeof(float), "KindBench.C33.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K33");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -15595,7 +15595,7 @@ static void Kind_28_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K33", sizeof(float), "KindBench.C33.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K33", sizeof(float), "KindBench.C33.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K33");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -15833,7 +15833,7 @@ static void Kind_29Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K34", sizeof(float), "KindBench.C34.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K34", sizeof(float), "KindBench.C34.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K34");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -16000,7 +16000,7 @@ static void Kind_29_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K34", sizeof(float), "KindBench.C34.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K34", sizeof(float), "KindBench.C34.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K34");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -16238,7 +16238,7 @@ static void Kind_30Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K35", sizeof(float), "KindBench.C35.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K35", sizeof(float), "KindBench.C35.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K35");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -16405,7 +16405,7 @@ static void Kind_30_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K35", sizeof(float), "KindBench.C35.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K35", sizeof(float), "KindBench.C35.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K35");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -16643,7 +16643,7 @@ static void Kind_31Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K36", sizeof(float), "KindBench.C36.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K36", sizeof(float), "KindBench.C36.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K36");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -16810,7 +16810,7 @@ static void Kind_31_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K36", sizeof(float), "KindBench.C36.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K36", sizeof(float), "KindBench.C36.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K36");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -17048,7 +17048,7 @@ static void Kind_32Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K37", sizeof(float), "KindBench.C37.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K37", sizeof(float), "KindBench.C37.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K37");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -17215,7 +17215,7 @@ static void Kind_32_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K37", sizeof(float), "KindBench.C37.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K37", sizeof(float), "KindBench.C37.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K37");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -17453,7 +17453,7 @@ static void Kind_33Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K38", sizeof(float), "KindBench.C38.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K38", sizeof(float), "KindBench.C38.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K38");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -17620,7 +17620,7 @@ static void Kind_33_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K38", sizeof(float), "KindBench.C38.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K38", sizeof(float), "KindBench.C38.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K38");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -17858,7 +17858,7 @@ static void Kind_34Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K39", sizeof(float), "KindBench.C39.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K39", sizeof(float), "KindBench.C39.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K39");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -18025,7 +18025,7 @@ static void Kind_34_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K39", sizeof(float), "KindBench.C39.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K39", sizeof(float), "KindBench.C39.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K39");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -18263,7 +18263,7 @@ static void Kind_35Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K4", sizeof(float), "KindBench.C4.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K4", sizeof(float), "KindBench.C4.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K4");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -18430,7 +18430,7 @@ static void Kind_35_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K4", sizeof(float), "KindBench.C4.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K4", sizeof(float), "KindBench.C4.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K4");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -18668,7 +18668,7 @@ static void Kind_36Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K40", sizeof(float), "KindBench.C40.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K40", sizeof(float), "KindBench.C40.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K40");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -18835,7 +18835,7 @@ static void Kind_36_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K40", sizeof(float), "KindBench.C40.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K40", sizeof(float), "KindBench.C40.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K40");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -19073,7 +19073,7 @@ static void Kind_37Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K41", sizeof(float), "KindBench.C41.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K41", sizeof(float), "KindBench.C41.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K41");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -19240,7 +19240,7 @@ static void Kind_37_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K41", sizeof(float), "KindBench.C41.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K41", sizeof(float), "KindBench.C41.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K41");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -19478,7 +19478,7 @@ static void Kind_38Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K42", sizeof(float), "KindBench.C42.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K42", sizeof(float), "KindBench.C42.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K42");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -19645,7 +19645,7 @@ static void Kind_38_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K42", sizeof(float), "KindBench.C42.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K42", sizeof(float), "KindBench.C42.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K42");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -19883,7 +19883,7 @@ static void Kind_39Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K43", sizeof(float), "KindBench.C43.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K43", sizeof(float), "KindBench.C43.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K43");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -20050,7 +20050,7 @@ static void Kind_39_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K43", sizeof(float), "KindBench.C43.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K43", sizeof(float), "KindBench.C43.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K43");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -20288,7 +20288,7 @@ static void Kind_40Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K44", sizeof(float), "KindBench.C44.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K44", sizeof(float), "KindBench.C44.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K44");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -20455,7 +20455,7 @@ static void Kind_40_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K44", sizeof(float), "KindBench.C44.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K44", sizeof(float), "KindBench.C44.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K44");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -20693,7 +20693,7 @@ static void Kind_41Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K45", sizeof(float), "KindBench.C45.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K45", sizeof(float), "KindBench.C45.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K45");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -20860,7 +20860,7 @@ static void Kind_41_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K45", sizeof(float), "KindBench.C45.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K45", sizeof(float), "KindBench.C45.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K45");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -21098,7 +21098,7 @@ static void Kind_42Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K46", sizeof(float), "KindBench.C46.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K46", sizeof(float), "KindBench.C46.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K46");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -21265,7 +21265,7 @@ static void Kind_42_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K46", sizeof(float), "KindBench.C46.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K46", sizeof(float), "KindBench.C46.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K46");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -21503,7 +21503,7 @@ static void Kind_43Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K47", sizeof(float), "KindBench.C47.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K47", sizeof(float), "KindBench.C47.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K47");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -21670,7 +21670,7 @@ static void Kind_43_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K47", sizeof(float), "KindBench.C47.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K47", sizeof(float), "KindBench.C47.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K47");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -21908,7 +21908,7 @@ static void Kind_44Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K48", sizeof(float), "KindBench.C48.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K48", sizeof(float), "KindBench.C48.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K48");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -22075,7 +22075,7 @@ static void Kind_44_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K48", sizeof(float), "KindBench.C48.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K48", sizeof(float), "KindBench.C48.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K48");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -22313,7 +22313,7 @@ static void Kind_45Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K49", sizeof(float), "KindBench.C49.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K49", sizeof(float), "KindBench.C49.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K49");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -22480,7 +22480,7 @@ static void Kind_45_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K49", sizeof(float), "KindBench.C49.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K49", sizeof(float), "KindBench.C49.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K49");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -22718,7 +22718,7 @@ static void Kind_46Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K5", sizeof(float), "KindBench.C5.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K5", sizeof(float), "KindBench.C5.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K5");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -22885,7 +22885,7 @@ static void Kind_46_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K5", sizeof(float), "KindBench.C5.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K5", sizeof(float), "KindBench.C5.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K5");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -23123,7 +23123,7 @@ static void Kind_47Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K50", sizeof(float), "KindBench.C50.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K50", sizeof(float), "KindBench.C50.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K50");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -23290,7 +23290,7 @@ static void Kind_47_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K50", sizeof(float), "KindBench.C50.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K50", sizeof(float), "KindBench.C50.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K50");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -23528,7 +23528,7 @@ static void Kind_48Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K51", sizeof(float), "KindBench.C51.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K51", sizeof(float), "KindBench.C51.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K51");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -23695,7 +23695,7 @@ static void Kind_48_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K51", sizeof(float), "KindBench.C51.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K51", sizeof(float), "KindBench.C51.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K51");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -23933,7 +23933,7 @@ static void Kind_49Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K52", sizeof(float), "KindBench.C52.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K52", sizeof(float), "KindBench.C52.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K52");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -24100,7 +24100,7 @@ static void Kind_49_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K52", sizeof(float), "KindBench.C52.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K52", sizeof(float), "KindBench.C52.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K52");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -24338,7 +24338,7 @@ static void Kind_50Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K53", sizeof(float), "KindBench.C53.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K53", sizeof(float), "KindBench.C53.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K53");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -24505,7 +24505,7 @@ static void Kind_50_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K53", sizeof(float), "KindBench.C53.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K53", sizeof(float), "KindBench.C53.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K53");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -24743,7 +24743,7 @@ static void Kind_51Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K54", sizeof(float), "KindBench.C54.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K54", sizeof(float), "KindBench.C54.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K54");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -24910,7 +24910,7 @@ static void Kind_51_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K54", sizeof(float), "KindBench.C54.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K54", sizeof(float), "KindBench.C54.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K54");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -25148,7 +25148,7 @@ static void Kind_52Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K55", sizeof(float), "KindBench.C55.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K55", sizeof(float), "KindBench.C55.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K55");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -25315,7 +25315,7 @@ static void Kind_52_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K55", sizeof(float), "KindBench.C55.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K55", sizeof(float), "KindBench.C55.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K55");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -25553,7 +25553,7 @@ static void Kind_53Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K56", sizeof(float), "KindBench.C56.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K56", sizeof(float), "KindBench.C56.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K56");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -25720,7 +25720,7 @@ static void Kind_53_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K56", sizeof(float), "KindBench.C56.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K56", sizeof(float), "KindBench.C56.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K56");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -25958,7 +25958,7 @@ static void Kind_54Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K57", sizeof(float), "KindBench.C57.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K57", sizeof(float), "KindBench.C57.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K57");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -26125,7 +26125,7 @@ static void Kind_54_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K57", sizeof(float), "KindBench.C57.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K57", sizeof(float), "KindBench.C57.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K57");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -26363,7 +26363,7 @@ static void Kind_55Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K58", sizeof(float), "KindBench.C58.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K58", sizeof(float), "KindBench.C58.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K58");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -26530,7 +26530,7 @@ static void Kind_55_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K58", sizeof(float), "KindBench.C58.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K58", sizeof(float), "KindBench.C58.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K58");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -26768,7 +26768,7 @@ static void Kind_56Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K59", sizeof(float), "KindBench.C59.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K59", sizeof(float), "KindBench.C59.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K59");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -26935,7 +26935,7 @@ static void Kind_56_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K59", sizeof(float), "KindBench.C59.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K59", sizeof(float), "KindBench.C59.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K59");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -27173,7 +27173,7 @@ static void Kind_57Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K6", sizeof(float), "KindBench.C6.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K6", sizeof(float), "KindBench.C6.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K6");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -27340,7 +27340,7 @@ static void Kind_57_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K6", sizeof(float), "KindBench.C6.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K6", sizeof(float), "KindBench.C6.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K6");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -27578,7 +27578,7 @@ static void Kind_58Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K60", sizeof(float), "KindBench.C60.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K60", sizeof(float), "KindBench.C60.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K60");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -27745,7 +27745,7 @@ static void Kind_58_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K60", sizeof(float), "KindBench.C60.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K60", sizeof(float), "KindBench.C60.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K60");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -27983,7 +27983,7 @@ static void Kind_59Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K61", sizeof(float), "KindBench.C61.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K61", sizeof(float), "KindBench.C61.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K61");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -28150,7 +28150,7 @@ static void Kind_59_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K61", sizeof(float), "KindBench.C61.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K61", sizeof(float), "KindBench.C61.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K61");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -28388,7 +28388,7 @@ static void Kind_60Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K7", sizeof(float), "KindBench.C7.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K7", sizeof(float), "KindBench.C7.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K7");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -28555,7 +28555,7 @@ static void Kind_60_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K7", sizeof(float), "KindBench.C7.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K7", sizeof(float), "KindBench.C7.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K7");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -28793,7 +28793,7 @@ static void Kind_61Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K8", sizeof(float), "KindBench.C8.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K8", sizeof(float), "KindBench.C8.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K8");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -28960,7 +28960,7 @@ static void Kind_61_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K8", sizeof(float), "KindBench.C8.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K8", sizeof(float), "KindBench.C8.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K8");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -29198,7 +29198,7 @@ static void Kind_62Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable play
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K9", sizeof(float), "KindBench.C9.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K9", sizeof(float), "KindBench.C9.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K9");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -29365,7 +29365,7 @@ static void Kind_62_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTabl
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindBench.K9", sizeof(float), "KindBench.C9.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindBench.K9", sizeof(float), "KindBench.C9.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindBench.K9");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -29602,16 +29602,16 @@ internal struct KindFill : Tl.IKindFill
 public __Store Store;
 public void Add(ref Tl.KindBuild __b)
 {
-{ var __r = Store.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me); var __s = default(KindSpans_1); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K0"); __b.Exact = true; try { __b.Add<float, KindSpans_1>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me); var __s = default(KindSpans_2); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K1"); __b.Exact = true; try { __b.Add<float, KindSpans_2>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me); var __s = default(KindSpans_3); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K10"); __b.Exact = true; try { __b.Add<float, KindSpans_3>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me); var __s = default(KindSpans_4); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K11"); __b.Exact = true; try { __b.Add<float, KindSpans_4>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me); var __s = default(KindSpans_5); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K12"); __b.Exact = true; try { __b.Add<float, KindSpans_5>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me); var __s = default(KindSpans_6); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K13"); __b.Exact = true; try { __b.Add<float, KindSpans_6>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me); var __s = default(KindSpans_7); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K14"); __b.Exact = true; try { __b.Add<float, KindSpans_7>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me); var __s = default(KindSpans_8); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K15"); __b.Exact = true; try { __b.Add<float, KindSpans_8>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me); var __s = default(KindSpans_9); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K16"); __b.Exact = true; try { __b.Add<float, KindSpans_9>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me); var __s = default(KindSpans_10); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K17"); __b.Exact = true; try { __b.Add<float, KindSpans_10>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_1); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K0"); __b.Exact = true; try { __b.Add<float, KindSpans_1>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_2); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K1"); __b.Exact = true; try { __b.Add<float, KindSpans_2>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_3); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K10"); __b.Exact = true; try { __b.Add<float, KindSpans_3>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_4); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K11"); __b.Exact = true; try { __b.Add<float, KindSpans_4>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_5); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K12"); __b.Exact = true; try { __b.Add<float, KindSpans_5>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_6); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K13"); __b.Exact = true; try { __b.Add<float, KindSpans_6>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_7); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K14"); __b.Exact = true; try { __b.Add<float, KindSpans_7>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_8); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K15"); __b.Exact = true; try { __b.Add<float, KindSpans_8>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_9); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K16"); __b.Exact = true; try { __b.Add<float, KindSpans_9>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_10); float __id; __id = default; __id = -0f; var __at = Store.IndexOf("KindBench.K17"); __b.Exact = true; try { __b.Add<float, KindSpans_10>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
 }
 }
 }

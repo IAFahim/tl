@@ -686,7 +686,6 @@ public struct Odd
     public int Burn;
     public int Blaze;
     public int Chill;
-    public int Spare;
 }
 
 public struct LineClip { public int Line; public int Mark; }
@@ -702,6 +701,21 @@ public struct LineTrack : ITlTrack<LineClip>
 
     [Feeds(typeof(Chained))]
     public static int Chain(in TlFrame<LineClip> f) => f.Clip.Line - f.Tick;
+}
+
+public struct BentClip { public int Amount; public float Height; public bool Back; }
+
+[TimelineSystemMember(typeof(OddSystem))]
+public struct BentTrack : ITlTrack<BentClip>
+{
+    [Feeds(typeof(Last))]
+    public static int Say(in TlFrame<BentClip> f) => f.Clip.Back ? -f.Clip.Amount : f.Clip.Amount;
+
+    [Feeds(typeof(Shown))]
+    public static int Show(in TlFrame<BentClip> f) => f.Direction * f.Clip.Amount + f.WithinClip;
+
+    [Feeds(typeof(EachAdd))]
+    public static int Add(in TlFrame<BentClip> f) => f.Clip.Amount;
 }
 
 public struct EachClip { public int Value; public float Rise; }
@@ -942,6 +956,7 @@ public struct Tuned
     public int LiftBits;
     public float Hop;
     public int Ring;
+    public int Rest;
 }
 
 public struct TunedClip : IBlend<TunedClip>
@@ -981,6 +996,7 @@ public struct TunedSum
 {
     public static void Combine(ref int total, in int next) => total += next;
     public static void Apply(in int total, ref Tuned tuned) => tuned.Sum = tuned.Sum * 3 + total;
+    public static void Idle(ref Tuned tuned) => tuned.Rest++;
 }
 
 [TimelineKind(Combine = KindCombine.Sum)]
@@ -1000,10 +1016,10 @@ public struct TunedHop
     public static void Apply(in float delta, ref Tuned tuned) => tuned.Hop += delta;
 }
 
-[TimelineKind(Accepts = KindEntries.Pulses, Combine = KindCombine.Sum)]
+[TimelineKind(Accepts = KindEntries.Pulses)]
 public struct TunedRing
 {
-    public static void Combine(ref int total, in int next) => total += next;
+    public static void Combine(ref int total, in int next) => total = total * 3 + next;
     public static void Apply(in int total, ref Tuned tuned) => tuned.Ring = tuned.Ring * 7 + total;
 }
 
@@ -1177,7 +1193,7 @@ public struct TurnTrack : ITlTrack<TurnClip>
     public static Heading Snap(in TlFrame<TurnClip> f) => new Heading { Angle = f.Clip.Angle * 2f, Mode = -f.Clip.Mode };
 
     [Feeds(typeof(While<Armed>))]
-    public static Armed Window(in TlFrame<TurnClip> f) => new Armed { On = true, Level = f.Clip.Mode, Bits = (short)f.Tick };
+    public static Armed Window(in TlFrame<TurnClip> f) => new Armed { On = true, Level = f.Clip.Mode, Bits = (short)f.Tick, Off = f.Clip.Mode > 4 };
 }
 
 }

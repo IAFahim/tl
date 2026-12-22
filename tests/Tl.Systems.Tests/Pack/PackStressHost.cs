@@ -328,17 +328,18 @@ public static unsafe partial class PackStressHost
             while (end > i && acts[end - 1].Frame > frame) end--;
             var runs = frame == 0 ? _runs : new int[PackScript.Systems];
             var spans = frame == 0 ? _spans : new int[PackScript.Systems];
-            for (var s = 0; s < runs.Length; s++) (runs[s], spans[s]) = (1, script.Rows);
+            for (var s = 0; s < runs.Length; s++) (runs[s], spans[s]) = (1 - (script.Mute >> s & 1), script.Rows);
             for (var a = i; a < end; a++)
             {
                 if (acts[a].Op == PackOp.Skip) runs[acts[a].A] = 0;
-                if (acts[a].Op == PackOp.Twice) runs[acts[a].A] = 2;
+                if (acts[a].Op == PackOp.Twice) runs[acts[a].A] *= 2;
                 if (acts[a].Op == PackOp.Short) spans[acts[a].A] = Math.Clamp(acts[a].B, 1, script.Rows);
             }
             if (Do(lead, ref i, end, 0, frame, ref forward) is { } early) return early;
             foreach (var arm in lead)
             {
                 Doing = arm.Name + " tick";
+                script.Dirty();
                 arm.World.Tick(arm.Players, forward, arm.Workers);
             }
             if (Do(lead, ref i, end, 1, frame, ref forward) is { } late) return late;
@@ -349,6 +350,7 @@ public static unsafe partial class PackStressHost
                     foreach (var arm in lead)
                     {
                         Doing = arm.Name + " system " + PackScript.SystemNames[s];
+                        script.Dirty();
                         arm.Run(s, forward, spans[s], Step + frame);
                     }
                     if (frame != 0) lead[0].Discard();
@@ -398,7 +400,8 @@ public static unsafe partial class PackStressHost
             tally.Frames += frames;
             arm.Save();
             if (at > 0)
-                for (var s = at - 1; s < PackScript.Systems; s++) arm.Run(s, forward, script.Rows, Step);
+                for (var s = at - 1; s < PackScript.Systems; s++)
+                    if ((script.Mute >> s & 1) == 0) arm.Run(s, forward, script.Rows, Step);
             arm.Discard();
             for (var frame = 1; frame <= frames; frame++) Advance([arm], frame, ref forward);
             arm.Restore();
@@ -617,6 +620,13 @@ public static unsafe partial class PackStressHost
             tally.EntitySteps += script.Rows;
             if (!forward) tally.Back++;
             tally.Packed += script.Packed(arms[0].Kinds);
+            tally.Work = script.Work(arms[0].Kinds);
+            for (var k = 0; k < arms[0].Kinds.KindCount; k++)
+            {
+                tally.Shape = tally.Shape * 31 + (arms[0].Kinds.IsPacking(k) ? 1 : 2);
+                if (arms[0].Kinds.IsPacking(k)) tally.Worded++;
+                if (arms[0].Kinds.HasLists(k)) tally.Listed++;
+            }
             var view = players.SystemView;
             for (var w = 0; w < players.PlayingWords; w++)
             {

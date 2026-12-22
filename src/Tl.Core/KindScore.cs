@@ -359,8 +359,9 @@ public unsafe struct KindPulseValues
                             if (feeder->Kind != kind) continue;
                             var route = routes[feeder->Ordinal];
                             if ((route >> 8) != part) continue;
-                            var step = steps.StepOf(id, ev.Window, (ushort)tick);
-                            if (step == null || tick < step->WindowStart || tick >= step->WindowEnd) continue;
+                            var marks = ev.Op == (byte)KindEventOp.PulseMarker;
+                            var step = marks ? (LibraryStep*)(nint)(ev.Window + 1) : steps.StepOf(id, ev.Window, (ushort)tick);
+                            if (step == null || !marks && (tick < step->WindowStart || tick >= step->WindowEnd)) continue;
                             if (!eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) continue;
                             vals.Add(v);
                             origins.Add(ev.Window << 16 | feeder->Ordinal);
@@ -396,7 +397,7 @@ public unsafe struct KindPulseValues
     internal static KindPulseValues Build<T, TEval>(in KindScore score, LibraryTimeline* timelines, int kind, int part, ushort* routes, ref TEval eval)
         where T : unmanaged where TEval : struct, IKindSpanValues<T>
     {
-        var all = new KindPulseValues { Start = Zeroed<int>(2 * score.Cells + 1), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
+        var ends = new int[2 * score.Cells + 1];
         var values = new List<T>();
         for (var t = 0; t < score.TimelineCount; t++)
             for (var tick = 0; tick < timelines[t].Duration; tick++)
@@ -411,11 +412,11 @@ public unsafe struct KindPulseValues
                         var route = routes[span->Ordinal];
                         if (route >> 8 == part && span->Step != null && eval.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var v)) values.Add(v);
                     }
-                    all.Start[2 * cell + d + 1] = values.Count;
+                    ends[2 * cell + d + 1] = values.Count;
                 }
             }
-        for (var n = 1; n <= all.Cells; n++) all.Start[n] = Math.Max(all.Start[n], all.Start[n - 1]);
-        all.Data = (byte*)Zeroed<T>(Math.Max(1, values.Count));
+        var all = new KindPulseValues { Start = Zeroed<int>(ends.Length), Data = (byte*)Zeroed<T>(Math.Max(1, values.Count)), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
+        for (var n = 1; n < ends.Length; n++) all.Start[n] = Math.Max(ends[n], all.Start[n - 1]);
         for (var i = 0; i < values.Count; i++) ((T*)all.Data)[i] = values[i];
         return all;
     }
