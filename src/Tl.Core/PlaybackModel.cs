@@ -625,6 +625,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         _history.Image(m);
         _kinds?.Image(m);
         m.End();
+        if (!reserving) _kinds?.ImagePack(m);
+        m.Close();
     }
 
     public void Dispose()

@@ -77,7 +77,7 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public int PackRecord => (_packLive | _packLists) == 0 ? 0 : _pack->Record;
+    public int PackRecord => (_packLive | _packLists) == 0 ? 0 : Math.Max(64, _pack->Record);
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public ulong PackLanes(ulong kinds)
@@ -233,19 +233,12 @@ public sealed unsafe partial class KindStore
         internal int Columns, Load;
     }
 
-    void ImagePack(PlaybackImage m)
+    internal void ImagePack(PlaybackImage m)
     {
         int words = _players.PlayingWords, stride = _pack != null && _pack->Wide ? 256 : 128;
         var serial = m.Of(_packed == null ? 0 : _pack->Serial);
         if (serial == 0) return;
-        var bytes = 12L + words * sizeof(PackShape);
-        for (var w = 0; m.Saving && w < words; w++) bytes += _packed[w] == 0 ? 0 : 128 + _chunks[w].Columns * stride;
-        bytes = m.Of(bytes);
-        if (!m.Saving && (m.Reserving || _packed == null || _pack->Serial != serial))
-        {
-            m.Read(bytes);
-            return;
-        }
+        if (!m.Saving && (_packed == null || _pack->Serial != serial)) return;
         var clock = m.Of(_pack->Clock);
         var back = m.Of(_pack->Backward ? 1 : 0) != 0;
         if (m.Installing)
@@ -264,6 +257,9 @@ public sealed unsafe partial class KindStore
                 (c->Dirty, c->Finite, c->Near, c->Fixed, c->Load) = (_packed[w] = rows.Packed, rows.Finite, rows.Near, rows.Fixed, rows.Load);
             }
             m.Io(c->Due, 128 + rows.Columns * stride);
+            var far = m.Installing ? _packed[w] & _players.SystemView.Spilled[w] : 0;
+            _tries[w] |= far;
+            for (; far != 0; far &= far - 1) Leave((w << 6) + Tz(far));
         }
     }
 
