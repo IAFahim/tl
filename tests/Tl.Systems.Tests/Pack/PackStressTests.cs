@@ -122,6 +122,7 @@ public sealed class PackStressTests(ITestOutputHelper output)
         var only = Environment.GetEnvironmentVariable("TL_STRESS_PROFILE");
         var log = Environment.GetEnvironmentVariable("TL_STRESS_LOG");
         var shrink = double.TryParse(Environment.GetEnvironmentVariable("TL_STRESS_SHRINK"), out var patience) ? patience : 60;
+        var faults = int.TryParse(Environment.GetEnvironmentVariable("TL_STRESS_FAULTS"), out var most) ? most : 5;
         var profiles = PackProfile.All.Where(p => only is null || only.Split(',').Contains(p.Name)).ToList();
         var tallies = profiles.ToDictionary(static p => p.Name, static _ => new PackTally());
         var reports = new List<string>();
@@ -132,10 +133,10 @@ public sealed class PackStressTests(ITestOutputHelper output)
         _ = Game.Value;
         var watch = Stopwatch.StartNew();
         var played = 0;
-        for (var seed = from; seed <= to && reports.Count < 5 && watch.Elapsed.TotalSeconds < seconds; seed++)
+        for (var seed = from; seed <= to && reports.Count < faults && watch.Elapsed.TotalSeconds < seconds; seed++)
             foreach (var profile in profiles)
             {
-                if (profile.Name == "wrap" && seed % 16 != 0 && only is null || reports.Count == 5 || watch.Elapsed.TotalSeconds >= seconds) continue;
+                if (profile.Name == "wrap" && seed % 16 != 0 && only is null || reports.Count == faults || watch.Elapsed.TotalSeconds >= seconds) continue;
                 var began = watch.Elapsed.TotalSeconds;
                 Write($"{began:0.00} {profile.Name} {seed}");
                 played++;

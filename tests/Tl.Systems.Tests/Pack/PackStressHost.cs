@@ -302,8 +302,23 @@ public static unsafe class PackStressHost
                 if ((Step % script.Watch == 0 || Step == script.Steps - 1) && Slots() is { } slot) return slot;
                 Count(forward);
             }
+            foreach (var column in arms[0].Columns)
+            {
+                var offset = 0;
+                foreach (var field in column.Type.GetFields())
+                {
+                    var size = Size(field.FieldType);
+                    offset = (offset + size - 1) / size * size;
+                    var written = false;
+                    for (var e = 0; e < (column.Type == typeof(Ledger) ? 1 : script.Rows) && !written; e++) written = new ReadOnlySpan<byte>(column.At + e * column.Stride + offset, size).ContainsAnyExcept((byte)0);
+                    tally.Saw(column.Name + "." + field.Name, written);
+                    offset += size;
+                }
+            }
             return null;
         }
+
+        static int Size(Type type) => type == typeof(long) || type == typeof(double) ? 8 : type == typeof(short) ? 2 : type == typeof(bool) || type == typeof(byte) ? 1 : 4;
 
         PackFault? Advance(Arm[] lead, int frame, ref bool forward)
         {
@@ -348,17 +363,13 @@ public static unsafe class PackStressHost
             for (; i < end && acts[i].At == at; i++)
             {
                 ref readonly var act = ref acts[i];
-                tally.Acts++;
+                tally.Ops[(int)act.Op]++;
                 Doing = act.ToString();
                 switch (act.Op)
                 {
-                    case PackOp.Skip:
-                        tally.Skips++;
-                        continue;
-                    case PackOp.Twice: case PackOp.Short: continue;
+                    case PackOp.Skip: case PackOp.Twice: case PackOp.Short: continue;
                     case PackOp.Flip:
                         forward = !forward;
-                        tally.Flips++;
                         continue;
                     case PackOp.Peek:
                         if (frame == 0 && (Slots() ?? Found(act.Entity)) is { } seen) return seen;
@@ -370,11 +381,9 @@ public static unsafe class PackStressHost
                         if (act.A == 0) { lead[0].Players.Save(lead[0].Glance); continue; }
                         lead[0].Players.Save(lead[0].Glance);
                         lead[0].Players.Restore(lead[0].Glance);
-                        tally.Snaps++;
                         continue;
                     case PackOp.Reload:
                         foreach (var arm in lead) arm.World.Reload(libraries[act.A]);
-                        tally.Reloads++;
                         continue;
                 }
                 if (act.Entity >= script.Rows) continue;
@@ -385,7 +394,6 @@ public static unsafe class PackStressHost
 
         void Detour(Arm arm, int frames, int at, bool forward)
         {
-            tally.Detours++;
             tally.Frames += frames;
             arm.Save();
             if (at > 0)
@@ -523,7 +531,7 @@ public static unsafe class PackStressHost
             foreach (var field in type.GetFields())
             {
                 var kind = field.FieldType;
-                var size = kind == typeof(long) || kind == typeof(double) ? 8 : kind == typeof(short) ? 2 : kind == typeof(bool) || kind == typeof(byte) ? 1 : 4;
+                var size = Size(kind);
                 offset = (offset + size - 1) / size * size;
                 if (at < offset + size)
                     return (field.Name, Value(kind, left + offset), Value(kind, right + offset));
@@ -596,7 +604,7 @@ public static unsafe class PackStressHost
                 if (view.Dense != null) tally.Dense += System.Numerics.BitOperations.PopCount(view.Dense[w]);
                 tally.Spilled += System.Numerics.BitOperations.PopCount(view.Spilled[w]);
             }
-            for (var w = 0; script.Rows > 1 && w < players.PlayingWords; w++) tally.Playing += System.Numerics.BitOperations.PopCount(players.Playing[w]);
+            for (var w = 0; w < players.PlayingWords; w++) tally.Playing += System.Numerics.BitOperations.PopCount(players.Playing[w]);
         }
     }
 

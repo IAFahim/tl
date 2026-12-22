@@ -41,10 +41,20 @@ public sealed record PackReference(string Name, Action<KindStore> Set);
 
 public sealed class PackTally
 {
-    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Flips, Acts, Skips, Events, Detours, Frames, Snaps, Reloads;
+    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames;
+    public readonly long[] Ops = new long[(int)PackOp.Reload + 1];
+    public readonly SortedSet<string> Unwritten = new(StringComparer.Ordinal), Written = new(StringComparer.Ordinal);
+
+    public void Saw(string field, bool written)
+    {
+        if (written) { Written.Add(field); Unwritten.Remove(field); }
+        else if (!Written.Contains(field)) Unwritten.Add(field);
+    }
+
+    public IEnumerable<string> Missing => Unwritten.Concat(Enum.GetValues<PackOp>().Where(op => Ops[(int)op] == 0).Select(static op => op.ToString()));
 
     public override string ToString()
-        => $"steps {Steps} entity-steps {EntitySteps} playing {Share(Playing)} packed {Share(Packed)} dense {Share(Dense)} spilled {Share(Spilled)} backward steps {Back} flips {Flips} acts {Acts} skipped systems {Skips} events {Events} detours {Detours} over {Frames} frames, snapshots {Snaps} reloads {Reloads}";
+        => $"steps {Steps}, backward {Back}, entity-steps {EntitySteps}, playing {Share(Playing)}, packed {Share(Packed)}, dense {Share(Dense)}, spilled {Share(Spilled)}, events {Events}, detour frames {Frames}, {string.Join(" ", Enum.GetValues<PackOp>().Select(op => $"{op} {Ops[(int)op]}"))}, fields never written: {(Unwritten.Count == 0 ? "none" : string.Join(" ", Unwritten))}";
 
     string Share(long part) => $"{100.0 * part / Math.Max(1, EntitySteps):0.0}%";
 }
@@ -170,7 +180,7 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         new("everything", ["plain", "taps", "wild", "once", "chains", "chimes"], 60, AnyRows, AnySlots, 300, 60, 3, 800, 300, Every, World),
         new("full", ["plain", "taps", "once"], 60, [1, 3, 65], [16, 200, 256], 160, 60, 4, 1100, 200, Every, World),
         new("long", ["long"], 6, [1, 64, 130], [2, 4, 16], 300, 20, 1, 900, 200, Every, World),
-        new("wrap", ["plain", "once", "chains", "taps"], 60, [1, 2, 3], [1, 2, 4], 66600, 10, 1, 800, 0, Every, [(PackOp.Flip, 1), (PackOp.Skip, 1), (PackOp.Pulse, 1), (PackOp.Detour, 1), (PackOp.Snap, 1), (PackOp.Enable, 1)]),
+        new("wrap", ["plain", "taps", "plain", "chains"], 60, [1, 2, 3], [2, 4], 66600, 10, 2, 1000, 0, Every, [(PackOp.Flip, 1), (PackOp.Skip, 1), (PackOp.Pulse, 1), (PackOp.Detour, 1), (PackOp.Snap, 1), (PackOp.Enable, 1)]),
     ];
 
     public static PackProfile Named(string name) => All.First(p => p.Name == name);
