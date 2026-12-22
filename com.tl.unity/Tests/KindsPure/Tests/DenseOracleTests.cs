@@ -1277,6 +1277,40 @@ namespace KindPure
         }
 
         [Test]
+        public void ARestoreEmptiesTheKindsARowGotAfterTheCapture()
+        {
+            using var world = new PureWorld(1, _first, true);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            foreach (var type in DamageKind.Types) entities.RemoveComponent(row, type);
+            for (var step = 0; step < 3; step++) world.Step(true);
+            var health = entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                foreach (var type in DamageKind.Types) entities.AddComponent(row, type);
+                DamageKind.Init(entities, row);
+                world.Damage(0, 5);
+                world.Step(true, true, false);
+                entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, entities.GetBuffer<DamageEntry>(row).Length);
+                Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                Assert.AreEqual(0, entities.GetBuffer<DamageEntry>(row).Length);
+                Assert.IsFalse(entities.IsComponentEnabled<DamageActive>(row));
+                for (var step = 0; step < 3; step++) world.Step(true);
+                Assert.AreEqual(health, entities.GetComponentData<Vitals_HealthData>(row).Value.Value);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
