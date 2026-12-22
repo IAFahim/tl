@@ -107,7 +107,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     readonly RequestQueue* _consumer;
     readonly RequestQueue* _pending;
     readonly ClosingList* _closing;
-    bool _disposed;
+    bool _disposed, _handovers;
     internal ulong LibraryEpoch;
     public ParamRows Params;
     internal readonly ushort* Next;
@@ -214,6 +214,19 @@ public sealed unsafe class PlaybackTable : IDisposable
         Settled = true;
     }
     public int HorizonLimit => _limit;
+
+    public bool KeepHandovers
+    {
+        get => _handovers;
+        set
+        {
+            for (var e = 0; _handovers && !value && e < _entities; e++)
+                for (var i = 0; i < _counts[e]; i++)
+                    if ((SlotsOf(e)[i].Flags & HasSideState) != 0) SetHistory(e, i, default);
+            _handovers = value;
+        }
+    }
+
     ushort* InlineDue(int entity) => _due + (nuint)entity * (nuint)_slotsPerEntity;
     internal ushort* DueOf(int entity) => IsSpilled(entity) ? _blockDue + *(int*)InlineRun(entity) : InlineDue(entity);
 

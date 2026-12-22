@@ -94,17 +94,17 @@ internal sealed unsafe class RewindSlots : IDisposable
         var moved = (flags & Reverse) != 0 ? -passed.Time : passed.Time;
         if (s.Rate != 0)
         {
-            if (Math.Abs(passed.Time) != passed.Steps) return Word(s);
+            if (Math.Abs(passed.Time) != passed.Steps) return ~Word(s);
             var sum = s.Phase + (long)s.Rate * passed.Steps;
             s.Phase = (byte)(sum & 15);
             moved = (int)Math.Min(sum >> 4, int.MaxValue) * Math.Sign(moved);
         }
         var timeline = timelines + (s.Timeline - 1);
         var duration = (int)timeline->Duration;
-        if (duration == 0) return Word(s);
+        if (duration == 0) return ~Word(s);
         var tick = (long)s.Tick + moved;
         if (timeline->Loop != 0) tick = (tick % duration + duration) % duration;
-        else if ((ulong)tick >= (ulong)duration) return Word(s);
+        else if ((ulong)tick >= (ulong)duration) return ~Word(s);
         s.Tick = (ushort)tick;
         return Word(s);
     }

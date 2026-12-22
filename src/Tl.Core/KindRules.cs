@@ -80,6 +80,7 @@ public unsafe struct KindTables
     internal ulong* EntryPulse;
     internal ulong DisabledPulses;
     public ulong FastPulseMask;
+    public bool Handovers;
     internal bool HasPulseLookup => PulseBase != null && PulseBits != null && PulseMasks != null;
 
     [MethodImpl(Inline)]
@@ -310,7 +311,7 @@ public static unsafe class KindRules
         }
         if ((s->Flags & Paused) != 0) return false;
         if ((s->Flags & Ended) != 0) return false;
-        var motion = PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
+        var motion = t.Handovers && PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
             ? MoveWithHistory(in t, ref rows, row, i, s, stepDir)
             : PlaybackRules.Move(ref *s, t.Timelines, t.TimelineCount, stepDir > 0);
         switch (motion)

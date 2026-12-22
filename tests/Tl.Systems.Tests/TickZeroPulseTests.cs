@@ -225,7 +225,7 @@ public sealed unsafe class TickZeroPulseTests
         readonly int[] _feeds = new int[2];
         readonly PulseCallProbe[] _probe = new PulseCallProbe[1];
 
-        public PlaybackTable Players { get; } = new(1);
+        public PlaybackTable Players { get; } = new(1) { KeepHandovers = true };
 
         public Trial(ClipEvent trigger = ClipEvent.Start, bool loops = false, bool next = false, bool second = false, bool bound = false)
         {

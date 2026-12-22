@@ -24,6 +24,7 @@ public sealed unsafe class RewindBuffer : IDisposable
     KindStore? _kinds;
     ulong _epoch;
     int _store;
+    readonly bool _handovers;
     bool _disposed;
 
     public RewindBuffer(PlaybackTable players, int ticks, long maxBytes = 0)
@@ -33,6 +34,8 @@ public sealed unsafe class RewindBuffer : IDisposable
         if (maxBytes < 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
         if (players.Stirred != null) throw new InvalidOperationException("This PlaybackTable already has a rewind buffer.");
         players.Stirred = KindStore.Zeroed<ulong>(players.PlayingWords);
+        _handovers = players.KeepHandovers;
+        players.KeepHandovers = true;
         _ring = ticks + 2;
         _limit = maxBytes;
         _frames = (Frame*)NativeMemory.AllocZeroed((nuint)_ring, (nuint)sizeof(Frame));
@@ -347,6 +350,7 @@ public sealed unsafe class RewindBuffer : IDisposable
         _disposed = true;
         NativeMemory.AlignedFree(_players.Stirred);
         _players.Stirred = null;
+        _players.KeepHandovers = _handovers;
         foreach (var column in _columns) column.Dispose();
         foreach (var column in _params) column?.Dispose();
         _slots.Dispose();

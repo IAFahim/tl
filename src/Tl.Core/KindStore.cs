@@ -896,6 +896,7 @@ public sealed unsafe partial class KindStore : IDisposable
         _tickTablePulses = fast;
         _t.FastPulseMask = fast;
         _t.DisabledPulses = disabled;
+        _t.Handovers = _players.KeepHandovers;
         var step = forward ? 1 : -1;
         if (PackBegin()) PackPass(step, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);

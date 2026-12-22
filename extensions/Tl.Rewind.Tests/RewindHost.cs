@@ -97,7 +97,12 @@ public static unsafe partial class PackStressHost
         return new Game(script, libraries, [arm, arm], acts, first, new PackTally());
     }
 
-    static Arm Straight(PackScript script, byte[][] libraries) => new("straight", libraries[0], script, 0, script.References[0].Set);
+    static Arm Straight(PackScript script, byte[][] libraries)
+    {
+        var arm = new Arm("straight", libraries[0], script, 0, script.References[0].Set);
+        arm.Players.KeepHandovers = true;
+        return arm;
+    }
 
     static PackAct[] Wrong(PackScript script, int seed)
     {

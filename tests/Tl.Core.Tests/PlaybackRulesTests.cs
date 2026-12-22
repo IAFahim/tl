@@ -194,7 +194,7 @@ public unsafe class PlaybackRulesTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
-        using var players = new PlaybackTable(2);
+        using var players = new PlaybackTable(2) { KeepHandovers = true };
         players.Start(0, 1, 1);
         players.Start(1, 2, 4);
         world.ApplyRequests(players);
@@ -233,7 +233,7 @@ public unsafe class PlaybackRulesTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var players = new PlaybackTable(1, 1);
+        using var players = new PlaybackTable(1, 1) { KeepHandovers = true };
         players.Start(0, 1, 0, 400_001);
         world.ApplyRequests(players);
         world.Requests(players).For(0, 0).Start(1, 2, 400_002);
@@ -288,7 +288,7 @@ public unsafe class PlaybackRulesTests
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = &timeline, TimelineCount = 1 });
         Assert.True(world.SystemView.NoNext);
-        using var players = new PlaybackTable(1, 1, horizon);
+        using var players = new PlaybackTable(1, 1, horizon) { KeepHandovers = true };
         players.Start(0, 1);
         world.ApplyRequests(players);
         for (var step = 0; step < 30; step++) world.Advance(players);
@@ -306,7 +306,7 @@ public unsafe class PlaybackRulesTests
         timelines[1] = new LibraryTimeline { Duration = 3 };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var players = new PlaybackTable(1, 2);
+        using var players = new PlaybackTable(1, 2) { KeepHandovers = true };
         players.Start(0, 1, 0, 42);
         players.Start(0, 2, 0, 43);
         world.ApplyRequests(players);
@@ -328,7 +328,7 @@ public unsafe class PlaybackRulesTests
         var loop = new LibraryTimeline { Duration = 2, Loop = 1 };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = &loop, TimelineCount = 1 });
-        using var players = new PlaybackTable(1, 1);
+        using var players = new PlaybackTable(1, 1) { KeepHandovers = true };
         players.Start(0, 1, 0, 42);
         world.ApplyRequests(players);
         Assert.True(world.SystemView.NoNext);
@@ -355,7 +355,7 @@ public unsafe class PlaybackRulesTests
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
         Assert.False(world.SystemView.NoNext);
-        using var players = new PlaybackTable(1, 1, horizon);
+        using var players = new PlaybackTable(1, 1, horizon) { KeepHandovers = true };
         players.Start(0, 1, 2, 700_003);
         world.ApplyRequests(players);
         for (var i = 0; i < 15; i++) world.Advance(players);

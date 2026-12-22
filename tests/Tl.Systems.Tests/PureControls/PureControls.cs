@@ -430,7 +430,7 @@ namespace KindPure
         public static int[] FilteredPromotion()
         {
             using var world = new TimelineWorld(PromotionLibrary());
-            using var players = new PlaybackTable(1);
+            using var players = new PlaybackTable(1) { KeepHandovers = true };
             using var store = new KindStore(world, players);
             var tables = (KindTables)(typeof(KindStore).GetField("_t", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.GetValue(store) ?? throw new InvalidOperationException());

@@ -66,7 +66,7 @@ public sealed class EventSpeedTests
             public static string[] Play(byte[] library, int rate, int steps, bool kinds, bool rewind, int horizon)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1, 4, horizon);
+                using var players = new PlaybackTable(1, 4, horizon) { KeepHandovers = true };
                 using var store = kinds ? new KindStore(world, players) : null;
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -96,7 +96,7 @@ public sealed class EventSpeedTests
             public static (int Slot, int Tick)[] AtCapacity(byte[] library, int count, ushort rate)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var dings = new Events<Speedy.Ding>(count);
                 using var dongs = new Events<Speedy.Dong>(count);
@@ -122,7 +122,7 @@ public sealed class EventSpeedTests
             public static int[] RewindPulse(byte[] library, int mode)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -170,7 +170,7 @@ public sealed class EventSpeedTests
             public static bool ParallelFailure(byte[] library)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(65);
+                using var players = new PlaybackTable(65) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var workers = new TlWorkers(2);
                 using var dings = new Events<Speedy.Ding>(8);

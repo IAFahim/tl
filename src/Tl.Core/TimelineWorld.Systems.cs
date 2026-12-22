@@ -188,7 +188,7 @@ public sealed partial class TimelineWorld
     [MethodImpl(MethodImplOptions.NoInlining)]
     static unsafe AdvanceResult AdvanceBoundary(PlaybackTable players, int entity, int index, ref Playback slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        if (!PlaybackRules.NeedsHistory(in slot, timelines, count))
+        if (!players.KeepHandovers || !PlaybackRules.NeedsHistory(in slot, timelines, count))
             return PlaybackRules.Result(PlaybackRules.Move(ref slot, timelines, count, forward));
         var history = players.HistoryOf(entity, index);
         var result = PlaybackRules.Result(PlaybackRules.Move(ref slot, timelines, count, forward, &history));

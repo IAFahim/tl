@@ -55,6 +55,11 @@ public sealed class JourneyTests(ITestOutputHelper output)
         return Game.Value.Run(journey, [first, script.Acts.Any(static a => a.Op == PackOp.Reload && a.A == 1) ? Library(script, 1) : first], tally);
     }
 
+    internal static void Same(Journey journey)
+    {
+        if (Play(journey, new JourneyTally()) is { } fault) Assert.Fail($"{fault.Where}: {fault.New}\n{fault.Old}");
+    }
+
     static string? Check(Journey journey, JourneyTally tally, double seconds)
     {
         if (Play(journey, tally) is not { } fault) return null;
@@ -100,6 +105,18 @@ public sealed class JourneyTests(ITestOutputHelper output)
             if (Check(Journey.Make(profile, seed, ticks, ticks + 300), tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
         output.WriteLine($"{profile}: {tally}");
     }
+
+    [Fact]
+    public void AClockThatJumpedWhileTheTableWasSavedAndRestoredIsNotMistakenForAStandingPlayback()
+        => Same(new(new PackScript
+        {
+            Seed = 1, Flavor = "chains", Library = 28, Rows = 1, Slots = 1, Steps = 32,
+            Acts =
+            [
+                new(PackOp.Flip) { Step = 0 }, new(PackOp.Flip) { Step = 1 }, new(PackOp.Start) { Step = 2, A = 3 }, new(PackOp.Reverse) { Step = 2, A = 3, B = 1 },
+                new(PackOp.Flip) { Step = 3 }, new(PackOp.Flip) { Step = 4 }, new(PackOp.Reverse) { Step = 6, A = 3 }, new(PackOp.Flip) { Step = 27 }, new(PackOp.Detour) { Step = 31, A = 6 },
+            ],
+        }, 1, 0, false, []));
 
     [Fact]
     public void ALongRunIsAskedForWithTheEnvironment()

@@ -60,7 +60,7 @@ public static unsafe partial class PackStressHost
             Name = name;
             var rows = _rows = script.Rows;
             World = new TimelineWorld(library);
-            Players = new PlaybackTable(rows, script.Slots);
+            Players = new PlaybackTable(rows, script.Slots) { KeepHandovers = (script.Seed & 2) == 0 };
             Kinds = script.Reach == 0 ? new KindStore(World, Players) : Reaching(script);
             set(Kinds);
             Workers = workers > 0 ? new TlWorkers(workers) : null;
