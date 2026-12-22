@@ -240,6 +240,7 @@ namespace Tl.Unity
             if (Pack != null && Calm(in chunk)) return;
             var count = chunk.Count;
             var playbackChanged = Space != null && chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+            var joined = Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion));
             var cache = Index.WorkerCache != null && (uint)ThreadIndex < (uint)Index.ThreadCount ? Index.WorkerCache + ThreadIndex : null;
             var arch = chunk.Archetype;
             bool hasClock, hasDue, hasHorizon, hasRequest;
@@ -273,6 +274,7 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
+                    if (joined) Unpack(chunk.GetBufferAccessor(ref PlaybackHandle), clocks, count);
                 }
                 else
                     Unclock(in chunk, count);
@@ -346,7 +348,8 @@ namespace Tl.Unity
             ctx.Defer();
             if (paramChunk) tables.FastPulseMask = 0;
             var block = hasDenseChunk && Pack != null ? Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle)) : null;
-            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0)) return;
+            var strays = joined && clocks == null && AnyPacked(playbacks, count);
+            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0) && !strays) return;
             ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
             if (requested)
             {
@@ -397,7 +400,7 @@ namespace Tl.Unity
                 playing = chunk.GetEnableableBits(ref PlayingHandle);
             }
             var hasPlaying = playing.ULong0 != 0 || count > 64 && playing.ULong1 != 0;
-            if (hasPlaying || block != null)
+            if (hasPlaying || block != null || strays)
             {
                 var reverse = global::Tl.SlotWord.WorldReverse(StepDir > 0);
                 var hadSampled = Index.PrevSampledCount == null || *Index.PrevSampledCount != 0;
@@ -497,6 +500,27 @@ namespace Tl.Unity
                 }
                 items[j + 1] = item;
             }
+        }
+
+        void Unpack(BufferAccessor<Playback> playbacks, ushort* clocks, int count)
+        {
+            for (var row = 0; row < count; row++)
+            {
+                var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
+                if (!DenseSlots.IsDense(slots, playbacks[row].Length)) continue;
+                DenseSlots.Settle(Space, slots, playbacks[row].Length, DenseFrom);
+                TimelineTicks.Encode(slots, playbacks[row].Length, clocks[row]);
+            }
+        }
+
+        static bool AnyPacked(BufferAccessor<Playback> playbacks, int count)
+        {
+            for (var row = 0; row < count; row++)
+            {
+                var slots = playbacks[row];
+                if (DenseSlots.IsDense((global::Tl.Playback*)slots.GetUnsafeReadOnlyPtr(), slots.Length)) return true;
+            }
+            return false;
         }
 
         bool Calm(in ArchetypeChunk chunk)
