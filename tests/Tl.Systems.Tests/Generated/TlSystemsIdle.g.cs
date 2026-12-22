@@ -93,7 +93,7 @@ if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Caption
 if (!__w0 && __ks.Splits(__ks.IndexOf("IdleGame.Caption"))) Packed_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 1);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Footage"))) Kind_1_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
 }
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]
 static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;
@@ -139,7 +139,7 @@ global::IdleGame.Caption.Apply(in __dt0[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt0; var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt0; var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -223,7 +223,7 @@ global::IdleGame.Footage.Apply(in __dt1[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt1; var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt1; var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -286,7 +286,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me);
+var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("IdleGame.Caption");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -490,7 +490,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me);
+var __routes = __ks.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("IdleGame.Caption");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -714,7 +714,7 @@ if (__len != 0) __kt->Clear(__row);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];
-__kb &= ~__pk[__kw];
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 while (__kb != 0)
 {
 var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];
@@ -783,7 +783,7 @@ static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me);
+var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("IdleGame.Footage");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -974,7 +974,7 @@ static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me);
+var __routes = __ks.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("IdleGame.Footage");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1253,8 +1253,8 @@ internal struct KindFill : Tl.IKindFill
 public __Store Store;
 public void Add(ref Tl.KindBuild __b)
 {
-{ var __r = Store.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me); var __s = default(KindSpans_0); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Caption"); try { __b.Add<int, KindSpans_0>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
-{ var __r = Store.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me); var __s = default(KindSpans_1); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Footage"); try { __b.Add<int, KindSpans_1>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me, true); var __s = default(KindSpans_0); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Caption"); try { __b.Add<int, KindSpans_0>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me, true); var __s = default(KindSpans_1); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Footage"); try { __b.Add<int, KindSpans_1>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
 }
 }
 }

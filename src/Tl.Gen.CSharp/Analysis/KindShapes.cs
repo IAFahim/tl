@@ -23,9 +23,9 @@ internal static partial class SystemReader
     {
         var lanes = new List<LaneField>();
         if (op == Last) lanes.Add(new("", "ulong"));
-        if (op < Highest && value.GetMembers().OfType<IFieldSymbol>().Any(Placed)) return kind;
+        if (kind.MayBeNull || op < Highest && value.GetMembers().OfType<IFieldSymbol>().Any(Placed)) return kind;
         var known = op == Last ? Flatten(value, "", lanes) : op is > 0 and < Edge && LaneFieldsOf(value, op, by.TrimStart('@'), lanes).Length == 0;
-        if (!known && (op < Highest || steps![0] != "") || steps?[0].Length > 0 && lanes.Skip(op / Last).Any(lane => steps.Count(s => lane.Path == s || lane.Path.StartsWith(s + ".", StringComparison.Ordinal)) != 1)) return kind;
+        if (!known && (op < Highest || steps is not null && steps[0] != "") || steps?[0].Length > 0 && lanes.Skip(op / Last).Any(lane => steps.Count(s => lane.Path == s || lane.Path.StartsWith(s + ".", StringComparison.Ordinal)) != 1)) return kind;
         var ordered = op == Sum && lanes.Any(static l => l.Type is "float" or "double");
         known &= kind.Group == "";
         return kind with { Inferred = true, Ordered = ordered, Monoid = known ? Math.Min(op, Highest) : 0, LaneFields = known ? lanes : [] };
@@ -88,7 +88,7 @@ internal static partial class SystemReader
         var site = Symbols.Site(method, null!);
         if (method.MethodKind == MethodKind.Constructor && (method.IsImplicitlyDeclared || type.GetMembers().Any(static m => !m.IsStatic && Symbols.Site(m, null!) is VariableDeclaratorSyntax { Initializer: { } } or PropertyDeclarationSyntax { Initializer: { } }))) return method.IsImplicitlyDeclared;
         if (site is ParameterSyntax or TypeDeclarationSyntax or AccessorDeclarationSyntax { Body: null, ExpressionBody: null }) return method is { IsStatic: false, IsExtern: false };
-        if (Body(method, compilation) is not { } body) return IsMath(method) || method.IsStatic && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Double || type is { Name: "BitConverter", ContainingNamespace.Name: "System" }) && method.Parameters.All(static p => p.Type.IsUnmanagedType) || type is { Name: "Frame" or "TlFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
+        if (Body(method, compilation) is not { } body) return IsMath(method) || method.IsStatic && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Double || type is { Name: "BitConverter", ContainingNamespace.Name: "System" }) && method.Parameters.All(static p => p.Type.IsUnmanagedType) || type is { Name: "Frame" or "TlFrame" or "MarkerFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
         return body.DescendantsAndSelf().All(op => op switch
         {
             IInvocationOperation o => Calls(o.TargetMethod),

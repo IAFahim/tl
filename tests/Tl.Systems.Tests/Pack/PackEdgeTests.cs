@@ -263,4 +263,67 @@ public sealed class PackEdgeTests
         {
             for (var e = 0; e < Rows; e += 3) players.Start(e, (ushort)(1 + (e & 1)), (ushort)(e % 9));
         }, static turns => (world, players) => new TurnSystem { Turns = turns }.Run(world, players));
+
+    [Fact]
+    public unsafe void ASystemOfAnEarlierVersionThatJoinsLeavesNoEntityPacked()
+    {
+        var library = Grains();
+        var texts = new string[2];
+        for (var arm = 0; arm < 2; arm++)
+        {
+            using var world = new TimelineWorld(library);
+            using var players = new PlaybackTable(Rows, 4);
+            using var kinds = new KindStore(world, players) { DenseEnabled = arm == 1 };
+            var tight = new Tight[Rows];
+            var text = new StringBuilder();
+            Pair(players);
+            for (var step = 0; step < 24; step++)
+            {
+                world.Tick(players);
+                if (step == 10)
+                {
+                    Assert.Equal(arm == 1, kinds.PackedEntities > 0);
+                    kinds.Join("Tl.Systems.Tests.Edges.Grain", sizeof(int), "", 0, out _);
+                }
+                if (step >= 10) Assert.Equal(0, kinds.PackedEntities);
+                new GrainSystem { Tight = tight, Shared = new Shared[Rows] }.Run(world, players);
+                text.Append(Convert.ToHexString(MemoryMarshal.AsBytes<Tight>(tight)));
+                _ = players.SystemPlaying;
+                for (var e = 0; e < Rows; e++) text.Append(' ').Append(players.SlotsOf(e)[0].Tick);
+            }
+            texts[arm] = text.ToString();
+        }
+        Assert.Equal(texts[0], texts[1]);
+    }
+
+    [Fact]
+    public void WorkersMayStepPlaybacksWhileOthersTakeTheirFirstSpeed()
+    {
+        const int rows = 60000;
+        var library = Grains();
+        using var workers = new TlWorkers(4);
+        for (var round = 0; round < 6; round++)
+        {
+            var columns = new Tight[2][];
+            for (var arm = 0; arm < 2; arm++)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(rows, 1);
+                using var kinds = new KindStore(world, players);
+                var tight = columns[arm] = new Tight[rows];
+                var shared = new Shared[rows];
+                for (var e = 0; e < rows; e++) players.Start(e, 1);
+                for (var step = 0; step < 5; step++)
+                {
+                    for (var e = 0; step == 3 && e < rows / 2; e++) players.SetSpeed(e, 1, 40);
+                    for (var e = rows / 2; e < rows; e++) players.Seek(e, 1, (ushort)(step % 3));
+                    var system = new GrainSystem { Tight = tight, Shared = shared };
+                    if (arm == 0) world.Tick(players, true, workers); else world.Tick(players);
+                    if (arm == 0) system.Run(world, players, true, workers); else system.Run(world, players);
+                }
+                Assert.True(kinds.PackedEntities > 0);
+            }
+            Assert.True(MemoryMarshal.AsBytes<Tight>(columns[0]).SequenceEqual(MemoryMarshal.AsBytes<Tight>(columns[1])));
+        }
+    }
 }

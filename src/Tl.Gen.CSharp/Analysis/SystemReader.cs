@@ -342,7 +342,7 @@ internal static partial class SystemReader
 
     static string FlagRead(IMethodSymbol method, bool framed, Compilation compilation)
     {
-        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || ((SyntaxNode?)syntax.Body ?? syntax.ExpressionBody) is not { } body) return "has no source body";
+        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || !compilation.ContainsSyntaxTree(syntax.SyntaxTree) || ((SyntaxNode?)syntax.Body ?? syntax.ExpressionBody) is not { } body) return "has no source body";
         var model = compilation.GetSemanticModel(syntax.SyntaxTree);
         var ids = body.DescendantNodes().OfType<IdentifierNameSyntax>().ToList();
         foreach (var id in ids)
@@ -435,7 +435,7 @@ internal static partial class SystemReader
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
     {
         if (compilation.Options is CSharpCompilationOptions { CheckOverflow: true } || value.Type.SpecialType is not (SpecialType.System_Int32 or SpecialType.System_UInt32)) return false;
-        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax) return false;
+        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || !compilation.ContainsSyntaxTree(syntax.SyntaxTree)) return false;
         var body = syntax.ExpressionBody?.Expression ?? (syntax.Body is { Statements.Count: 1 } block && block.Statements[0] is ExpressionStatementSyntax only ? only.Expression : null);
         if (body is not AssignmentExpressionSyntax set || !(set.IsKind(SyntaxKind.AddAssignmentExpression) || either && set.IsKind(SyntaxKind.SubtractAssignmentExpression))) return false;
         var path = new Stack<string>();
@@ -597,13 +597,13 @@ internal static partial class SystemReader
         var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
         var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
         var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
-        static bool Tables(FeederDecl f) => f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
+        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed));
         var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
         return kind with
         {
             Listed = listed,
             Cued = spans.Count > 0 && !kind.Precombined && !listed,
-            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(static f => f.Trigger != FeederTrigger.Marker && Tables(f)),
+            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(Tables),
             TakesRef = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? [])) is not null,
         };
     }

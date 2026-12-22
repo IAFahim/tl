@@ -152,6 +152,7 @@ if (__ks != null)
 {
 Kinds(world, players, __ks, forward, __c0, __c1, __c2, __c3, __c4, __n, 0, 2147483647);
 __ks.ClearPulseHits(__ks.IndexOf("KindGame.Chill"), __n);
+__ks.ClearPulseHits(__ks.IndexOf("KindGame.StatChange"), __n);
 }
 }
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Stamina* __c3, global::KindGame.Heat* __c4, int __n, int __firstWord, int __endWord)
@@ -168,7 +169,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Burn");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -373,7 +374,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Burn");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -649,7 +650,7 @@ static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Chill", sizeof(int), "@Effects\nKindGame.Frost.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindGame.Chill", sizeof(int), "@Effects\nKindGame.Frost.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Chill");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -659,7 +660,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
-var __lp = default(KindPulses_1); __ks.List<int, KindPulses_1>(__kid, __me, true, ref __lp);
+var __lp = new KindPulses_1(); __ks.List<int, KindPulses_1>(__kid, __me, true, ref __lp);
 if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
 var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
@@ -805,7 +806,7 @@ static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Chill", sizeof(int), "@Effects\nKindGame.Frost.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindGame.Chill", sizeof(int), "@Effects\nKindGame.Frost.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Chill");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -815,7 +816,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
-var __lp = default(KindPulses_1); __ks.List<int, KindPulses_1>(__kid, __me, true, ref __lp);
+var __lp = new KindPulses_1(); __ks.List<int, KindPulses_1>(__kid, __me, true, ref __lp);
 if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
 var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
@@ -999,7 +1000,7 @@ static void Kind_2Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Lift", sizeof(float), "KindGame.Jump.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Lift", sizeof(float), "KindGame.Jump.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Lift");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1187,7 +1188,7 @@ static void Kind_2_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Lift", sizeof(float), "KindGame.Jump.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Lift", sizeof(float), "KindGame.Jump.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Lift");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1416,7 +1417,7 @@ static void Kind_3Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Locomotion", sizeof(global::KindGame.Speed), "KindGame.Walk.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Locomotion", sizeof(global::KindGame.Speed), "KindGame.Walk.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Locomotion");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1600,7 +1601,7 @@ static void Kind_3_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Locomotion", sizeof(global::KindGame.Speed), "KindGame.Walk.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("KindGame.Locomotion", sizeof(global::KindGame.Speed), "KindGame.Walk.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Locomotion");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1823,7 +1824,7 @@ static void Kind_4Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.StatChange", sizeof(int), "KindGame.ChangeStat.Start:1\nKindGame.Steps.OnStep:3", 0, out var __me);
+var __routes = __ks.Join("KindGame.StatChange", sizeof(int), "KindGame.ChangeStat.Start:1\nKindGame.Steps.OnStep:3", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.StatChange");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1833,6 +1834,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
+var __lp = new KindPulses_4 { world = world, __ks = __ks }; __ks.List<int, KindPulses_4>(__kid, __me, true, ref __lp);
 if (!__ks.HasLanes(__kid)) Lanes_4(__ks, __kid);
 var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
@@ -1883,6 +1885,15 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
+if (((__level != 0 ? __d1 : __g1) >> __bit & 1) != 0)
+{
+if (__level != 0) __l1 = __ks.ListsOf(__kid, 1, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, 1, __kw);
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l1.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { global::KindGame.StatChange.Apply(in __x[0], ref __c3[__e]); }
+}
+}
 __deepened |= __level != 0;
 }
 }
@@ -1962,7 +1973,7 @@ static void Kind_4_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.StatChange", sizeof(int), "KindGame.ChangeStat.Start:1\nKindGame.Steps.OnStep:3", 0, out var __me);
+var __routes = __ks.Join("KindGame.StatChange", sizeof(int), "KindGame.ChangeStat.Start:1\nKindGame.Steps.OnStep:3", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.StatChange");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1972,6 +1983,7 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
+var __lp = new KindPulses_4 { world = world, __ks = __ks }; __ks.List<int, KindPulses_4>(__kid, __me, true, ref __lp);
 if (!__ks.HasLanes(__kid)) Lanes_4(__ks, __kid);
 var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
@@ -2024,6 +2036,15 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? __d1 : __g1) >> __bit & 1) != 0)
+{
+if (__level != 0) __l1 = __ks.ListsOf(__kid, 1, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, 1, __kw);
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __at = __l1.Of(__bit, __i, out var __c);
+for (var __x = (int*)__at; __c > 0; __c--, __x++) { global::KindGame.StatChange.Apply(in __x[0], ref __c3[__e]); }
+}
+}
 __deepened |= __level != 0;
 }
 }
@@ -2099,13 +2120,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-static void Lanes_4(__Store __ks, int __kid) { var __l = new Tl.KindLanes(0, true, sizeof(int)) { Lists = 0, Idles = false }; __ks.AddLanes(__kid, __l, false); }
+internal struct KindPulses_4 : Tl.IKindSpanValues<int>
+{
+public Tl.TimelineWorld world; public __Store __ks;
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
+{
+__v = default;
+if ((ulong)__def > 65536 && (__tick < __def->WindowStart || __tick >= __def->WindowEnd)) return false;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::KindGame.StatTrack);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::KindGame.StatClip);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+__v = global::KindGame.ChangeStat.Start(in __f0);
+__ok = true;
+break;
+}
+case 1:
+{
+byte* __mptr4;
+if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__tl->Id, (int)__def - 1), sizeof(global::KindGame.StepMarker), out __mptr4)) throw new System.InvalidOperationException("Tl: marker values are not published for this library.");
+global::KindGame.StepMarker __m4 = *(global::KindGame.StepMarker*)__mptr4;
+var __mf4 = new Tl.MarkerFrame<global::KindGame.StepMarker>(in __m4, __tick, 0, __kflags);
+__v = global::KindGame.Steps.OnStep(in __mf4);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref int total, in int next) { }
+}
+static void Lanes_4(__Store __ks, int __kid) { var __l = new Tl.KindLanes(0, true, sizeof(int)) { Lists = 4, Idles = false }; __ks.AddLanes(__kid, __l, false); }
 internal struct KindFill : Tl.IKindFill
 {
 public __Store Store;
 public void Add(ref Tl.KindBuild __b)
 {
-{ var __r = Store.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me); var __s = default(KindSpans_0); float __id; __id = default; var __at = Store.IndexOf("KindGame.Burn"); __b.Exact = true; try { __b.Add<float, KindSpans_0>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me, true); var __s = default(KindSpans_0); float __id; __id = default; var __at = Store.IndexOf("KindGame.Burn"); __b.Exact = true; try { __b.Add<float, KindSpans_0>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
 }
 }
 }
@@ -2141,7 +2206,7 @@ internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __S
 var __w0 = Packed_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 0);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindGame.Damage"))) Kind_0_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
 }
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]
 static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::KindGame.Health* __c0, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;
@@ -2183,7 +2248,7 @@ global::KindGame.Damage.Apply(in __dt0[__bit], ref __c0[__e]);
 for (; __act != 0; __act &= __act - 1)
 {
 var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
-var __kt = __kt0; var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+var __kt = __kt0; var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
 {
 var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
@@ -2265,7 +2330,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Damage");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -2490,7 +2555,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me);
+var __routes = __ks.Join("KindGame.Damage", sizeof(int), "KindGame.Hit.Start:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("KindGame.Damage");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -2844,6 +2909,7 @@ var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st._
 if (players.Kinds != null)
 {
 players.Kinds.ClearPulseHits(players.Kinds.IndexOf("KindGame.Chill"), __len);
+players.Kinds.ClearPulseHits(players.Kinds.IndexOf("KindGame.StatChange"), __len);
 }
 }
 }

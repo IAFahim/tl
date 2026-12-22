@@ -83,6 +83,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     MarkerTable* _markers;
     int _markersCapacity;
 
+    internal int MarkerEpoch;
+
     internal void RegisterMarkers(ushort timeline, void* values, int stride, int count)
     {
         if (values == null) throw new ArgumentNullException(nameof(values));
@@ -96,6 +98,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             _markers = next;
             _markersCapacity = capacity;
         }
+        MarkerEpoch++;
         _markers[timeline] = new MarkerTable { Values = values, Stride = stride, Count = count };
     }
 

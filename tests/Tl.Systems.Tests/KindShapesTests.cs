@@ -142,6 +142,7 @@ public sealed class KindShapesTests
     [InlineData("Union", "{ total.A += next.A; total.B += next.B; }")]
     [InlineData("Int128", "=> total += next;")]
     [InlineData("decimal", "=> total += next;")]
+    [InlineData("int?", "=> total = next;")]
     public void AnyOtherCombineKeepsItsPath(string type, string body) => Assert.Equal("", Combine(type, body));
 
     [Fact]
@@ -232,6 +233,23 @@ public sealed class KindShapesTests
             public static class H { static int _n; public static int Read() => _n++; }
             public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K))] public static float E(in Frame<Tr, Cl> f) => f.Clip.V; }
             """))).InTurn);
+
+    [Fact]
+    public void AValueThatMayBeNullAndASetWithPrivateFieldsStillCompile()
+    {
+        var source = Compile("""
+            [TimelineSystem] public ref partial struct P { public Span<Purse> Purses; }
+            public struct Purse { public int A; int _b; public static Purse Of(int n) => new Purse { A = n, _b = n * 2 }; }
+            [TimelineKind] public struct K { public static void Combine(ref int? total, in int? next) => total = next; public static void Apply(in int? total, ref M m) => m.X = total ?? 3; }
+            [TimelineSystemMember(typeof(S))] public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K))] public static int? E(in Frame<Tr, Cl> f) => f.Clip.N; }
+            [TimelineSystemMember(typeof(P))] public struct D : ITrack<Tr, Cl> { [Feeds(typeof(Set<Purse>))] public static Purse P(in Frame<Tr, Cl> f) => Purse.Of(f.Clip.N); }
+            """);
+        var made = SystemGeneration.Emit(source, "Shapes");
+        Assert.Empty(made.Diagnostics);
+        Assert.Equal(["", "Custom table"], Kinds(source).Select(Shape).Order());
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        Assert.Empty(source.AddSyntaxTrees(made.Artifacts.Select(a => CSharpSyntaxTree.ParseText(a.Content, parse, a.RelativePath))).GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error));
+    }
 
     [Fact]
     public void DeclaredKindsKeepTheirTenPlaces()

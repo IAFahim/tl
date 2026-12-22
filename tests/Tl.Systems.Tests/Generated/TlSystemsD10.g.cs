@@ -61,7 +61,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("D10.TrackEffect", sizeof(float), "D10.TwoTrackFold.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("D10.TrackEffect", sizeof(float), "D10.TwoTrackFold.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("D10.TrackEffect");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -225,7 +225,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("D10.TrackEffect", sizeof(float), "D10.TwoTrackFold.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("D10.TrackEffect", sizeof(float), "D10.TwoTrackFold.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("D10.TrackEffect");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
