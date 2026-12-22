@@ -495,12 +495,12 @@ path as before. An entity with params stays exact:
 
 - `Tick` sends its pulses as entries (through the entry-pulse mask), so the
   bound copy patches each clip.
-- A fused run that contains a fed kind clears these entities from every kind
-  of the run. After the run, each kind of the run walks only these entities,
-  in kind order, so `Apply` order per entity does not change.
+- An entity with a layout is never packed, so a packed run leaves it alone and
+  each kind of the run walks it, in kind order, so `Apply` order per entity does
+  not change.
 - The bound copy reads the tables for every other row.
-- `Densify` skips an entity with a layout. An entity that is dense when it
-  gets a layout leaves dense mode at its next slow tick; its values stay exact.
+- An entity that is packed when it gets a layout goes back to the exact rules at
+  its next tick; its values stay exact.
 
 A layout set between `Tick` and the systems' `Run` applies to pulses from the
 next tick: that tick's pulses for the entity were already taken from the
