@@ -55,7 +55,7 @@ public sealed class PackTimeline(string name)
 public sealed class PackLibrary
 {
     static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix"];
-    static readonly string[] Taps = ["Hit", "Combo", "Glow", "Prize", "Chime"];
+    static readonly string[] Taps = ["Hit", "Combo", "Glow", "Prize", "Chime", "Gong", "Bell"];
     static readonly string[] Wild = ["Blend", "Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Stray", "Purse", "Turn"];
     static readonly int[] Short = [1, 2, 3, 5, 7, 9, 13, 20, 31];
     static readonly int[] Usual = [3, 9, 20, 40, 63, 64, 65, 90, 127, 128, 129, 300, 420, 700];
@@ -71,7 +71,7 @@ public sealed class PackLibrary
         var palette = new List<string>();
         for (var n = plan.Between(1, 4); n > 0; n--) palette.Add(plan.Pick(Tame));
         for (var n = plan.Between(0, 2); n > 0; n--) palette.Add(plan.Pick(Taps));
-        if (flavor == "chimes") palette.AddRange(["Chime", "Chime", "Chime"]);
+        if (flavor == "chimes") palette.AddRange(["Chime", "Gong", "Bell"]);
         if (flavor == "taps") palette.AddRange(["Hit", "Combo", "Glow", "Prize"]);
         var count = plan.Between(5, 12);
         var wildest = flavor switch { "wild" => 700, "plain" or "long" => 150, _ => 300 };
@@ -150,7 +150,7 @@ public sealed class PackLibrary
         "Drift" => [Fine(ref random), Any(ref random), Number(ref random, size)],
         "Glow" => [Any(ref random), Any(ref random)],
         "Prize" => [Number(ref random, size), random.Between(-1, 2)],
-        "Chime" or "Debt" or "Stray" => [Number(ref random, Math.Min(size, 1))],
+        "Chime" or "Gong" or "Bell" or "Debt" or "Stray" => [Number(ref random, Math.Min(size, 1))],
         "Each" or "Big" => [Number(ref random, size), Any(ref random)],
         "Tuned" => [Number(ref random, Math.Min(size, 1)), Any(ref random), random.Chance(500)],
         "Purse" => [Number(ref random, size), Any(ref random)],

@@ -140,7 +140,7 @@ internal unsafe struct KindPack
     internal ushort* EarBit;
     internal ushort* Ticks;
     internal int Hears;
-    internal long Clock;
+    internal long Clock, Serial;
     internal long Bytes;
     internal bool Gathers;
 
@@ -179,14 +179,27 @@ internal unsafe struct KindPack
     {
         if (Used[2 * Timelines + timeline] == 0)
         {
-            var now = (int)(Clock % Duration[timeline]);
-            Now[timeline] = now < 0 ? now + Duration[timeline] : now;
+            Set(timeline);
             Used[2 * Timelines + timeline] = 1;
         }
         Volatile.Write(ref Used[reverse ? timeline + Timelines : timeline], 1);
     }
 
     internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
+
+    readonly void Set(int timeline)
+    {
+        var now = (int)(Clock % Duration[timeline]);
+        Now[timeline] = now < 0 ? now + Duration[timeline] : now;
+    }
+
+    internal void Return(long clock, bool back)
+    {
+        (Clock, _back, Gathers) = (clock, back, true);
+        for (var t = 0; t < Timelines; t++)
+            if (Used[2 * Timelines + t] != 0) Set(t);
+        Spread();
+    }
 
     [MethodImpl(Optimized)]
     internal void Turn(int step)

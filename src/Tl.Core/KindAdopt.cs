@@ -61,13 +61,6 @@ public sealed unsafe partial class KindStore
             finally { Store.Release(held); }
         }
 
-        internal readonly void Forget(int row)
-        {
-            var held = Store.Hold();
-            try { if (Store.SamplesOf(row) != 0) Store._crossings.GetOrAdd((uint)row + 1).Count = 0; }
-            finally { Store.Release(held); }
-        }
-
         internal readonly void Commit(int row)
         {
             if (Count == 0) return;
@@ -252,7 +245,6 @@ public sealed unsafe partial class KindStore
         if (rows.Count > kept || !Seats(entity, n, slots, cells, step < 0, ref seen, out var samples))
         {
             for (var i = 0; i < n; i++) slots[i] = saved[i];
-            if (rated) rows.Forget(entity);
             return false;
         }
         rows.Commit(entity);

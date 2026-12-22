@@ -643,6 +643,7 @@ public sealed unsafe partial class KindStore : IDisposable
             if (install) q->Count = n;
         }
         ImagePendingPulses(m, m.Saving ? PendingPulseMask() : 0);
+        ImagePack(m);
         if (install)
         {
             _sampled = sampled;

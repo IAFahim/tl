@@ -848,7 +848,13 @@ public struct Pulled { public int Gain; public int Read; public int Rule; }
 
 public struct Rules { public int Scale; public int Offset; }
 
-public struct PullClip { public int Pull; public int Tilt; }
+public struct PullClip : IBlend<PullClip>
+{
+    public int Pull;
+    public int Tilt;
+    public void Blend(in PullClip first, in PullClip second, float factor, out PullClip result)
+        => result = new PullClip { Pull = first.Pull + second.Pull, Tilt = first.Tilt * 3 + second.Tilt + (int)(factor * 64f) };
+}
 
 [TimelineSystemMember(typeof(PullSystem))]
 public struct PullTrack : ITlTrack<PullClip>
@@ -1022,6 +1028,22 @@ public struct ChimeTrack : ITlTrack<ChimeClip>
     public static void OnClipStart(in TlFrame<ChimeClip> f, ref Events<Ding> dings) => dings.Raise(new Ding { Rings = f.Clip.Rings });
 
     public static void OnClipEnd(in TlFrame<ChimeClip> f, ref Events<Ding> dings) => dings.Raise(new Ding { Rings = f.Clip.Rings, Ends = 1 + (int)f.Flags });
+}
+
+public struct GongClip { public int Rings; }
+
+[TimelineSystemMember(typeof(ChimeSystem))]
+public struct GongTrack : ITlTrack<GongClip>
+{
+    public static void OnClipStart(in TlFrame<GongClip> f, ref Events<Ding> dings) => dings.Raise(new Ding { Rings = f.Clip.Rings * f.Direction });
+}
+
+public struct BellClip { public int Rings; }
+
+[TimelineSystemMember(typeof(ChimeSystem))]
+public struct BellTrack : ITlTrack<BellClip>
+{
+    public static void OnClipEnd(in TlFrame<BellClip> f, ref Events<Ding> dings) => dings.Raise(new Ding { Rings = f.Clip.Rings, Ends = 32 + f.Tick });
 }
 
 [TimelineKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
