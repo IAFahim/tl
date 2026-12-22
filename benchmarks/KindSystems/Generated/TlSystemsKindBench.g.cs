@@ -1114,12 +1114,13 @@ var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); v
 if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(int)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
+var __p0 = (int)((byte*)&__c1[0] - (byte*)__c1);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
-var __o0 = Tl.KindSimd.Load(&__c1[__at], sizeof(int)); var __v0 = __o0;
+var __o0 = Tl.KindSimd.Load<int>(__c1 + __at, __p0, sizeof(int)); var __v0 = __o0;
 var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
 __v0 = (__v0 - __v1); 
-Tl.KindSimd.Store(&__c1[__at], sizeof(int), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
+Tl.KindSimd.Store(__c1 + __at, __p0, sizeof(int), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
 }
 __calm = 0;
 }
@@ -18974,9 +18975,9 @@ fixed (float* __p0 = this.Fx)
 fixed (int* __p1 = this.Hp)
 {
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_KindBench_global__KindBench_KSys.Run(world, players, forward, __p0, __p1, __len); return; }
-var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
+var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);
 var __st = new __PS { __c0 = __p0, __c1 = __p1, __n = __len, __forward = forward ? 1 : 0 };
-var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
+var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
 if (players.Kinds != null)
 {
 players.Kinds.ClearPulseHits(players.Kinds.IndexOf("KindBench.Dmg"), __len);

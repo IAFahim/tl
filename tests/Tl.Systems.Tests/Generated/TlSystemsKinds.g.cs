@@ -1526,12 +1526,13 @@ var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); v
 if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::KindGame.Health)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
+var __p0 = (int)((byte*)&__c0[0].@Value - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
-var __o0 = Tl.KindSimd.Load(&__c0[__at].@Value, sizeof(global::KindGame.Health)); var __v0 = __o0;
+var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::KindGame.Health)); var __v0 = __o0;
 var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
 __v0 = (__v0 - __v1); 
-Tl.KindSimd.Store(&__c0[__at].@Value, sizeof(global::KindGame.Health), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
+Tl.KindSimd.Store(__c0 + __at, __p0, sizeof(global::KindGame.Health), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
 }
 __calm = 0;
 }
@@ -2112,9 +2113,9 @@ fixed (global::KindGame.Stamina* __p3 = this.Stamina)
 fixed (global::KindGame.Heat* __p4 = this.Heat)
 {
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Kinds_global__KindGame_Movement.Run(world, players, forward, __p0, __p1, __p2, __p3, __p4, __len); return; }
-var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
+var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);
 var __st = new __PS { __c0 = __p0, __c1 = __p1, __c2 = __p2, __c3 = __p3, __c4 = __p4, __n = __len, __forward = forward ? 1 : 0 };
-var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
+var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
 }
 }
 }
@@ -2159,9 +2160,9 @@ if (__len > players.EntityCapacity) throw new System.ArgumentException("global::
 fixed (global::KindGame.Health* __p0 = this.Health)
 {
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Kinds_global__KindGame_Vitals.Run(world, players, forward, __p0, __len); return; }
-var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
+var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);
 var __st = new __PS { __c0 = __p0, __n = __len, __forward = forward ? 1 : 0 };
-var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
+var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
 if (players.Kinds != null)
 {
 players.Kinds.ClearPulseHits(players.Kinds.IndexOf("KindGame.Damage"), __len);
