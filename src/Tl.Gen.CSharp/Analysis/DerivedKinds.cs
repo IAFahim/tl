@@ -41,10 +41,11 @@ internal static class DerivedKinds
             }
         var name = template + "_" + SystemReader.StableName(value ?? kindType).Replace('.', '_').Replace('+', '_');
         var column = new ConsumerParam("column", display, "ref ", ConsumerParamKind.Column, -1);
-        return new(name, "global::Tl.Derived." + name, display, false, template == DerivedKind.While ? 0 : 2, 0, "", [column], [])
+        var decl = new KindDecl(name, "global::Tl.Derived." + name, display, false, template == DerivedKind.While ? 0 : 2, 0, "", [column], [])
         {
             Id = "Tl.Derived." + name, Derived = template, DerivedFields = fields, IdleParams = template == DerivedKind.While ? [column] : null,
         };
+        return IsPlainValue(value) ? SystemReader.Shaped(decl, value!, template switch { DerivedKind.Sum => SystemReader.Sum, DerivedKind.Set => SystemReader.Last, _ => SystemReader.Bits }) : decl;
     }
 
     static bool IsInteger(ITypeSymbol type)

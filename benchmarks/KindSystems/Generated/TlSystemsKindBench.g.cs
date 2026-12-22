@@ -1027,17 +1027,44 @@ __ks.ClearPulseHits(__ks.IndexOf("KindBench.Dmg"), __n);
 }
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
 {
+var __w0 = Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 0);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.Dmg"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!Fused(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __w0))
+{
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.Dmg"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 1);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K0"))) Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_1(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K0"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 2);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K1"))) Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_2(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K1"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 3);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K10"))) Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_3(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K10"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 4);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K11"))) Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_4(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K11"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 5);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K12"))) Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_5(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K12"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 6);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K13"))) Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_6(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K13"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 7);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K14"))) Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_7(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K14"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 8);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K15"))) Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_8(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K15"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 9);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K16"))) Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_9(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K16"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 10);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K17"))) Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_10(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+}
+else if (players.Params.Bound != 0 && (__ks.FedByParams(__ks.IndexOf("KindBench.K0")) || __ks.FedByParams(__ks.IndexOf("KindBench.K1")) || __ks.FedByParams(__ks.IndexOf("KindBench.K10")) || __ks.FedByParams(__ks.IndexOf("KindBench.K11")) || __ks.FedByParams(__ks.IndexOf("KindBench.K12")) || __ks.FedByParams(__ks.IndexOf("KindBench.K13")) || __ks.FedByParams(__ks.IndexOf("KindBench.K14")) || __ks.FedByParams(__ks.IndexOf("KindBench.K15")) || __ks.FedByParams(__ks.IndexOf("KindBench.K16")) || __ks.FedByParams(__ks.IndexOf("KindBench.K17"))))
+{
+Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
+}
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K18"))) Kind_11_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_11(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K19"))) Kind_12_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_12(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K2"))) Kind_13_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_13(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
@@ -1091,6 +1118,864 @@ if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7")))
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
+static void Lanes_0(__Store __ks, int __kid) { int __v = default; var __l = new Tl.KindLanes(1, true, sizeof(int)); __l.Add(&__v, &__v, 4); __ks.AddLanes(__kid, __l, true); }
+static void Lanes_1(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_2(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_3(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_4(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_5(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_6(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_7(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_8(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_9(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+static void Lanes_10(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, int __go)
+{
+bool __open = true, __any = false;
+var __kid0 = __ks.IndexOf("KindBench.Dmg"); if (!__ks.HasLanes(__kid0)) Lanes_0(__ks, __kid0); __open &= 0 < __go || __ks.IsPacking(__kid0); __any |= __ks.IsPacking(__kid0); var __pk0 = __ks.PackedOf(0 >= __go && __open ? __kid0 : 64);
+var __kid1 = __ks.IndexOf("KindBench.K0"); if (!__ks.HasLanes(__kid1)) Lanes_1(__ks, __kid1); __open &= 1 < __go || __ks.IsPacking(__kid1); __any |= __ks.IsPacking(__kid1); var __pk1 = __ks.PackedOf(1 >= __go && __open ? __kid1 : 64);
+var __kid2 = __ks.IndexOf("KindBench.K1"); if (!__ks.HasLanes(__kid2)) Lanes_2(__ks, __kid2); __open &= 2 < __go || __ks.IsPacking(__kid2); __any |= __ks.IsPacking(__kid2); var __pk2 = __ks.PackedOf(2 >= __go && __open ? __kid2 : 64);
+var __kid3 = __ks.IndexOf("KindBench.K10"); if (!__ks.HasLanes(__kid3)) Lanes_3(__ks, __kid3); __open &= 3 < __go || __ks.IsPacking(__kid3); __any |= __ks.IsPacking(__kid3); var __pk3 = __ks.PackedOf(3 >= __go && __open ? __kid3 : 64);
+var __kid4 = __ks.IndexOf("KindBench.K11"); if (!__ks.HasLanes(__kid4)) Lanes_4(__ks, __kid4); __open &= 4 < __go || __ks.IsPacking(__kid4); __any |= __ks.IsPacking(__kid4); var __pk4 = __ks.PackedOf(4 >= __go && __open ? __kid4 : 64);
+var __kid5 = __ks.IndexOf("KindBench.K12"); if (!__ks.HasLanes(__kid5)) Lanes_5(__ks, __kid5); __open &= 5 < __go || __ks.IsPacking(__kid5); __any |= __ks.IsPacking(__kid5); var __pk5 = __ks.PackedOf(5 >= __go && __open ? __kid5 : 64);
+var __kid6 = __ks.IndexOf("KindBench.K13"); if (!__ks.HasLanes(__kid6)) Lanes_6(__ks, __kid6); __open &= 6 < __go || __ks.IsPacking(__kid6); __any |= __ks.IsPacking(__kid6); var __pk6 = __ks.PackedOf(6 >= __go && __open ? __kid6 : 64);
+var __kid7 = __ks.IndexOf("KindBench.K14"); if (!__ks.HasLanes(__kid7)) Lanes_7(__ks, __kid7); __open &= 7 < __go || __ks.IsPacking(__kid7); __any |= __ks.IsPacking(__kid7); var __pk7 = __ks.PackedOf(7 >= __go && __open ? __kid7 : 64);
+var __kid8 = __ks.IndexOf("KindBench.K15"); if (!__ks.HasLanes(__kid8)) Lanes_8(__ks, __kid8); __open &= 8 < __go || __ks.IsPacking(__kid8); __any |= __ks.IsPacking(__kid8); var __pk8 = __ks.PackedOf(8 >= __go && __open ? __kid8 : 64);
+var __kid9 = __ks.IndexOf("KindBench.K16"); if (!__ks.HasLanes(__kid9)) Lanes_9(__ks, __kid9); __open &= 9 < __go || __ks.IsPacking(__kid9); __any |= __ks.IsPacking(__kid9); var __pk9 = __ks.PackedOf(9 >= __go && __open ? __kid9 : 64);
+var __kid10 = __ks.IndexOf("KindBench.K17"); if (!__ks.HasLanes(__kid10)) Lanes_10(__ks, __kid10); __open &= 10 < __go || __ks.IsPacking(__kid10); __any |= __ks.IsPacking(__kid10); var __pk10 = __ks.PackedOf(10 >= __go && __open ? __kid10 : 64);
+var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid0 | 1ul << __kid1 | 1ul << __kid2 | 1ul << __kid3 | 1ul << __kid4 | 1ul << __kid5 | 1ul << __kid6 | 1ul << __kid7 | 1ul << __kid8 | 1ul << __kid9 | 1ul << __kid10);
+var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;
+var __kt0 = __ks.Table(__kid0); var __dt0 = stackalloc int[64];
+var __kt1 = __ks.Table(__kid1); var __dt1 = stackalloc float[64];
+var __kt2 = __ks.Table(__kid2); var __dt2 = stackalloc float[64];
+var __kt3 = __ks.Table(__kid3); var __dt3 = stackalloc float[64];
+var __kt4 = __ks.Table(__kid4); var __dt4 = stackalloc float[64];
+var __kt5 = __ks.Table(__kid5); var __dt5 = stackalloc float[64];
+var __kt6 = __ks.Table(__kid6); var __dt6 = stackalloc float[64];
+var __kt7 = __ks.Table(__kid7); var __dt7 = stackalloc float[64];
+var __kt8 = __ks.Table(__kid8); var __dt8 = stackalloc float[64];
+var __kt9 = __ks.Table(__kid9); var __dt9 = stackalloc float[64];
+var __kt10 = __ks.Table(__kid10); var __dt10 = stackalloc float[64];
+var __lanes = stackalloc int[64];
+for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)
+{
+var __lim = __n - (__kw << 6); if (__lim <= 0) break;
+var __on = (__pk0[__kw] | __pk1[__kw] | __pk2[__kw] | __pk3[__kw] | __pk4[__kw] | __pk5[__kw] | __pk6[__kw] | __pk7[__kw] | __pk8[__kw] | __pk9[__kw] | __pk10[__kw]) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;
+var __totals = __ks.PackTotals(__kw, __need, __room);
+if (__kt0 != null)
+{
+var __rows = __on & __pk0[__kw] & __kt0->Enabled[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); var __act = __kt0->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(int)) % 4 == 0)
+{
+var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c1[__at], sizeof(int)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 - __v1); 
+Tl.KindSimd.Store(&__c1[__at], sizeof(int), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<int>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid0, __totals, __calm | __hit & __act, __dt0);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.Dmg.Apply(in __dt0[__bit], ref __c1[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt0; var __routes = __ks.Join("KindBench.Dmg", sizeof(int), "KindBench.Hit.Start:1", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt0[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+int __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<int>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);
+if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;
+byte* __row62 = (byte*)__def->FrameRow;
+byte* __first62 = __row62 + sizeof(global::KindBench.HitTrack);
+byte* __second62 = __def->FactorSpan == 0 ? null : __first62 + sizeof(global::KindBench.HitClip);
+float __blend62 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len62 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within62 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir62 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_62(__row62, __first62, __second62, __blend62, __tick, __len62, __within62, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir62, __kflags, out var __t62, out var __cc62, out var __f62);
+__v = global::KindBench.Hit.Start(in __f62);
+__ok = true;
+break;
+}
+}
+if (!__ok) continue;
+}
+if (__has) global::KindBench.Dmg.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt1 != null)
+{
+var __rows = __on & __pk1[__kw] & __kt1->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid1)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __totals, __rows); var __act = __kt1->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid1, __totals, (int)((byte*)&__dt1[0] - (byte*)__dt1), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid1, __totals, __calm | __hit & __act, __dt1);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K0.Apply(in __dt1[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt1; var __routes = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt1[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K0.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt2 != null)
+{
+var __rows = __on & __pk2[__kw] & __kt2->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid2)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid2, __kw, __totals, __rows); var __act = __kt2->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid2, __totals, (int)((byte*)&__dt2[0] - (byte*)__dt2), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid2, __totals, __calm | __hit & __act, __dt2);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K1.Apply(in __dt2[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt2; var __routes = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt2[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K1.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt3 != null)
+{
+var __rows = __on & __pk3[__kw] & __kt3->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid3)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid3, __kw, __totals, __rows); var __act = __kt3->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid3, __totals, (int)((byte*)&__dt3[0] - (byte*)__dt3), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid3, __totals, __calm | __hit & __act, __dt3);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K10.Apply(in __dt3[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt3; var __routes = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt3[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K10.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt4 != null)
+{
+var __rows = __on & __pk4[__kw] & __kt4->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid4)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid4, __kw, __totals, __rows); var __act = __kt4->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid4, __totals, (int)((byte*)&__dt4[0] - (byte*)__dt4), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid4, __totals, __calm | __hit & __act, __dt4);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K11.Apply(in __dt4[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt4; var __routes = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt4[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K11.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt5 != null)
+{
+var __rows = __on & __pk5[__kw] & __kt5->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid5)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid5, __kw, __totals, __rows); var __act = __kt5->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid5, __totals, (int)((byte*)&__dt5[0] - (byte*)__dt5), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid5, __totals, __calm | __hit & __act, __dt5);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K12.Apply(in __dt5[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt5; var __routes = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt5[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K12.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt6 != null)
+{
+var __rows = __on & __pk6[__kw] & __kt6->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid6)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid6, __kw, __totals, __rows); var __act = __kt6->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid6, __totals, (int)((byte*)&__dt6[0] - (byte*)__dt6), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid6, __totals, __calm | __hit & __act, __dt6);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K13.Apply(in __dt6[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt6; var __routes = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt6[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K13.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt7 != null)
+{
+var __rows = __on & __pk7[__kw] & __kt7->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid7)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid7, __kw, __totals, __rows); var __act = __kt7->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid7, __totals, (int)((byte*)&__dt7[0] - (byte*)__dt7), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid7, __totals, __calm | __hit & __act, __dt7);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K14.Apply(in __dt7[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt7; var __routes = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt7[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K14.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt8 != null)
+{
+var __rows = __on & __pk8[__kw] & __kt8->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid8)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid8, __kw, __totals, __rows); var __act = __kt8->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid8, __totals, (int)((byte*)&__dt8[0] - (byte*)__dt8), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid8, __totals, __calm | __hit & __act, __dt8);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K15.Apply(in __dt8[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt8; var __routes = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt8[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K15.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt9 != null)
+{
+var __rows = __on & __pk9[__kw] & __kt9->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid9)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid9, __kw, __totals, __rows); var __act = __kt9->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid9, __totals, (int)((byte*)&__dt9[0] - (byte*)__dt9), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid9, __totals, __calm | __hit & __act, __dt9);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K16.Apply(in __dt9[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt9; var __routes = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt9[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K16.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if (__kt10 != null)
+{
+var __rows = __on & __pk10[__kw] & __kt10->Enabled[__kw];
+if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid10)) __rows &= ~__ph->Words[__kw];
+var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid10, __kw, __totals, __rows); var __act = __kt10->Active[__kw] & __rows; var __calm = __hit & ~__act;
+#if NET10_0_OR_GREATER
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+{
+var __t1 = (float*)__ks.PackLane(__kid10, __totals, (int)((byte*)&__dt10[0] - (byte*)__dt10), __lanes + 0);
+for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
+{
+var __o0 = Tl.KindSimd.Load(&__c0[__at], sizeof(float)); var __v0 = __o0;
+var __v1 = System.Runtime.Intrinsics.Vector256.Load(__t1 + __j);
+__v0 = (__v0 + __v1); 
+Tl.KindSimd.Store(&__c0[__at], sizeof(float), System.Runtime.Intrinsics.Vector256.ConditionalSelect(Tl.KindSimd.Mask<float>(__calm, __j), __v0, __o0));
+}
+__calm = 0;
+}
+#endif
+if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid10, __totals, __calm | __hit & __act, __dt10);
+for (var __b = __calm; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K17.Apply(in __dt10[__bit], ref __c0[__e]);
+}
+for (; __act != 0; __act &= __act - 1)
+{
+var __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;
+var __kt = __kt10; var __routes = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())
+{
+var __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;
+var __total = __own ? __dt10[__bit] : default; var __has = __own;
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K17.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+return __open || !__any;
+}
 internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_0Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -1107,10 +1992,11 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
-var __hp = __ks.PulseHitsOf(__kid);
+var __hp = __ks.PendingHits(__kid);
 var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);
 var __hi = __endWord >= __kt->Words ? __hp->Count : __hp->LowerBound(__endWord << 6);
 var __hits = __hp->Items; var __ps = __kpv->Start; var __pv = (int*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;
@@ -1206,6 +2092,7 @@ __len = __kept;
 if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -1302,11 +2189,12 @@ if (__endWord > __kt->Words) __endWord = __kt->Words;
 if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
 if (__kpv != null)
 {
-var __hp = __ks.PulseHitsOf(__kid);
+var __hp = __ks.PendingHits(__kid);
 var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);
 var __hi = __endWord >= __kt->Words ? __hp->Count : __hp->LowerBound(__endWord << 6);
 var __hits = __hp->Items; var __ps = __kpv->Start; var __pv = (int*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;
@@ -1405,6 +2293,7 @@ __len = __kept;
 if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -1491,7 +2380,26 @@ if (__len != 0) __kt->Clear(__row);
 }
 internal struct KindPulses_0 : Tl.IKindSpanValues<int>
 {
+int __last; bool __seen;
+void __Law(in int __v)
+{
+int __a, __b;
+__a = default; __a = 0; __b = __a; __a += __v; global::KindBench.Dmg.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.Dmg.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.Dmg.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(int __a, int __b)
+{
+if (__a != __b) throw new System.InvalidOperationException("Tl: kind 'KindBench.Dmg' declares Combine = Sum, but KindBench.Dmg.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
 public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
 {
 __v = default;
 if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;
@@ -1520,7 +2428,7 @@ break;
 if (!__ok) return false;
 return true;
 }
-public void Combine(ref int total, in int next) { }
+public void Combine(ref int total, in int next) { var __a = total; __a += next; global::KindBench.Dmg.Combine(ref total, in next); __Same(__a, total); }
 }
 internal static void Kind_1(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_1Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_1Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
@@ -1541,9 +2449,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -1552,6 +2463,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -1565,6 +2477,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K0.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -1613,6 +2548,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K0.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -1678,10 +2614,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -1692,6 +2631,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -1705,6 +2645,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K0.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -1758,6 +2721,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -1801,6 +2765,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_1 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K0.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K0.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K0.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K0' declares Combine = Sum, but KindBench.K0.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row0 = (byte*)__def->FrameRow;
+byte* __first0 = __row0 + sizeof(global::KindBench.T0);
+byte* __second0 = __def->FactorSpan == 0 ? null : __first0 + sizeof(global::KindBench.V0);
+float __blend0 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within0 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
+__v = global::KindBench.C0.Evaluate(in __f0);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K0.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_2(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_2Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_2Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_2Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -1820,9 +2835,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -1831,6 +2849,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -1844,6 +2863,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K1.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -1892,6 +2934,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K1.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -1957,10 +3000,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -1971,6 +3017,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -1984,6 +3031,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K1.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2037,6 +3107,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -2080,6 +3151,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_2 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K1.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K1.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K1.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K1' declares Combine = Sum, but KindBench.K1.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row1 = (byte*)__def->FrameRow;
+byte* __first1 = __row1 + sizeof(global::KindBench.T1);
+byte* __second1 = __def->FactorSpan == 0 ? null : __first1 + sizeof(global::KindBench.V1);
+float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within1 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
+__v = global::KindBench.C1.Evaluate(in __f1);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K1.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_3(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_3Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_3Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_3Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -2099,9 +3221,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -2110,6 +3235,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2123,6 +3249,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K10.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2171,6 +3320,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K10.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -2236,10 +3386,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -2250,6 +3403,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2263,6 +3417,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K10.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2316,6 +3493,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -2359,6 +3537,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_3 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K10.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K10.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K10.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K10' declares Combine = Sum, but KindBench.K10.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row2 = (byte*)__def->FrameRow;
+byte* __first2 = __row2 + sizeof(global::KindBench.T10);
+byte* __second2 = __def->FactorSpan == 0 ? null : __first2 + sizeof(global::KindBench.V10);
+float __blend2 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within2 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
+__v = global::KindBench.C10.Evaluate(in __f2);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K10.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_4(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_4Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_4Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_4Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -2378,9 +3607,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -2389,6 +3621,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2402,6 +3635,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K11.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2450,6 +3706,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K11.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -2515,10 +3772,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -2529,6 +3789,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2542,6 +3803,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K11.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2595,6 +3879,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -2638,6 +3923,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_4 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K11.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K11.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K11.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K11' declares Combine = Sum, but KindBench.K11.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row3 = (byte*)__def->FrameRow;
+byte* __first3 = __row3 + sizeof(global::KindBench.T11);
+byte* __second3 = __def->FactorSpan == 0 ? null : __first3 + sizeof(global::KindBench.V11);
+float __blend3 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within3 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
+__v = global::KindBench.C11.Evaluate(in __f3);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K11.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_5(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_5Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_5Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_5Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -2657,9 +3993,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -2668,6 +4007,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2681,6 +4021,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K12.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2729,6 +4092,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K12.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -2794,10 +4158,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -2808,6 +4175,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2821,6 +4189,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K12.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -2874,6 +4265,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -2917,6 +4309,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_5 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K12.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K12.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K12.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K12' declares Combine = Sum, but KindBench.K12.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row4 = (byte*)__def->FrameRow;
+byte* __first4 = __row4 + sizeof(global::KindBench.T12);
+byte* __second4 = __def->FactorSpan == 0 ? null : __first4 + sizeof(global::KindBench.V12);
+float __blend4 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len4 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within4 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
+__v = global::KindBench.C12.Evaluate(in __f4);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K12.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_6(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_6Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_6Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_6Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -2936,9 +4379,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -2947,6 +4393,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -2960,6 +4407,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K13.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3008,6 +4478,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K13.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -3073,10 +4544,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -3087,6 +4561,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3100,6 +4575,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K13.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3153,6 +4651,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -3196,6 +4695,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_6 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K13.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K13.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K13.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K13' declares Combine = Sum, but KindBench.K13.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row5 = (byte*)__def->FrameRow;
+byte* __first5 = __row5 + sizeof(global::KindBench.T13);
+byte* __second5 = __def->FactorSpan == 0 ? null : __first5 + sizeof(global::KindBench.V13);
+float __blend5 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len5 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within5 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir5 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_5(__row5, __first5, __second5, __blend5, __tick, __len5, __within5, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir5, __kflags, out var __t5, out var __cc5, out var __f5);
+__v = global::KindBench.C13.Evaluate(in __f5);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K13.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_7(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_7Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_7Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_7Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -3215,9 +4765,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -3226,6 +4779,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3239,6 +4793,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K14.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3287,6 +4864,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K14.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -3352,10 +4930,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -3366,6 +4947,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3379,6 +4961,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K14.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3432,6 +5037,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -3475,6 +5081,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_7 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K14.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K14.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K14.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K14' declares Combine = Sum, but KindBench.K14.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row6 = (byte*)__def->FrameRow;
+byte* __first6 = __row6 + sizeof(global::KindBench.T14);
+byte* __second6 = __def->FactorSpan == 0 ? null : __first6 + sizeof(global::KindBench.V14);
+float __blend6 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len6 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within6 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir6 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_6(__row6, __first6, __second6, __blend6, __tick, __len6, __within6, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir6, __kflags, out var __t6, out var __cc6, out var __f6);
+__v = global::KindBench.C14.Evaluate(in __f6);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K14.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_8(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_8Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_8Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_8Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -3494,9 +5151,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -3505,6 +5165,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3518,6 +5179,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K15.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3566,6 +5250,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K15.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -3631,10 +5316,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -3645,6 +5333,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3658,6 +5347,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K15.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3711,6 +5423,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -3754,6 +5467,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_8 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K15.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K15.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K15.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K15' declares Combine = Sum, but KindBench.K15.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row7 = (byte*)__def->FrameRow;
+byte* __first7 = __row7 + sizeof(global::KindBench.T15);
+byte* __second7 = __def->FactorSpan == 0 ? null : __first7 + sizeof(global::KindBench.V15);
+float __blend7 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len7 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within7 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir7 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_7(__row7, __first7, __second7, __blend7, __tick, __len7, __within7, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir7, __kflags, out var __t7, out var __cc7, out var __f7);
+__v = global::KindBench.C15.Evaluate(in __f7);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K15.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_9(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_9Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_9Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_9Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -3773,9 +5537,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -3784,6 +5551,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3797,6 +5565,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K16.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3845,6 +5636,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K16.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -3910,10 +5702,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -3924,6 +5719,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -3937,6 +5733,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K16.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -3990,6 +5809,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -4033,6 +5853,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_9 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K16.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K16.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K16.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K16' declares Combine = Sum, but KindBench.K16.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row8 = (byte*)__def->FrameRow;
+byte* __first8 = __row8 + sizeof(global::KindBench.T16);
+byte* __second8 = __def->FactorSpan == 0 ? null : __first8 + sizeof(global::KindBench.V16);
+float __blend8 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len8 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within8 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir8 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_8(__row8, __first8, __second8, __blend8, __tick, __len8, __within8, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir8, __kflags, out var __t8, out var __cc8, out var __f8);
+__v = global::KindBench.C16.Evaluate(in __f8);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K16.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_10(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_10Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_10Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_10Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -4052,9 +5923,12 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~__pk[__kw];
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
@@ -4063,6 +5937,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4076,6 +5951,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K17.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -4124,6 +6022,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindBench.K17.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -4189,10 +6088,13 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
@@ -4203,6 +6105,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4216,6 +6119,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindBench.K17.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -4269,6 +6195,7 @@ else { __total = __v; __has = true; }
 }
 }
 }
+}
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
@@ -4312,6 +6239,57 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindSpans_10 : Tl.IKindSpanValues<float>
+{
+float __last; bool __seen;
+void __Law(in float __v)
+{
+float __a, __b;
+__a = default; __a = -0f; __b = __a; __a += __v; global::KindBench.K17.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindBench.K17.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindBench.K17.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(float __a, float __b)
+{
+if (System.BitConverter.SingleToInt32Bits(__a) != System.BitConverter.SingleToInt32Bits(__b)) throw new System.InvalidOperationException("Tl: kind 'KindBench.K17' declares Combine = Sum, but KindBench.K17.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row9 = (byte*)__def->FrameRow;
+byte* __first9 = __row9 + sizeof(global::KindBench.T17);
+byte* __second9 = __def->FactorSpan == 0 ? null : __first9 + sizeof(global::KindBench.V17);
+float __blend9 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len9 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within9 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir9 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_9(__row9, __first9, __second9, __blend9, __tick, __len9, __within9, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir9, __kflags, out var __t9, out var __cc9, out var __f9);
+__v = global::KindBench.C17.Evaluate(in __f9);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) { var __a = total; __a += next; global::KindBench.K17.Combine(ref total, in next); __Same(__a, total); }
+}
 internal static void Kind_11(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_11Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_11Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_11Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
@@ -4342,6 +6320,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4482,6 +6461,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4621,6 +6601,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4761,6 +6742,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -4900,6 +6882,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5040,6 +7023,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5179,6 +7163,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5319,6 +7304,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5458,6 +7444,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5598,6 +7585,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5737,6 +7725,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -5877,6 +7866,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6016,6 +8006,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6156,6 +8147,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6295,6 +8287,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6435,6 +8428,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6574,6 +8568,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6714,6 +8709,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6853,6 +8849,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -6993,6 +8990,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7132,6 +9130,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7272,6 +9271,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7411,6 +9411,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7551,6 +9552,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7690,6 +9692,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7830,6 +9833,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -7969,6 +9973,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8109,6 +10114,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8248,6 +10254,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8388,6 +10395,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8527,6 +10535,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8667,6 +10676,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8806,6 +10816,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -8946,6 +10957,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9085,6 +11097,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9225,6 +11238,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9364,6 +11378,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9504,6 +11519,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9643,6 +11659,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9783,6 +11800,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -9922,6 +11940,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10062,6 +12081,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10201,6 +12221,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10341,6 +12362,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10480,6 +12502,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10620,6 +12643,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10759,6 +12783,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -10899,6 +12924,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11038,6 +13064,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11178,6 +13205,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11317,6 +13345,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11457,6 +13486,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11596,6 +13626,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11736,6 +13767,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -11875,6 +13907,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12015,6 +14048,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12154,6 +14188,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12294,6 +14329,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12433,6 +14469,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12573,6 +14610,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12712,6 +14750,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12852,6 +14891,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -12991,6 +15031,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13131,6 +15172,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13270,6 +15312,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13410,6 +15453,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13549,6 +15593,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13689,6 +15734,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13828,6 +15874,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -13968,6 +16015,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14107,6 +16155,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14247,6 +16296,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14386,6 +16436,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14526,6 +16577,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14665,6 +16717,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14805,6 +16858,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -14944,6 +16998,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15084,6 +17139,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15223,6 +17279,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15363,6 +17420,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15502,6 +17560,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15642,6 +17701,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15781,6 +17841,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -15921,6 +17982,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16060,6 +18122,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16200,6 +18263,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16339,6 +18403,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16479,6 +18544,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16618,6 +18684,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16758,6 +18825,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -16897,6 +18965,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17037,6 +19106,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17176,6 +19246,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17316,6 +19387,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17455,6 +19527,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17595,6 +19668,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17734,6 +19808,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -17874,6 +19949,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18013,6 +20089,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18153,6 +20230,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18292,6 +20370,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18432,6 +20511,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18571,6 +20651,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18711,6 +20792,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -18818,6 +20900,1155 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+}
+}
+internal struct KindFill : Tl.IKindFill
+{
+public __Store Store;
+public void Add(ref Tl.KindBuild __b)
+{
+{ var __r = Store.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me); var __s = default(KindSpans_1); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_1>(Store.IndexOf("KindBench.K0"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me); var __s = default(KindSpans_2); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_2>(Store.IndexOf("KindBench.K1"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me); var __s = default(KindSpans_3); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_3>(Store.IndexOf("KindBench.K10"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me); var __s = default(KindSpans_4); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_4>(Store.IndexOf("KindBench.K11"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me); var __s = default(KindSpans_5); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_5>(Store.IndexOf("KindBench.K12"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me); var __s = default(KindSpans_6); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_6>(Store.IndexOf("KindBench.K13"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me); var __s = default(KindSpans_7); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_7>(Store.IndexOf("KindBench.K14"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me); var __s = default(KindSpans_8); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_8>(Store.IndexOf("KindBench.K15"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me); var __s = default(KindSpans_9); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_9>(Store.IndexOf("KindBench.K16"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me); var __s = default(KindSpans_10); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_10>(Store.IndexOf("KindBench.K17"), __me, __r, ref __s, __id); }
+}
+}
+internal static bool Fused(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __on)
+{
+if (!__on) return false; var __view = world.SystemView; var __pview = players.SystemView; var __kfill = new KindFill { Store = __ks }; var __pl = __ks.Playing; var __ph = players.Params.Bound != 0 ? players.Params.Header : null;
+var __routes1 = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me1); var __kid1 = __ks.IndexOf("KindBench.K0"); var __kt1 = __ks.Table(__kid1);
+if (__kt1 == null || __routes1 == null || !__ks.RowsAreEntities(__kid1)) return false; var __fd1 = __ph != null && __ks.FedByParams(__kid1);
+var __kv1 = __ks.SpanValues(__kid1, __me1, ref __kfill); if (__kv1 == null || __kv1->Mixed || __kv1->Data != __kv1->Data) return false;
+var __routes2 = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me2); var __kid2 = __ks.IndexOf("KindBench.K1"); var __kt2 = __ks.Table(__kid2);
+if (__kt2 == null || __routes2 == null || !__ks.RowsAreEntities(__kid2)) return false; var __fd2 = __ph != null && __ks.FedByParams(__kid2);
+var __kv2 = __ks.SpanValues(__kid2, __me2, ref __kfill); if (__kv2 == null || __kv2->Mixed || __kv2->Data != __kv1->Data) return false;
+var __routes3 = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me3); var __kid3 = __ks.IndexOf("KindBench.K10"); var __kt3 = __ks.Table(__kid3);
+if (__kt3 == null || __routes3 == null || !__ks.RowsAreEntities(__kid3)) return false; var __fd3 = __ph != null && __ks.FedByParams(__kid3);
+var __kv3 = __ks.SpanValues(__kid3, __me3, ref __kfill); if (__kv3 == null || __kv3->Mixed || __kv3->Data != __kv1->Data) return false;
+var __routes4 = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me4); var __kid4 = __ks.IndexOf("KindBench.K11"); var __kt4 = __ks.Table(__kid4);
+if (__kt4 == null || __routes4 == null || !__ks.RowsAreEntities(__kid4)) return false; var __fd4 = __ph != null && __ks.FedByParams(__kid4);
+var __kv4 = __ks.SpanValues(__kid4, __me4, ref __kfill); if (__kv4 == null || __kv4->Mixed || __kv4->Data != __kv1->Data) return false;
+var __routes5 = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me5); var __kid5 = __ks.IndexOf("KindBench.K12"); var __kt5 = __ks.Table(__kid5);
+if (__kt5 == null || __routes5 == null || !__ks.RowsAreEntities(__kid5)) return false; var __fd5 = __ph != null && __ks.FedByParams(__kid5);
+var __kv5 = __ks.SpanValues(__kid5, __me5, ref __kfill); if (__kv5 == null || __kv5->Mixed || __kv5->Data != __kv1->Data) return false;
+var __routes6 = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me6); var __kid6 = __ks.IndexOf("KindBench.K13"); var __kt6 = __ks.Table(__kid6);
+if (__kt6 == null || __routes6 == null || !__ks.RowsAreEntities(__kid6)) return false; var __fd6 = __ph != null && __ks.FedByParams(__kid6);
+var __kv6 = __ks.SpanValues(__kid6, __me6, ref __kfill); if (__kv6 == null || __kv6->Mixed || __kv6->Data != __kv1->Data) return false;
+var __routes7 = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me7); var __kid7 = __ks.IndexOf("KindBench.K14"); var __kt7 = __ks.Table(__kid7);
+if (__kt7 == null || __routes7 == null || !__ks.RowsAreEntities(__kid7)) return false; var __fd7 = __ph != null && __ks.FedByParams(__kid7);
+var __kv7 = __ks.SpanValues(__kid7, __me7, ref __kfill); if (__kv7 == null || __kv7->Mixed || __kv7->Data != __kv1->Data) return false;
+var __routes8 = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me8); var __kid8 = __ks.IndexOf("KindBench.K15"); var __kt8 = __ks.Table(__kid8);
+if (__kt8 == null || __routes8 == null || !__ks.RowsAreEntities(__kid8)) return false; var __fd8 = __ph != null && __ks.FedByParams(__kid8);
+var __kv8 = __ks.SpanValues(__kid8, __me8, ref __kfill); if (__kv8 == null || __kv8->Mixed || __kv8->Data != __kv1->Data) return false;
+var __routes9 = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me9); var __kid9 = __ks.IndexOf("KindBench.K16"); var __kt9 = __ks.Table(__kid9);
+if (__kt9 == null || __routes9 == null || !__ks.RowsAreEntities(__kid9)) return false; var __fd9 = __ph != null && __ks.FedByParams(__kid9);
+var __kv9 = __ks.SpanValues(__kid9, __me9, ref __kfill); if (__kv9 == null || __kv9->Mixed || __kv9->Data != __kv1->Data) return false;
+var __routes10 = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me10); var __kid10 = __ks.IndexOf("KindBench.K17"); var __kt10 = __ks.Table(__kid10);
+if (__kt10 == null || __routes10 == null || !__ks.RowsAreEntities(__kid10)) return false; var __fd10 = __ph != null && __ks.FedByParams(__kid10);
+var __kv10 = __ks.SpanValues(__kid10, __me10, ref __kfill); if (__kv10 == null || __kv10->Mixed || __kv10->Data != __kv1->Data) return false;
+if (!(__fd1 || __fd2 || __fd3 || __fd4 || __fd5 || __fd6 || __fd7 || __fd8 || __fd9 || __fd10)) __ph = null;
+var __pka = __ks.PackedOf(-1);
+var __pk1 = __ks.PackedOf(__kid1);
+var __pk2 = __ks.PackedOf(__kid2);
+var __pk3 = __ks.PackedOf(__kid3);
+var __pk4 = __ks.PackedOf(__kid4);
+var __pk5 = __ks.PackedOf(__kid5);
+var __pk6 = __ks.PackedOf(__kid6);
+var __pk7 = __ks.PackedOf(__kid7);
+var __pk8 = __ks.PackedOf(__kid8);
+var __pk9 = __ks.PackedOf(__kid9);
+var __pk10 = __ks.PackedOf(__kid10);
+var __vrow = __kv1->Row; var __vdata = __kv1->Data; var __vstride = (nuint)__kv1->Stride; var __vtc = (uint)__kv1->TimelineCount; var __vhead = __vdata + (forward ? 0 : __kv1->Back - __kv1->Front);
+var __pslots = __pview.Slots; var __pcounts = __pview.Counts; var __pspilled = __pview.Spilled; var __pblocks = __pview.Blocks; var __pspe = (nuint)__pview.SlotsPerEntity; var __hasSamples = __ks.HasSamples;
+var __pdn = __pview.Dense; var __porg = __pview.Origins; var __clk = __pview.Clock; var __dh = stackalloc ulong[10];
+var __dt1 = stackalloc float[64];
+var __dt2 = stackalloc float[64];
+var __dt3 = stackalloc float[64];
+var __dt4 = stackalloc float[64];
+var __dt5 = stackalloc float[64];
+var __dt6 = stackalloc float[64];
+var __dt7 = stackalloc float[64];
+var __dt8 = stackalloc float[64];
+var __dt9 = stackalloc float[64];
+var __dt10 = stackalloc float[64];
+var __vsh1 = __kv1->Shift; var __vfr1 = __kv1->Front; var __vbk1 = __kv1->Back; var __vf1 = forward ? __vfr1 : __vbk1; var __vb1 = __vsh1 + (forward ? 1 : 2); var __vm1 = 1u << __vb1;
+var __vsh2 = __kv2->Shift; var __vfr2 = __kv2->Front; var __vbk2 = __kv2->Back; var __vf2 = forward ? __vfr2 : __vbk2; var __vb2 = __vsh2 + (forward ? 1 : 2); var __vm2 = 1u << __vb2;
+var __vsh3 = __kv3->Shift; var __vfr3 = __kv3->Front; var __vbk3 = __kv3->Back; var __vf3 = forward ? __vfr3 : __vbk3; var __vb3 = __vsh3 + (forward ? 1 : 2); var __vm3 = 1u << __vb3;
+var __vsh4 = __kv4->Shift; var __vfr4 = __kv4->Front; var __vbk4 = __kv4->Back; var __vf4 = forward ? __vfr4 : __vbk4; var __vb4 = __vsh4 + (forward ? 1 : 2); var __vm4 = 1u << __vb4;
+var __vsh5 = __kv5->Shift; var __vfr5 = __kv5->Front; var __vbk5 = __kv5->Back; var __vf5 = forward ? __vfr5 : __vbk5; var __vb5 = __vsh5 + (forward ? 1 : 2); var __vm5 = 1u << __vb5;
+var __vsh6 = __kv6->Shift; var __vfr6 = __kv6->Front; var __vbk6 = __kv6->Back; var __vf6 = forward ? __vfr6 : __vbk6; var __vb6 = __vsh6 + (forward ? 1 : 2); var __vm6 = 1u << __vb6;
+var __vsh7 = __kv7->Shift; var __vfr7 = __kv7->Front; var __vbk7 = __kv7->Back; var __vf7 = forward ? __vfr7 : __vbk7; var __vb7 = __vsh7 + (forward ? 1 : 2); var __vm7 = 1u << __vb7;
+var __vsh8 = __kv8->Shift; var __vfr8 = __kv8->Front; var __vbk8 = __kv8->Back; var __vf8 = forward ? __vfr8 : __vbk8; var __vb8 = __vsh8 + (forward ? 1 : 2); var __vm8 = 1u << __vb8;
+var __vsh9 = __kv9->Shift; var __vfr9 = __kv9->Front; var __vbk9 = __kv9->Back; var __vf9 = forward ? __vfr9 : __vbk9; var __vb9 = __vsh9 + (forward ? 1 : 2); var __vm9 = 1u << __vb9;
+var __vsh10 = __kv10->Shift; var __vfr10 = __kv10->Front; var __vbk10 = __kv10->Back; var __vf10 = forward ? __vfr10 : __vbk10; var __vb10 = __vsh10 + (forward ? 1 : 2); var __vm10 = 1u << __vb10;
+for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __kt1->Words; __kw++)
+{
+var __plw = __pl[__kw];
+var __ka1 = __kt1->Active[__kw]; var __kb1 = __kt1->Enabled[__kw] & (__ka1 | __plw) & ~__pk1[__kw];
+var __ka2 = __kt2->Active[__kw]; var __kb2 = __kt2->Enabled[__kw] & (__ka2 | __plw) & ~__pk2[__kw];
+var __ka3 = __kt3->Active[__kw]; var __kb3 = __kt3->Enabled[__kw] & (__ka3 | __plw) & ~__pk3[__kw];
+var __ka4 = __kt4->Active[__kw]; var __kb4 = __kt4->Enabled[__kw] & (__ka4 | __plw) & ~__pk4[__kw];
+var __ka5 = __kt5->Active[__kw]; var __kb5 = __kt5->Enabled[__kw] & (__ka5 | __plw) & ~__pk5[__kw];
+var __ka6 = __kt6->Active[__kw]; var __kb6 = __kt6->Enabled[__kw] & (__ka6 | __plw) & ~__pk6[__kw];
+var __ka7 = __kt7->Active[__kw]; var __kb7 = __kt7->Enabled[__kw] & (__ka7 | __plw) & ~__pk7[__kw];
+var __ka8 = __kt8->Active[__kw]; var __kb8 = __kt8->Enabled[__kw] & (__ka8 | __plw) & ~__pk8[__kw];
+var __ka9 = __kt9->Active[__kw]; var __kb9 = __kt9->Enabled[__kw] & (__ka9 | __plw) & ~__pk9[__kw];
+var __ka10 = __kt10->Active[__kw]; var __kb10 = __kt10->Enabled[__kw] & (__ka10 | __plw) & ~__pk10[__kw];
+var __bw = 0ul; if (__ph != null)
+{
+__bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
+__kb1 &= ~__bw;
+__kb2 &= ~__bw;
+__kb3 &= ~__bw;
+__kb4 &= ~__bw;
+__kb5 &= ~__bw;
+__kb6 &= ~__bw;
+__kb7 &= ~__bw;
+__kb8 &= ~__bw;
+__kb9 &= ~__bw;
+__kb10 &= ~__bw;
+}
+var __kba = __kb1 | __kb2 | __kb3 | __kb4 | __kb5 | __kb6 | __kb7 | __kb8 | __kb9 | __kb10;
+if (__kba == 0) continue;
+var __spw = __pspilled[__kw]; var __dnw = __pdn == null ? 0ul : __pdn[__kw] & __kba & ~__pka[__kw]; var __lim = __n - (__kw << 6);
+var __dna = __dnw & ~(__ka1 | __ka2 | __ka3 | __ka4 | __ka5 | __ka6 | __ka7 | __ka8 | __ka9 | __ka10) & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0ul : (1ul << __lim) - 1);
+if (__dnw != 0) { __Unsafe.InitBlock(__dh, 0, 80); var __left = __pspe > 4 ? __dnw : (__dnw & __spw) | FusedSmall(__dnw & ~__spw, __dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, __kb1, __vb1, __vf1, __dt1, __kb2, __vb2, __vf2, __dt2, __kb3, __vb3, __vf3, __dt3, __kb4, __vb4, __vf4, __dt4, __kb5, __vb5, __vf5, __dt5, __kb6, __vb6, __vf6, __dt6, __kb7, __vb7, __vf7, __dt7, __kb8, __vb8, __vf8, __dt8, __kb9, __vb9, __vf9, __dt9, __kb10, __vb10, __vf10, __dt10, __dh, __c0, __c1); if (__left != 0) FusedDense(__pview.BlockOrigins, __pslots, __spw, __left, __dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, __kb1, __vb1, __vf1, __dt1, __kb2, __vb2, __vf2, __dt2, __kb3, __vb3, __vf3, __dt3, __kb4, __vb4, __vf4, __dt4, __kb5, __vb5, __vf5, __dt5, __kb6, __vb6, __vf6, __dt6, __kb7, __vb7, __vf7, __dt7, __kb8, __vb8, __vf8, __dt8, __kb9, __vb9, __vf9, __dt9, __kb10, __vb10, __vf10, __dt10, __dh, __c0, __c1); }
+for (var __kb = __kba & ~__dna; __kb != 0; __kb &= __kb - 1)
+{
+var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit; var __e = __row;
+if (__e >= __n) break;
+if ((__pka[__kw] >> __bit & 1) != 0) players.Settle(__e);
+var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
+float __ft1 = default; var __fh1 = false;
+float __ft2 = default; var __fh2 = false;
+float __ft3 = default; var __fh3 = false;
+float __ft4 = default; var __fh4 = false;
+float __ft5 = default; var __fh5 = false;
+float __ft6 = default; var __fh6 = false;
+float __ft7 = default; var __fh7 = false;
+float __ft8 = default; var __fh8 = false;
+float __ft9 = default; var __fh9 = false;
+float __ft10 = default; var __fh10 = false;
+if ((__dnw >> __bit & 1) != 0)
+{
+__ft1 = __dt1[__bit]; __fh1 = (__dh[0] >> __bit & 1) != 0;
+__ft2 = __dt2[__bit]; __fh2 = (__dh[1] >> __bit & 1) != 0;
+__ft3 = __dt3[__bit]; __fh3 = (__dh[2] >> __bit & 1) != 0;
+__ft4 = __dt4[__bit]; __fh4 = (__dh[3] >> __bit & 1) != 0;
+__ft5 = __dt5[__bit]; __fh5 = (__dh[4] >> __bit & 1) != 0;
+__ft6 = __dt6[__bit]; __fh6 = (__dh[5] >> __bit & 1) != 0;
+__ft7 = __dt7[__bit]; __fh7 = (__dh[6] >> __bit & 1) != 0;
+__ft8 = __dt8[__bit]; __fh8 = (__dh[7] >> __bit & 1) != 0;
+__ft9 = __dt9[__bit]; __fh9 = (__dh[8] >> __bit & 1) != 0;
+__ft10 = __dt10[__bit]; __fh10 = (__dh[9] >> __bit & 1) != 0;
+}
+else if (!__sampled)
+{
+for (var __i = 0; __i < __cnt; __i++)
+{
+var __pb = __run + __i; var __tid = __pb->Timeline; if (__tid == 0) continue;
+if (((byte)__pb->Flags | __pb->Rate) == 0)
+{
+var __t0 = (uint)(__tid - 1); if (__t0 >= __vtc) continue; var __vr0 = __vrow[__t0]; if (__vr0 < 0) continue;
+var __at = __vdata + (nuint)(__vr0 + __pb->Tick) * __vstride; var __m = *(uint*)__at;
+if ((__m & __vm1) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf1); if (__fh1) global::KindBench.K0.Combine(ref __ft1, in __sv); else { __ft1 = __sv; __fh1 = true; } }
+if ((__m & __vm2) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf2); if (__fh2) global::KindBench.K1.Combine(ref __ft2, in __sv); else { __ft2 = __sv; __fh2 = true; } }
+if ((__m & __vm3) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf3); if (__fh3) global::KindBench.K10.Combine(ref __ft3, in __sv); else { __ft3 = __sv; __fh3 = true; } }
+if ((__m & __vm4) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf4); if (__fh4) global::KindBench.K11.Combine(ref __ft4, in __sv); else { __ft4 = __sv; __fh4 = true; } }
+if ((__m & __vm5) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf5); if (__fh5) global::KindBench.K12.Combine(ref __ft5, in __sv); else { __ft5 = __sv; __fh5 = true; } }
+if ((__m & __vm6) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf6); if (__fh6) global::KindBench.K13.Combine(ref __ft6, in __sv); else { __ft6 = __sv; __fh6 = true; } }
+if ((__m & __vm7) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf7); if (__fh7) global::KindBench.K14.Combine(ref __ft7, in __sv); else { __ft7 = __sv; __fh7 = true; } }
+if ((__m & __vm8) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf8); if (__fh8) global::KindBench.K15.Combine(ref __ft8, in __sv); else { __ft8 = __sv; __fh8 = true; } }
+if ((__m & __vm9) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf9); if (__fh9) global::KindBench.K16.Combine(ref __ft9, in __sv); else { __ft9 = __sv; __fh9 = true; } }
+if ((__m & __vm10) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf10); if (__fh10) global::KindBench.K17.Combine(ref __ft10, in __sv); else { __ft10 = __sv; __fh10 = true; } }
+}
+else if (__pb->Rate == 0 && Tl.KindScore.Listed(__pb->Flags) && (__pb->Flags & __PF.Paused) == 0)
+{
+var __hd = __kv1->HeadOf(__tid, __pb->Tick); if (__hd == null) continue; var __m = *__hd; var __bk = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0; var __d = __bk ? 2 : 1;
+if ((__m >> (__vsh1 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk1 : __vfr1)); if (__fh1) global::KindBench.K0.Combine(ref __ft1, in __sv); else { __ft1 = __sv; __fh1 = true; } }
+if ((__m >> (__vsh2 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk2 : __vfr2)); if (__fh2) global::KindBench.K1.Combine(ref __ft2, in __sv); else { __ft2 = __sv; __fh2 = true; } }
+if ((__m >> (__vsh3 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk3 : __vfr3)); if (__fh3) global::KindBench.K10.Combine(ref __ft3, in __sv); else { __ft3 = __sv; __fh3 = true; } }
+if ((__m >> (__vsh4 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk4 : __vfr4)); if (__fh4) global::KindBench.K11.Combine(ref __ft4, in __sv); else { __ft4 = __sv; __fh4 = true; } }
+if ((__m >> (__vsh5 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk5 : __vfr5)); if (__fh5) global::KindBench.K12.Combine(ref __ft5, in __sv); else { __ft5 = __sv; __fh5 = true; } }
+if ((__m >> (__vsh6 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk6 : __vfr6)); if (__fh6) global::KindBench.K13.Combine(ref __ft6, in __sv); else { __ft6 = __sv; __fh6 = true; } }
+if ((__m >> (__vsh7 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk7 : __vfr7)); if (__fh7) global::KindBench.K14.Combine(ref __ft7, in __sv); else { __ft7 = __sv; __fh7 = true; } }
+if ((__m >> (__vsh8 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk8 : __vfr8)); if (__fh8) global::KindBench.K15.Combine(ref __ft8, in __sv); else { __ft8 = __sv; __fh8 = true; } }
+if ((__m >> (__vsh9 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk9 : __vfr9)); if (__fh9) global::KindBench.K16.Combine(ref __ft9, in __sv); else { __ft9 = __sv; __fh9 = true; } }
+if ((__m >> (__vsh10 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk10 : __vfr10)); if (__fh10) global::KindBench.K17.Combine(ref __ft10, in __sv); else { __ft10 = __sv; __fh10 = true; } }
+}
+}
+}
+if ((__kb1 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka1 >> __bit & 1) == 0) { if (__fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt1; var __kv = __kv1; var __routes = __routes1; var __me = __me1; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft1; var __has = __sj >= 0 && __fh1;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K0.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K0.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb2 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka2 >> __bit & 1) == 0) { if (__fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt2; var __kv = __kv2; var __routes = __routes2; var __me = __me2; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft2; var __has = __sj >= 0 && __fh2;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K1.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K1.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb3 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka3 >> __bit & 1) == 0) { if (__fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt3; var __kv = __kv3; var __routes = __routes3; var __me = __me3; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft3; var __has = __sj >= 0 && __fh3;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K10.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K10.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb4 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka4 >> __bit & 1) == 0) { if (__fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt4; var __kv = __kv4; var __routes = __routes4; var __me = __me4; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft4; var __has = __sj >= 0 && __fh4;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K11.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K11.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb5 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka5 >> __bit & 1) == 0) { if (__fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt5; var __kv = __kv5; var __routes = __routes5; var __me = __me5; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft5; var __has = __sj >= 0 && __fh5;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K12.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K12.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb6 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka6 >> __bit & 1) == 0) { if (__fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt6; var __kv = __kv6; var __routes = __routes6; var __me = __me6; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft6; var __has = __sj >= 0 && __fh6;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K13.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K13.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb7 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka7 >> __bit & 1) == 0) { if (__fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt7; var __kv = __kv7; var __routes = __routes7; var __me = __me7; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft7; var __has = __sj >= 0 && __fh7;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K14.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K14.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb8 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka8 >> __bit & 1) == 0) { if (__fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt8; var __kv = __kv8; var __routes = __routes8; var __me = __me8; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft8; var __has = __sj >= 0 && __fh8;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K15.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K15.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb9 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka9 >> __bit & 1) == 0) { if (__fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt9; var __kv = __kv9; var __routes = __routes9; var __me = __me9; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft9; var __has = __sj >= 0 && __fh9;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K16.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K16.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+if ((__kb10 >> __bit & 1) != 0)
+{
+if (!__sampled && (__ka10 >> __bit & 1) == 0) { if (__fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]); }
+else
+{
+if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
+var __kt = __kt10; var __kv = __kv10; var __routes = __routes10; var __me = __me10; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
+var __deferred = __kt->Deferred[__row];
+for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
+{
+var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft10; var __has = __sj >= 0 && __fh10;
+if (__sj >= 0 && __sampled)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has) global::KindBench.K17.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+for (var __j = 0; __j < __len; __j++)
+{
+var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
+if ((__deferred | __smp) != 0)
+{
+if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
+else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
+}
+float __v = default;
+__pulses++;
+if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
+{
+__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
+__en->Flags &= ~__KEF.Ready;
+}
+else
+{
+var __r = __routes[__en->Feeder];
+if ((__r >> 8) != __me) continue;
+var __prov = __kt->Provenance(__row, __j);
+var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
+var __backward = __prov.Direction < 0;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
+if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+if (!__ok) continue;
+}
+if (__has) global::KindBench.K17.Combine(ref __total, in __v);
+else { __total = __v; __has = true; }
+}
+if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
+}
+if (__len != 0) __kt->Clear(__row);
+}
+}
+}
+}
+return true;
+}
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+static ulong FusedSmall(ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, ulong __kb1, int __vb1, int __vf1, float* __dt1, ulong __kb2, int __vb2, int __vf2, float* __dt2, ulong __kb3, int __vb3, int __vf3, float* __dt3, ulong __kb4, int __vb4, int __vf4, float* __dt4, ulong __kb5, int __vb5, int __vf5, float* __dt5, ulong __kb6, int __vb6, int __vf6, float* __dt6, ulong __kb7, int __vb7, int __vf7, float* __dt7, ulong __kb8, int __vb8, int __vf8, float* __dt8, ulong __kb9, int __vb9, int __vf9, float* __dt9, ulong __kb10, int __vb10, int __vf10, float* __dt10, ulong* __dh, float* __c0, int* __c1)
+{
+var __vm1 = 1u << __vb1; var __vd1 = __vdata + __vf1;
+var __vm2 = 1u << __vb2; var __vd2 = __vdata + __vf2;
+var __vm3 = 1u << __vb3; var __vd3 = __vdata + __vf3;
+var __vm4 = 1u << __vb4; var __vd4 = __vdata + __vf4;
+var __vm5 = 1u << __vb5; var __vd5 = __vdata + __vf5;
+var __vm6 = 1u << __vb6; var __vd6 = __vdata + __vf6;
+var __vm7 = 1u << __vb7; var __vd7 = __vdata + __vf7;
+var __vm8 = 1u << __vb8; var __vd8 = __vdata + __vf8;
+var __vm9 = 1u << __vb9; var __vd9 = __vdata + __vf9;
+var __vm10 = 1u << __vb10; var __vd10 = __vdata + __vf10;
+var __hot = __bits & __apply & __kb1 & __kb2 & __kb3 & __kb4 & __kb5 & __kb6 & __kb7 & __kb8 & __kb9 & __kb10; __bits &= ~__hot;
+for (; __hot != 0; __hot &= __hot - 1)
+{
+var __bit = __Store.TrailingZeros(__hot); var __e = __base + __bit; var __org = __porg + (nuint)__e * __pspe;
+float __ft1; __ft1 = default; __ft1 = -0f; 
+float __ft2; __ft2 = default; __ft2 = -0f; 
+float __ft3; __ft3 = default; __ft3 = -0f; 
+float __ft4; __ft4 = default; __ft4 = -0f; 
+float __ft5; __ft5 = default; __ft5 = -0f; 
+float __ft6; __ft6 = default; __ft6 = -0f; 
+float __ft7; __ft7 = default; __ft7 = -0f; 
+float __ft8; __ft8 = default; __ft8 = -0f; 
+float __ft9; __ft9 = default; __ft9 = -0f; 
+float __ft10; __ft10 = default; __ft10 = -0f; 
+var __any = 0u;
+switch (__pcounts[__e])
+{
+case 1:
+{
+var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+break;
+case 2:
+{
+var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+break;
+case 3:
+{
+var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[2] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+break;
+case 4:
+{
+var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[2] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+{
+var __ro = (nuint)(ushort)(__org[3] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+break;
+default:
+__bits |= 1ul << __bit;
+continue;
+}
+var __fh1 = (__any & __vm1) != 0;
+var __fh2 = (__any & __vm2) != 0;
+var __fh3 = (__any & __vm3) != 0;
+var __fh4 = (__any & __vm4) != 0;
+var __fh5 = (__any & __vm5) != 0;
+var __fh6 = (__any & __vm6) != 0;
+var __fh7 = (__any & __vm7) != 0;
+var __fh8 = (__any & __vm8) != 0;
+var __fh9 = (__any & __vm9) != 0;
+var __fh10 = (__any & __vm10) != 0;
+if (__fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]);
+if (__fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]);
+if (__fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]);
+if (__fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]);
+if (__fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]);
+if (__fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]);
+if (__fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]);
+if (__fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]);
+if (__fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]);
+if (__fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]);
+}
+return __bits;
+}
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+static void FusedDense(ushort* __pborg, Tl.Playback* __pslots, ulong __spw, ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, ulong __kb1, int __vb1, int __vf1, float* __dt1, ulong __kb2, int __vb2, int __vf2, float* __dt2, ulong __kb3, int __vb3, int __vf3, float* __dt3, ulong __kb4, int __vb4, int __vf4, float* __dt4, ulong __kb5, int __vb5, int __vf5, float* __dt5, ulong __kb6, int __vb6, int __vf6, float* __dt6, ulong __kb7, int __vb7, int __vf7, float* __dt7, ulong __kb8, int __vb8, int __vf8, float* __dt8, ulong __kb9, int __vb9, int __vf9, float* __dt9, ulong __kb10, int __vb10, int __vf10, float* __dt10, ulong* __dh, float* __c0, int* __c1)
+{
+var __vm1 = 1u << __vb1; var __vd1 = __vdata + __vf1;
+var __vm2 = 1u << __vb2; var __vd2 = __vdata + __vf2;
+var __vm3 = 1u << __vb3; var __vd3 = __vdata + __vf3;
+var __vm4 = 1u << __vb4; var __vd4 = __vdata + __vf4;
+var __vm5 = 1u << __vb5; var __vd5 = __vdata + __vf5;
+var __vm6 = 1u << __vb6; var __vd6 = __vdata + __vf6;
+var __vm7 = 1u << __vb7; var __vd7 = __vdata + __vf7;
+var __vm8 = 1u << __vb8; var __vd8 = __vdata + __vf8;
+var __vm9 = 1u << __vb9; var __vd9 = __vdata + __vf9;
+var __vm10 = 1u << __vb10; var __vd10 = __vdata + __vf10;
+for (; __bits != 0; __bits &= __bits - 1)
+{
+var __bit = __Store.TrailingZeros(__bits); var __e = __base + __bit;
+var __org = (__spw >> __bit & 1) == 0 ? __porg + (nuint)__e * __pspe : __pborg + *(int*)(__pslots + (nuint)__e * __pspe);
+float __ft1; __ft1 = default; __ft1 = -0f; 
+float __ft2; __ft2 = default; __ft2 = -0f; 
+float __ft3; __ft3 = default; __ft3 = -0f; 
+float __ft4; __ft4 = default; __ft4 = -0f; 
+float __ft5; __ft5 = default; __ft5 = -0f; 
+float __ft6; __ft6 = default; __ft6 = -0f; 
+float __ft7; __ft7 = default; __ft7 = -0f; 
+float __ft8; __ft8 = default; __ft8 = -0f; 
+float __ft9; __ft9 = default; __ft9 = -0f; 
+float __ft10; __ft10 = default; __ft10 = -0f; 
+var __any = 0u;
+for (nint __i = 0, __cnt = __pcounts[__e]; __i < __cnt; __i++)
+{
+var __ro = (nuint)(ushort)(__org[__i] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
+{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
+{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
+{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
+{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
+{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
+{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
+{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
+{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
+{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
+{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
+}
+var __fh1 = (__any & __vm1) != 0;
+var __fh2 = (__any & __vm2) != 0;
+var __fh3 = (__any & __vm3) != 0;
+var __fh4 = (__any & __vm4) != 0;
+var __fh5 = (__any & __vm5) != 0;
+var __fh6 = (__any & __vm6) != 0;
+var __fh7 = (__any & __vm7) != 0;
+var __fh8 = (__any & __vm8) != 0;
+var __fh9 = (__any & __vm9) != 0;
+var __fh10 = (__any & __vm10) != 0;
+if ((__apply >> __bit & 1) != 0)
+{
+if ((__kb1 >> __bit & 1) != 0 && __fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]);
+if ((__kb2 >> __bit & 1) != 0 && __fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]);
+if ((__kb3 >> __bit & 1) != 0 && __fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]);
+if ((__kb4 >> __bit & 1) != 0 && __fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]);
+if ((__kb5 >> __bit & 1) != 0 && __fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]);
+if ((__kb6 >> __bit & 1) != 0 && __fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]);
+if ((__kb7 >> __bit & 1) != 0 && __fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]);
+if ((__kb8 >> __bit & 1) != 0 && __fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]);
+if ((__kb9 >> __bit & 1) != 0 && __fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]);
+if ((__kb10 >> __bit & 1) != 0 && __fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]);
+continue;
+}
+__dt1[__bit] = __ft1; if (__fh1) __dh[0] |= 1ul << __bit;
+__dt2[__bit] = __ft2; if (__fh2) __dh[1] |= 1ul << __bit;
+__dt3[__bit] = __ft3; if (__fh3) __dh[2] |= 1ul << __bit;
+__dt4[__bit] = __ft4; if (__fh4) __dh[3] |= 1ul << __bit;
+__dt5[__bit] = __ft5; if (__fh5) __dh[4] |= 1ul << __bit;
+__dt6[__bit] = __ft6; if (__fh6) __dh[5] |= 1ul << __bit;
+__dt7[__bit] = __ft7; if (__fh7) __dh[6] |= 1ul << __bit;
+__dt8[__bit] = __ft8; if (__fh8) __dh[7] |= 1ul << __bit;
+__dt9[__bit] = __ft9; if (__fh9) __dh[8] |= 1ul << __bit;
+__dt10[__bit] = __ft10; if (__fh10) __dh[9] |= 1ul << __bit;
 }
 }
 }

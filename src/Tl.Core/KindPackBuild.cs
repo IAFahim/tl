@@ -24,12 +24,15 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     int[] _at = [];
     int _half;
     ulong _kinds, _pulseKinds;
-    bool[] _fits = [];
+    bool[] _fits = [], _apart = [];
+    bool _again;
 
     internal KindPack* Build(ulong kinds, int limit)
     {
+        _apart = new bool[tables.TimelineCount];
         for (_kinds = kinds;;)
         {
+            _again = false;
             _plans.Clear();
             Drop();
             _words.Clear();
@@ -38,6 +41,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             var failed = 0ul;
             for (var k = _kinds; k != 0; k &= k - 1)
                 if (!Encode(Tz(k))) failed |= k & (0ul - k);
+            if (_again) continue;
             if (failed == 0 && Place()) return Fill(limit);
             _kinds &= ~(failed != 0 ? failed : 1ul << 63 - Leading(_kinds));
         }
@@ -67,7 +71,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         _half = 0;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
-            var fits = _fits[t] = meta[t] != 0 && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
+            var fits = _fits[t] = meta[t] != 0 && !_apart[t] && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
             _at[t] = _half;
             if (fits) _half = checked(_half + (int)tables.Timelines[t].Duration);
         }
@@ -153,6 +157,8 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             {
                 if (many || _floats.Count == Widest) return false;
                 floats = true;
+                for (var t = 0; !l.Pulses && spans[kind].Mixed && t < _fits.Length; t++)
+                    if (_fits[t] && spans[kind].Mixes(t, (int)tables.Timelines[t].Duration)) _again = _apart[t] = true;
                 field.Lane = _floats.Count;
                 var column = new float[has.Length];
                 for (var r = 0; r < has.Length; r++) column[r] = has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f;

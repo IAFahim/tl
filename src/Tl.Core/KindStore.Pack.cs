@@ -175,7 +175,7 @@ public sealed unsafe partial class KindStore
         for (var k = 0; k < _kindCount; k++)
         {
             if ((_laneKinds >> k & 1) == 0 || !_shapes[k].Fits || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
-            if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null) kinds |= 1ul << k;
+            if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null && _values[k].Part >= 0) kinds |= 1ul << k;
         }
         var words = _players.PlayingWords;
         _packEpoch = _denseEpoch;
