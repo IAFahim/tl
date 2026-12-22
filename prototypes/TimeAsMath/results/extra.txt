@@ -1,0 +1,16 @@
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=random reach=16 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=1450.9
+memory today residentBytes=386895872 perEntity=386 perPlayback=193.4 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=197.3 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=154.9
+memory ahead residentBytes=298778624 perEntity=298 perPlayback=149.4 statePerEntity=26 tilePerEntity=272
+arm=today                  msPerStep=   19.832487 min=   18.975575 max=   19.954763 nsPerActive=   9.91624
+arm=ahead, all outputs     msPerStep=    4.713908 min=    4.494071 max=    4.798900 nsPerActive=   2.35695
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=random reach=16 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=2824.6
+memory today residentBytes=658554880 perEntity=658 perPlayback=164.6 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=197.7 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=221.4
+memory ahead residentBytes=314773504 perEntity=314 perPlayback=78.7 statePerEntity=42 tilePerEntity=272
+arm=today                  msPerStep=   38.384313 min=   35.852525 max=   39.622737 nsPerActive=   9.59608
+arm=ahead, all outputs     msPerStep=    6.063704 min=    5.495133 max=    6.156808 nsPerActive=   1.51593

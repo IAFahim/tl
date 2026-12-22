@@ -1,0 +1,64 @@
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=repeating reach=64 churn=0/10000 rounds=7 dotnet=10.0.16
+setup today ms=433.1
+memory today residentBytes=33468416 perEntity=3346 perPlayback=83.7 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=195.9 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=29.4
+memory ahead residentBytes=9674752 perEntity=967 perPlayback=24.2 statePerEntity=330 tilePerEntity=1040
+arm=today                  msPerStep=    2.920522 min=    2.533282 max=    3.261753 nsPerActive=   7.30131
+arm=ahead, all outputs     msPerStep=    0.195770 min=    0.187627 max=    0.199483 nsPerActive=   0.48943
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=repeating reach=64 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=3582.3
+memory today residentBytes=115859456 perEntity=2317 perPlayback=23.2 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=167.3 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=311.5
+memory ahead residentBytes=88518656 perEntity=1770 perPlayback=17.7 statePerEntity=810 tilePerEntity=1040
+arm=today                  msPerStep=   29.948725 min=   21.462300 max=   31.093500 nsPerActive=   5.98975
+arm=ahead, all outputs     msPerStep=    1.946589 min=    1.414490 max=    2.087060 nsPerActive=   0.38932
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=repeating reach=32 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=1293.9
+memory today residentBytes=376324096 perEntity=376 perPlayback=188.2 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=193.0 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=188.3
+memory ahead residentBytes=554778624 perEntity=554 perPlayback=277.4 statePerEntity=26 tilePerEntity=528
+arm=today                  msPerStep=   11.352131 min=   11.259119 max=   11.698369 nsPerActive=   5.67607
+arm=ahead, all outputs     msPerStep=    3.585572 min=    3.339947 max=    3.832731 nsPerActive=   1.79279
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=repeating reach=32 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=3768.3
+memory today residentBytes=675307520 perEntity=675 perPlayback=168.8 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=214.9 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=224.0
+memory ahead residentBytes=570773504 perEntity=570 perPlayback=142.7 statePerEntity=42 tilePerEntity=528
+arm=today                  msPerStep=   19.742787 min=   18.140988 max=   23.314338 nsPerActive=   4.93570
+arm=ahead, all outputs     msPerStep=    4.330021 min=    4.173478 max=    4.485183 nsPerActive=   1.08251
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=repeating reach=64 churn=0/10000 rounds=7 dotnet=10.0.16
+setup today ms=364.6
+memory today residentBytes=33386496 perEntity=3338 perPlayback=83.5 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=209.9 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=29.5
+memory ahead residentBytes=9695232 perEntity=969 perPlayback=24.2 statePerEntity=330 tilePerEntity=1040
+arm=today                  msPerStep=    1.722784 min=    1.660375 max=    1.839743 nsPerActive=   4.30696
+arm=ahead, all outputs     msPerStep=    0.123046 min=    0.104413 max=    0.133193 nsPerActive=   0.30762
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=repeating reach=64 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=2857.9
+memory today residentBytes=115863552 perEntity=2317 perPlayback=23.2 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=170.3 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=363.7
+memory ahead residentBytes=88514560 perEntity=1770 perPlayback=17.7 statePerEntity=810 tilePerEntity=1040
+arm=today                  msPerStep=   20.158838 min=   19.558400 max=   21.812175 nsPerActive=   4.03177
+arm=ahead, all outputs     msPerStep=    1.303046 min=    1.280534 max=    1.359243 nsPerActive=   0.26061
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=repeating reach=32 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=1160.6
+memory today residentBytes=376324096 perEntity=376 perPlayback=188.2 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=170.8 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=156.6
+memory ahead residentBytes=554774528 perEntity=554 perPlayback=277.4 statePerEntity=26 tilePerEntity=528
+arm=today                  msPerStep=   10.118175 min=    9.326906 max=   14.253362 nsPerActive=   5.05909
+arm=ahead, all outputs     msPerStep=    3.141469 min=    3.027255 max=    3.757269 nsPerActive=   1.57073
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=repeating reach=32 churn=0/10000 rounds=5 dotnet=10.0.16
+setup today ms=2693.9
+memory today residentBytes=675303424 perEntity=675 perPlayback=168.8 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=167.6 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=195.0
+memory ahead residentBytes=570773504 perEntity=570 perPlayback=142.7 statePerEntity=42 tilePerEntity=528
+arm=today                  msPerStep=   18.682787 min=   18.249300 max=   19.418662 nsPerActive=   4.67070
+arm=ahead, all outputs     msPerStep=    4.213458 min=    4.193271 max=    4.245337 nsPerActive=   1.05336

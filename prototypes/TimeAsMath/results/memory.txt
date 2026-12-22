@@ -1,0 +1,76 @@
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+setup today ms=358.8
+memory today residentBytes=34435072 perEntity=3443 perPlayback=86.1 scoreBytes=3802276 spanValueBytes=1816600
+arm=today                  msPerStep=    1.936155 min=    1.936155 max=    1.936155 nsPerActive=   4.84039
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=273.0 lazyBytes=864032 everyTickBytes=1024 segments=21707 classes=3
+setup lazy ms=21.7
+memory lazy residentBytes=-1912832 perEntity=-191 perPlayback=-4.8 computedPerEntity=354
+arm=lazy, nothing read     msPerStep=    0.000005 min=    0.000005 max=    0.000005 nsPerActive=   0.00001
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=233.8 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=24.7
+memory ahead residentBytes=8261632 perEntity=826 perPlayback=20.7 statePerEntity=330 tilePerEntity=1040
+arm=ahead, all outputs     msPerStep=    0.129378 min=    0.129378 max=    0.129378 nsPerActive=   0.32344
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=274.0 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup totals ms=28.4
+memory totals residentBytes=5701632 perEntity=570 perPlayback=14.3 statePerEntity=346 tilePerEntity=768
+arm=totals, all outputs    msPerStep=    0.124310 min=    0.124310 max=    0.124310 nsPerActive=   0.31077
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+setup today ms=3041.1
+memory today residentBytes=115916800 perEntity=2318 perPlayback=23.2 scoreBytes=3802276 spanValueBytes=1816600
+arm=today                  msPerStep=   20.935838 min=   20.935838 max=   20.935838 nsPerActive=   4.18717
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=257.4 lazyBytes=864032 everyTickBytes=1024 segments=21707 classes=3
+setup lazy ms=365.2
+memory lazy residentBytes=36270080 perEntity=725 perPlayback=7.3 computedPerEntity=834
+arm=lazy, nothing read     msPerStep=    0.000006 min=    0.000006 max=    0.000006 nsPerActive=   0.00000
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=266.5 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=367.3
+memory ahead residentBytes=87105536 perEntity=1742 perPlayback=17.4 statePerEntity=810 tilePerEntity=1040
+arm=ahead, all outputs     msPerStep=    1.441415 min=    1.441415 max=    1.441415 nsPerActive=   0.28828
+cell rows=50000 active=100 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=278.7 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup totals ms=441.7
+memory totals residentBytes=74297344 perEntity=1485 perPlayback=14.9 statePerEntity=826 tilePerEntity=768
+arm=totals, all outputs    msPerStep=    1.613253 min=    1.613253 max=    1.613253 nsPerActive=   0.32265
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+setup today ms=1252.1
+memory today residentBytes=386895872 perEntity=386 perPlayback=193.4 scoreBytes=3802276 spanValueBytes=1816600
+arm=today                  msPerStep=   19.102638 min=   19.102638 max=   19.102638 nsPerActive=   9.55132
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=262.5 lazyBytes=864032 everyTickBytes=1024 segments=21707 classes=3
+setup lazy ms=58.7
+memory lazy residentBytes=44580864 perEntity=44 perPlayback=22.3 computedPerEntity=50
+arm=lazy, nothing read     msPerStep=    0.000009 min=    0.000009 max=    0.000009 nsPerActive=   0.00000
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=283.8 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=176.1
+memory ahead residentBytes=549314560 perEntity=549 perPlayback=274.7 statePerEntity=26 tilePerEntity=528
+arm=ahead, all outputs     msPerStep=    3.519669 min=    3.519669 max=    3.519669 nsPerActive=   1.75983
+cell rows=1000000 active=2 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=285.3 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup totals ms=160.2
+memory totals residentBytes=421326848 perEntity=421 perPlayback=210.7 statePerEntity=42 tilePerEntity=384
+arm=totals, all outputs    msPerStep=    9.195944 min=    9.195944 max=    9.195944 nsPerActive=   4.59797
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+setup today ms=2732.0
+memory today residentBytes=658550784 perEntity=658 perPlayback=164.6 scoreBytes=3802276 spanValueBytes=1816600
+arm=today                  msPerStep=   37.355587 min=   37.355587 max=   37.355587 nsPerActive=   9.33890
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=267.3 lazyBytes=864032 everyTickBytes=1024 segments=21707 classes=3
+setup lazy ms=115.9
+memory lazy residentBytes=60555264 perEntity=60 perPlayback=15.1 computedPerEntity=66
+arm=lazy, nothing read     msPerStep=    0.000007 min=    0.000007 max=    0.000007 nsPerActive=   0.00000
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=261.9 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=250.1
+memory ahead residentBytes=565440512 perEntity=565 perPlayback=141.4 statePerEntity=42 tilePerEntity=528
+arm=ahead, all outputs     msPerStep=    4.513642 min=    4.513642 max=    4.513642 nsPerActive=   1.12841
+cell rows=1000000 active=4 stretch=1 durations=30-60 starts=random reach=32 churn=0/10000 rounds=1 dotnet=10.0.16
+bake ms=280.0 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup totals ms=222.8
+memory totals residentBytes=437338112 perEntity=437 perPlayback=109.3 statePerEntity=58 tilePerEntity=384
+arm=totals, all outputs    msPerStep=    9.422987 min=    9.422987 max=    9.422987 nsPerActive=   2.35575

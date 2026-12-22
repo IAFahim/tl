@@ -1,0 +1,27 @@
+pass steady, whole numbers: 160x12, 400 ticks, 0 lazy and 0 every-tick mismatches
+pass steady, uneven priorities: 160x12, 400 ticks, 0 lazy and 0 every-tick mismatches
+pass steady, finite timelines: 160x12, 400 ticks, 0 lazy and 0 every-tick mismatches
+pass steady, long timelines: 160x12, 1500 ticks, 0 lazy and 0 every-tick mismatches
+pass steady, fractions: 160x12, 400 ticks, 0 every-tick mismatches
+pass steady, long fractions: 160x12, 1500 ticks, 0 every-tick mismatches
+all checks passed in 7.8 s
+pass commands, loops, seed 100: 5220 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, loops, seed 101: 5424 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, loops, seed 102: 5421 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, loops, seed 103: 5401 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, loops, seed 104: 5288 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, loops, seed 105: 5306 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 200: 5406 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 201: 5382 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 202: 5292 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 203: 5306 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 204: 5157 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, finite, seed 205: 5415 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+pass commands, long, seed 300: 5440 commands over 500 ticks, 0 lazy and 0 every-tick mismatches
+all checks passed in 9.9 s
+pass world runs backward and forward: 600 ticks, 6 turns, 0 lazy mismatches
+pass rollback to any earlier tick: 38 jumps back over 400 ticks with 5 edits per tick, 0 bit mismatches, journal 99 B per edit
+pass tick at which health runs out: 96 predictions made at tick 1 for ticks 195 to 709, 0 wrong
+info fractional values after 1000 ticks: largest relative gap between tl and the formula is X 9.66E-006, Y 1.11E-006 (float epsilon 1.19E-07)
+info fractional values after 20000 ticks: largest relative gap between tl and the formula is X 1.88E-004, Y 5.90E-006 (float epsilon 1.19E-07)
+all checks passed in 5.0 s

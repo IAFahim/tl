@@ -1,0 +1,3 @@
+rollback rows=10000 active=40 edits per tick=100 window=8 rounds=200 mismatches=0
+tl      save per tick 1.1779 ms, restore 8 ticks 0.6746 ms
+formula edits with journal per tick 0.1647 ms, scrub back 8 ticks 0.2293 ms, journal for 8 ticks 300800 B

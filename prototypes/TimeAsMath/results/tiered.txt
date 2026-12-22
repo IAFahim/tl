@@ -1,0 +1,8 @@
+cell rows=10000 active=40 stretch=1 durations=30-60 starts=random reach=64 churn=0/10000 rounds=21 dotnet=10.0.16
+setup today ms=678.0
+memory today residentBytes=34394112 perEntity=3439 perPlayback=86.0 scoreBytes=3802276 spanValueBytes=1816600
+bake ms=358.6 lazyBytes=864032 everyTickBytes=1282304 segments=21707 classes=3
+setup ahead ms=88.5
+memory ahead residentBytes=9674752 perEntity=967 perPlayback=24.2 statePerEntity=330 tilePerEntity=1040
+arm=today                  msPerStep=    1.920782 min=    1.542372 max=    4.206853 nsPerActive=   4.80196
+arm=ahead, all outputs     msPerStep=    0.126437 min=    0.102576 max=    0.266561 nsPerActive=   0.31609
