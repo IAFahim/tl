@@ -47,7 +47,7 @@ namespace Tl.Gen.Unity
                     ? "(chunk.Has(ref " + column.Name + "Handle) || chunk.Has(ref " + column.Name + "DirectHandle))"
                     : "chunk.Has(ref " + column.Name + "Handle)");
             }
-            return string.Join(" && ", checks);
+            return checks.Count == 1 && checks[0][0] == '(' ? checks[0] : "(" + string.Join(" && ", checks) + ")";
         }
 
         static string OwnColumns(Shape shape, IReadOnlyList<int> own)
@@ -125,7 +125,7 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
             {
                 if (!kinds[k].Pulses || columns[k].Count == 0) continue;
-                W(writer, "if (__l" + k + " && !(" + Ready(columns[k]).Substring(4) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
+                W(writer, "if (__l" + k + " && (" + string.Join(" || ", columns[k].ConvertAll(static c => "__c" + c + " == null")) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
             }
             for (var k = 0; k < kinds.Count; k++)
             {
@@ -189,18 +189,21 @@ namespace Tl.Gen.Unity
             W(writer, SkipInit);
             W(writer, "void Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, " + V128 + " __rows, " + V128 + " __active)");
             W(writer, "{");
-            W(writer, "if ((__rows.ULong0 | __rows.ULong1) == 0" + (columns.Count == 0 ? "" : " || !(" + Present(model, shape, columns) + ")") + ") return;");
-            if (Packs(kind)) W(writer, "if (!__pk.Packs(__kid))");
-            W(writer, "{");
+            W(writer, "if ((__rows.ULong0 | __rows.ULong1) == 0" + (columns.Count == 0 ? "" : " || !" + Present(model, shape, columns)) + ") return;");
+            if (Packs(kind))
+            {
+                W(writer, "if (!__pk.Packs(__kid))");
+                W(writer, "{");
+            }
             EmitColumns(writer, model, shape, columns);
             W(writer, "var __skip = Skip;");
             W(writer, "Skip = new " + V128 + "(~__rows.ULong0, ~__rows.ULong1);");
             W(writer, "Kind_" + ordinal + "(chunk, __playbacks, __copy" + OwnColumns(shape, columns) + ");");
             W(writer, "Skip = __skip;");
-            if (Packs(kind)) W(writer, "return;");
-            W(writer, "}");
             if (Packs(kind))
             {
+                W(writer, "return;");
+                W(writer, "}");
                 W(writer, "var __hits = __pk.Hits(__kid, __rows);");
                 W(writer, "var __hit = " + HitCount + ";");
                 W(writer, "if (__hit != 0)");
@@ -234,7 +237,7 @@ namespace Tl.Gen.Unity
             W(writer, "if (__hit == 0) return false;");
             if (columns.Count != 0)
             {
-                W(writer, "if (!(" + Present(model, shape, columns) + "))");
+                W(writer, "if (!" + Present(model, shape, columns) + ")");
                 W(writer, "{");
                 W(writer, "__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);");
                 W(writer, "return false;");
@@ -251,14 +254,14 @@ namespace Tl.Gen.Unity
                     W(writer, "{");
                     EmitRead(writer, kind);
                     W(writer, "}");
-                    if (!kind.Each) W(writer, "else");
                 }
                 if (!kind.Each)
                 {
-                    W(writer, "{");
+                    if (Packs(kind)) W(writer, "else");
+                    if (Packs(kind)) W(writer, "{");
                     if (kind.Lanes is not null) W(writer, Unsafe + "UnsafeUtility.MemClear(__values, (long)chunk.Count * sizeof(" + value + "));");
                     EmitHitRows(writer, "if (!Walk_" + ordinal + "(__playbacks[__row], __kid, out __values[__row])) { if (__w == 0) __hits.ULong0 &= ~(1ul << __row); else __hits.ULong1 &= ~(1ul << (__row - 64)); }");
-                    W(writer, "}");
+                    if (Packs(kind)) W(writer, "}");
                 }
             }
             W(writer, "if (__live)");
@@ -270,10 +273,10 @@ namespace Tl.Gen.Unity
             if (kind.Each)
             {
                 if (Packs(kind)) W(writer, "if (__sums == null)");
-                W(writer, "{");
+                if (Packs(kind)) W(writer, "{");
                 EmitHitRows(writer, "Walk_" + ordinal + "(__playbacks[__row], __kid, __row" + own + ");");
                 if (Packs(kind)) W(writer, "return true;");
-                W(writer, "}");
+                if (Packs(kind)) W(writer, "}");
             }
             if (Sums(kind)) W(writer, "Apply_" + ordinal + "(__values, __hits, " + HitCount + ", chunk.Count" + own + ");");
             W(writer, "return true;");

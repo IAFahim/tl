@@ -258,7 +258,7 @@ public sealed class PlainGeneratorTests
     }
 
     [Fact]
-    public void SpanOnlyFusedJobOmitsPulseCellAndExactChecks()
+    public void SpanSystemReadsPackedTotalsAndKeepsPulseCodeOut()
     {
         const string source = """
             using System;
@@ -294,21 +294,23 @@ public sealed class PlainGeneratorTests
             }
             """;
         var sources = RunUnity(source);
+        Assert.DoesNotContain(sources, s => s.Name == "TlUnity.DenseDispatch.g.cs");
         var fused = Assert.Single(sources, s => s.Name == "TlUnity.Fused.g.cs").Text;
-        Assert.DoesNotContain("HandledLanes", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("__orderedLanes", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("HasExactPulses", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("__chunkExact", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("__cell", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("+ Cell)", fused, StringComparison.Ordinal);
-        Assert.DoesNotContain("HeldSeen", fused, StringComparison.Ordinal);
-        var chunkMeta = fused.IndexOf("HasChunkComponent(ref DenseChunkHandle)", StringComparison.Ordinal);
-        Assert.True(chunkMeta >= 0);
-        Assert.Equal(chunkMeta, fused.LastIndexOf("HasChunkComponent(ref DenseChunkHandle)", StringComparison.Ordinal));
+        Assert.DoesNotContain("IJobChunk", fused, StringComparison.Ordinal);
+        Assert.DoesNotContain("TablePulses", fused, StringComparison.Ordinal);
+        Assert.Contains("lanes.Add(&value, &value, 8);", fused, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, false);", fused, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.Unity.KindDense.Register(index.Dense, DenseEnabled ? spans : 0ul, DenseEnabled ? pulses : 0ul);", fused, StringComparison.Ordinal);
+        var job = Assert.Single(sources, s => s.Name == "TlUnity.MoveSystem.g.cs").Text;
+        Assert.Contains("Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, 0ul)", job, StringComparison.Ordinal);
+        Assert.Contains("__pk.Read(__kid, __hits, __values);", job, StringComparison.Ordinal);
+        Assert.Contains("__cnt = Pack.Settle(__run, __cnt, __copy);", job, StringComparison.Ordinal);
+        foreach (var pulse in new[] { "EntityHandle", "ThreadIndex", "HeldSeen", "Pack.Lanes", "PulseCell", ".Owe(" })
+            Assert.DoesNotContain(pulse, job, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void PulseFusedJobGatesExactPulsesPerChunkBumpsHeldSeenAndTracksWalkedLanes()
+    public void PulseSystemsDeliverPackedPulsesAndTheFacadeSchedulesThemInOrder()
     {
         const string source = """
             using System;
@@ -372,23 +374,25 @@ public sealed class PlainGeneratorTests
             """;
         var sources = RunUnity(source);
         var fused = Assert.Single(sources, s => s.Name == "TlUnity.Fused.g.cs").Text;
-        Assert.Contains("TlGeneratedDenseDispatch.ExactPulses", fused, StringComparison.Ordinal);
-        Assert.Contains("TlGeneratedDenseDispatch.OrderValid", fused, StringComparison.Ordinal);
-        Assert.Contains("GetOrderVersion()", fused, StringComparison.Ordinal);
-        Assert.Contains("!__chunkExact", fused, StringComparison.Ordinal);
-        Assert.Contains("Index.HeldSeen", fused, StringComparison.Ordinal);
-        Assert.Contains("WalkedLanes", fused, StringComparison.Ordinal);
-        Assert.Contains("if (Skip == 0 && dense->WalkSequence == __dense.Sequence && (dense->Lanes & ~global::Tl.Unity.TlGeneratedDenseDispatch.Of(dense)->WalkedLanes) == 0", fused, StringComparison.Ordinal);
-        Assert.Contains("HandledLanes", fused, StringComparison.Ordinal);
-        Assert.Contains("if ((Skip >> 0 & 1) != 0)", fused, StringComparison.Ordinal);
-        Assert.Contains("if (__cell != 0 && __h0 && (HandledLanes >> Kid0 & 1) == 0)", fused, StringComparison.Ordinal);
-        Assert.Contains("__orderedLanes |= 1ul << __kid0;", fused, StringComparison.Ordinal);
-        var chunkMeta = fused.IndexOf("HasChunkComponent(ref DenseChunkHandle)", StringComparison.Ordinal);
-        Assert.True(chunkMeta >= 0);
-        Assert.Equal(chunkMeta, fused.LastIndexOf("HasChunkComponent(ref DenseChunkHandle)", StringComparison.Ordinal));
-        var first = fused.IndexOf("HasExactPulses", StringComparison.Ordinal);
-        Assert.True(first >= 0);
-        Assert.Equal(first, fused.LastIndexOf("HasExactPulses", StringComparison.Ordinal));
+        Assert.Contains("new global::Tl.KindLanes(1, true, sizeof(int))", fused, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, true);", fused, StringComparison.Ordinal);
+        Assert.Contains("(*index.TablePulses >> kind0 & 1) != 0", fused, StringComparison.Ordinal);
+        var order = new[]
+        {
+            "_system0.Tables(index, dependsOn);",
+            "_system1.Tables(index, dependsOn);",
+            "Register(in index);",
+            "if ((Skip >> 0 & 1) == 0) dependsOn = _system0.Schedule(",
+            "if ((Skip >> 1 & 1) == 0) dependsOn = _system1.Schedule(",
+        }.Select(step => fused.IndexOf(step, StringComparison.Ordinal)).ToArray();
+        Assert.True(order[0] >= 0);
+        Assert.Equal(order.Order(), order);
+        var job = Assert.Single(sources, s => s.Name == "TlUnity.HitSystem.g.cs").Text;
+        Assert.Contains("(Pack.Lanes >> __kid & 1) == 0", job, StringComparison.Ordinal);
+        Assert.Contains("__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);", job, StringComparison.Ordinal);
+        Assert.Contains("Interlocked.Increment(ref Index.HeldSeen[__kid0])", job, StringComparison.Ordinal);
+        Assert.Contains("KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("Settle(", job, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -511,76 +515,13 @@ public sealed class PlainGeneratorTests
     }
 
     [Fact]
-    public void FusedOrderedLanesTracksCrossSystemColumnHazardsOnly()
+    public void OnlyPlainArithmeticApplyGetsAVectorLoop()
     {
-        const string disjoint = """
+        const string source = """
             using System;
             using Tl;
 
-            namespace DisjointFused
-            {
-                [TlState]
-                public partial struct Health { public int Value; }
-
-                [TlState]
-                public partial struct Stamina { public int Value; }
-
-                [TimelineKind(Accepts = KindEntries.Pulses)]
-                public struct HitKind
-                {
-                    public static void Combine(ref int total, in int next) => total += next;
-                    public static void Apply(in int total, ref Health health) => health.Value -= total;
-                }
-
-                [TimelineKind(Accepts = KindEntries.Pulses)]
-                public struct TireKind
-                {
-                    public static void Combine(ref int total, in int next) => total += next;
-                    public static void Apply(in int total, ref Stamina stamina) => stamina.Value -= total;
-                }
-
-                [TlClip("DisjointFused/Hit")]
-                public struct HitClip { public int Amount; }
-
-                [TlClip("DisjointFused/Tire")]
-                public struct TireClip { public int Amount; }
-
-                [TimelineSystemMember(typeof(HitSystem))]
-                public struct HitTrack : ITlTrack<HitClip>
-                {
-                    [Pulse(typeof(HitKind), On = ClipEvent.Start)]
-                    public static int Start(in TlFrame<HitClip> frame) => frame.Clip.Amount;
-                }
-
-                [TimelineSystemMember(typeof(TireSystem))]
-                public struct TireTrack : ITlTrack<TireClip>
-                {
-                    [Pulse(typeof(TireKind), On = ClipEvent.Start)]
-                    public static int Start(in TlFrame<TireClip> frame) => frame.Clip.Amount;
-                }
-
-                [TimelineSystem]
-                public ref partial struct HitSystem
-                {
-                    public Span<Health> Health;
-                }
-
-                [TimelineSystem]
-                public ref partial struct TireSystem
-                {
-                    public Span<Stamina> Stamina;
-                }
-            }
-            """;
-        var disjointFused = Assert.Single(RunUnity(disjoint), s => s.Name == "TlUnity.Fused.g.cs").Text;
-        Assert.DoesNotContain("__orderedLanes", disjointFused, StringComparison.Ordinal);
-        Assert.Contains("TlGeneratedDenseDispatch.Register(dense, DenseEnabled ? __spanKinds : 0ul, DenseEnabled ? __laneKinds : 0ul, 0ul);", disjointFused, StringComparison.Ordinal);
-
-        const string warHazard = """
-            using System;
-            using Tl;
-
-            namespace WarFused
+            namespace ApplyLoops
             {
                 [TlState]
                 public partial struct Health { public int Value; }
@@ -602,10 +543,10 @@ public sealed class PlainGeneratorTests
                     public static void Apply(in int total, ref Health health) => health.Value += total;
                 }
 
-                [TlClip("WarFused/Peek")]
+                [TlClip("ApplyLoops/Peek")]
                 public struct PeekClip { public int Threshold; }
 
-                [TlClip("WarFused/Heal")]
+                [TlClip("ApplyLoops/Heal")]
                 public struct HealClip { public int Amount; }
 
                 [TimelineSystemMember(typeof(PeekSystem))]
@@ -636,9 +577,14 @@ public sealed class PlainGeneratorTests
                 }
             }
             """;
-        var warFused = Assert.Single(RunUnity(warHazard), s => s.Name == "TlUnity.Fused.g.cs").Text;
-        Assert.Contains("__orderedLanes |= 1ul << __kid0;", warFused, StringComparison.Ordinal);
-        Assert.Contains("TlGeneratedDenseDispatch.Register(dense, DenseEnabled ? __spanKinds : 0ul, DenseEnabled ? __laneKinds : 0ul, DenseEnabled ? __orderedLanes : 0ul);", warFused, StringComparison.Ordinal);
+        var sources = RunUnity(source);
+        var peek = Assert.Single(sources, s => s.Name == "TlUnity.PeekSystem.g.cs").Text;
+        Assert.DoesNotContain("KindPackRows.Spread(", peek, StringComparison.Ordinal);
+        Assert.Contains("ApplyLoops.PeekKind.Apply(in __t[__row], in __c0[__row], ref __c1[__row]);", peek, StringComparison.Ordinal);
+        var heal = Assert.Single(sources, s => s.Name == "TlUnity.HealSystem.g.cs").Text;
+        Assert.Contains("KindPackRows.Spread(__hits, __count, __on);", heal, StringComparison.Ordinal);
+        Assert.Contains("ApplyLoops.HealKind.Apply(in __t[__row], ref __n0);", heal, StringComparison.Ordinal);
+        Assert.Contains("__c0[__row].@Value = __on[__row] != 0 ? __n0.@Value : __o0.@Value;", heal, StringComparison.Ordinal);
     }
 
     static Dictionary<string, string> GeneratedMap(GeneratorDriver driver)
