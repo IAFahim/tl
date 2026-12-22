@@ -161,14 +161,14 @@ return __has;
 bool Packed_0(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, bool __live)
 {
 if ((uint)__kid >= 64u || (Pack.Lanes >> __kid & 1) == 0 || (__rows.ULong0 | __rows.ULong1) == 0) return false;
+if (!(chunk.Has(ref HealthHandle)))
+{
+__pk.Owe(__kid, __rows, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);
+return false;
+}
 var __hits = __pk.Hits(__kid, __rows);
 var __hit = global::Unity.Mathematics.math.countbits(__hits.ULong0) + global::Unity.Mathematics.math.countbits(__hits.ULong1);
 if (__hit == 0) return false;
-if (!(chunk.Has(ref HealthHandle)))
-{
-__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);
-return false;
-}
 var __c0 = (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle);
 var __values = stackalloc int[128];
 var __sums = __pk.Packs(__kid) ? __values : null;
