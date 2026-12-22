@@ -285,7 +285,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
         internal long Clock;
         internal uint Sequence;
-        internal bool Back;
+        internal bool Back, Turned;
         public ulong Lanes;
 
         public bool Settles => World == null && Space != null;
@@ -295,7 +295,7 @@ namespace Tl.Unity
             if (dense.IsEmptyIgnoreFilter) return default;
             var clock = dense.GetSingleton<TimelineDense>();
             if (clock.Space == null) return default;
-            var view = new KindPackView { Space = clock.Space, Clock = clock.Clock, Sequence = clock.Sequence, Back = !forward };
+            var view = new KindPackView { Space = clock.Space, Clock = clock.Clock, Sequence = clock.Sequence, Back = clock.Direction < 0, Turned = clock.Direction < 0 == forward };
             var library = index.Dense;
             if (library == null || library->DispatchingCarriedPulses || clock.World == null || !clock.World->Binds(in index)) return view;
             view.World = clock.World;
@@ -319,6 +319,7 @@ namespace Tl.Unity
             rows.Clock = Clock;
             rows.Sequence = Sequence;
             rows.Back = Back;
+            rows.Turned = Turned;
             var block = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
             if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && (!block->Live || Sequence - block->From < PackTables.Ahead))
             {
@@ -377,7 +378,7 @@ namespace Tl.Unity
         internal long Clock;
         internal uint Sequence;
         internal int Lanes;
-        internal bool Back;
+        internal bool Back, Turned;
 
         public int Room => Record != null ? 0 : Tables->Record(Lanes) + 64;
 
@@ -403,7 +404,7 @@ namespace Tl.Unity
             KindPackKernels.Straight(Tables, World->Now, Back, slots, counts, Rows0, Rows1, Lanes, Record);
         }
 
-        public bool Packs(int kind) => (uint)kind < 64u && (Tables->Kinds >> kind & 1) != 0;
+        public bool Packs(int kind) => (uint)kind < 64u && ((Turned ? Tables->Pulses : Tables->Kinds) >> kind & 1) != 0;
 
         public v128 Hits(int kind, v128 rows)
         {

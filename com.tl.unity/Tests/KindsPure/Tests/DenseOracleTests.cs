@@ -1174,6 +1174,31 @@ namespace KindPure
         }
 
         [Test]
+        public void TurningTheWorldBetweenTheTickAndTheKindsMatchesExplicitRows()
+        {
+            const int Rows = 30;
+            using var dense = new PureWorld(Rows, _first, true);
+            using var plain = new PureWorld(Rows, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < Rows; row++) world.Start(row, row % 2 == 0 ? PureControls.Loop : PureControls.Walk, (ushort)row);
+            for (var step = 0; step < 70; step++)
+            {
+                var forward = step < 40;
+                foreach (var world in worlds)
+                {
+                    using var steps = world.Entities.CreateEntityQuery(typeof(TimelineStep));
+                    world.Step(forward, true, runKinds: false);
+                    if (step % 3 == 2) steps.SetSingleton(new TimelineStep { Forward = !forward });
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    steps.SetSingleton(new TimelineStep { Forward = forward });
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.Greater(dense.DenseRows(), 0);
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
