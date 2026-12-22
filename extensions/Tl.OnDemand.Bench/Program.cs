@@ -82,6 +82,7 @@ public static class Program
             }
         }
         if (arm is "both" or "today") Today(library, entities, active, playing, runs, rewind, Fill, Edit);
+        if (arm == "rewind") Back(library, entities, active, runs, rewind, Fill, Edit);
         if (arm is "both" or "demand") Demand(library, entities, active, playing, runs, rewind, Fill, Edit);
     }
 
@@ -116,6 +117,43 @@ public static class Program
         var image = new PlaybackImage();
         Time($"today: save every tick", playing, runs, 4, () => players.Save(image));
         Time($"today: restore and redo {rewind}", playing, runs, 2, () => { players.Restore(image); for (var i = 0; i < rewind; i++) { players.Save(image); Tick(); } });
+    }
+
+    static void Back(byte[] library, int entities, int active, int runs, int depth, Action<Action<int, ushort, ushort>> fill, Action<Action<int, ushort, ushort>, Action<int, ushort>> edit)
+    {
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(entities, active);
+        fill(players.Start);
+        world.ApplyRequests(players);
+        using var image = new PlaybackImage();
+        players.Save(image);
+        Console.WriteLine($"today: one saved tick holds {image.Length:N0} B, {depth} of them {image.Length * depth / 1048576.0:N0} MB");
+        using var table = new OnDemandTable<Fighter>(world, entities, active, depth);
+        fill((e, t, at) => table[e].Start(t, at));
+        table.Tick();
+        for (var i = 0; i < depth; i++) table.Tick();
+        var quiet = table.NativeBytes;
+        void Changed() { for (var i = 0; i < depth; i++) { edit((e, t, s) => table[e].Start(t, s), (e, t) => table[e].Stop(t)); table.Tick(); } }
+        Changed();
+        Console.WriteLine($"on demand: {depth} ticks kept, nothing changed {quiet / 1048576.0:N1} MB, 1% changed on every tick {table.NativeBytes / 1048576.0:N1} MB, {(table.NativeBytes - quiet) / (double)(depth * Math.Max(1, entities / 100)):N0} B for each changed entity");
+        double[] forward = new double[runs], jump = new double[runs], step = new double[runs];
+        for (var r = -2; r < runs; r++)
+        {
+            var clock = Stopwatch.StartNew();
+            Changed();
+            if (r >= 0) forward[r] = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            table.Rewind(table.Now - depth);
+            if (r >= 0) jump[r] = clock.Elapsed.TotalMilliseconds;
+            Changed();
+            clock.Restart();
+            for (var i = 0; i < depth; i++) table.Rewind(table.Now - 1);
+            if (r >= 0) step[r] = clock.Elapsed.TotalMilliseconds;
+        }
+        Array.Sort(forward);
+        Array.Sort(jump);
+        Array.Sort(step);
+        Console.WriteLine($"on demand: play {depth} ticks {forward[runs / 2]:F1} ms, jump back {depth} ticks {jump[runs / 2]:F1} ms, step back one tick {step[runs / 2] * 1000 / depth:F1} us");
     }
 
     static void Demand(byte[] library, int entities, int active, long playing, int runs, int rewind, Action<Action<int, ushort, ushort>> fill, Action<Action<int, ushort, ushort>, Action<int, ushort>> edit)

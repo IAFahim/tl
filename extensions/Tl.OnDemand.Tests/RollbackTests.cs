@@ -110,6 +110,78 @@ public sealed unsafe class RollbackTests
     public void ReadsAndDroppedGuessesNeverChangeALaterValueByOneBit(int seed)
         => Parallel.Invoke(() => Compare<ArenaView>(seed, false), () => Compare<PureView>(seed, false), () => Compare<PackView>(seed, false), () => Compare<PoseView>(seed, false), () => Compare<OreView>(seed, false), () => Compare<MixView>(seed, false), () => Compare<OreView>(seed, true));
 
+    static void Travel<TRow>(int seed, bool digs) where TRow : unmanaged, IOnDemandRow
+    {
+        const int depth = 1000, length = 1500, entities = 5;
+        var random = new Random(seed);
+        var (lines, longest) = digs ? (8, 40) : (24, 400);
+        using var world = new TimelineWorld(digs ? Digs(random, lines) : Libraries.Random(new Shape(seed, Whole: false, Longest: longest)));
+        using var straight = new OnDemandTable<TRow>(world, entities, 1 + seed % 3);
+        using var table = new OnDemandTable<TRow>(world, entities, 1 + seed % 3, depth);
+        var script = new List<(int Entity, Action<Requests>? Edit, TRow Value)>[length];
+        var seen = new List<byte[]>[length + 1];
+        List<byte[]> Look(OnDemandTable<TRow> from)
+        {
+            var all = new List<byte[]> { BitConverter.GetBytes(from.DroppedStarts) };
+            var slots = new Playback[PlaybackTable.MaxSlots];
+            for (var e = 0; e < entities; e++)
+            {
+                all.Add(Bits(from.Read<TRow>(e)));
+                all.Add(System.Runtime.InteropServices.MemoryMarshal.AsBytes(slots.AsSpan(0, from.Slots(e, slots))).ToArray());
+            }
+            return all;
+        }
+        void Play(OnDemandTable<TRow> on)
+        {
+            foreach (var (entity, edit, value) in script[on.Now])
+                if (edit != null) edit(on[entity]);
+                else on.Write(entity, value);
+            on.Tick();
+        }
+        void Check() => Assert.True(seen[table.Now].Zip(Look(table), static (a, b) => a.AsSpan().SequenceEqual(b)).All(static same => same), $"{typeof(TRow).Name}: tick {table.Now} differs from the run that never went back");
+        for (var tick = 0; tick < length; tick++)
+        {
+            script[tick] = new();
+            for (var n = random.Next(tick < 200 ? 3 : 12) == 0 ? random.Next(1, 4) : 0; n > 0; n--)
+            {
+                var entity = random.Next(entities);
+                script[tick].Add(random.Next(6) == 0 ? (entity, null, straight.Read<TRow>(random.Next(entities))) : (entity, Edit(random, lines, longest), default));
+            }
+            seen[tick] = Look(straight);
+            Play(straight);
+        }
+        seen[length] = Look(straight);
+        while (table.Now < length) Play(table);
+        for (var jump = 0; jump < 8; jump++)
+        {
+            table.Rewind(jump == 0 ? length - depth : table.Now - random.Next(1, table.Now - (length - depth) + 1));
+            Check();
+            for (var redo = jump % 3 == 0 ? length - table.Now : random.Next(length - table.Now); redo > 0; redo--)
+            {
+                Play(table);
+                if (random.Next(8) == 0) Check();
+            }
+            if (table.Now == length - depth) Play(table);
+        }
+        while (table.Now < length) Play(table);
+        for (var back = 1; back <= depth; back++)
+        {
+            table.Rewind(length - back);
+            Check();
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(length - depth - 1));
+        while (table.Now < length)
+        {
+            Play(table);
+            Check();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void AThousandTicksBackAndForthMatchARunThatNeverWentBack(int seed)
+        => Parallel.Invoke(() => Travel<ArenaView>(seed, false), () => Travel<PureView>(seed, false), () => Travel<PackView>(seed, false), () => Travel<PoseView>(seed, false), () => Travel<OreView>(seed, false), () => Travel<MixView>(seed, false), () => Travel<OreView>(seed, true));
+
     [Theory]
     [MemberData(nameof(Seeds))]
     public void TicksThatThrowLeaveNoTrace(int seed)
