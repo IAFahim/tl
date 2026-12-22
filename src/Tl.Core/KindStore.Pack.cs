@@ -58,9 +58,12 @@ public sealed unsafe partial class KindStore
     public bool HasLanes(int kind) => (uint)kind >= 64 || (Volatile.Read(ref _laneKinds) >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool IsPacking(int kind) => (uint)kind < 64 && (_packLive >> kind & 1) != 0;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public ulong* PackedOf(int kind)
     {
-        if (_packLive != 0 && (kind < 0 || (_packLive >> kind & 1) != 0)) return _packed;
+        if (kind < 0 ? _packed != null : IsPacking(kind)) return _packed;
         if (_unpacked == null)
             lock (_joinGate) _unpacked = _unpacked == null ? Zeroed<ulong>(_players.PlayingWords) : _unpacked;
         return _unpacked;

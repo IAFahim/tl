@@ -14,7 +14,7 @@ namespace Tl.Systems.Tests;
 
 public sealed class PackStressTests(ITestOutputHelper output)
 {
-    static readonly bool ExpectPacked = false;
+    static readonly bool ExpectPacked = true;
 
     sealed class Built
     {
