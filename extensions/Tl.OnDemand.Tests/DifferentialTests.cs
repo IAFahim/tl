@@ -9,7 +9,6 @@ public sealed class Match : IDisposable
     readonly Random _random;
     readonly Shape _shape;
     readonly int _entities;
-    readonly double _tolerance;
     readonly Today _today;
     readonly Rows<ArenaView> _arena;
     readonly Rows<PureView> _pure;
@@ -24,13 +23,12 @@ public sealed class Match : IDisposable
 
     public double Worst => Math.Max(Math.Max(_arena.Worst, _pure.Worst), Math.Max(_pack.Worst, _pose.Worst));
 
-    public Match(Shape shape, int entities, int slots, int rewind = 0, double tolerance = 0, bool recording = false)
+    public Match(Shape shape, int entities, int slots, int rewind = 0, bool recording = false)
     {
         _recording = recording;
         _shape = shape;
         _random = new Random(shape.Seed * 31 + 7);
         _entities = entities;
-        _tolerance = tolerance;
         var library = Libraries.Random(shape);
         _today = new Today(library, entities, slots);
         _arena = new(library, entities, slots, rewind);
@@ -57,6 +55,14 @@ public sealed class Match : IDisposable
         command(_today.World.Requests(_today.Players).For(entity, -1));
         Order(entity, command);
         _sent.Add((entity, command));
+    }
+
+    void Watch(int e)
+    {
+        _arena.Watch(e, _today.Arena[e]);
+        _pure.Watch(e, _today.Pure[e]);
+        _pack.Watch(e, _today.Pack[e]);
+        _pose.Watch(e, _today.Pose[e]);
     }
 
     void Order(int entity, Action<Requests> command)
@@ -110,6 +116,7 @@ public sealed class Match : IDisposable
         for (var e = 0; e < _entities; e++)
             for (var n = _random.Next(oneIn) == 0 ? 1 + _random.Next(3) : 0; n > 0; n--) Command(e);
         _today.Tick();
+        for (var e = 0; e < _entities; e++) Watch(e);
         Step();
         _tick++;
         if (_recording) _past.Add((new(_sent), [.. _today.Arena], [.. _today.Pure], [.. _today.Pack], [.. _today.Pose]));
@@ -121,10 +128,10 @@ public sealed class Match : IDisposable
 
     void Check(int e, int tick, ArenaView arena, PureView pure, PackView pack, PoseView pose, int ahead)
     {
-        var wrong = _arena.Differs(arena, _arena.Table.Read<ArenaView>(e, ahead), _tolerance)
-            ?? _pure.Differs(pure, _pure.Table.Read<PureView>(e, ahead), _tolerance)
-            ?? _pack.Differs(pack, _pack.Table.Read<PackView>(e, ahead), _tolerance)
-            ?? _pose.Differs(pose, _pose.Table.Read<PoseView>(e, ahead), _tolerance)
+        var wrong = _arena.Differs(e, arena, _arena.Table.Read<ArenaView>(e, ahead), tick)
+            ?? _pure.Differs(e, pure, _pure.Table.Read<PureView>(e, ahead), tick)
+            ?? _pack.Differs(e, pack, _pack.Table.Read<PackView>(e, ahead), tick)
+            ?? _pose.Differs(e, pose, _pose.Table.Read<PoseView>(e, ahead), tick)
             ?? (tick == _tick && Slots(_arena.Table, e) != Slots(_today.Players, e) ? "playbacks" : null);
         if (wrong == null) return;
         var log = Log.Where(line => line.Split(' ')[0].EndsWith(":" + e, StringComparison.Ordinal)).TakeLast(12);
@@ -139,6 +146,7 @@ public sealed class Match : IDisposable
         _today.Pack[e].Health.Value = _random.Next(100);
         _today.Pose[e].Pose.Position.x = _random.Next(100);
         _today.Push(e);
+        Watch(e);
         _arena.Table.Write(e, _today.Arena[e].Rage);
         _arena.Table.Write(e, _today.Arena[e].Shield);
         _pure.Table.Write(e, _today.Pure[e].Walk);
@@ -176,8 +184,9 @@ public sealed class Match : IDisposable
         for (var n = 0; n < ahead; n++) Tick(int.MaxValue);
         for (var e = 0; e < _entities; e++)
         {
+            var tick = _tick;
             var (arena, pure, pack, pose) = _ahead[e];
-            var wrong = _arena.Differs(_today.Arena[e], arena, _tolerance) ?? _pure.Differs(_today.Pure[e], pure, _tolerance) ?? _pack.Differs(_today.Pack[e], pack, _tolerance) ?? _pose.Differs(_today.Pose[e], pose, _tolerance);
+            var wrong = _arena.Differs(e, _today.Arena[e], arena, tick) ?? _pure.Differs(e, _today.Pure[e], pure, tick) ?? _pack.Differs(e, _today.Pack[e], pack, tick) ?? _pose.Differs(e, _today.Pose[e], pose, tick);
             Assert.True(wrong == null, $"seed {_shape.Seed} tick {_tick} entity {e} foreseen {ahead} ticks ahead: {wrong}");
         }
         _ahead.Clear();
@@ -220,7 +229,7 @@ public sealed class Match : IDisposable
     }
 }
 
-public sealed class DifferentialTests
+public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     static readonly int Extra = int.TryParse(Environment.GetEnvironmentVariable("TL_ONDEMAND_SEEDS"), out var seeds) ? seeds : 0;
 
@@ -235,7 +244,7 @@ public sealed class DifferentialTests
     [MemberData(nameof(Seeds), 1, 8)]
     public void RandomCommandsGiveTodaysValuesOnEveryTick(int seed)
     {
-        using var match = new Match(new Shape(seed), 24, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed), 24, 4);
         for (var tick = 0; tick < 400; tick++) match.Tick(12);
     }
 
@@ -243,7 +252,7 @@ public sealed class DifferentialTests
     [MemberData(nameof(Seeds), 1000, 4)]
     public void ValuesReadRarelyMatchAfterLongGaps(int seed)
     {
-        using var match = new Match(new Shape(seed), 24, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed), 24, 4);
         for (var tick = 0; tick < 3000; tick++) match.Tick(200, 40);
     }
 
@@ -251,7 +260,7 @@ public sealed class DifferentialTests
     [MemberData(nameof(Seeds), 2000, 4)]
     public void PlaybacksBeyondTheFixedCapacityMatch(int seed)
     {
-        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3);
         for (var tick = 0; tick < 300; tick++) match.Tick(3);
     }
 
@@ -260,7 +269,7 @@ public sealed class DifferentialTests
     public void RewindingRestoresEveryValueAndReplaysTheSame(int seed)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, tolerance: 1e-3, recording: true);
+        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, recording: true);
         for (var tick = 0; tick < 300; tick++)
         {
             match.Tick(8);
@@ -272,7 +281,7 @@ public sealed class DifferentialTests
     [MemberData(nameof(Seeds), 4000, 4)]
     public void ReadingAheadGivesTheValuesThatArrive(int seed)
     {
-        using var match = new Match(new Shape(seed), 16, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed), 16, 4);
         for (var round = 0; round < 12; round++)
         {
             for (var tick = 0; tick < 20; tick++) match.Tick(8);
@@ -285,7 +294,7 @@ public sealed class DifferentialTests
     public void WrittenValuesCarryOn(int seed)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed), 16, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed), 16, 4);
         for (var tick = 0; tick < 300; tick++)
         {
             match.Tick(12);
@@ -297,7 +306,7 @@ public sealed class DifferentialTests
     [MemberData(nameof(Seeds), 6000, 4)]
     public void AReloadedLibraryCarriesOnLikeToday(int seed)
     {
-        using var match = new Match(new Shape(seed), 16, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed), 16, 4);
         for (var round = 0; round < 5; round++)
         {
             for (var tick = 0; tick < 60; tick++) match.Tick(10);
@@ -308,10 +317,11 @@ public sealed class DifferentialTests
 
     [Theory]
     [MemberData(nameof(Seeds), 7000, 4)]
-    public void FractionalValuesStayWithinTheStatedBound(int seed)
+    public void FractionsDifferByLessThanOneRoundingPerTick(int seed)
     {
-        using var match = new Match(new Shape(seed, Whole: false), 16, 4, tolerance: 1e-3);
+        using var match = new Match(new Shape(seed, Whole: false), 16, 4);
         for (var tick = 0; tick < 2000; tick++) match.Tick(60, 5);
-        Assert.InRange(match.Worst, 0, 1e-3);
+        output.WriteLine($"seed {seed}: largest difference is {match.Worst:P1} of one rounding per tick");
+        Assert.InRange(match.Worst, 0, 1);
     }
 }

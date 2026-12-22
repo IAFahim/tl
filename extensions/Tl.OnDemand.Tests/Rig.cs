@@ -166,6 +166,7 @@ public sealed unsafe class Rows<TRow> : IDisposable where TRow : unmanaged, IOnD
     public readonly OnDemandTable<TRow> Table;
     readonly TimelineWorld _world;
     readonly OnDemandLanes _lanes = new() { Items = new() };
+    readonly double[] _peak;
     public double Worst;
 
     public Rows(byte[] library, int entities, int slots, int rewind)
@@ -173,14 +174,27 @@ public sealed unsafe class Rows<TRow> : IDisposable where TRow : unmanaged, IOnD
         _world = new TimelineWorld(library);
         Table = new OnDemandTable<TRow>(_world, entities, slots, rewind);
         default(TRow).Lanes(ref _lanes);
+        _peak = new double[entities * _lanes.Items.Count];
     }
 
     public void Reload(byte[] library) => _world.Reload(library);
 
-    public string? Differs(TRow want, TRow got, double tolerance)
+    public void Watch(int entity, TRow row)
     {
-        foreach (var (offset, shape) in _lanes.Items)
+        for (var i = 0; i < _lanes.Items.Count; i++)
         {
+            var at = (byte*)&row + _lanes.Items[i].Offset;
+            var value = _lanes.Items[i].Shape == OnDemandLanes.Shape.F32 ? *(float*)at : _lanes.Items[i].Shape == OnDemandLanes.Shape.F64 ? *(double*)at : 0;
+            ref var peak = ref _peak[entity * _lanes.Items.Count + i];
+            peak = Math.Max(peak, Math.Abs(value));
+        }
+    }
+
+    public string? Differs(int entity, TRow want, TRow got, double roundings)
+    {
+        for (var i = 0; i < _lanes.Items.Count; i++)
+        {
+            var (offset, shape) = _lanes.Items[i];
             byte* a = (byte*)&want + offset, b = (byte*)&got + offset;
             double x, y;
             switch (shape)
@@ -193,9 +207,12 @@ public sealed unsafe class Rows<TRow> : IDisposable where TRow : unmanaged, IOnD
                 default: (x, y) = (*a, *b); break;
             }
             if (x == y) continue;
-            var error = Math.Abs(x - y) / (1 + Math.Abs(x));
-            Worst = Math.Max(Worst, error);
-            if (shape is OnDemandLanes.Shape.F32 or OnDemandLanes.Shape.F64 && error <= tolerance) continue;
+            if (shape == OnDemandLanes.Shape.F32)
+            {
+                var used = Math.Abs(x - y) / (_peak[entity * _lanes.Items.Count + i] * Math.Pow(2, -24) * roundings);
+                Worst = Math.Max(Worst, used);
+                if (used <= 1) continue;
+            }
             return $"{typeof(TRow).Name} byte {offset} ({shape}): today {x}, on demand {y}";
         }
         return null;
