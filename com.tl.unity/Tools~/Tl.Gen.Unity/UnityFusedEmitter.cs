@@ -68,7 +68,10 @@ namespace Tl.Gen.Unity
                 W(writer, "_system" + s + ".Tables(index, dependsOn);");
             W(writer, "Register(in index);");
             for (var s = 0; s < systems.Count; s++)
+            {
                 W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Schedule(ref state, view, index, forward, dependsOn);");
+                if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "else dependsOn = _system" + s + ".Leave(ref state, view, index, forward, dependsOn);");
+            }
             W(writer, "return dependsOn;");
             W(writer, "}");
             EmitRegister(writer, kinds);

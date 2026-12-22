@@ -22,6 +22,7 @@ namespace Tl.Gen.Unity
             {
                 W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
                 W(writer, "[" + Unsafe + "NativeSetThreadIndex] public int ThreadIndex;");
+                W(writer, "public bool Leave;");
             }
             W(writer, V128 + " Skip;");
         }
@@ -74,6 +75,7 @@ namespace Tl.Gen.Unity
             W(writer, SkipInit);
             W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in " + V128 + " chunkEnabledMask)");
             W(writer, "{");
+            if (kinds.Any(static k => k.Pulses)) W(writer, "if (Leave) { LeavePulses(in chunk); return; }");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
             W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
@@ -155,6 +157,75 @@ namespace Tl.Gen.Unity
                 k = run[run.Count - 1];
             }
             W(writer, "}");
+            if (kinds.Any(static k => k.Pulses)) EmitLeave(writer, kinds);
+        }
+
+        static void EmitLeave(StringBuilder writer, IReadOnlyList<UnityKindInfo> kinds)
+        {
+            W(writer, SkipInit);
+            W(writer, "void LeavePulses(in ArchetypeChunk chunk)");
+            W(writer, "{");
+            W(writer, "if (!Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk)) return;");
+            W(writer, "var __room = stackalloc byte[__pk.Room];");
+            W(writer, "__pk.Load(in chunk, ref PlaybackHandle, __room);");
+            for (var k = 0; k < kinds.Count; k++)
+            {
+                if (!kinds[k].Pulses) continue;
+                W(writer, "var __kid" + k + " = KindSlot_" + k + " != 0 ? KindSlot_" + k + " - 2 : Index.KindOf(" + KindId(kinds[k].Key) + ");");
+                W(writer, "if ((uint)__kid" + k + " < 64u && (Pack.Lanes >> __kid" + k + " & 1) != 0 && chunk.Has(ref " + kinds[k].Name + "EntryHandle)) Owe_" + k + "(in chunk, ref __pk, __kid" + k + ", __pk.Hits(__kid" + k + ", new " + V128 + "(__pk.Rows0, __pk.Rows1)));");
+            }
+            W(writer, "}");
+        }
+
+        static void EmitOwe(StringBuilder writer, UnityKindInfo info, int ordinal)
+        {
+            var value = info.Decl.ValueTypeName;
+            W(writer, "bool Owe_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, int __kid, " + V128 + " __hits)");
+            W(writer, "{");
+            W(writer, "if ((__hits.ULong0 | __hits.ULong1) == 0) return false;");
+            W(writer, "if (Index.TickFastPulses != null && (*Index.TickFastPulses >> __kid & 1) != 0)");
+            W(writer, "{");
+            W(writer, "__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);");
+            W(writer, "return false;");
+            W(writer, "}");
+            W(writer, "var __start = Index.PulseValuesTable[__kid].Start;");
+            W(writer, "var __values = (" + value + "*)Index.PulseValuesTable[__kid].Data;");
+            W(writer, "if (__start == null) return false;");
+            W(writer, "var __playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);");
+            W(writer, "var __entries = chunk.GetBufferAccessor(ref " + info.Name + "EntryHandle);");
+            W(writer, "var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;");
+            W(writer, "var __active = chunk.GetEnabledMask(ref " + info.Name + "ActiveHandle);");
+            W(writer, "var __stride = sizeof(" + info.Entry + ");");
+            W(writer, "var __any = false;");
+            EmitHitRows(writer, "var __slots = __playbacks[__row];\n"
+                + "var __run = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();\n"
+                + "var __buf = __entries[__row];\n"
+                + "var __side = new global::Tl.Unity.KindEntrySides(__provenance.Length == 0 ? default : __provenance[__row], __kid);\n"
+                + "var __at = 0;\n"
+                + "for (var __i = 0; __i < __slots.Length; __i++)\n{\n"
+                + "if (__run[__i].Timeline == 0) continue;\n"
+                + "var __cell = Pack.PulseCell(in Index, __run + __i);\n"
+                + "if (__cell < 0 || (Index.PulseMasks[__cell] >> __kid & 1) == 0) continue;\n"
+                + "var __cnt = __start[__cell + 1] - __start[__cell];\n"
+                + "var __len = __buf.Length;\n"
+                + "__buf.ResizeUninitialized(__len + __cnt);\n"
+                + "__side.Insert(__at, __cnt);\n"
+                + "var __data = (byte*)__buf.GetUnsafePtr() + (long)__at * __stride;\n"
+                + Unsafe + "UnsafeUtility.MemMove(__data + (long)__cnt * __stride, __data, (long)(__len - __at) * __stride);\n"
+                + Unsafe + "UnsafeUtility.MemClear(__data, (long)__cnt * __stride);\n"
+                + "for (var __p = 0; __p < __cnt; __p++, __data += __stride)\n{\n"
+                + "*(global::Tl.KindEntry*)__data = new global::Tl.KindEntry { Timeline = __run[__i].Timeline, Slot = (byte)__i, Flags = global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };\n"
+                + "global::Tl.Unity.KindEntrySides.SetFiring((global::Tl.KindEntry*)__data, " + info.FiringOffset + ", Index.PulseProvenance(__cell, __run[__i].Timeline));\n"
+                + "*(" + value + "*)(__data + 8) = __values[__start[__cell] + __p];\n"
+                + "}\n"
+                + "__at += __cnt;\n"
+                + "}\n"
+                + "if (__at == 0) continue;\n"
+                + "__active[__row] = true;\n"
+                + "__any = true;");
+            W(writer, "if (__any) Index.HeldBufferKinds[__kid] = 1;");
+            W(writer, "return __any;");
+            W(writer, "}");
         }
 
         static void EmitColumns(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<int> columns)
@@ -178,6 +249,7 @@ namespace Tl.Gen.Unity
             if (info.Pulses)
             {
                 EmitPulseWalk(writer, shape, kind, ordinal);
+                EmitOwe(writer, info, ordinal);
                 EmitPackedPulses(writer, model, shape, kind, ordinal, columns);
             }
             else EmitPackedSpans(writer, model, shape, info, ordinal, columns);
@@ -239,7 +311,7 @@ namespace Tl.Gen.Unity
             {
                 W(writer, "if (!" + Present(model, shape, columns) + ")");
                 W(writer, "{");
-                W(writer, "__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);");
+                W(writer, "if (Owe_" + ordinal + "(in chunk, ref __pk, __kid, __hits)) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid]);");
                 W(writer, "return false;");
                 W(writer, "}");
             }

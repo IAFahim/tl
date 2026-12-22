@@ -1038,6 +1038,16 @@ namespace Tl.Gen.Unity
                     W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
                 EmitTables(writer, name, kinds, values);
                 W(writer, "}");
+                if (pulseFast.Count > 0)
+                {
+                    W(writer, "public JobHandle Leave(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
+                    W(writer, "{");
+                    W(writer, "var job = Prepare(ref state, view, index, forward, dependsOn);");
+                    W(writer, "if (job.Pack.Lanes == 0) return dependsOn;");
+                    W(writer, "job.Leave = true;");
+                    W(writer, "return job.ScheduleParallel(_query, dependsOn);");
+                    W(writer, "}");
+                }
             }
             W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
