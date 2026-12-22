@@ -793,6 +793,7 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void Sync()
     {
         if (_generation != _world.PlaybackEpoch) Rebuild();
+        if (_packOwed != 0 && _packBound != Bound) Owe();
     }
 
     static bool HasActive(KindTable* t)

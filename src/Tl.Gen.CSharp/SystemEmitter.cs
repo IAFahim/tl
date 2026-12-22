@@ -344,7 +344,7 @@ internal sealed class SystemEmitter
     void EmitPacked(SystemAssignment assignment, KernelShape shape, int first, int end, string head)
     {
         var kinds = Enumerable.Range(first, end - first).ToList();
-        W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
+        W($"[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
         foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64); __open &= {i} < __go || !__ks.Splits(__kid{i});");
         W($"var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
         W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1; var __deeps = __ks.Deepens;");
@@ -391,7 +391,9 @@ internal sealed class SystemEmitter
             {
                 W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.CountOf(__e);");
                 W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
+                Open("if ((__side >> __bit & 1) != 0)");
                 EmitList(assignment, shape, k, 1, tail);
+                Close();
                 EmitTotal(k, tail);
             }
             W("}\n}");

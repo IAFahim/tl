@@ -349,7 +349,7 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
                 if (_frame == 0 && random.Chance(850)) Later(new(op) { Entity = e, A = kind, B = 1 }, random.Between(1, 40));
                 return;
             case PackOp.Bind:
-                Add(new(op) { Entity = e, A = random.Below(4) });
+                Add(new(op) { Entity = e, At = at, A = random.Below(4) });
                 if (random.Chance(500)) Later(new(op) { Entity = e }, random.Between(1, 60));
                 return;
             case PackOp.Tune:

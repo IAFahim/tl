@@ -302,6 +302,27 @@ public sealed unsafe class ParamRunTests
             return string.Join("\n", lines);
         }
 
+        public string Late(int bindAt, bool skip)
+        {
+            var text = new System.Text.StringBuilder();
+            var body = _kinds.Column<Body>();
+            for (var e = 0; e < Rows; e++) _players.Start(e, e % 3 == 0 ? Loop : Act, (ushort)(e * 2));
+            for (var step = 0; step < bindAt + 4; step++)
+            {
+                _world.Tick(_players);
+                if (step == bindAt)
+                    for (var e = 0; e < Rows; e++)
+                    {
+                        _table.SetLayout(e, _layouts[1 + e % 2]);
+                        var slot = 0;
+                        foreach (var value in (e % 2 == 0 ? Player50 : Player80).Row.Values) _table.ValuesOf(e)[slot++] = value;
+                    }
+                if (step != bindAt || !skip) new Tl.Generated.TlAuto_Tl_Params_Tests().Run(_world, _players, true);
+                for (var e = 0; e < Rows; e++) text.AppendLine($"step {step} entity {e}: {Show((body[e], default))}");
+            }
+            return text.ToString();
+        }
+
         public void Dispose()
         {
             _leans.Dispose();
@@ -331,6 +352,20 @@ public sealed unsafe class ParamRunTests
             Assert.Fail($"step {step}: packed {a}\nper slot {b}");
         }
         Assert.True(fresh.Packed > 1000 && exact.Packed == 0, $"{fresh.Packed} steps of bound entities ran packed");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheFirstLayoutsMayComeBetweenATickAndItsSystem(bool skip)
+    {
+        var library = ParamPack.Pack(Project, Game).Bytes;
+        for (var bindAt = 2; bindAt < 24; bindAt++)
+        {
+            using var fresh = new Twin(library, false);
+            using var exact = new Twin(library, true);
+            Assert.Equal(exact.Late(bindAt, skip), fresh.Late(bindAt, skip));
+        }
     }
 
     [Fact]

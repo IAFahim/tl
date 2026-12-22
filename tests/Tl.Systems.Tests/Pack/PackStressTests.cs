@@ -95,7 +95,7 @@ public sealed class PackStressTests(ITestOutputHelper output)
     [InlineData("rated", 10)]
     [InlineData("rewinds", 10)]
     [InlineData("events", 8)]
-    [InlineData("pulses", 10)]
+    [InlineData("pulses", 12)]
     [InlineData("returns", 8)]
     [InlineData("everything", 12)]
     [InlineData("full", 4)]

@@ -137,7 +137,7 @@ public sealed unsafe partial class KindStore
     bool Bounds(int entity)
     {
         var h = _players.Params.Header;
-        return _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
+        return _packBound != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
     }
 
     bool Speaks(int entity)
