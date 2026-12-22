@@ -323,7 +323,7 @@ internal sealed class SystemEmitter
         W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
         foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64);");
         W($"var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
-        W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;");
+        W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 64]; __room += -(long)__room & 63;");
         foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
         var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
         var most = lanes.Max(static l => l?.Reads.Count(static r => r.Param == 0) ?? 0);
@@ -358,6 +358,19 @@ internal sealed class SystemEmitter
             EmitEntries(assignment, shape, k, FeedersOf(assignment, k), 8, tail, false);
             EmitTotal(k, tail);
             W("}\nif (__len != 0) __kt->Clear(__row);\n}");
+            W("for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)\n{");
+            W($"var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __deep, __rows); var __side = {(k.ListedPulses ? $"__ks.ListRows(__kid{i}, true, __kw, __deep) & __rows" : "0ul")};");
+            W($"if (__more != 0) __ks.PackRead(__kid{i}, __deep, __more, __dt{i});");
+            W("for (var __b = __more | __side; __b != 0; __b &= __b - 1)\n{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;");
+            if (!k.ListedPulses) W($"{k.TypeName}.Apply(in __dt{i}[__bit]{tail});");
+            else
+            {
+                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, true, __kw, __level); var __cnt = players.CountOf(__e);");
+                W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
+                EmitList(assignment, shape, k, true, tail, false);
+                EmitTotal(k, tail);
+            }
+            W("}\n}");
             if (k.IdleParams is not null) W($"for (; __none != 0; __none &= __none - 1) {{ var __e = (__kw << 6) + __Store.TrailingZeros(__none); {k.TypeName}.Idle({CallArgs(shape, k.IdleParams)}); }}");
             W("}");
         }
@@ -554,7 +567,7 @@ internal sealed class SystemEmitter
             if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
             if (kind.ListedPulses) W($"var __lp = default(KindPulses_{index}); __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
             W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
-            W("var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
+            W("var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
         }
         if (packs) W("var __pk = __ks.PackedOf(__kid);");
         if (bound) W("var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
@@ -591,12 +604,12 @@ internal sealed class SystemEmitter
         if (packs) W(bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];");
         if (lists)
         {
-            W("var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;");
+            W("var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;");
             Open("if (__gp != 0)");
             W("var __totals = __ks.PackTotals(__kw, __need, __room);");
             W("__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);");
             if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__gp & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
-            W("__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];");
+            W("__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];");
             Close();
         }
         Open("while (__kb != 0)");
@@ -633,9 +646,18 @@ internal sealed class SystemEmitter
         if (lists)
         {
             Open("if (__own)");
-            Open("if (__batch.Substep == 0)");
-            if (!spanless) { Open("if ((__g0 >> __bit & 1) != 0)"); EmitList(assignment, shape, kind, false, tail, bound); Close(); }
-            if (kind.Pulsed) { Open("if ((__g1 >> __bit & 1) != 0)"); EmitList(assignment, shape, kind, true, tail, bound); Close(); }
+            Open("if (__batch.Substep >= 0)");
+            W("var __level = __batch.Substep;");
+            foreach (var pulses in new[] { false, true })
+            {
+                if (pulses ? !kind.Pulsed : spanless) continue;
+                var at = pulses ? 1 : 0;
+                Open($"if (__level != 0 || (__g{at} >> __bit & 1) != 0)");
+                W($"if (__level != 0) __l{at} = __ks.ListsOf(__kid, {(pulses ? "true" : "false")}, __kw, __level); else if (__deepened) __l{at} = __ks.ListsOf(__kid, {(pulses ? "true" : "false")}, __kw);");
+                EmitList(assignment, shape, kind, pulses, tail, bound);
+                Close();
+            }
+            W("__deepened |= __level != 0;");
             Close(2);
         }
         if (!feed && !spanless) Open(lists ? "else if (__sj >= 0)" : "if (__sj >= 0)");

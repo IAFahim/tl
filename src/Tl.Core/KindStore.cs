@@ -924,18 +924,17 @@ public sealed unsafe partial class KindStore : IDisposable
         var view = _players.RawView;
         var pulse = default(BufferPulseSink);
         for (var w = 0; w < words; w++)
-            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w] | _tries[w]; bits != 0; bits &= bits - 1)
+            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w] | _tells[w]; bits != 0; bits &= bits - 1)
             {
                 var bit = Tz(bits);
                 var e = (w << 6) | bit;
                 if (_packed != null)
                 {
-                    if (_players.IsDense(e))
+                    if ((_tells[w] >> bit & 1) != 0)
                     {
-                        if (Land(e, step)) { _tries[w] &= ~(1ul << bit); continue; }
-                        _packLead = step;
-                        Undense(e);
-                        _packLead = 0;
+                        _tells[w] &= ~(1ul << bit);
+                        Tell(e, step);
+                        continue;
                     }
                     _tries[w] |= 1ul << bit;
                 }

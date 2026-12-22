@@ -1118,7 +1118,7 @@ var __kid8 = __ks.IndexOf("KindBench.K15"); if (!__ks.HasLanes(__kid8)) Lanes_8(
 var __kid9 = __ks.IndexOf("KindBench.K16"); if (!__ks.HasLanes(__kid9)) Lanes_9(__ks, __kid9); __open &= 9 < __go || __ks.IsPacking(__kid9); __any |= __ks.IsPacking(__kid9); var __pk9 = __ks.PackedOf(9 >= __go && __open ? __kid9 : 64);
 var __kid10 = __ks.IndexOf("KindBench.K17"); if (!__ks.HasLanes(__kid10)) Lanes_10(__ks, __kid10); __open &= 10 < __go || __ks.IsPacking(__kid10); __any |= __ks.IsPacking(__kid10); var __pk10 = __ks.PackedOf(10 >= __go && __open ? __kid10 : 64);
 var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes(1ul << __kid0 | 1ul << __kid1 | 1ul << __kid2 | 1ul << __kid3 | 1ul << __kid4 | 1ul << __kid5 | 1ul << __kid6 | 1ul << __kid7 | 1ul << __kid8 | 1ul << __kid9 | 1ul << __kid10);
-var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;
+var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 64]; __room += -(long)__room & 63;
 var __kt0 = __ks.Table(__kid0); var __dt0 = stackalloc int[64];
 var __kt1 = __ks.Table(__kid1); var __dt1 = stackalloc float[64];
 var __kt2 = __ks.Table(__kid2); var __dt2 = stackalloc float[64];
@@ -1226,6 +1226,16 @@ if (__has) global::KindBench.Dmg.Apply(in __total, ref __c1[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid0, __deep, __more, __dt0);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.Dmg.Apply(in __dt0[__bit], ref __c1[__e]);
+}
+}
 }
 if (__kt1 != null)
 {
@@ -1298,6 +1308,16 @@ else { __total = __v; __has = true; }
 if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
+}
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid1, __deep, __more, __dt1);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K0.Apply(in __dt1[__bit], ref __c0[__e]);
+}
 }
 }
 if (__kt2 != null)
@@ -1372,6 +1392,16 @@ if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid2, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid2, __deep, __more, __dt2);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K1.Apply(in __dt2[__bit], ref __c0[__e]);
+}
+}
 }
 if (__kt3 != null)
 {
@@ -1444,6 +1474,16 @@ else { __total = __v; __has = true; }
 if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
+}
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid3, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid3, __deep, __more, __dt3);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K10.Apply(in __dt3[__bit], ref __c0[__e]);
+}
 }
 }
 if (__kt4 != null)
@@ -1518,6 +1558,16 @@ if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid4, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid4, __deep, __more, __dt4);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K11.Apply(in __dt4[__bit], ref __c0[__e]);
+}
+}
 }
 if (__kt5 != null)
 {
@@ -1590,6 +1640,16 @@ else { __total = __v; __has = true; }
 if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
+}
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid5, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid5, __deep, __more, __dt5);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K12.Apply(in __dt5[__bit], ref __c0[__e]);
+}
 }
 }
 if (__kt6 != null)
@@ -1664,6 +1724,16 @@ if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid6, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid6, __deep, __more, __dt6);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K13.Apply(in __dt6[__bit], ref __c0[__e]);
+}
+}
 }
 if (__kt7 != null)
 {
@@ -1736,6 +1806,16 @@ else { __total = __v; __has = true; }
 if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
+}
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid7, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid7, __deep, __more, __dt7);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K14.Apply(in __dt7[__bit], ref __c0[__e]);
+}
 }
 }
 if (__kt8 != null)
@@ -1810,6 +1890,16 @@ if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid8, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid8, __deep, __more, __dt8);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K15.Apply(in __dt8[__bit], ref __c0[__e]);
+}
+}
 }
 if (__kt9 != null)
 {
@@ -1882,6 +1972,16 @@ else { __total = __v; __has = true; }
 if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
+}
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid9, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid9, __deep, __more, __dt9);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K16.Apply(in __dt9[__bit], ref __c0[__e]);
+}
 }
 }
 if (__kt10 != null)
@@ -1956,6 +2056,16 @@ if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
 }
 if (__len != 0) __kt->Clear(__row);
 }
+for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)
+{
+var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid10, __kw, __deep, __rows); var __side = 0ul;
+if (__more != 0) __ks.PackRead(__kid10, __deep, __more, __dt10);
+for (var __b = __more | __side; __b != 0; __b &= __b - 1)
+{
+var __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;
+global::KindBench.K17.Apply(in __dt10[__bit], ref __c0[__e]);
+}
+}
 }
 }
 return __open || !__any;
@@ -1977,7 +2087,7 @@ if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
 if (__kpv != null)
@@ -2079,12 +2189,12 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -2107,16 +2217,19 @@ int __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g1 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g1 >> __bit & 1) != 0)
 {
+if (__level != 0) __l1 = __ks.ListsOf(__kid, true, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, true, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l1.Of(__bit, __i, out var __c);
 for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.Dmg.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 for (var __j = 0; __j < __len; __j++)
@@ -2198,7 +2311,7 @@ if (__firstWord > __endWord) __firstWord = __endWord;
 var __stride = __kt->Stride;
 var __lst = __ks.ListedOf(__kid);
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 var __kpe = default(KindPulses_0); var __kpv = __ks.DispatchPulseValues<int, KindPulses_0>(__kid, __me, ref __kpe);
@@ -2303,12 +2416,12 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -2331,16 +2444,19 @@ int __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g1 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g1 >> __bit & 1) != 0)
 {
+if (__level != 0) __l1 = __ks.ListsOf(__kid, true, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, true, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l1.Of(__bit, __i, out var __c);
 for (var __x = (int*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.Dmg.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 for (var __j = 0; __j < __len; __j++)
@@ -2482,18 +2598,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_1); __ks.List<float, KindSpans_1>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -2519,16 +2635,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K0.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -2672,19 +2791,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_1); __ks.List<float, KindSpans_1>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_1(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -2710,16 +2829,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K0.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -2917,18 +3039,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_2); __ks.List<float, KindSpans_2>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_2(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -2954,16 +3076,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K1.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -3107,19 +3232,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_2); __ks.List<float, KindSpans_2>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_2(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -3145,16 +3270,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K1.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -3352,18 +3480,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_3); __ks.List<float, KindSpans_3>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_3(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -3389,16 +3517,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K10.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -3542,19 +3673,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_3); __ks.List<float, KindSpans_3>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_3(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -3580,16 +3711,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K10.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -3787,18 +3921,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_4); __ks.List<float, KindSpans_4>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_4(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -3824,16 +3958,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K11.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -3977,19 +4114,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_4); __ks.List<float, KindSpans_4>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_4(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -4015,16 +4152,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K11.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -4222,18 +4362,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_5); __ks.List<float, KindSpans_5>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_5(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -4259,16 +4399,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K12.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -4412,19 +4555,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_5); __ks.List<float, KindSpans_5>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_5(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -4450,16 +4593,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K12.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -4657,18 +4803,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_6); __ks.List<float, KindSpans_6>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_6(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -4694,16 +4840,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K13.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -4847,19 +4996,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_6); __ks.List<float, KindSpans_6>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_6(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -4885,16 +5034,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K13.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -5092,18 +5244,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_7); __ks.List<float, KindSpans_7>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_7(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -5129,16 +5281,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K14.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -5282,19 +5437,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_7); __ks.List<float, KindSpans_7>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_7(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -5320,16 +5475,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K14.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -5527,18 +5685,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_8); __ks.List<float, KindSpans_8>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_8(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -5564,16 +5722,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K15.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -5717,19 +5878,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_8); __ks.List<float, KindSpans_8>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_8(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -5755,16 +5916,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K15.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -5962,18 +6126,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_9); __ks.List<float, KindSpans_9>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_9(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -5999,16 +6163,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K16.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -6152,19 +6319,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_9); __ks.List<float, KindSpans_9>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_9(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -6190,16 +6357,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K16.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -6397,18 +6567,18 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_10); __ks.List<float, KindSpans_10>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_10(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -6434,16 +6604,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K17.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -6587,19 +6760,19 @@ var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_10); __ks.List<float, KindSpans_10>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_10(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __pk = __ks.PackedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -6625,16 +6798,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K17.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -6831,16 +7007,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_11); __ks.List<float, KindParts_11>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_11(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -6866,16 +7042,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K18.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -6994,17 +7173,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_11); __ks.List<float, KindParts_11>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_11(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7030,16 +7209,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K18.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -7193,16 +7375,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_12); __ks.List<float, KindParts_12>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_12(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7228,16 +7410,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K19.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -7356,17 +7541,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_12); __ks.List<float, KindParts_12>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_12(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7392,16 +7577,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K19.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -7555,16 +7743,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_13); __ks.List<float, KindParts_13>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_13(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7590,16 +7778,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K2.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -7718,17 +7909,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_13); __ks.List<float, KindParts_13>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_13(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7754,16 +7945,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K2.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -7917,16 +8111,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_14); __ks.List<float, KindParts_14>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_14(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -7952,16 +8146,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K20.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -8080,17 +8277,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_14); __ks.List<float, KindParts_14>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_14(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -8116,16 +8313,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K20.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -8279,16 +8479,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_15); __ks.List<float, KindParts_15>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_15(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -8314,16 +8514,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K21.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -8442,17 +8645,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_15); __ks.List<float, KindParts_15>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_15(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -8478,16 +8681,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K21.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -8641,16 +8847,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_16); __ks.List<float, KindParts_16>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_16(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -8676,16 +8882,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K22.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -8804,17 +9013,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_16); __ks.List<float, KindParts_16>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_16(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -8840,16 +9049,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K22.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9003,16 +9215,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_17); __ks.List<float, KindParts_17>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_17(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9038,16 +9250,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K23.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9166,17 +9381,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_17); __ks.List<float, KindParts_17>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_17(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9202,16 +9417,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K23.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9365,16 +9583,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_18); __ks.List<float, KindParts_18>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_18(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9400,16 +9618,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K24.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9528,17 +9749,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_18); __ks.List<float, KindParts_18>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_18(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9564,16 +9785,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K24.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9727,16 +9951,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_19); __ks.List<float, KindParts_19>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_19(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9762,16 +9986,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K25.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -9890,17 +10117,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_19); __ks.List<float, KindParts_19>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_19(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -9926,16 +10153,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K25.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10089,16 +10319,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_20); __ks.List<float, KindParts_20>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_20(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -10124,16 +10354,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K26.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10252,17 +10485,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_20); __ks.List<float, KindParts_20>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_20(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -10288,16 +10521,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K26.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10451,16 +10687,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_21); __ks.List<float, KindParts_21>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_21(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -10486,16 +10722,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K27.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10614,17 +10853,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_21); __ks.List<float, KindParts_21>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_21(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -10650,16 +10889,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K27.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10813,16 +11055,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_22); __ks.List<float, KindParts_22>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_22(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -10848,16 +11090,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K28.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -10976,17 +11221,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_22); __ks.List<float, KindParts_22>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_22(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11012,16 +11257,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K28.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -11175,16 +11423,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_23); __ks.List<float, KindParts_23>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_23(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11210,16 +11458,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K29.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -11338,17 +11589,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_23); __ks.List<float, KindParts_23>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_23(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11374,16 +11625,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K29.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -11537,16 +11791,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_24); __ks.List<float, KindParts_24>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_24(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11572,16 +11826,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K3.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -11700,17 +11957,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_24); __ks.List<float, KindParts_24>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_24(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11736,16 +11993,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K3.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -11899,16 +12159,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_25); __ks.List<float, KindParts_25>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_25(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -11934,16 +12194,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K30.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12062,17 +12325,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_25); __ks.List<float, KindParts_25>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_25(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -12098,16 +12361,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K30.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12261,16 +12527,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_26); __ks.List<float, KindParts_26>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_26(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -12296,16 +12562,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K31.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12424,17 +12693,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_26); __ks.List<float, KindParts_26>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_26(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -12460,16 +12729,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K31.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12623,16 +12895,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_27); __ks.List<float, KindParts_27>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_27(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -12658,16 +12930,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K32.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12786,17 +13061,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_27); __ks.List<float, KindParts_27>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_27(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -12822,16 +13097,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K32.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -12985,16 +13263,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_28); __ks.List<float, KindParts_28>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_28(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13020,16 +13298,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K33.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -13148,17 +13429,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_28); __ks.List<float, KindParts_28>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_28(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13184,16 +13465,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K33.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -13347,16 +13631,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_29); __ks.List<float, KindParts_29>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_29(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13382,16 +13666,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K34.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -13510,17 +13797,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_29); __ks.List<float, KindParts_29>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_29(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13546,16 +13833,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K34.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -13709,16 +13999,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_30); __ks.List<float, KindParts_30>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_30(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13744,16 +14034,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K35.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -13872,17 +14165,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_30); __ks.List<float, KindParts_30>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_30(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -13908,16 +14201,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K35.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14071,16 +14367,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_31); __ks.List<float, KindParts_31>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_31(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14106,16 +14402,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K36.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14234,17 +14533,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_31); __ks.List<float, KindParts_31>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_31(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14270,16 +14569,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K36.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14433,16 +14735,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_32); __ks.List<float, KindParts_32>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_32(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14468,16 +14770,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K37.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14596,17 +14901,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_32); __ks.List<float, KindParts_32>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_32(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14632,16 +14937,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K37.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14795,16 +15103,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_33); __ks.List<float, KindParts_33>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_33(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14830,16 +15138,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K38.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -14958,17 +15269,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_33); __ks.List<float, KindParts_33>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_33(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -14994,16 +15305,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K38.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -15157,16 +15471,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_34); __ks.List<float, KindParts_34>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_34(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -15192,16 +15506,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K39.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -15320,17 +15637,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_34); __ks.List<float, KindParts_34>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_34(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -15356,16 +15673,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K39.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -15519,16 +15839,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_35); __ks.List<float, KindParts_35>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_35(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -15554,16 +15874,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K4.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -15682,17 +16005,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_35); __ks.List<float, KindParts_35>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_35(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -15718,16 +16041,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K4.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -15881,16 +16207,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_36); __ks.List<float, KindParts_36>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_36(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -15916,16 +16242,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K40.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16044,17 +16373,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_36); __ks.List<float, KindParts_36>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_36(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -16080,16 +16409,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K40.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16243,16 +16575,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_37); __ks.List<float, KindParts_37>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_37(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -16278,16 +16610,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K41.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16406,17 +16741,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_37); __ks.List<float, KindParts_37>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_37(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -16442,16 +16777,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K41.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16605,16 +16943,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_38); __ks.List<float, KindParts_38>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_38(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -16640,16 +16978,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K42.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16768,17 +17109,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_38); __ks.List<float, KindParts_38>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_38(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -16804,16 +17145,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K42.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -16967,16 +17311,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_39); __ks.List<float, KindParts_39>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_39(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17002,16 +17346,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K43.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -17130,17 +17477,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_39); __ks.List<float, KindParts_39>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_39(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17166,16 +17513,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K43.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -17329,16 +17679,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_40); __ks.List<float, KindParts_40>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_40(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17364,16 +17714,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K44.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -17492,17 +17845,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_40); __ks.List<float, KindParts_40>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_40(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17528,16 +17881,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K44.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -17691,16 +18047,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_41); __ks.List<float, KindParts_41>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_41(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17726,16 +18082,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K45.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -17854,17 +18213,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_41); __ks.List<float, KindParts_41>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_41(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -17890,16 +18249,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K45.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18053,16 +18415,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_42); __ks.List<float, KindParts_42>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_42(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18088,16 +18450,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K46.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18216,17 +18581,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_42); __ks.List<float, KindParts_42>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_42(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18252,16 +18617,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K46.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18415,16 +18783,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_43); __ks.List<float, KindParts_43>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_43(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18450,16 +18818,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K47.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18578,17 +18949,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_43); __ks.List<float, KindParts_43>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_43(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18614,16 +18985,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K47.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18777,16 +19151,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_44); __ks.List<float, KindParts_44>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_44(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18812,16 +19186,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K48.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -18940,17 +19317,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_44); __ks.List<float, KindParts_44>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_44(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -18976,16 +19353,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K48.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -19139,16 +19519,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_45); __ks.List<float, KindParts_45>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_45(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -19174,16 +19554,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K49.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -19302,17 +19685,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_45); __ks.List<float, KindParts_45>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_45(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -19338,16 +19721,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K49.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -19501,16 +19887,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_46); __ks.List<float, KindParts_46>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_46(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -19536,16 +19922,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K5.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -19664,17 +20053,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_46); __ks.List<float, KindParts_46>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_46(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -19700,16 +20089,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K5.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -19863,16 +20255,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_47); __ks.List<float, KindParts_47>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_47(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -19898,16 +20290,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K50.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20026,17 +20421,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_47); __ks.List<float, KindParts_47>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_47(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20062,16 +20457,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K50.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20225,16 +20623,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_48); __ks.List<float, KindParts_48>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_48(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20260,16 +20658,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K51.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20388,17 +20789,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_48); __ks.List<float, KindParts_48>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_48(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20424,16 +20825,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K51.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20587,16 +20991,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_49); __ks.List<float, KindParts_49>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_49(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20622,16 +21026,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K52.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20750,17 +21157,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_49); __ks.List<float, KindParts_49>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_49(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20786,16 +21193,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K52.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -20949,16 +21359,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_50); __ks.List<float, KindParts_50>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_50(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -20984,16 +21394,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K53.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -21112,17 +21525,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_50); __ks.List<float, KindParts_50>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_50(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -21148,16 +21561,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K53.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -21311,16 +21727,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_51); __ks.List<float, KindParts_51>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_51(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -21346,16 +21762,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K54.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -21474,17 +21893,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_51); __ks.List<float, KindParts_51>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_51(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -21510,16 +21929,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K54.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -21673,16 +22095,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_52); __ks.List<float, KindParts_52>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_52(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -21708,16 +22130,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K55.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -21836,17 +22261,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_52); __ks.List<float, KindParts_52>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_52(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -21872,16 +22297,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K55.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22035,16 +22463,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_53); __ks.List<float, KindParts_53>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_53(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22070,16 +22498,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K56.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22198,17 +22629,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_53); __ks.List<float, KindParts_53>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_53(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22234,16 +22665,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K56.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22397,16 +22831,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_54); __ks.List<float, KindParts_54>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_54(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22432,16 +22866,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K57.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22560,17 +22997,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_54); __ks.List<float, KindParts_54>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_54(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22596,16 +23033,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K57.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22759,16 +23199,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_55); __ks.List<float, KindParts_55>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_55(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22794,16 +23234,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K58.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -22922,17 +23365,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_55); __ks.List<float, KindParts_55>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_55(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -22958,16 +23401,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K58.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -23121,16 +23567,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_56); __ks.List<float, KindParts_56>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_56(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -23156,16 +23602,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K59.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -23284,17 +23733,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_56); __ks.List<float, KindParts_56>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_56(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -23320,16 +23769,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K59.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -23483,16 +23935,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_57); __ks.List<float, KindParts_57>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_57(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -23518,16 +23970,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K6.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -23646,17 +24101,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_57); __ks.List<float, KindParts_57>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_57(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -23682,16 +24137,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K6.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -23845,16 +24303,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_58); __ks.List<float, KindParts_58>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_58(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -23880,16 +24338,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K60.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24008,17 +24469,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_58); __ks.List<float, KindParts_58>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_58(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24044,16 +24505,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K60.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24207,16 +24671,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_59); __ks.List<float, KindParts_59>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_59(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24242,16 +24706,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K61.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24370,17 +24837,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_59); __ks.List<float, KindParts_59>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_59(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24406,16 +24873,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K61.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24569,16 +25039,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_60); __ks.List<float, KindParts_60>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_60(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24604,16 +25074,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K7.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24732,17 +25205,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_60); __ks.List<float, KindParts_60>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_60(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24768,16 +25241,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K7.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -24931,16 +25407,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_61); __ks.List<float, KindParts_61>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_61(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -24966,16 +25442,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K8.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -25094,17 +25573,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_61); __ks.List<float, KindParts_61>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_61(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -25130,16 +25609,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K8.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -25293,16 +25775,16 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_62); __ks.List<float, KindParts_62>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_62(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -25328,16 +25810,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K9.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)
@@ -25456,17 +25941,17 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_62); __ks.List<float, KindParts_62>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_62(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default;
+var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__gp != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 __g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);
-__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1) & __kt->Enabled[__kw];
+__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];
 }
 while (__kb != 0)
 {
@@ -25492,16 +25977,19 @@ float __total = default;
 var __has = false;
 if (__own)
 {
-if (__batch.Substep == 0)
+if (__batch.Substep >= 0)
 {
-if ((__g0 >> __bit & 1) != 0)
+var __level = __batch.Substep;
+if (__level != 0 || (__g0 >> __bit & 1) != 0)
 {
+if (__level != 0) __l0 = __ks.ListsOf(__kid, false, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, false, __kw);
 for (var __i = 0; __i < __cnt; __i++)
 {
 var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K9.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
+__deepened |= __level != 0;
 }
 }
 else if (__sj >= 0)

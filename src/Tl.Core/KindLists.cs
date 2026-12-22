@@ -16,6 +16,8 @@ public unsafe struct KindLists
     [MethodImpl(Inline)]
     public readonly byte* Of(int lane, int slot, out int count)
     {
+        count = 0;
+        if (Cells == null || At == null) return null;
         slot = slot * 64 + lane;
         var at = At[Where[Wide ? ((int*)Cells)[slot] : ((ushort*)Cells)[slot]]];
         count = at > 0 ? 1 : 0;
@@ -71,10 +73,11 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public KindLists ListsOf(int kind, bool pulses, int word)
+    public KindLists ListsOf(int kind, bool pulses, int word, int level = 0)
     {
         var list = _pack->Lists[2 * kind + (pulses ? 1 : 0)];
-        list.Cells = _chunks[word].Cells;
+        var c = _chunks + word;
+        list.Cells = level == 0 ? c->Cells : (c->Deep & _packed[word]) == 0 || level > c->Depth ? null : c->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
         list.Where = _pack->Where;
         list.Wide = _pack->Wide;
         return list;

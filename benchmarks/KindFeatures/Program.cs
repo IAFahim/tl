@@ -22,6 +22,7 @@ static int Run(string[] args)
     var arm = Arg("--arm", "");
     var memory = args.Contains("--memory");
     var control = args.Contains("--control");
+    var solo = args.Contains("--solo");
     var failed = false;
     var first = true;
     if (arm.Length == 0) Console.WriteLine(memory ? Row.MemoryHead : Row.Head);
@@ -53,7 +54,7 @@ static int Run(string[] args)
                 }
                 else
                 {
-                    Measure(row, scenario, shape, new Limits(budget, rounds, quick ? first ? 1500 : 150 : first ? 3000 : 1000, quick, control));
+                    Measure(row, scenario, shape, new Limits(budget, rounds, quick ? first ? 1500 : 150 : first ? 3000 : 1000, quick, control, solo));
                     first = false;
                     Console.WriteLine(row.Line);
                     if (row.Diff != null) Console.WriteLine($"DIFF {feature.Name} mix {mix.ToString(CultureInfo.InvariantCulture)} {shape}: {row.Diff}");
@@ -109,20 +110,21 @@ static void Measure(Row row, Scenario scenario, Shape shape, Limits pace)
     while (mine.Count < pace.Rounds || clock.Elapsed.TotalSeconds < pace.Seconds && mine.Count < 3 * pace.Rounds)
     {
         Next();
+        if (pace.Solo) { Round(fresh, mine, ref row.NewAlloc); continue; }
         if ((mine.Count & 1) == 0) { Round(today, its, ref row.TodayAlloc); Round(fresh, mine, ref row.NewAlloc); }
         else { Round(fresh, mine, ref row.NewAlloc); Round(today, its, ref row.TodayAlloc); }
         packed += fresh.Packed;
         row.Diff ??= fresh.DiffColumns(today) is { } diff ? $"by step {end}: {diff}" : null;
         if (mine.Count >= 3 && clock.Elapsed.TotalSeconds > 3 * pace.Seconds) break;
     }
-    row.Playing = today.Playing();
-    row.Diff ??= fresh.DiffSlots(today) is { } last ? $"by step {end}: {last}" : null;
+    row.Playing = fresh.Playing();
+    row.Diff ??= !pace.Solo && fresh.DiffSlots(today) is { } last ? $"by step {end}: {last}" : null;
     row.Rounds = mine.Count;
     row.Steps = mine.Count * frames;
     row.Packed = packed / mine.Count / shape.Rows;
     row.Requests = (double)script.Planned / script.Filled;
     (row.NewMs, row.NewMin, row.NewMax) = Middle(mine);
-    (row.TodayMs, row.TodayMin, row.TodayMax) = Middle(its);
+    (row.TodayMs, row.TodayMin, row.TodayMax) = pace.Solo ? default : Middle(its);
 
     void Next()
     {
@@ -190,4 +192,4 @@ static long Resident()
     return long.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], CultureInfo.InvariantCulture) * 1024;
 }
 
-readonly record struct Limits(double Seconds, int Rounds, double WarmMs, bool Quick, bool Control);
+readonly record struct Limits(double Seconds, int Rounds, double WarmMs, bool Quick, bool Control, bool Solo);

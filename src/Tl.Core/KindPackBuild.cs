@@ -467,8 +467,9 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
             new Span<float>(p->Lifts, p->Floats * p->SpanCells).Fill(-0f);
             new Span<float>(p->Rise, p->Floats * p->Cells).Fill(-0f);
         }
-        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 4L * _half + 27L * count;
+        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 27L * count;
         Lists(p);
+        Edges(p);
         for (var v = 0; v < 2 * count; v++)
         {
             int t = v % count, h = v / count, duration = p->Duration[t];
