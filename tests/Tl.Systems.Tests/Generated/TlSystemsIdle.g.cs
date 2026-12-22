@@ -1253,8 +1253,8 @@ internal struct KindFill : Tl.IKindFill
 public __Store Store;
 public void Add(ref Tl.KindBuild __b)
 {
-{ var __r = Store.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me); var __s = default(KindSpans_0); int __id; __id = default; __b.Exact = 1; __b.Add<int, KindSpans_0>(Store.IndexOf("IdleGame.Caption"), __me, __r, ref __s, __id); }
-{ var __r = Store.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me); var __s = default(KindSpans_1); int __id; __id = default; __b.Exact = 1; __b.Add<int, KindSpans_1>(Store.IndexOf("IdleGame.Footage"), __me, __r, ref __s, __id); }
+{ var __r = Store.Join("IdleGame.Caption", sizeof(int), "IdleGame.Lines.Which:0", 0, out var __me); var __s = default(KindSpans_0); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Caption"); try { __b.Add<int, KindSpans_0>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
+{ var __r = Store.Join("IdleGame.Footage", sizeof(int), "IdleGame.Reels.Which:0", 0, out var __me); var __s = default(KindSpans_1); int __id; __id = default; var __at = Store.IndexOf("IdleGame.Footage"); try { __b.Add<int, KindSpans_1>(__at, __me, __r, ref __s, __id); } catch when (__b.Drop(__at)) { } }
 }
 }
 }
