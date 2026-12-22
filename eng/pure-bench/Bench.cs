@@ -66,6 +66,8 @@ namespace PureBench
             game.Step();
             game.Entities.CompleteAllTrackedJobs();
             var second = clock.Elapsed.TotalMilliseconds;
+            System.Threading.Thread.Sleep(500);
+            var slept = clock.Elapsed.TotalMilliseconds;
             game.Step();
             game.Entities.CompleteAllTrackedJobs();
             var third = clock.Elapsed.TotalMilliseconds;
@@ -108,11 +110,24 @@ namespace PureBench
             var bytes = Profiler.GetTotalAllocatedMemoryLong() - held;
             var grown = Resident() - resident;
             var chunks = game.Entities.GetChunk(game.Rows[0]).Archetype;
+            var packed = game.DenseRows();
+            var hash = game.Hash();
+            game.Request(0, global::Tl.RequestOp.Reverse, 1, 1);
+            var turnBytes = GC.GetAllocatedBytesForCurrentThread();
+            var turn = 0.0;
+            for (var i = 0; i < 40; i++)
+            {
+                var start = Stopwatch.GetTimestamp();
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+                turn = Math.Max(turn, Since(start));
+            }
+            turnBytes = GC.GetAllocatedBytesForCurrentThread() - turnBytes;
             if (writer == null) return;
             var line = string.Format(CultureInfo.InvariantCulture,
-                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
-                arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - second, warmest,
-                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, game.DenseRows(), game.Hash(), ticks[measure / 2], reads[measure / 2]);
+                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} turn={22:F2} ms turnAlloc={23} | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
+                arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - slept, warmest,
+                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, packed, hash, ticks[measure / 2], reads[measure / 2], turn, turnBytes);
             writer.WriteLine(line);
             writer.Flush();
             UnityEngine.Debug.Log(line);

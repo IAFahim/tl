@@ -276,6 +276,26 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void APackedRowWithATickPastItsEndIsLeftAlone()
+        {
+            using var world = new PureWorld(1, _first, true);
+            world.Start(0, PureControls.Loop, 0);
+            for (var i = 0; i < 6; i++) world.Step(true);
+            Assert.AreEqual(1, world.DenseRows());
+            world.Step(true, true, runKinds: false);
+            world.Entities.CompleteAllTrackedJobs();
+            var before = world.Entities.GetComponentData<Movement_MotionData>(world.Rows[0]).Value;
+            for (var tick = 200; tick < 600; tick++)
+            {
+                ((global::Tl.Playback*)world.Entities.GetBuffer<Playback>(world.Rows[0]).GetUnsafePtr())->Tick = (ushort)tick;
+                world.MovementHandle.Update(world.World.Unmanaged);
+                world.Entities.CompleteAllTrackedJobs();
+                var after = world.Entities.GetComponentData<Movement_MotionData>(world.Rows[0]).Value;
+                Assert.AreEqual((before.X, before.Y), (after.X, after.Y), "tick " + tick);
+            }
+        }
+
+        [Test]
         public unsafe void ManyRowsReadTheCopiedTablesAndFewReadThemInPlace()
         {
             const int rows = 1200, few = 5;
