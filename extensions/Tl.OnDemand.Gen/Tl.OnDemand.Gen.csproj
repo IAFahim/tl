@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot;PublishTrimmed;SelfContained;RuntimeIdentifier">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Tl.Gen.CSharp</RootNamespace>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <PublishAot>false</PublishAot>
+    <PublishTrimmed>false</PublishTrimmed>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.1" PrivateAssets="all" />
+    <Compile Include="..\..\src\Tl.Gen.CSharp\Analysis\*.cs;..\..\src\Tl.Gen.CSharp\Model\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\src\Tl.Gen.CSharp\SystemEmitter.cs;..\..\src\Tl.Gen.CSharp\DerivedKindsEmitter.cs;..\..\src\Tl.Gen.CSharp\Polyfills.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

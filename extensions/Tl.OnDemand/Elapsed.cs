@@ -1,0 +1,409 @@
+namespace Tl;
+
+internal unsafe struct Elapsed
+{
+    public KindPlan* Plans;
+    public Motion Motion;
+    public Playback* Slots;
+    public int Count;
+    public Pieces Pieces;
+    public int Ticks;
+    public byte* Memos;
+    public bool Keep;
+    public bool Rated { get; private set; }
+
+    public void Open(Piece* items, int room)
+    {
+        Pieces = new() { Items = items, Room = room };
+        Motion.Decode(Slots, Count, Ticks, ref Pieces);
+        for (var i = 0; i < Count; i++) Rated |= Slots[i].Rate != 0;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly long LastIn(KindPlan* plan, in Pieces pieces)
+    {
+        long best = 0;
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            ref readonly var p = ref pieces.Items[i];
+            if (!plan->Has(p.Row)) continue;
+            var duration = Motion.FactsOf(p.Row).Duration;
+            var quiet = plan->QuietAt(p.Row, p.To);
+            var back = p.To - quiet;
+            if (quiet < 0)
+            {
+                if (p.Laps == 0 || (quiet = plan->QuietAt(p.Row, duration - 1)) < 0) continue;
+                back = p.To + duration - quiet;
+            }
+            best = Math.Max(best, Motion.TickOf(in Slots[p.Slot], p.Crossed - back));
+        }
+        return best;
+    }
+
+    public readonly bool Rests(KindPlan* plan)
+    {
+        for (var i = 0; i < Count && !plan->Adds; i++)
+        {
+            ref readonly var s = ref Slots[i];
+            if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
+            int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
+            if (Motion.Moves(s.Flags))
+            {
+                var until = Motion.Crossings(in s, Ticks);
+                for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
+                    if (Motion.Locate(in s, crossing, out var pulsed) && plan->Has(pulsed.Row) && plan->Lasts[plan->Find(pulsed.Row, pulsed.To)].Pulses != 0) return false;
+                if (until != 0)
+                {
+                    if (!Motion.Locate(in s, until, out var place)) continue;
+                    row = place.Row;
+                    at = place.To;
+                }
+            }
+            if (plan->Has(row) && plan->Lasts[plan->Find(row, at)].Spans != 0) return false;
+        }
+        return true;
+    }
+
+    public readonly long Depth(long tick)
+    {
+        long depth = 1;
+        for (var i = 0; Rated && i < Count; i++)
+            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
+                depth = Math.Max(depth, Motion.Crossings(in Slots[i], (int)tick) - Motion.Crossings(in Slots[i], (int)tick - 1));
+        return depth;
+    }
+
+    public readonly bool At(int slot, long tick, long step, out Piece place)
+    {
+        place = default;
+        ref readonly var s = ref Slots[slot];
+        if (s.Timeline == 0 || !Motion.Moves(s.Flags) || s.Rate == 0 && step != 0) return false;
+        var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
+        return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
+    }
+
+    public readonly long LastBefore(KindPlan* plan, long until)
+    {
+        using var pieces = new Scratch(in Motion, Slots, Count, (int)until);
+        return LastIn(plan, in pieces.Pieces);
+    }
+
+    internal readonly ref struct Scratch
+    {
+        public readonly Pieces Pieces;
+
+        public Scratch(in Motion motion, Playback* slots, int count, int ticks)
+        {
+            Pieces = default;
+            motion.Decode(slots, count, ticks, ref Pieces);
+            var room = Pieces.Count;
+            Pieces = new() { Items = KindStore.Zeroed<Piece>(Math.Max(2, room)), Room = Math.Max(2, room) };
+            motion.Decode(slots, count, ticks, ref Pieces);
+        }
+
+        public void Dispose() => NativeMemory.AlignedFree(Pieces.Items);
+    }
+
+    public readonly bool Shared(KindPlan* plan)
+    {
+        var slot = -1;
+        for (var i = 0; i < Pieces.Count; i++)
+        {
+            if (!plan->Has(Pieces.Items[i].Row) || Pieces.Items[i].Slot == slot) continue;
+            if (slot >= 0) return true;
+            slot = Pieces.Items[i].Slot;
+        }
+        return false;
+    }
+
+    internal struct Leg
+    {
+        public int Row, At, Late;
+        public ulong Mask;
+    }
+
+    public readonly void Legs(KindPlan* plan, int slot, long start, int ticks, Leg* legs, ref int count)
+    {
+        ref readonly var s = ref Slots[slot];
+        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return;
+        var facts = Motion.Facts[s.Timeline - 1];
+        var row = Motion.RowOf(in s);
+        if (!plan->Has(row) && (facts.Loop != 0 || facts.Next == 0)) return;
+        var at = Motion.PlaceOf(in s) + start;
+        if (facts.Loop != 0)
+        {
+            at = at <= uint.MaxValue ? (uint)at % facts.Duration : at % facts.Duration;
+            Put(legs, ref count, new() { Row = row, At = (int)at, Mask = ulong.MaxValue });
+            return;
+        }
+        for (var late = 0; late < ticks;)
+        {
+            if (!Motion.Locate(in s, start + late, out var place)) return;
+            facts = Motion.FactsOf(place.Row);
+            var stay = facts.Loop != 0 ? 64 : facts.Duration - place.To;
+            var until = Math.Min(64, late + stay);
+            if (plan->Has(place.Row)) Put(legs, ref count, new() { Row = place.Row, At = place.To, Late = late, Mask = ulong.MaxValue >> (64 - until) & ulong.MaxValue << late });
+            late = until;
+        }
+    }
+
+    static void Put(Leg* legs, ref int count, in Leg leg)
+    {
+        if (count < PlaybackTable.MaxSlots) legs[count] = leg;
+        count++;
+    }
+
+    public readonly int Room(KindPlan* plan, int row, int at)
+    {
+        var duration = Motion.FactsOf(row).Duration;
+        if (!plan->Has(row)) return duration - 1 - at;
+        var run = plan->Lasts + plan->Find(row, at);
+        return run->Pulses != 0 ? 0 : run[1].Start - 1 - at;
+    }
+}
+
+internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
+    where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+{
+    public Elapsed* In;
+    public KindPlan* Plan;
+    public TKind Code;
+    TSum _each;
+
+    readonly bool Each => (Code.Traits & OnDemandTraits.Each) != 0;
+
+    public readonly long Last() => In->LastIn(Plan, in In->Pieces);
+
+    public readonly bool Rests() => (Code.Traits & OnDemandTraits.Idle) != 0 && In->Rests(Plan);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Merge(long after, long until, void* row)
+    {
+        if (!Sum(after, until, out var sum)) return;
+        TDelta delta = Code.Total(in sum), none = default;
+        if ((Code.Traits & OnDemandTraits.Reads) != 0 && new ReadOnlySpan<byte>(&delta, sizeof(TDelta)).SequenceEqual(new ReadOnlySpan<byte>(&none, sizeof(TDelta))) && In->LastBefore(Plan, until) <= after) return;
+        Code.Merge(in delta, Plan->Sample, row);
+    }
+
+    public void Apply(long tick, void* row)
+    {
+        if (Fold(tick, out var total)) Code.Apply(in total, row);
+    }
+
+    bool Fold(long tick, out TValue total)
+    {
+        total = default;
+        var has = false;
+        if (!In->Rated && tick == In->Ticks)
+        {
+            var pulses = false;
+            for (var i = 0; i < In->Pieces.Count; i++)
+                if (In->Pieces.Items[i].Crossed == tick) pulses |= Take(in In->Pieces.Items[i], true, ref total, ref has);
+            for (var i = 0; pulses && i < In->Pieces.Count; i++)
+                if (In->Pieces.Items[i].Crossed == tick) Take(in In->Pieces.Items[i], false, ref total, ref has);
+            return has;
+        }
+        for (var step = In->Depth(tick) - 1; step >= 0; step--)
+            if (Fold(tick, step, out total)) return true;
+        return false;
+    }
+
+    bool Fold(long tick, long step, out TValue total)
+    {
+        total = default;
+        var has = false;
+        for (var pass = 0; pass < 2; pass++)
+            for (var i = 0; i < In->Count; i++)
+                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
+        for (var i = 0; i < In->Count; i++)
+            if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
+        return has;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool Take(in Piece place, bool spans, ref TValue total, ref bool has)
+    {
+        if (!Plan->Has(place.Row)) return false;
+        ref readonly var run = ref Plan->Lasts[Plan->Find(place.Row, place.To)];
+        var value = (TValue*)Plan->Values + run.Values + (spans ? 0 : run.Spans);
+        for (var n = spans ? run.Spans : run.Pulses; n > 0; n--, value++)
+        {
+            if (has && !Each) Code.Combine(ref total, in *value);
+            else total = *value;
+            has = true;
+            if (!Each || !Plan->Folds) continue;
+            Code.Delta(in *value, out var delta);
+            Code.Add(ref _each, in delta, 1);
+        }
+        return run.Pulses != 0;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    bool Sum(long after, long until, out TSum sum)
+    {
+        sum = default;
+        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return after == 0 && In->Memos != null ? Resume(until, ref sum) : Compete(after, until, ref sum);
+        if (after == 0 && until == In->Ticks)
+        {
+            if (Plan->Marks && Last() == 0) return false;
+            Add(in In->Pieces, ref sum);
+            return true;
+        }
+        if (Plan->Marks && In->LastBefore(Plan, until) <= after) return false;
+        AddUntil(until, ref sum);
+        if (after == 0) return true;
+        TSum early = default;
+        AddUntil(after, ref early);
+        Code.Add(ref sum, in early, -1);
+        return true;
+    }
+
+    void AddUntil(long until, ref TSum sum)
+    {
+        using var pieces = new Elapsed.Scratch(in In->Motion, In->Slots, In->Count, (int)until);
+        Add(in pieces.Pieces, ref sum);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    void Add(in Pieces pieces, ref TSum sum)
+    {
+        var runs = (SumRun<TDelta, TSum>*)Plan->Items;
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            ref readonly var p = ref pieces.Items[i];
+            if (!Plan->Has(p.Row)) continue;
+            var end = runs + Plan->Find(p.Row, p.To);
+            if (p.Laps == 0 && p.From >= end->Start)
+            {
+                Code.Add(ref sum, in end->Slope, p.To - p.From);
+                continue;
+            }
+            Code.Add(ref sum, in end->Prefix, 1);
+            Code.Add(ref sum, in end->Slope, p.To - end->Start);
+            if (p.From >= 0)
+            {
+                var begin = runs + Plan->Find(p.Row, p.From);
+                Code.Add(ref sum, in begin->Prefix, -1);
+                Code.Add(ref sum, in begin->Slope, begin->Start - p.From);
+            }
+            if (p.Laps != 0) Code.Add(ref sum, in runs[Plan->Blocks[p.Row].First].Prefix, p.Laps);
+        }
+    }
+
+    bool Resume(long until, ref TSum sum)
+    {
+        var memo = (Memo<TSum>*)(In->Memos + Plan->Memo);
+        var version = Volatile.Read(ref memo->Version);
+        var known = *memo;
+        Thread.MemoryBarrier();
+        var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
+        if (clean && known.Ticks <= until) sum = known.Sum;
+        else known.Ticks = 0;
+        var whole = until & ~63L;
+        var any = false;
+        if (known.Ticks < whole)
+        {
+            any = Compete(known.Ticks, whole, ref sum);
+            if (In->Keep && clean && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
+            {
+                memo->Ticks = (int)whole;
+                memo->Sum = sum;
+                Volatile.Write(ref memo->Version, version + 2);
+            }
+        }
+        if (whole < until) any |= Compete(whole, until, ref sum);
+        return !Plan->Marks || any || Last() != 0;
+    }
+
+    bool Compete(long after, long until, ref TSum sum)
+    {
+        if (Plan->Levels == 0) return Walk(after, until, ref sum);
+        for (var i = 0; In->Rated && i < In->Count; i++)
+        {
+            ref readonly var s = ref In->Slots[i];
+            if (s.Rate != 0 && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
+        }
+        return Race(after, until, ref sum);
+    }
+
+    bool Race(long after, long until, ref TSum sum)
+    {
+        const int Room = PlaybackTable.MaxSlots;
+        var legs = stackalloc Elapsed.Leg[Room];
+        var any = !Plan->Marks;
+        var span = 64;
+        for (var start = after + 1; start <= until;)
+        {
+            var ticks = (int)Math.Min(span, Math.Min(until, (start - 1 | 63) + 1) - start + 1);
+            var count = 0;
+            for (var i = 0; i < In->Count && count <= Room; i++) In->Legs(Plan, i, start, ticks, legs, ref count);
+            if (count > Room)
+            {
+                span >>= 1;
+                continue;
+            }
+            var open = ulong.MaxValue >> (64 - ticks);
+            for (var level = Plan->Levels - 1; level >= 0 && open != 0; level--)
+                for (var n = 0; n < count && open != 0; n++)
+                {
+                    ref readonly var leg = ref legs[Plan->FirstWins ? n : count - 1 - n];
+                    var track = Plan->Tracks[leg.Row];
+                    var words = Plan->Bits + track.At + level * track.Words + (leg.At >> 6);
+                    var bits = words[0] >> leg.At;
+                    if ((leg.At & 63) != 0) bits |= words[1] << (64 - (leg.At & 63));
+                    bits = bits << leg.Late & leg.Mask & open;
+                    if (bits == 0) continue;
+                    any = true;
+                    open &= ~bits;
+                    Collect(in leg, bits, level, ref sum);
+                }
+            start += ticks;
+            if ((start - 1 & 63) == 0) span = 64;
+        }
+        return any;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    void Collect(in Elapsed.Leg leg, ulong bits, int level, ref TSum sum)
+    {
+        var duration = In->Motion.FactsOf(leg.Row).Duration;
+        var deltas = (TDelta*)(Plan->Pulsed && (level & 1) != (Plan->FirstWins ? 1 : 0) ? Plan->PulseDeltas : Plan->SpanDeltas);
+        while (bits != 0)
+        {
+            var tick = KindStore.Tz(bits);
+            var at = leg.At + tick - leg.Late;
+            while (at >= duration) at -= duration;
+            var run = Plan->Find(leg.Row, at);
+            var end = tick + Plan->Lasts[run + 1].Start - at;
+            var mine = end >= 64 ? bits : bits & (1ul << end) - 1;
+            Code.Add(ref sum, in deltas[run], KindStore.Pop(mine));
+            bits &= ~mine;
+        }
+    }
+
+    bool Walk(long after, long until, ref TSum sum)
+    {
+        var any = !Plan->Marks;
+        for (var tick = after + 1; tick <= until;)
+        {
+            var end = Math.Min(until, (tick - 1 | 63) + 1);
+            var depth = In->Depth(tick);
+            for (var i = 0; i < In->Count && end > tick; i++)
+            {
+                if (In->Rated && In->Slots[i].Rate != 0) end = tick;
+                else if (In->At(i, tick, 0, out var place)) end = Math.Min(end, tick + In->Room(Plan, place.Row, place.To));
+            }
+            for (long step = 0; step < depth; step++)
+            {
+                _each = default;
+                if (!Fold(tick, step, out var total)) continue;
+                any = true;
+                Code.Delta(in total, out var delta);
+                if (Each) delta = Code.Total(in _each);
+                Code.Add(ref sum, in delta, end - tick + 1);
+            }
+            tick = end + 1;
+        }
+        return any;
+    }
+}

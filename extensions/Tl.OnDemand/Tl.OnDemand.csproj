@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot;PublishTrimmed;SelfContained;RuntimeIdentifier">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(PublishAot)' == 'true'">net10.0</TargetFrameworks>
+    <RootNamespace>Tl</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>Reads tl timeline values only when asked, with cheap ticks and rollback.</Description>
+    <PackageReadmeFile>on-demand.md</PackageReadmeFile>
+    <TlOnDemandGenOutput Condition="'$(TlOnDemandGenOutput)' == ''">..\Tl.OnDemand.Gen\bin\$(Configuration)\netstandard2.0\</TlOnDemandGenOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" />
+    <ProjectReference Include="..\Tl.OnDemand.Gen\Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+    <None Include="$(TlOnDemandGenOutput)Tl.OnDemand.Gen.dll" Pack="true" PackagePath="analyzers\dotnet\cs" Visible="false" />
+    <None Include="..\..\docs\on-demand.md" Pack="true" PackagePath="\" Visible="false" />
+    <InternalsVisibleTo Include="Tl.OnDemand.Tests" />
+  </ItemGroup>
+  <Target Name="PinTlCore" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -254,6 +254,10 @@ Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`O
 
 Any code can send any verb to any entity: a healer's cast event starts "healing_hand" on its target, and the target's kinds apply it. Requests apply at the next tick's request phase in the order sent per entity, so a request written after a step's tick (by code that read that step's events) lands on the following step. Events of one entity come in playback-slot order, then raise order. Checked builds (`Debug`, `-p:TlChecked=true`; Unity scripting define `TL_CHECKED`) throw on a start the entity cannot hold. What still differs between the hosts, and why, is in [playback-control: Host differences](docs/playback-control.md#host-differences).
 
+## Values on demand
+
+`OnDemandTable` is an optional package for games that read only a few values each tick, or roll back often. A value is worked out when something reads it, so a tick costs almost nothing. [On-demand values](docs/on-demand.md) has the calls, the kinds it accepts, what it costs and when not to use it.
+
 ## Generated reports
 
 ```sh
