@@ -1079,29 +1079,29 @@ internal sealed class SystemEmitter
             {
                 W($"if (workers.WorkerCount == 1) {{ TlSystems.TlSystem_{safe}.Run(world, players, forward{Args()}); return; }}");
                 if (hasEvents) W($"TlSystems.TlSystem_{safe}.RunClose(world, players, forward{Args()});");
-                W("var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);");
+                W("var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);");
                 for (var i = 0; i < eventCount; i++)
                 {
                     var type = shape.Events[i].TypeName;
-                    W($"var __segs{i} = stackalloc {type}[__chunks]; new System.Span<{type}>(__segs{i}, __chunks).Clear();");
+                    W($"var __segs{i} = stackalloc {type}[__ch]; new System.Span<{type}>(__segs{i}, __ch).Clear();");
                     init.Append($"__ev{i} = __segs{i}, ");
                 }
                 if (eventCount > 0) W("try {");
                 for (var i = 0; i < eventCount; i++)
-                    W($"for (var __i = 0; __i < __chunks; __i++) __segs{i}[__i] = new {shape.Events[i].TypeName}(128);");
+                    W($"for (var __i = 0; __i < __ch; __i++) __segs{i}[__i] = new {shape.Events[i].TypeName}(128);");
                 foreach (var i in shape.UsedContexts) init.Append($"__x{i} = __Unsafe.AsPointer(ref this.{shape.Contexts[i].Name}), ");
                 init.Append("__n = __len, __forward = forward ? 1 : 0 };");
                 W(init.ToString());
-                W("var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }");
+                W("var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }");
                 if (assignment.Kinds.Any(static k => k.PrecombinedPulses))
                 {
                     Open("if (players.Kinds != null)");
                     EmitClearPulses(assignment, "players.Kinds", "__len");
                     Close();
                 }
-                for (var i = 0; i < eventCount; i++) W($"this.{shape.Events[i].Name}.ConcatSegments(__segs{i}, __chunks);");
+                for (var i = 0; i < eventCount; i++) W($"this.{shape.Events[i].Name}.ConcatSegments(__segs{i}, __ch);");
                 if (eventCount > 0) W("} finally {");
-                for (var i = 0; i < eventCount; i++) W($"for (var __j = 0; __j < __chunks; __j++) __segs{i}[__j].Dispose();");
+                for (var i = 0; i < eventCount; i++) W($"for (var __j = 0; __j < __ch; __j++) __segs{i}[__j].Dispose();");
                 if (eventCount > 0) Close();
             });
             Close();
