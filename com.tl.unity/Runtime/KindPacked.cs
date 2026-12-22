@@ -33,16 +33,16 @@ namespace Tl.Unity
     {
         internal const int Refs = 24;
         internal int First, Count, Bytes, Marks;
-        internal short Listed, Walked;
         internal fixed byte Mark[Refs];
+        internal fixed ushort Bits[Refs];
     }
 
     internal unsafe struct PackTables
     {
-        internal const int Ahead = 32, AheadLoad = 12, AheadStay = 8, Never = ushort.MaxValue, Pad = 16, Empty = 1, Unflagged = -1;
-        internal int Timelines, Words, Slots, Floats, Cells, SpanCells, FlagSlot;
+        internal const int Ahead = 32, AheadLoad = 12, AheadStay = 8, Never = ushort.MaxValue, Pad = 16, Empty = 1;
+        internal int Timelines, Words, Slots, Floats, Cells, SpanCells;
         internal bool Wide, Mixed;
-        internal ulong Kinds, Pulses, WalkSpans, WalkPulses;
+        internal ulong Kinds, Pulses, Walked, Spans;
         [NativeDisableUnsafePtrRestriction] internal int* First;
         [NativeDisableUnsafePtrRestriction] internal int* Duration;
         [NativeDisableUnsafePtrRestriction] internal int* Span;
@@ -54,7 +54,6 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal PackFieldPlan* Fields;
         [NativeDisableUnsafePtrRestriction] internal PackKindPlan* Kind;
         [NativeDisableUnsafePtrRestriction] internal global::Tl.KindPack* Source;
-        internal long Bytes;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal readonly int Record(int lanes) => lanes * (2 * Slots + 4 * Floats);
@@ -411,18 +410,15 @@ namespace Tl.Unity
         public v128 Hits(int kind, v128 rows)
         {
             if ((uint)kind >= 64u) return default;
-            v128 marks;
-            if (Packs(kind)) marks = KindPackKernels.Marks(Tables, kind, Record, Lanes);
-            else if ((Tables->WalkPulses >> kind & 1) != 0) marks = KindPackKernels.Flag(Tables, Tables->Kind[kind].Walked, Record, Lanes);
-            else return default;
-            var exact = ((Tables->Pulses | Tables->WalkPulses) >> kind & 1) != 0;
+            if (!Packs(kind) && (Tables->Walked >> kind & 1) == 0) return default;
+            var marks = KindPackKernels.Marks(Tables, kind, Record, Lanes);
+            var exact = (Tables->Pulses >> kind & 1) != 0;
             return new v128(marks.ULong0 & rows.ULong0 & Rows0 & (exact ? ~Exact0 : ~0ul), marks.ULong1 & rows.ULong1 & Rows1 & (exact ? ~Exact1 : ~0ul));
         }
 
         public v128 Listed(int kind, v128 rows)
         {
-            var flag = Tables->Kind[kind].Listed;
-            var marks = flag == PackTables.Unflagged ? KindPackKernels.Marks(Tables, kind, Record, Lanes) : KindPackKernels.Flag(Tables, flag, Record, Lanes);
+            var marks = KindPackKernels.Marks(Tables, kind, Record, Lanes);
             return new v128(marks.ULong0 & rows.ULong0 & Rows0, marks.ULong1 & rows.ULong1 & Rows1);
         }
 

@@ -5,6 +5,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Jobs;
 
 namespace Tl.Unity
 {
@@ -197,18 +198,50 @@ namespace Tl.Unity
     {
         static readonly KindPackCall Call = Build;
 
+        internal static bool Waits;
+
         internal static FunctionPointer<KindPackCall> Pointer => new FunctionPointer<KindPackCall>(Marshal.GetFunctionPointerForDelegate(Call));
 
         [global::AOT.MonoPInvokeCallback(typeof(KindPackCall))]
         static void Build(KindIndex* index)
         {
             var dense = index->Dense;
+            if (!dense->Building)
+            {
+                KindPackPlan.Release(dense->Next);
+                dense->Next = null;
+                if (dense->BuiltEpoch == dense->TableEpoch) return;
+                var job = new KindPackJob { Index = *index, Mixed = dense->Mixed, Shaped = dense->Shaped };
+                for (var k = 0; k < index->KindCount; k++)
+                {
+                    if (index->PerEntity(k)) continue;
+                    var bit = 1ul << k;
+                    if ((dense->RegisteredSpans & bit) != 0 && index->Values[k].Data != null) job.Spans |= bit;
+                    if ((dense->RegisteredPulses & *index->TablePulses & bit) != 0 && index->PulseValuesTable[k].Data != null) job.Pulses |= bit;
+                }
+                dense->Asked = dense->TableEpoch;
+                if ((job.Spans | job.Pulses) == 0) return;
+                dense->Building = true;
+                dense->Job = job.Schedule();
+                JobHandle.ScheduleBatchedJobs();
+            }
+            if (!Waits && !dense->Job.IsCompleted && global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount != 0) return;
+            dense->Job.Complete();
+            dense->Building = false;
+        }
+    }
+
+    unsafe struct KindPackJob : IJob
+    {
+        [NativeDisableUnsafePtrRestriction] internal KindIndex Index;
+        internal ulong Spans, Pulses, Shaped;
+        internal bool Mixed;
+
+        public void Execute()
+        {
             try
             {
-                KindPackPlan.Release(dense->Tables);
-                dense->Tables = null;
-                if ((dense->RegisteredSpans | dense->RegisteredPulses) != 0)
-                    dense->Tables = KindPackPlan.Build(in *index, dense->Shapes, dense->Shaped, dense->RegisteredSpans, dense->RegisteredPulses, dense->Mixed);
+                Index.Dense->Next = KindPackPlan.Build(in Index, Index.Dense->Shapes, Shaped, Spans, Pulses, Mixed);
             }
             catch (Exception e)
             {
@@ -224,11 +257,13 @@ namespace Tl.Unity
         internal ulong RegisteredSpans, RegisteredPulses, Shaped;
         [NativeDisableUnsafePtrRestriction] internal global::Tl.KindLanes* Shapes;
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
+        [NativeDisableUnsafePtrRestriction] internal PackTables* Next;
         internal FunctionPointer<KindPackCall> Builder;
+        internal JobHandle Job;
         internal ulong SpanKinds, Pulses, WalkedLanes;
         internal uint WalkSequence;
-        internal int TableEpoch, BuiltEpoch;
-        internal bool Mixed;
+        internal int TableEpoch, BuiltEpoch, Asked;
+        internal bool Mixed, Building;
         internal volatile bool DispatchingCarriedPulses;
 
         internal bool Ready => Tables != null;
@@ -270,16 +305,36 @@ namespace Tl.Unity
             return dense->WalkSequence == sequence ? dense->Pulses & ~dense->WalkedLanes : dense->Pulses;
         }
 
-        internal static void Refresh(KindIndex* index)
+        internal static bool Refresh(KindIndex* index)
         {
             var dense = index->Dense;
-            dense->BuiltEpoch = dense->TableEpoch;
-            dense->SpanKinds = dense->Pulses = dense->WalkedLanes = 0;
-            if (dense->Tables != null || (dense->RegisteredSpans | dense->RegisteredPulses) != 0) dense->Builder.Invoke(index);
-            var tables = dense->Tables;
-            if (tables == null) return;
-            dense->SpanKinds = dense->RegisteredSpans & (tables->Kinds | tables->WalkSpans);
-            dense->Pulses = dense->RegisteredPulses & (tables->Pulses | tables->WalkPulses);
+            while (dense->BuiltEpoch != dense->TableEpoch)
+            {
+                dense->Builder.Invoke(index);
+                if (dense->Building) return false;
+                if (dense->Asked == dense->TableEpoch) return true;
+            }
+            return false;
+        }
+
+        internal static void Take(KindIndex* index)
+        {
+            var dense = index->Dense;
+            var old = dense->Tables;
+            dense->Tables = dense->Next;
+            dense->Next = old;
+            dense->BuiltEpoch = dense->Asked;
+            dense->WalkedLanes = 0;
+            dense->SpanKinds = dense->Tables == null ? 0ul : dense->Tables->Spans;
+            dense->Pulses = dense->Tables == null ? 0ul : dense->Tables->Pulses;
+            if (dense->Next != null) dense->Builder.Invoke(index);
+        }
+
+        internal static void Stop(KindDense* dense)
+        {
+            if (dense == null || !dense->Building) return;
+            dense->Job.Complete();
+            dense->Building = false;
         }
 
         internal static void* Zeroed(long bytes)
@@ -298,7 +353,9 @@ namespace Tl.Unity
         internal static void Release(KindDense* dense)
         {
             if (dense == null) return;
+            Stop(dense);
             KindPackPlan.Release(dense->Tables);
+            KindPackPlan.Release(dense->Next);
             Free(dense->Shapes);
             Free(dense);
         }

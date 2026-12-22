@@ -673,30 +673,18 @@ namespace Tl.Unity
             for (var i = 0; i < count; i++) to[i] = from[count - 1 - i];
         }
 
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         internal static v128 Marks(PackTables* t, int kind, byte* record, int lanes)
         {
             var k = t->Kind + kind;
-            return Hits((ushort*)record, k->Mark, k->Marks, 0xFFFF, lanes);
-        }
-
-        internal static v128 Flag(PackTables* t, int bit, byte* record, int lanes)
-        {
-            if (t->FlagSlot < 0) return default;
-            var slot = (byte)t->FlagSlot;
-            return Hits((ushort*)record, &slot, 1, (ushort)(1 << bit), lanes);
-        }
-
-        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-        static v128 Hits(ushort* words, byte* refs, int count, ushort bits, int lanes)
-        {
+            var words = (ushort*)record;
             ulong low = 0, high = 0;
             if (IsAvx2Supported)
             {
-                var only = mm256_set1_epi16((short)bits);
                 for (var i = 0; i < lanes; i += 32)
                 {
-                    var x = Empty(words + i, refs, count, only, lanes);
-                    var y = i + 16 < lanes ? Empty(words + i + 16, refs, count, only, lanes) : mm256_set1_epi32(-1);
+                    var x = Empty(words + i, k, lanes);
+                    var y = i + 16 < lanes ? Empty(words + i + 16, k, lanes) : mm256_set1_epi32(-1);
                     var hits = (ulong)~(uint)mm256_movemask_epi8(mm256_permute4x64_epi64(mm256_packs_epi16(x, y), 0xD8));
                     if (i < 64) low |= hits << i;
                     else high |= hits << (i - 64);
@@ -707,8 +695,8 @@ namespace Tl.Unity
                 var any = stackalloc ushort[Most];
                 var on = stackalloc byte[Most];
                 Clear(any, lanes);
-                for (var r = 0; r < count; r++) Join(words + refs[r] * lanes, any, lanes);
-                for (var i = 0; i < lanes; i++) on[i] = (byte)((any[i] & bits) != 0 ? 1 : 0);
+                for (var r = 0; r < k->Marks; r++) Join(words + k->Mark[r] * lanes, k->Bits[r], any, lanes);
+                for (var i = 0; i < lanes; i++) on[i] = (byte)(any[i] != 0 ? 1 : 0);
                 for (var i = 0; i < lanes; i += 8)
                 {
                     var hits = *(ulong*)(on + i) * 0x0102040810204080ul >> 56;
@@ -720,20 +708,20 @@ namespace Tl.Unity
         }
 
         [MethodImpl(Inline)]
-        static v256 Empty(ushort* words, byte* refs, int count, v256 only, int lanes)
+        static v256 Empty(ushort* words, PackKindPlan* k, int lanes)
         {
             if (IsAvx2Supported)
             {
                 var any = default(v256);
-                for (var r = 0; r < count; r++) any = mm256_or_si256(any, mm256_loadu_si256(words + refs[r] * lanes));
-                return mm256_cmpeq_epi16(mm256_and_si256(any, only), default);
+                for (var r = 0; r < k->Marks; r++) any = mm256_or_si256(any, mm256_and_si256(mm256_loadu_si256(words + k->Mark[r] * lanes), mm256_set1_epi16((short)k->Bits[r])));
+                return mm256_cmpeq_epi16(any, default);
             }
             else return default;
         }
 
-        static void Join([NoAlias] ushort* from, [NoAlias] ushort* to, int count)
+        static void Join([NoAlias] ushort* from, ushort bits, [NoAlias] ushort* to, int count)
         {
-            for (var i = 0; i < count; i++) to[i] |= from[i];
+            for (var i = 0; i < count; i++) to[i] |= (ushort)(from[i] & bits);
         }
 
         internal static void Read(PackTables* t, int kind, bool back, byte* record, int lanes, v128 rows, byte* into)
@@ -791,7 +779,7 @@ namespace Tl.Unity
             }
             var words = (ushort*)record;
             var minus = turned && f->Flip ? ~f->Minus : f->Minus;
-            var scaled = f->Op == global::Tl.PackOp.Scaled;
+            var scaled = f->Scale != 0;
             var scale = f->Scale;
             if (IsAvx2Supported)
             {

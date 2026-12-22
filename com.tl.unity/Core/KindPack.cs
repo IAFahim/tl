@@ -11,6 +11,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
     internal readonly bool Linear = linear;
     internal readonly int Bytes = bytes;
     internal bool Pulses;
+    public byte Lists;
+    public bool Idles;
     internal int Count;
     internal LaneList List;
 
@@ -23,6 +25,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
         }
         Count++;
     }
+
+    internal readonly bool Alone => Lists == KindLists.Pulses && Count == 0;
 
     internal readonly bool Fits
     {
@@ -79,7 +83,7 @@ internal unsafe struct LaneList
 internal struct PackWord
 {
     internal ushort Sums, Rank;
-    internal byte Second, Third, Key, Slots, Bits;
+    internal byte Second, Third, Key, Slots, Bits, Marks;
     internal PackTop Top;
 }
 
@@ -89,8 +93,8 @@ internal unsafe struct PackField
 {
     internal const int Refs = 9;
     internal PackOp Op;
-    internal int At, Size, Count, Lane, Back;
-    internal uint Minus;
+    internal int At, Size, Count, Lane, Back, Direct;
+    internal uint Minus, Mask;
     internal bool Flip;
     internal float Scale;
     internal byte* Table;
@@ -98,14 +102,15 @@ internal unsafe struct PackField
     internal fixed byte Up[Refs];
 }
 
-internal enum PackOp : byte { Int, Scaled, Float, Table }
+internal enum PackOp : byte { Int, Float, Table }
 
 internal unsafe struct PackKind
 {
     internal const int Refs = 24;
     internal int First, Count, Bytes, Marks;
     internal ulong Lanes;
-    internal fixed ushort Mark[Refs];
+    internal fixed uint Mark[Refs];
+    internal fixed uint Side[3];
 }
 
 internal unsafe struct KindPack
@@ -113,7 +118,7 @@ internal unsafe struct KindPack
     internal const int Ahead = 32, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed;
-    internal ulong Kinds, Pulses;
+    internal ulong Kinds, Pulses, Listed, Ties;
     internal int* First;
     internal int* Now;
     internal int* Duration;
@@ -121,6 +126,7 @@ internal unsafe struct KindPack
     internal byte* Used;
     internal ushort* Calm;
     internal int* CalmAt;
+    internal byte* Edges;
     internal ushort* Spans;
     internal float* Lifts;
     internal ushort* Frame;
@@ -129,6 +135,11 @@ internal unsafe struct KindPack
     internal PackWord* Word;
     internal PackField* Fields;
     internal PackKind* Kind;
+    internal KindLists* Lists;
+    internal uint* Ear;
+    internal ushort* EarBit;
+    internal ushort* Ticks;
+    internal int Hears;
     internal long Clock;
     internal long Bytes;
     internal bool Gathers;
@@ -143,6 +154,7 @@ internal unsafe struct KindPack
         return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
     }
 
+    [MethodImpl(Inline)]
     internal readonly int TickOf(int timeline, bool reverse, int cell, int lead)
     {
         var duration = Duration[timeline];
@@ -155,6 +167,13 @@ internal unsafe struct KindPack
     {
         var half = reverse != backward ? 1 : 0;
         return Calm[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
+    }
+
+    [MethodImpl(Inline)]
+    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward)
+    {
+        var half = reverse != backward ? 1 : 0;
+        return (PackEdge)Edges[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
     }
 
     internal void Use(int timeline, bool reverse)
@@ -170,6 +189,7 @@ internal unsafe struct KindPack
 
     internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
 
+    [MethodImpl(Optimized)]
     internal void Turn(int step)
     {
         Clock += step;
@@ -182,6 +202,7 @@ internal unsafe struct KindPack
         }
     }
 
+    [MethodImpl(Optimized)]
     internal void Spread()
     {
         for (var v = 0; v < 2 * Timelines; v++)
@@ -204,43 +225,55 @@ internal unsafe struct KindPack
         Free4(p->Lifts, p->Frame, p->Rise, p->Where);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
-        Free4(p->Word, p->Fields, p->Kind, p);
+        for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
+        Free4(p->Word, p->Fields, p->Kind, p->Lists);
+        NativeMemory.AlignedFree(p->Ticks);
+        Free4(p->Edges, p->Ear, p->EarBit, p);
     }
 
+    [MethodImpl(Inline)]
     internal readonly ulong Has(int kind, byte* record, ulong rows)
     {
         ref readonly var k = ref Kind[kind];
         var has = 0ul;
-        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks((ushort*)record + k.Mark[i]);
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i]);
         return has & rows;
     }
 
-    readonly int* Sum(PackField* f, byte* record, int* room)
+    [MethodImpl(Inline)]
+    readonly int* Sum(PackField* f, byte* record, ulong rows, int* room)
     {
         if (f->Op == PackOp.Float) return (int*)(record + Words * 512 + f->Lane * 256);
-        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, room);
+        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, rows, room);
         return room;
     }
 
+    [MethodImpl(Inline)]
     internal readonly int* Lane(int kind, byte* record, int at, int* room)
     {
         var f = Fields + Kind[kind].First;
         while (at < f->At || at >= f->At + f->Size) f++;
-        if (f->Op != PackOp.Table) return Sum(f, record, room);
+        if (f->Op != PackOp.Table || f->Mask != 0 && at == f->Direct) return Sum(f, record, ~0ul, room);
         PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
         return room;
     }
 
+    [MethodImpl(Inline)]
     internal readonly void Read(int kind, byte* record, ulong rows, void* into)
     {
         ref readonly var k = ref Kind[kind];
+        if (k.Bytes == 4 && Fields[k.First] is { Op: PackOp.Int, Size: 4 })
+        {
+            Sum(Fields + k.First, record, rows, (int*)into);
+            return;
+        }
         var room = stackalloc int[64];
         for (var i = 0; i < k.Count; i++)
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
             if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
-            else PackKernels.Put((byte*)Sum(f, record, room), f->Size, rows, to, k.Bytes);
+            else PackKernels.Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
         }
     }
 }

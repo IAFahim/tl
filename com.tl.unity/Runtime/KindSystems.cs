@@ -298,10 +298,10 @@ namespace Tl.Unity
                     index.Dense->Mixed = true;
                     index.Dense->TableEpoch++;
                 }
-                if (index.Dense->BuiltEpoch != index.Dense->TableEpoch)
+                if (KindDense.Refresh(&index))
                 {
                     state.CompleteDependency();
-                    KindDense.Refresh(&index);
+                    KindDense.Take(&index);
                 }
             }
             if (_denseState->Space != null && (_denseState->Index != identity || _denseState->Generation != library.Generation))

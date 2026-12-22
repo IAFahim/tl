@@ -2,7 +2,7 @@ name: pure bench
 on:
   push:
     branches: [claude/project-thread-jxyhct]
-    paths: ['com.tl.unity/**', 'eng/pure-bench/**', 'eng/pure-bench.sh', '.github/workflows/pure-bench.yml']
+    paths: ['eng/pure-bench/**', 'eng/pure-bench.sh', '.github/workflows/pure-bench.yml']
 concurrency:
   group: pure-bench-${{ github.ref }}
   cancel-in-progress: true
@@ -18,8 +18,3 @@ jobs:
           TL_BENCH_BASE: aa8899a
           TL_BENCH_ROUNDS: 2
           TL_BENCH_SHAPES: 10000x40,50000x100,1000000x2,1000000x4,20000x2,20000x4
-      - run: bash eng/pure-bench.sh
-        env:
-          TL_BENCH_BASE: 9a04ad7
-          TL_BENCH_ROUNDS: 2
-          TL_BENCH_SHAPES: 50000x100,1000000x2,1000000x4,20000x2,20000x4

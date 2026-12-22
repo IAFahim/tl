@@ -121,7 +121,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal bool Forward = true, Frozen;
     ulong* _dense;
     internal ushort DenseClock;
-    internal bool Settled;
+    internal bool Settled, Viewed;
     int _wait = -1, _back = 32, _seen, _total;
     internal int Landed;
     internal bool Resting => _wait >= 0;
@@ -181,7 +181,17 @@ public sealed unsafe class PlaybackTable : IDisposable
     }
 
     public int SlotsPerEntity => _slotsPerEntity;
-    public PlaybackView View { get { Escape(); SettleAll(); return RawView; } }
+    public PlaybackView View
+    {
+        get
+        {
+            Escape();
+            _kinds?.Pay();
+            SettleAll();
+            Viewed = true;
+            return RawView;
+        }
+    }
     public PlaybackView SystemView => RawView;
     public ulong* SystemPlaying { get { SettleAll(); return _playing; } }
     internal PlaybackView RawView => new(_slots, _counts, _spilled, _blocks, _entities, _slotsPerEntity, _dense, DenseClock, Frozen ? Clock : (ushort)0, Forward);
@@ -194,7 +204,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (IsDense(entity)) _kinds!.Settle(entity);
     }
 
-    void SettleAll()
+    internal void SettleAll()
     {
         if (_dense == null || Settled || _kinds == null) return;
         for (var w = 0; w < _playingWords; w++)
@@ -209,7 +219,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void Edit(int entity)
     {
-        if (IsDense(entity)) _kinds!.Undense(entity);
+        _kinds?.Touch(entity);
         if (Frozen) LazyTicks.Shift(SlotsOf(entity), _counts[entity], Clock, Forward);
     }
 

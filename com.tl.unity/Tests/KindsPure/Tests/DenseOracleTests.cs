@@ -25,6 +25,16 @@ namespace KindPure
 
     public struct MovedRow : IComponentData { }
 
+    [SetUpFixture]
+    public class PackTablesAreReadyAtOnce
+    {
+        [OneTimeSetUp]
+        public void Wait() => KindPackHook.Waits = true;
+
+        [OneTimeTearDown]
+        public void Run() => KindPackHook.Waits = false;
+    }
+
     [TestFixture]
     public class DenseOracleTests
     {
@@ -262,6 +272,45 @@ namespace KindPure
                 if (step >= 4 && step <= 6)
                     Assert.AreEqual(disableDamage || step == 4 ? 1_000_000 : 999_982,
                         dense.Entities.GetComponentData<Vitals_HealthData>(dense.Rows[0]).Value.Value);
+            }
+        }
+
+        [Test]
+        public void PackTablesBuiltByAWorkerChangeNoValueAndStallNoStep()
+        {
+            KindPackHook.Waits = false;
+            try
+            {
+                for (var steps = 1; steps < 4; steps++)
+                {
+                    using var gone = PureShapeBench.World(_shapeFirst, 40, 3);
+                    for (var i = 0; i < steps; i++) gone.Step(true);
+                }
+                using var dense = PureShapeBench.World(_shapeFirst, 40, 3);
+                using var plain = PureShapeBench.World(_shapeFirst, 40, 3, false);
+                var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+                var step = 0;
+                for (var turned = 0; turned < 2; turned++)
+                {
+                    var until = step + 2000;
+                    for (var packed = 0; packed < 40; step++)
+                    {
+                        Assert.Less(step, until, "the tables never came: " + packed + " of 40 rows are packed");
+                        dense.Step(true);
+                        plain.Step(true);
+                        var differs = FirstDifference(dense, plain, step);
+                        if (differs.Length != 0) Assert.Fail(differs);
+                        packed = dense.DenseRows();
+                        System.Threading.Thread.Sleep(1);
+                    }
+                    if (turned == 0) both.Request(0, global::Tl.RequestOp.Reverse, 1, 1);
+                    dense.Step(true);
+                    plain.Step(true);
+                }
+            }
+            finally
+            {
+                KindPackHook.Waits = true;
             }
         }
 

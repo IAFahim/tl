@@ -1737,7 +1737,7 @@ namespace Tl.Gen.Unity
 
         static string LaneOp(KindDecl kind, string total, string next)
         {
-            if (kind.Monoid == 5) return "if (" + next + "." + kind.LaneFields[0].Path + " >= " + total + "." + kind.LaneFields[0].Path + ") " + total + " = " + next + "; ";
+            if (kind.Monoid == 5) return (kind.LaneFields[0].Path.Length == 0 ? "" : "if (" + next + "." + kind.LaneFields[0].Path + " >= " + total + "." + kind.LaneFields[0].Path + ") ") + total + " = " + next + "; ";
             var sb = new StringBuilder();
             foreach (var f in kind.LaneFields)
             {

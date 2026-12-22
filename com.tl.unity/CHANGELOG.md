@@ -18,6 +18,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 - The packed engine replaces the dense row tables, `DenseDispatch` and the fused row walker. `TimelineDense.Clock` is a `long`; `TimelineDenseChunk` no longer has public fields; `IKindDenseFill` and `KindDenseBuild` are gone (only generated code used them).
 - Memory: a row's playback buffer gets the space its requests need instead of doubling, and the per-thread pulse lists shrink again after a burst of starts.
 - Unity snapshots write format 8 and still read formats 4 to 7.
+- Pins tl at main `3463954` (#744) and syncs Core, the Tlb packer and the generators. The copied Core's dense tick lands due slots in batched vector passes with one-byte dues, `KindStore.Pick` takes an entity's origins and gathers 8 slots per AVX2 step (code made by an older Plain generator must be regenerated), and Plain worker systems split chunks without settling every dense entity first. The Burst generator's output is unchanged (the 4 Unity generator fixtures match).
 - Tl clips in the Timeline window are marked with a warning icon (its tooltip says why) when they set something Tl does not bake: **Ease In** / **Ease Out**, a Manual blend curve, or an overlap of a clip type without `IBlend` (Tl keeps the earlier clip). Baking logs one warning for ease and Manual curves. Before, the Timeline window offered these on every Tl clip and they were dropped without a word. Studio audit 2026-12-18, gap 23.
 
 ## 0.3.0-preview.2

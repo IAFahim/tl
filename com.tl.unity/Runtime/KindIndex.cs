@@ -1143,6 +1143,7 @@ namespace Tl.Unity
 
         public void Dispose()
         {
+            KindDense.Stop(Dense);
             Free(ParamKeys);
             Free(ParamTypes);
             Free(PairBloom);
