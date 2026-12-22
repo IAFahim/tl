@@ -127,6 +127,7 @@ internal unsafe struct KindPack
     internal int* Cast;
     internal ulong* Marked;
     internal PackBag<long> Few;
+    internal PackBag<int> Runs, Whole;
     internal ushort* Calm;
     internal int* CalmAt;
     internal byte* Edges;
@@ -153,7 +154,8 @@ internal unsafe struct KindPack
     {
         var duration = Duration[timeline];
         var phase = (reverse ? duration - 1 - tick : tick) - Now[timeline] + lead;
-        return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
+        phase += phase >> 31 & duration;
+        return First[reverse ? timeline + Timelines : timeline] + phase - (duration - 1 - phase >> 31 & duration);
     }
 
     [MethodImpl(Inline)]
@@ -161,7 +163,8 @@ internal unsafe struct KindPack
     {
         var duration = Duration[timeline];
         var at = cell - First[reverse ? timeline + Timelines : timeline] + Now[timeline] - lead;
-        at += at < 0 ? duration : at >= duration ? -duration : 0;
+        at += at >> 31 & duration;
+        at -= duration - 1 - at >> 31 & duration;
         return reverse ? duration - 1 - at : at;
     }
 
@@ -182,14 +185,15 @@ internal unsafe struct KindPack
     {
         var now = (int)(Clock % Duration[timeline]);
         Now[timeline] = now < 0 ? now + Duration[timeline] : now;
+        if (Used[timeline] != 0) return;
+        Runs.Add(timeline);
         Volatile.Write(ref Used[timeline], 1);
     }
 
     internal void Return(long clock, bool back)
     {
         (Clock, _back, Gathers) = (clock, back, true);
-        for (var t = 0; t < Timelines; t++)
-            if (Used[t] != 0) Set(t);
+        for (var i = 0; i < Runs.Count; i++) Set(Runs[i]);
     }
 
     internal readonly bool Marks(int v, int cell) => Volatile.Read(ref Cast[v]) < 0 || (Volatile.Read(ref Marked[cell >> 6]) >> cell & 1) != 0;
@@ -199,14 +203,17 @@ internal unsafe struct KindPack
         if (Marks(v, cell)) return;
         Few.Add((long)v << 32 | (uint)cell);
         Marked[cell >> 6] |= 1ul << cell;
-        if (++Cast[v] > Duration[v < Timelines ? v : v - Timelines] / Thin) (Cast[v], Joined) = (-1, true);
+        if (++Cast[v] <= Duration[v < Timelines ? v : v - Timelines] / Thin) return;
+        Whole.Add(v);
+        (Cast[v], Joined) = (-1, true);
     }
 
     internal void Unmark()
     {
         new Span<int>(Cast, 2 * Timelines).Clear();
         new Span<ulong>(Marked, Cells / 64).Clear();
-        Few.Count = 0;
+        new Span<byte>(Used, Timelines).Clear();
+        Few.Count = Runs.Count = Whole.Count = 0;
     }
 
     [MethodImpl(Optimized)]
@@ -214,9 +221,9 @@ internal unsafe struct KindPack
     {
         Clock += step;
         _back = step < 0;
-        for (var t = 0; t < Timelines; t++)
+        for (var i = 0; i < Runs.Count; i++)
         {
-            if (Used[t] == 0) continue;
+            var t = Runs[i];
             var now = Now[t] + step;
             Now[t] = now < 0 ? Duration[t] - 1 : now == Duration[t] ? 0 : now;
         }
@@ -226,10 +233,9 @@ internal unsafe struct KindPack
     internal void Spread()
     {
         Work = 0;
-        for (var v = 0; v < 2 * Timelines; v++)
+        for (var i = 0; i < Whole.Count; i++)
         {
-            if (Cast[v] >= 0) continue;
-            int t = v < Timelines ? v : v - Timelines, duration = Duration[t], first = First[v], from = From(v, t);
+            int v = Whole[i], t = v < Timelines ? v : v - Timelines, duration = Duration[t], first = First[v], from = From(v, t);
             Work += duration;
             PackKernels.Ramp(Where + first, duration, Now[t], from, _back);
             for (var w = 0; w < Words; w++) PackKernels.Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
@@ -265,6 +271,8 @@ internal unsafe struct KindPack
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
         NativeMemory.AlignedFree(p->Ticks);
         p->Few.Free();
+        p->Runs.Free();
+        p->Whole.Free();
         Free4(p->Cast, p->Marked, p->Edges, p->Ear);
         Free4(p->EarBit, p);
     }

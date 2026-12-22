@@ -288,6 +288,7 @@ public static unsafe class PackStressHost
     sealed class Game(PackScript script, byte[][] libraries, Arm[] arms, PackAct[] acts, int[] first, PackTally tally)
     {
         public string Doing = "";
+        bool _full;
         public int Step;
         readonly int[] _runs = new int[PackScript.Systems];
         readonly int[] _spans = new int[PackScript.Systems];
@@ -298,6 +299,7 @@ public static unsafe class PackStressHost
             for (Step = 0; Step < script.Steps; Step++)
             {
                 if (Advance(arms, 0, ref forward) is { } fault) return fault;
+                if (_full) return null;
                 if (Columns() is { } column) return column;
                 if ((Step % script.Watch == 0 || Step == script.Steps - 1) && Slots() is { } slot) return slot;
                 Count(forward);
@@ -335,11 +337,18 @@ public static unsafe class PackStressHost
                 if (acts[a].Op == PackOp.Short) spans[acts[a].A] = Math.Clamp(acts[a].B, 1, script.Rows);
             }
             if (Do(lead, ref i, end, 0, frame, ref forward) is { } early) return early;
+            var full = 0;
             foreach (var arm in lead)
             {
                 Doing = arm.Name + " tick";
                 script.Dirty();
-                arm.World.Tick(arm.Players, forward, arm.Workers);
+                try { arm.World.Tick(arm.Players, forward, arm.Workers); }
+                catch (Exception error) when (error.ToString().Contains("more than 65,535 entries", StringComparison.Ordinal)) { full++; }
+            }
+            if (full != 0)
+            {
+                _full = true;
+                return full == lead.Length ? null : new PackFault(Step, -1, "only " + full + " of " + lead.Length + " engines ran out of room for pending entries", "", "");
             }
             if (Do(lead, ref i, end, 1, frame, ref forward) is { } late) return late;
             for (var s = 0; s < runs.Length; s++)

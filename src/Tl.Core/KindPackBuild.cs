@@ -53,7 +53,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     Kept* _kept;
     int* _at, _slots;
     bool* _fits, _has;
-    int _half, _known, _room, _widest, _runs, _mid;
+    int _half, _known, _last, _room, _widest, _runs, _mid;
     byte* _values;
     long* _codes;
     ulong _kinds, _pulseKinds, _listed;
