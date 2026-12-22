@@ -8,6 +8,8 @@ internal unsafe struct Elapsed : IHistory
     public int Count;
     public Pieces Pieces;
     public int Ticks { readonly get; set; }
+    public byte* Memos;
+    public bool Keep;
     bool _rated;
 
     public readonly KindPlan* Plan(int kind) => Plans + kind;
@@ -146,7 +148,7 @@ internal unsafe struct Elapsed : IHistory
     {
         sum = default;
         var plan = Plans + kind;
-        if (plan->Class == KindClass.Fold && Shared(plan)) return Walk<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
+        if (plan->Class == KindClass.Fold && Shared(plan)) return after == 0 && Memos != null ? Resume<TKind, TValue, TDelta, TSum>(plan, code, until, ref sum) : Compete<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
         if (after == 0 && until == Ticks)
         {
             if (plan->Marks && LastIn(plan, in Pieces) == 0) return false;
@@ -229,6 +231,134 @@ internal unsafe struct Elapsed : IHistory
             slot = Pieces.Items[i].Slot;
         }
         return false;
+    }
+
+    readonly bool Resume<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, long until, ref TSum sum)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        var memo = (Memo<TSum>*)(Memos + plan->Memo);
+        var version = Volatile.Read(ref memo->Version);
+        var known = *memo;
+        Thread.MemoryBarrier();
+        var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
+        long from = 0;
+        if (clean && known.Ticks <= until)
+        {
+            from = known.Ticks;
+            sum = known.Sum;
+        }
+        var any = from == until || Compete<TKind, TValue, TDelta, TSum>(plan, code, from, until, ref sum);
+        if (Keep && clean && known.Ticks != until && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
+        {
+            memo->Ticks = (int)until;
+            memo->Sum = sum;
+            Volatile.Write(ref memo->Version, version + 2);
+        }
+        return !plan->Marks || any || LastIn(plan, in Pieces) != 0;
+    }
+
+    readonly bool Compete<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, long after, long until, ref TSum sum)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        if (plan->Levels == 0) return Walk<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
+        for (var i = 0; _rated && i < Count; i++)
+            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags) && (plan->First[Motion.RowOf(in Slots[i])] >= 0 || Motion.Facts[Slots[i].Timeline - 1].Next != 0))
+                return Walk<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
+        return Race<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
+    }
+
+    struct Leg
+    {
+        public int Row, At, Late;
+        public ulong Mask;
+    }
+
+    readonly bool Race<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, long after, long until, ref TSum sum)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        const int Room = PlaybackTable.MaxSlots;
+        var legs = stackalloc Leg[Room];
+        var any = !plan->Marks;
+        var span = 64;
+        for (var start = after + 1; start <= until;)
+        {
+            var ticks = (int)Math.Min(span, until - start + 1);
+            var count = 0;
+            for (var i = 0; i < Count && count <= Room; i++) Legs(plan, i, start, ticks, legs, ref count);
+            if (count > Room)
+            {
+                span >>= 1;
+                continue;
+            }
+            var open = ulong.MaxValue >> (64 - ticks);
+            for (var level = plan->Levels - 1; level >= 0 && open != 0; level--)
+                for (var n = 0; n < count && open != 0; n++)
+                {
+                    ref readonly var leg = ref legs[plan->FirstWins ? n : count - 1 - n];
+                    var track = plan->Tracks[leg.Row];
+                    var words = plan->Bits + track.At + level * track.Words + (leg.At >> 6);
+                    var bits = words[0] >> leg.At;
+                    if ((leg.At & 63) != 0) bits |= words[1] << (64 - (leg.At & 63));
+                    bits = bits << leg.Late & leg.Mask & open;
+                    if (bits == 0) continue;
+                    any = true;
+                    open &= ~bits;
+                    Collect<TKind, TValue, TDelta, TSum>(plan, code, in leg, bits, level, ref sum);
+                }
+            start += ticks;
+        }
+        return any;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    readonly void Collect<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, in Leg leg, ulong bits, int level, ref TSum sum)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        var duration = Motion.Facts[leg.Row < Motion.Timelines ? leg.Row : leg.Row - Motion.Timelines].Duration;
+        var deltas = (TDelta*)(plan->Pulsed && (level & 1) != (plan->FirstWins ? 1 : 0) ? plan->PulseDeltas : plan->SpanDeltas);
+        while (bits != 0)
+        {
+            var tick = KindStore.Tz(bits);
+            var at = leg.At + tick - leg.Late;
+            while (at >= duration) at -= duration;
+            var run = plan->Find(plan->First[leg.Row], at);
+            var next = run + 1 < plan->Runs ? plan->Lasts[run + 1].Start : 0;
+            var end = tick + (next > at ? next : duration) - at;
+            var mine = end >= 64 ? bits : bits & (1ul << end) - 1;
+            code.Add(ref sum, in deltas[run], KindStore.Pop(mine));
+            bits &= ~mine;
+        }
+    }
+
+    readonly void Legs(KindPlan* plan, int slot, long start, int ticks, Leg* legs, ref int count)
+    {
+        ref readonly var s = ref Slots[slot];
+        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return;
+        var facts = Motion.Facts[s.Timeline - 1];
+        var row = Motion.RowOf(in s);
+        if (plan->First[row] < 0 && (facts.Loop != 0 || facts.Next == 0)) return;
+        var at = Motion.PlaceOf(in s) + start;
+        if (facts.Loop != 0)
+        {
+            at = at <= uint.MaxValue ? (uint)at % facts.Duration : at % facts.Duration;
+            Put(legs, ref count, new() { Row = row, At = (int)at, Mask = ulong.MaxValue });
+            return;
+        }
+        for (var late = 0; late < ticks;)
+        {
+            if (!Motion.Locate(in s, start + late, out var place)) return;
+            facts = Motion.Facts[place.Row < Motion.Timelines ? place.Row : place.Row - Motion.Timelines];
+            var stay = facts.Loop != 0 ? 64 : facts.Duration - place.To;
+            var until = Math.Min(64, late + stay);
+            if (plan->First[place.Row] >= 0) Put(legs, ref count, new() { Row = place.Row, At = place.To, Late = late, Mask = ulong.MaxValue >> (64 - until) & ulong.MaxValue << late });
+            late = until;
+        }
+    }
+
+    static void Put(Leg* legs, ref int count, in Leg leg)
+    {
+        if (count < PlaybackTable.MaxSlots) legs[count] = leg;
+        count++;
     }
 
     readonly bool Walk<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, long after, long until, ref TSum sum)

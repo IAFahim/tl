@@ -45,6 +45,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     SparseRows<Side> _side;
     Tape _tape;
     Agenda _due;
+    byte* _memos;
     int _kept, _spills;
     long _spilled;
     bool _disposed;
@@ -63,6 +64,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _plan = new(world);
         _records = (byte*)Zeroed((nuint)entityCapacity * (nuint)_stride);
         _requests = RequestQueue.Create();
+        Remember();
         _frames = Zeroed<Frame>(rewindTicks + 1);
     }
 
@@ -76,7 +78,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         get
         {
-            var bytes = (long)_entities * _stride + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record);
+            var bytes = (long)_entities * (_stride + _plan.MemoBytes) + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record);
             for (var i = 0; i <= _depth; i++) bytes += _frames[i].Capacity;
             return bytes;
         }
@@ -107,7 +109,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     public T Read<T>(int entity) where T : unmanaged
     {
         if ((uint)entity >= (uint)_entities) Outside(entity);
-        return ReadAt<T>(At(entity), Now);
+        return ReadAt<T>(At(entity), Now, entity, true);
     }
 
     public T Read<T>(int entity, int ahead) where T : unmanaged
@@ -116,7 +118,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (ahead < 0) throw new ArgumentOutOfRangeException(nameof(ahead));
         var head = At(entity);
         var due = ahead == 0 ? 0 : DueOf(entity, head);
-        return due == 0 || due > Now - head->Anchor + ahead ? ReadAt<T>(head, Now + ahead) : Foresee<T>(entity, Now + ahead);
+        return due == 0 || due > Now - head->Anchor + ahead ? ReadAt<T>(head, Now + ahead, entity, false) : Foresee<T>(entity, Now + ahead);
     }
 
     public void Read<T>(ReadOnlySpan<int> entities, Span<T> values) where T : unmanaged
@@ -137,14 +139,14 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    T ReadAt<T>(Head* head, int until) where T : unmanaged
+    T ReadAt<T>(Head* head, int until, int entity, bool keep) where T : unmanaged
     {
         var mask = default(TRow).Column<T>(out var offset);
         if (mask == 0) Missing<T>();
         var ticks = until - head->Anchor;
         if (ticks == 0 || head->Count == 0 && !_plan.Idles) return *(T*)((byte*)RowOf(head) + offset);
         var row = *RowOf(head);
-        Evaluate(_plan, SlotsOf(head), head->Count, ticks, mask, &row);
+        Evaluate(_plan, SlotsOf(head), head->Count, ticks, mask, &row, MemoOf(entity), keep);
         return *(T*)((byte*)&row + offset);
     }
 
@@ -152,10 +154,10 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     static void Missing<T>() => throw new ArgumentException($"{typeof(TRow).Name} holds no {typeof(T).Name}.");
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Evaluate(Plan<TRow> plan, Playback* slots, int count, int ticks, ulong columns, TRow* row)
+    static void Evaluate(Plan<TRow> plan, Playback* slots, int count, int ticks, ulong columns, TRow* row, byte* memos, bool keep)
     {
         var items = stackalloc Piece[Rooms];
-        var history = new Elapsed { Plans = plan.Kinds, Motion = plan.Motion, Slots = slots, Count = count, Ticks = ticks };
+        var history = new Elapsed { Plans = plan.Kinds, Motion = plan.Motion, Slots = slots, Count = count, Ticks = ticks, Memos = memos, Keep = keep };
         history.Open(items, Rooms);
         if (history.Pieces.Count > Rooms) Crowded(plan, history, columns, row);
         else Evaluate(plan, in history, columns, row);
@@ -230,7 +232,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var ticks = until - head->Anchor;
         if (ticks == 0) return;
         var slots = SlotsOf(head);
-        if (head->Count != 0 || _plan.Idles) Evaluate(_plan, slots, head->Count, ticks, ulong.MaxValue, RowOf(head));
+        if (head->Count != 0 || _plan.Idles) Evaluate(_plan, slots, head->Count, ticks, ulong.MaxValue, RowOf(head), MemoOf(entity), false);
         for (var i = 0; i < head->Count; i++)
         {
             var side = (slots[i].Flags & HasSideState) != 0 || slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
@@ -240,6 +242,20 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         }
         head->Anchor = until;
         Trim(head);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    byte* MemoOf(int entity) => _memos == null ? null : _memos + (nuint)(uint)entity * (nuint)_plan.MemoBytes;
+
+    void Remember()
+    {
+        NativeMemory.AlignedFree(_memos);
+        _memos = _plan.MemoBytes == 0 ? null : (byte*)Zeroed((nuint)_entities * (nuint)_plan.MemoBytes);
+    }
+
+    void Forget(int entity)
+    {
+        if (_memos != null) new Span<byte>(MemoOf(entity), _plan.MemoBytes).Clear();
     }
 
     void SetHistory(int entity, int slot, ref Playback playback, in MotionHistory history)
@@ -382,6 +398,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
     void Expect(int entity, Head* head)
     {
+        Forget(entity);
         var due = DueOf(entity, head);
         if (due == 0 || due > int.MaxValue - head->Anchor) return;
         if (_due.Full)
@@ -498,6 +515,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         }
         _plan.Dispose();
         _plan = plan;
+        Remember();
         _kept = 0;
         for (var i = 0; i <= _depth; i++) _frames[i].Used = 0;
         _due.Renew(0);
@@ -520,7 +538,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
                 sandbox.Live(0, 0, 0);
                 sandbox.Now = next + 1;
             }
-            return sandbox.ReadAt<T>(sandbox.At(0), until);
+            return sandbox.ReadAt<T>(sandbox.At(0), until, 0, false);
         }
         finally { sandbox.Free(); }
     }
@@ -553,6 +571,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var entity = 0; _spills != 0 && entity < _entities; entity++)
             if (At(entity)->Spill != 0) Release(SlotsOf(At(entity)), At(entity)->Spill);
         NativeMemory.AlignedFree(_records);
+        NativeMemory.AlignedFree(_memos);
         _side.Dispose();
         _tape.Free();
         _due.Free();

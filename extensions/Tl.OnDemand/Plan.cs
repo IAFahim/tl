@@ -24,6 +24,17 @@ internal struct SumRun<TDelta, TSum> where TDelta : unmanaged where TSum : unman
     public TSum Prefix;
 }
 
+internal struct Track
+{
+    public int At, Words;
+}
+
+internal struct Memo<TSum> where TSum : unmanaged
+{
+    public int Version, Ticks;
+    public TSum Sum;
+}
+
 internal unsafe struct KindPlan
 {
     public KindClass Class;
@@ -37,6 +48,12 @@ internal unsafe struct KindPlan
     public void* Values;
     public void* Totals;
     public int* Quiet;
+    public Track* Tracks;
+    public ulong* Bits;
+    public void* SpanDeltas;
+    public void* PulseDeltas;
+    public int Levels, Memo;
+    public bool FirstWins, Pulsed;
     public const int Always = int.MaxValue;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -66,6 +83,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal readonly int* Routes;
     internal readonly bool Tangled;
     internal bool Idles { get; private set; }
+    internal int MemoBytes { get; private set; }
     readonly Probe<TRow> Probe;
     internal long Bytes { get; private set; }
 
@@ -367,6 +385,106 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         if (last || fold) plan->Lasts = Own(lasts);
         if (!last) plan->Items = Own(sums);
         plan->Runs = quiets.Count;
+        if (fold) Rank<TKind, TValue, TDelta, TSum>(plan, code, tape);
         if (last || plan->Marks) plan->Quiet = Own(quiets);
+    }
+
+    void Rank<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, Tape<TValue> tape)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        plan->Memo = MemoBytes;
+        MemoBytes += (sizeof(Memo<TSum>) + 7) & ~7;
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var values = new List<TValue>();
+        var at = new int[2 * plan->Runs];
+        var spans = Own<TDelta>(plan->Runs);
+        var pulses = Own<TDelta>(plan->Runs);
+        var pulsed = false;
+        for (var i = 0; i < at.Length; i++)
+        {
+            var run = plan->Lasts[i >> 1];
+            var first = run.Values + (i & 1) * run.Spans;
+            var count = (i & 1) == 0 ? run.Spans : run.Pulses;
+            at[i] = -1;
+            if (count == 0) continue;
+            pulsed |= (i & 1) != 0;
+            var total = tape.Values[first];
+            for (var n = 1; n < count; n++) code.Combine(ref total, tape.Values[first + n]);
+            code.Delta(in total, out ((i & 1) == 0 ? spans : pulses)[i >> 1]);
+            var key = Convert.ToBase64String(new ReadOnlySpan<byte>(&total, sizeof(TValue)));
+            if (!seen.TryGetValue(key, out at[i]))
+            {
+                seen[key] = at[i] = values.Count;
+                values.Add(total);
+            }
+        }
+        if (values.Count > 512 || !Orders<TKind, TValue, TDelta, TSum>(code, values, out var level, out var levels, out plan->FirstWins) || levels > 32) return;
+        plan->SpanDeltas = spans;
+        plan->PulseDeltas = pulses;
+        plan->Pulsed = pulsed;
+        plan->Levels = pulsed ? 2 * levels : levels;
+        plan->Tracks = Own<Track>(2L * Motion.Timelines);
+        var size = 0;
+        for (var row = 0; row < 2 * Motion.Timelines; row++)
+        {
+            if (plan->First[row] < 0) continue;
+            plan->Tracks[row] = new() { At = size, Words = (Motion.Facts[row % Motion.Timelines].Duration + 64 >> 6) + 2 };
+            size += plan->Tracks[row].Words * plan->Levels;
+        }
+        plan->Bits = Own<ulong>(size);
+        for (var row = 0; row < 2 * Motion.Timelines; row++)
+        {
+            var facts = Motion.Facts[row % Motion.Timelines];
+            if (plan->First[row] < 0) continue;
+            for (var position = 0; position < (facts.Loop != 0 ? facts.Duration + 64 : facts.Duration); position++)
+            {
+                var run = plan->Find(plan->First[row], position % facts.Duration);
+                for (var kind = 0; kind < 2; kind++)
+                {
+                    var value = at[2 * run + kind];
+                    if (value < 0) continue;
+                    var place = pulsed ? 2 * level[value] + (plan->FirstWins ? 1 - kind : kind) : level[value];
+                    plan->Bits[plan->Tracks[row].At + place * plan->Tracks[row].Words + (position >> 6)] |= 1ul << position;
+                }
+            }
+        }
+    }
+
+    static bool Orders<TKind, TValue, TDelta, TSum>(TKind code, List<TValue> values, out int[] level, out int levels, out bool firstWins)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        var count = values.Count;
+        level = new int[count];
+        levels = 0;
+        firstWins = false;
+        var next = new bool[count, count];
+        for (var a = 0; a < count; a++)
+            for (var b = 0; b < count; b++)
+            {
+                TValue left = values[a], right = values[b], total = left;
+                code.Combine(ref total, in right);
+                var picked = new ReadOnlySpan<byte>(&total, sizeof(TValue));
+                next[a, b] = picked.SequenceEqual(new ReadOnlySpan<byte>(&right, sizeof(TValue)));
+                if (!next[a, b] && !picked.SequenceEqual(new ReadOnlySpan<byte>(&left, sizeof(TValue)))) return false;
+            }
+        var beats = new int[count];
+        int later = 0, earlier = 0;
+        for (var a = 0; a < count; a++)
+            for (var b = 0; b < count; b++)
+            {
+                if (a == b) continue;
+                if (next[b, a] && !next[a, b]) beats[a]++;
+                if (next[a, b] && next[b, a]) later++;
+                if (!next[a, b] && !next[b, a]) earlier++;
+            }
+        firstWins = earlier != 0;
+        if (later != 0 && earlier != 0) return false;
+        for (var a = 0; a < count; a++)
+            for (var b = 0; b < count; b++)
+                if (a != b && beats[a] > beats[b] != (next[b, a] && !next[a, b])) return false;
+        var order = new SortedSet<int>(beats).ToList();
+        for (var a = 0; a < count; a++) level[a] = order.IndexOf(beats[a]);
+        levels = order.Count;
+        return true;
     }
 }
