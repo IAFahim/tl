@@ -1331,3 +1331,7 @@ public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public stat
 [TlKind(Order = 1)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
 [TlKind] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value |= 1; }
 public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Feeds(typeof(Other))] public static int Too(in TlFrame<GlowClip> frame) => 1; }
+### put on the last armor branch only, then added to | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 3) shine.Peak += total; else shine.Value = 0; shine.Value += total; } }
+### put on the first armor branch only, then added to | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 3) shine.Value = 0; else shine.Peak += total; shine.Value += total; } }

@@ -221,6 +221,35 @@ public sealed unsafe class RollbackTests
     }
 
     [Fact]
+    public void AKeyedLoopPlayedBackwardForgetsNoDueTick()
+    {
+        using var world = new TimelineWorld(Libraries.Single(7, true, (0, 7, new HeatClip { Rate = 0.1f })));
+        using var clean = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        using var rolled = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        foreach (var table in new[] { clean, rolled })
+        {
+            table[0].Start(1, 0, 5);
+            table.Tick();
+            table[0].Reverse(1, true);
+            for (var i = 0; i < 16; i++) table.Tick();
+            for (var n = 0; n < 3; n++)
+            {
+                table.Write(0, new Rage { Level = n });
+                for (var i = 0; i < 7; i++) table.Tick();
+            }
+        }
+        rolled[0].Pause(1);
+        rolled.Tick();
+        rolled.Rewind(clean.Now);
+        for (var i = 0; i < 400; i++)
+        {
+            clean.Tick();
+            rolled.Tick();
+            Assert.Equal(Bits(clean.Read<Heat>(0)), Bits(rolled.Read<Heat>(0)));
+        }
+    }
+
+    [Fact]
     public void AWriteThatThrowsLeavesTheValue()
     {
         using var world = new TimelineWorld(Libraries.Of(Libraries.Line(100, true, null, (0, 100, new BiteClip { Damage = 1 })), Libraries.Line(100, true, null, (0, 5, new TollClip { By = 2 }), (5, 6, new TollClip { By = 0 }), (6, 100, new TollClip { By = 4 }))));
