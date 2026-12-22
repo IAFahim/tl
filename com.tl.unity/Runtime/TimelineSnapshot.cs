@@ -607,7 +607,7 @@ namespace Tl.Unity
         {
             var at = data.Length;
             WriteBytes(ref data, slots, count * sizeof(global::Tl.Playback));
-            if (!DenseSlots.IsDense(slots, count)) return;
+            if (dense.Space == null || !DenseSlots.IsDense(slots, count)) return;
             var copy = (global::Tl.Playback*)((byte*)data.GetUnsafePtr() + at);
             DenseSlots.Settle(dense.Space, copy, count, dense.Clock);
             if (keep) copy->Phase = slots->Phase;
