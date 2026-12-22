@@ -104,7 +104,8 @@ else global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__disable
 }
 var __w0 = ((__a0.ULong0 | __epl.ULong0) & __e0.ULong0) & __m0;
 var __w1 = ((__a0.ULong1 | __epl.ULong1) & __e0.ULong1) & __m1;
-if ((__w0 | __w1) == 0) return;
+if (!__packed && (__w0 | __w1) == 0) return;
+if (__packed && Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) __pk.Walk();
 Skip = __packed ? new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;
 var __p0 = Skip.ULong0;
 var __p1 = Skip.ULong1;
@@ -383,7 +384,7 @@ for (var j = i; j < end; j++) items[kept++] = items[j];
 }
 i = end;
 }
-lane->Count = kept;
+lane->Keep(kept);
 if (kept > 0) global::System.Threading.Interlocked.Increment(ref Index.SpillCount[Kind]);
 }
 }

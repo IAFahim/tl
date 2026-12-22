@@ -273,6 +273,7 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
+                    if (Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion))) Unpack(in chunk);
                 }
                 else
                     Unclock(in chunk, count);
@@ -280,7 +281,7 @@ namespace Tl.Unity
             if (HorizonLimit > 0 && hasHorizon)
             {
                 horizons = (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr();
-                if (ForgetHorizons || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
+                if (ForgetHorizons || chunk.DidOrderChange(LastSystemVersion) || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
                 {
                     UnsafeUtility.MemClear(horizons, count);
                     if (clocks != null)
@@ -345,8 +346,19 @@ namespace Tl.Unity
             }
             ctx.Defer();
             if (paramChunk) tables.FastPulseMask = 0;
-            var block = hasDenseChunk && Pack != null ? Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle)) : null;
-            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0)) return;
+            ctx.HadSampled = HadSampled(in chunk);
+            if (ctx.HadSampled) ctx.CopiesRO = (TimelinePlaying*)chunk.GetRequiredComponentDataPtrRO(ref PlayingHandle);
+            for (var row = 0; ctx.CopiesRO != null && row < count; row++)
+                if (ctx.CopiesRO[row].Copies != 0 && ((row < 64 ? playing.ULong0 : playing.ULong1) >> (row & 63) & 1) == 0) ctx.Sampled(row, 0);
+            var info = hasDenseChunk ? chunk.GetChunkComponentData(ref DenseChunkHandle) : default;
+            var block = Pack != null ? Pack->Find(in chunk, in info) : null;
+            if (playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0))
+            {
+                var lost = block == null && info.Pool != 0;
+                if (lost || playbackChanged || Space != null && chunk.DidOrderChange(LastSystemVersion)) Unpack(in chunk);
+                if (lost) chunk.GetChunkComponentDataRW(ref DenseChunkHandle) = default;
+                if (!requested) return;
+            }
             ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
             if (requested)
             {
@@ -400,10 +412,7 @@ namespace Tl.Unity
             if (hasPlaying || block != null)
             {
                 var reverse = global::Tl.SlotWord.WorldReverse(StepDir > 0);
-                var hadSampled = Index.PrevSampledCount == null || *Index.PrevSampledCount != 0;
-                var copiesRo = hadSampled ? (TimelinePlaying*)chunk.GetRequiredComponentDataPtrRO(ref PlayingHandle) : null;
-                ctx.CopiesRO = copiesRo;
-                ctx.HadSampled = hadSampled;
+                var copiesRo = ctx.CopiesRO;
                 var anyClosed = (ctx.Closed0 | ctx.Closed1) != 0;
                 var sink = new UnityPulseSink { Cursor = (KindCursor*)UnsafeUtility.AddressOf(ref ctx), EntityHandle = EntityHandle, Entities = null, ThreadIndex = ThreadIndex, IsActive = true };
                 var settleParamRows = paramChunk && Space != null && clocks == null;
@@ -414,7 +423,7 @@ namespace Tl.Unity
                     return;
                 }
                 if (settleParamRows)
-                    for (var row = 0; row < count; row++) SettleParamRow(playbacks[row], horizons, row);
+                    for (var row = 0; row < count; row++) Unpack(playbacks[row], horizons, row);
                 if (clocks == null && horizons == null)
                 {
                     var allPlaying = count <= 64
@@ -514,6 +523,12 @@ namespace Tl.Unity
             var all1 = count <= 64 ? 0ul : count == 128 ? ~0ul : (1ul << (count - 64)) - 1;
             if ((playing.ULong0 & all0) != block->Rows0 || (playing.ULong1 & all1) != block->Rows1) return false;
             if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;
+            if (((all0 ^ block->Rows0) | (all1 ^ block->Rows1)) != 0 && HadSampled(in chunk))
+            {
+                var copies = (TimelinePlaying*)chunk.GetRequiredComponentDataPtrRO(ref PlayingHandle);
+                for (var row = 0; row < count; row++)
+                    if (copies[row].Copies != 0) return false;
+            }
             var handles = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles);
             for (var kinds = block->Reach & ~Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
             {
@@ -529,6 +544,8 @@ namespace Tl.Unity
             Keep(in chunk, block, chunk.GetBufferAccessorRO(ref PlaybackHandle));
             return true;
         }
+
+        bool HadSampled(in ArchetypeChunk chunk) => Index.PrevSampledCount == null || *Index.PrevSampledCount != 0 || chunk.DidOrderChange(LastSystemVersion);
 
         void Keep(in ArchetypeChunk chunk, PackBlock* block, BufferAccessor<Playback> buffers)
         {
@@ -882,7 +899,15 @@ namespace Tl.Unity
             KindPackKernels.Look(Pack->Tables, Pack->Now, StepDir < 0, slots, counts, rows0, rows1, block->Lanes, (int)(DenseTo - block->From), block->Window);
         }
 
-        void SettleParamRow(DynamicBuffer<Playback> buffer, byte* horizons, int row)
+        void Unpack(in ArchetypeChunk chunk)
+        {
+            var playbacks = chunk.GetBufferAccessorRO(ref PlaybackHandle);
+            for (var row = 0; row < chunk.Count; row++)
+                if (DenseSlots.IsDense((global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr(), playbacks[row].Length))
+                    Unpack(chunk.GetBufferAccessor(ref PlaybackHandle)[row], null, row);
+        }
+
+        void Unpack(DynamicBuffer<Playback> buffer, byte* horizons, int row)
         {
             var slots = (global::Tl.Playback*)buffer.GetUnsafePtr();
             if (!DenseSlots.IsDense(slots, buffer.Length)) return;

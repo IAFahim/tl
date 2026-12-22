@@ -187,7 +187,7 @@ namespace Tl.Unity
                 if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
             for (var i = 0; i < Held; i++) Blocks[i].Free();
             BlockCount = FreeCount = Gathers = 0;
-            Spread = 0;
+            UnsafeUtility.MemClear(Used, 2L * Tables->Timelines);
             Epoch++;
         }
 
@@ -269,9 +269,8 @@ namespace Tl.Unity
         {
             var free = global::System.Threading.Interlocked.Decrement(ref FreeCount);
             var at = free >= 0 ? Freed[free] : global::System.Threading.Interlocked.Increment(ref BlockCount) - 1;
-            info = default;
-            if (at >= BlockCapacity) return null;
             info = new TimelineDenseChunk { Pool = Pool, Block = at };
+            if (at >= BlockCapacity) return null;
             var block = Blocks + at;
             *block = default;
             block->Chunk = chunk;
@@ -286,7 +285,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
         internal long Clock;
         internal uint Sequence;
-        internal bool Back;
+        internal bool Back, Walks;
         public ulong Lanes;
 
         public bool Settles => World == null && Space != null;
@@ -296,7 +295,7 @@ namespace Tl.Unity
             if (dense.IsEmptyIgnoreFilter) return default;
             var clock = dense.GetSingleton<TimelineDense>();
             if (clock.Space == null) return default;
-            var view = new KindPackView { Space = clock.Space, Clock = clock.Clock, Sequence = clock.Sequence, Back = !forward };
+            var view = new KindPackView { Space = clock.Space, Clock = clock.Clock, Sequence = clock.Sequence, Back = clock.Direction < 0, Walks = clock.Direction < 0 == forward };
             var library = index.Dense;
             if (library == null || library->DispatchingCarriedPulses || clock.World == null || !clock.World->Binds(in index)) return view;
             view.World = clock.World;
@@ -320,6 +319,7 @@ namespace Tl.Unity
             rows.Clock = Clock;
             rows.Sequence = Sequence;
             rows.Back = Back;
+            rows.Walks = Walks;
             var block = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
             if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && (!block->Live || Sequence - block->From < PackTables.Ahead))
             {
@@ -378,7 +378,7 @@ namespace Tl.Unity
         internal long Clock;
         internal uint Sequence;
         internal int Lanes;
-        internal bool Back;
+        internal bool Back, Walks;
 
         public int Room => Record != null ? 0 : Tables->Record(Lanes) + 64;
 
@@ -404,7 +404,9 @@ namespace Tl.Unity
             KindPackKernels.Straight(Tables, World->Now, Back, slots, counts, Rows0, Rows1, Lanes, Record);
         }
 
-        public bool Packs(int kind) => (uint)kind < 64u && (Tables->Kinds >> kind & 1) != 0;
+        public void Walk() => Walks = true;
+
+        public bool Packs(int kind) => (uint)kind < 64u && ((Walks ? Tables->Pulses : Tables->Kinds) >> kind & 1) != 0;
 
         public v128 Hits(int kind, v128 rows)
         {

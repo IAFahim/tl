@@ -41,10 +41,12 @@ namespace Tl.Unity
         public int Capacity;
         int _peak;
 
-        public void Clear()
+        public void Clear() => Keep(0);
+
+        public void Keep(int count)
         {
             _peak = Math.Max(_peak, Count);
-            Count = 0;
+            Count = count;
         }
 
         internal void Trim()

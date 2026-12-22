@@ -417,6 +417,7 @@ namespace Tl.Unity
 
             if (header.HasDense != 0)
             {
+                if (denseSpace != null && _playbacks.CalculateEntityCount() != header.EntityCount) Unpack(manager, in currentDense);
                 currentDense.Clock = header.DenseClock;
                 currentDense.Direction = header.DenseDirection;
                 currentDense.Sequence = header.DenseSequence;
@@ -434,6 +435,21 @@ namespace Tl.Unity
             }
 
             return ReadEntities(manager, reader, in header, denseSpace, apply: true);
+        }
+
+        private void Unpack(EntityManager manager, in TimelineDense dense)
+        {
+            var handle = manager.GetBufferTypeHandle<Playback>(false);
+            using var chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            foreach (var chunk in chunks)
+            {
+                var playbacks = chunk.GetBufferAccessor(ref handle);
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
+                    if (DenseSlots.IsDense(slots, playbacks[row].Length)) DenseSlots.Settle(dense.Space, slots, playbacks[row].Length, dense.Clock);
+                }
+            }
         }
 
         private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, bool apply)
@@ -512,7 +528,7 @@ namespace Tl.Unity
                     if (!ReadDynamicBuffer(manager, in chunk, row, _entries[k], ref reader, apply, legacy))
                         return false;
                 for (var k = 0; k < _actives.Length; k++)
-                    if (!ReadDynamicComponent(manager, in chunk, row, _actives[k], ref reader, apply))
+                    if (!ReadDynamicComponent(manager, in chunk, row, _actives[k], ref reader, apply, true))
                         return false;
                 for (var k = 0; k < _enableds.Length; k++)
                     if (!ReadDynamicComponent(manager, in chunk, row, _enableds[k], ref reader, apply))
@@ -902,17 +918,22 @@ namespace Tl.Unity
             }
         }
 
-        private static bool ReadDynamicComponent(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref SnapshotReader reader, bool apply)
+        private static bool ReadDynamicComponent(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref SnapshotReader reader, bool apply, bool active = false)
         {
             if (!reader.TryReadFlag(out var present))
                 return false;
-            if (!present)
+            if (!present && !(apply && active))
                 return true;
             if (!st.Valid)
                 return false;
 
             var type = apply ? ComponentType.ReadWrite(st.TypeIndex) : ComponentType.ReadOnly(st.TypeIndex);
             var handle = manager.GetDynamicComponentTypeHandle(type);
+            if (!present)
+            {
+                if (chunk.Has(ref handle)) chunk.SetComponentEnabled(ref handle, row, false);
+                return true;
+            }
             var enabled = false;
             if (!chunk.Has(ref handle) || (st.IsEnableable && !reader.TryReadFlag(out enabled)) ||
                 !reader.TryTake(1, st.ElementSize, out var bytes))
@@ -935,20 +956,16 @@ namespace Tl.Unity
         {
             if (!reader.TryReadFlag(out var present))
                 return false;
-            if (!present)
-            {
-                if (apply && st.TypeIndex == TypeManager.GetTypeIndex<KindEntryProvenance>())
-                {
-                    var provenance = manager.GetBufferTypeHandle<KindEntryProvenance>(false);
-                    if (chunk.Has(ref provenance)) chunk.GetBufferAccessor(ref provenance)[row].Clear();
-                }
-                return true;
-            }
             if (!st.Valid)
-                return false;
+                return !present;
 
             var type = apply ? ComponentType.ReadWrite(st.TypeIndex) : ComponentType.ReadOnly(st.TypeIndex);
             var handle = manager.GetDynamicComponentTypeHandle(type);
+            if (!present)
+            {
+                if (apply && chunk.Has(ref handle)) chunk.GetUntypedBufferAccessor(ref handle).ResizeUninitialized(row, 0);
+                return true;
+            }
             var stride = legacy && st.LegacyElementSize != 0 ? st.LegacyElementSize : st.ElementSize;
             if (!chunk.Has(ref handle) || !reader.TryRead(out int count) || !reader.TryTake(count, stride, out var bytes))
                 return false;
