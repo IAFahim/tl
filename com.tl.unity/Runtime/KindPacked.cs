@@ -56,8 +56,6 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal global::Tl.KindPack* Source;
         internal long Bytes;
 
-        internal readonly ulong Lanes => Pulses | WalkPulses;
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal readonly int Record(int lanes) => lanes * (2 * Slots + 4 * Floats);
 
@@ -404,8 +402,6 @@ namespace Tl.Unity
         }
 
         public bool Packs(int kind) => (uint)kind < 64u && (Tables->Kinds >> kind & 1) != 0;
-
-        public bool Walks(int kind) => (uint)kind < 64u && ((Tables->WalkSpans | Tables->WalkPulses) >> kind & 1) != 0;
 
         public v128 Hits(int kind, v128 rows)
         {
