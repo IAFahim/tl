@@ -20,12 +20,12 @@ internal sealed partial class SystemEmitter
         _source.Append("void global::Tl.IOnDemandRow.Kinds<TVisitor>(ref TVisitor visitor)\n{\n");
         for (var i = 0; i < row.Kinds.Count; i++)
             _source.Append($"visitor.Visit<global::TlOnDemand.{row.Id}_{i}, {row.Kinds[i].Kind.ValueTypeName}, {kinds[i]}>({i}, {row.Kinds[i].Writes}UL, default);\n");
-        _source.Append($"}}\nvoid global::Tl.IOnDemandRow.Lanes(ref global::Tl.OnDemandLanes lanes)\n{{\nvar __r = (@{row.Name}*)null;\n");
+        _source.Append($"}}\nvoid global::Tl.IOnDemandRow.Lanes(ref global::Tl.OnDemandLanes lanes)\n{{\n@{row.Name} __row;\nvar __r = &__row;\nlanes.Of(__r);\n");
         foreach (var column in row.Columns)
         {
             if (!row.Kinds.Any(k => k.Kind.ApplyParams.Concat(k.Kind.IdleParams ?? []).Any(p => p.TypeName == column.TypeName))) continue;
             foreach (var lane in column.Lanes)
-                _source.Append($"fixed ({lane.Type}* __p = &__r->{lane.Path}) lanes.{(lane.Shape == LaneShape.Choice ? $"Choice(__p, sizeof({lane.Type}))" : "Add(__p)")};\n");
+                _source.Append($"lanes.{(lane.Shape == LaneShape.Choice ? $"Choice(&__r->{lane.Path}, sizeof({lane.Type}))" : $"Add(&__r->{lane.Path})")};\n");
         }
         _source.Append($"}}\nulong global::Tl.IOnDemandRow.Column<T>(out int offset)\n{{\n@{row.Name} __r;\noffset = 0;\nif (typeof(T) == typeof(@{row.Name})) return ulong.MaxValue;\n");
         for (var c = 0; c < row.Columns.Count; c++)

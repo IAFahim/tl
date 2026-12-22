@@ -60,7 +60,10 @@ public unsafe struct OnDemandLanes
 
     internal List<(int Offset, Shape Shape)> Items;
 
-    void At(void* offset, Shape shape) => Items.Add(((int)offset, shape));
+    byte* _row;
+
+    public void Of(void* row) => _row = (byte*)row;
+    void At(void* lane, Shape shape) => Items.Add(((int)((byte*)lane - _row), shape));
     public void Add(sbyte* at) => At(at, Shape.I8);
     public void Add(byte* at) => At(at, Shape.U8);
     public void Add(short* at) => At(at, Shape.I16);

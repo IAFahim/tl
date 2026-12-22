@@ -55,11 +55,17 @@ internal unsafe struct Elapsed : IHistory
             ref readonly var s = ref Slots[i];
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
             int row = Motion.RowOf(in s), at = Motion.PlaceOf(in s);
-            if (Motion.Moves(s.Flags) && Motion.Crossings(in s, Ticks) is not 0 and var crossed)
+            if (Motion.Moves(s.Flags))
             {
-                if (!Motion.Locate(in s, crossed, out var place)) continue;
-                row = place.Row;
-                at = place.To;
+                var until = Motion.Crossings(in s, Ticks);
+                for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
+                    if (Motion.Locate(in s, crossing, out var pulsed) && plan->First[pulsed.Row] is >= 0 and var start && plan->Lasts[plan->Find(start, pulsed.To)].Pulses != 0) return false;
+                if (until != 0)
+                {
+                    if (!Motion.Locate(in s, until, out var place)) continue;
+                    row = place.Row;
+                    at = place.To;
+                }
             }
             var first = plan->First[row];
             if (first >= 0 && plan->Lasts[plan->Find(first, at)].Spans != 0) return false;

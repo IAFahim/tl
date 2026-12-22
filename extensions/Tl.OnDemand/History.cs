@@ -35,7 +35,7 @@ internal unsafe struct Straight<THistory> : IOnDemandVisitor where THistory : st
             return;
         }
         var last = plan->Class == KindClass.Unused ? 0 : History.Last<TKind, TValue, TDelta, TSum>(kind, code);
-        if (last != History.Ticks && (code.Traits & OnDemandTraits.Idle) != 0 && History.Rests<TKind, TValue, TDelta, TSum>(kind, code)) code.Idle(Row);
+        if ((code.Traits & OnDemandTraits.Idle) != 0 && History.Rests<TKind, TValue, TDelta, TSum>(kind, code)) code.Idle(Row);
         else if (last != 0 && History.Fold<TKind, TValue, TDelta, TSum>(kind, code, last, out var total)) code.Apply(in total, Row);
     }
 }
@@ -61,7 +61,7 @@ internal unsafe struct Woven<THistory> : IOnDemandVisitor where THistory : struc
         {
             var at = 0L;
             for (var k = 0; k < kinds; k++)
-                if (last[k] > _after && (at == 0 || last[k] < at)) at = last[k];
+                if (Math.Abs(last[k]) > _after && (at == 0 || Math.Abs(last[k]) < at)) at = Math.Abs(last[k]);
             _until = at == 0 ? History.Ticks : at - 1;
             _phase = Phase.Between;
             if (_until > _after) default(TRow).Kinds(ref this);
@@ -90,12 +90,9 @@ internal unsafe struct Woven<THistory> : IOnDemandVisitor where THistory : struc
         if (_phase == Phase.Find)
         {
             _last[kind] = plan->Class == KindClass.Unused ? 0 : History.Last<TKind, TValue, TDelta, TSum>(kind, code);
-            if (_last[kind] != History.Ticks && (code.Traits & OnDemandTraits.Idle) != 0 && History.Rests<TKind, TValue, TDelta, TSum>(kind, code)) _last[kind] = History.Ticks;
+            if ((code.Traits & OnDemandTraits.Idle) != 0 && History.Rests<TKind, TValue, TDelta, TSum>(kind, code)) _last[kind] = -History.Ticks;
         }
-        else if (_phase == Phase.At && _last[kind] == _until)
-        {
-            if (plan->Class != KindClass.Unused && History.Fold<TKind, TValue, TDelta, TSum>(kind, code, _until, out var total)) code.Apply(in total, Row);
-            else code.Idle(Row);
-        }
+        else if (_phase == Phase.At && _last[kind] == -_until) code.Idle(Row);
+        else if (_phase == Phase.At && _last[kind] == _until && History.Fold<TKind, TValue, TDelta, TSum>(kind, code, _until, out var total)) code.Apply(in total, Row);
     }
 }
