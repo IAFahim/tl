@@ -21,7 +21,7 @@ namespace Tl.Unity
 
         sealed class Draft
         {
-            const int WordLimit = 8, FlagBits = 12, CellLimit = ushort.MaxValue + 1, Sum = 1, Or = 4, UShort = 3;
+            const int WordLimit = 8, FlagBits = 12, CellLimit = ushort.MaxValue + 1, Sum = 1, Most = 2, Least = 3, Or = 4, UShort = 3;
 
             readonly KindIndex _index;
             readonly global::Tl.KindLanes* _shapes;
@@ -167,25 +167,25 @@ namespace Tl.Unity
 
             void Narrow()
             {
-                int words = 0;
-                var tops = 0ul;
-                for (var k = 0; k < 64; k++)
+                var words = 0;
+                for (var i = 0; i < 128; i++) words += Tops(i);
+                for (var i = 127; i >= 0 && words + ((_holes & _spans | _ringing) != 0 ? 1 : 0) > WordLimit; i--)
                 {
-                    if (((_spans | _pulses) >> k & 1) == 0 || _shapes[k].Combine == Sum) continue;
-                    tops |= 1ul << k;
-                    words += Tops(k);
-                }
-                while (words + ((_holes & _spans | _ringing) != 0 ? 1 : 0) > WordLimit)
-                {
-                    var kind = Highest((tops & _pulses) != 0 ? tops & _pulses : tops);
-                    for (var k = 0; k < 64; k++)
-                        if (kind == 1ul << k) words -= Tops(k);
-                    tops &= ~kind;
-                    Walk(kind);
+                    var tops = Tops(i);
+                    if (tops == 0) continue;
+                    words -= tops;
+                    Walk(1ul << i);
                 }
             }
 
-            int Tops(int kind) => _shapes[kind].Combine is 2 or 3 ? _shapes[kind].Count : 1;
+            bool Packs(int use) => ((use < 64 ? _spans : _pulses) >> use & 1) != 0;
+
+            int Tops(int use)
+            {
+                if (!Packs(use)) return 0;
+                ref var shape = ref _shapes[use & 63];
+                return shape.Combine == Sum ? 0 : shape.Combine is Most or Least ? shape.Count : 1;
+            }
 
             void Walk(ulong kinds)
             {
@@ -195,12 +195,7 @@ namespace Tl.Unity
                 _pulses &= ~kinds;
             }
 
-            static int Count(ulong value)
-            {
-                var count = 0;
-                for (; value != 0; value &= value - 1) count++;
-                return count;
-            }
+            static int Pop(ulong value) => global::Tl.KindStore.Pop(value);
 
             static ulong Highest(ulong value)
             {
@@ -211,9 +206,9 @@ namespace Tl.Unity
             int Flags(bool weighed)
             {
                 _walkPulses = _ringing;
-                var fixedBits = Count(_holes & _spans) + Count(_walkPulses);
+                var fixedBits = Pop(_holes & _spans) + Pop(_walkPulses);
                 if (!weighed) _marked = fixedBits == 0 ? _zeros : 0;
-                if (fixedBits + Count(_zeros & _spans & ~_marked) > FlagBits) _marked = _zeros;
+                if (fixedBits + Pop(_zeros & _spans & ~_marked) > FlagBits) _marked = _zeros;
                 for (; fixedBits > FlagBits && _walkPulses != 0; fixedBits--) _walkPulses &= ~Highest(_walkPulses);
                 for (; fixedBits > FlagBits; fixedBits--) Walk(Highest(_holes & _spans));
                 var bits = 0;
@@ -222,7 +217,7 @@ namespace Tl.Unity
                     var set = i < 64 ? (_holes | _zeros & ~_marked) & _spans : _walkPulses;
                     _bitOf[i] = (set >> i & 1) != 0 ? bits++ : -1;
                 }
-                if ((_spans | _pulses) == 0 && bits == 0) _solid = true;
+                _solid = bits == 0 && (_solid || (_spans | _pulses) == 0);
                 return bits;
             }
 
@@ -238,7 +233,7 @@ namespace Tl.Unity
                 for (var i = 0; i < 128; i++)
                 {
                     var k = i & 63;
-                    if (((i < 64 ? _spans : _pulses) >> k & 1) == 0) continue;
+                    if (!Packs(i)) continue;
                     var shape = _shapes[k];
                     lanes[next] = (_marked >> k & 1) == 0 ? shape : new global::Tl.KindLanes(shape.Combine, false, shape.Bytes) { Pulses = shape.Pulses, Count = shape.Count, List = shape.List };
                     spans[next] = _index.Values[k];
@@ -330,8 +325,8 @@ namespace Tl.Unity
                     widths[p->Word[w].Third - p->Word[w].Second]++;
                     widths[p->Word[w].Bits - p->Word[w].Third]++;
                 }
-                var count = Count(kinds);
-                var flags = Count(_holes & _spans) + Count(_walkPulses) + (_solid ? 1 : 0);
+                var count = Pop(kinds);
+                var flags = Pop(_holes & _spans) + Pop(_walkPulses) + (_solid ? 1 : 0);
                 if (_marked != 0) widths[1] -= count;
                 var listed = Place(p, widths, flags + count);
                 widths[1] += count;
