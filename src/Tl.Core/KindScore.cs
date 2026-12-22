@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using static Tl.KindStore;
 
 using static Tl.PlaybackFlags;
@@ -117,6 +118,8 @@ public unsafe struct KindBuild
     internal bool ByFeeder;
     internal bool Filling;
     internal bool Split;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public byte Exact;
 
     public static KindBuild Of<TFill>(in KindScore score, LibraryTimeline* timelines, KindValues* views, int* row, bool byFeeder, ref TFill fill) where TFill : struct, IKindFill
         => Of(in score, timelines, views, row, byFeeder, ref fill, false);
@@ -167,9 +170,14 @@ public unsafe struct KindBuild
     {
         if ((uint)kind >= 64 || routes == null) return;
         var v = Views + kind;
+        var exact = Exact;
+        Exact = 0;
         if (Filling)
         {
-            if ((Kinds >> kind & 1) != 0) v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity);
+            if ((Kinds >> kind & 1) == 0) return;
+            v->Ordered = exact > 1;
+            try { v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity); }
+            catch when (exact != 0) { v->Part = -1; }
             return;
         }
         if ((Kinds >> kind & 1) != 0 || Shift > 27) return;
@@ -211,6 +219,9 @@ public unsafe struct KindValues
     public int Rows;
     public int Reversed;
     public long Bytes;
+    internal bool Ordered;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool Mixed;
 
     [MethodImpl(Inline)]
     public uint* HeadOf(ushort timeline, ushort tick)
@@ -224,7 +235,7 @@ public unsafe struct KindValues
     public byte* RowOf(ushort timeline, ushort tick)
     {
         var head = HeadOf(timeline, tick);
-        return head == null || (*head >> Shift & 1) == 0 ? null : (byte*)head;
+        return head == null || (*head >> Shift & 7) == 0 ? null : (byte*)head;
     }
 
     public void Fill<T, TSpans>(in KindScore score, LibraryTimeline* timelines, int kind, ushort* routes, bool byFeeder, ref TSpans spans, T identity = default) where T : unmanaged where TSpans : struct, IKindSpanValues<T>
@@ -241,6 +252,7 @@ public unsafe struct KindValues
                     *(uint*)at |= 1u << Shift;
                     if (mirror != null) *(uint*)mirror |= 1u << Shift;
                 }
+                var mixed = false;
                 for (var d = 0; d < 2; d++)
                 {
                     var has = false;
@@ -250,7 +262,11 @@ public unsafe struct KindValues
                         var span = score.Spans + f;
                         var route = routes[byFeeder ? span->Feeder : span->Ordinal];
                         if ((route >> 8) != Part || span->Step == null || !spans.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var next)) continue;
-                        if (has) spans.Combine(ref total, in next);
+                        if (has)
+                        {
+                            spans.Combine(ref total, in next);
+                            mixed = Ordered;
+                        }
                         else
                         {
                             total = next;
@@ -264,6 +280,10 @@ public unsafe struct KindValues
                     *(uint*)mirror |= 2u << (Shift + 1 - d);
                     *(T*)(mirror + (d == 0 ? Back : Front)) = total;
                 }
+                if (!mixed) continue;
+                Mixed = true;
+                *(uint*)at &= ~(1u << Shift);
+                if (mirror != null) *(uint*)mirror &= ~(1u << Shift);
             }
         for (var r = 0; r < Rows; r++)
             for (var d = 0; d < 2; d++)
@@ -291,6 +311,7 @@ public unsafe struct KindPulseValues
     public int Stride;
     public int Cells;
     internal int Part;
+    internal int* Origin;
     public long Bytes;
 
     internal static KindPulseValues Build<T, TEval, TSteps>(in KindTables t, int kind, int part, ushort* routes, ref TEval eval, ref TSteps steps)
@@ -305,6 +326,7 @@ public unsafe struct KindPulseValues
         try
         {
             var vals = new List<T>();
+            var origins = new List<int>();
             var feeders = t.Sec.Feeders;
             for (var tl = 0; tl < t.TimelineCount; tl++)
             {
@@ -333,7 +355,9 @@ public unsafe struct KindPulseValues
                             if ((route >> 8) != part) continue;
                             var step = steps.StepOf(id, ev.Window, (ushort)tick);
                             if (step == null || tick < step->WindowStart || tick >= step->WindowEnd) continue;
-                            if (eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) vals.Add(v);
+                            if (!eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) continue;
+                            vals.Add(v);
+                            origins.Add(ev.Window << 16 | feeder->Ordinal);
                         }
                     }
                 }
@@ -342,6 +366,8 @@ public unsafe struct KindPulseValues
             var stride = sizeof(T);
             data = (byte*)Zeroed((nuint)Math.Max(1, vals.Count) * (nuint)stride);
             for (var i = 0; i < vals.Count; i++) *(T*)(data + (nuint)i * (nuint)stride) = vals[i];
+            var origin = Zeroed<int>(Math.Max(1, vals.Count));
+            for (var i = 0; i < vals.Count; i++) origin[i] = origins[i];
             return new KindPulseValues
             {
                 Start = start,
@@ -349,7 +375,8 @@ public unsafe struct KindPulseValues
                 Stride = stride,
                 Cells = cells,
                 Part = part,
-                Bytes = (long)(cells + 1) * 4 + (long)vals.Count * stride,
+                Origin = origin,
+                Bytes = (long)(cells + 1) * 4 + (long)vals.Count * (stride + 4),
             };
         }
         catch
@@ -360,10 +387,36 @@ public unsafe struct KindPulseValues
         }
     }
 
+    internal static KindPulseValues Build<T, TEval>(in KindScore score, LibraryTimeline* timelines, int kind, int part, ushort* routes, ref TEval eval)
+        where T : unmanaged where TEval : struct, IKindSpanValues<T>
+    {
+        var all = new KindPulseValues { Start = Zeroed<int>(2 * score.Cells + 1), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
+        var values = new List<T>();
+        for (var t = 0; t < score.TimelineCount; t++)
+            for (var tick = 0; tick < timelines[t].Duration; tick++)
+            {
+                var cell = score.CellOf((ushort)(t + 1), tick, kind);
+                if (cell < 0) break;
+                for (var d = 0; d < 2; d++)
+                {
+                    for (var f = score.Start[cell]; f < score.Start[cell + 1]; f++)
+                    {
+                        var span = score.Spans + f;
+                        var route = routes[span->Ordinal];
+                        if (route >> 8 == part && span->Step != null && eval.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var v)) values.Add(v);
+                    }
+                    all.Start[2 * cell + d + 1] = values.Count;
+                }
+            }
+        for (var n = 1; n <= all.Cells; n++) all.Start[n] = Math.Max(all.Start[n], all.Start[n - 1]);
+        all.Data = (byte*)Zeroed<T>(Math.Max(1, values.Count));
+        for (var i = 0; i < values.Count; i++) ((T*)all.Data)[i] = values[i];
+        return all;
+    }
+
     internal void Free()
     {
-        NativeMemory.AlignedFree(Start);
-        NativeMemory.AlignedFree(Data);
+        Free4(Start, Data, Origin);
         this = default;
     }
 }

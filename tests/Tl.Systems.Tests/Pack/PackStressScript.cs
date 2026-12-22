@@ -91,7 +91,7 @@ public sealed class PackScript
     static readonly PackReference Slowest = new("slow reference", static kinds => { kinds.DenseEnabled = false; kinds.PulseHitsEnabled = false; });
 
     public PackReference[] References => Slow ? [Plain, Slowest] : [Plain];
-    public Action<KindStore> New => kinds => { kinds.PackLimit = Limit; };
+    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
     public int Packed(KindStore kinds) => kinds.PackedEntities;
 
     public PackAct[] Sorted() => Acts.OrderBy(static a => a.Step).ThenBy(static a => a.Frame).ThenBy(static a => a.At).ToArray();

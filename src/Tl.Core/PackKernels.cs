@@ -274,24 +274,34 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < Lanes; i++)
+        for (var i = 0; i < Lanes; i++) One<T, TCell>(cells + i, columns, in word, frame, record + i);
+    }
+
+    internal static void One<TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    {
+        if (word.Top == PackTop.Most) One<byte, TCell>(cells, columns, in word, frame, record);
+        else if (word.Top == PackTop.Any) One<int, TCell>(cells, columns, in word, frame, record);
+        else One<long, TCell>(cells, columns, in word, frame, record);
+    }
+
+    [MethodImpl(Optimized)]
+    static void One<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    {
+        int a = 0, b = 0, c = 0;
+        ushort best = 0;
+        for (var k = 0; k < columns; k++)
         {
-            int a = 0, b = 0, c = 0;
-            ushort best = 0;
-            for (var k = 0; k < columns; k++)
-            {
-                var x = frame[At(cells + k * Lanes + i)];
-                best = Top<T>(best, x, word.Rank);
-                var sum = x & word.Sums;
-                a += sum;
-                b += sum >> second;
-                c += sum >> third;
-            }
-            record[i] = (ushort)(a - (b << second));
-            record[64 + i] = (ushort)(b - (c << third - second));
-            record[128 + i] = (ushort)c;
-            record[192 + i] = (ushort)(best >> key);
+            var x = frame[At(cells + k * Lanes)];
+            best = Top<T>(best, x, word.Rank);
+            var sum = x & word.Sums;
+            a += sum;
+            b += sum >> word.Second;
+            c += sum >> word.Third;
         }
+        record[0] = (ushort)(a - (b << word.Second));
+        record[64] = (ushort)(b - (c << word.Third - word.Second));
+        record[128] = (ushort)c;
+        record[192] = (ushort)(best >> word.Key);
     }
 
     [MethodImpl(Inline)]

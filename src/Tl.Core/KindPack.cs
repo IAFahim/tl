@@ -11,6 +11,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
     internal readonly bool Linear = linear;
     internal readonly int Bytes = bytes;
     internal bool Pulses;
+    public byte Lists;
+    public bool Idles;
     internal int Count;
     internal LaneList List;
 
@@ -23,6 +25,8 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
         }
         Count++;
     }
+
+    internal readonly bool Alone => Lists == KindLists.Pulses && Count == 0;
 
     internal readonly bool Fits
     {
@@ -106,6 +110,7 @@ internal unsafe struct PackKind
     internal int First, Count, Bytes, Marks;
     internal ulong Lanes;
     internal fixed ushort Mark[Refs];
+    internal fixed ushort Side[3];
 }
 
 internal unsafe struct KindPack
@@ -113,7 +118,7 @@ internal unsafe struct KindPack
     internal const int Ahead = 32, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed;
-    internal ulong Kinds, Pulses;
+    internal ulong Kinds, Pulses, Listed, Ties;
     internal int* First;
     internal int* Now;
     internal int* Duration;
@@ -121,6 +126,7 @@ internal unsafe struct KindPack
     internal byte* Used;
     internal ushort* Calm;
     internal int* CalmAt;
+    internal byte* Edges;
     internal ushort* Spans;
     internal float* Lifts;
     internal ushort* Frame;
@@ -129,6 +135,11 @@ internal unsafe struct KindPack
     internal PackWord* Word;
     internal PackField* Fields;
     internal PackKind* Kind;
+    internal KindLists* Lists;
+    internal ushort* Ear;
+    internal ushort* EarBit;
+    internal ushort* Ticks;
+    internal int Hears;
     internal long Clock;
     internal long Bytes;
     internal bool Gathers;
@@ -155,6 +166,13 @@ internal unsafe struct KindPack
     {
         var half = reverse != backward ? 1 : 0;
         return Calm[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
+    }
+
+    [MethodImpl(Inline)]
+    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward)
+    {
+        var half = reverse != backward ? 1 : 0;
+        return (PackEdge)Edges[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
     }
 
     internal void Use(int timeline, bool reverse)
@@ -206,7 +224,10 @@ internal unsafe struct KindPack
         Free4(p->Lifts, p->Frame, p->Rise, p->Where);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
-        Free4(p->Word, p->Fields, p->Kind, p);
+        for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
+        Free4(p->Word, p->Fields, p->Kind, p->Lists);
+        NativeMemory.AlignedFree(p->Ticks);
+        Free4(p->Edges, p->Ear, p->EarBit, p);
     }
 
     [MethodImpl(Inline)]

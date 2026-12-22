@@ -326,7 +326,7 @@ internal static partial class SystemReader
             }
             else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Symbols.Name(kindType))) foreign[Symbols.Name(kindType)] = (kindType, site);
             var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Symbols.Name(method.ReturnType), new(ConsumerMethodKind.Feeder, parameters, [.. foldTypes], []));
-            result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation) });
+            result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation), Pure = IsPureFeeder(type, method, contracts, compilation) });
         }
         return result;
     }
@@ -585,16 +585,33 @@ internal static partial class SystemReader
                 break;
             }
             var routed = new List<KindDecl>();
-            var precombined = 0;
-            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Route(kind, a, kindSites, diagnostics, ref precombined));
+            int precombined = 0, inferred = perSystem[a.System.TypeName].Count(static k => k.Associative);
+            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Listing(Route(kind, a, kindSites, diagnostics, ref kind.Inferred ? ref inferred : ref precombined), a));
             return a with { Kinds = routed, Parallel = parallel };
         }).ToList();
+    }
+
+    static KindDecl Listing(KindDecl kind, SystemAssignment a)
+    {
+        if (kind.Foreign) return kind;
+        var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
+        var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
+        var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
+        static bool Tables(FeederDecl f) => f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
+        var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
+        return kind with
+        {
+            Listed = listed,
+            Cued = spans.Count > 0 && !kind.Precombined && !listed,
+            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(static f => f.Trigger != FeederTrigger.Marker && Tables(f)),
+            TakesRef = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? [])) is not null,
+        };
     }
 
     static KindDecl Route(KindDecl kind, SystemAssignment a, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, List<DeclarationDiagnostic> diagnostics, ref int precombined)
     {
         if (kind.Foreign) return kind;
-        if (kind.Associative)
+        if (kind.Associative || kind.Inferred)
         {
             var spans = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger == FeederTrigger.Span)
                 .OrderBy(static f => f.ConsumerMetadata, StringComparer.Ordinal).ThenBy(static f => f.MethodName, StringComparer.Ordinal).ToList();
@@ -607,8 +624,10 @@ internal static partial class SystemReader
                     var taken = feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
                     if (taken is not null) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' takes '{taken.TypeName}'";
                     else if (feeder.FlagRead.Length > 0) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' {feeder.FlagRead}";
+                    else if (kind.Inferred && !feeder.Pure) why = "impure";
                 }
                 if (why.Length == 0) { precombined++; return kind with { Precombined = true }; }
+                if (kind.Inferred) return kind with { Monoid = 0, LaneFields = [] };
                 Symbols.Error(diagnostics, kindSites[kind.TypeName], "TLGEN115", $"Kind '{kind.Name}' declares Associative but keeps the per-span path in system '{a.System.TypeName}': {why}. Precombined spans need span feeders that take only the frame and their folds and do not read Synthetic or Interrupted; move per-entity inputs into Apply.");
                 return kind;
             }

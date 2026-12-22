@@ -56,6 +56,7 @@ internal enum FeederTrigger : byte
 internal sealed record FeederDecl(string KindName, FeederTrigger Trigger, string MethodName, string ConsumerMetadata, string ValueTypeName, ConsumerMethod Method)
 {
     public string FlagRead { get; init; } = "";
+    public bool Pure { get; init; }
 }
 
 internal enum DerivedKind : byte { None, Sum, Set, While }
@@ -87,8 +88,15 @@ internal sealed record KindDecl(
     public DerivedKind Derived { get; init; }
     public IReadOnlyList<DerivedField> DerivedFields { get; init; } = [];
     public bool Associative { get; init; }
+    public bool Inferred { get; init; }
+    public bool Ordered { get; init; }
     public bool Precombined { get; init; }
     public bool PrecombinedPulses { get; init; }
+    public bool Listed { get; init; }
+    public bool Cued { get; init; }
+    public bool ListedPulses { get; init; }
+    public bool Pulsed => PrecombinedPulses || ListedPulses;
+    public bool TakesRef { get; init; }
     public int Monoid { get; init; }
     public bool Linear { get; init; }
     public bool Adds { get; init; }

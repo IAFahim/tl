@@ -103,7 +103,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
     static byte[] SnapshotEntitySlots(PlaybackTable table, int entity)
     {
         var count = table.CountOf(entity);
-        var ptr = table.SlotsOf(entity);
+        var ptr = table.SettledSlots(entity);
         var bytes = new byte[4 + count * sizeof(Playback)];
         MemoryMarshal.Write(bytes.AsSpan(0, 4), in count);
         if (count > 0)
@@ -114,7 +114,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
     static Playback* FindByTimeline(PlaybackTable table, int entity, ushort timeline)
     {
         var count = table.CountOf(entity);
-        var ptr = table.SlotsOf(entity);
+        var ptr = table.SettledSlots(entity);
         for (var i = 0; i < count; i++)
             if (ptr[i].Timeline == timeline)
                 return ptr + i;
@@ -124,7 +124,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
     static int CountLiveSlots(PlaybackTable table, int entity)
     {
         var count = table.CountOf(entity);
-        var ptr = table.SlotsOf(entity);
+        var ptr = table.SettledSlots(entity);
         var live = 0;
         for (var i = 0; i < count; i++)
             if (ptr[i].Timeline != 0 && (ptr[i].Flags & PlaybackFlags.Stopping) == 0)
@@ -239,10 +239,10 @@ public sealed unsafe class BoundaryAnd256SlotLaws
 
             Assert.Equal(1, pP.CountOf(1));
             Assert.Equal(1, pK.CountOf(1));
-            Assert.Equal((ushort)5, pP.SlotsOf(1)[0].Timeline);
-            Assert.Equal((ushort)5, pK.SlotsOf(1)[0].Timeline);
-            Assert.Equal((ushort)(bystanderBeforeP[6] + 1), pP.SlotsOf(1)[0].Tick);
-            Assert.Equal((ushort)(bystanderBeforeK[6] + 1), pK.SlotsOf(1)[0].Tick);
+            Assert.Equal((ushort)5, pP.SettledSlots(1)[0].Timeline);
+            Assert.Equal((ushort)5, pK.SettledSlots(1)[0].Timeline);
+            Assert.Equal((ushort)(bystanderBeforeP[6] + 1), pP.SettledSlots(1)[0].Tick);
+            Assert.Equal((ushort)(bystanderBeforeK[6] + 1), pK.SettledSlots(1)[0].Tick);
 
             for (var s = 0; s < 4; s++)
                 StepAll();
@@ -643,8 +643,8 @@ public sealed unsafe class BoundaryAnd256SlotLaws
                     if (c1[0].Sum != cR[0].Sum || c1[1].Sum != cR[1].Sum)
                         FuzzRunner.Fail("B4-Duration1And65535", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42340003UL, iter,
                             $"step {s} fwd={fwd} rate={rate} 1x=({c1[0].Sum},{c1[1].Sum}) rx=({cR[0].Sum},{cR[1].Sum})");
-                    Assert.Equal(p1x.SlotsOf(0)[0].Tick, pRx.SlotsOf(0)[0].Tick);
-                    Assert.Equal(p1x.SlotsOf(1)[0].Tick, pRx.SlotsOf(1)[0].Tick);
+                    Assert.Equal(p1x.SettledSlots(0)[0].Tick, pRx.SettledSlots(0)[0].Tick);
+                    Assert.Equal(p1x.SettledSlots(1)[0].Tick, pRx.SettledSlots(1)[0].Tick);
                 }
             }
 
@@ -662,9 +662,9 @@ public sealed unsafe class BoundaryAnd256SlotLaws
                     new KindFuzzSystem { CombineCol = c, EachCol = eCol, IdleCol = idle, FloatCol = flt, Input = inp }.Run(wH, pH, true);
                     if (s == 0) Assert.Equal(999, idle[1].Value);
                 }
-                Assert.Equal(0, pH.SlotsOf(0)[0].Tick);
+                Assert.Equal(0, pH.SettledSlots(0)[0].Tick);
                 Assert.Equal(-777, idle[1].Value);
-                Assert.Equal((ushort)2, pH.SlotsOf(1)[0].Tick);
+                Assert.Equal((ushort)2, pH.SettledSlots(1)[0].Tick);
             }
         });
     }
@@ -705,10 +705,10 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             {
                 wFull.Tick(pFull, true);
                 wFew.Tick(pFew, true);
-                Assert.Equal(pFew.SlotsOf(0)[0].Tick, pFull.SlotsOf(0)[0].Tick);
-                Assert.Equal(pFew.SlotsOf(0)[0].Flags, pFull.SlotsOf(0)[0].Flags);
+                Assert.Equal(pFew.SettledSlots(0)[0].Tick, pFull.SettledSlots(0)[0].Tick);
+                Assert.Equal(pFew.SettledSlots(0)[0].Flags, pFull.SettledSlots(0)[0].Flags);
             }
-            Assert.NotEqual(0, pFull.SlotsOf(0)[0].Tick);
+            Assert.NotEqual(0, pFull.SettledSlots(0)[0].Tick);
         });
     }
 }

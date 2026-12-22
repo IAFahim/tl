@@ -209,7 +209,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void Edit(int entity)
     {
-        if (IsDense(entity)) _kinds!.Undense(entity);
+        _kinds?.Touch(entity);
         if (Frozen) LazyTicks.Shift(SlotsOf(entity), _counts[entity], Clock, Forward);
     }
 
