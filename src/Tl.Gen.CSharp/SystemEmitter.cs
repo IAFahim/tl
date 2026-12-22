@@ -7,7 +7,7 @@ using Tl.Gen.CSharp.Model;
 
 namespace Tl.Gen.CSharp;
 
-internal sealed class SystemEmitter
+internal sealed partial class SystemEmitter
 {
     readonly StringBuilder _source = new();
 

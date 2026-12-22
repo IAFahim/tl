@@ -1,0 +1,20 @@
+type Tl.OnDemandAttribute
+  Property System.String[] UnrelatedKinds
+type Tl.OnDemandTable`1
+  Method Int32 CountOf(Int32)
+  Method Void Dispose()
+  Property Int64 DroppedStarts
+  Property Int32 EntityCapacity
+  Method Boolean IsPlaying(Int32, UInt16)
+  Property Tl.Requests Item [Int32]
+  Property Int64 NativeBytes
+  Property Int32 Now
+  Method T Read[T](Int32)
+  Method T Read[T](Int32, Int32)
+  Method Void Read[T](System.ReadOnlySpan`1[System.Int32], System.Span`1[T])
+  Method Void Rewind(Int32)
+  Property Int32 RewindTicks
+  Method Int32 Slots(Int32, System.Span`1[Tl.Playback])
+  Property Int32 SlotsPerEntity
+  Method Void Tick()
+  Method Void Write[T](Int32, T ByRef)

@@ -75,6 +75,20 @@ jobs:
           dotnet publish tests/Tl.PackageConsumer/Tl.PackageConsumer.csproj -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o artifacts/package-aot
           test "$(./artifacts/package-aot/Tl.PackageConsumer)" = "7"
           test -z "$(find artifacts/package-aot -type f \( -name 'Tl.Gen*' -o -name 'Microsoft.CodeAnalysis*' -o -name 'Waffle*' \) -print -quit)"
+      - run: dotnet pack extensions/Tl.OnDemand -c Release --no-build -o artifacts/packages
+      - name: Verify on-demand package consumer
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/tl-package-consumer
+        run: |
+          set -euo pipefail
+          consumer=extensions/Tl.OnDemand.PackageConsumer
+          dotnet restore $consumer --source artifacts/packages
+          dotnet build $consumer -c Release --no-restore
+          test "$(./$consumer/bin/Release/net10.0/Tl.OnDemand.PackageConsumer)" = "70 25 90 5"
+          test -z "$(find $consumer/bin -name 'Tl.OnDemand.Gen*' -print -quit)"
+          dotnet restore $consumer -r linux-x64 -p:PublishAot=true --source artifacts/packages --source https://api.nuget.org/v3/index.json
+          dotnet publish $consumer -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o artifacts/on-demand-aot
+          test "$(./artifacts/on-demand-aot/Tl.OnDemand.PackageConsumer)" = "70 25 90 5"
       - run: eng/release-artifacts --candidate ci artifacts/release
 
   checked:
@@ -90,6 +104,7 @@ jobs:
         run: |
           dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
           dotnet test tests/Tl.Params.Tests/Tl.Params.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
+          dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
 
   fuzz:
     runs-on: ubuntu-latest
@@ -132,8 +147,10 @@ jobs:
       - run: dotnet build tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet build tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet build benchmarks/KindShape/KindShape.csproj -c Release -m:1 -p:NuGetAudit=false
+      - run: dotnet build extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false
       - run: dotnet test tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj -c Release --no-build -p:NuGetAudit=false
+      - run: dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release --no-build -p:NuGetAudit=false
       - run: dotnet run --project benchmarks/KindShape -c Release --no-build -- --domain pure --rows 1000 --active 2 --runs 2
 
   tier-env:
@@ -162,3 +179,7 @@ jobs:
         env:
           DOTNET_EnableHWIntrinsic: "0"
         run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false -p:TlCoreTfm=netstandard2.1
+      - name: netstandard2.1 Tl.OnDemand, scalar tier (DOTNET_EnableHWIntrinsic=0)
+        env:
+          DOTNET_EnableHWIntrinsic: "0"
+        run: dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -p:NuGetAudit=false -p:TlCoreTfm=netstandard2.1 --filter "FullyQualifiedName!~ProofTests"

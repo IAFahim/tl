@@ -24,4 +24,5 @@ portable_json = ["tools/Tl.Gen.Tlb/TimelineJson.cs", "tools/Tl.Gen.Tlb/TlJson.cs
 ok &= budget("shipped-tools", "tools/Tl.Gen.Tlb", "tools/Tl.Bake", *[":(exclude)" + path for path in portable_json], limit=347_000)
 ok &= budget("portable-json-tools", *portable_json, limit=36_500)
 ok &= budget("analyzers", "tools/Tl.Analyzers", "tools/Tl.Analyzers.Tests", limit=24_000)
+ok &= budget("on-demand", "extensions/Tl.OnDemand", "extensions/Tl.OnDemand.Gen", limit=160_000)
 raise SystemExit(0 if ok else 1)

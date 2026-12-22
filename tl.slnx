@@ -12,6 +12,12 @@
     <Project Path="packs/Motion/Tl.Pack.Motion.csproj" />
     <Project Path="packs/Stats/Tl.Pack.Stats.csproj" />
   </Folder>
+  <Folder Name="/extensions/">
+    <Project Path="extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
+    <Project Path="extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" />
+    <Project Path="extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj" />
+    <Project Path="extensions/Tl.OnDemand.Bench/Tl.OnDemand.Bench.csproj" />
+  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Runner/Runner.csproj" />
   </Folder>
