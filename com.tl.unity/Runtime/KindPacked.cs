@@ -61,6 +61,13 @@ namespace Tl.Unity
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal readonly bool Fits(int timeline, bool reverse) => (uint)timeline < (uint)Timelines && First[reverse ? timeline + Timelines : timeline] != 0;
 
+        internal readonly bool Reads(global::Tl.Playback* slots, int count)
+        {
+            for (var i = 0; i < count; i++)
+                if (slots[i].Timeline != 0 && (slots[i].Timeline > Timelines || slots[i].Tick >= Duration[slots[i].Timeline - 1])) return false;
+            return true;
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal readonly int CellOf(global::Tl.Playback* slot)
             => First[(slot->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? slot->Timeline - 1 + Timelines : slot->Timeline - 1] + slot->Tick;
@@ -371,7 +378,7 @@ namespace Tl.Unity
             {
                 var buffer = slots[row];
                 var raw = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
-                if (!DenseSlots.IsDense(raw, buffer.Length)) continue;
+                if (!DenseSlots.IsDense(raw, buffer.Length) || !rows.Tables->Reads(raw, buffer.Length)) continue;
                 var bit = 1ul << row;
                 var exact = DenseSlots.HasExactPulses(raw) ? bit : 0ul;
                 if (row < 64)
