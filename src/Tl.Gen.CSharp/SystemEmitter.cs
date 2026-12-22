@@ -312,7 +312,7 @@ internal sealed class SystemEmitter
         foreach (var i in values)
         {
             var kind = assignment.Kinds[i];
-            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(Store.IndexOf(\"{kind.Id}\"), __me, __r, ref __s, __id); }}");
+            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}{(kind.Inferred ? $"__b.Exact = {(kind.Ordered ? 2 : 1)}; " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(Store.IndexOf(\"{kind.Id}\"), __me, __r, ref __s, __id); }}");
         }
         Close(2);
         for (var r = 0; r < runs.Count; r++) EmitFused(assignment, shape, runs[r], head, runs.Count == 1 ? "Fused" : $"Fused_{r}");
@@ -354,7 +354,7 @@ internal sealed class SystemEmitter
 
     static string LaneOp(KindDecl k, string total, string next)
     {
-        if (k.Monoid == 5) return $"if ({next}.{k.LaneFields[0].Path} >= {total}.{k.LaneFields[0].Path}) {total} = {next}; ";
+        if (k.Monoid == 5) return (k.LaneFields[0].Path.Length == 0 ? "" : $"if ({next}.{k.LaneFields[0].Path} >= {total}.{k.LaneFields[0].Path}) ") + $"{total} = {next}; ";
         var sb = new StringBuilder();
         foreach (var f in k.LaneFields)
         {
@@ -399,7 +399,7 @@ internal sealed class SystemEmitter
             var kind = assignment.Kinds[i];
             W($"var __routes{i} = __ks.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me{i}); var __kid{i} = __ks.IndexOf(\"{kind.Id}\"); var __kt{i} = __ks.Table(__kid{i});");
             W($"if (__kt{i} == null || __routes{i} == null || !__ks.RowsAreEntities(__kid{i})) return false; var __fd{i} = __ph != null && __ks.FedByParams(__kid{i});");
-            W($"var __kv{i} = __ks.SpanValues(__kid{i}, __me{i}, ref __kfill); if (__kv{i} == null || __kv{i}->Data != __kv{f0}->Data) return false;");
+            W($"var __kv{i} = __ks.SpanValues(__kid{i}, __me{i}, ref __kfill); if (__kv{i} == null || {(kind.Ordered ? $"__kv{i}->Mixed || " : "")}__kv{i}->Data != __kv{f0}->Data) return false;");
         }
         W($"if (!({string.Join(" || ", fused.ConvertAll(static i => $"__fd{i}"))})) __ph = null;");
         W($"var __vrow = __kv{f0}->Row; var __vdata = __kv{f0}->Data; var __vstride = (nuint)__kv{f0}->Stride; var __vtc = (uint)__kv{f0}->TimelineCount; var __vhead = __vdata + (forward ? 0 : __kv{f0}->Back - __kv{f0}->Front);");
@@ -514,7 +514,7 @@ internal sealed class SystemEmitter
         {
             var k = assignment.Kinds[i];
             W(Lanes(k) ? $"{{ var __rv{i} = ({k.ValueTypeName}*)(__vd{i} + __ro); {LaneOp(k, $"__ft{i}", $"(*__rv{i})")}}}"
-                : pick && k.Monoid == 5 ? $"__Store.Pick(ref __bo{i}, ref __bp{i}, __m >> __vb{i}, (({k.ValueTypeName}*)(__vd{i} + __ro))->{k.LaneFields[0].Path}, __ro);"
+                : pick && k.Monoid == 5 ? $"__Store.Pick(ref __bo{i}, ref __bp{i}, __m >> __vb{i}, {(k.LaneFields[0].Path.Length == 0 ? "0" : $"(({k.ValueTypeName}*)(__vd{i} + __ro))->{k.LaneFields[0].Path}")}, __ro);"
                 : DenseAccumulate(k, i, $"(__m & __vm{i})", $"__vd{i} + __ro"));
         }
         Close();
@@ -579,6 +579,7 @@ internal sealed class SystemEmitter
         W("var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;");
         W("if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
         W($"ref readonly var __sv = ref *({kind.ValueTypeName}*)(__vr + (__bk ? __kv->Back : __kv->Front));");
+        if (kind.Ordered && trackListed) W("if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }");
         W(Acc(kind, "__sv"));
         Close();
     }
@@ -675,10 +676,11 @@ internal sealed class SystemEmitter
         if (!feed && !spanless) Open("if (__sj >= 0)");
         if (values)
         {
+            if (kind.Ordered) W("var __mix = false;");
             Open(bound ? "if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))" : "if (__kv != null)");
             EmitValueWalk(kind);
             Close();
-            Open("else");
+            Open(kind.Ordered ? "else __mix = true; if (__mix)" : "else");
         }
         if (!spanless) EmitSpanWalk(assignment, shape, kind, feeders, feed, valueAt, tail, bound);
         if (values) Close();

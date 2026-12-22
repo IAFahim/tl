@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using static Tl.KindStore;
 
 using static Tl.PlaybackFlags;
@@ -117,6 +118,8 @@ public unsafe struct KindBuild
     internal bool ByFeeder;
     internal bool Filling;
     internal bool Split;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public byte Exact;
 
     public static KindBuild Of<TFill>(in KindScore score, LibraryTimeline* timelines, KindValues* views, int* row, bool byFeeder, ref TFill fill) where TFill : struct, IKindFill
         => Of(in score, timelines, views, row, byFeeder, ref fill, false);
@@ -167,9 +170,14 @@ public unsafe struct KindBuild
     {
         if ((uint)kind >= 64 || routes == null) return;
         var v = Views + kind;
+        var exact = Exact;
+        Exact = 0;
         if (Filling)
         {
-            if ((Kinds >> kind & 1) != 0) v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity);
+            if ((Kinds >> kind & 1) == 0) return;
+            v->Ordered = exact > 1;
+            try { v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity); }
+            catch when (exact != 0) { v->Part = -1; }
             return;
         }
         if ((Kinds >> kind & 1) != 0 || Shift > 27) return;
@@ -211,6 +219,9 @@ public unsafe struct KindValues
     public int Rows;
     public int Reversed;
     public long Bytes;
+    internal bool Ordered;
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool Mixed;
 
     [MethodImpl(Inline)]
     public uint* HeadOf(ushort timeline, ushort tick)
@@ -224,7 +235,14 @@ public unsafe struct KindValues
     public byte* RowOf(ushort timeline, ushort tick)
     {
         var head = HeadOf(timeline, tick);
-        return head == null || (*head >> Shift & 1) == 0 ? null : (byte*)head;
+        return head == null || (*head >> Shift & 7) == 0 ? null : (byte*)head;
+    }
+
+    internal bool Mixes(int timeline, int ticks)
+    {
+        for (var t = Mixed ? 0 : ticks; t < ticks; t++)
+            if ((*HeadOf((ushort)(timeline + 1), (ushort)t) >> Shift & 7) is 2 or 4 or 6) return true;
+        return false;
     }
 
     public void Fill<T, TSpans>(in KindScore score, LibraryTimeline* timelines, int kind, ushort* routes, bool byFeeder, ref TSpans spans, T identity = default) where T : unmanaged where TSpans : struct, IKindSpanValues<T>
@@ -241,6 +259,7 @@ public unsafe struct KindValues
                     *(uint*)at |= 1u << Shift;
                     if (mirror != null) *(uint*)mirror |= 1u << Shift;
                 }
+                var mixed = false;
                 for (var d = 0; d < 2; d++)
                 {
                     var has = false;
@@ -250,7 +269,11 @@ public unsafe struct KindValues
                         var span = score.Spans + f;
                         var route = routes[byFeeder ? span->Feeder : span->Ordinal];
                         if ((route >> 8) != Part || span->Step == null || !spans.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var next)) continue;
-                        if (has) spans.Combine(ref total, in next);
+                        if (has)
+                        {
+                            spans.Combine(ref total, in next);
+                            mixed = Ordered;
+                        }
                         else
                         {
                             total = next;
@@ -264,6 +287,10 @@ public unsafe struct KindValues
                     *(uint*)mirror |= 2u << (Shift + 1 - d);
                     *(T*)(mirror + (d == 0 ? Back : Front)) = total;
                 }
+                if (!mixed) continue;
+                Mixed = true;
+                *(uint*)at &= ~(1u << Shift);
+                if (mirror != null) *(uint*)mirror &= ~(1u << Shift);
             }
         for (var r = 0; r < Rows; r++)
             for (var d = 0; d < 2; d++)

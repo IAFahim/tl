@@ -73,7 +73,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
             for (var p = tables.PairStart[t]; fits && p < tables.PairStart[t + 1]; p++)
             {
                 var feeder = tables.Sec.Feeders + (tables.Pairs[p] & 0xffff);
-                fits = feeder->Trigger != 0 || (_kinds & ~_pulseKinds & 1ul << feeder->Kind) != 0;
+                fits = feeder->Trigger != 0 || (_kinds & ~_pulseKinds & 1ul << feeder->Kind) != 0 && !spans[feeder->Kind].Mixes(t, (int)tables.Timelines[t].Duration);
             }
             _fits[t] = fits;
             _at[t] = _half;

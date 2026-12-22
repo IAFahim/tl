@@ -641,10 +641,10 @@ public sealed class PrecombineTests
     }
 
     [Fact]
-    public void KindsWithoutTheOptInOrInEachModeKeepTheSpanWalk()
+    public void KindsThatOptOutOrRunInEachModeKeepTheSpanWalk()
     {
         const string feeder = "public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K2))] public static float E(in Frame<Tr, Cl> f) => f.Clip.V; }";
-        var (codes, generated) = Route("[TimelineKind] public struct K2 { public static void Combine(ref float t, in float n) => t += n; public static void Apply(in float t, ref M m) => m.X += t; }" + feeder);
+        var (codes, generated) = Route("[TimelineKind(Associative = false)] public struct K2 { public static void Combine(ref float t, in float n) => t += n; public static void Apply(in float t, ref M m) => m.X += t; }" + feeder);
         Assert.Empty(codes);
         Assert.DoesNotContain("KindFill", generated);
         (codes, generated) = Route("[TimelineKind(Mode = KindMode.Each, Associative = true)] public struct K2 { public static void Apply(in float t, ref M m) => m.X += t; }" + feeder);

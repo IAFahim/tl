@@ -123,6 +123,7 @@ var __score = __ks.Score;
 var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
@@ -134,6 +135,7 @@ var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -147,6 +149,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null)
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindGame.Burn.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -195,6 +220,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Burn.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -274,6 +300,7 @@ var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
+var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
@@ -287,6 +314,7 @@ if (__e >= __n) continue;
 if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
+if (__pview.IsDense(__e)) players.Settle(__e);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
 var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;
 var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);
@@ -300,6 +328,29 @@ var __sj = __batch.Substep;
 float __total = default;
 var __has = false;
 if (__sj >= 0)
+{
+var __mix = false;
+if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))
+{
+for (var __q = 0; __q < __cnt + __smp; __q++)
+{
+var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
+var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
+if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
+var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
+if (__vr == null) continue;
+if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }
+else if (__copies[__q].Substep != __sj) continue;
+if ((__pb.Flags & __PF.Paused) != 0) continue;
+var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
+if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
+ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
+if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }
+if (__has) global::KindGame.Burn.Combine(ref __total, in __sv);
+else { __total = __sv; __has = true; }
+}
+}
+else __mix = true; if (__mix)
 {
 for (var __q = 0; __q < __cnt + __smp; __q++)
 {
@@ -350,6 +401,7 @@ break;
 if (!__ok) continue;
 if (__has) global::KindGame.Burn.Combine(ref __total, in __v);
 else { __total = __v; __has = true; }
+}
 }
 }
 }
@@ -408,6 +460,38 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 }
 }
+}
+internal struct KindSpans_0 : Tl.IKindSpanValues<float>
+{
+public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out float __v)
+{
+__v = default;
+var __kflags = __FF.None;
+if (__backward) __kflags |= __FF.Reverse;
+if (__tick == 0) __kflags |= __FF.TimelineStart;
+if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
+var __ok = false;
+switch (__r & 0xff)
+{
+case 0:
+{
+byte* __row1 = (byte*)__def->FrameRow;
+byte* __first1 = __row1 + sizeof(global::KindGame.FlameTrack);
+byte* __second1 = __def->FactorSpan == 0 ? null : __first1 + sizeof(global::KindGame.FlameClip);
+float __blend1 = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));
+ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
+ushort __within1 = (ushort)(__tick - __def->WindowStart);
+sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
+Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
+__v = global::KindGame.Flame.Evaluate(in __f1);
+__ok = true;
+break;
+}
+}
+if (!__ok) return false;
+return true;
+}
+public void Combine(ref float total, in float next) => global::KindGame.Burn.Combine(ref total, in next);
 }
 internal static void Kind_1(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Stamina* __c3, global::KindGame.Heat* __c4, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_1Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __c2, __c3, __c4, __n, __firstWord, __endWord); else Kind_1Walk<byte>(world, players, __ks, forward, __c0, __c1, __c2, __c3, __c4, __n, __firstWord, __endWord); }
 static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Stamina* __c3, global::KindGame.Heat* __c4, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
@@ -1477,6 +1561,14 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
+internal struct KindFill : Tl.IKindFill
+{
+public __Store Store;
+public void Add(ref Tl.KindBuild __b)
+{
+{ var __r = Store.Join("KindGame.Burn", sizeof(float), "@Effects\nKindGame.Flame.Evaluate:0", 0, out var __me); var __s = default(KindSpans_0); float __id; __id = default; __b.Exact = 2; __b.Add<float, KindSpans_0>(Store.IndexOf("KindGame.Burn"), __me, __r, ref __s, __id); }
+}
+}
 }
 internal static unsafe class TlSystem_Kinds_global__KindGame_Vitals
 {
@@ -1909,7 +2001,26 @@ if (__len != 0) __kt->Clear(__row);
 }
 internal struct KindPulses_0 : Tl.IKindSpanValues<int>
 {
+int __last; bool __seen;
+void __Law(in int __v)
+{
+int __a, __b;
+__a = default; __a = 0; __b = __a; __a += __v; global::KindGame.Damage.Combine(ref __b, in __v); __Same(__a, __b);
+__a = __v; __b = __v; __a += __v; global::KindGame.Damage.Combine(ref __b, in __v); __Same(__a, __b);
+if (__seen) { __a = __last; __b = __last; __a += __v; global::KindGame.Damage.Combine(ref __b, in __v); __Same(__a, __b); }
+__last = __v; __seen = true;
+}
+static void __Same(int __a, int __b)
+{
+if (__a != __b) throw new System.InvalidOperationException("Tl: kind 'KindGame.Damage' declares Combine = Sum, but KindGame.Damage.Combine gives a different result on values from the library; fix Combine or the declaration.");
+}
 public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
+{
+if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;
+__Law(in __v);
+return true;
+}
+bool __Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
 {
 __v = default;
 if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;
@@ -1938,7 +2049,7 @@ break;
 if (!__ok) return false;
 return true;
 }
-public void Combine(ref int total, in int next) { }
+public void Combine(ref int total, in int next) { var __a = total; __a += next; global::KindGame.Damage.Combine(ref total, in next); __Same(__a, total); }
 }
 }
 }
