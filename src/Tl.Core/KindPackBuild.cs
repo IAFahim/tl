@@ -144,7 +144,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
         var floats = false;
         for (var i = 0; i < l.Count; i++)
         {
-            int type = l.Type[i], at = l.At[i], shift = 0;
+            int type = l.List.Type[i], at = l.List.At[i], shift = 0;
             var field = new PackField { Op = PackOp.Int, At = at, Size = KindLanes.SizeOf(type), Scale = 1f };
             var whole = type != KindLanes.Float;
             var codes = new long[has.Length];
@@ -315,7 +315,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     {
         var at = new int[l.Count];
         var type = new int[l.Count];
-        for (var i = 0; i < l.Count; i++) (at[i], type[i]) = (l.At[i], l.Type[i]);
+        for (var i = 0; i < l.Count; i++) (at[i], type[i]) = (l.List.At[i], l.List.Type[i]);
         var name = new char[2 * l.Bytes];
         return Ranks(kind, has, values, l.Bytes, 0, l.Bytes, false, value =>
         {
@@ -330,7 +330,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     {
         for (var i = 0; i < l.Count; i++)
         {
-            int at = l.At[i], type = l.Type[i];
+            int at = l.List.At[i], type = l.List.Type[i];
             if (!Ranks(kind, has, values, l.Bytes, at, KindLanes.SizeOf(type), l.Combine == 3, value =>
             {
                 var read = KindLanes.Read((byte*)value + at, type);
@@ -377,7 +377,7 @@ internal sealed unsafe class KindPackBuild(KindTables tables, KindLanes* lanes, 
     static bool Covers(in KindLanes l, int at)
     {
         for (var i = 0; i < l.Count; i++)
-            if (at >= l.At[i] && at < l.At[i] + KindLanes.SizeOf(l.Type[i])) return true;
+            if (at >= l.List.At[i] && at < l.List.At[i] + KindLanes.SizeOf(l.List.Type[i])) return true;
         return false;
     }
 

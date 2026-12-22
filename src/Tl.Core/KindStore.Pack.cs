@@ -55,7 +55,13 @@ public sealed unsafe partial class KindStore
     public bool HasLanes(int kind) => (uint)kind >= 64 || (Volatile.Read(ref _laneKinds) >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public ulong* PackedOf(int kind) => _packLive != 0 && (kind < 0 || (_packLive >> kind & 1) != 0) ? _packed : _unpacked;
+    public ulong* PackedOf(int kind)
+    {
+        if (_packLive != 0 && (kind < 0 || (_packLive >> kind & 1) != 0)) return _packed;
+        if (_unpacked == null)
+            lock (_joinGate) _unpacked = _unpacked == null ? Zeroed<ulong>(_players.PlayingWords) : _unpacked;
+        return _unpacked;
+    }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public int PackRecord => _packLive == 0 ? 0 : _pack->Record;
@@ -105,13 +111,13 @@ public sealed unsafe partial class KindStore
             }
         if (_allowed != null)
             for (var k = 0; k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
-        Free4(_chunks, _packed, _unpacked, _tries);
+        Free4(_chunks, _packed, _tries, null);
         Free4(_allowed, _packFrom);
         KindPack.Free(_pack);
         _pack = null;
         _packing = false;
         _chunks = null;
-        _packed = _unpacked = _tries = null;
+        _packed = _tries = null;
         _allowed = null;
         _packFrom = null;
         _packLive = _packOwed = 0;
@@ -121,8 +127,9 @@ public sealed unsafe partial class KindStore
 
     void ReleaseLanes()
     {
-        NativeMemory.AlignedFree(_shapes);
+        Free4(_shapes, _unpacked, null, null);
         _shapes = null;
+        _unpacked = null;
         _laneKinds = 0;
     }
 
@@ -137,7 +144,6 @@ public sealed unsafe partial class KindStore
             if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null) kinds |= 1ul << k;
         }
         var words = _players.PlayingWords;
-        _unpacked = Zeroed<ulong>(words);
         _packEpoch = _denseEpoch;
         if (kinds == 0) return;
         _mixing = _mixes;

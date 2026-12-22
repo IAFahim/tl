@@ -708,7 +708,7 @@ internal sealed class SystemEmitter
         {
             W($"var __kpe = default(KindPulses_{index}); var __kpv = __ks.DispatchPulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
             Open("if (__kpv != null)");
-            W("var __hp = __ks.PulseHitsOf(__kid);");
+            W("var __hp = __ks.PendingHits(__kid);");
             W("var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);");
             W("var __hi = __endWord >= __kt->Words ? __hp->Count : __hp->LowerBound(__endWord << 6);");
             W($"var __hits = __hp->Items; var __ps = __kpv->Start; var __pv = ({value}*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;");

@@ -12,15 +12,14 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
     internal readonly int Bytes = bytes;
     internal bool Pulses;
     internal int Count;
-    internal fixed int At[Most];
-    internal fixed byte Type[Most];
+    internal LaneList List;
 
     public void Add(void* value, void* field, int type)
     {
         if (Count < Most)
         {
-            At[Count] = (int)((byte*)field - (byte*)value);
-            Type[Count] = (byte)type;
+            List.At[Count] = (int)((byte*)field - (byte*)value);
+            List.Type[Count] = (byte)type;
         }
         Count++;
     }
@@ -30,7 +29,7 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
         get
         {
             var fits = Count is > 0 and <= Most && Bytes <= 64 && Combine is > 0 and < 6;
-            for (var i = Combine == 5 ? 1 : 0; fits && Combine != 5 && i < Count; i++) fits = Type[i] is not (6 or 7 or Double) || Combine is 2 or 3 && Type[i] == 6;
+            for (var i = Combine == 5 ? 1 : 0; fits && Combine != 5 && i < Count; i++) fits = List.Type[i] is not (6 or 7 or Double) || Combine is 2 or 3 && List.Type[i] == 6;
             return fits;
         }
     }
@@ -53,22 +52,28 @@ public unsafe struct KindLanes(int combine, bool linear, int bytes)
     {
         if (Combine == 5)
         {
-            if (Read(next + At[0], Type[0]) >= Read(total + At[0], Type[0])) Buffer.MemoryCopy(next, total, Bytes, Bytes);
+            if (Read(next + List.At[0], List.Type[0]) >= Read(total + List.At[0], List.Type[0])) Buffer.MemoryCopy(next, total, Bytes, Bytes);
             return;
         }
         for (var i = 0; i < Count; i++)
         {
-            var to = total + At[i];
-            if (Type[i] == Float)
+            var to = total + List.At[i];
+            if (List.Type[i] == Float)
             {
-                *(float*)to += *(float*)(next + At[i]);
+                *(float*)to += *(float*)(next + List.At[i]);
                 continue;
             }
-            long a = Read(to, Type[i]), b = Read(next + At[i], Type[i]);
+            long a = Read(to, List.Type[i]), b = Read(next + List.At[i], List.Type[i]);
             var value = Combine switch { 1 => a + b, 2 => Math.Max(a, b), 3 => Math.Min(a, b), _ => a | b };
-            Buffer.MemoryCopy(&value, to, 8, SizeOf(Type[i]));
+            Buffer.MemoryCopy(&value, to, 8, SizeOf(List.Type[i]));
         }
     }
+}
+
+internal unsafe struct LaneList
+{
+    internal fixed int At[KindLanes.Most];
+    internal fixed byte Type[KindLanes.Most];
 }
 
 internal struct PackWord

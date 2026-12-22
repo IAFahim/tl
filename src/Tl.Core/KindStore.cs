@@ -321,11 +321,18 @@ public sealed unsafe partial class KindStore : IDisposable
         return capture != null ? capture : ptr != default && v->Part == part && (!dispatch || (_tickTablePulses >> kind & 1) != 0) ? v : null;
     }
 
-    public KindPulseBuffer* PulseHitsOf(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
+    public KindPulseBuffer* PulseHitsOf(int kind)
+    {
+        if (_packOwed != 0) Owe();
+        return PendingHits(kind);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
     {
-        var buf = PulseHitsOf(kind);
+        var buf = PendingHits(kind);
         if (buf == null) return;
         var first = limit < _players.EntityCapacity ? buf->LowerBound(limit) : buf->Count;
         var kept = buf->Count - first;
