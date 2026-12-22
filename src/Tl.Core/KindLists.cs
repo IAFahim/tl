@@ -112,23 +112,20 @@ public sealed unsafe partial class KindStore
     }
 }
 
-internal sealed unsafe partial class KindPackBuild
+internal unsafe partial struct KindPackBuild
 {
-    sealed class Listing(int kind, int side, int[] at, byte[] data, int length)
+    struct Listing
     {
-        internal readonly int To = KindStore.Listing(kind, side), Length = length;
-        internal readonly int[] At = at;
-        internal readonly byte[] Data = data;
+        internal int To, Used, Room;
+        internal int* At;
+        internal byte* Data;
     }
 
-    readonly List<Listing> _lists = new();
-    readonly Dictionary<ulong, int> _known = new();
-    byte[] _heap = [];
-    int _used;
-    ulong _listed;
-    bool _cues;
-    internal ushort*[] Routes = [];
-    internal ulong Bound;
+    struct Kept
+    {
+        internal ulong Hash;
+        internal int At;
+    }
 
     bool Side(int kind) => (Bound >> kind & 1) == 0 && (lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null);
 
@@ -140,12 +137,12 @@ internal sealed unsafe partial class KindPackBuild
         if (from != null && from->Data == null) from = null;
         var cues = side == 2 || !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
         var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
-        var at = new int[2 * _half];
-        var mark = new int[2 * _half];
+        var mark = Zeroed<int>(Rows);
+        Add(kind, mark, 1).Side = side;
+        ref var list = ref _lists.Add(new Listing { To = KindStore.Listing(kind, side), Used = 16, Room = 4096, At = Zeroed<int>(Rows), Data = Zeroed<byte>(4096) });
         _cues |= cues;
-        _known.Clear();
-        _heap = new byte[4096];
-        _used = 16;
+        new Span<Kept>(_kept, _room).Clear();
+        _known = 0;
         var cue = stackalloc KindCue[cues ? 256 : 1];
         var routes = cues ? Routes[kind] : null;
         for (var t = 0; t < tables.TimelineCount; t++)
@@ -196,40 +193,65 @@ internal sealed unsafe partial class KindPackBuild
                     }
                     if (count == 0) continue;
                     var row = Row(_half, _at[t], duration, tick, d);
-                    at[row] = Keep(value, count, size);
+                    list.At[row] = Keep(ref list, value, count, size);
                     mark[row] = 1;
                 }
         }
-        _lists.Add(new Listing(kind, side, at, _heap, _used));
-        _plans.Add(new Plan(kind, mark, 1, null, 0) { Side = side });
         return true;
     }
 
-    int Keep(byte* value, int count, int size)
+    int Keep(ref Listing list, byte* value, int count, int size)
     {
         var bytes = new ReadOnlySpan<byte>(value, count * size);
         var hash = 14695981039346656037ul + (uint)count;
         foreach (var b in bytes) hash = (hash ^ b) * 1099511628211;
-        for (; _known.TryGetValue(hash, out var at); hash++)
-            if (count == 1 ? at > 0 && bytes.SequenceEqual(_heap.AsSpan(at, size)) : at < 0 && BitConverter.ToInt32(_heap, -at) == count && bytes.SequenceEqual(_heap.AsSpan(8 - at, bytes.Length))) return at;
-        var to = _used + 7 & ~7;
-        _used = checked(to + bytes.Length + (count == 1 ? 0 : 8));
-        if (_used > _heap.Length) Array.Resize(ref _heap, Math.Max(_used, 2 * _heap.Length));
-        if (count != 1) BitConverter.TryWriteBytes(_heap.AsSpan(to), count);
-        bytes.CopyTo(_heap.AsSpan(count == 1 ? to : to + 8));
-        return _known[hash] = count == 1 ? to : -to;
+        hash ^= hash >> 32;
+        if (2 * _known >= _room) Rehash();
+        var slot = (int)hash & _room - 1;
+        for (; _kept[slot].At != 0; slot = slot + 1 & _room - 1)
+        {
+            var at = _kept[slot].At;
+            if (_kept[slot].Hash == hash && at > 0 == (count == 1) && (at > 0 || *(int*)(list.Data - at) == count)
+                && bytes.SequenceEqual(new ReadOnlySpan<byte>(list.Data + (at > 0 ? at : 8 - at), bytes.Length))) return at;
+        }
+        var to = list.Used + 7 & ~7;
+        var used = checked(to + bytes.Length + (count == 1 ? 0 : 8));
+        Reserve(ref list.Data, ref list.Room, used, list.Used, 4096);
+        list.Used = used;
+        if (count != 1) *(int*)(list.Data + to) = count;
+        bytes.CopyTo(new Span<byte>(list.Data + (count == 1 ? to : to + 8), bytes.Length));
+        _known++;
+        _kept[slot] = new Kept { Hash = hash, At = count == 1 ? to : -to };
+        return _kept[slot].At;
+    }
+
+    void Rehash()
+    {
+        var room = Math.Max(1024, 2 * _room);
+        var next = Zeroed<Kept>(room);
+        for (var i = 0; i < _room; i++)
+        {
+            if (_kept[i].At == 0) continue;
+            var slot = (int)_kept[i].Hash & room - 1;
+            while (next[slot].At != 0) slot = slot + 1 & room - 1;
+            next[slot] = _kept[i];
+        }
+        NativeMemory.AlignedFree(_kept);
+        _kept = next;
+        _room = room;
     }
 
     void Lists(KindPack* p)
     {
         p->Lists = Zeroed<KindLists>(192);
-        foreach (var list in _lists)
+        for (var i = 0; i < _lists.Count; i++)
         {
+            ref var list = ref _lists[i];
             var to = p->Lists + list.To;
             to->At = Zeroed<int>(p->SpanCells);
-            to->Data = Zeroed<byte>(list.Length);
-            list.Data.AsSpan(0, list.Length).CopyTo(new Span<byte>(to->Data, list.Length));
-            p->Bytes += 4L * p->SpanCells + list.Length;
+            to->Data = Zeroed<byte>(list.Used);
+            Copy(list.Data, to->Data, list.Used);
+            p->Bytes += 4L * p->SpanCells + list.Used;
         }
         if (!_cues) return;
         p->Ticks = Zeroed<ushort>(p->SpanCells);

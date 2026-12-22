@@ -106,8 +106,8 @@ public sealed unsafe class SpeedLaws
 
                 worldS.ApplyRequests(playersS);
                 world1.ApplyRequests(players1);
-                var beforeS = playersS.CountOf(0) > 0 ? playersS.SlotsOf(0)[0] : default;
-                var before1 = players1.CountOf(0) > 0 ? players1.SlotsOf(0)[0] : default;
+                var beforeS = playersS.CountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
+                var before1 = players1.CountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
                 var moves = beforeS.Timeline != 0 && PlaybackRules.Moves(beforeS.Flags, forward);
                 var crossings = moves ? PlaybackRules.Crossings(in beforeS) : 1;
 
@@ -127,8 +127,8 @@ public sealed unsafe class SpeedLaws
                     new KindFuzzSystem { CombineCol = comb1, EachCol = each1, IdleCol = idle1, FloatCol = flt1, Input = input }.Run(world1, players1, forward);
                 }
 
-                var afterS = playersS.CountOf(0) > 0 ? playersS.SlotsOf(0)[0] : default;
-                var after1 = players1.CountOf(0) > 0 ? players1.SlotsOf(0)[0] : default;
+                var afterS = playersS.CountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
+                var after1 = players1.CountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
                 trace.Add($"s={s} fwd={forward} verb={verbLog} moves={moves} cross={crossings} bS=({beforeS.Timeline},{beforeS.Tick},{beforeS.Phase},{beforeS.Rate},{beforeS.Flags}) b1=({before1.Timeline},{before1.Tick},{before1.Flags}) -> aS=({afterS.Timeline},{afterS.Tick},{afterS.Phase},{afterS.Flags}) a1=({after1.Timeline},{after1.Tick},{after1.Flags}) c=({comb1[0].Sum},{combS[0].Sum})");
 
                 Assert.Equal(comb1[0].Sum, combS[0].Sum);
@@ -136,8 +136,8 @@ public sealed unsafe class SpeedLaws
                 Assert.Equal(players1.CountOf(0), playersS.CountOf(0));
                 for (var sl = 0; sl < playersS.CountOf(0); sl++)
                 {
-                    var a = players1.SlotsOf(0)[sl];
-                    var b = playersS.SlotsOf(0)[sl];
+                    var a = players1.SettledSlots(0)[sl];
+                    var b = playersS.SettledSlots(0)[sl];
                     if (a.Timeline != b.Timeline || a.Tick != b.Tick || a.Channel != b.Channel || a.Flags != b.Flags)
                         throw new InvalidOperationException(string.Join("\n", trace));
                 }

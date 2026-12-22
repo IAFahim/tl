@@ -396,7 +396,7 @@ public sealed unsafe class SuperSampleSpillLaws
                 w1.ApplyRequests(p1);
 
                 var mainIdx = -1;
-                var slots = pS.SlotsOf(0);
+                var slots = pS.SettledSlots(0);
                 for (var s = 0; s < pS.CountOf(0); s++)
                 {
                     if (slots[s].Timeline == 1)

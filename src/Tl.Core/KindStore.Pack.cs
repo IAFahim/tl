@@ -184,7 +184,8 @@ public sealed unsafe partial class KindStore
         _packBound = bound;
         _packEpoch = _valuesEpoch;
         _mixing = _mixes;
-        _pack = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes, Bound = bound }.Build(kinds, PackLimit);
+        var build = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes, Bound = bound };
+        _pack = build.Build(kinds, PackLimit);
         if (_pack == null) return;
         _packed = _players.EnsureDense();
         _tries = Zeroed<ulong>(words);

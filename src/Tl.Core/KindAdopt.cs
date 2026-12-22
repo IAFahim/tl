@@ -434,7 +434,7 @@ public sealed unsafe partial class KindStore
     }
 }
 
-internal sealed unsafe partial class KindPackBuild
+internal unsafe partial struct KindPackBuild
 {
     void Edges(KindPack* p)
     {
@@ -455,14 +455,14 @@ internal sealed unsafe partial class KindPackBuild
             if (!plain) ties |= m & (0ul - m);
         }
         p->Ties = ties;
-        var fires = new List<uint>();
+        var fires = new PackBag<uint>();
         for (var t = 0; t < tables.TimelineCount; t++)
         {
             if (!_fits[t] || tables.KindCount == 0 || sec.Timelines[t].KindMask == 0) continue;
             var tk = sec.Timelines + t;
             var windows = sec.Windows(tk);
             var events = sec.Events(tk);
-            fires.Clear();
+            fires.Count = 0;
             for (var k = tables.PairStart[t]; k < tables.PairStart[t + 1]; k++)
                 if (sec.Feeders[tables.Pairs[k] & 0xffff].Trigger != 0) fires.Add(tables.Pairs[k]);
             var duration = (int)tables.Timelines[t].Duration;
@@ -480,8 +480,9 @@ internal sealed unsafe partial class KindPackBuild
                         if ((tables.PulseMasks[cell] & ~_pulseKinds) != 0) edge |= PackEdge.Outside;
                         if ((tables.PulseMasks[cell] & ties) != 0) edge |= PackEdge.Ties;
                     }
-                    foreach (var pair in fires)
+                    for (var f = 0; f < fires.Count; f++)
                     {
+                        var pair = fires[f];
                         var window = windows[pair >> 16];
                         var trigger = sec.Feeders[pair & 0xffff].Trigger;
                         if (!(trigger == 1 ? tick >= window.Start && tick < window.End : tick == (trigger == 2 ? window.End - 1 : window.Start))) continue;
@@ -509,5 +510,6 @@ internal sealed unsafe partial class KindPackBuild
                     p->Edges[Row(_half, _at[t], duration, tick, d)] = (byte)edge;
                 }
         }
+        fires.Free();
     }
 }

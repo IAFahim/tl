@@ -229,7 +229,7 @@ public sealed unsafe class RewindLaws
 
                 for (var e = 0; e < entities; e++)
                 {
-                    var endTick = players.SlotsOf(e)[0].Tick;
+                    var endTick = players.SettledSlots(e)[0].Tick;
                     players.Seek(e, tls[e], endTick);
                 }
 
@@ -241,8 +241,8 @@ public sealed unsafe class RewindLaws
 
                 for (var e = 0; e < entities; e++)
                 {
-                    if (combine[e].Sum != 0 || each[e].Sum != 0 || players.SlotsOf(e)[0].Tick != startTicks[e])
-                        throw new InvalidOperationException($"Kind rewind mismatch entity={e} n={n} rate={rates[e]} tl={tls[e]} dur={kindLib.Durations[tls[e]-1]} startTick={startTicks[e]} endTick={players.SlotsOf(e)[0].Tick} flags={players.SlotsOf(e)[0].Flags} combine={combine[e].Sum} each={each[e].Sum}");
+                    if (combine[e].Sum != 0 || each[e].Sum != 0 || players.SettledSlots(e)[0].Tick != startTicks[e])
+                        throw new InvalidOperationException($"Kind rewind mismatch entity={e} n={n} rate={rates[e]} tl={tls[e]} dur={kindLib.Durations[tls[e]-1]} startTick={startTicks[e]} endTick={players.SettledSlots(e)[0].Tick} flags={players.SettledSlots(e)[0].Flags} combine={combine[e].Sum} each={each[e].Sum}");
                 }
             }
 
@@ -278,8 +278,8 @@ public sealed unsafe class RewindLaws
 
                 for (var e = 0; e < entities; e++)
                 {
-                    if (motion[e].X != 0 || pPlayers.SlotsOf(e)[0].Tick != pStartTicks[e])
-                        throw new InvalidOperationException($"Plain symmetric rewind mismatch entity={e} start={pStartTicks[e]} end={pPlayers.SlotsOf(e)[0].Tick} motion={motion[e].X}");
+                    if (motion[e].X != 0 || pPlayers.SettledSlots(e)[0].Tick != pStartTicks[e])
+                        throw new InvalidOperationException($"Plain symmetric rewind mismatch entity={e} start={pStartTicks[e]} end={pPlayers.SettledSlots(e)[0].Tick} motion={motion[e].X}");
                 }
             }
         });
@@ -341,10 +341,10 @@ public sealed unsafe class RewindLaws
             }
 
             var heldEndVal = combine[0].Sum;
-            var heldTickAfterFwd = players.SlotsOf(0)[0].Tick;
-            var pausedTick = players.SlotsOf(2)[0].Tick;
+            var heldTickAfterFwd = players.SettledSlots(0)[0].Tick;
+            var pausedTick = players.SettledSlots(2)[0].Tick;
             var pausedVal = combine[2].Sum;
-            Assert.NotEqual(0, (int)(players.SlotsOf(0)[0].Flags & PlaybackFlags.Ended));
+            Assert.NotEqual(0, (int)(players.SettledSlots(0)[0].Flags & PlaybackFlags.Ended));
 
             var backSteps = 3 + rng.NextInt(10);
             for (var s = 0; s < backSteps; s++)
@@ -352,11 +352,11 @@ public sealed unsafe class RewindLaws
                 world.Tick(players, false);
                 new KindFuzzSystem { CombineCol = combine, EachCol = each, IdleCol = idle, FloatCol = flt, Input = input }.Run(world, players, false);
 
-                Assert.Equal(heldTickAfterFwd, players.SlotsOf(0)[0].Tick);
-                Assert.NotEqual(0, (int)(players.SlotsOf(0)[0].Flags & PlaybackFlags.Ended));
+                Assert.Equal(heldTickAfterFwd, players.SettledSlots(0)[0].Tick);
+                Assert.NotEqual(0, (int)(players.SettledSlots(0)[0].Flags & PlaybackFlags.Ended));
                 Assert.Equal(heldEndVal, combine[0].Sum);
 
-                Assert.Equal(pausedTick, players.SlotsOf(2)[0].Tick);
+                Assert.Equal(pausedTick, players.SettledSlots(2)[0].Tick);
                 Assert.Equal(pausedVal, combine[2].Sum);
             }
 
@@ -408,7 +408,7 @@ public sealed unsafe class RewindLaws
                 new KindFuzzSystem { CombineCol = combine, EachCol = each, IdleCol = idle, FloatCol = flt, Input = input }.Run(world, players, true);
             }
 
-            var endTick = players.SlotsOf(0)[0].Tick;
+            var endTick = players.SettledSlots(0)[0].Tick;
             players.Seek(0, 1, (ushort)(endTick + 1));
             for (var s = 0; s < n; s++)
             {

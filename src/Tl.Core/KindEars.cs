@@ -76,15 +76,13 @@ public sealed unsafe partial class KindStore
     }
 }
 
-internal sealed unsafe partial class KindPackBuild
+internal unsafe partial struct KindPackBuild
 {
-    internal ulong* Ears;
-    internal int EarCount;
-
     void Ear(int ear)
     {
         var keys = Ears + ear * (2 * EarKeys + 1);
-        var mark = new int[2 * _half];
+        var mark = Zeroed<int>(Rows);
+        Add(-1, mark, 1).Side = ear;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
             if (!_fits[t]) continue;
@@ -104,7 +102,6 @@ internal sealed unsafe partial class KindPackBuild
                 if (heard) for (var d = 0; d < 2; d++) mark[Row(_half, _at[t], duration, tick, d)] = 1;
             }
         }
-        _plans.Add(new Plan(-1, mark, 1, null, 0) { Side = ear });
     }
 
     void BindEars(KindPack* p)
@@ -112,7 +109,7 @@ internal sealed unsafe partial class KindPackBuild
         p->Ear = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
         p->EarBit = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
         p->Hears = EarCount;
-        foreach (var plan in _plans)
-            if (plan.Kind < 0) (p->Ear[plan.Side], p->EarBit[plan.Side]) = ((ushort)(plan.Ref + 1), (ushort)(1 << plan.At));
+        for (var i = 0; i < _plans.Count; i++)
+            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side]) = ((ushort)(_plans[i].Ref + 1), (ushort)(1 << _plans[i].At));
     }
 }
