@@ -363,6 +363,7 @@ namespace Tl.Unity
                     if (clocks != null) TimelineTicks.Decode((global::Tl.Playback*)playbacks[row].GetUnsafePtr(), playbacks[row].Length, clocks[row]);
                     else if (Space != null && DenseSlots.IsDense((global::Tl.Playback*)playbacks[row].GetUnsafePtr(), playbacks[row].Length))
                         DenseSlots.Settle(Space, (global::Tl.Playback*)playbacks[row].GetUnsafePtr(), playbacks[row].Length, DenseFrom);
+                    Reserve(playbacks[row], (TimelineRequest*)queue.GetUnsafeReadOnlyPtr(), queue.Length);
                     var slots = new KindSlots(playbacks[row], &ctx, row);
                     BySlot((TimelineRequest*)queue.GetUnsafePtr(), queue.Length);
                     for (var r = 0; r < queue.Length; r++)
@@ -536,6 +537,19 @@ namespace Tl.Unity
         void AskFrame()
         {
             if (Pack->Gathers == 0) Pack->Gathers = 1;
+        }
+
+        static void Reserve(DynamicBuffer<Playback> buffer, TimelineRequest* requests, int count)
+        {
+            var need = buffer.Length;
+            for (var r = 0; r < count; r++)
+                if (requests[r].Op == global::Tl.RequestOp.Start) need++;
+            if (need <= buffer.Capacity) return;
+            var slots = (Playback*)buffer.GetUnsafeReadOnlyPtr();
+            for (var i = 0; i < buffer.Length; i++)
+                if (slots[i].Timeline == 0) need--;
+            need = global::Unity.Mathematics.math.min(need, TimelineKernel.MaxSlotsPerEntity);
+            if (need > buffer.Capacity) buffer.Capacity = need + 7 & ~7;
         }
 
         struct PackRows
