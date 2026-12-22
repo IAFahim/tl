@@ -406,18 +406,18 @@ public sealed unsafe partial class KindStore
         int due = ushort.MaxValue;
         SettlePack(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
-            if (slots[i].Timeline != 0 && (slots[i].Flags & (Paused | Ended)) == 0) due = Math.Min(due, DueOf(entity, i, slots + i, step));
+            if (slots[i].Timeline != 0 && (slots[i].Flags & (Paused | Ended)) == 0) due = Math.Min(due, DueOf(slots + i, step));
         if (due <= 1) return false;
         SetDue(c, entity, due, step);
         return true;
     }
 
-    int DueOf(int entity, int slot, Playback* s, int step)
+    int DueOf(Playback* s, int step)
     {
         var t = s->Timeline - 1;
         var reverse = (s->Flags & Reverse) != 0;
         var due = _pack->CalmOf(t, reverse, s->Tick, step < 0);
-        if ((s->Flags & HasSideState) != 0 && !_players.HistoryOf(entity, slot).Empty)
+        if ((s->Flags & HasSideState) != 0)
             due = Math.Min(due, reverse != step < 0 ? s->Tick + 1 : _pack->Duration[t] - s->Tick);
         return due;
     }
@@ -449,7 +449,7 @@ public sealed unsafe partial class KindStore
                 if (reverse && _pack->First[s->Timeline - 1] != 0) _mixes = true;
                 return 0;
             }
-            due = Math.Min(due, DueOf(entity, i, s, step));
+            due = Math.Min(due, DueOf(s, step));
             live++;
         }
         return live == 0 || due <= 2 ? 0 : due;
