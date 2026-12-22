@@ -862,6 +862,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Defer()
     {
+        if (_packOwed != 0) Owe();
         for (var k = 0; k < _kindCount; k++)
             if (_owner[k] == k && HasActive(_tables[k]))
             {
@@ -874,7 +875,6 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         var words = _players.PlayingWords;
         ClearSamples();
-        if (_packOwed != 0) Owe();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
         {
