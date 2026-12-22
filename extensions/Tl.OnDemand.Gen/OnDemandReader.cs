@@ -36,6 +36,7 @@ internal static partial class SystemReader
             var column = Symbols.Name(field.Type);
             if (field.AssociatedSymbol is not null) Error("TLGEN201", $"[OnDemand] struct '{name}' holds the property '{field.AssociatedSymbol.Name}'; make it a field.");
             else if (field.IsFixedSizeBuffer || columns.Any(c => c.TypeName == column)) Error("TLGEN201", $"[OnDemand] struct '{name}' field '{field.Name}': each component type can appear once, and fixed buffers can't be components.");
+            else if (!compilation.IsSymbolAccessibleWithin(field, compilation.Assembly)) Error("TLGEN201", $"[OnDemand] struct '{name}' field '{field.Name}' is private; make it public or internal.");
             var lanes = new List<OnDemandLane>();
             Spread(field.Type, "@" + field.Name, true, compilation, lanes);
             columns.Add(new(field.Name, column, lanes));
