@@ -1057,6 +1057,30 @@ namespace KindPure
         }
 
         [Test]
+        public void RowsPausedBetweenTheTickAndTheKindsMatchExplicitRows([Values(1, 3)] int rows)
+        {
+            using var dense = new PureWorld(rows, _first, true);
+            using var plain = new PureWorld(rows, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < rows; row++) world.Start(row, row == 1 ? PureControls.Walk : PureControls.Loop, (ushort)(7 * row));
+            for (var step = 0; step < 90; step++)
+            {
+                var paused = step < 5 ? rows : step % (rows + 1);
+                foreach (var world in worlds)
+                {
+                    world.Step(true, true, runKinds: false);
+                    if (paused < rows) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[paused], false);
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+                if (step == 4) Assert.AreEqual(rows, dense.DenseRows());
+                foreach (var world in worlds)
+                    if (paused < rows) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[paused], true);
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);

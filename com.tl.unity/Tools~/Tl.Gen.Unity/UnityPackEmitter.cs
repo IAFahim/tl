@@ -106,7 +106,7 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++) wanted.Add("(__a" + k + ".ULong# | __epl.ULong#) & __e" + k + ".ULong#");
             for (var w = 0; w < 2; w++)
                 W(writer, "var __w" + w + " = (" + string.Join(" | ", wanted).Replace("#", w.ToString()) + ") & __m" + w + ";");
-            W(writer, "if ((__w0 | __w1) == 0) return;");
+            W(writer, "if (!__packed && (__w0 | __w1) == 0) return;");
             W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
@@ -145,7 +145,7 @@ namespace Tl.Gen.Unity
                 W(writer, "if (__packed)");
                 W(writer, "{");
                 foreach (var i in run)
-                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __copy, __kid" + i + ", " + Bits("__e" + i, "__p0", "__p1") + ", __a" + i + ");");
+                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __copy, __kid" + i + ", " + Bits("__e" + i, "(__a" + i + ".ULong0 | __epl.ULong0) & __p0", "(__a" + i + ".ULong1 | __epl.ULong1) & __p1") + ", __a" + i + ");");
                 W(writer, "}");
                 if (at >= 0)
                 {
