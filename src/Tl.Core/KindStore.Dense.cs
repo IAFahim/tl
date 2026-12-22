@@ -119,9 +119,9 @@ public sealed unsafe partial class KindStore
         _denseReady &= _denseValues;
         if (_denseReady && _leave == null) BuildLeave();
         var direct = _denseReady && step > 0 && _pulseKinds != ulong.MaxValue && (_pulseKinds & ~_t.FastPulseMask) == 0 && (_pulseKinds & _t.DisabledPulses) == 0;
-        if (!_denseReady || step != _denseDir || direct != _directWraps) UndenseAll();
+        if (!_denseReady || step != _denseDir || direct != _directWraps) UndenseAll(false);
         _directWraps = direct;
-        if (_denseReady) _players.EnsureDense();
+        _players.EnsureDense();
     }
 
     [MethodImpl(Inline)]
@@ -134,6 +134,7 @@ public sealed unsafe partial class KindStore
 
     internal void Settle(int entity)
     {
+        if (IsPacked(entity)) { SettlePack(entity); return; }
         var slots = _players.SlotsOf(entity);
         var origins = _players.OriginsOf(entity);
         var n = _players.CountOf(entity);
@@ -150,24 +151,27 @@ public sealed unsafe partial class KindStore
 
     internal void Undense(int entity)
     {
-        Settle(entity);
+        if (IsPacked(entity)) DropPack(entity);
+        else Settle(entity);
         _players.SetDense(entity, false);
     }
 
-    internal void UndenseAll()
+    internal void UndenseAll(bool packs = true)
     {
         var dense = _players.DenseBits;
         if (dense == null) return;
         for (var w = 0; w < _players.PlayingWords; w++)
-            for (var bits = dense[w]; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
+            for (var bits = packs || _packed == null ? dense[w] : dense[w] & ~_packed[w]; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
     }
 
     void Densify(int entity, ushort clock, int step)
     {
+        if (_packing && Calm(entity, step) != 0) { SetBit(_tries, entity, true); return; }
         var h = _players.Params.Header;
         if (_sampled && SamplesOf(entity) != 0 || _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return;
         var slots = _players.SlotsOf(entity);
         var n = _players.CountOf(entity);
+        _players.EnsureOrigins();
         var origins = _players.OriginsOf(entity);
         var dues = _players.DenseDuesOf(entity);
         var allowed = _directWraps ? 0 : Reverse | HasSideState;
@@ -207,7 +211,7 @@ public sealed unsafe partial class KindStore
 
     void DenseRange(int step, int first, int end, KindPulseBuffer* buffers)
     {
-        if (_directWraps && _t.EntryPulse == null && _t.DisabledPulses == 0)
+        if (!_packing && _directWraps && _t.EntryPulse == null && _t.DisabledPulses == 0)
         {
             var view = _players.RawView;
             var remaining = view.EntityCount - (first << 6);
@@ -237,7 +241,7 @@ public sealed unsafe partial class KindStore
         var magic = (ulong)uint.MaxValue / (ulong)stride + 1;
         for (var w = first; w < end; w++)
         {
-            var bits = playing[w];
+            var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w];
             if (!direct && bits == 0) continue;
             var entity = w << 6;
             var fast = direct ? bits : view.Dense[w] & bits & ~view.Spilled[w];

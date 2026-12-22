@@ -1,0 +1,523 @@
+using System.ComponentModel;
+using static Tl.PlaybackFlags;
+
+namespace Tl;
+
+public sealed unsafe partial class KindStore
+{
+    struct PackChunk
+    {
+        internal byte* Cells;
+        internal ushort* Due;
+        internal byte* Window;
+        internal ulong Finite, Dirty;
+        internal int Columns, Capacity, Load, From;
+        internal bool Live;
+    }
+
+    const int AheadLoad = 12, Burst = 16;
+    internal bool PacksEnabled = true;
+    internal int PackLimit = ushort.MaxValue + 1;
+    KindLanes* _shapes;
+    ulong _laneKinds;
+    KindPack* _pack;
+    PackChunk* _chunks;
+    ulong* _packed;
+    ulong* _unpacked;
+    ulong* _tries;
+    ulong** _allowed;
+    bool _packing;
+    int _packEpoch = -1;
+    int _packStep, _packTurned, _packLead;
+    ulong _packLive, _packOwed;
+    int* _packFrom;
+    long _packBytes;
+
+    internal long PackBytes => _packBytes + (_pack == null ? 0 : _pack->Bytes);
+    internal int PackedEntities { get { var n = 0; for (var w = 0; _packed != null && w < _players.PlayingWords; w++) n += Pop(_packed[w]); return n; } }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void AddLanes(int kind, KindLanes lanes, bool pulses)
+    {
+        if ((uint)kind >= (uint)_kindCount || (_laneKinds >> kind & 1) != 0) return;
+        lock (_joinGate)
+        {
+            if ((_laneKinds >> kind & 1) != 0) return;
+            if (_shapes == null) _shapes = Zeroed<KindLanes>(64);
+            lanes.Pulses = pulses;
+            _shapes[kind] = lanes;
+            Volatile.Write(ref _laneKinds, _laneKinds | 1ul << kind);
+            _denseEpoch++;
+        }
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasLanes(int kind) => (uint)kind >= 64 || (Volatile.Read(ref _laneKinds) >> kind & 1) != 0;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ulong* PackedOf(int kind) => _packLive != 0 && (kind < 0 || (_packLive >> kind & 1) != 0) ? _packed : _unpacked;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public int PackRecord => _packLive == 0 ? 0 : _pack->Record;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public byte* PackTotals(int word, byte* scratch)
+    {
+        var c = _chunks + word;
+        if (c->Live) return c->Window + (nint)(_packStep - c->From) * _pack->Record;
+        if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch);
+        else Gather((ushort*)c->Cells, c->Columns, scratch);
+        return scratch;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ulong PackRead<T>(int kind, int word, byte* totals, ulong rows, T* into) where T : unmanaged
+    {
+        if ((_pack->Pulses >> kind & 1) != 0)
+        {
+            var from = _packFrom[kind] - (word << 6);
+            if (from > 0) rows = from >= 64 ? 0 : rows & ~0ul << from;
+            if (_allowed[kind] != null) rows &= _allowed[kind][word];
+        }
+        return rows == 0 ? 0 : _pack->Read(kind, totals, rows, into);
+    }
+
+    void Gather<TCell>(TCell* cells, int columns, byte* record) where TCell : unmanaged
+    {
+        var p = _pack;
+        for (var w = 0; w < p->Words; w++) PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256);
+        for (var f = 0; f < p->Floats; f++) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64);
+    }
+
+    void ReleasePack()
+    {
+        if (_chunks != null)
+            for (var w = 0; w < _players.PlayingWords; w++)
+            {
+                NativeMemory.AlignedFree(_chunks[w].Due);
+                NativeMemory.AlignedFree(_chunks[w].Window);
+            }
+        if (_allowed != null)
+            for (var k = 0; k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
+        Free4(_chunks, _packed, _unpacked, _tries);
+        Free4(_allowed, _packFrom);
+        KindPack.Free(_pack);
+        _pack = null;
+        _packing = false;
+        _chunks = null;
+        _packed = _unpacked = _tries = null;
+        _allowed = null;
+        _packFrom = null;
+        _packLive = _packOwed = 0;
+        _packBytes = 0;
+        _packEpoch = -1;
+    }
+
+    void ReleaseLanes()
+    {
+        NativeMemory.AlignedFree(_shapes);
+        _shapes = null;
+        _laneKinds = 0;
+    }
+
+    void BuildPack()
+    {
+        Unpack();
+        ReleasePack();
+        var kinds = 0ul;
+        for (var k = 0; k < _kindCount; k++)
+        {
+            if ((_laneKinds >> k & 1) == 0 || !_shapes[k].Fits || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
+            if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null) kinds |= 1ul << k;
+        }
+        var words = _players.PlayingWords;
+        _unpacked = Zeroed<ulong>(words);
+        _packEpoch = _denseEpoch;
+        if (kinds == 0) return;
+        _pack = new KindPackBuild(_t, _shapes, _values, _pulseValues, _spanMeta).Build(kinds, PackLimit);
+        if (_pack == null) return;
+        _packed = Zeroed<ulong>(words);
+        _tries = Zeroed<ulong>(words);
+        _chunks = Zeroed<PackChunk>(words);
+        _allowed = (ulong**)Zeroed(64 * (nuint)sizeof(nint));
+        _packFrom = Zeroed<int>(64);
+        Retry();
+    }
+
+    void Retry()
+    {
+        if (_tries != null) new Span<ulong>(_tries, _players.PlayingWords).Fill(~0ul);
+    }
+
+    internal bool IsPacked(int entity) => _packed != null && (_packed[entity >> 6] >> entity & 1) != 0;
+
+    void Unpack()
+    {
+        for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
+            for (var bits = _packed[w]; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
+    }
+
+    internal void Seal()
+    {
+        if (_packOwed != 0) Owe();
+        UndenseAll(false);
+        for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
+            for (var bits = _packed[w]; bits != 0; bits &= bits - 1) SettlePack((w << 6) + Tz(bits));
+    }
+
+    internal void Forget()
+    {
+        if (_packed == null) return;
+        new Span<ulong>(_packed, _players.PlayingWords).Clear();
+        for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Live) = (0, 0, false);
+        _packLive = _packOwed = 0;
+        Retry();
+    }
+
+    int CellOf(int entity, int slot)
+    {
+        var at = slot * 64 + (entity & 63);
+        var cells = _chunks[entity >> 6].Cells;
+        return _pack->Wide ? ((int*)cells)[at] : ((ushort*)cells)[at];
+    }
+
+    void SettlePack(int entity)
+    {
+        var slots = _players.SlotsOf(entity);
+        for (int i = 0, n = _players.CountOf(entity); i < n; i++)
+        {
+            var s = slots + i;
+            if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
+            s->Tick = (ushort)_pack->TickOf(s->Timeline - 1, (s->Flags & Reverse) != 0, CellOf(entity, i), _packLead);
+        }
+    }
+
+    void DropPack(int entity)
+    {
+        if (_packOwed != 0) Owe();
+        SettlePack(entity);
+        var c = _chunks + (entity >> 6);
+        var bit = 1ul << entity;
+        _packed[entity >> 6] &= ~bit;
+        c->Finite &= ~bit;
+        c->Load -= _players.CountOf(entity);
+    }
+
+    void Owe()
+    {
+        var owed = _packOwed;
+        _packOwed = 0;
+        _packLive &= ~owed;
+        var d = _pack->Backward ? 1 : 0;
+        for (; owed != 0; owed &= owed - 1)
+        {
+            var kind = Tz(owed);
+            var found = default(KindPulseBuffer);
+            for (var w = _packFrom[kind] >> 6; w < _players.PlayingWords; w++)
+            {
+                var rows = _packed[w] & (_allowed[kind] == null ? ~0ul : _allowed[kind][w]);
+                for (; rows != 0; rows &= rows - 1)
+                {
+                    var e = (w << 6) + Tz(rows);
+                    if (e < _packFrom[kind]) continue;
+                    var slots = _players.SlotsOf(e);
+                    for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                    {
+                        var s = slots + i;
+                        if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
+                        var reverse = (s->Flags & Reverse) != 0;
+                        var cell = _t.PulseCell(s->Timeline - 1, _pack->TickOf(s->Timeline - 1, reverse, CellOf(e, i), _packLead), reverse ? 1 - d : d);
+                        if (cell >= 0 && (_pulseMasks[cell] >> kind & 1) != 0) found.Push(e, cell, i);
+                    }
+                }
+            }
+            Merge(_pulseHits + kind, in found);
+            found.Free();
+            if ((_tickTablePulses >> kind & 1) == 0 && _pulseHits[kind].Count != 0) FlushPulseHits(kind, 0);
+        }
+    }
+
+    static void Merge(KindPulseBuffer* into, in KindPulseBuffer from)
+    {
+        into->Room(from.Count);
+        int a = into->Count - 1, o = into->Count + from.Count;
+        into->Count = o;
+        for (var b = from.Count - 1; b >= 0; b--)
+        {
+            while (a >= 0 && into->Items[a].Entity > from.Items[b].Entity) into->Items[--o] = into->Items[a--];
+            into->Items[--o] = from.Items[b];
+        }
+    }
+
+    bool PackBegin(int step)
+    {
+        if (!PacksEnabled || !DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
+        {
+            if (_packed != null) { Unpack(); _packLive = 0; }
+            return _packing = false;
+        }
+        if (_packEpoch != _denseEpoch) BuildPack();
+        return _packing = _pack != null;
+    }
+
+    void PackPass(int step, int words, TlWorkers? workers)
+    {
+        var p = _pack;
+        var back = p->Backward;
+        p->Turn(step);
+        _packStep++;
+        if (back != p->Backward) _packTurned = _packStep;
+        _packLead = step;
+        for (var m = p->Pulses; m != 0; m &= m - 1)
+        {
+            var k = Tz(m);
+            _packFrom[k] = 0;
+            var disabled = _tables[k]->Disabled != 0;
+            if (!disabled && _allowed[k] == null) continue;
+            if (_allowed[k] == null) _allowed[k] = Zeroed<ulong>(words);
+            Copy(_tables[k]->Enabled, _allowed[k], words);
+        }
+        p->Gathers = true;
+        if (workers?.WorkerCount > 1 && words > 1)
+        {
+            var parts = Math.Min(workers.WorkerCount * 4, words);
+            var ends = stackalloc int[parts];
+            for (var i = 0; i < parts; i++) ends[i] = (int)((long)words * (i + 1) / parts);
+            var state = stackalloc IntPtr[] { TlWorkers.Pin(this), (IntPtr)step };
+            try
+            {
+                workers.Run(&Repack, state, ends, parts);
+                p->Spread();
+                workers.Run(&Refill, state, ends, parts);
+            }
+            finally { TlWorkers.Free(state[0]); }
+        }
+        else
+        {
+            Repack(step, 0, words);
+            p->Spread();
+            Refill(0, words);
+        }
+        _packLead = 0;
+        _packLive = p->Kinds;
+        _packOwed = p->Pulses;
+    }
+
+    static void Repack(void* state, int first, int end, int part)
+        => ((KindStore)TlWorkers.Target(*(IntPtr*)state)!).Repack((int)((IntPtr*)state)[1], first, end);
+
+    static void Refill(void* state, int first, int end, int part)
+        => ((KindStore)TlWorkers.Target(*(IntPtr*)state)!).Refill(first, end);
+
+    [MethodImpl(Optimized)]
+    void Repack(int step, int first, int end)
+    {
+        var to = (ushort)(_players.DenseClock + step);
+        var closed = _hasClosed ? _closedEntity : null;
+        for (var w = first; w < end; w++)
+        {
+            var c = _chunks + w;
+            var packed = _packed[w];
+            if (packed != 0)
+            {
+                if (_packTurned == _packStep)
+                {
+                    c->Live = false;
+                    for (var bits = packed; bits != 0; bits &= bits - 1)
+                        if (!Redue((w << 6) + Tz(bits), step)) Undense((w << 6) + Tz(bits));
+                }
+                var done = c->Finite == 0 ? 0 : PackKernels.Equal(c->Due, to) & c->Finite;
+                if (closed != null) done |= closed[w] & _packed[w];
+                for (; done != 0; done &= done - 1) Undense((w << 6) + Tz(done));
+            }
+            var tries = _tries[w];
+            if (tries == 0) continue;
+            _tries[w] = 0;
+            tries &= _players.PlayingBits[w] & ~_packed[w];
+            if (closed != null) tries &= ~closed[w];
+            for (; tries != 0; tries &= tries - 1) TryPack((w << 6) + Tz(tries), step);
+        }
+    }
+
+    bool Redue(int entity, int step)
+    {
+        var c = _chunks + (entity >> 6);
+        var slots = _players.SlotsOf(entity);
+        int due = ushort.MaxValue;
+        SettlePack(entity);
+        for (int i = 0, n = _players.CountOf(entity); i < n; i++)
+            if (slots[i].Timeline != 0 && (slots[i].Flags & (Paused | Ended)) == 0) due = Math.Min(due, DueOf(entity, i, slots + i, step));
+        if (due <= 1) return false;
+        SetDue(c, entity, due, step);
+        return true;
+    }
+
+    int DueOf(int entity, int slot, Playback* s, int step)
+    {
+        var t = s->Timeline - 1;
+        var reverse = (s->Flags & Reverse) != 0;
+        var due = _pack->CalmOf(t, reverse, s->Tick, step < 0);
+        if ((s->Flags & HasSideState) != 0 && !_players.HistoryOf(entity, slot).Empty)
+            due = Math.Min(due, reverse != step < 0 ? s->Tick + 1 : _pack->Duration[t] - s->Tick);
+        return due;
+    }
+
+    void SetDue(PackChunk* c, int entity, int due, int step)
+    {
+        var bit = 1ul << entity;
+        if (due == ushort.MaxValue) { c->Finite &= ~bit; return; }
+        c->Finite |= bit;
+        c->Due[entity & 63] = (ushort)(_players.DenseClock + step * due);
+    }
+
+    static bool Idles(PlaybackFlags flags) => (flags & (Paused | Ended)) != 0 && (flags & (StartPending | ReenterPending | Began | Stopping)) == 0;
+
+    int Calm(int entity, int step)
+    {
+        var h = _players.Params.Header;
+        if (_boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return 0;
+        var slots = _players.SlotsOf(entity);
+        int due = ushort.MaxValue, live = 0;
+        for (int i = 0, n = _players.CountOf(entity); i < n; i++)
+        {
+            var s = slots + i;
+            if (s->Timeline == 0 || (s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
+            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0 || s->Rate != 0 || _pack->First[s->Timeline - 1] == 0) return 0;
+            due = Math.Min(due, DueOf(entity, i, s, step));
+            live++;
+        }
+        return live == 0 || due <= 2 ? 0 : due;
+    }
+
+    void TryPack(int entity, int step)
+    {
+        if (_players.IsDense(entity)) Undense(entity);
+        var due = Calm(entity, step);
+        if (due == 0) return;
+        var slots = _players.SlotsOf(entity);
+        var n = _players.CountOf(entity);
+        var c = _chunks + (entity >> 6);
+        var lane = entity & 63;
+        Widen(c, n, _packed[entity >> 6] == 0);
+        var wide = _pack->Wide;
+        for (var i = 0; i < c->Columns; i++)
+        {
+            var s = slots + i;
+            var cell = KindPack.Empty;
+            if (i < n && s->Timeline != 0)
+            {
+                if ((s->Flags & Stopping) != 0) *s = default;
+                else if ((s->Flags & (Paused | Ended)) == 0)
+                {
+                    s->Flags &= ~Began;
+                    var t = s->Timeline - 1;
+                    var reverse = (s->Flags & Reverse) != 0;
+                    if (!_pack->Uses(t, reverse)) lock (_joinGate) _pack->Use(t, reverse);
+                    cell = _pack->CellOf(t, reverse, s->Tick, step);
+                }
+            }
+            if (wide) ((int*)c->Cells)[i * 64 + lane] = cell;
+            else ((ushort*)c->Cells)[i * 64 + lane] = (ushort)cell;
+        }
+        SetDue(c, entity, due, step);
+        c->Load += n;
+        c->Dirty |= 1ul << lane;
+        _packed[entity >> 6] |= 1ul << lane;
+        _players.SetDense(entity, true);
+    }
+
+    void Widen(PackChunk* c, int columns, bool empty)
+    {
+        if (empty) c->Columns = 0;
+        if (columns <= c->Columns) return;
+        var stride = _pack->Wide ? 256 : 128;
+        if (columns > c->Capacity)
+        {
+            var capacity = Math.Max(columns, c->Capacity + c->Capacity / 2);
+            var due = (ushort*)NativeMemory.AlignedAlloc((nuint)(128 + capacity * stride), 64);
+            if (c->Due != null) Copy((byte*)c->Due, (byte*)due, 128 + c->Columns * stride);
+            Interlocked.Add(ref _packBytes, (long)(capacity - c->Capacity) * stride + (c->Due == null ? 128 : 0));
+            NativeMemory.AlignedFree(c->Due);
+            c->Due = due;
+            c->Cells = (byte*)due + 128;
+            c->Capacity = capacity;
+        }
+        int from = c->Columns * 64, count = (columns - c->Columns) * 64;
+        if (_pack->Wide) new Span<int>((int*)c->Cells + from, count).Fill(KindPack.Empty);
+        else new Span<ushort>((ushort*)c->Cells + from, count).Fill(KindPack.Empty);
+        c->Columns = columns;
+    }
+
+    [MethodImpl(Optimized)]
+    void Refill(int first, int end)
+    {
+        var p = _pack;
+        for (var w = first; w < end; w++)
+        {
+            var c = _chunks + w;
+            var packed = _packed[w];
+            var dirty = c->Dirty & packed;
+            c->Dirty = 0;
+            if (packed == 0 || c->Load < AheadLoad * Pop(packed)) { c->Live = false; continue; }
+            var tick = _packStep - w & 63;
+            var ready = c->Live && _packStep - c->From < 64;
+            if (tick != 0 && !ready && Pop(dirty) < Burst) { c->Live = false; continue; }
+            if (tick == 0 || !ready)
+            {
+                dirty = packed;
+                c->From = _packStep - tick;
+                c->Live = true;
+                if (c->Window == null)
+                {
+                    c->Window = (byte*)NativeMemory.AlignedAlloc((nuint)(64 * p->Record), 64);
+                    Interlocked.Add(ref _packBytes, 64L * p->Record);
+                }
+            }
+            if (dirty != 0) Look(c, w, dirty, tick, dirty == packed);
+        }
+    }
+
+    [MethodImpl(Optimized)]
+    void Look(PackChunk* c, int word, ulong rows, int tick, bool whole)
+    {
+        var p = _pack;
+        var record = p->Record;
+        var starts = stackalloc int[64 * PlaybackTable.MaxSlots];
+        var counts = stackalloc int[64];
+        for (var bits = rows; bits != 0; bits &= bits - 1)
+        {
+            var e = Tz(bits);
+            var n = counts[e] = _players.CountOf((word << 6) + e);
+            var to = starts + e * PlaybackTable.MaxSlots;
+            if (p->Wide)
+                for (var i = 0; i < n; i++) to[i] = p->Where[((int*)c->Cells)[i * 64 + e]];
+            else
+                for (var i = 0; i < n; i++) to[i] = p->Where[((ushort*)c->Cells)[i * 64 + e]];
+        }
+        var memory = stackalloc byte[64 * 512 + 64];
+        var lines = (byte*)((nint)memory + 63 & ~63);
+        for (var w = 0; w < p->Words; w++)
+        {
+            var into = c->Window + (nint)tick * record + w * 512;
+            for (var bits = rows; bits != 0; bits &= bits - 1)
+            {
+                var e = Tz(bits);
+                var row = (ushort*)lines + e * 256;
+                PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], in p->Word[w], p->Spans + (nint)w * p->SpanCells, row);
+                if (!whole) PackKernels.Turn(row, into + e * 2, record, 64 - tick);
+            }
+            if (whole) PackKernels.TurnAll((ushort*)lines, into, record, 64 - tick);
+        }
+        for (var f = 0; f < p->Floats; f++)
+        {
+            var row = (float*)lines;
+            var into = c->Window + (nint)tick * record + p->Words * 512 + f * 256;
+            for (var bits = rows; bits != 0; bits &= bits - 1)
+            {
+                var e = Tz(bits);
+                PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], p->Lifts + (nint)f * p->SpanCells, row);
+                for (var j = 0; j < 64 - tick; j++) *(float*)(into + (nint)j * record + e * 4) = row[j];
+            }
+        }
+    }
+}
