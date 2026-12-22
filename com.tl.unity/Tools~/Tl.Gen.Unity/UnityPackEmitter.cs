@@ -232,17 +232,17 @@ namespace Tl.Gen.Unity
             W(writer, "bool Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, " + V128 + " __rows, " + V128 + " __active, bool __live)");
             W(writer, "{");
             W(writer, "if ((uint)__kid >= 64u || (Pack.Lanes >> __kid & 1) == 0 || (__rows.ULong0 | __rows.ULong1) == 0) return false;");
-            W(writer, "var __hits = __pk.Hits(__kid, __rows);");
-            W(writer, "var __hit = " + HitCount + ";");
-            W(writer, "if (__hit == 0) return false;");
             if (columns.Count != 0)
             {
                 W(writer, "if (!" + Present(model, shape, columns) + ")");
                 W(writer, "{");
-                W(writer, "__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);");
+                W(writer, "__pk.Owe(__kid, __rows, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);");
                 W(writer, "return false;");
                 W(writer, "}");
             }
+            W(writer, "var __hits = __pk.Hits(__kid, __rows);");
+            W(writer, "var __hit = " + HitCount + ";");
+            W(writer, "if (__hit == 0) return false;");
             EmitColumns(writer, model, shape, columns);
             if (Sums(kind))
             {
