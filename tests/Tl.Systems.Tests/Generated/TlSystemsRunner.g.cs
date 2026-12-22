@@ -1907,9 +1907,9 @@ fixed (global::Game.Trigger* __p4 = this.Triggers)
 fixed (global::Game.FootstepCue* __p5 = this.Footsteps)
 {
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Runner_global__Game_Movement.Run(world, players, forward, __p0, __p1, __p2, __p3, __p4, __p5, __len); return; }
-var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
+var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);
 var __st = new __PS { __c0 = __p0, __c1 = __p1, __c2 = __p2, __c3 = __p3, __c4 = __p4, __c5 = __p5, __n = __len, __forward = forward ? 1 : 0 };
-var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
+var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
 if (players.Kinds != null)
 {
 players.Kinds.ClearPulseHits(players.Kinds.IndexOf("Game.StatChange"), __len);
@@ -1954,19 +1954,19 @@ int __len = players.EntityCapacity;
 if (__len > players.EntityCapacity) throw new System.ArgumentException("global::Game.Signals: column length exceeds table capacity.");
 if (workers.WorkerCount == 1) { TlSystems.TlSystem_Runner_global__Game_Signals.Run(world, players, forward, __len, this.Cues, this.Hits); return; }
 TlSystems.TlSystem_Runner_global__Game_Signals.RunClose(world, players, forward, __len, this.Cues, this.Hits);
-var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);
-var __segs0 = stackalloc Tl.Events<global::Game.Cue>[__chunks]; new System.Span<Tl.Events<global::Game.Cue>>(__segs0, __chunks).Clear();
-var __segs1 = stackalloc Tl.Events<float>[__chunks]; new System.Span<Tl.Events<float>>(__segs1, __chunks).Clear();
+var __words = players.PlayingWords; var __ch = System.Math.Min(workers.WorkerCount * 8, __words); if (__ch <= 0) return; var __ends = stackalloc int[__ch]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __ch);
+var __segs0 = stackalloc Tl.Events<global::Game.Cue>[__ch]; new System.Span<Tl.Events<global::Game.Cue>>(__segs0, __ch).Clear();
+var __segs1 = stackalloc Tl.Events<float>[__ch]; new System.Span<Tl.Events<float>>(__segs1, __ch).Clear();
 try {
-for (var __i = 0; __i < __chunks; __i++) __segs0[__i] = new Tl.Events<global::Game.Cue>(128);
-for (var __i = 0; __i < __chunks; __i++) __segs1[__i] = new Tl.Events<float>(128);
+for (var __i = 0; __i < __ch; __i++) __segs0[__i] = new Tl.Events<global::Game.Cue>(128);
+for (var __i = 0; __i < __ch; __i++) __segs1[__i] = new Tl.Events<float>(128);
 var __st = new __PS { __ev0 = __segs0, __ev1 = __segs1, __n = __len, __forward = forward ? 1 : 0 };
-var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __chunks); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
-this.Cues.ConcatSegments(__segs0, __chunks);
-this.Hits.ConcatSegments(__segs1, __chunks);
+var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }
+this.Cues.ConcatSegments(__segs0, __ch);
+this.Hits.ConcatSegments(__segs1, __ch);
 } finally {
-for (var __j = 0; __j < __chunks; __j++) __segs0[__j].Dispose();
-for (var __j = 0; __j < __chunks; __j++) __segs1[__j].Dispose();
+for (var __j = 0; __j < __ch; __j++) __segs0[__j].Dispose();
+for (var __j = 0; __j < __ch; __j++) __segs1[__j].Dispose();
 }
 }
 }
