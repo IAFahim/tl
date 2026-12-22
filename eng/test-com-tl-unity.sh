@@ -67,7 +67,13 @@ for mode in "$@"; do
   echo "$mode exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
   if [ "$code" -ne 0 ] || [ "${errors:-0}" -ne 0 ] || [ "${burst:-0}" -ne 0 ] || [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
     status=1
-    grep -o '<test-case [^>]*result="Failed"[^>]*>' "$xml" 2>/dev/null | sed -n 's/.* fullname="\([^"]*\)".*/failed: \1/p' | head -10 >&2
+    [ "$failed" -eq 0 ] || "$python" -c '
+import sys, xml.etree.ElementTree as tree
+failed = [case for case in tree.parse(sys.argv[1]).iter("test-case") if case.get("result") == "Failed"]
+for case in failed[:40]:
+    text = " / ".join(line.strip() for tag in ("message", "stack-trace") for line in (case.findtext("failure/" + tag) or "").splitlines() if line.strip())
+    print("failed:", case.get("fullname"), "::", text[:600])
+' "$xml" >&2
     grep -E 'error CS|error BC[0-9]+|Failed|Exception' "$log" | sort -u | head -20 >&2
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
   fi
@@ -75,6 +81,6 @@ done
 metas="$(cd "$root" && git ls-files --others --exclude-standard -- 'com.tl.unity/*.meta' 'com.tl.unity/**/*.meta')"
 if [ -n "$metas" ]; then
   echo "Unity wrote .meta files that the repository lacks; commit them (copies under $out/metas):"
-  (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; done)
+  (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; done)
 fi
 exit $status
