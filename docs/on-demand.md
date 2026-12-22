@@ -22,7 +22,7 @@ using var world = new TimelineWorld(library);
 using var table = new OnDemandTable<Fighter>(world, entityCapacity: 100_000, rewindTicks: 8);
 
 table.Write(hero, new Health { Value = 100 });
-table[hero].Start(Timelines.poison);
+table[hero].Start(Timelines.Poison);
 for (var i = 0; i < 5; i++) table.Tick();
 
 var health = table.Read<Health>(hero);
@@ -51,17 +51,19 @@ One game can use both. Give each its own entities or its own timelines.
 | `table[entity].Start(...)` | Every verb in [Playback control](playback-control.md). They apply at the next `Tick`, in the order you sent them. |
 | `table.Tick()` | Moves one tick forward. |
 | `table.Now` | Ticks done so far. |
-| `table.Read<T>(entity)` | The component's value after the last tick. |
+| `table.Read<T>(entity)` | The component's value after the last tick. `Read<Fighter>` gives the whole struct. |
 | `table.Read<T>(entities, values)` | The same for many entities, faster than one by one. |
 | `table.Read<T>(entity, ahead)` | The value `ahead` ticks from now if nothing else is sent. It leaves out requests that no `Tick` has applied yet. |
 | `table.Write(entity, value)` | Sets a component now. Kinds carry on from it. |
-| `table.Rewind(tick)` | Back to how everything stood right after that tick, and forgets requests not yet applied. Send the corrected requests and tick again. |
+| `table.Rewind(tick)` | Back to how everything stood right after that tick. It undoes every `Write` and request since, so send them again, corrected, and tick on. It reaches back `rewindTicks` ticks, 0 unless you ask for more. |
 | `table.IsPlaying(entity, timeline)`, `CountOf`, `Slots` | What an entity plays now. |
 | `table.DroppedStarts`, `table.NativeBytes` | Starts refused because an entity already plays 256 timelines, and the memory held. |
 
-Different threads can read at the same time. `Tick`, `Write`, `Rewind` and sending requests need the table to themselves. Reading never changes a later value, so two machines that read at different times stay equal.
+Different threads can read at the same time (reading `ahead` from several at once can allocate). `Tick`, `Write`, `Rewind` and sending requests need the table to themselves. Reading never changes a later value, so two machines that read at different times stay equal.
 
 If a track's code throws during a `Tick`, that tick didn't happen: every value and playback stays as it was, and the requests sent for it are dropped.
+
+A table counts up to 2,147,483,647 ticks, more than a year at 60 a second. The `Tick` after that throws.
 
 A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. It also forgets the ticks you could rewind to.
 
@@ -85,6 +87,8 @@ PlaybackTable.
 
 The check needs the source, so declare the `[OnDemand]` struct in the project that declares the kinds. Any project can then use it. The kinds in tl's own packs are known and work from everywhere. A `static readonly` table is taken as fixed.
 
+A project built later can add kinds that this check never saw. A library that feeds such a kind is refused when it loads, because its changes would be missed. If the kind changes none of these components, name it: `[OnDemand("Client.Sparkle")]`.
+
 | Code | Problem |
 |---|---|
 | `TLGEN201` | The struct isn't a top-level partial struct of component fields. |
@@ -94,9 +98,11 @@ The check needs the source, so declare the `[OnDemand]` struct in the project th
 | `TLGEN205` | No kind changes any of the listed components. |
 | `TLGEN206` | A kind can't be worked out later, or two kinds of the struct depend on each other. |
 
+A kind that divides by its total, or throws for some other reason while the table works out a library's values, stops the load with its name, the timeline and the tick.
+
 ## What differs from the every-tick engine
 
-- Whole numbers are identical. Fractions can differ in their last digits, because the every-tick engine rounds after every addition and this one rounds once. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that.
+- Whole numbers are identical. Fractions can differ in their last digits, because the every-tick engine rounds after every addition and this one rounds once. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that, and so can a `double` field fed by a `float` total. Dividing by a component that is zero gives infinity or NaN, but not always the same one.
 - `Tick` only goes forward. Use `Rewind`, or `Reverse` on a timeline.
 - `Events<T>` consumers don't run, parameters keep their authored defaults, and there is no `Pulses<T>(kind).To(entity, value)` for values your game sends itself. Use `Write` for those.
 - An `Apply` that throws can do so from a `Read`, because that's where it runs.
@@ -109,6 +115,9 @@ The check needs the source, so declare the `[OnDemand]` struct in the project th
   <ProjectReference Include="extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
   <ProjectReference Include="extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
 </ItemGroup>
+<PropertyGroup>
+  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+</PropertyGroup>
 ```
 
 That is for a game that builds tl from source. `dotnet pack extensions/Tl.OnDemand -c Release` makes a package with both parts, for a game that installs `Tl.CSharp`. Its version must match exactly.
@@ -121,4 +130,4 @@ NUMBERS
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 47 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds over a hundred small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 56 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
