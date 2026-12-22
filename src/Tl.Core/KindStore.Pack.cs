@@ -393,6 +393,9 @@ public sealed unsafe partial class KindStore
             tries &= _players.PlayingBits[w] & ~_packed[w];
             if (closed != null) tries &= ~closed[w];
             for (; tries != 0; tries &= tries - 1) TryPack((w << 6) + Tz(tries), step);
+            if (_packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
+                for (var k = 0; k < _kindCount; k++)
+                    if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
         }
     }
 
