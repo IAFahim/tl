@@ -23,6 +23,8 @@ namespace KindPure
         }
     }
 
+    public struct MovedRow : IComponentData { }
+
     [TestFixture]
     public class DenseOracleTests
     {
@@ -960,6 +962,66 @@ namespace KindPure
             Assert.Greater(skipped, 0, "the script never skipped the Vitals system");
             if (slots > 4) Assert.Greater(spilled, 0, "no row spilled past the four inline playback slots");
             if (slots > 16 && rows != PureRows.Lazy) Assert.Greater(wide, 0, "no dense row held more than 16 slots, so the wide due scan never ran");
+        }
+
+        [Test]
+        public void PackedRowsMatchExplicitRowsWhileEntitiesMoveCopyAndToggle([Values(3, 7, 24)] int slots, [Values] bool betweenTickAndKinds)
+        {
+            const int Rows = 300;
+            const int Steps = 260;
+            var wideRows = slots > 16;
+            var timelines = wideRows ? 40 : 5;
+            var library = wideRows ? _shapeFirst : _first;
+            using var dense = new PureWorld(Rows, library, null, false, PureRows.Eager, true);
+            using var plain = new PureWorld(Rows, library, null, false, PureRows.Eager, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var rng = 0x5EED0011u + (uint)slots;
+            for (var r = 0; r < Rows; r++)
+                for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
+                    both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + Next(ref rng) % (uint)timelines), (ushort)(Next(ref rng) % 40));
+            var forward = true;
+            var packed = 0;
+            for (var step = 0; step < Steps; step++)
+            {
+                if (step % 71 == 40) forward = !forward;
+                var busy = step % 50 < 25;
+                if (busy)
+                    for (var r = 0; r < Rows; r++)
+                        if (Next(ref rng) % 40 == 0) RandomControl(both, r, Next(ref rng), timelines);
+                if (betweenTickAndKinds)
+                    foreach (var world in worlds) world.Step(forward, true, runKinds: false);
+                for (var n = busy ? 6 : step % 50 == 30 ? 1 : 0; n > 0; n--)
+                {
+                    var row = (int)(Next(ref rng) % Rows);
+                    var from = (int)(Next(ref rng) % Rows);
+                    var roll = Next(ref rng) % 8;
+                    foreach (var world in worlds)
+                    {
+                        var entities = world.Entities;
+                        var entity = world.Rows[row];
+                        if (roll < 4)
+                        {
+                            if (entities.HasComponent<MovedRow>(entity)) entities.RemoveComponent<MovedRow>(entity);
+                            else entities.AddComponent<MovedRow>(entity);
+                        }
+                        else if (roll < 6) entities.SetComponentEnabled<DamageEnabled>(entity, !entities.IsComponentEnabled<DamageEnabled>(entity));
+                        else if (row != from && !betweenTickAndKinds)
+                        {
+                            entities.DestroyEntity(entity);
+                            world.Rows[row] = entities.Instantiate(world.Rows[from]);
+                        }
+                    }
+                }
+                foreach (var world in worlds)
+                    if (betweenTickAndKinds) world.MovementHandle.Update(world.World.Unmanaged);
+                    else world.Step(forward, true);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+                packed += dense.DenseRows();
+            }
+            UnityEngine.Debug.Log("TlDenseOracle: moving rows slots=" + slots + " packedRowSteps=" + packed + " of " + Rows * Steps);
+            Assert.AreEqual(0, plain.DenseRows());
+            Assert.Greater(packed * 10, Rows * Steps * 3);
         }
 
         [Test]
