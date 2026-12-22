@@ -157,14 +157,14 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
         for (var i = 0; i < l.Count; i++)
         {
             int type = l.List.Type[i], at = l.List.At[i], shift = 0;
-            var field = new PackField { Op = PackOp.Int, At = at, Size = KindLanes.SizeOf(type), Scale = 1f };
+            var field = new PackField { Op = PackOp.Int, At = at, Size = KindLanes.SizeOf(type) };
             var whole = type != KindLanes.Float;
             var codes = new long[has.Length];
             if (!whole)
             {
                 whole = Whole(l, has, values, at, codes, out shift);
-                field.Op = whole ? PackOp.Scaled : PackOp.Float;
-                field.Scale = 1f / (1 << shift);
+                if (whole) field.Scale = 1f / (1 << shift);
+                else field.Op = PackOp.Float;
             }
             else
                 for (var r = 0; r < has.Length; r++)
@@ -198,6 +198,7 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
                     top.Up[part] = (byte)bit;
                     if (sign != 0) top.Minus |= 1u << part;
                     top.Count = part + 1;
+                    top.Mask = ushort.MaxValue;
                     _fields[^1] = top;
                     _plans.Add(new Plan(kind, chunk, Math.Min(8, Width(most >> bit)), null, 0) { Field = _fields.Count - 1, Index = part++ });
                 }
@@ -272,13 +273,14 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
         internal readonly Dictionary<long, int> Order = new();
         internal int Most = 1;
 
-        internal void Add(string name, long priority)
+        internal void Add(string name, long priority, int code)
         {
             if (Ids.ContainsKey(name)) return;
             Counts.TryGetValue(priority, out var count);
-            Ids.Add(name, (priority, count));
+            if (code < 0) code = count;
+            Ids.Add(name, (priority, code));
             Counts[priority] = count + 1;
-            Most = Math.Max(Most, count + 1);
+            Most = Math.Max(Most, code + 1);
         }
 
         internal void Rank(bool descending)
@@ -287,7 +289,7 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
         }
     }
 
-    bool Ranks(int kind, bool[] has, byte* values, int stride, int at, int size, bool descending, Func<IntPtr, (string, long)> read)
+    bool Ranks(int kind, bool[] has, byte* values, int stride, int at, int size, bool descending, Func<IntPtr, (string, long)> read, long[]? direct = null, PackField to = default)
     {
         var sides = mixed ? 1 : 2;
         var ranks = new Ranking[sides];
@@ -299,7 +301,7 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
             {
                 if (!has[r]) continue;
                 var (name, priority) = read((IntPtr)(values + (long)r * stride));
-                ranking.Add(name, priority);
+                ranking.Add(name, priority, direct == null ? -1 : (int)direct[r]);
             }
             ranking.Rank(descending);
             ids = Math.Max(ids, ranking.Most);
@@ -319,7 +321,9 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
             codes[r] = ranks[side].Order[priority] << free | id;
             new ReadOnlySpan<byte>(value + at, size).CopyTo(data.AsSpan((side * entries + codes[r]) * size));
         }
-        Top(kind, codes, bits, free == 0 ? PackTop.Most : PackTop.Last, free, Table(at, size, entries, data));
+        var field = Table(at, size, entries, data);
+        if (direct != null) (field.Direct, field.Scale, field.Flip, field.Mask) = (to.At, to.Scale, to.Flip, (uint)((1 << free) - 1));
+        Top(kind, codes, bits, free == 0 ? PackTop.Most : PackTop.Last, free, field);
         return true;
     }
 
@@ -329,13 +333,21 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
         var type = new int[l.Count];
         for (var i = 0; i < l.Count; i++) (at[i], type[i]) = (l.List.At[i], l.List.Type[i]);
         var name = new char[2 * l.Bytes];
+        var direct = new long[has.Length];
+        var to = new PackField();
+        var only = Array.IndexOf(type, KindLanes.Float);
+        if (only < 0 || Array.FindIndex(at, x => x != at[0] && x != at[only]) >= 0 || !Whole(l, has, values, at[only], direct, out var shift)) direct = null;
+        else (to.At, to.Scale) = (at[only], 1f / (1 << shift));
+        to.Flip = direct != null && !mixed && Array.Exists(direct, static x => x < 0);
+        for (var r = 0; direct != null && r < has.Length; r++)
+            if ((direct[r] = to.Flip && r >= _half ? -direct[r] : direct[r]) is < 0 or > 255) direct = null;
         return Ranks(kind, has, values, l.Bytes, 0, l.Bytes, false, value =>
         {
             var n = 0;
             for (var i = 1; i < at.Length; i++)
                 for (var b = 0; b < KindLanes.SizeOf(type[i]); b++) name[n++] = (char)((byte*)value)[at[i] + b];
             return (new string(name, 0, n), KindLanes.Read((byte*)value + at[0], type[0]));
-        });
+        }, direct, to);
     }
 
     bool Ranks(int kind, ref KindLanes l, bool[] has, byte* values)

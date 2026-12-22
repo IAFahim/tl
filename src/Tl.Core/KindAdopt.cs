@@ -151,7 +151,7 @@ public sealed unsafe partial class KindStore
     bool Redue(int entity, int step)
     {
         var slots = _players.SlotsOf(entity);
-        var due = Never;
+        var due = (_chunks[entity >> 6].Fixed >> entity & 1) != 0 ? 1 : Never;
         Settle(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++) due = Math.Min(due, Wait(slots + i, step));
         SetDue(_chunks + (entity >> 6), entity, due, step);

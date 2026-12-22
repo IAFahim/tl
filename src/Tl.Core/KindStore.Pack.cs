@@ -108,6 +108,7 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Optimized)]
     public ulong PackRows(int kind, int word, byte* totals, ulong rows)
     {
         if (_shapes[kind].Pulses) rows = PulseRows(kind, word, rows);
@@ -115,11 +116,14 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Optimized)]
     public void PackRead<T>(int kind, byte* totals, ulong rows, T* into) where T : unmanaged => _pack->Read(kind, totals, rows, into);
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    [MethodImpl(Optimized)]
     public int* PackLane(int kind, byte* totals, int at, int* room) => _pack->Lane(kind, totals, at, room);
 
+    [MethodImpl(Inline)]
     void Gather<TCell>(TCell* cells, int columns, byte* record) where TCell : unmanaged
     {
         var p = _pack;

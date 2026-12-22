@@ -35,6 +35,7 @@ internal static unsafe class PackKernels
         }
     }
 
+    [MethodImpl(Optimized)]
     internal static void Rotate<T>(T* from, T* to, int duration, int now, bool backward) where T : unmanaged
     {
         if (!backward)
@@ -235,6 +236,7 @@ internal static unsafe class PackKernels
     }
 #endif
 
+    [MethodImpl(Inline)]
     internal static void Gather<TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
     {
         if (word.Top == PackTop.Most) Gather<byte, TCell>(cells, columns, in word, frame, record);
@@ -341,9 +343,10 @@ internal static unsafe class PackKernels
         for (var i = 0; i < 16; i++) to[i] = from[i];
     }
 
+    [MethodImpl(Inline)]
     internal static ulong Marks(ushort* lane) => ~Equal(lane, 0);
 
-    [MethodImpl(Optimized)]
+    [MethodImpl(Inline)]
     internal static ulong Equal(ushort* lane, ushort value)
     {
         var mask = 0ul;
@@ -358,40 +361,46 @@ internal static unsafe class PackKernels
         return mask;
     }
 
-    [MethodImpl(Optimized)]
-    internal static void Sum(ushort* words, PackField* f, uint minus, int* to)
+    [MethodImpl(Inline)]
+    internal static void Sum(ushort* words, PackField* f, uint minus, ulong rows, int* to)
     {
-        var scaled = f->Op == PackOp.Scaled;
+        var scale = f->Scale;
+        var mask = f->Mask;
 #if NET
-        if (Vector256.IsHardwareAccelerated)
+        if (Vector256.IsHardwareAccelerated && Pop(rows) > 7)
         {
+            var first = words + f->Ref[0];
+            int up = f->Up[0], count = f->Count;
+            var low = Vector256.Create((int)mask);
+            var sign = Vector256.Create(-(int)(minus & 1));
             for (var i = 0; i < Lanes; i += 8)
             {
-                Vector256<int> sum = default;
-                for (var r = 0; r < f->Count; r++)
+                var sum = ((Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low) << up ^ sign) - sign;
+                for (var r = 1; r < count; r++)
                 {
                     var x = Vector256.WidenLower(Vector128.Load(words + f->Ref[r] + i).ToVector256Unsafe()).AsInt32() << f->Up[r];
                     sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
                 }
-                if (scaled) sum = (Vector256.ConvertToSingle(sum) * f->Scale).AsInt32();
+                if (scale != 0) sum = (Vector256.ConvertToSingle(sum) * scale).AsInt32();
                 sum.Store(to + i);
             }
             return;
         }
 #endif
-        for (var i = 0; i < Lanes; i++)
+        for (; rows != 0; rows &= rows - 1)
         {
-            var sum = 0;
+            int i = Tz(rows), sum = 0;
             for (var r = 0; r < f->Count; r++)
             {
-                var x = words[f->Ref[r] + i] << f->Up[r];
+                var x = (int)(words[f->Ref[r] + i] & mask) << f->Up[r];
                 sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
             }
-            if (scaled) *(float*)(to + i) = sum * f->Scale;
+            if (scale != 0) *(float*)(to + i) = sum * scale;
             else to[i] = sum;
         }
     }
 
+    [MethodImpl(Optimized)]
     internal static void Put(byte* from, int size, ulong rows, byte* to, int stride)
     {
         if (stride == 4 && size == 4)
@@ -426,6 +435,7 @@ internal static unsafe class PackKernels
         for (var i = 0; i < Lanes; i++) to[i] = *(int*)(table + (nint)lane[i] * size);
     }
 
+    [MethodImpl(Optimized)]
     internal static void Look(ushort* lane, byte* table, int size, ulong rows, byte* to, int stride)
     {
         for (; rows != 0; rows &= rows - 1)

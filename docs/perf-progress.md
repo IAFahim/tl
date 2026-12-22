@@ -25,7 +25,7 @@ The VM is noisy: the same 50k x 100 binary ranges 27-44 ms across processes. Com
 
 ## Landed on this branch
 
-1. Branch-free Pick (commit 9aaba8f). Declared `KindCombine.Pick` kinds in the generated `FusedDense` loop keep a running row offset and priority and select with an arithmetic mask (`KindStore.Pick`); the value is read once after the slot loop. The JIT does not if-convert the ternary form, so the mask form is required. `FusedSmall` keeps the branchy form (the mask form was 25% slower at 1M x 2). `DenseOracleTests` fails when the tie rule is mutated.
+1. Branch-free Pick (commit 9aaba8f). Declared `KindCombine.Pick` kinds in the generated `FusedDense` loop keep a running row offset and priority and select with an arithmetic mask (`KindStore.Pick`); the value is read once after the slot loop. The JIT does not if-convert the ternary form, so the mask form is required. `FusedSmall` keeps the branchy form (the mask form was 25% slower at 1M x 2). `DenseOracleTests` fails when the tie rule is mutated. Superseded in #744: `KindStore.Pick` now gathers 8 slots' heads and priorities per AVX2 step and keeps a per-lane (priority, slot) maximum, the later slot winning ties, then reduces once; movement 1.56x at 50k x 100 on one core.
 
    ABAB, one core, `--domain pure --runs 3 --measure 24`, hashes unchanged:
 

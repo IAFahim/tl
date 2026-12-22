@@ -257,12 +257,14 @@ public sealed unsafe class KindTickTests : IDisposable
             if (check)
             {
                 run.World.ApplyRequests(p);
+                _ = p.SystemPlaying;
                 Array.Clear(before);
                 for (var e = 0; e < p.EntityCapacity; e++)
                     for (var i = 0; i < p.CountOf(e); i++)
                         before[e, i] = p.SlotsOf(e)[i];
             }
             run.World.Tick(p, forward);
+            _ = p.SystemPlaying;
             if (check) mismatches += Compare(run, before, forward, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
