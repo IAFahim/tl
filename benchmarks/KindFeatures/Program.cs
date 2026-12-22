@@ -110,7 +110,7 @@ static void Measure(Row row, Scenario scenario, Shape shape, Limits pace)
     while (mine.Count < pace.Rounds || clock.Elapsed.TotalSeconds < pace.Seconds && mine.Count < 3 * pace.Rounds)
     {
         Next();
-        if (pace.Solo) { Round(fresh, mine, ref row.NewAlloc); continue; }
+        if (pace.Solo) { Round(fresh, mine, ref row.NewAlloc); packed += fresh.Packed; continue; }
         if ((mine.Count & 1) == 0) { Round(today, its, ref row.TodayAlloc); Round(fresh, mine, ref row.NewAlloc); }
         else { Round(fresh, mine, ref row.NewAlloc); Round(today, its, ref row.TodayAlloc); }
         packed += fresh.Packed;
