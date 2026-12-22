@@ -417,6 +417,7 @@ namespace Tl.Unity
 
             if (header.HasDense != 0)
             {
+                if (denseSpace != null && _playbacks.CalculateEntityCount() != header.EntityCount) Unpack(manager, in currentDense);
                 currentDense.Clock = header.DenseClock;
                 currentDense.Direction = header.DenseDirection;
                 currentDense.Sequence = header.DenseSequence;
@@ -434,6 +435,21 @@ namespace Tl.Unity
             }
 
             return ReadEntities(manager, reader, in header, denseSpace, apply: true);
+        }
+
+        private void Unpack(EntityManager manager, in TimelineDense dense)
+        {
+            var handle = manager.GetBufferTypeHandle<Playback>(false);
+            using var chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
+            foreach (var chunk in chunks)
+            {
+                var playbacks = chunk.GetBufferAccessor(ref handle);
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
+                    if (DenseSlots.IsDense(slots, playbacks[row].Length)) DenseSlots.Settle(dense.Space, slots, playbacks[row].Length, dense.Clock);
+                }
+            }
         }
 
         private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, bool apply)

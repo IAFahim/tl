@@ -1199,6 +1199,41 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void ARestoreLeavesRowsBornAfterTheCaptureAtTheirTick()
+        {
+            using var world = new PureWorld(1, _first, true);
+            world.Start(0, PureControls.Loop, 2);
+            for (var step = 0; step < 4; step++) world.Step(true);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                for (var step = 0; step < 5; step++) world.Step(true);
+                var born = world.Entities.Instantiate(world.Rows[0]);
+                world.Step(true);
+                Assert.AreEqual(1, world.DenseRows());
+                var before = default(global::Tl.Playback);
+                var after = default(global::Tl.Playback);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &before, 1));
+                Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot));
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &after, 1));
+                Assert.AreEqual(before.Tick, after.Tick);
+                world.Step(true);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &after, 1));
+                Assert.AreEqual(before.Tick + 1, after.Tick);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
