@@ -518,7 +518,7 @@ public sealed unsafe partial class KindStore
                 c->Live = true;
                 if (c->Window == null)
                 {
-                    c->Window = (byte*)NativeMemory.AlignedAlloc((nuint)(KindPack.Ahead * p->Record), 64);
+                    c->Window = Zeroed<byte>(KindPack.Ahead * p->Record);
                     Interlocked.Add(ref _packBytes, KindPack.Ahead * (long)p->Record);
                 }
             }
@@ -547,6 +547,7 @@ public sealed unsafe partial class KindStore
         }
         var memory = stackalloc byte[64 * 8 * KindPack.Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);
+        if (whole && ~rows != 0) NativeMemory.Clear(lines, 64 * 8 * KindPack.Ahead);
         for (var w = 0; w < p->Words; w++)
         {
             var into = c->Window + (nint)tick * record + w * 512;

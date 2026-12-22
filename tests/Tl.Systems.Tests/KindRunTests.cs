@@ -23,7 +23,7 @@ public sealed unsafe class KindRunTests : IDisposable
     readonly Heat[] _heat = new Heat[N];
     readonly Health[] _health = new Health[N];
 
-    static string Path(string name)
+    internal static string Path(string name)
     {
         var dir = AppContext.BaseDirectory;
         for (var i = 0; i < 8 && !File.Exists(System.IO.Path.Combine(dir, "tl.slnx")); i++) dir = System.IO.Path.GetDirectoryName(dir)!;
