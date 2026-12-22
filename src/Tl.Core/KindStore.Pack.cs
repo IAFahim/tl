@@ -249,6 +249,8 @@ public sealed unsafe partial class KindStore
         var owed = _packOwed;
         _packOwed = 0;
         _packLive &= ~owed;
+        if (_generation >= _world.ClipEpoch) _t.Sec = _world._view.Kinds;
+        else owed &= _tickTablePulses;
         for (; owed != 0; owed &= owed - 1)
         {
             var kind = Tz(owed);
@@ -485,8 +487,10 @@ public sealed unsafe partial class KindStore
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
         {
             var s = slots + i;
-            if (s->Timeline == 0 || (s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
-            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0 || s->Rate != 0) return 0;
+            if (s->Timeline == 0) continue;
+            if (s->Rate != 0) return 0;
+            if ((s->Flags & (Stopping | Began)) == (Stopping | Began) || Idles(s->Flags)) continue;
+            if ((s->Flags & ~(Reverse | HasSideState | Began)) != 0) return 0;
             var reverse = (s->Flags & Reverse) != 0;
             if (_pack->First[s->Timeline - 1 + (reverse ? _pack->Timelines : 0)] == 0)
             {
