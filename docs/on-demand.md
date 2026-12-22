@@ -53,7 +53,7 @@ One game can use both. Give each its own entities or its own timelines.
 | `table.Now` | Ticks done so far. |
 | `table.Read<T>(entity)` | The component's value after the last tick. |
 | `table.Read<T>(entities, values)` | The same for many entities, faster than one by one. |
-| `table.Read<T>(entity, ahead)` | The value `ahead` ticks from now if nothing else is sent. |
+| `table.Read<T>(entity, ahead)` | The value `ahead` ticks from now if nothing else is sent. It leaves out requests that no `Tick` has applied yet. |
 | `table.Write(entity, value)` | Sets a component now. Kinds carry on from it. |
 | `table.Rewind(tick)` | Back to how everything stood right after that tick, and forgets requests not yet applied. Send the corrected requests and tick again. |
 | `table.IsPlaying(entity, timeline)`, `CountOf`, `Slots` | What an entity plays now. |
@@ -67,13 +67,15 @@ A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. I
 
 ## Which kinds work
 
-A value can be worked out later only if the code behind it doesn't depend on the tick before. The build checks that in the source of every kind that changes a listed component. It follows `Apply`, `Idle`, `Combine`, the `[Feeds]` and `[Pulse]` methods and what they call, and picks the way to read:
+A value can be worked out later only if the code behind it doesn't depend on the tick before. The build checks that in the source of every kind that changes a listed component. It follows `Apply`, `Idle`, `Combine`, the `[Feeds]` and `[Pulse]` methods, `Blend` and what they call, and picks the way to read:
 
 - **It replaces the value.** The last tick that touched it decides. `Set<T>`, `While<T>`, positions, tints and forces.
-- **It adds to the value.** Damage, healing, bonuses, items, `Sum<T>`. The amount can be any function of the tick's total. It can also be the total times another listed component, when both numbers have the same type.
-- **It adds what one tick's `Combine` leaves.** The strongest boost, a capped total, or a total in a smaller number type than the component. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read.
+- **It adds a share of the total.** Damage, healing, bonuses, items, `Sum<T>`: `Combine` adds the numbers up, and `Apply` adds that total, or the total times a number. The number can come from another listed component when both have the same type.
+- **It adds something else worked out from the total.** The strongest boost, a capped total, `if (total > 4) ore.Hits++`, or a total in a smaller number type than the component. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read.
 
-Setting a flag beside any of these works, like `pose.Has |= 1`. Anything else is a build error at the line that prevents it:
+Setting a flag beside any of these works, like `pose.Has |= 1`. So do local variables, `if`, `switch`, early returns and your own helper methods. Whatever the check can't follow is a build error at that line, never a wrong value: a component changed inside a loop, a component handed to a generic or virtual method, a changing static field, a call into code whose source isn't in the project.
+
+This is what it looks like:
 
 ```text
 error TLGEN206: Kind 'Game.Heal' can't be read on demand: it looks at 'health.Value', a value that it
@@ -94,9 +96,10 @@ The check needs the source, so declare the `[OnDemand]` struct in the project th
 
 ## What differs from the every-tick engine
 
-- Whole numbers are identical. A `float` differs by less than one rounding per tick that passed, because the every-tick engine rounds on each tick and this one rounds once. A `double` differs by less than two.
+- Whole numbers are identical. Fractions can differ in their last digits, because the every-tick engine rounds after every addition and this one rounds once. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that.
 - `Tick` only goes forward. Use `Rewind`, or `Reverse` on a timeline.
-- `Events<T>` consumers don't run, and parameters keep their authored defaults.
+- `Events<T>` consumers don't run, parameters keep their authored defaults, and there is no `Pulses<T>(kind).To(entity, value)` for values your game sends itself. Use `Write` for those.
+- An `Apply` that throws can do so from a `Read`, because that's where it runs.
 - Kinds of different packs run in the order of their `Order`, then their name. That only matters when they change the same component.
 
 ## Set it up
@@ -118,4 +121,4 @@ NUMBERS
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 38 bugs one at a time and checks that the tests notice each one.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 47 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds over a hundred small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
