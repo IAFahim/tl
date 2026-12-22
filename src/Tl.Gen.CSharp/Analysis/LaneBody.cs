@@ -20,7 +20,7 @@ internal sealed class LaneBody
 
     internal static LaneCode? Of(IMethodSymbol method, Compilation compilation)
     {
-        if (compilation.Options is CSharpCompilationOptions { CheckOverflow: true } || method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax) return null;
+        if (compilation.Options is CSharpCompilationOptions { CheckOverflow: true } || method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || !compilation.ContainsSyntaxTree(syntax.SyntaxTree)) return null;
         var body = new LaneBody(method, compilation.GetSemanticModel(syntax.SyntaxTree));
         if (syntax.ExpressionBody is { } arrow) return body.Set(arrow.Expression) ? body.Done() : null;
         return syntax.Body is { Statements.Count: > 0 } block && block.Statements.All(s => s is ExpressionStatementSyntax only && body.Set(only.Expression)) ? body.Done() : null;

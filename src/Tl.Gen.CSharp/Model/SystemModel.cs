@@ -100,6 +100,7 @@ internal sealed record KindDecl(
     public int Monoid { get; init; }
     public bool Linear { get; init; }
     public bool InTurn { get; init; }
+    public bool MayBeNull => ValueTypeName.EndsWith("?", StringComparison.Ordinal);
     public bool Adds { get; init; }
     public LaneCode? Lanes { get; init; }
     public IReadOnlyList<LaneField> LaneFields { get; init; } = [];

@@ -68,7 +68,7 @@ internal sealed partial class SystemEmitter
         if (on.Proof.Marks) traits.Add("Tl.OnDemandTraits.Marks");
         if (on.Proof.Adds && !on.OnRow) traits.Add("Tl.OnDemandTraits.Reads");
         W($"public Tl.OnDemandTraits Traits => {(traits.Count == 0 ? "Tl.OnDemandTraits.None" : string.Join(" | ", traits))};");
-        foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c);
+        foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c, false);
         EmitOnDemandEvaluate(assignment, value, feeders);
         Open("public int MarkerBytes(int feeder)");
         for (var i = 0; i < feeders.Count; i++)
