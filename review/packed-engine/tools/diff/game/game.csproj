@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DiffGame</AssemblyName><RootNamespace>DiffGame</RootNamespace><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NoWarn>TLGEN107;TLGEN113;TLGEN114;TLGEN117;CS8981;CS0649</NoWarn>
+    <NuGetAudit>false</NuGetAudit><DefineConstants>$(DefineConstants);SET_$(KindSet)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameSource)/*.cs" />
+    <ProjectReference Include="../contract/contract.csproj" Private="false" />
+    <ProjectReference Include="$(TlRoot)/src/Tl.Core/Tl.Core.csproj" />
+    <ProjectReference Include="$(TlRoot)/tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+    <ProjectReference Include="$(TlRoot)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+  </ItemGroup>
+</Project>

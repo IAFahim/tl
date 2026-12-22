@@ -1,0 +1,1326 @@
+.TlCurveBlob :: ALLFIELDS BlobArray<float> Samples
+.TlCurveBlob :: field public BlobArray<float> Samples
+.TlCurveBlob :: method public float Evaluate(float progress)
+.TlCurveBlob :: method public static BlobAssetReference<TlCurveBlob> Create(in TlCurve curve)
+.TlCurveBlob :: public struct 
+Tl.Gen.Tlb.BakeDiagnosticException :: ctor public (string message)
+Tl.Gen.Tlb.BakeDiagnosticException :: ctor public (string message, int line, int column)
+Tl.Gen.Tlb.BakeDiagnosticException :: public class : Exception
+Tl.Gen.Tlb.BakeKinds :: property public IReadOnlyList<string> Names
+Tl.Gen.Tlb.BakeKinds :: public sealed class 
+Tl.Gen.Tlb.BakerAssemblyResolver :: ctor public (IEnumerable<string>? assemblyPaths = null)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public Type ResolveType(string @namespace, string typeName, string? assemblyName, string context)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public static BakerAssemblyResolver FromAssemblies(IEnumerable<Assembly> assemblies)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public static bool IsUnmanaged(Type type)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public static object PopulateStruct(Type structType, JsonElement element, string contextName)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public static void ValidateUnmanaged(Type trackType, Type clipType)
+Tl.Gen.Tlb.BakerAssemblyResolver :: method public void AddAssembly(Assembly assembly)
+Tl.Gen.Tlb.BakerAssemblyResolver :: public sealed class 
+Tl.Gen.Tlb.LibraryBake :: method public static BakeKinds Kinds(IEnumerable<Assembly> assemblies, IReadOnlyDictionary<string, KindOverride>? overrides = null)
+Tl.Gen.Tlb.LibraryBake :: method public static LibraryManifest Manifest(IReadOnlyList<string> timelines, IReadOnlyList<string> channels, uint tickRate)
+Tl.Gen.Tlb.LibraryBake :: method public static byte[] BakeTyped(TypedTimeline timeline, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.LibraryBake :: method public static byte[] KindPayload(string timeline, byte[] tlb, BakeKinds kinds)
+Tl.Gen.Tlb.LibraryBake :: method public static ulong KindMask(string timeline, byte[] tlb, BakeKinds kinds)
+Tl.Gen.Tlb.LibraryBake :: public static class 
+Tl.Gen.Tlb.LibraryManifest :: public sealed class 
+Tl.Gen.Tlb.TimelineBaker :: method public static byte[] BakeJson(byte[] utf8Json, BakerAssemblyResolver? resolver = null, bool autoNamespace = false, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineBaker :: method public static byte[] BakeJson(string json, BakerAssemblyResolver? resolver = null, bool autoNamespace = false, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineBaker :: method public static byte[] BakeTyped(TypedTimeline timeline, BakerAssemblyResolver? resolver = null, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineBaker :: method public static byte[][] BakeJsonBatch(IReadOnlyList<byte[]> utf8Jsons, BakerAssemblyResolver? resolver = null, bool autoNamespace = false, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineBaker :: public static class 
+Tl.Gen.Tlb.TimelineJson :: method public static TypedTimeline Read(byte[] tlb, BakerAssemblyResolver? resolver = null, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineJson :: method public static string Decode(byte[] tlb, BakerAssemblyResolver? resolver = null, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineJson :: method public static string Export(TypedTimeline timeline, LibraryManifest? manifest = null)
+Tl.Gen.Tlb.TimelineJson :: public static class 
+Tl.Gen.Tlb.TlJson :: method public static JsonDocument ReadProject(byte[] json)
+Tl.Gen.Tlb.TlJson :: method public static JsonDocument ReadScene(byte[] json)
+Tl.Gen.Tlb.TlJson :: method public static string ExportProject(IReadOnlyList<string> timelines, IReadOnlyList<string> channels, uint tickRate)
+Tl.Gen.Tlb.TlJson :: public static class 
+Tl.Gen.Tlb.TlScene :: field public readonly List<(int Step, bool Forward)> Direction
+Tl.Gen.Tlb.TlScene :: field public readonly List<Entity> Entities
+Tl.Gen.Tlb.TlScene :: field public readonly List<Request> Requests
+Tl.Gen.Tlb.TlScene :: field public readonly List<Type> Columns
+Tl.Gen.Tlb.TlScene :: field public string? Project
+Tl.Gen.Tlb.TlScene :: method public bool ForwardAt(int step, bool current)
+Tl.Gen.Tlb.TlScene :: method public static LibraryManifest ManifestOf(byte[] lib, out List<(string Name, byte[] Tlb)> entries)
+Tl.Gen.Tlb.TlScene :: method public static TlScene Read(byte[] json, BakerAssemblyResolver resolver, LibraryManifest manifest)
+Tl.Gen.Tlb.TlScene :: method public unsafe string ToJson(LibraryManifest manifest)
+Tl.Gen.Tlb.TlScene :: public sealed class 
+Tl.Gen.Tlb.TlScene.Entity :: field public readonly List<(Type Type, byte[] Bytes)> States
+Tl.Gen.Tlb.TlScene.Entity :: field public readonly List<(ushort Timeline, ushort Tick)> Play
+Tl.Gen.Tlb.TlScene.Entity :: field public string? Name
+Tl.Gen.Tlb.TlScene.Entity :: public sealed class 
+Tl.Gen.Tlb.TlScene.Request :: ALLFIELDS int Step; int Entity; RequestOp Op; ushort Target; ushort Value
+Tl.Gen.Tlb.TlScene.Request :: ctor public (int step, int entity, RequestOp op, ushort target, ushort value)
+Tl.Gen.Tlb.TlScene.Request :: field public readonly RequestOp Op
+Tl.Gen.Tlb.TlScene.Request :: field public readonly int Entity
+Tl.Gen.Tlb.TlScene.Request :: field public readonly int Step
+Tl.Gen.Tlb.TlScene.Request :: field public readonly ushort Target
+Tl.Gen.Tlb.TlScene.Request :: field public readonly ushort Value
+Tl.Gen.Tlb.TlScene.Request :: public readonly struct 
+Tl.Gen.Tlb.TlbClipRow :: ALLFIELDS 
+Tl.Gen.Tlb.TlbClipRow :: property public int Pair
+Tl.Gen.Tlb.TlbClipRow :: property public int Value
+Tl.Gen.Tlb.TlbClipRow :: property public uint End
+Tl.Gen.Tlb.TlbClipRow :: property public uint Start
+Tl.Gen.Tlb.TlbClipRow :: public readonly struct 
+Tl.Gen.Tlb.TlbLabel :: ALLFIELDS 
+Tl.Gen.Tlb.TlbLabel :: property public int ClipIndex
+Tl.Gen.Tlb.TlbLabel :: property public int TrackEntry
+Tl.Gen.Tlb.TlbLabel :: property public string Name
+Tl.Gen.Tlb.TlbLabel :: public readonly struct 
+Tl.Gen.Tlb.TlbMetadata :: method public static TlbMetadataView Read(ReadOnlySpan<byte> tlb)
+Tl.Gen.Tlb.TlbMetadata :: method public static bool HasMetadata(ReadOnlySpan<byte> tlb)
+Tl.Gen.Tlb.TlbMetadata :: method public static byte[] Strip(ReadOnlySpan<byte> tlb)
+Tl.Gen.Tlb.TlbMetadata :: public static class 
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<(int TrackType, int ClipType)> PairTypes
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<TlbClipRow> Clips
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<TlbLabel> Labels
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<TlbTrackRow> Tracks
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<TlbTypeIdentity> Types
+Tl.Gen.Tlb.TlbMetadataView :: property public IReadOnlyList<string> Strings
+Tl.Gen.Tlb.TlbMetadataView :: public sealed class 
+Tl.Gen.Tlb.TlbTrackRow :: ALLFIELDS 
+Tl.Gen.Tlb.TlbTrackRow :: property public int Clips
+Tl.Gen.Tlb.TlbTrackRow :: property public int Pair
+Tl.Gen.Tlb.TlbTrackRow :: property public int Type
+Tl.Gen.Tlb.TlbTrackRow :: property public int Value
+Tl.Gen.Tlb.TlbTrackRow :: public readonly struct 
+Tl.Gen.Tlb.TlbTypeIdentity :: ALLFIELDS 
+Tl.Gen.Tlb.TlbTypeIdentity :: property public string Assembly
+Tl.Gen.Tlb.TlbTypeIdentity :: property public string Name
+Tl.Gen.Tlb.TlbTypeIdentity :: property public string Namespace
+Tl.Gen.Tlb.TlbTypeIdentity :: public readonly struct 
+Tl.Gen.Tlb.TypedClip :: property public Type Type
+Tl.Gen.Tlb.TypedClip :: property public byte[]? Data
+Tl.Gen.Tlb.TypedClip :: property public string? Name
+Tl.Gen.Tlb.TypedClip :: property public uint End
+Tl.Gen.Tlb.TypedClip :: property public uint Start
+Tl.Gen.Tlb.TypedClip :: public sealed class 
+Tl.Gen.Tlb.TypedMarker :: property public Type Type
+Tl.Gen.Tlb.TypedMarker :: property public byte[]? Data
+Tl.Gen.Tlb.TypedMarker :: property public uint Tick
+Tl.Gen.Tlb.TypedMarker :: public sealed class 
+Tl.Gen.Tlb.TypedTimeline :: property public List<TypedMarker> Markers
+Tl.Gen.Tlb.TypedTimeline :: property public List<TypedTrack> Tracks
+Tl.Gen.Tlb.TypedTimeline :: property public List<string> Texts
+Tl.Gen.Tlb.TypedTimeline :: property public bool Hold
+Tl.Gen.Tlb.TypedTimeline :: property public bool Loops
+Tl.Gen.Tlb.TypedTimeline :: property public string? Channel
+Tl.Gen.Tlb.TypedTimeline :: property public string? Name
+Tl.Gen.Tlb.TypedTimeline :: property public string? Next
+Tl.Gen.Tlb.TypedTimeline :: property public uint Duration
+Tl.Gen.Tlb.TypedTimeline :: public sealed class 
+Tl.Gen.Tlb.TypedTrack :: property public List<TypedClip> Clips
+Tl.Gen.Tlb.TypedTrack :: property public Type Type
+Tl.Gen.Tlb.TypedTrack :: property public byte[]? Data
+Tl.Gen.Tlb.TypedTrack :: property public string? Name
+Tl.Gen.Tlb.TypedTrack :: public sealed class 
+Tl.ITlBaker<TClip> :: method  void Bake(ref TlBaker baker, in TClip clip)
+Tl.ITlBaker<TClip> :: public interface 
+Tl.TlAssetIds :: method public static TlAssetId ToAssetId(this global::Unity.Entities.Hash128 hash)
+Tl.TlAssetIds :: method public static global::Unity.Entities.Hash128 ToHash128(this TlAssetId id)
+Tl.TlAssetIds :: public static class 
+Tl.TlBakeReport :: method public static string SecondValueMessage<T>(Object context)
+Tl.TlBakeReport :: method public static void SecondValueIgnored<T>(Object context)
+Tl.TlBakeReport :: public static class 
+Tl.TlBaker :: ALLFIELDS IBaker _baker; Entity _entity; HashSet<ComponentType> _added; UnityEngine.Object _context; Dictionary<ComponentType, byte[]> _values
+Tl.TlBaker :: ctor public (IBaker baker, Entity entity, HashSet<ComponentType> added, UnityEngine.Object context)
+Tl.TlBaker :: method public BlobAssetReference<TlCurveBlob> CreateCurve(in TlCurve curve)
+Tl.TlBaker :: method public void AddBlob<T>(T component)
+Tl.TlBaker :: method public void AddBuffer<T>()
+Tl.TlBaker :: method public void AddComponent<T>()
+Tl.TlBaker :: method public void AddComponent<T>(T value)
+Tl.TlBaker :: property public Entity Entity
+Tl.TlBaker :: property public bool IsActive
+Tl.TlBaker :: public ref struct 
+Tl.TlBaking :: field public static Action<IBaker, UnityEngine.Object> AddToLibrary
+Tl.TlBaking :: field public static Func<uint> TickRateResolver
+Tl.TlBaking :: method public static TlTimeline GetTimeline(IBaker baker, UnityEngine.Object timeline)
+Tl.TlBaking :: method public static ushort Ticks(double seconds)
+Tl.TlBaking :: property public static uint TicksPerSecond
+Tl.TlBaking :: public static class 
+Tl.TlRequests :: method public static bool Start(this DynamicBuffer<TimelineRequest> requests, in TlLibraryIndex library, in global::Unity.Collections.FixedString64Bytes timelineName, ushort atTick = 0, uint instanceKey = 0)
+Tl.TlRequests :: method public static void Pause(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline)
+Tl.TlRequests :: method public static void Pause(this DynamicBuffer<TimelineRequest> requests, ushort timeline)
+Tl.TlRequests :: method public static void PauseChannel(this DynamicBuffer<TimelineRequest> requests, byte channel)
+Tl.TlRequests :: method public static void Reset(this DynamicBuffer<TimelineRequest> requests)
+Tl.TlRequests :: method public static void Resume(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline)
+Tl.TlRequests :: method public static void Resume(this DynamicBuffer<TimelineRequest> requests, ushort timeline)
+Tl.TlRequests :: method public static void ResumeChannel(this DynamicBuffer<TimelineRequest> requests, byte channel)
+Tl.TlRequests :: method public static void Reverse(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline, bool reverse)
+Tl.TlRequests :: method public static void Reverse(this DynamicBuffer<TimelineRequest> requests, ushort timeline, bool reverse)
+Tl.TlRequests :: method public static void ReverseChannel(this DynamicBuffer<TimelineRequest> requests, byte channel, bool reverse)
+Tl.TlRequests :: method public static void Seek(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline, ushort tick)
+Tl.TlRequests :: method public static void Seek(this DynamicBuffer<TimelineRequest> requests, ushort timeline, ushort tick)
+Tl.TlRequests :: method public static void SeekChannel(this DynamicBuffer<TimelineRequest> requests, byte channel, ushort tick)
+Tl.TlRequests :: method public static void SetChannelSpeed(this DynamicBuffer<TimelineRequest> requests, byte channel, ushort sixteenths)
+Tl.TlRequests :: method public static void SetSpeed(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline, ushort sixteenths)
+Tl.TlRequests :: method public static void SetSpeed(this DynamicBuffer<TimelineRequest> requests, ushort timeline, ushort sixteenths)
+Tl.TlRequests :: method public static void Start(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline, ushort atTick = 0, uint instanceKey = 0)
+Tl.TlRequests :: method public static void Start(this DynamicBuffer<TimelineRequest> requests, ushort timeline, ushort atTick = 0, uint instanceKey = 0)
+Tl.TlRequests :: method public static void Stop(this DynamicBuffer<TimelineRequest> requests, in TlTimeline timeline)
+Tl.TlRequests :: method public static void Stop(this DynamicBuffer<TimelineRequest> requests, ushort timeline)
+Tl.TlRequests :: method public static void StopAll(this DynamicBuffer<TimelineRequest> requests)
+Tl.TlRequests :: method public static void StopChannel(this DynamicBuffer<TimelineRequest> requests, byte channel)
+Tl.TlRequests :: method public static void StopInstance(this DynamicBuffer<TimelineRequest> requests, uint instanceKey)
+Tl.TlRequests :: public static class 
+Tl.TlSimulationGroup :: public partial class : ComponentSystemGroup
+Tl.Unity.ClosedPlayback :: ALLFIELDS int Entity; int Slot; Playback Value
+Tl.Unity.ClosedPlayback :: field public Playback Value
+Tl.Unity.ClosedPlayback :: field public int Entity
+Tl.Unity.ClosedPlayback :: field public int Slot
+Tl.Unity.ClosedPlayback :: public struct : IBufferElementData [InternalBufferCapacity(8)]
+Tl.Unity.DeferredKindPulse :: ALLFIELDS global::Tl.KindProvenance Provenance; int Cell; ushort Timeline; byte Kind, Slot
+Tl.Unity.DeferredKindPulse :: field public byte Kind,Slot
+Tl.Unity.DeferredKindPulse :: field public global::Tl.KindProvenance Provenance
+Tl.Unity.DeferredKindPulse :: field public int Cell
+Tl.Unity.DeferredKindPulse :: field public ushort Timeline
+Tl.Unity.DeferredKindPulse :: public struct : IBufferElementData [InternalBufferCapacity(0)]
+Tl.Unity.DenseSlots :: field public const byte ExactAtDue = 0x40
+Tl.Unity.DenseSlots :: field public const byte Marker = 0x80
+Tl.Unity.DenseSlots :: method public static bool ExactEnd(uint record, global::Tl.PlaybackFlags flags)
+Tl.Unity.DenseSlots :: method public static bool IsDense(global::Tl.Playback* slots, int count)
+Tl.Unity.DenseSlots :: method public static ushort DueOf(global::Tl.Playback* slot)
+Tl.Unity.DenseSlots :: method public static void Read(DenseSpace* space, ushort clock, global::Tl.Playback* slots, int count, global::Tl.Playback* into)
+Tl.Unity.DenseSlots :: method public static void SetDue(global::Tl.Playback* slot, ushort due, bool exact)
+Tl.Unity.DenseSlots :: method public static void Settle(DenseSpace* space, global::Tl.Playback* slots, int count, ushort clock)
+Tl.Unity.DenseSlots :: method public static void Wrap(global::Tl.Playback* slot, uint* leave, ushort from, ushort to, int step)
+Tl.Unity.DenseSlots :: public static unsafe class 
+Tl.Unity.DenseSpace :: ALLFIELDS int* RowBase; ushort* Duration; byte* Channel; int Half; int Timelines
+Tl.Unity.DenseSpace :: field public byte* Channel
+Tl.Unity.DenseSpace :: field public int Half
+Tl.Unity.DenseSpace :: field public int Timelines
+Tl.Unity.DenseSpace :: field public int* RowBase
+Tl.Unity.DenseSpace :: field public ushort* Duration
+Tl.Unity.DenseSpace :: method public static DenseSpace* Of(KindDense* dense, global::Tl.LibraryTimeline* timelines, int count)
+Tl.Unity.DenseSpace :: method public static void Release(DenseSpace* space)
+Tl.Unity.DenseSpace :: method public ushort RowOf(int timeline, bool reverse, int tick)
+Tl.Unity.DenseSpace :: method public ushort TickAt(int timeline, bool reverse, ushort row)
+Tl.Unity.DenseSpace :: public unsafe struct 
+Tl.Unity.Editor.KindReportMenu :: method public static void Show()
+Tl.Unity.Editor.KindReportMenu :: public static class 
+Tl.Unity.Editor.TimelineKindBake :: ALLFIELDS int Kind; FixedString128Bytes Source
+Tl.Unity.Editor.TimelineKindBake :: field public FixedString128Bytes Source
+Tl.Unity.Editor.TimelineKindBake :: field public int Kind
+Tl.Unity.Editor.TimelineKindBake :: public struct : IBufferElementData
+Tl.Unity.Editor.TimelineKindBakeOwner :: ALLFIELDS FixedString128Bytes Name
+Tl.Unity.Editor.TimelineKindBakeOwner :: field public FixedString128Bytes Name
+Tl.Unity.Editor.TimelineKindBakeOwner :: public struct : IComponentData
+Tl.Unity.Editor.TimelineKindBakingSystem :: ALLFIELDS EntityQuery _players
+Tl.Unity.Editor.TimelineKindBakingSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.Editor.TimelineKindBakingSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.Editor.TimelineKindBakingSystem :: public partial struct : ISystem
+Tl.Unity.Editor.TimelineKindSets :: property public static KindRegistry Registry
+Tl.Unity.Editor.TimelineKindSets :: public static class 
+Tl.Unity.Editor.TlClipEditor :: field public const double LiveEvery = 0.25
+Tl.Unity.Editor.TlClipEditor :: field public const string MissingType = "This clip's code was not found (a compile error, or the clip type was renamed or removed). Its values are kept; fix the code to edit them."
+Tl.Unity.Editor.TlClipEditor :: field public const string Unchained = "Baked value"
+Tl.Unity.Editor.TlClipEditor :: field public static System.Action<TlChainRequest> ChainToHost
+Tl.Unity.Editor.TlClipEditor :: field public static System.Func<string, string> LiveValue
+Tl.Unity.Editor.TlClipEditor :: method public override bool RequiresConstantRepaint()
+Tl.Unity.Editor.TlClipEditor :: method public override void OnInspectorGUI()
+Tl.Unity.Editor.TlClipEditor :: method public static bool Precombined(System.Type clipType)
+Tl.Unity.Editor.TlClipEditor :: method public static string ParamNameFor(string field)
+Tl.Unity.Editor.TlClipEditor :: public sealed class : UnityEditor.Editor
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public Rect Button
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public UnityEngine.Object Clip
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public global::Tl.ParamType Type
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public string Field
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public string ParamPath
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: field public string Suggested
+Tl.Unity.Editor.TlClipEditor.TlChainRequest :: public sealed class 
+Tl.Unity.Editor.TlClipTimelineEditor :: field public const string BlendCurveDoesNothing = "A custom blend curve does nothing in Tl: overlapping clips crossfade in equal steps from the first tick of the overlap to its last."
+Tl.Unity.Editor.TlClipTimelineEditor :: field public const string EaseDoesNothing = "Ease In and Ease Out do nothing in Tl: a clip alone always plays at full strength. To hand over smoothly, overlap two clips on one track."
+Tl.Unity.Editor.TlClipTimelineEditor :: field public const string KeepsTheFirstClip = " has no IBlend, so where two of its clips overlap Tl keeps the earlier clip until it ends instead of blending them. Give the clip type IBlend to crossfade."
+Tl.Unity.Editor.TlClipTimelineEditor :: method public override ClipDrawOptions GetClipOptions(TimelineClip clip)
+Tl.Unity.Editor.TlClipTimelineEditor :: method public static bool Blends(Type clipType)
+Tl.Unity.Editor.TlClipTimelineEditor :: method public static string IgnoredByTl(TimelineClip clip)
+Tl.Unity.Editor.TlClipTimelineEditor :: method public static string OverlapKeepsTheFirstClip(TimelineClip clip)
+Tl.Unity.Editor.TlClipTimelineEditor :: public sealed class : ClipEditor
+Tl.Unity.Editor.TlDirectorBaker :: method public override void Bake(PlayableDirector director)
+Tl.Unity.Editor.TlDirectorBaker :: public sealed class : Baker<PlayableDirector>
+Tl.Unity.Editor.TlDirectorEditor :: method public override void OnInspectorGUI()
+Tl.Unity.Editor.TlDirectorEditor :: public sealed class : UnityEditor.Editor
+Tl.Unity.Editor.TlDirectorTimelines :: method public static IEnumerable<TimelineAsset> IdFields(TlClipData data)
+Tl.Unity.Editor.TlDirectorTimelines :: method public static IEnumerable<TimelineAsset> Targets(TlClipData data)
+Tl.Unity.Editor.TlDirectorTimelines :: method public static IEnumerable<TlMarker> AllMarkers(TimelineAsset timeline)
+Tl.Unity.Editor.TlDirectorTimelines :: method public static IEnumerable<TlMarker> Markers(TimelineAsset timeline)
+Tl.Unity.Editor.TlDirectorTimelines :: method public static List<TimelineAsset> Collect(IBaker baker, PlayableDirector director, TlAlsoPlays alsoPlays = null)
+Tl.Unity.Editor.TlDirectorTimelines :: method public static TlTimelineSettings Settings(TimelineAsset timeline)
+Tl.Unity.Editor.TlDirectorTimelines :: public static class 
+Tl.Unity.Editor.TlExport :: field public static Func<string, string> ParamSource
+Tl.Unity.Editor.TlExport :: method public static List<TimelineAsset> ImportJson(string projectPath, string folder = null)
+Tl.Unity.Editor.TlExport :: method public static List<string> Export(IReadOnlyList<TimelineAsset> timelines, string path)
+Tl.Unity.Editor.TlExport :: method public static List<string> ExportJson(IReadOnlyList<TimelineAsset> timelines, string directory)
+Tl.Unity.Editor.TlExport :: method public static string ParamsGuide(IEnumerable<TimelineAsset> timelines)
+Tl.Unity.Editor.TlExport :: public static class 
+Tl.Unity.Editor.TlFrameRecorder :: method public static IEnumerator RecordInPlayMode(Settings settings, Action<Result> onComplete = null)
+Tl.Unity.Editor.TlFrameRecorder :: method public static bool TryParseCommandLine(string[] args, out Settings settings, out string error)
+Tl.Unity.Editor.TlFrameRecorder :: method public static void RecordFromCommandLine()
+Tl.Unity.Editor.TlFrameRecorder :: method public static void Start(Settings settings = null)
+Tl.Unity.Editor.TlFrameRecorder :: property public static Result LastResult
+Tl.Unity.Editor.TlFrameRecorder :: property public static bool IsRecording
+Tl.Unity.Editor.TlFrameRecorder :: public static class 
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public bool GraphicsAvailable
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public bool Succeeded
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public int FramesRecorded
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public int PicturesWritten
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public int RowsWritten
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public string Error
+Tl.Unity.Editor.TlFrameRecorder.Result :: field public string OutputFolder
+Tl.Unity.Editor.TlFrameRecorder.Result :: public sealed class 
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public Camera Camera
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public const float DefaultTimeoutSeconds = 150f
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public const int DefaultEvery = 2
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public const int DefaultFrames = 150
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public const int DefaultHeight = 720
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public const int DefaultWidth = 1280
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public float TimeoutSeconds
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public int Every
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public int Frames
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public int Height
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public int Width
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public string OutputFolder
+Tl.Unity.Editor.TlFrameRecorder.Settings :: field public string ScenePath
+Tl.Unity.Editor.TlFrameRecorder.Settings :: public sealed class 
+Tl.Unity.Editor.TlInspectorModel :: field public const string NoTimeline = "This object has no timeline. Drag one into Playable."
+Tl.Unity.Editor.TlInspectorModel :: field public const string NoTlTracks = "No Tl tracks yet. In the Timeline window click + and pick a Tl track."
+Tl.Unity.Editor.TlInspectorModel :: field public const string NotInSubScene = "This object is not in a SubScene, so Tl will not run it."
+Tl.Unity.Editor.TlInspectorModel :: method public static List<TimelineAsset> Closure(IEnumerable<TimelineAsset> roots)
+Tl.Unity.Editor.TlInspectorModel :: method public static List<TimelineAsset> Plays(PlayableDirector director, TlAlsoPlays alsoPlays)
+Tl.Unity.Editor.TlInspectorModel :: method public static List<string> DirectorMessages(PlayableDirector director, TlAlsoPlays alsoPlays)
+Tl.Unity.Editor.TlInspectorModel :: method public static TlAlsoPlays AlsoPlays(PlayableDirector director, bool create)
+Tl.Unity.Editor.TlInspectorModel :: method public static int TlTracks(TimelineAsset timeline)
+Tl.Unity.Editor.TlInspectorModel :: method public static string FrameRateHint(TimelineAsset timeline, uint ticksPerSecond)
+Tl.Unity.Editor.TlInspectorModel :: method public static string Status(TimelineAsset timeline)
+Tl.Unity.Editor.TlInspectorModel :: method public static void SetSettings(TimelineAsset timeline, TlEnd end, TimelineAsset next, int channel)
+Tl.Unity.Editor.TlInspectorModel :: public static class 
+Tl.Unity.Editor.TlKindBaking :: method public static void AddReached(IBaker baker, Entity entity, ulong mask, IReadOnlyList<string> catalogKinds, HashSet<ComponentType> added, string owner)
+Tl.Unity.Editor.TlKindBaking :: public static class 
+Tl.Unity.Editor.TlMarkerEditor :: field public const string MissingType = "This marker's code was not found (a compile error, or the marker type was renamed or removed). Its values are kept; fix the code to edit them."
+Tl.Unity.Editor.TlMarkerEditor :: method public override void OnInspectorGUI()
+Tl.Unity.Editor.TlMarkerEditor :: public sealed class : UnityEditor.Editor
+Tl.Unity.Editor.TlMarkerSwap :: method public static TlMarker Replace(TlMenuMarker stub)
+Tl.Unity.Editor.TlMarkerSwap :: public static class 
+Tl.Unity.Editor.TlMenuMarkerEditor :: method public override void OnCreate(IMarker marker, IMarker clonedFrom)
+Tl.Unity.Editor.TlMenuMarkerEditor :: public sealed class : MarkerEditor
+Tl.Unity.Editor.TlMenuStubFiles :: field public const string Folder = "Assets/Tl Generated/Editor"
+Tl.Unity.Editor.TlMenuStubFiles :: method public static Dictionary<string, string> Wanted()
+Tl.Unity.Editor.TlMenuStubFiles :: method public static bool Sync()
+Tl.Unity.Editor.TlMenuStubFiles :: method public static bool WrittenByTl(string path, string name)
+Tl.Unity.Editor.TlMenuStubFiles :: method public static string MarkerText(string stub, string menu, string mirror)
+Tl.Unity.Editor.TlMenuStubFiles :: method public static string Text(string stub, string menu, string mirror)
+Tl.Unity.Editor.TlMenuStubFiles :: public static class 
+Tl.Unity.Editor.TlMenuStubs :: method public static TlClipData Template(string mirror)
+Tl.Unity.Editor.TlMenuStubs :: method public static TlMarkerData MarkerTemplate(string mirror)
+Tl.Unity.Editor.TlMenuStubs :: public static class 
+Tl.Unity.Editor.TlMenuTrackEditor :: method public override void OnCreate(TrackAsset track, TrackAsset copiedFrom)
+Tl.Unity.Editor.TlMenuTrackEditor :: public sealed class : TrackEditor
+Tl.Unity.Editor.TlPanelMenu :: public static class 
+Tl.Unity.Editor.TlParamSetting :: ALLFIELDS string Name; global::Tl.ParamType Type
+Tl.Unity.Editor.TlParamSetting :: field public global::Tl.ParamType Type
+Tl.Unity.Editor.TlParamSetting :: field public string Name
+Tl.Unity.Editor.TlParamSetting :: public struct 
+Tl.Unity.Editor.TlPreview :: DelegateDeclaration public delegate IDisposable ParamsPreview(World world, Entity entity, PlayableDirector director);
+Tl.Unity.Editor.TlPreview :: DelegateDeclaration public delegate bool SceneEvaluator(PlayableDirector director, uint tick, bool showOnObject, out Result result);
+Tl.Unity.Editor.TlPreview :: DelegateDeclaration public delegate void PreviewedTick(EntityManager entities, Entity director, PlayableDirector directorObject);
+Tl.Unity.Editor.TlPreview :: DelegateDeclaration public delegate void TickReader(EntityManager entities, Entity director, uint tick);
+Tl.Unity.Editor.TlPreview :: EventDeclaration public static event SceneEvaluator ScenePreview
+Tl.Unity.Editor.TlPreview :: EventFieldDeclaration public static event Action<PlayableDirector> Evaluated;
+Tl.Unity.Editor.TlPreview :: EventFieldDeclaration public static event Action<PlayableDirector> PreviewEnded;
+Tl.Unity.Editor.TlPreview :: EventFieldDeclaration public static event PreviewedTick Previewed;
+Tl.Unity.Editor.TlPreview :: field public static ParamsPreview PreviewParams
+Tl.Unity.Editor.TlPreview :: method public static Result Evaluate(PlayableDirector director, double time)
+Tl.Unity.Editor.TlPreview :: method public static bool Record(PlayableDirector director, TickReader readTick)
+Tl.Unity.Editor.TlPreview :: method public static int TickOf(PlayableDirector director)
+Tl.Unity.Editor.TlPreview :: method public static long Version(PlayableDirector director)
+Tl.Unity.Editor.TlPreview :: method public static void Bake(World world, GameObject root, BlobAssetStore blobs, bool includeEntityGuids = false)
+Tl.Unity.Editor.TlPreview :: method public static void Clear()
+Tl.Unity.Editor.TlPreview :: method public static void InstallSystems(World world, params Type[] additional)
+Tl.Unity.Editor.TlPreview :: method public static void Write(Transform target, Result result)
+Tl.Unity.Editor.TlPreview :: public static class 
+Tl.Unity.Editor.TlPreview.Result :: ALLFIELDS bool Ran; int Steps; uint Tick; float3 Position; quaternion Rotation; float Scale; float3 LocalScale
+Tl.Unity.Editor.TlPreview.Result :: field public bool Ran
+Tl.Unity.Editor.TlPreview.Result :: field public float Scale
+Tl.Unity.Editor.TlPreview.Result :: field public float3 LocalScale
+Tl.Unity.Editor.TlPreview.Result :: field public float3 Position
+Tl.Unity.Editor.TlPreview.Result :: field public int Steps
+Tl.Unity.Editor.TlPreview.Result :: field public quaternion Rotation
+Tl.Unity.Editor.TlPreview.Result :: field public uint Tick
+Tl.Unity.Editor.TlPreview.Result :: public struct 
+Tl.Unity.Editor.TlProjectSettings :: field public const int ChannelCount = 15
+Tl.Unity.Editor.TlProjectSettings :: field public const int DefaultTicksPerSecond = 60
+Tl.Unity.Editor.TlProjectSettings :: method public bool HasCustomChannelName(int channel)
+Tl.Unity.Editor.TlProjectSettings :: method public bool TryAddParam(string name, global::Tl.ParamType type, out string error)
+Tl.Unity.Editor.TlProjectSettings :: method public bool TryParamType(string name, out global::Tl.ParamType type)
+Tl.Unity.Editor.TlProjectSettings :: method public bool TrySetChannelName(int channel, string name, out string error)
+Tl.Unity.Editor.TlProjectSettings :: method public static string ParamNameProblem(string name)
+Tl.Unity.Editor.TlProjectSettings :: method public string ChannelName(int channel)
+Tl.Unity.Editor.TlProjectSettings :: method public void RemoveParam(string name)
+Tl.Unity.Editor.TlProjectSettings :: method public void ResetChannelNames()
+Tl.Unity.Editor.TlProjectSettings :: method public void SetParamType(string name, global::Tl.ParamType type)
+Tl.Unity.Editor.TlProjectSettings :: method public void SetTicksPerSecond(int value)
+Tl.Unity.Editor.TlProjectSettings :: property public IReadOnlyList<TlParamSetting> Params
+Tl.Unity.Editor.TlProjectSettings :: property public uint TicksPerSecond
+Tl.Unity.Editor.TlProjectSettings :: public sealed class : ScriptableSingleton<TlProjectSettings>
+Tl.Unity.Editor.TlSceneExport :: field public const string SceneFile = "export.scene.json"
+Tl.Unity.Editor.TlSceneExport :: method public static string Export(IReadOnlyList<GameObject> objects, string directory)
+Tl.Unity.Editor.TlSceneExport :: public static class 
+Tl.Unity.Editor.TlSceneRunner :: method public static TlScene Read(byte[] sceneJson, byte[] library)
+Tl.Unity.Editor.TlSceneRunner :: method public static TlSceneData Data(TlScene scene)
+Tl.Unity.Editor.TlSceneRunner :: method public static ulong Run(TlScene scene, byte[] library, int steps, Action<int, ulong> checkpoint = null)
+Tl.Unity.Editor.TlSceneRunner :: public static class 
+Tl.Unity.Editor.TlTimelinePacker :: field public static readonly System.Text.Json.JsonSerializerOptions JsonLayout
+Tl.Unity.Editor.TlTimelinePacker :: method public static BlobAssetReference<TlTimelineBlob> Pack(TimelineAsset timeline, uint tickRate, BakeKinds catalog, ref TlBaker baker, UnityEngine.Object context, out ulong kindMask)
+Tl.Unity.Editor.TlTimelinePacker :: method public static EntitiesHash AssetOf(TimelineAsset timeline)
+Tl.Unity.Editor.TlTimelinePacker :: method public static TlTimelineParam[] Params(TypedTimeline typed, List<(object item, TlClipData data)> written, UnityEngine.Object context)
+Tl.Unity.Editor.TlTimelinePacker :: method public static string ChainProblem(Type clipType, TlClipChain chain, int track, out TlTimelineParam param)
+Tl.Unity.Editor.TlTimelinePacker :: method public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount)
+Tl.Unity.Editor.TlTimelinePacker :: method public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained)
+Tl.Unity.Editor.TlTimelinePacker :: method public static uint Ticks(double seconds, uint tickRate)
+Tl.Unity.Editor.TlTimelinePacker :: property public static BakeKinds Catalog
+Tl.Unity.Editor.TlTimelinePacker :: public static class 
+Tl.Unity.Editor.TlTimelines :: method public static TimelineAsset CreateAsset()
+Tl.Unity.Editor.TlTimelines :: public static class 
+Tl.Unity.Editor.TlTrackSwap :: method public static TlTrack Replace(TlMenuTrack stub)
+Tl.Unity.Editor.TlTrackSwap :: public static class 
+Tl.Unity.FusedFreeJob :: ALLFIELDS FusedMixed* Items; int* Count
+Tl.Unity.FusedFreeJob :: field public FusedMixed* Items
+Tl.Unity.FusedFreeJob :: field public int* Count
+Tl.Unity.FusedFreeJob :: method public void Execute()
+Tl.Unity.FusedFreeJob :: public unsafe struct : global::Unity.Jobs.IJob
+Tl.Unity.FusedMixed :: ALLFIELDS ArchetypeChunk Chunk; global::Unity.Burst.Intrinsics.v128 Dense
+Tl.Unity.FusedMixed :: field public ArchetypeChunk Chunk
+Tl.Unity.FusedMixed :: field public global::Unity.Burst.Intrinsics.v128 Dense
+Tl.Unity.FusedMixed :: method public static unsafe FusedMixed* Allocate(int chunks, out int* count)
+Tl.Unity.FusedMixed :: public struct 
+Tl.Unity.IKindDenseFill :: method  void Add(ref KindDenseBuild build)
+Tl.Unity.IKindDenseFill :: public interface 
+Tl.Unity.IKindModule :: method  void Register(KindRegistry registry)
+Tl.Unity.IKindModule :: public interface 
+Tl.Unity.ITlKindJobs :: method  JobHandle Schedule(ref SystemState state, LibraryView view, KindIndex index, bool forward, JobHandle dependsOn)
+Tl.Unity.ITlKindJobs :: method  void Create(ref SystemState state)
+Tl.Unity.ITlKindJobs :: public interface 
+Tl.Unity.KindArchetypeRow :: ALLFIELDS string Kinds; int KindCount; int Entities; int Chunks; int ChunkCapacity; int KindBytes
+Tl.Unity.KindArchetypeRow :: field public int ChunkCapacity
+Tl.Unity.KindArchetypeRow :: field public int Chunks
+Tl.Unity.KindArchetypeRow :: field public int Entities
+Tl.Unity.KindArchetypeRow :: field public int KindBytes
+Tl.Unity.KindArchetypeRow :: field public int KindCount
+Tl.Unity.KindArchetypeRow :: field public string Kinds
+Tl.Unity.KindArchetypeRow :: public struct 
+Tl.Unity.KindCounter :: field public const int Count = 3
+Tl.Unity.KindCounter :: field public const int DroppedPulses = 0
+Tl.Unity.KindCounter :: field public const int DroppedStarts = 1
+Tl.Unity.KindCounter :: field public const int ManagedRuns = 2
+Tl.Unity.KindCounter :: public static class 
+Tl.Unity.KindCursor :: ALLFIELDS KindIndex* Index; global::Tl.KindTables* Tables; ArchetypeChunk Chunk; KindHandleSet* Handles; v128* EnableMasks; ulong DisabledKinds; UnsafeUntypedBufferAccessor* Buffers; int* Counters; int StepDir; ulong Reach; bool HasReach; ulong Taken; EnabledMask* Masks; ulong Masked; ulong SlowMarked; ulong Closed0; ulong Closed1; bool SampledMarked; ComponentTypeHandle<TimelinePlaying>* PlayingHandlePtr; EnabledMask Playing; bool HasPlaying; BufferAccessor<Playback> Playbacks; BufferAccessor<PlaybackSideState> Sides; BufferAccessor<PlaybackCrossing> Crossings; BufferAccessor<DeferredKindPulse> Deferred; BufferAccessor<KindEntryProvenance> Provenance; bool KeepPendingPulses; uint Generation; KindWorkerCache* Cache; bool HadSampled; TimelinePlaying* Copies; TimelinePlaying* CopiesRO; EntityTypeHandle EntityHandle
+Tl.Unity.KindCursor :: field public ArchetypeChunk Chunk
+Tl.Unity.KindCursor :: field public BufferAccessor<DeferredKindPulse> Deferred
+Tl.Unity.KindCursor :: field public BufferAccessor<KindEntryProvenance> Provenance
+Tl.Unity.KindCursor :: field public BufferAccessor<Playback> Playbacks
+Tl.Unity.KindCursor :: field public BufferAccessor<PlaybackCrossing> Crossings
+Tl.Unity.KindCursor :: field public BufferAccessor<PlaybackSideState> Sides
+Tl.Unity.KindCursor :: field public ComponentTypeHandle<TimelinePlaying>* PlayingHandlePtr
+Tl.Unity.KindCursor :: field public EnabledMask Playing
+Tl.Unity.KindCursor :: field public EnabledMask* Masks
+Tl.Unity.KindCursor :: field public KindHandleSet* Handles
+Tl.Unity.KindCursor :: field public KindIndex* Index
+Tl.Unity.KindCursor :: field public KindWorkerCache* Cache
+Tl.Unity.KindCursor :: field public TimelinePlaying* Copies
+Tl.Unity.KindCursor :: field public TimelinePlaying* CopiesRO
+Tl.Unity.KindCursor :: field public UnsafeUntypedBufferAccessor* Buffers
+Tl.Unity.KindCursor :: field public bool HadSampled
+Tl.Unity.KindCursor :: field public bool HasPlaying
+Tl.Unity.KindCursor :: field public bool HasReach
+Tl.Unity.KindCursor :: field public bool SampledMarked
+Tl.Unity.KindCursor :: field public global::Tl.KindTables* Tables
+Tl.Unity.KindCursor :: field public int StepDir
+Tl.Unity.KindCursor :: field public int* Counters
+Tl.Unity.KindCursor :: field public uint Generation
+Tl.Unity.KindCursor :: field public ulong Closed0
+Tl.Unity.KindCursor :: field public ulong Closed1
+Tl.Unity.KindCursor :: field public ulong Masked
+Tl.Unity.KindCursor :: field public ulong Reach
+Tl.Unity.KindCursor :: field public ulong SlowMarked
+Tl.Unity.KindCursor :: field public ulong Taken
+Tl.Unity.KindCursor :: method public bool IsClosed(int row)
+Tl.Unity.KindCursor :: method public global::Tl.KindCrossing* ReserveCrossings(int row, ushort length)
+Tl.Unity.KindCursor :: method public global::Tl.KindEntry* Append(int row, global::Tl.LibraryFeeder* feeder, global::Tl.KindProvenance provenance)
+Tl.Unity.KindCursor :: method public global::Tl.KindEntry* AppendEntry(int row, int kind)
+Tl.Unity.KindCursor :: method public global::Tl.MotionHistory HistoryOf(int row, int slot)
+Tl.Unity.KindCursor :: method public void Bind(in ArchetypeChunk chunk)
+Tl.Unity.KindCursor :: method public void ClearSlot(int row, int slot)
+Tl.Unity.KindCursor :: method public void EnsureReach()
+Tl.Unity.KindCursor :: method public void MarkClosed(int row)
+Tl.Unity.KindCursor :: method public void Purge(int row, byte slot)
+Tl.Unity.KindCursor :: method public void Sampled(int row, ushort samples)
+Tl.Unity.KindCursor :: method public void SetHistory(int row, int slot, global::Tl.MotionHistory history)
+Tl.Unity.KindCursor :: method public void SetPlaying(ref ComponentTypeHandle<TimelinePlaying> handle, int row, bool value)
+Tl.Unity.KindCursor :: public unsafe struct : global::Tl.IKindRows
+Tl.Unity.KindDense :: ALLFIELDS int* RowBase; int Half; int Rows; uint* Leave; byte* Eligible; int* KeyLanes; ulong RegisteredSpanKinds; ulong SpanKinds; ulong LaneKinds; ulong Lanes; byte* Table; int Stride; int CellLane; int TableEpoch; int BuiltEpoch; uint WalkSequence; bool Ready; bool DispatchingCarriedPulses; DenseDispatch Dispatch
+Tl.Unity.KindDense :: field public bool Ready
+Tl.Unity.KindDense :: field public byte* Eligible
+Tl.Unity.KindDense :: field public byte* Table
+Tl.Unity.KindDense :: field public const int MaxSlots = 256
+Tl.Unity.KindDense :: field public const uint Exact = 0
+Tl.Unity.KindDense :: field public int BuiltEpoch
+Tl.Unity.KindDense :: field public int CellLane
+Tl.Unity.KindDense :: field public int Half
+Tl.Unity.KindDense :: field public int Rows
+Tl.Unity.KindDense :: field public int Stride
+Tl.Unity.KindDense :: field public int TableEpoch
+Tl.Unity.KindDense :: field public int* KeyLanes
+Tl.Unity.KindDense :: field public int* RowBase
+Tl.Unity.KindDense :: field public uint WalkSequence
+Tl.Unity.KindDense :: field public uint* Leave
+Tl.Unity.KindDense :: field public ulong LaneKinds
+Tl.Unity.KindDense :: field public ulong Lanes
+Tl.Unity.KindDense :: field public ulong RegisteredSpanKinds
+Tl.Unity.KindDense :: field public ulong SpanKinds
+Tl.Unity.KindDense :: method public static KindDense* Create(global::Tl.LibraryTimeline* timelines, int timelineCount)
+Tl.Unity.KindDense :: method public static void Refresh(ref KindIndex index)
+Tl.Unity.KindDense :: method public static void Register(KindDense* dense, ulong spanKinds, ulong laneKinds)
+Tl.Unity.KindDense :: method public void Dispose()
+Tl.Unity.KindDense :: property public bool Fits
+Tl.Unity.KindDense :: public unsafe struct 
+Tl.Unity.KindDenseBuild :: ALLFIELDS global::Tl.KindScore Score; global::Tl.LibraryTimeline* Timelines; global::Tl.KindValues* Views; int* RowBase; int* PulseBase; byte* PulseBits; byte* Data; ulong Kinds; int Stride; int Align; int Shift; int Rows; int Half; bool Filling; int CellLane; int Keys[64]
+Tl.Unity.KindDenseBuild :: field public int Rows
+Tl.Unity.KindDenseBuild :: field public int Stride
+Tl.Unity.KindDenseBuild :: field public ulong Kinds
+Tl.Unity.KindDenseBuild :: method public static KindDenseBuild Of<TFill>(in global::Tl.KindScore score, global::Tl.LibraryTimeline* timelines, global::Tl.KindValues* views, int* row, int* pulseBase, byte* pulseBits, ref TFill fill)
+Tl.Unity.KindDenseBuild :: method public void Add<T, TSpans>(int kind, int part, ushort* routes, ref TSpans spans, T identity)
+Tl.Unity.KindDenseBuild :: method public void Cells()
+Tl.Unity.KindDenseBuild :: method public void Fill<TFill>(byte* data, ref TFill fill)
+Tl.Unity.KindDenseBuild :: method public void Key(int kind, int priorityOffset, int priorityBytes, bool signed)
+Tl.Unity.KindDenseBuild :: method public void Wide(int bytes)
+Tl.Unity.KindDenseBuild :: public unsafe struct 
+Tl.Unity.KindDescriptor :: ALLFIELDS string Name; Type Entry; Type Active; Type Enabled; int ValueBytes; int EntryBytes; int FiringOffset; string Signature; Type[] Columns
+Tl.Unity.KindDescriptor :: ctor public (string name, Type entry, Type active, Type enabled, int valueBytes, int entryBytes, string signature, Type[] columns, int firingOffset)
+Tl.Unity.KindDescriptor :: field public readonly Type Active
+Tl.Unity.KindDescriptor :: field public readonly Type Enabled
+Tl.Unity.KindDescriptor :: field public readonly Type Entry
+Tl.Unity.KindDescriptor :: field public readonly Type[] Columns
+Tl.Unity.KindDescriptor :: field public readonly int EntryBytes
+Tl.Unity.KindDescriptor :: field public readonly int FiringOffset
+Tl.Unity.KindDescriptor :: field public readonly int ValueBytes
+Tl.Unity.KindDescriptor :: field public readonly string Name
+Tl.Unity.KindDescriptor :: field public readonly string Signature
+Tl.Unity.KindDescriptor :: public readonly struct 
+Tl.Unity.KindEntryProvenance :: ALLFIELDS global::Tl.KindProvenance Value; ulong DeferredKinds; int Kind; int Index
+Tl.Unity.KindEntryProvenance :: field public global::Tl.KindProvenance Value
+Tl.Unity.KindEntryProvenance :: field public int Index
+Tl.Unity.KindEntryProvenance :: field public int Kind
+Tl.Unity.KindEntryProvenance :: field public ulong DeferredKinds
+Tl.Unity.KindEntryProvenance :: public struct : IBufferElementData [InternalBufferCapacity(0)][System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)]
+Tl.Unity.KindEntrySides :: ALLFIELDS DynamicBuffer<KindEntryProvenance> _items; int _kind
+Tl.Unity.KindEntrySides :: ctor public (DynamicBuffer<KindEntryProvenance> items, int kind)
+Tl.Unity.KindEntrySides :: method public global::Tl.KindProvenance Read(int index)
+Tl.Unity.KindEntrySides :: method public global::Tl.KindProvenance Read(int index, global::Tl.KindEntry* entry, int firingAt)
+Tl.Unity.KindEntrySides :: method public static void SetFiring(global::Tl.KindEntry* entry, int firingAt, global::Tl.KindProvenance provenance)
+Tl.Unity.KindEntrySides :: method public void Clear()
+Tl.Unity.KindEntrySides :: method public void Drop(int index, global::Tl.KindEntryFlags flags)
+Tl.Unity.KindEntrySides :: method public void Insert(int index, int length)
+Tl.Unity.KindEntrySides :: method public void Move(int from, int to, global::Tl.KindEntryFlags flags)
+Tl.Unity.KindEntrySides :: method public void Set(int index, global::Tl.KindEntry* entry, int firingAt, global::Tl.KindProvenance provenance)
+Tl.Unity.KindEntrySides :: property public int DeferredCount
+Tl.Unity.KindEntrySides :: public unsafe struct 
+Tl.Unity.KindFeeds :: ALLFIELDS string Name; int Key; string Signature
+Tl.Unity.KindFeeds :: ctor public (string name, int key, string signature)
+Tl.Unity.KindFeeds :: field public readonly int Key
+Tl.Unity.KindFeeds :: field public readonly string Name
+Tl.Unity.KindFeeds :: field public readonly string Signature
+Tl.Unity.KindFeeds :: public readonly struct 
+Tl.Unity.KindFreeJob :: ALLFIELDS void* Pointer
+Tl.Unity.KindFreeJob :: field public void* Pointer
+Tl.Unity.KindFreeJob :: method public void Execute()
+Tl.Unity.KindFreeJob :: public unsafe struct : IJob
+Tl.Unity.KindHandleSet :: ALLFIELDS DynamicComponentTypeHandle E0; DynamicComponentTypeHandle E1; DynamicComponentTypeHandle E2; DynamicComponentTypeHandle E3; DynamicComponentTypeHandle E4; DynamicComponentTypeHandle E5; DynamicComponentTypeHandle E6; DynamicComponentTypeHandle E7; DynamicComponentTypeHandle E8; DynamicComponentTypeHandle E9; DynamicComponentTypeHandle E10; DynamicComponentTypeHandle E11; DynamicComponentTypeHandle E12; DynamicComponentTypeHandle E13; DynamicComponentTypeHandle E14; DynamicComponentTypeHandle E15; DynamicComponentTypeHandle E16; DynamicComponentTypeHandle E17; DynamicComponentTypeHandle E18; DynamicComponentTypeHandle E19; DynamicComponentTypeHandle E20; DynamicComponentTypeHandle E21; DynamicComponentTypeHandle E22; DynamicComponentTypeHandle E23; DynamicComponentTypeHandle E24; DynamicComponentTypeHandle E25; DynamicComponentTypeHandle E26; DynamicComponentTypeHandle E27; DynamicComponentTypeHandle E28; DynamicComponentTypeHandle E29; DynamicComponentTypeHandle E30; DynamicComponentTypeHandle E31; DynamicComponentTypeHandle E32; DynamicComponentTypeHandle E33; DynamicComponentTypeHandle E34; DynamicComponentTypeHandle E35; DynamicComponentTypeHandle E36; DynamicComponentTypeHandle E37; DynamicComponentTypeHandle E38; DynamicComponentTypeHandle E39; DynamicComponentTypeHandle E40; DynamicComponentTypeHandle E41; DynamicComponentTypeHandle E42; DynamicComponentTypeHandle E43; DynamicComponentTypeHandle E44; DynamicComponentTypeHandle E45; DynamicComponentTypeHandle E46; DynamicComponentTypeHandle E47; DynamicComponentTypeHandle E48; DynamicComponentTypeHandle E49; DynamicComponentTypeHandle E50; DynamicComponentTypeHandle E51; DynamicComponentTypeHandle E52; DynamicComponentTypeHandle E53; DynamicComponentTypeHandle E54; DynamicComponentTypeHandle E55; DynamicComponentTypeHandle E56; DynamicComponentTypeHandle E57; DynamicComponentTypeHandle E58; DynamicComponentTypeHandle E59; DynamicComponentTypeHandle E60; DynamicComponentTypeHandle E61; DynamicComponentTypeHandle E62; DynamicComponentTypeHandle E63; DynamicComponentTypeHandle A0; DynamicComponentTypeHandle A1; DynamicComponentTypeHandle A2; DynamicComponentTypeHandle A3; DynamicComponentTypeHandle A4; DynamicComponentTypeHandle A5; DynamicComponentTypeHandle A6; DynamicComponentTypeHandle A7; DynamicComponentTypeHandle A8; DynamicComponentTypeHandle A9; DynamicComponentTypeHandle A10; DynamicComponentTypeHandle A11; DynamicComponentTypeHandle A12; DynamicComponentTypeHandle A13; DynamicComponentTypeHandle A14; DynamicComponentTypeHandle A15; DynamicComponentTypeHandle A16; DynamicComponentTypeHandle A17; DynamicComponentTypeHandle A18; DynamicComponentTypeHandle A19; DynamicComponentTypeHandle A20; DynamicComponentTypeHandle A21; DynamicComponentTypeHandle A22; DynamicComponentTypeHandle A23; DynamicComponentTypeHandle A24; DynamicComponentTypeHandle A25; DynamicComponentTypeHandle A26; DynamicComponentTypeHandle A27; DynamicComponentTypeHandle A28; DynamicComponentTypeHandle A29; DynamicComponentTypeHandle A30; DynamicComponentTypeHandle A31; DynamicComponentTypeHandle A32; DynamicComponentTypeHandle A33; DynamicComponentTypeHandle A34; DynamicComponentTypeHandle A35; DynamicComponentTypeHandle A36; DynamicComponentTypeHandle A37; DynamicComponentTypeHandle A38; DynamicComponentTypeHandle A39; DynamicComponentTypeHandle A40; DynamicComponentTypeHandle A41; DynamicComponentTypeHandle A42; DynamicComponentTypeHandle A43; DynamicComponentTypeHandle A44; DynamicComponentTypeHandle A45; DynamicComponentTypeHandle A46; DynamicComponentTypeHandle A47; DynamicComponentTypeHandle A48; DynamicComponentTypeHandle A49; DynamicComponentTypeHandle A50; DynamicComponentTypeHandle A51; DynamicComponentTypeHandle A52; DynamicComponentTypeHandle A53; DynamicComponentTypeHandle A54; DynamicComponentTypeHandle A55; DynamicComponentTypeHandle A56; DynamicComponentTypeHandle A57; DynamicComponentTypeHandle A58; DynamicComponentTypeHandle A59; DynamicComponentTypeHandle A60; DynamicComponentTypeHandle A61; DynamicComponentTypeHandle A62; DynamicComponentTypeHandle A63; ulong Mapped
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A0
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A1
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A10
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A11
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A12
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A13
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A14
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A15
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A16
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A17
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A18
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A19
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A2
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A20
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A21
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A22
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A23
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A24
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A25
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A26
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A27
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A28
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A29
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A3
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A30
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A31
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A32
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A33
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A34
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A35
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A36
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A37
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A38
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A39
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A4
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A40
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A41
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A42
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A43
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A44
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A45
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A46
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A47
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A48
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A49
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A5
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A50
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A51
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A52
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A53
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A54
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A55
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A56
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A57
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A58
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A59
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A6
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A60
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A61
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A62
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A63
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A7
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A8
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle A9
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E0
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E1
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E10
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E11
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E12
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E13
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E14
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E15
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E16
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E17
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E18
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E19
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E2
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E20
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E21
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E22
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E23
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E24
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E25
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E26
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E27
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E28
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E29
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E3
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E30
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E31
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E32
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E33
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E34
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E35
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E36
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E37
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E38
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E39
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E4
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E40
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E41
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E42
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E43
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E44
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E45
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E46
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E47
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E48
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E49
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E5
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E50
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E51
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E52
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E53
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E54
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E55
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E56
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E57
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E58
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E59
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E6
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E60
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E61
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E62
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E63
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E7
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E8
+Tl.Unity.KindHandleSet :: field public DynamicComponentTypeHandle E9
+Tl.Unity.KindHandleSet :: field public const int Capacity = 64
+Tl.Unity.KindHandleSet :: field public ulong Mapped
+Tl.Unity.KindHandleSet :: method public static DynamicComponentTypeHandle* Active(KindHandleSet* set, int kind)
+Tl.Unity.KindHandleSet :: method public static DynamicComponentTypeHandle* Entry(KindHandleSet* set, int kind)
+Tl.Unity.KindHandleSet :: method public static bool IsMapped(KindHandleSet* set, int kind)
+Tl.Unity.KindHandleSet :: method public static void Put(ref KindHandleSet set, int kind, DynamicComponentTypeHandle entry, DynamicComponentTypeHandle active)
+Tl.Unity.KindHandleSet :: method public static void Update(ref KindHandleSet set, ref SystemState state, int kindCount)
+Tl.Unity.KindHandleSet :: public unsafe struct 
+Tl.Unity.KindIndex :: ALLFIELDS int TimelineCount; int KindCount; global::Tl.LibraryTimeline* Timelines; global::Tl.KindSectionView Sec; ulong* Closure; uint* Pairs; int* PairStart; int* WindowBase; int* FirstStage; int* StageCount; int* StepStart; global::Tl.LibraryStep** StepTable; global::Tl.LibraryStep** WindowStep; byte** MarkerValues; int WindowTotal; int StepTableLength; int PairCount; ComponentType* EntryTypes; ComponentType* ActiveTypes; ComponentType* EnabledTypes; ComponentType* GrowTypes; int* GrowStart; ulong Bound; int* IdKeys; int* IdKinds; int IdCount; ushort* Routes; int* EntryStride; int* OwnerKeys; int* OwnerKinds; int* OwnerIds; int OwnerCount; ulong ChainedKinds; uint Stamp; int ParamCount; ulong* ParamKeys; byte* ParamTypes; global::Tl.KindCalm Calm; global::Tl.KindScore Score; global::Tl.KindValues* Values; uint* SpanMeta; int* PulseBase; byte* PulseBits; ulong* PulseMasks; global::Tl.KindPulseValues* PulseValuesTable; ulong* TablePulses; int ThreadCount; uint Publication; KindPulseLane* PulseLanes; ulong* TickFastPulses; byte* HeldBufferKinds; int* SlowCount; int* SpillCount; int* HeldSeen; int* TickOrderVersion; int* SampledCount; int* PrevSampledCount; KindWorkerCache* WorkerCache; UnsafeUntypedBufferAccessor* WorkerBuffers; EnabledMask* WorkerMasks; KindDense* Dense; ulong* PairBloom; ulong SpanKinds
+Tl.Unity.KindIndex :: field public ComponentType* ActiveTypes
+Tl.Unity.KindIndex :: field public ComponentType* EnabledTypes
+Tl.Unity.KindIndex :: field public ComponentType* EntryTypes
+Tl.Unity.KindIndex :: field public ComponentType* GrowTypes
+Tl.Unity.KindIndex :: field public EnabledMask* WorkerMasks
+Tl.Unity.KindIndex :: field public KindDense* Dense
+Tl.Unity.KindIndex :: field public KindPulseLane* PulseLanes
+Tl.Unity.KindIndex :: field public KindWorkerCache* WorkerCache
+Tl.Unity.KindIndex :: field public UnsafeUntypedBufferAccessor* WorkerBuffers
+Tl.Unity.KindIndex :: field public byte* HeldBufferKinds
+Tl.Unity.KindIndex :: field public byte* ParamTypes
+Tl.Unity.KindIndex :: field public byte* PulseBits
+Tl.Unity.KindIndex :: field public byte** MarkerValues
+Tl.Unity.KindIndex :: field public global::Tl.KindCalm Calm
+Tl.Unity.KindIndex :: field public global::Tl.KindPulseValues* PulseValuesTable
+Tl.Unity.KindIndex :: field public global::Tl.KindScore Score
+Tl.Unity.KindIndex :: field public global::Tl.KindSectionView Sec
+Tl.Unity.KindIndex :: field public global::Tl.KindValues* Values
+Tl.Unity.KindIndex :: field public global::Tl.LibraryStep** StepTable
+Tl.Unity.KindIndex :: field public global::Tl.LibraryStep** WindowStep
+Tl.Unity.KindIndex :: field public global::Tl.LibraryTimeline* Timelines
+Tl.Unity.KindIndex :: field public int IdCount
+Tl.Unity.KindIndex :: field public int KindCount
+Tl.Unity.KindIndex :: field public int OwnerCount
+Tl.Unity.KindIndex :: field public int PairCount
+Tl.Unity.KindIndex :: field public int ParamCount
+Tl.Unity.KindIndex :: field public int StepTableLength
+Tl.Unity.KindIndex :: field public int ThreadCount
+Tl.Unity.KindIndex :: field public int TimelineCount
+Tl.Unity.KindIndex :: field public int WindowTotal
+Tl.Unity.KindIndex :: field public int* EntryStride
+Tl.Unity.KindIndex :: field public int* FirstStage
+Tl.Unity.KindIndex :: field public int* GrowStart
+Tl.Unity.KindIndex :: field public int* HeldSeen
+Tl.Unity.KindIndex :: field public int* IdKeys
+Tl.Unity.KindIndex :: field public int* IdKinds
+Tl.Unity.KindIndex :: field public int* OwnerIds
+Tl.Unity.KindIndex :: field public int* OwnerKeys
+Tl.Unity.KindIndex :: field public int* OwnerKinds
+Tl.Unity.KindIndex :: field public int* PairStart
+Tl.Unity.KindIndex :: field public int* PrevSampledCount
+Tl.Unity.KindIndex :: field public int* PulseBase
+Tl.Unity.KindIndex :: field public int* SampledCount
+Tl.Unity.KindIndex :: field public int* SlowCount
+Tl.Unity.KindIndex :: field public int* SpillCount
+Tl.Unity.KindIndex :: field public int* StageCount
+Tl.Unity.KindIndex :: field public int* StepStart
+Tl.Unity.KindIndex :: field public int* TickOrderVersion
+Tl.Unity.KindIndex :: field public int* WindowBase
+Tl.Unity.KindIndex :: field public uint Stamp
+Tl.Unity.KindIndex :: field public uint* Pairs
+Tl.Unity.KindIndex :: field public uint* SpanMeta
+Tl.Unity.KindIndex :: field public ulong Bound
+Tl.Unity.KindIndex :: field public ulong ChainedKinds
+Tl.Unity.KindIndex :: field public ulong SpanKinds
+Tl.Unity.KindIndex :: field public ulong* Closure
+Tl.Unity.KindIndex :: field public ulong* PairBloom
+Tl.Unity.KindIndex :: field public ulong* ParamKeys
+Tl.Unity.KindIndex :: field public ulong* PulseMasks
+Tl.Unity.KindIndex :: field public ulong* TablePulses
+Tl.Unity.KindIndex :: field public ulong* TickFastPulses
+Tl.Unity.KindIndex :: field public ushort* Routes
+Tl.Unity.KindIndex :: method public bool Chained(int kind)
+Tl.Unity.KindIndex :: method public bool HasForeign(int kind)
+Tl.Unity.KindIndex :: method public bool LacksPairs(ushort timeline, ulong pairs)
+Tl.Unity.KindIndex :: method public bool NeedsBufferScan(int kind)
+Tl.Unity.KindIndex :: method public bool NeedsPulseValues(int kind)
+Tl.Unity.KindIndex :: method public bool NeedsSpanValues(int kind)
+Tl.Unity.KindIndex :: method public bool PerEntity(int kind)
+Tl.Unity.KindIndex :: method public bool PushDensePulse(int kind, int thread, in ArchetypeChunk chunk, Entity entity, int row, int cell, ushort timeline, byte slot)
+Tl.Unity.KindIndex :: method public bool PushPulse(int kind, int threadIndex, in ArchetypeChunk chunk, Entity entity, int row, int cell, ushort timeline, byte slot, global::Tl.KindProvenance provenance)
+Tl.Unity.KindIndex :: method public byte* MarkerOf(ushort timeline, int window)
+Tl.Unity.KindIndex :: method public global::Tl.KindProvenance PulseProvenance(int cell, ushort timeline)
+Tl.Unity.KindIndex :: method public global::Tl.LibraryKind* Kind(int kind)
+Tl.Unity.KindIndex :: method public global::Tl.LibraryStep* StepInWindow(ushort timeline, int window, ushort tick)
+Tl.Unity.KindIndex :: method public global::Tl.LibraryStep* StepOf(ushort timeline, int window, ushort tick)
+Tl.Unity.KindIndex :: method public global::Tl.ParamType ParamTypeOf(int param)
+Tl.Unity.KindIndex :: method public int FiringOffset(int kind)
+Tl.Unity.KindIndex :: method public int KindOf(int id)
+Tl.Unity.KindIndex :: method public int OwnerOf(int kindId, int key)
+Tl.Unity.KindIndex :: method public int ParamOf(string name)
+Tl.Unity.KindIndex :: method public int SpanCount(ushort timeline, int tick, int kind)
+Tl.Unity.KindIndex :: method public int ValueOffset(int kind)
+Tl.Unity.KindIndex :: method public static KindIndex Build(in global::Tl.LibraryView view, global::Tl.TimelineWorld world)
+Tl.Unity.KindIndex :: method public static int IdOf(string name)
+Tl.Unity.KindIndex :: method public static ulong PairBit(ulong pairKey)
+Tl.Unity.KindIndex :: method public uint MarkerPair(ushort timeline, int window)
+Tl.Unity.KindIndex :: method public void Bind(KindRegistry registry)
+Tl.Unity.KindIndex :: method public void Dispose()
+Tl.Unity.KindIndex :: method public void PulseValues<T, TEval>(int kind, ref TEval eval)
+Tl.Unity.KindIndex :: method public void RewindPulse(int kind, int threadIndex, Entity entity)
+Tl.Unity.KindIndex :: method public void SpanValues<TFill>(int kind, ref TFill fill)
+Tl.Unity.KindIndex :: property public bool IsCreated
+Tl.Unity.KindIndex :: property public global::Tl.KindTables Tables
+Tl.Unity.KindIndex :: public unsafe struct 
+Tl.Unity.KindMergeJob :: ALLFIELDS NativeStream.Reader Reader; int ForEachCount; EntityStorageInfoLookup Storage; KindHandleSet Handles; KindEnableHandles EnableHandles; int* Counters; KindIndex Index; NativeHashSet<Entity> Resets
+Tl.Unity.KindMergeJob :: field public EntityStorageInfoLookup Storage
+Tl.Unity.KindMergeJob :: field public KindHandleSet Handles
+Tl.Unity.KindMergeJob :: field public KindIndex Index
+Tl.Unity.KindMergeJob :: field public NativeHashSet<Entity> Resets
+Tl.Unity.KindMergeJob :: field public NativeStream.Reader Reader
+Tl.Unity.KindMergeJob :: field public int ForEachCount
+Tl.Unity.KindMergeJob :: field public int* Counters
+Tl.Unity.KindMergeJob :: method public void Execute()
+Tl.Unity.KindMergeJob :: public unsafe struct : IJob
+Tl.Unity.KindPulseClearJob :: ALLFIELDS KindIndex Index; bool AllowFastPulses; BufferLookup<TimelineRequest> Requests; BufferLookup<DeferredKindPulse> Deferred; BufferLookup<KindEntryProvenance> Provenance; int OrderVersion; uint Generation; EntityStorageInfoLookup Storage; KindHandleSet Handles; KindEnableHandles EnableHandles; ulong RecoverLanes
+Tl.Unity.KindPulseClearJob :: field public BufferLookup<DeferredKindPulse> Deferred
+Tl.Unity.KindPulseClearJob :: field public BufferLookup<KindEntryProvenance> Provenance
+Tl.Unity.KindPulseClearJob :: field public BufferLookup<TimelineRequest> Requests
+Tl.Unity.KindPulseClearJob :: field public EntityStorageInfoLookup Storage
+Tl.Unity.KindPulseClearJob :: field public KindHandleSet Handles
+Tl.Unity.KindPulseClearJob :: field public KindIndex Index
+Tl.Unity.KindPulseClearJob :: field public bool AllowFastPulses
+Tl.Unity.KindPulseClearJob :: field public int OrderVersion
+Tl.Unity.KindPulseClearJob :: field public uint Generation
+Tl.Unity.KindPulseClearJob :: method public void Execute()
+Tl.Unity.KindPulseClearJob :: public unsafe struct : IJob
+Tl.Unity.KindPulseHit :: ALLFIELDS ArchetypeChunk Chunk; Entity Entity; int Cell; int Row; ushort Timeline; byte Slot; global::Tl.KindProvenance Provenance
+Tl.Unity.KindPulseHit :: field public ArchetypeChunk Chunk
+Tl.Unity.KindPulseHit :: field public Entity Entity
+Tl.Unity.KindPulseHit :: field public byte Slot
+Tl.Unity.KindPulseHit :: field public global::Tl.KindProvenance Provenance
+Tl.Unity.KindPulseHit :: field public int Cell
+Tl.Unity.KindPulseHit :: field public int Row
+Tl.Unity.KindPulseHit :: field public ushort Timeline
+Tl.Unity.KindPulseHit :: public struct 
+Tl.Unity.KindPulseLane :: ALLFIELDS KindPulseHit* Items; int Count; int Capacity
+Tl.Unity.KindPulseLane :: field public KindPulseHit* Items
+Tl.Unity.KindPulseLane :: field public int Capacity
+Tl.Unity.KindPulseLane :: field public int Count
+Tl.Unity.KindPulseLane :: method public void Push(in ArchetypeChunk chunk, Entity entity, int row, int cell, ushort timeline, byte slot, global::Tl.KindProvenance provenance)
+Tl.Unity.KindPulseLane :: method public void Rewind(Entity entity)
+Tl.Unity.KindPulseLane :: public unsafe struct  [StructLayout(LayoutKind.Sequential, Size = 64)]
+Tl.Unity.KindPulseSender :: ALLFIELDS NativeStream _stream; NativeStream.Writer* _writer
+Tl.Unity.KindPulseSender :: ctor public (int foreachCount, Allocator allocator)
+Tl.Unity.KindPulseSender :: property public KindPulseWriter Writer
+Tl.Unity.KindPulseSender :: public unsafe struct 
+Tl.Unity.KindPulseWriter :: ALLFIELDS NativeStream.Writer* Pointer
+Tl.Unity.KindPulseWriter :: method public void Begin(int index)
+Tl.Unity.KindPulseWriter :: method public void End()
+Tl.Unity.KindPulseWriter :: public unsafe struct 
+Tl.Unity.KindPulses<T> :: ALLFIELDS KindPulseWriter _writer; int _kind
+Tl.Unity.KindPulses<T> :: ctor public (KindPulseWriter writer, int kind)
+Tl.Unity.KindPulses<T> :: method public void To(Entity target, T value)
+Tl.Unity.KindPulses<T> :: public struct 
+Tl.Unity.KindRegistry :: IndexerDeclaration public KindDescriptor this[int index] => _kinds[index];
+Tl.Unity.KindRegistry :: method public int IndexOf(string name)
+Tl.Unity.KindRegistry :: method public static KindRegistry Discover()
+Tl.Unity.KindRegistry :: method public string FeedSourceOf(int index)
+Tl.Unity.KindRegistry :: method public string SourceOf(int index)
+Tl.Unity.KindRegistry :: method public void Add(KindDescriptor descriptor)
+Tl.Unity.KindRegistry :: method public void AddEvents(Type buffer)
+Tl.Unity.KindRegistry :: method public void AddFeeds(KindFeeds feeds)
+Tl.Unity.KindRegistry :: method public void Include(IKindModule module, string assembly)
+Tl.Unity.KindRegistry :: property public IReadOnlyList<KindFeeds> Feeds
+Tl.Unity.KindRegistry :: property public IReadOnlyList<Type> EventBuffers
+Tl.Unity.KindRegistry :: property public int Count
+Tl.Unity.KindRegistry :: public sealed class 
+Tl.Unity.KindReport :: field public const int MaxKindBytes = 1024
+Tl.Unity.KindReport :: field public const int MaxKinds = 32
+Tl.Unity.KindReport :: field public const int MinChunkCapacity = 16
+Tl.Unity.KindReport :: method public static List<KindArchetypeRow> Capture(EntityManager entities, KindRegistry registry)
+Tl.Unity.KindReport :: method public static List<string> Warnings(IReadOnlyList<KindArchetypeRow> rows)
+Tl.Unity.KindReport :: method public static string Text(string world, IReadOnlyList<KindArchetypeRow> rows)
+Tl.Unity.KindReport :: public static class 
+Tl.Unity.KindResetsJob :: ALLFIELDS NativeQueue<Entity> Queue; NativeHashSet<Entity> Set
+Tl.Unity.KindResetsJob :: field public NativeHashSet<Entity> Set
+Tl.Unity.KindResetsJob :: field public NativeQueue<Entity> Queue
+Tl.Unity.KindResetsJob :: method public void Execute()
+Tl.Unity.KindResetsJob :: public struct : IJob
+Tl.Unity.KindSlots :: ALLFIELDS DynamicBuffer<Playback> _buffer; global::Tl.Playback* _items; int _length; KindCursor* _cursor; int _row
+Tl.Unity.KindSlots :: IndexerDeclaration public ref global::Tl.Playback this[int index]
+Tl.Unity.KindSlots :: ctor public (DynamicBuffer<Playback> buffer, KindCursor* cursor, int row)
+Tl.Unity.KindSlots :: field public const int MaxSlots = 256
+Tl.Unity.KindSlots :: method public bool Admit(ushort timeline)
+Tl.Unity.KindSlots :: method public bool TryAdd(in global::Tl.Playback playback)
+Tl.Unity.KindSlots :: method public global::Tl.MotionHistory HistoryOf(int slot)
+Tl.Unity.KindSlots :: method public uint InstanceKeyOf(int slot)
+Tl.Unity.KindSlots :: method public void Close(int index)
+Tl.Unity.KindSlots :: method public void Purge(int index)
+Tl.Unity.KindSlots :: method public void SetHistory(int slot, in global::Tl.MotionHistory history)
+Tl.Unity.KindSlots :: method public void SetInstanceKey(int slot, uint key)
+Tl.Unity.KindSlots :: property public bool StartsPending
+Tl.Unity.KindSlots :: property public int Length
+Tl.Unity.KindSlots :: public unsafe struct : global::Tl.IPlaybackSlots
+Tl.Unity.KindTickJob :: ALLFIELDS 
+Tl.Unity.KindTickJob :: ALLFIELDS KindIndex Index; global::Tl.KindTables Tables; EntityTypeHandle EntityHandle; int ThreadIndex; BufferTypeHandle<Playback> PlaybackHandle; BufferTypeHandle<PlaybackSideState> SideHandle; BufferTypeHandle<PlaybackCrossing> CrossingHandle; BufferTypeHandle<DeferredKindPulse> DeferredHandle; BufferTypeHandle<KindEntryProvenance> ProvenanceHandle; BufferTypeHandle<TimelineRequest> RequestHandle; ComponentTypeHandle<TimelinePlaying> PlayingHandle; ComponentTypeHandle<TimelineHorizon> HorizonHandle; ComponentTypeHandle<TimelineClock> ClockHandle; BufferTypeHandle<PlaybackDue> DueHandle; KindHandleSet Handles; KindEnableHandles EnableHandles; ulong PulseKinds; int* Counters; int StepDir; uint LastSystemVersion; bool Sweep; int HorizonLimit; bool ForgetHorizons; ushort Now; uint Generation; KindDense* Dense; DenseSpace* Space; ushort DenseFrom; uint DenseSequence; bool DenseReady; bool DenseForget; bool Walked; bool RecoverDense; ulong RecoverLanes; int RecoverStep; ComponentTypeHandle<TimelineDenseChunk> DenseChunkHandle; ComponentTypeHandle<TimelineParamRow> ParamRowHandle; global::Tl.ParamRows Params; NativeQueue<Entity>.ParallelWriter Resets; bool TrackResets
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<DeferredKindPulse> DeferredHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<KindEntryProvenance> ProvenanceHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<Playback> PlaybackHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<PlaybackCrossing> CrossingHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<PlaybackDue> DueHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<PlaybackSideState> SideHandle
+Tl.Unity.KindTickJob :: field public BufferTypeHandle<TimelineRequest> RequestHandle
+Tl.Unity.KindTickJob :: field public ComponentTypeHandle<TimelineClock> ClockHandle
+Tl.Unity.KindTickJob :: field public ComponentTypeHandle<TimelineDenseChunk> DenseChunkHandle
+Tl.Unity.KindTickJob :: field public ComponentTypeHandle<TimelineHorizon> HorizonHandle
+Tl.Unity.KindTickJob :: field public ComponentTypeHandle<TimelineParamRow> ParamRowHandle
+Tl.Unity.KindTickJob :: field public ComponentTypeHandle<TimelinePlaying> PlayingHandle
+Tl.Unity.KindTickJob :: field public DenseSpace* Space
+Tl.Unity.KindTickJob :: field public EntityTypeHandle EntityHandle
+Tl.Unity.KindTickJob :: field public KindDense* Dense
+Tl.Unity.KindTickJob :: field public KindHandleSet Handles
+Tl.Unity.KindTickJob :: field public KindIndex Index
+Tl.Unity.KindTickJob :: field public NativeQueue<Entity>.ParallelWriter Resets
+Tl.Unity.KindTickJob :: field public bool DenseForget
+Tl.Unity.KindTickJob :: field public bool DenseReady
+Tl.Unity.KindTickJob :: field public bool ForgetHorizons
+Tl.Unity.KindTickJob :: field public bool Sweep
+Tl.Unity.KindTickJob :: field public bool TrackResets
+Tl.Unity.KindTickJob :: field public bool Walked
+Tl.Unity.KindTickJob :: field public global::Tl.KindTables Tables
+Tl.Unity.KindTickJob :: field public global::Tl.ParamRows Params
+Tl.Unity.KindTickJob :: field public int HorizonLimit
+Tl.Unity.KindTickJob :: field public int StepDir
+Tl.Unity.KindTickJob :: field public int* Counters
+Tl.Unity.KindTickJob :: field public uint DenseSequence
+Tl.Unity.KindTickJob :: field public uint Generation
+Tl.Unity.KindTickJob :: field public uint LastSystemVersion
+Tl.Unity.KindTickJob :: field public ushort DenseFrom
+Tl.Unity.KindTickJob :: field public ushort Now
+Tl.Unity.KindTickJob :: method public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+Tl.Unity.KindTickJob :: public unsafe partial struct 
+Tl.Unity.KindTickJob :: public unsafe partial struct : IJobChunk
+Tl.Unity.KindWorkerCache :: ALLFIELDS EntityArchetype Archetype; ulong Reach; byte Flags
+Tl.Unity.KindWorkerCache :: field public EntityArchetype Archetype
+Tl.Unity.KindWorkerCache :: field public byte Flags
+Tl.Unity.KindWorkerCache :: field public ulong Reach
+Tl.Unity.KindWorkerCache :: public struct  [StructLayout(LayoutKind.Sequential, Size = 64)]
+Tl.Unity.Playback :: ALLFIELDS ushort Timeline; ushort Tick; byte Channel; global::Tl.PlaybackFlags Flags; byte Rate; byte Phase
+Tl.Unity.Playback :: field public byte Channel
+Tl.Unity.Playback :: field public byte Phase
+Tl.Unity.Playback :: field public byte Rate
+Tl.Unity.Playback :: field public global::Tl.PlaybackFlags Flags
+Tl.Unity.Playback :: field public ushort Tick
+Tl.Unity.Playback :: field public ushort Timeline
+Tl.Unity.Playback :: public struct : IBufferElementData [InternalBufferCapacity(4)]
+Tl.Unity.PlaybackCrossing :: ALLFIELDS global::Tl.KindCrossing Value
+Tl.Unity.PlaybackCrossing :: field public global::Tl.KindCrossing Value
+Tl.Unity.PlaybackCrossing :: public struct : IBufferElementData [InternalBufferCapacity(0)]
+Tl.Unity.PlaybackDue :: ALLFIELDS ushort Tick
+Tl.Unity.PlaybackDue :: field public ushort Tick
+Tl.Unity.PlaybackDue :: public struct : IBufferElementData [InternalBufferCapacity(4)]
+Tl.Unity.PlaybackSideState :: ALLFIELDS global::Tl.MotionHistory History; int _ownerIndex; int _ownerVersion; uint InstanceKey; byte Slot
+Tl.Unity.PlaybackSideState :: field public byte Slot
+Tl.Unity.PlaybackSideState :: field public global::Tl.MotionHistory History
+Tl.Unity.PlaybackSideState :: field public uint InstanceKey
+Tl.Unity.PlaybackSideState :: public struct : IBufferElementData [InternalBufferCapacity(0)][System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit, Size = 80)]
+Tl.Unity.PlaybackSlots :: ALLFIELDS DynamicBuffer<Playback> _buffer; global::Tl.Playback* _items; int _length; int _entity; NativeList<ClosedPlayback> _closed; PlaybackSideRows Side
+Tl.Unity.PlaybackSlots :: IndexerDeclaration public ref global::Tl.Playback this[int index]
+Tl.Unity.PlaybackSlots :: ctor public (DynamicBuffer<Playback> buffer, DynamicBuffer<PlaybackSideState> side)
+Tl.Unity.PlaybackSlots :: ctor public (DynamicBuffer<Playback> buffer, int entity, NativeList<ClosedPlayback> closed, DynamicBuffer<PlaybackSideState> side)
+Tl.Unity.PlaybackSlots :: method public bool Admit(ushort timeline)
+Tl.Unity.PlaybackSlots :: method public bool TryAdd(in global::Tl.Playback playback)
+Tl.Unity.PlaybackSlots :: method public global::Tl.MotionHistory HistoryOf(int slot)
+Tl.Unity.PlaybackSlots :: method public uint InstanceKeyOf(int slot)
+Tl.Unity.PlaybackSlots :: method public void Close(int index)
+Tl.Unity.PlaybackSlots :: method public void Purge(int index)
+Tl.Unity.PlaybackSlots :: method public void SetHistory(int slot, in global::Tl.MotionHistory history)
+Tl.Unity.PlaybackSlots :: method public void SetInstanceKey(int slot, uint key)
+Tl.Unity.PlaybackSlots :: property public bool StartsPending
+Tl.Unity.PlaybackSlots :: property public int Length
+Tl.Unity.PlaybackSlots :: public unsafe struct : global::Tl.IPlaybackSlots
+Tl.Unity.TimelineAdvanceJob :: ALLFIELDS global::Tl.LibraryView View; BufferTypeHandle<Playback> PlaybackHandle; BufferTypeHandle<PlaybackSideState> SideHandle; bool Backward; bool OwnsHistory; uint Generation; EntityTypeHandle EntityHandle
+Tl.Unity.TimelineAdvanceJob :: field public BufferTypeHandle<Playback> PlaybackHandle
+Tl.Unity.TimelineAdvanceJob :: field public BufferTypeHandle<PlaybackSideState> SideHandle
+Tl.Unity.TimelineAdvanceJob :: field public bool Backward
+Tl.Unity.TimelineAdvanceJob :: field public global::Tl.LibraryView View
+Tl.Unity.TimelineAdvanceJob :: field public uint Generation
+Tl.Unity.TimelineAdvanceJob :: method public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+Tl.Unity.TimelineAdvanceJob :: public unsafe partial struct : IJobChunk
+Tl.Unity.TimelineAdvanceSystem :: ALLFIELDS EntityQuery _playbackQuery; BufferTypeHandle<Playback> _playback; BufferTypeHandle<PlaybackSideState> _side; EntityTypeHandle _entities
+Tl.Unity.TimelineAdvanceSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TimelineAdvanceSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TimelineAdvanceSystem :: public partial struct : ISystem
+Tl.Unity.TimelineClock :: ALLFIELDS ushort Value
+Tl.Unity.TimelineClock :: field public ushort Value
+Tl.Unity.TimelineClock :: public struct : IComponentData
+Tl.Unity.TimelineDense :: ALLFIELDS ushort Clock; sbyte Direction; bool Retired; uint Sequence; DenseSpace* Space
+Tl.Unity.TimelineDense :: field public DenseSpace* Space
+Tl.Unity.TimelineDense :: field public sbyte Direction
+Tl.Unity.TimelineDense :: field public uint Sequence
+Tl.Unity.TimelineDense :: field public ushort Clock
+Tl.Unity.TimelineDense :: public unsafe struct : IComponentData
+Tl.Unity.TimelineDenseChunk :: ALLFIELDS ulong Dense0; ulong Dense1; uint WalkSequence; uint OrderVersion; byte State
+Tl.Unity.TimelineDenseChunk :: field public byte State
+Tl.Unity.TimelineDenseChunk :: field public uint WalkSequence
+Tl.Unity.TimelineDenseChunk :: field public ulong Dense0
+Tl.Unity.TimelineDenseChunk :: field public ulong Dense1
+Tl.Unity.TimelineDenseChunk :: public struct : IComponentData
+Tl.Unity.TimelineEvent<T> :: ALLFIELDS global::Tl.EventRecord<T> Record
+Tl.Unity.TimelineEvent<T> :: field public global::Tl.EventRecord<T> Record
+Tl.Unity.TimelineEvent<T> :: public struct : IBufferElementData [InternalBufferCapacity(0)]
+Tl.Unity.TimelineEventSink<T> :: ALLFIELDS NativeList<global::Tl.EventRecord<T>> _items; int _sequence; int BoundEntity; int BoundSlot
+Tl.Unity.TimelineEventSink<T> :: ctor public (int capacity, Allocator allocator)
+Tl.Unity.TimelineEventSink<T> :: field public int BoundEntity
+Tl.Unity.TimelineEventSink<T> :: field public int BoundSlot
+Tl.Unity.TimelineEventSink<T> :: method public NativeArray<global::Tl.EventRecord<T>> Drain(Allocator allocator)
+Tl.Unity.TimelineEventSink<T> :: method public void Bind(int entity, int slot)
+Tl.Unity.TimelineEventSink<T> :: method public void Dispose()
+Tl.Unity.TimelineEventSink<T> :: method public void Raise(in T value)
+Tl.Unity.TimelineEventSink<T> :: public struct : System.IDisposable
+Tl.Unity.TimelineEventSystem :: ALLFIELDS EntityQuery _closedQuery; BufferTypeHandle<ClosedPlayback> _closed
+Tl.Unity.TimelineEventSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TimelineEventSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TimelineEventSystem :: public partial struct : ISystem
+Tl.Unity.TimelineEvents :: method public static NativeArray<global::Tl.EventRecord<T>> Drain<T>(ref TimelineEventSink<T> sink, Allocator allocator)
+Tl.Unity.TimelineEvents :: method public static void Sort<T>(NativeArray<global::Tl.EventRecord<T>> items)
+Tl.Unity.TimelineEvents :: public static class 
+Tl.Unity.TimelineGlide :: ALLFIELDS byte Limit
+Tl.Unity.TimelineGlide :: field public byte Limit
+Tl.Unity.TimelineGlide :: property public static TimelineGlide Default
+Tl.Unity.TimelineGlide :: public struct : IComponentData
+Tl.Unity.TimelineHorizon :: ALLFIELDS byte Steps
+Tl.Unity.TimelineHorizon :: field public byte Steps
+Tl.Unity.TimelineHorizon :: public struct : IComponentData
+Tl.Unity.TimelineJobs :: method public static unsafe JobHandle ScheduleAdvance(ref SystemState state, EntityQuery query, global::Tl.LibraryView view, bool forward, JobHandle dependsOn)
+Tl.Unity.TimelineJobs :: public static partial class 
+Tl.Unity.TimelineKernel :: field public const int MaxSlotsPerEntity = global::Tl.PlaybackTable.MaxSlots
+Tl.Unity.TimelineKernel :: method public static global::Tl.LibraryTimeline* GetTimeline(in global::Tl.LibraryView view, ushort timeline)
+Tl.Unity.TimelineKernel :: public static unsafe class 
+Tl.Unity.TimelineKindClock :: ALLFIELDS ushort Now; int GlideStepDir; int GlideLimit
+Tl.Unity.TimelineKindClock :: field public int GlideLimit
+Tl.Unity.TimelineKindClock :: field public int GlideStepDir
+Tl.Unity.TimelineKindClock :: field public ushort Now
+Tl.Unity.TimelineKindClock :: public struct : IComponentData
+Tl.Unity.TimelineKindTick :: ALLFIELDS UnsafeList<KindPulseSender>* Senders; UnsafeList<JobHandle>* Writers; int* Counters; JobHandle* Last
+Tl.Unity.TimelineKindTick :: method public KindPulseSender BeginPulses(int foreachCount)
+Tl.Unity.TimelineKindTick :: method public void AddPulseWriter(JobHandle writer)
+Tl.Unity.TimelineKindTick :: property public bool IsCreated
+Tl.Unity.TimelineKindTick :: property public int DroppedPulses
+Tl.Unity.TimelineKindTick :: property public int DroppedStarts
+Tl.Unity.TimelineKindTick :: property public int ManagedRuns
+Tl.Unity.TimelineKindTick :: public unsafe struct : IComponentData
+Tl.Unity.TimelineKindTickSystem :: ALLFIELDS EntityQuery _query; BufferTypeHandle<Playback> _playbackHandle; BufferTypeHandle<TimelineRequest> _requestHandle; ComponentTypeHandle<TimelinePlaying> _playingHandle; ComponentTypeHandle<TimelineHorizon> _horizonHandle; ComponentTypeHandle<TimelineClock> _clockHandle; BufferTypeHandle<PlaybackDue> _dueHandle; BufferTypeHandle<PlaybackSideState> _sideHandle; BufferTypeHandle<PlaybackCrossing> _crossingHandle; BufferTypeHandle<DeferredKindPulse> _deferredHandle; BufferTypeHandle<KindEntryProvenance> _provenanceHandle; BufferLookup<TimelineRequest> _requests; BufferLookup<DeferredKindPulse> _deferred; BufferLookup<KindEntryProvenance> _provenance; EntityTypeHandle _entityHandle; EntityStorageInfoLookup _storage; KindHandleSet _handles; KindEnableHandles _enableHandles; ulong _pulseKinds; TimelineKindTick _tick; uint _bound; bool _isBound; int _requestOrderVersion; uint _glideGeneration; ulong _glideIndex; SystemHandle _denseHandle; TimelineDenseStateSystem* _denseState; EntityQuery _leaving, _bare, _noSide, _noCrossings, _noDeferred, _noProvenance; ComponentTypeHandle<TimelineDenseChunk> _denseChunkHandle; ComponentTypeHandle<TimelineParamRow> _paramRowHandle; EntityQuery _params; NativeQueue<Entity> _resets; NativeHashSet<Entity> _resetSet
+Tl.Unity.TimelineKindTickSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TimelineKindTickSystem :: method public void OnDestroy(ref SystemState state)
+Tl.Unity.TimelineKindTickSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TimelineKindTickSystem :: public unsafe partial struct : ISystem
+Tl.Unity.TimelineLibrary :: ALLFIELDS global::Tl.LibraryView View; KindIndex Kinds; uint Generation
+Tl.Unity.TimelineLibrary :: field public KindIndex Kinds
+Tl.Unity.TimelineLibrary :: field public global::Tl.LibraryView View
+Tl.Unity.TimelineLibrary :: field public uint Generation
+Tl.Unity.TimelineLibrary :: public struct : IComponentData
+Tl.Unity.TimelineParamRow :: ALLFIELDS int Value
+Tl.Unity.TimelineParamRow :: field public int Value
+Tl.Unity.TimelineParamRow :: method public static unsafe int Of(in ArchetypeChunk chunk, ref ComponentTypeHandle<TimelineParamRow> handle, int row)
+Tl.Unity.TimelineParamRow :: public struct : IComponentData
+Tl.Unity.TimelineParams :: ALLFIELDS global::Tl.ParamRows Rows; uint Stamp
+Tl.Unity.TimelineParams :: field public global::Tl.ParamRows Rows
+Tl.Unity.TimelineParams :: field public uint Stamp
+Tl.Unity.TimelineParams :: method public static TimelineParams For(in KindIndex index, global::Tl.ParamRows rows)
+Tl.Unity.TimelineParams :: method public static global::Tl.ParamRows Of(EntityQuery query, in KindIndex index)
+Tl.Unity.TimelineParams :: public struct : IComponentData
+Tl.Unity.TimelinePlaying :: ALLFIELDS ushort Copies
+Tl.Unity.TimelinePlaying :: field public ushort Copies
+Tl.Unity.TimelinePlaying :: public struct : IComponentData, IEnableableComponent
+Tl.Unity.TimelineRequest :: ALLFIELDS int Slot; ushort Timeline; ushort At; global::Tl.RequestOp Op; Hash128 Asset; uint InstanceKey
+Tl.Unity.TimelineRequest :: field public Hash128 Asset
+Tl.Unity.TimelineRequest :: field public global::Tl.RequestOp Op
+Tl.Unity.TimelineRequest :: field public int Slot
+Tl.Unity.TimelineRequest :: field public uint InstanceKey
+Tl.Unity.TimelineRequest :: field public ushort At
+Tl.Unity.TimelineRequest :: field public ushort Timeline
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Pause(int slot, ushort timeline)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest PauseChannel(int slot, byte channel)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Reset(int slot)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Resume(int slot, ushort timeline)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest ResumeChannel(int slot, byte channel)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Reverse(int slot, ushort timeline, bool reverse)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest ReverseChannel(int slot, byte channel, bool reverse)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Seek(int slot, ushort timeline, ushort tick)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest SeekChannel(int slot, byte channel, ushort tick)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest SetChannelSpeed(int slot, byte channel, ushort sixteenths)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest SetSpeed(int slot, ushort timeline, ushort sixteenths)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Start(int slot, ushort timeline, ushort at = 0, uint instanceKey = 0)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest Stop(int slot, ushort timeline)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest StopAll(int slot)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest StopChannel(int slot, byte channel)
+Tl.Unity.TimelineRequest :: method public static TimelineRequest StopInstance(int slot, uint instanceKey)
+Tl.Unity.TimelineRequest :: public struct : IBufferElementData [InternalBufferCapacity(0)]
+Tl.Unity.TimelineRequestSystem :: ALLFIELDS EntityQuery _requestQuery; EntityQuery _closedQuery; EntityQuery _bare; int _sequence; int _steps
+Tl.Unity.TimelineRequestSystem :: method public unsafe void OnUpdate(ref SystemState state)
+Tl.Unity.TimelineRequestSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TimelineRequestSystem :: public partial struct : ISystem
+Tl.Unity.TimelineSimulationGroup :: public partial class : ComponentSystemGroup
+Tl.Unity.TimelineSlot :: ALLFIELDS ushort Key; global::Tl.TimelineId Timeline
+Tl.Unity.TimelineSlot :: field public global::Tl.TimelineId Timeline
+Tl.Unity.TimelineSlot :: field public ushort Key
+Tl.Unity.TimelineSlot :: public struct : IBufferElementData [InternalBufferCapacity(4)]
+Tl.Unity.TimelineSlots :: method public static bool TryGetTimeline(ref DynamicBuffer<TimelineSlot> slots, ushort key, out global::Tl.TimelineId timeline)
+Tl.Unity.TimelineSlots :: method public static unsafe bool StartFromSlot(ref PlaybackSlots playbacks, ref DynamicBuffer<TimelineSlot> slots, ushort key, ushort at, in global::Tl.LibraryView view)
+Tl.Unity.TimelineSlots :: method public static unsafe void Hash(ref global::Tl.TlStateHash hash, EntityManager manager, Entity entity, global::Tl.Playback* slots, int count)
+Tl.Unity.TimelineSlots :: method public static void Set(ref DynamicBuffer<TimelineSlot> slots, ushort key, global::Tl.TimelineId timeline)
+Tl.Unity.TimelineSlots :: public static class 
+Tl.Unity.TimelineSnapshot :: ALLFIELDS NativeList<byte> Data
+Tl.Unity.TimelineSnapshot :: field public NativeList<byte> Data
+Tl.Unity.TimelineSnapshot :: method public static TimelineSnapshot Create(Allocator allocator = Allocator.Persistent, int initialCapacity = 4096)
+Tl.Unity.TimelineSnapshot :: method public void Dispose()
+Tl.Unity.TimelineSnapshot :: property public bool IsCreated
+Tl.Unity.TimelineSnapshot :: property public int Length
+Tl.Unity.TimelineSnapshot :: public unsafe struct : IDisposable
+Tl.Unity.TimelineSnapshotter :: ALLFIELDS byte _queriesCreated; byte _schemaBuilt; uint _builtGeneration; EntityQuery _playbacks; EntityQuery _library; EntityQuery _step; EntityQuery _dense; EntityQuery _clock; EntityQuery _closed; NativeList<SnapshotType> _entries; NativeList<SnapshotType> _actives; NativeList<SnapshotType> _enableds; NativeList<SnapshotType> _columns; NativeList<SnapshotType> _events
+Tl.Unity.TimelineSnapshotter :: method public bool Capture(EntityManager manager, ref TimelineSnapshot into)
+Tl.Unity.TimelineSnapshotter :: method public bool Restore(EntityManager manager, in TimelineSnapshot from)
+Tl.Unity.TimelineSnapshotter :: method public void Dispose()
+Tl.Unity.TimelineSnapshotter :: public unsafe struct : IDisposable
+Tl.Unity.TimelineStep :: ALLFIELDS bool Forward
+Tl.Unity.TimelineStep :: field public bool Forward
+Tl.Unity.TimelineStep :: public struct : IComponentData
+Tl.Unity.TimelineTicks :: field public const int MaxCalm = 0x3FFE
+Tl.Unity.TimelineTicks :: field public const ushort Inert = 0x8000
+Tl.Unity.TimelineTicks :: field public const ushort Mask = 0x7FFF
+Tl.Unity.TimelineTicks :: method public static TimelineDense Dense(EntityManager manager)
+Tl.Unity.TimelineTicks :: method public static int Read(EntityManager manager, Entity entity, global::Tl.Playback* into, int capacity)
+Tl.Unity.TimelineTicks :: method public static ushort Due(global::Tl.Playback* slot, in global::Tl.KindTables tables, in global::Tl.KindCalm calm, ulong worldReverse, ushort now)
+Tl.Unity.TimelineTicks :: method public static ushort Real(global::Tl.Playback* playback, ushort clock)
+Tl.Unity.TimelineTicks :: method public static ushort Real(in Playback playback, ushort clock)
+Tl.Unity.TimelineTicks :: method public static void CopyEntitiesFrom(EntityManager destination, EntityManager source, NativeArray<Entity> rows, NativeArray<Entity> copies = default)
+Tl.Unity.TimelineTicks :: method public static void Decode(global::Tl.Playback* slot, ushort clock)
+Tl.Unity.TimelineTicks :: method public static void Decode(global::Tl.Playback* slots, int count, ushort clock)
+Tl.Unity.TimelineTicks :: method public static void Encode(global::Tl.Playback* slot, ushort clock)
+Tl.Unity.TimelineTicks :: method public static void Encode(global::Tl.Playback* slots, int count, ushort clock)
+Tl.Unity.TimelineTicks :: method public static void MoveEntitiesFrom(EntityManager destination, out NativeArray<Entity> moved, EntityManager source, EntityQuery query)
+Tl.Unity.TimelineTicks :: method public static void SettleForTransfer(EntityManager source, NativeArray<Entity> rows)
+Tl.Unity.TimelineTicks :: public static unsafe partial class 
+Tl.Unity.TlAssemblies :: method public static System.Collections.Generic.IEnumerable<System.Reflection.Assembly> Loaded()
+Tl.Unity.TlAssemblies :: public static class 
+Tl.Unity.TlCheckedStartsSystem :: ALLFIELDS EntityQuery _tick; int _seen
+Tl.Unity.TlCheckedStartsSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlCheckedStartsSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlCheckedStartsSystem :: public partial struct : ISystem
+Tl.Unity.TlClipBytes :: method public static int SizeOf<T>()
+Tl.Unity.TlClipBytes :: method public static unsafe void Write<T>(in T clip, byte[] destination, int offset)
+Tl.Unity.TlClipBytes :: public static class 
+Tl.Unity.TlClipChain :: ALLFIELDS string Field; string Param
+Tl.Unity.TlClipChain :: ctor public (string field, string param)
+Tl.Unity.TlClipChain :: field public readonly string Field
+Tl.Unity.TlClipChain :: field public readonly string Param
+Tl.Unity.TlClipChain :: public readonly struct 
+Tl.Unity.TlClipData :: field public static Action<string> TextCollector
+Tl.Unity.TlClipData :: field public static Func<UnityEngine.Object, global::Unity.Entities.Hash128> AssetResolver
+Tl.Unity.TlClipData :: field public static Func<UnityEngine.Object, ushort> LocalIdResolver
+Tl.Unity.TlClipData :: method public abstract TlClipData CreateDefault()
+Tl.Unity.TlClipData :: method public abstract void Bake(ref TlBaker baker)
+Tl.Unity.TlClipData :: method public abstract void WriteClip(byte[] destination, int offset)
+Tl.Unity.TlClipData :: method public static TlTimeline TimelineOf(UnityEngine.Object timeline)
+Tl.Unity.TlClipData :: method public static global::Tl.TimelineId IdOf(UnityEngine.Object timeline)
+Tl.Unity.TlClipData :: method public static global::Tl.TlText TextOf(string text)
+Tl.Unity.TlClipData :: method public virtual void Chains(System.Collections.Generic.List<TlClipChain> chains)
+Tl.Unity.TlClipData :: property public abstract Type ClipType
+Tl.Unity.TlClipData :: property public abstract int ClipSize
+Tl.Unity.TlClipData :: property public abstract string MenuName
+Tl.Unity.TlClipData :: public abstract class 
+Tl.Unity.TlCurveAuthoring :: method public static AnimationCurve Curve(TlCurve sampled)
+Tl.Unity.TlCurveAuthoring :: method public static AnimationCurve Default()
+Tl.Unity.TlCurveAuthoring :: method public static TlCurve Sample(AnimationCurve curve)
+Tl.Unity.TlCurveAuthoring :: public static class 
+Tl.Unity.TlFeedGroup :: public partial class : ComponentSystemGroup
+Tl.Unity.TlFeedSystem<TJobs> :: ALLFIELDS EntityQuery _library; TJobs _jobs
+Tl.Unity.TlFeedSystem<TJobs> :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlFeedSystem<TJobs> :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlFeedSystem<TJobs> :: public partial struct : ISystem
+Tl.Unity.TlFrameRecorderHost :: field public Action OnDestroyed
+Tl.Unity.TlFrameRecorderHost :: public sealed class : MonoBehaviour
+Tl.Unity.TlGeneratedBootstrap :: method public static void InstallAll()
+Tl.Unity.TlGeneratedBootstrap :: method public static void InstallDiscoveredModules()
+Tl.Unity.TlGeneratedBootstrap :: public static partial class 
+Tl.Unity.TlKindGrow :: ALLFIELDS Entity Entity; ulong Kinds
+Tl.Unity.TlKindGrow :: field public Entity Entity
+Tl.Unity.TlKindGrow :: field public ulong Kinds
+Tl.Unity.TlKindGrow :: public struct 
+Tl.Unity.TlKindReachSystem :: ALLFIELDS EntityQuery _requesting; BufferTypeHandle<TimelineRequest> _requests; EntityTypeHandle _entities; NativeList<DynamicComponentTypeHandle> _entries; ulong _identity; uint _generation
+Tl.Unity.TlKindReachSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlKindReachSystem :: method public void OnDestroy(ref SystemState state)
+Tl.Unity.TlKindReachSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlKindReachSystem :: public unsafe partial struct : ISystem
+Tl.Unity.TlKindSystem<TJobs> :: ALLFIELDS EntityQuery _library; TJobs _jobs
+Tl.Unity.TlKindSystem<TJobs> :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlKindSystem<TJobs> :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlKindSystem<TJobs> :: public partial struct : ISystem
+Tl.Unity.TlLibrary :: ctor public ()
+Tl.Unity.TlLibrary :: ctor public (global::Tl.LibrarySettings settings)
+Tl.Unity.TlLibrary :: method public Entity Publish(EntityManager manager)
+Tl.Unity.TlLibrary :: method public bool Add(IReadOnlyList<BlobAssetReference<TlTimelineBlob>> blobs, List<string> errors)
+Tl.Unity.TlLibrary :: method public static TlLibrary FromBytes(byte[] library)
+Tl.Unity.TlLibrary :: method public string NameOf(ushort id)
+Tl.Unity.TlLibrary :: method public string Text(global::Tl.TlText text)
+Tl.Unity.TlLibrary :: method public ushort Find(string name)
+Tl.Unity.TlLibrary :: method public ushort IdOf(Hash128 asset)
+Tl.Unity.TlLibrary :: method public void Dispose()
+Tl.Unity.TlLibrary :: property public IEnumerable<KeyValuePair<Hash128, ushort>> Ids
+Tl.Unity.TlLibrary :: property public List<ushort> Swapped
+Tl.Unity.TlLibrary :: property public TimelineLibrary Component
+Tl.Unity.TlLibrary :: property public bool IsLoaded
+Tl.Unity.TlLibrary :: property public byte[] Bytes
+Tl.Unity.TlLibrary :: property public int Count
+Tl.Unity.TlLibrary :: property public uint Generation
+Tl.Unity.TlLibrary :: property public uint TickRate
+Tl.Unity.TlLibrary :: public sealed class : IDisposable
+Tl.Unity.TlLibraryHandle :: ALLFIELDS GCHandle Value
+Tl.Unity.TlLibraryHandle :: property public TlLibrary Library
+Tl.Unity.TlLibraryHandle :: public struct : IComponentData
+Tl.Unity.TlLibraryIndex :: ALLFIELDS NativeHashMap<Hash128, ushort> Ids; NativeHashMap<FixedString64Bytes, ushort> Names
+Tl.Unity.TlLibraryIndex :: field public NativeHashMap<FixedString64Bytes, ushort> Names
+Tl.Unity.TlLibraryIndex :: field public NativeHashMap<Hash128, ushort> Ids
+Tl.Unity.TlLibraryIndex :: method public ushort IdOf(Hash128 asset)
+Tl.Unity.TlLibraryIndex :: method public ushort IdOf(in FixedString64Bytes timelineName)
+Tl.Unity.TlLibraryIndex :: public struct : IComponentData
+Tl.Unity.TlLibrarySystem :: ALLFIELDS GCHandle _library; Entity _entity; EntityQuery _pending
+Tl.Unity.TlLibrarySystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlLibrarySystem :: method public void OnDestroy(ref SystemState state)
+Tl.Unity.TlLibrarySystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlLibrarySystem :: public partial struct : ISystem
+Tl.Unity.TlMarkerData :: public abstract class : TlClipData
+Tl.Unity.TlMenuEntriesAttribute :: public sealed class : Attribute
+Tl.Unity.TlPanel :: field public Vector2 Origin
+Tl.Unity.TlPanel :: field public const int MaxTargets = 8
+Tl.Unity.TlPanel :: field public int FontSize
+Tl.Unity.TlPanel :: field public int TicksPerSecond
+Tl.Unity.TlPanel :: method public bool Pause()
+Tl.Unity.TlPanel :: method public bool Play()
+Tl.Unity.TlPanel :: method public bool Restart()
+Tl.Unity.TlPanel :: method public bool Resume()
+Tl.Unity.TlPanel :: method public bool SeekBy(float seconds)
+Tl.Unity.TlPanel :: method public bool SeekTo(int tick)
+Tl.Unity.TlPanel :: method public bool SetSpeed(float multiplier)
+Tl.Unity.TlPanel :: method public bool Stop()
+Tl.Unity.TlPanel :: method public bool StopAll()
+Tl.Unity.TlPanel :: method public bool StopChannel()
+Tl.Unity.TlPanel :: method public bool ToggleReverse()
+Tl.Unity.TlPanel :: method public string TimelineName(int index)
+Tl.Unity.TlPanel :: method public unsafe PanelState State()
+Tl.Unity.TlPanel :: method public void SelectTarget(int index)
+Tl.Unity.TlPanel :: method public void SelectTimeline(int index)
+Tl.Unity.TlPanel :: property public World TargetWorld
+Tl.Unity.TlPanel :: property public bool Ready
+Tl.Unity.TlPanel :: property public bool WorldForward
+Tl.Unity.TlPanel :: property public int TargetCount
+Tl.Unity.TlPanel :: property public int TimelineCount
+Tl.Unity.TlPanel :: public sealed class : MonoBehaviour
+Tl.Unity.TlPanel.PanelState :: ALLFIELDS bool Live; ushort Tick; byte Sixteenths; bool Paused; bool Reverse; bool Ended; byte Channel
+Tl.Unity.TlPanel.PanelState :: ctor public (bool live, ushort tick, byte sixteenths, bool paused, bool reverse, bool ended, byte channel)
+Tl.Unity.TlPanel.PanelState :: field public readonly bool Ended
+Tl.Unity.TlPanel.PanelState :: field public readonly bool Live
+Tl.Unity.TlPanel.PanelState :: field public readonly bool Paused
+Tl.Unity.TlPanel.PanelState :: field public readonly bool Reverse
+Tl.Unity.TlPanel.PanelState :: field public readonly byte Channel
+Tl.Unity.TlPanel.PanelState :: field public readonly byte Sixteenths
+Tl.Unity.TlPanel.PanelState :: field public readonly ushort Tick
+Tl.Unity.TlPanel.PanelState :: public readonly struct 
+Tl.Unity.TlRequestResolveJob :: ALLFIELDS NativeHashMap<Hash128, ushort> Ids; BufferTypeHandle<TimelineRequest> Requests
+Tl.Unity.TlRequestResolveJob :: field public BufferTypeHandle<TimelineRequest> Requests
+Tl.Unity.TlRequestResolveJob :: field public NativeHashMap<Hash128, ushort> Ids
+Tl.Unity.TlRequestResolveJob :: method public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+Tl.Unity.TlRequestResolveJob :: public struct : IJobChunk
+Tl.Unity.TlRequestResolveSystem :: ALLFIELDS EntityQuery _requests; BufferTypeHandle<TimelineRequest> _handle
+Tl.Unity.TlRequestResolveSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlRequestResolveSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlRequestResolveSystem :: public partial struct : ISystem
+Tl.Unity.TlSceneData :: field public readonly List<EntityData> Entities
+Tl.Unity.TlSceneData :: field public readonly List<Request> Requests
+Tl.Unity.TlSceneData :: field public readonly List<Turn> Turns
+Tl.Unity.TlSceneData :: field public readonly List<string> Columns
+Tl.Unity.TlSceneData :: method public bool ForwardAt(int step, bool current)
+Tl.Unity.TlSceneData :: method public byte[] ToBytes()
+Tl.Unity.TlSceneData :: method public static TlSceneData FromBytes(byte[] bytes)
+Tl.Unity.TlSceneData :: public sealed class 
+Tl.Unity.TlSceneData.EntityData :: field public readonly List<Play> Plays
+Tl.Unity.TlSceneData.EntityData :: field public readonly List<State> States
+Tl.Unity.TlSceneData.EntityData :: field public string Name
+Tl.Unity.TlSceneData.EntityData :: public sealed class 
+Tl.Unity.TlSceneData.Play :: ALLFIELDS ushort Timeline; ushort Tick
+Tl.Unity.TlSceneData.Play :: ctor public (ushort timeline, ushort tick)
+Tl.Unity.TlSceneData.Play :: field public readonly ushort Tick
+Tl.Unity.TlSceneData.Play :: field public readonly ushort Timeline
+Tl.Unity.TlSceneData.Play :: public readonly struct 
+Tl.Unity.TlSceneData.Request :: ALLFIELDS int Step; int Entity; global::Tl.RequestOp Op; ushort Target; ushort Value
+Tl.Unity.TlSceneData.Request :: ctor public (int step, int entity, global::Tl.RequestOp op, ushort target, ushort value)
+Tl.Unity.TlSceneData.Request :: field public readonly global::Tl.RequestOp Op
+Tl.Unity.TlSceneData.Request :: field public readonly int Entity
+Tl.Unity.TlSceneData.Request :: field public readonly int Step
+Tl.Unity.TlSceneData.Request :: field public readonly ushort Target
+Tl.Unity.TlSceneData.Request :: field public readonly ushort Value
+Tl.Unity.TlSceneData.Request :: public readonly struct 
+Tl.Unity.TlSceneData.State :: ALLFIELDS string Type; byte[] Bytes
+Tl.Unity.TlSceneData.State :: ctor public (string type, byte[] bytes)
+Tl.Unity.TlSceneData.State :: field public readonly byte[] Bytes
+Tl.Unity.TlSceneData.State :: field public readonly string Type
+Tl.Unity.TlSceneData.State :: public readonly struct 
+Tl.Unity.TlSceneData.Turn :: ALLFIELDS int Step; bool Forward
+Tl.Unity.TlSceneData.Turn :: ctor public (int step, bool forward)
+Tl.Unity.TlSceneData.Turn :: field public readonly bool Forward
+Tl.Unity.TlSceneData.Turn :: field public readonly int Step
+Tl.Unity.TlSceneData.Turn :: public readonly struct 
+Tl.Unity.TlSceneRun :: method public static Type ResolveType(string fullName)
+Tl.Unity.TlSceneRun :: method public static unsafe Entity[] Spawn(EntityManager manager, TlSceneData scene)
+Tl.Unity.TlSceneRun :: method public static unsafe byte[] ReadState(EntityManager manager, Entity entity, Type type)
+Tl.Unity.TlSceneRun :: method public static unsafe ulong Run(TlSceneData scene, byte[] library, int steps, Action<int, ulong> checkpoint = null)
+Tl.Unity.TlSceneRun :: public static class 
+Tl.Unity.TlTimelineBlob :: ALLFIELDS Hash128 Asset; Hash128 Content; uint TickRate; BlobArray<byte> Name; BlobArray<byte> Tlb; BlobArray<byte> Kinds; BlobArray<Hash128> NextAssets; BlobArray<uint> RefSites; BlobArray<TlTimelineParam> Params
+Tl.Unity.TlTimelineBlob :: field public BlobArray<Hash128> NextAssets
+Tl.Unity.TlTimelineBlob :: field public BlobArray<TlTimelineParam> Params
+Tl.Unity.TlTimelineBlob :: field public BlobArray<byte> Kinds
+Tl.Unity.TlTimelineBlob :: field public BlobArray<byte> Name
+Tl.Unity.TlTimelineBlob :: field public BlobArray<byte> Tlb
+Tl.Unity.TlTimelineBlob :: field public BlobArray<uint> RefSites
+Tl.Unity.TlTimelineBlob :: field public Hash128 Asset
+Tl.Unity.TlTimelineBlob :: field public Hash128 Content
+Tl.Unity.TlTimelineBlob :: field public uint TickRate
+Tl.Unity.TlTimelineBlob :: public struct 
+Tl.Unity.TlTimelineBlobs :: method public static BlobAssetReference<TlTimelineBlob> Create(Hash128 asset, uint tickRate, string name, byte[] timelineBytes, byte[] kinds, Hash128[] nextAssets)
+Tl.Unity.TlTimelineBlobs :: method public static BlobAssetReference<TlTimelineBlob> Create(Hash128 asset, uint tickRate, string name, byte[] timelineBytes, byte[] kinds, Hash128[] nextAssets, uint[] refSites)
+Tl.Unity.TlTimelineBlobs :: method public static BlobAssetReference<TlTimelineBlob> Create(Hash128 asset, uint tickRate, string name, byte[] timelineBytes, byte[] kinds, Hash128[] nextAssets, uint[] refSites, TlTimelineParam[] parameters)
+Tl.Unity.TlTimelineBlobs :: method public static byte[] ToArray(ref BlobArray<byte> bytes)
+Tl.Unity.TlTimelineBlobs :: method public static string NameOf(ref TlTimelineBlob blob)
+Tl.Unity.TlTimelineBlobs :: public static unsafe class 
+Tl.Unity.TlTimelineParam :: ALLFIELDS global::Unity.Collections.FixedString64Bytes Name; global::Tl.ParamType Type; byte Track; byte Width; ushort FieldOffset; uint ClipStart
+Tl.Unity.TlTimelineParam :: field public byte Track
+Tl.Unity.TlTimelineParam :: field public byte Width
+Tl.Unity.TlTimelineParam :: field public global::Tl.ParamType Type
+Tl.Unity.TlTimelineParam :: field public global::Unity.Collections.FixedString64Bytes Name
+Tl.Unity.TlTimelineParam :: field public uint ClipStart
+Tl.Unity.TlTimelineParam :: field public ushort FieldOffset
+Tl.Unity.TlTimelineParam :: public struct 
+Tl.Unity.TlTimelineRegisterSystem :: ALLFIELDS EntityQuery _pending; EntityQuery _changed; EntityQuery _store; EntityQuery _published
+Tl.Unity.TlTimelineRegisterSystem :: method public void OnCreate(ref SystemState state)
+Tl.Unity.TlTimelineRegisterSystem :: method public void OnUpdate(ref SystemState state)
+Tl.Unity.TlTimelineRegisterSystem :: public partial struct : ISystem
+Tl.Unity.TlTimelineSet :: ALLFIELDS BlobAssetReference<TlTimelineBlob> Blob; ushort Id
+Tl.Unity.TlTimelineSet :: field public BlobAssetReference<TlTimelineBlob> Blob
+Tl.Unity.TlTimelineSet :: field public ushort Id
+Tl.Unity.TlTimelineSet :: public struct : IBufferElementData [InternalBufferCapacity(1)]
+Tl.Unity.TlTimelineSwapJob :: ALLFIELDS KindIndex Index; BufferTypeHandle<Playback> PlaybackHandle; BufferTypeHandle<PlaybackSideState> SideHandle; BufferTypeHandle<PlaybackCrossing> CrossingHandle; BufferTypeHandle<DeferredKindPulse> DeferredHandle; BufferTypeHandle<KindEntryProvenance> ProvenanceHandle; ComponentTypeHandle<TimelinePlaying> PlayingHandle; ComponentTypeHandle<TimelineClock> ClockHandle; DenseSpace* Space; ushort DenseClock; KindHandleSet Handles; NativeArray<ushort> Swapped; FixedList512Bytes<int> NextKinds
+Tl.Unity.TlTimelineSwapJob :: field public BufferTypeHandle<DeferredKindPulse> DeferredHandle
+Tl.Unity.TlTimelineSwapJob :: field public BufferTypeHandle<KindEntryProvenance> ProvenanceHandle
+Tl.Unity.TlTimelineSwapJob :: field public BufferTypeHandle<Playback> PlaybackHandle
+Tl.Unity.TlTimelineSwapJob :: field public BufferTypeHandle<PlaybackCrossing> CrossingHandle
+Tl.Unity.TlTimelineSwapJob :: field public BufferTypeHandle<PlaybackSideState> SideHandle
+Tl.Unity.TlTimelineSwapJob :: field public ComponentTypeHandle<TimelineClock> ClockHandle
+Tl.Unity.TlTimelineSwapJob :: field public ComponentTypeHandle<TimelinePlaying> PlayingHandle
+Tl.Unity.TlTimelineSwapJob :: field public DenseSpace* Space
+Tl.Unity.TlTimelineSwapJob :: field public KindHandleSet Handles
+Tl.Unity.TlTimelineSwapJob :: field public KindIndex Index
+Tl.Unity.TlTimelineSwapJob :: field public NativeArray<ushort> Swapped
+Tl.Unity.TlTimelineSwapJob :: field public ushort DenseClock
+Tl.Unity.TlTimelineSwapJob :: method public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+Tl.Unity.TlTimelineSwapJob :: public unsafe struct : IJobChunk
+Tl.Unity.TlUnregistered :: ALLFIELDS 
+Tl.Unity.TlUnregistered :: public struct : IComponentData, IEnableableComponent

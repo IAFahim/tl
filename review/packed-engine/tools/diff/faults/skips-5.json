@@ -1,0 +1,186 @@
+{
+  "Profile": "skips",
+  "Seed": 5,
+  "Spec": {
+    "Libraries": [
+      {
+        "Timelines": [
+          {
+            "Name": "t001",
+            "Duration": 8,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 8,
+                    "Raw": [
+                      -88083,
+                      162703,
+                      165008
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t002",
+            "Duration": 5,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 5,
+                    "Raw": [
+                      199053,
+                      -132262,
+                      120654
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t003",
+            "Duration": 8,
+            "Loops": false,
+            "Hold": true,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 5,
+                    "End": 8,
+                    "Raw": [
+                      61236,
+                      -46141,
+                      -183188
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          }
+        ]
+      },
+      {
+        "Timelines": [
+          {
+            "Name": "t001",
+            "Duration": 8,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 8,
+                    "Raw": [
+                      -2147483648,
+                      0,
+                      9
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t002",
+            "Duration": 5,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 5,
+                    "Raw": [
+                      199053,
+                      -132262,
+                      120654
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t003",
+            "Duration": 8,
+            "Loops": false,
+            "Hold": true,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Bent",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 8,
+                    "Raw": [
+                      -85,
+                      -42,
+                      88
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          }
+        ]
+      }
+    ],
+    "Tables": [
+      {
+        "Entities": 1,
+        "Slots": 5,
+        "Reach": 0,
+        "Systems": 0
+      }
+    ],
+    "Workers": 0,
+    "PackLimit": 65536
+  },
+  "Acts": [
+    "Start,0,0,3,0,0,0",
+    "Seek,0,0,3,6,0,0",
+    "Layout,0,0,1,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Run,0,0,7,2,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Run,0,0,7,2,1,0"
+  ]
+}

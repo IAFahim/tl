@@ -1,0 +1,23 @@
+diff -r -x bin -x obj src/Tl.Core/KindAdopt.cs /home/user/rv/kern-fa/src/Tl.Core/KindAdopt.cs
+202c202
+<             if (copy.Timeline == 0 || !KindScore.Listed(copy.Flags)) continue;
+---
+>             if (!KindScore.Listed(copy.Flags)) continue;
+310c310
+<                     if (copies[at].Substep == j && copies[at].Timeline != 0 && KindScore.Listed(copies[at].Flags) && (copies[at].Flags & ReenterPending) == 0) into[count++] = copies[at];
+---
+>                     if (copies[at].Substep == j && KindScore.Listed(copies[at].Flags) && (copies[at].Flags & ReenterPending) == 0) into[count++] = copies[at];
+373c373
+<                 if (copy.Substep == 0 || copy.Timeline == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;
+---
+>                 if (copy.Substep == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;
+diff -r -x bin -x obj src/Tl.Core/KindPackBuild.cs /home/user/rv/kern-fa/src/Tl.Core/KindPackBuild.cs
+542c542
+<         var cost = stackalloc int[64]; new Span<int>(cost, 64).Clear();
+---
+>         var cost = stackalloc int[64];
+diff -r -x bin -x obj src/Tl.Core/KindStore.Pack.cs /home/user/rv/kern-fa/src/Tl.Core/KindStore.Pack.cs
+560c560
+<         var lines = (byte*)((nint)memory + 63 & ~63); new Span<byte>(lines, 64 * 8 * KindPack.Ahead).Clear();
+---
+>         var lines = (byte*)((nint)memory + 63 & ~63);

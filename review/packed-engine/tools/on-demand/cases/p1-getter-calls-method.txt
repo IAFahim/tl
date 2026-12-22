@@ -1,0 +1,4 @@
+public struct Roll { public int N; int Up() => ++N; public int Next => Up(); }
+[TlKind] public struct AKind { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { var roll = new Roll { N = 2 }; if (total > 3) { var first = roll.Next; } shine.Value += total * roll.Next; } }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static int On(in TlFrame<AClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

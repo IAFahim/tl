@@ -1,0 +1,1052 @@
+Tl.AdvanceResult :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.AdvanceResult :: field Byte value__
+Tl.AdvanceResult :: field static Tl.AdvanceResult Kept = 0
+Tl.AdvanceResult :: field static Tl.AdvanceResult Removed = 1
+Tl.AdvanceResult :: field static Tl.AdvanceResult Unknown = 2
+Tl.ClipEvent :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.ClipEvent :: field Byte value__
+Tl.ClipEvent :: field static Tl.ClipEvent End = 1
+Tl.ClipEvent :: field static Tl.ClipEvent Marker = 2
+Tl.ClipEvent :: field static Tl.ClipEvent Start = 0
+Tl.ClosingList :: public method Int32 get_Count()
+Tl.ClosingList :: public method Void Get(Int32 index, out Int32& entity, out Int32& slot, out Tl.Playback& playback)
+Tl.ClosingList :: public method static Tl.ClosingList* Create()
+Tl.ClosingList :: public method static Void Add(Tl.ClosingList* list, Int32 entity, Int32 slot, in Tl.Playback& playback)
+Tl.ClosingList :: public method static Void Clear(Tl.ClosingList* list)
+Tl.ClosingList :: public method static Void Free(Tl.ClosingList* list)
+Tl.ClosingList :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.EntityRef :: field readonly Int32 Index
+Tl.EntityRef :: field readonly Int32 Version
+Tl.EntityRef :: public ctor(Int32 index, Int32 version)
+Tl.EntityRef :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.EventRecord`1<T> :: field readonly Int32 Sequence
+Tl.EventRecord`1<T> :: field readonly Int32 Slot
+Tl.EventRecord`1<T> :: field readonly T Value
+Tl.EventRecord`1<T> :: field readonly Tl.EntityRef Entity
+Tl.EventRecord`1<T> :: public ctor(Tl.EntityRef entity, Int32 slot, Int32 sequence, in T& value)
+Tl.EventRecord`1<T> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.EventRecords :: class static : Object  layout=Auto size=0 pack=0
+Tl.EventRecords :: public method static ReadOnlySpan`1<Tl.EventRecord`1<T>> Of<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Span`1<Tl.EventRecord`1<T>> drained, Int32 entity)
+Tl.Events`1<T> :: public ctor(Int32 capacity)
+Tl.Events`1<T> :: public ctor(Void* header, Tl.EventRecord`1<T>* items, Int32 capacity)
+Tl.Events`1<T> :: public method Int32 get_Count()
+Tl.Events`1<T> :: public method Int32 get_Dropped()
+Tl.Events`1<T> :: public method Span`1<Tl.EventRecord`1<T>> Drain()
+Tl.Events`1<T> :: public method Tl.EventRecord`1<T>& Item(Int32 index)
+Tl.Events`1<T> :: public method Tl.Events`1<T> get_Writer()
+Tl.Events`1<T> :: public method Void Bind(Int32 entity, Int32 slot)
+Tl.Events`1<T> :: public method Void ConcatSegments(Tl.Events`1<T>* segs, Int32 chunks)
+Tl.Events`1<T> :: public method Void Dispose()
+Tl.Events`1<T> :: public method Void Raise(in T& value)
+Tl.Events`1<T> :: public method static Int32 get_HeaderBytes()
+Tl.Events`1<T> :: struct : ValueType IDisposable layout=Sequential size=0 pack=0
+Tl.FeedsAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.FeedsAttribute :: public ctor(Type kind)
+Tl.FeedsAttribute :: public method Type get_Kind()
+Tl.FrameFlags :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.FrameFlags :: field UInt16 value__
+Tl.FrameFlags :: field static Tl.FrameFlags ClipEnd = 2
+Tl.FrameFlags :: field static Tl.FrameFlags ClipStart = 1
+Tl.FrameFlags :: field static Tl.FrameFlags CompletedAfter = 32
+Tl.FrameFlags :: field static Tl.FrameFlags CompletedBefore = 16
+Tl.FrameFlags :: field static Tl.FrameFlags Interrupted = 512
+Tl.FrameFlags :: field static Tl.FrameFlags Looping = 64
+Tl.FrameFlags :: field static Tl.FrameFlags None = 0
+Tl.FrameFlags :: field static Tl.FrameFlags Reverse = 128
+Tl.FrameFlags :: field static Tl.FrameFlags Synthetic = 256
+Tl.FrameFlags :: field static Tl.FrameFlags TimelineEnd = 8
+Tl.FrameFlags :: field static Tl.FrameFlags TimelineStart = 4
+Tl.Frame`2<TTrack,TClip> :: field readonly TClip Clip
+Tl.Frame`2<TTrack,TClip> :: field readonly TTrack Track
+Tl.Frame`2<TTrack,TClip> :: public ctor(in TTrack& track, in TClip& clip, UInt16 timelineTick, UInt16 clipLength, UInt16 withinClip, UInt16 trackIndex, Tl.FrameFlags flags) [hidden]
+Tl.Frame`2<TTrack,TClip> :: public method Boolean Has(Tl.FrameFlags flags)
+Tl.Frame`2<TTrack,TClip> :: public method Boolean get_IsBackward()
+Tl.Frame`2<TTrack,TClip> :: public method Int32 get_Direction()
+Tl.Frame`2<TTrack,TClip> :: public method Tl.FrameFlags get_Flags()
+Tl.Frame`2<TTrack,TClip> :: public method UInt16 get_ClipLength()
+Tl.Frame`2<TTrack,TClip> :: public method UInt16 get_Tick()
+Tl.Frame`2<TTrack,TClip> :: public method UInt16 get_TimelineTick()
+Tl.Frame`2<TTrack,TClip> :: public method UInt16 get_TrackIndex()
+Tl.Frame`2<TTrack,TClip> :: public method UInt16 get_WithinClip()
+Tl.Frame`2<TTrack,TClip> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.GlideKernel :: class static : Object  layout=Auto size=0 pack=0
+Tl.GlideKernel :: public method static Void RunScalar(UInt64* slots, Int32 count, UInt64 worldReverse)
+Tl.Horizon :: class static : Object  layout=Auto size=0 pack=0
+Tl.Horizon :: field static Int32 Max = 255
+Tl.Horizon :: public method static Byte OfKindRun(Tl.Playback* slots, Int32 count, in Tl.KindTables& tables, in Tl.KindCalm& calm, UInt64 worldReverse, Int32 limit)
+Tl.Horizon :: public method static Byte OfRun(Tl.Playback* slots, Int32 count, Tl.LibraryTimeline* timelines, Int32 timelineCount, UInt64 worldReverse, Int32 limit)
+Tl.IBlend`1<TClip> :: interface :   layout= size= pack=
+Tl.IBlend`1<TClip> :: public method virtual Void Blend(in TClip& first, in TClip& second, Single factor, out TClip& result)
+Tl.IHostedConsumer :: interface :   layout= size= pack=
+Tl.IKindFill :: interface :   layout= size= pack=
+Tl.IKindFill :: public method virtual Void Add(ref Tl.KindBuild& build)
+Tl.IKindPulseSink :: interface :   layout= size= pack=
+Tl.IKindPulseSink :: public method virtual Boolean Push(in Tl.KindTables& t, Int32 kind, Int32 row, Int32 cell, Int32 slot, Tl.KindProvenance provenance)
+Tl.IKindPulseSink :: public method virtual Boolean get_Active()
+Tl.IKindPulseSink :: public method virtual Void Rewind(in Tl.KindTables& t, Int32 kind, Int32 row)
+Tl.IKindRows :: interface :   layout= size= pack=
+Tl.IKindRows :: public method virtual Tl.KindCrossing* ReserveCrossings(Int32 row, UInt16 length)
+Tl.IKindRows :: public method virtual Tl.KindEntry* Append(Int32 row, Tl.LibraryFeeder* feeder, Tl.KindProvenance provenance)
+Tl.IKindRows :: public method virtual Tl.MotionHistory HistoryOf(Int32 row, Int32 slot)
+Tl.IKindRows :: public method virtual Void ClearSlot(Int32 row, Int32 slot)
+Tl.IKindRows :: public method virtual Void Purge(Int32 row, Byte slot)
+Tl.IKindRows :: public method virtual Void Sampled(Int32 row, UInt16 samples)
+Tl.IKindRows :: public method virtual Void SetHistory(Int32 row, Int32 slot, in Tl.MotionHistory& history)
+Tl.IKindSpanValues`1<T> :: interface :   layout= size= pack=
+Tl.IKindSpanValues`1<T> :: public method virtual Boolean Evaluate(Int32 feeder, Tl.LibraryStep* step, Tl.LibraryTimeline* timeline, UInt16 tick, Boolean backward, out T& value)
+Tl.IKindSpanValues`1<T> :: public method virtual Void Combine(ref T& total, in T& next)
+Tl.IKindSteps :: interface :   layout= size= pack=
+Tl.IKindSteps :: public method virtual Tl.LibraryStep* StepOf(UInt16 timeline, Int32 window, UInt16 tick)
+Tl.IMarker`1<TMarker> :: interface :   layout= size= pack=
+Tl.IPlaybackSlots :: interface :   layout= size= pack=
+Tl.IPlaybackSlots :: public method virtual Boolean Admit(UInt16 timeline)
+Tl.IPlaybackSlots :: public method virtual Boolean TryAdd(in Tl.Playback& playback)
+Tl.IPlaybackSlots :: public method virtual Boolean get_StartsPending()
+Tl.IPlaybackSlots :: public method virtual Int32 get_Length()
+Tl.IPlaybackSlots :: public method virtual Tl.MotionHistory HistoryOf(Int32 slot)
+Tl.IPlaybackSlots :: public method virtual Tl.Playback& get_Item(Int32 index)
+Tl.IPlaybackSlots :: public method virtual UInt32 InstanceKeyOf(Int32 slot) [hidden]
+Tl.IPlaybackSlots :: public method virtual Void Close(Int32 index)
+Tl.IPlaybackSlots :: public method virtual Void Purge(Int32 index)
+Tl.IPlaybackSlots :: public method virtual Void SetHistory(Int32 slot, in Tl.MotionHistory& history)
+Tl.IPlaybackSlots :: public method virtual Void SetInstanceKey(Int32 slot, UInt32 key) [hidden]
+Tl.IPulseFold`1<T> :: interface :   layout= size= pack=
+Tl.IPulseFold`1<T> :: public method virtual Void Fold(ref T& total, in T& next)
+Tl.ITlModule :: interface :   layout= size= pack=
+Tl.ITlModule :: public method virtual Int32 FoldLaneBytes(Int32 index)
+Tl.ITlModule :: public method virtual Int32 get_PairCount()
+Tl.ITlModule :: public method virtual UInt64 PairKey(Int32 index)
+Tl.ITlModule :: public method virtual Void FoldStep(Int32 index, Byte* track, Byte* first, Byte* second, Single blend, UInt16 tick, UInt16 windowLength, UInt16 withinClip, UInt16 trackIndex, UInt16 duration, SByte direction, Byte* lane)
+Tl.ITlTrack`1<TClip> :: interface :  Tl.ITrack`2<Tl.TlNoSettings`1<TClip>,TClip> layout= size= pack=
+Tl.ITrack`2<TTrack,TClip> :: interface :   layout= size= pack=
+Tl.Inspection :: class static : Object  layout=Auto size=0 pack=0
+Tl.Inspection :: public method static Tl.Inspection.TablesSnapshot Tables()
+Tl.Inspection.BakeSnapshot :: class sealed : Object IEquatable`1<Tl.Inspection.BakeSnapshot> layout=Auto size=0 pack=0
+Tl.Inspection.BakeSnapshot :: public ctor(Int32 Slots, Int32 Entries)
+Tl.Inspection.BakeSnapshot :: public method Boolean Equals(Tl.Inspection.BakeSnapshot other)
+Tl.Inspection.BakeSnapshot :: public method Int32 get_Entries()
+Tl.Inspection.BakeSnapshot :: public method Int32 get_Slots()
+Tl.Inspection.BakeSnapshot :: public method Tl.Inspection.BakeSnapshot <Clone>$()
+Tl.Inspection.BakeSnapshot :: public method Void Deconstruct(out Int32& Slots, out Int32& Entries)
+Tl.Inspection.BakeSnapshot :: public method Void set_Entries(Int32 value)
+Tl.Inspection.BakeSnapshot :: public method Void set_Slots(Int32 value)
+Tl.Inspection.BakeSnapshot :: public method static Boolean op_Equality(Tl.Inspection.BakeSnapshot left, Tl.Inspection.BakeSnapshot right)
+Tl.Inspection.BakeSnapshot :: public method static Boolean op_Inequality(Tl.Inspection.BakeSnapshot left, Tl.Inspection.BakeSnapshot right)
+Tl.Inspection.BakeSnapshot :: public method virtual Boolean Equals(Object obj)
+Tl.Inspection.BakeSnapshot :: public method virtual Int32 GetHashCode()
+Tl.Inspection.BakeSnapshot :: public method virtual String ToString()
+Tl.Inspection.InternSnapshot :: class sealed : Object IEquatable`1<Tl.Inspection.InternSnapshot> layout=Auto size=0 pack=0
+Tl.Inspection.InternSnapshot :: public ctor(Int32 Capacity, Int32 Live, Int32 Distinct, Int64 GraveyardBlocks, Int64 GraveyardBytes, Int64 AllocBytes, Int64 PeakLiveBytes)
+Tl.Inspection.InternSnapshot :: public method Boolean Equals(Tl.Inspection.InternSnapshot other)
+Tl.Inspection.InternSnapshot :: public method Int32 get_Capacity()
+Tl.Inspection.InternSnapshot :: public method Int32 get_Distinct()
+Tl.Inspection.InternSnapshot :: public method Int32 get_Live()
+Tl.Inspection.InternSnapshot :: public method Int64 get_AllocBytes()
+Tl.Inspection.InternSnapshot :: public method Int64 get_GraveyardBlocks()
+Tl.Inspection.InternSnapshot :: public method Int64 get_GraveyardBytes()
+Tl.Inspection.InternSnapshot :: public method Int64 get_PeakLiveBytes()
+Tl.Inspection.InternSnapshot :: public method Tl.Inspection.InternSnapshot <Clone>$()
+Tl.Inspection.InternSnapshot :: public method Void Deconstruct(out Int32& Capacity, out Int32& Live, out Int32& Distinct, out Int64& GraveyardBlocks, out Int64& GraveyardBytes, out Int64& AllocBytes, out Int64& PeakLiveBytes)
+Tl.Inspection.InternSnapshot :: public method Void set_AllocBytes(Int64 value)
+Tl.Inspection.InternSnapshot :: public method Void set_Capacity(Int32 value)
+Tl.Inspection.InternSnapshot :: public method Void set_Distinct(Int32 value)
+Tl.Inspection.InternSnapshot :: public method Void set_GraveyardBlocks(Int64 value)
+Tl.Inspection.InternSnapshot :: public method Void set_GraveyardBytes(Int64 value)
+Tl.Inspection.InternSnapshot :: public method Void set_Live(Int32 value)
+Tl.Inspection.InternSnapshot :: public method Void set_PeakLiveBytes(Int64 value)
+Tl.Inspection.InternSnapshot :: public method static Boolean op_Equality(Tl.Inspection.InternSnapshot left, Tl.Inspection.InternSnapshot right)
+Tl.Inspection.InternSnapshot :: public method static Boolean op_Inequality(Tl.Inspection.InternSnapshot left, Tl.Inspection.InternSnapshot right)
+Tl.Inspection.InternSnapshot :: public method virtual Boolean Equals(Object obj)
+Tl.Inspection.InternSnapshot :: public method virtual Int32 GetHashCode()
+Tl.Inspection.InternSnapshot :: public method virtual String ToString()
+Tl.Inspection.PairSnapshot :: class sealed : Object IEquatable`1<Tl.Inspection.PairSnapshot> layout=Auto size=0 pack=0
+Tl.Inspection.PairSnapshot :: public ctor(Int32 Slots, Int32 Pairs, Int32 LoadFactorPermille, Int32 Consumers, Int32 ConsumerCapacity, Int32 SlotRowBytes)
+Tl.Inspection.PairSnapshot :: public method Boolean Equals(Tl.Inspection.PairSnapshot other)
+Tl.Inspection.PairSnapshot :: public method Int32 get_ConsumerCapacity()
+Tl.Inspection.PairSnapshot :: public method Int32 get_Consumers()
+Tl.Inspection.PairSnapshot :: public method Int32 get_LoadFactorPermille()
+Tl.Inspection.PairSnapshot :: public method Int32 get_Pairs()
+Tl.Inspection.PairSnapshot :: public method Int32 get_SlotRowBytes()
+Tl.Inspection.PairSnapshot :: public method Int32 get_Slots()
+Tl.Inspection.PairSnapshot :: public method Tl.Inspection.PairSnapshot <Clone>$()
+Tl.Inspection.PairSnapshot :: public method Void Deconstruct(out Int32& Slots, out Int32& Pairs, out Int32& LoadFactorPermille, out Int32& Consumers, out Int32& ConsumerCapacity, out Int32& SlotRowBytes)
+Tl.Inspection.PairSnapshot :: public method Void set_ConsumerCapacity(Int32 value)
+Tl.Inspection.PairSnapshot :: public method Void set_Consumers(Int32 value)
+Tl.Inspection.PairSnapshot :: public method Void set_LoadFactorPermille(Int32 value)
+Tl.Inspection.PairSnapshot :: public method Void set_Pairs(Int32 value)
+Tl.Inspection.PairSnapshot :: public method Void set_SlotRowBytes(Int32 value)
+Tl.Inspection.PairSnapshot :: public method Void set_Slots(Int32 value)
+Tl.Inspection.PairSnapshot :: public method static Boolean op_Equality(Tl.Inspection.PairSnapshot left, Tl.Inspection.PairSnapshot right)
+Tl.Inspection.PairSnapshot :: public method static Boolean op_Inequality(Tl.Inspection.PairSnapshot left, Tl.Inspection.PairSnapshot right)
+Tl.Inspection.PairSnapshot :: public method virtual Boolean Equals(Object obj)
+Tl.Inspection.PairSnapshot :: public method virtual Int32 GetHashCode()
+Tl.Inspection.PairSnapshot :: public method virtual String ToString()
+Tl.Inspection.TablesSnapshot :: class sealed : Object IEquatable`1<Tl.Inspection.TablesSnapshot> layout=Auto size=0 pack=0
+Tl.Inspection.TablesSnapshot :: public ctor(Tl.Inspection.InternSnapshot Intern, Tl.Inspection.PairSnapshot Pair, Tl.Inspection.BakeSnapshot Bake)
+Tl.Inspection.TablesSnapshot :: public method Boolean Equals(Tl.Inspection.TablesSnapshot other)
+Tl.Inspection.TablesSnapshot :: public method Tl.Inspection.BakeSnapshot get_Bake()
+Tl.Inspection.TablesSnapshot :: public method Tl.Inspection.InternSnapshot get_Intern()
+Tl.Inspection.TablesSnapshot :: public method Tl.Inspection.PairSnapshot get_Pair()
+Tl.Inspection.TablesSnapshot :: public method Tl.Inspection.TablesSnapshot <Clone>$()
+Tl.Inspection.TablesSnapshot :: public method Void Deconstruct(out Tl.Inspection.InternSnapshot& Intern, out Tl.Inspection.PairSnapshot& Pair, out Tl.Inspection.BakeSnapshot& Bake)
+Tl.Inspection.TablesSnapshot :: public method Void set_Bake(Tl.Inspection.BakeSnapshot value)
+Tl.Inspection.TablesSnapshot :: public method Void set_Intern(Tl.Inspection.InternSnapshot value)
+Tl.Inspection.TablesSnapshot :: public method Void set_Pair(Tl.Inspection.PairSnapshot value)
+Tl.Inspection.TablesSnapshot :: public method static Boolean op_Equality(Tl.Inspection.TablesSnapshot left, Tl.Inspection.TablesSnapshot right)
+Tl.Inspection.TablesSnapshot :: public method static Boolean op_Inequality(Tl.Inspection.TablesSnapshot left, Tl.Inspection.TablesSnapshot right)
+Tl.Inspection.TablesSnapshot :: public method virtual Boolean Equals(Object obj)
+Tl.Inspection.TablesSnapshot :: public method virtual Int32 GetHashCode()
+Tl.Inspection.TablesSnapshot :: public method virtual String ToString()
+Tl.KindBatch :: public ctor(Int32 entries) [in hidden type]
+Tl.KindBatch :: public method Boolean Includes(Tl.KindProvenance value) [in hidden type]
+Tl.KindBatch :: public method Int32 get_Substep() [in hidden type]
+Tl.KindBatch :: public method Void Advance() [in hidden type]
+Tl.KindBatch :: struct : ValueType  layout=Sequential size=0 pack=0 [hidden]
+Tl.KindBuild :: field Byte Exact [hidden]
+Tl.KindBuild :: field Int32 Rows
+Tl.KindBuild :: field Int32 Stride
+Tl.KindBuild :: field UInt64 Kinds
+Tl.KindBuild :: public method Void Add<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TSpans:Tl.IKindSpanValues`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Int32 part, UInt16* routes, ref TSpans& spans, T identity=null)
+Tl.KindBuild :: public method Void Fill<TFill:Tl.IKindFill&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Byte* data, ref TFill& fill)
+Tl.KindBuild :: public method static Int32 RowSpace(Tl.LibraryTimeline* timelines, Int32 count, Int32* row)
+Tl.KindBuild :: public method static Tl.KindBuild Of<TFill:Tl.IKindFill&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindScore& score, Tl.LibraryTimeline* timelines, Tl.KindValues* views, Int32* row, Boolean byFeeder, ref TFill& fill)
+Tl.KindBuild :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindCalm :: field Byte* Backward
+Tl.KindCalm :: field Byte* Forward
+Tl.KindCalm :: field Int32* Start
+Tl.KindCalm :: public method Int32 StepsBeforeEdge(Int32 timelineIndex, Int32 tick, Int32 duration, Boolean forward)
+Tl.KindCalm :: public method static Int32 Length(in Tl.KindTables& tables)
+Tl.KindCalm :: public method static Tl.KindCalm Build(in Tl.KindTables& tables, Byte* forward, Byte* backward, Int32* start)
+Tl.KindCalm :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindCapacity :: field readonly Boolean Group
+Tl.KindCapacity :: field readonly Int32 Capacity
+Tl.KindCapacity :: field readonly Int32 EntryBytes
+Tl.KindCapacity :: field readonly Int32 Worst
+Tl.KindCapacity :: field readonly String Name
+Tl.KindCapacity :: field readonly String SetBy
+Tl.KindCapacity :: public ctor(String name, Boolean group, Int32 worst, Int32 capacity, Int32 entryBytes, String setBy)
+Tl.KindCapacity :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindCombine :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.KindCombine :: field Byte value__
+Tl.KindCombine :: field static Tl.KindCombine Custom = 0
+Tl.KindCombine :: field static Tl.KindCombine Max = 2
+Tl.KindCombine :: field static Tl.KindCombine Min = 3
+Tl.KindCombine :: field static Tl.KindCombine Or = 4
+Tl.KindCombine :: field static Tl.KindCombine Pick = 5
+Tl.KindCombine :: field static Tl.KindCombine Sum = 1
+Tl.KindCrossing :: field Byte Slot [in hidden type]
+Tl.KindCrossing :: field Byte Substep [in hidden type]
+Tl.KindCrossing :: field Tl.PlaybackFlags Flags [in hidden type]
+Tl.KindCrossing :: field UInt16 Tick [in hidden type]
+Tl.KindCrossing :: field UInt16 Timeline [in hidden type]
+Tl.KindCrossing :: public method Tl.Playback AsPlayback() [in hidden type]
+Tl.KindCrossing :: struct : ValueType  layout=Sequential size=8 pack=0 [hidden]
+Tl.KindCue :: field Boolean Blends [in hidden type]
+Tl.KindCue :: field Byte Case [in hidden type]
+Tl.KindCue :: field Byte* Row [in hidden type]
+Tl.KindCue :: field SByte Direction [in hidden type]
+Tl.KindCue :: field Single Blend [in hidden type]
+Tl.KindCue :: field UInt16 Duration [in hidden type]
+Tl.KindCue :: field UInt16 First [in hidden type]
+Tl.KindCue :: field UInt16 Length [in hidden type]
+Tl.KindCue :: field UInt16 Second [in hidden type]
+Tl.KindCue :: field UInt16 Start [in hidden type]
+Tl.KindCue :: field UInt16 Track [in hidden type]
+Tl.KindCue :: field UInt16* Binds [in hidden type]
+Tl.KindCue :: struct : ValueType  layout=Sequential size=0 pack=0 [hidden]
+Tl.KindEntries :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.KindEntries :: field Byte value__
+Tl.KindEntries :: field static Tl.KindEntries Both = 2
+Tl.KindEntries :: field static Tl.KindEntries Pulses = 1
+Tl.KindEntries :: field static Tl.KindEntries Spans = 0
+Tl.KindEntry :: field Byte Feeder
+Tl.KindEntry :: field Byte Owner
+Tl.KindEntry :: field Byte Slot
+Tl.KindEntry :: field Tl.KindEntryFlags Flags
+Tl.KindEntry :: field UInt16 Step
+Tl.KindEntry :: field UInt16 Timeline
+Tl.KindEntry :: struct : ValueType  layout=Sequential size=8 pack=0
+Tl.KindEntryFlags :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.KindEntryFlags :: field Byte value__
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Deferred = 32
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags HasProvenance = 64
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Interrupted = 8
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Pulse = 2
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Ready = 16
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Span = 1
+Tl.KindEntryFlags :: field static Tl.KindEntryFlags Synthetic = 4
+Tl.KindEventOp :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.KindEventOp :: field Byte value__
+Tl.KindEventOp :: field static Tl.KindEventOp Insert = 1
+Tl.KindEventOp :: field static Tl.KindEventOp PulseEnd = 3
+Tl.KindEventOp :: field static Tl.KindEventOp PulseMarker = 4
+Tl.KindEventOp :: field static Tl.KindEventOp PulseStart = 2
+Tl.KindEventOp :: field static Tl.KindEventOp Remove = 0
+Tl.KindLanes :: field Boolean Idles [in hidden type]
+Tl.KindLanes :: field Byte Lists [in hidden type]
+Tl.KindLanes :: public ctor(Int32 combine, Boolean linear, Int32 bytes) [in hidden type]
+Tl.KindLanes :: public method Void Add(Void* value, Void* field, Int32 type) [in hidden type]
+Tl.KindLanes :: struct : ValueType  layout=Sequential size=0 pack=0 [hidden]
+Tl.KindLists :: public method Byte* Of(Int32 lane, Int32 slot, out Int32& count) [in hidden type]
+Tl.KindLists :: public method UInt16 TickOf(Int32 lane, Int32 slot) [in hidden type]
+Tl.KindLists :: struct : ValueType  layout=Sequential size=0 pack=0 [hidden]
+Tl.KindMode :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.KindMode :: field Byte value__
+Tl.KindMode :: field static Tl.KindMode Combine = 0
+Tl.KindMode :: field static Tl.KindMode Each = 1
+Tl.KindOverride :: field readonly Nullable`1<Int32> GamePulses
+Tl.KindOverride :: field readonly Nullable`1<Int32> Inline
+Tl.KindOverride :: field readonly Nullable`1<Int32> MaxInlineBytes
+Tl.KindOverride :: public ctor(Nullable`1<Int32> inline=null, Nullable`1<Int32> gamePulses=null, Nullable`1<Int32> maxInlineBytes=null)
+Tl.KindOverride :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindPayload :: class sealed : Object  layout=Auto size=0 pack=0
+Tl.KindPayload :: field static UInt32 Magic = 1145785428
+Tl.KindPayload :: field static UInt32 Version = 1
+Tl.KindPayload :: public ctor()
+Tl.KindPayload :: public method Boolean SameCatalog(Tl.KindPayload other)
+Tl.KindPayload :: public method Int32 get_FeederCount()
+Tl.KindPayload :: public method Int32 get_KindCount()
+Tl.KindPayload :: public method Int32[] get_GamePulses()
+Tl.KindPayload :: public method Int32[] get_Inline()
+Tl.KindPayload :: public method Int32[] get_MaxPulses()
+Tl.KindPayload :: public method Int32[] get_MaxSpans()
+Tl.KindPayload :: public method UInt64 get_KindMask()
+Tl.KindPayload :: public method static Byte[] Write(System.Collections.Generic.IReadOnlyList`1<Int32> maxSpans, System.Collections.Generic.IReadOnlyList`1<Int32> maxPulses, System.Collections.Generic.IReadOnlyList`1<Int32> inline, System.Collections.Generic.IReadOnlyList`1<Int32> gamePulses, Byte[] section)
+Tl.KindPayload :: public method static Tl.KindPayload Read(Byte[] bytes, String timeline)
+Tl.KindProvenance :: field Int32 Batch [in hidden type]
+Tl.KindProvenance :: field readonly Byte Substep [in hidden type]
+Tl.KindProvenance :: field readonly SByte Direction [in hidden type]
+Tl.KindProvenance :: field readonly UInt16 Tick [in hidden type]
+Tl.KindProvenance :: public ctor(UInt16 tick, SByte direction, Byte substep) [in hidden type]
+Tl.KindProvenance :: struct : ValueType  layout=Sequential size=0 pack=0 [hidden]
+Tl.KindPulseBuffer :: field Int32 Count
+Tl.KindPulseBuffer :: field Tl.KindPulseHit* Items
+Tl.KindPulseBuffer :: public method Int32 LowerBound(Int32 entity)
+Tl.KindPulseBuffer :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindPulseHit :: field Int32 Cell
+Tl.KindPulseHit :: field Int32 Entity
+Tl.KindPulseHit :: struct : ValueType  layout=Sequential size=12 pack=0
+Tl.KindPulseValues :: field Byte* Data
+Tl.KindPulseValues :: field Int32 Cells
+Tl.KindPulseValues :: field Int32 Stride
+Tl.KindPulseValues :: field Int32* Start
+Tl.KindPulseValues :: field Int64 Bytes
+Tl.KindPulseValues :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindPulses`1<T> :: public method Void To(Int32 entity, T value)
+Tl.KindPulses`1<T> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindPulses`2<T,TFold> :: public method Void To(Int32 entity, T value)
+Tl.KindPulses`2<T,TFold> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindRules :: class static : Object  layout=Auto size=0 pack=0
+Tl.KindRules :: field static Int32 MaxSampleSlots = 4096
+Tl.KindRules :: public method static Boolean Rebind<TRows:Tl.IKindRows&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, ref TRows& rows, Int32 row, ref Tl.Playback& s, Int32 slot)
+Tl.KindRules :: public method static Boolean TickEntity<TRows:Tl.IKindRows&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TPulse:Tl.IKindPulseSink&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, Tl.Playback* slots, Int32 count, ref TRows& rows, Int32 row, Int32 stepDir, ref TPulse& pulse)
+Tl.KindRules :: public method static Boolean TickEntity<TRows:Tl.IKindRows&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, Tl.Playback* slots, Int32 count, ref TRows& rows, Int32 row, Int32 stepDir)
+Tl.KindRules :: public method static Boolean TickSlot<TRows:Tl.IKindRows&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, ref TRows& rows, Int32 row, Int32 i, Tl.Playback* s, Int32 stepDir)
+Tl.KindRules :: public method static Int32 Depth(Tl.KindCrossing* copies, Int32 samples) [hidden]
+Tl.KindRules :: public method static Void Close<TRows:Tl.IKindRows&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, ref TRows& rows, Int32 row, ref Tl.Playback& s, Int32 slot, Int32 stepDir=1)
+Tl.KindScore :: field Int32 Cells
+Tl.KindScore :: field Int32 TimelineCount
+Tl.KindScore :: field Int32* CellBase
+Tl.KindScore :: field Int32* Start
+Tl.KindScore :: field Tl.KindSpan* Spans
+Tl.KindScore :: field Tl.LibraryKindTimeline* Masks
+Tl.KindScore :: public method Int32 CellOf(UInt16 timeline, Int32 tick, Int32 kind)
+Tl.KindScore :: public method Void Free()
+Tl.KindScore :: public method static Boolean Listed(Tl.PlaybackFlags f)
+Tl.KindScore :: public method static Boolean Synthetic(Tl.PlaybackFlags f, Int32 tick, Tl.LibraryStep* step, Boolean backward)
+Tl.KindScore :: public method static Tl.KindScore Build<TSteps:Tl.IKindSteps&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindTables& t, ref TSteps& steps)
+Tl.KindScore :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindSectionView :: field Byte* Base
+Tl.KindSectionView :: field Byte* Strings
+Tl.KindSectionView :: field Int32 FeederCount
+Tl.KindSectionView :: field Int32 KindCount
+Tl.KindSectionView :: field Int32 TimelineCount
+Tl.KindSectionView :: field Tl.LibraryFeeder* Feeders
+Tl.KindSectionView :: field Tl.LibraryKind* Kinds
+Tl.KindSectionView :: field Tl.LibraryKindTimeline* Timelines
+Tl.KindSectionView :: field UInt32 Bytes
+Tl.KindSectionView :: field UInt32 StringsLength
+Tl.KindSectionView :: public method Boolean get_IsEmpty()
+Tl.KindSectionView :: public method Byte EventBitsAt(Tl.LibraryKindTimeline* t, Int32 tick)
+Tl.KindSectionView :: public method Int32 IndexOf(String name)
+Tl.KindSectionView :: public method String GroupOf(Int32 kind)
+Tl.KindSectionView :: public method String NameOf(Int32 kind)
+Tl.KindSectionView :: public method String Text(UInt32 offset, UInt32 length)
+Tl.KindSectionView :: public method Tl.LibraryKindEvent* Events(Tl.LibraryKindTimeline* t)
+Tl.KindSectionView :: public method Tl.LibraryKindTimeline* TimelineOf(UInt16 timeline)
+Tl.KindSectionView :: public method Tl.LibraryWindow* Windows(Tl.LibraryKindTimeline* t)
+Tl.KindSectionView :: public method UInt32 EventEnd(Tl.LibraryKindTimeline* t, Int32 tick, Int32 direction)
+Tl.KindSectionView :: public method UInt32 EventStart(Tl.LibraryKindTimeline* t, Int32 tick, Int32 direction)
+Tl.KindSectionView :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindSpan :: field Byte Ordinal
+Tl.KindSpan :: field Tl.LibraryStep* Step
+Tl.KindSpan :: field UInt16 Feeder
+Tl.KindSpan :: field UInt16 Window
+Tl.KindSpan :: struct : ValueType  layout=Sequential size=16 pack=0
+Tl.KindStats :: field readonly Int32 MaxLength
+Tl.KindStats :: field readonly Int32 Overflows
+Tl.KindStats :: field readonly Int32 Rows
+Tl.KindStats :: field readonly Int64 BytesPerRow
+Tl.KindStats :: public ctor(Int32 rows, Int32 maxLength, Int32 overflows, Int64 bytesPerRow)
+Tl.KindStats :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindStore :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.KindStore :: public ctor(Tl.TimelineWorld world, Tl.PlaybackTable players, String[] kindNames=null, UInt64[] reach=null)
+Tl.KindStore :: public method Boolean FedByParams(Int32 kind)
+Tl.KindStore :: public method Boolean HasCues(Int32 kind) [hidden]
+Tl.KindStore :: public method Boolean HasLanes(Int32 kind) [hidden]
+Tl.KindStore :: public method Boolean HasLists(Int32 kind) [hidden]
+Tl.KindStore :: public method Boolean Hears(Int32 ear, Int32 entity, Int32 slot) [hidden]
+Tl.KindStore :: public method Boolean IsPacking(Int32 kind) [hidden]
+Tl.KindStore :: public method Boolean RowsAreEntities(Int32 kind)
+Tl.KindStore :: public method Boolean Splits(Int32 kind) [hidden]
+Tl.KindStore :: public method Boolean get_HasSamples()
+Tl.KindStore :: public method Byte* PackDeep(Int32 word, Int32 level, Byte* scratch) [hidden]
+Tl.KindStore :: public method Byte* PackTotals(Int32 word, UInt64 lanes, Byte* scratch) [hidden]
+Tl.KindStore :: public method Int32 IndexOf(String name)
+Tl.KindStore :: public method Int32 Listen(UInt64* keys, Int32 count, Boolean forward) [hidden]
+Tl.KindStore :: public method Int32 SamplesOf(Int32 entity)
+Tl.KindStore :: public method Int32 get_EarRoom() [hidden]
+Tl.KindStore :: public method Int32 get_KindCount()
+Tl.KindStore :: public method Int32 get_PackRecord() [hidden]
+Tl.KindStore :: public method Int32* PackLane(Int32 kind, Byte* totals, Int32 at, Int32* room) [hidden]
+Tl.KindStore :: public method Int64 PulseValueBytes(Int32 kind)
+Tl.KindStore :: public method Int64 SpanValueBytes(Int32 kind)
+Tl.KindStore :: public method Int64 get_DroppedPulses()
+Tl.KindStore :: public method Span`1<T> Column<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>()
+Tl.KindStore :: public method String NameOf(Int32 kind)
+Tl.KindStore :: public method Tl.KindCrossing* CrossingsOf(Int32 entity) [hidden]
+Tl.KindStore :: public method Tl.KindLists ListsOf(Int32 kind, Int32 side, Int32 word, Int32 level=0) [hidden]
+Tl.KindStore :: public method Tl.KindPulseBuffer* PendingHits(Int32 kind) [hidden]
+Tl.KindStore :: public method Tl.KindPulseBuffer* PulseHitsOf(Int32 kind)
+Tl.KindStore :: public method Tl.KindPulseValues* DispatchPulseValues<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TEval:Tl.IKindSpanValues`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Int32 part, ref TEval& eval)
+Tl.KindStore :: public method Tl.KindPulseValues* PulseValues<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TEval:Tl.IKindSpanValues`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Int32 part, ref TEval& eval)
+Tl.KindStore :: public method Tl.KindPulses`1<T> Pulses<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(String kind)
+Tl.KindStore :: public method Tl.KindPulses`2<T,TFold> Pulses<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TFold:Tl.IPulseFold`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(String kind)
+Tl.KindStore :: public method Tl.KindScore get_Score()
+Tl.KindStore :: public method Tl.KindStats GetStats(Int32 kind)
+Tl.KindStore :: public method Tl.KindTable* Table(Int32 kind)
+Tl.KindStore :: public method Tl.KindValues* SpanValues<TFill:Tl.IKindFill&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Int32 part, ref TFill& fill)
+Tl.KindStore :: public method Tl.LibraryStep* StepOf(UInt16 timeline, Int32 window, UInt16 tick)
+Tl.KindStore :: public method UInt16* Join(String kind, Int32 valueBytes, String signature, Int32 key, out Int32& part)
+Tl.KindStore :: public method UInt32 MarkerOf(UInt16 timeline, Int32 window)
+Tl.KindStore :: public method UInt64 DeepRows(Int32 word) [hidden]
+Tl.KindStore :: public method UInt64 Heard(Int32 ear, Int32 word, UInt64 playing, Byte* scratch, out UInt64& own) [hidden]
+Tl.KindStore :: public method UInt64 ListRows(Int32 kind, Int32 side, Int32 word, Byte* totals) [hidden]
+Tl.KindStore :: public method UInt64 PackLanes(UInt64 kinds) [hidden]
+Tl.KindStore :: public method UInt64 PackRows(Int32 kind, Int32 word, Byte* totals, UInt64 rows) [hidden]
+Tl.KindStore :: public method UInt64* ListedOf(Int32 kind)
+Tl.KindStore :: public method UInt64* PackedOf(Int32 kind) [hidden]
+Tl.KindStore :: public method UInt64* get_Playing()
+Tl.KindStore :: public method Void AddLanes(Int32 kind, Tl.KindLanes lanes, Boolean pulses) [hidden]
+Tl.KindStore :: public method Void ClearPulseHits(Int32 kind, Int32 limit)
+Tl.KindStore :: public method Void Dispose()
+Tl.KindStore :: public method Void List<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TEval:Tl.IKindSpanValues`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Int32 part, Boolean pulses, ref TEval& eval) [hidden]
+Tl.KindStore :: public method Void PackRead<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(Int32 kind, Byte* totals, UInt64 rows, T* into) [hidden]
+Tl.KindStore :: public method Void Sync(Tl.TimelineWorld world)
+Tl.KindStore :: public method static Int32 TrailingZeros(UInt64 value)
+Tl.KindTable :: field Boolean Grouped
+Tl.KindTable :: field Int32 Inline
+Tl.KindTable :: field Int32 Kind
+Tl.KindTable :: field Int32 MaxLength
+Tl.KindTable :: field Int32 Overflows
+Tl.KindTable :: field Int32 Rows
+Tl.KindTable :: field Int32 Stride
+Tl.KindTable :: field Int32 ValueAt
+Tl.KindTable :: field Int32 Words
+Tl.KindTable :: field Int32* Entity
+Tl.KindTable :: field UInt16* Deferred
+Tl.KindTable :: field UInt16* Length
+Tl.KindTable :: field UInt64* Active
+Tl.KindTable :: field UInt64* Enabled
+Tl.KindTable :: field UInt64* Spilled
+Tl.KindTable :: public method Boolean IsActive(Int32 row)
+Tl.KindTable :: public method Byte* Data(Int32 row)
+Tl.KindTable :: public method Int64 get_StorageBytesPerRow()
+Tl.KindTable :: public method Tl.KindEntry* Append(Int32 row)
+Tl.KindTable :: public method Tl.KindEntry* At(Int32 row, Int32 index)
+Tl.KindTable :: public method Tl.KindProvenance Provenance(Int32 row, Int32 index) [hidden]
+Tl.KindTable :: public method UInt16 KindOf(Tl.KindEntry* entry)
+Tl.KindTable :: public method Void Clear(Int32 row)
+Tl.KindTable :: public method Void CopyEntry(Int32 row, Int32 from, Int32 to) [hidden]
+Tl.KindTable :: public method Void Purge(Int32 row, Byte slot, UInt16 timeline)
+Tl.KindTable :: public method Void SetEnabled(Int32 row, Boolean value)
+Tl.KindTable :: public method Void SetProvenance(Int32 row, Int32 index, Tl.KindProvenance value) [hidden]
+Tl.KindTable :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindTables :: field Byte* PulseBits
+Tl.KindTables :: field Int32 KindCount
+Tl.KindTables :: field Int32 TimelineCount
+Tl.KindTables :: field Int32* PairStart
+Tl.KindTables :: field Int32* PulseBase
+Tl.KindTables :: field Tl.KindSectionView Sec
+Tl.KindTables :: field Tl.LibraryTimeline* Timelines
+Tl.KindTables :: field UInt32* Pairs
+Tl.KindTables :: field UInt32* SpanMeta
+Tl.KindTables :: field UInt64 FastPulseMask
+Tl.KindTables :: field UInt64* Closure
+Tl.KindTables :: field UInt64* PulseMasks
+Tl.KindTables :: public method Boolean Reaches(UInt16 timeline, UInt64 reach)
+Tl.KindTables :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.KindValues :: field Boolean Mixed [hidden]
+Tl.KindValues :: field Byte* Data
+Tl.KindValues :: field Int32 Back
+Tl.KindValues :: field Int32 Front
+Tl.KindValues :: field Int32 Part
+Tl.KindValues :: field Int32 Reversed
+Tl.KindValues :: field Int32 Rows
+Tl.KindValues :: field Int32 Shift
+Tl.KindValues :: field Int32 Stride
+Tl.KindValues :: field Int32 TimelineCount
+Tl.KindValues :: field Int32* Row
+Tl.KindValues :: field Int64 Bytes
+Tl.KindValues :: public method Byte* RowOf(UInt16 timeline, UInt16 tick)
+Tl.KindValues :: public method UInt32* HeadOf(UInt16 timeline, UInt16 tick)
+Tl.KindValues :: public method Void Fill<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint,TSpans:Tl.IKindSpanValues`1<T>&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in Tl.KindScore& score, Tl.LibraryTimeline* timelines, Int32 kind, UInt16* routes, Boolean byFeeder, ref TSpans& spans, T identity=null)
+Tl.KindValues :: public method Void Free()
+Tl.KindValues :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryAssembler :: class static : Object  layout=Auto size=0 pack=0
+Tl.LibraryAssembler :: public method static Byte[] Assemble(System.Collections.Generic.IReadOnlyList`1<Tl.LibraryPart> parts, UInt32 tickRate, Tl.LibrarySettings settings)
+Tl.LibraryAssembler :: public method static Byte[] Assemble(System.Collections.Generic.IReadOnlyList`1<Tl.LibraryPart> parts, UInt32 tickRate, Tl.LibrarySettings settings, out System.Collections.Generic.IReadOnlyList`1<Tl.KindCapacity>& capacities)
+Tl.LibraryAssembler :: public method static System.Collections.Generic.IReadOnlyList`1<Tl.KindCapacity> Capacities(System.Collections.Generic.IReadOnlyList`1<Tl.LibraryPart> parts, Tl.LibrarySettings settings)
+Tl.LibraryAssembler :: public method static UInt32 ChannelOf(ReadOnlySpan`1<Byte> timelineBytes)
+Tl.LibraryAssembler :: public method static UInt32 NextOf(ReadOnlySpan`1<Byte> timelineBytes)
+Tl.LibraryEvent :: field Byte Kind
+Tl.LibraryEvent :: field Byte _pad0
+Tl.LibraryEvent :: field Int32 StepIndex
+Tl.LibraryEvent :: field UInt16 _pad1
+Tl.LibraryEvent :: field UInt32 Marker
+Tl.LibraryEvent :: field UInt32 Tick
+Tl.LibraryEvent :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryFeeder :: field Byte Ordinal
+Tl.LibraryFeeder :: field Byte Trigger
+Tl.LibraryFeeder :: field UInt16 Kind
+Tl.LibraryFeeder :: field UInt32 ConsumerLength
+Tl.LibraryFeeder :: field UInt32 ConsumerOffset
+Tl.LibraryFeeder :: field UInt32 MethodLength
+Tl.LibraryFeeder :: field UInt32 MethodOffset
+Tl.LibraryFeeder :: field UInt32 _pad
+Tl.LibraryFeeder :: field UInt64 SourceKey
+Tl.LibraryFeeder :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryKind :: field Byte Accepts
+Tl.LibraryKind :: field Byte Mode
+Tl.LibraryKind :: field Int32 Order
+Tl.LibraryKind :: field UInt16 Flags
+Tl.LibraryKind :: field UInt32 Capacity
+Tl.LibraryKind :: field UInt32 EntryBytes
+Tl.LibraryKind :: field UInt32 GroupCapacity
+Tl.LibraryKind :: field UInt32 GroupNameLength
+Tl.LibraryKind :: field UInt32 GroupNameOffset
+Tl.LibraryKind :: field UInt32 NameLength
+Tl.LibraryKind :: field UInt32 NameOffset
+Tl.LibraryKind :: field UInt32 ValueBytes
+Tl.LibraryKind :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryKindEvent :: field Byte Op
+Tl.LibraryKindEvent :: field Byte _p0
+Tl.LibraryKindEvent :: field UInt16 Feeder
+Tl.LibraryKindEvent :: field UInt16 Window
+Tl.LibraryKindEvent :: field UInt16 _p1
+Tl.LibraryKindEvent :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryKindTimeline :: field UInt32 EventBits
+Tl.LibraryKindTimeline :: field UInt32 EventCount
+Tl.LibraryKindTimeline :: field UInt32 EventIndex
+Tl.LibraryKindTimeline :: field UInt32 Events
+Tl.LibraryKindTimeline :: field UInt32 WindowCount
+Tl.LibraryKindTimeline :: field UInt32 Windows
+Tl.LibraryKindTimeline :: field UInt32 WrapBackward
+Tl.LibraryKindTimeline :: field UInt32 WrapBackwardCount
+Tl.LibraryKindTimeline :: field UInt32 WrapForward
+Tl.LibraryKindTimeline :: field UInt32 WrapForwardCount
+Tl.LibraryKindTimeline :: field UInt64 KindMask
+Tl.LibraryKindTimeline :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryParam :: field Byte Track
+Tl.LibraryParam :: field Byte Width
+Tl.LibraryParam :: field String Name
+Tl.LibraryParam :: field UInt16 FieldOffset
+Tl.LibraryParam :: field UInt32 ClipStart
+Tl.LibraryParam :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryParamDecl :: field String Name
+Tl.LibraryParamDecl :: field Tl.ParamType Type
+Tl.LibraryParamDecl :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryPart :: field Byte[] Kinds
+Tl.LibraryPart :: field Byte[] Tlb
+Tl.LibraryPart :: field String Name
+Tl.LibraryPart :: field Tl.LibraryParam[] Params
+Tl.LibraryPart :: field UInt16 Next
+Tl.LibraryPart :: field UInt32[] Refs
+Tl.LibraryPart :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibrarySettings :: field Int32 ChannelCount
+Tl.LibrarySettings :: field Int32 MaxInlineBytes
+Tl.LibrarySettings :: field Int32 StackDepth
+Tl.LibrarySettings :: field System.Collections.Generic.IReadOnlyDictionary`2<String,Tl.KindOverride> Kinds
+Tl.LibrarySettings :: field System.Collections.Generic.IReadOnlyList`1<Tl.LibraryParamDecl> Params
+Tl.LibrarySettings :: public method static Tl.LibrarySettings get_Default()
+Tl.LibrarySettings :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryStage :: field Int32 StepCount
+Tl.LibraryStage :: field Tl.LibraryStep* Steps
+Tl.LibraryStage :: field UInt32 End
+Tl.LibraryStage :: field UInt32 Start
+Tl.LibraryStage :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryStep :: field Int32 TrackIndex
+Tl.LibraryStep :: field UInt16 FirstBind
+Tl.LibraryStep :: field UInt16 FirstValueIndex
+Tl.LibraryStep :: field UInt16 SecondBind
+Tl.LibraryStep :: field UInt16 SecondValueIndex
+Tl.LibraryStep :: field UInt16 TrackValueIndex
+Tl.LibraryStep :: field UInt32 FactorSpan
+Tl.LibraryStep :: field UInt32 FactorStart
+Tl.LibraryStep :: field UInt32 Pair
+Tl.LibraryStep :: field UInt32 WindowEnd
+Tl.LibraryStep :: field UInt32 WindowStart
+Tl.LibraryStep :: field UInt64 PairKey
+Tl.LibraryStep :: field Void* FoldLane
+Tl.LibraryStep :: field Void* FrameRow
+Tl.LibraryStep :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryText :: field Byte* Utf8
+Tl.LibraryText :: field Int32 Length
+Tl.LibraryText :: field UInt64 Key
+Tl.LibraryText :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryTimeline :: field Byte Hold
+Tl.LibraryTimeline :: field Byte Loop
+Tl.LibraryTimeline :: field Int32 EventCount
+Tl.LibraryTimeline :: field Int32 StageCount
+Tl.LibraryTimeline :: field Tl.LibraryEvent* Events
+Tl.LibraryTimeline :: field Tl.LibraryStage* Stages
+Tl.LibraryTimeline :: field UInt16 Channel
+Tl.LibraryTimeline :: field UInt16 Id
+Tl.LibraryTimeline :: field UInt16 Next
+Tl.LibraryTimeline :: field UInt16* Binds
+Tl.LibraryTimeline :: field UInt32 Duration
+Tl.LibraryTimeline :: field UInt64* EventTickBits
+Tl.LibraryTimeline :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryView :: field Boolean NoNext
+Tl.LibraryView :: field Int32 TextCount
+Tl.LibraryView :: field Int32 TimelineCount
+Tl.LibraryView :: field Tl.KindSectionView Kinds
+Tl.LibraryView :: field Tl.LibraryText* Texts
+Tl.LibraryView :: field Tl.LibraryTimeline* Timelines
+Tl.LibraryView :: field UInt32 ByteCount
+Tl.LibraryView :: field UInt32 Version
+Tl.LibraryView :: field static UInt32 AbiVersion = 5
+Tl.LibraryView :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.LibraryViewReader :: class static : Object  layout=Auto size=0 pack=0
+Tl.LibraryViewReader :: public method static Boolean HasEvent(Tl.LibraryTimeline* tl, UInt32 tick)
+Tl.LibraryViewReader :: public method static ReadOnlySpan`1<Byte> Text(in Tl.LibraryView& view, Tl.TlText text)
+Tl.LibraryViewReader :: public method static Span`1<Tl.LibraryEvent> Events(Tl.LibraryTimeline* tl)
+Tl.LibraryViewReader :: public method static Span`1<Tl.LibraryStep> StepsFor(Tl.LibraryTimeline* tl, Tl.LibraryStage* st)
+Tl.LibraryViewReader :: public method static Tl.LibraryStage* StageAt(Tl.LibraryTimeline* tl, UInt16 tick)
+Tl.LibraryViewReader :: public method static Tl.LibraryStep* FrameAt(Tl.LibraryTimeline* tl, UInt16 tick, Int32 stepIndex)
+Tl.LibraryViewReader :: public method static Tl.LibraryTimeline* GetTimeline(in Tl.LibraryView& view, Tl.TimelineId id)
+Tl.LibraryViewReader :: public method static Void* FoldLane(Tl.LibraryStep* step, Int32 lane)
+Tl.LibraryWindow :: field UInt16 End
+Tl.LibraryWindow :: field UInt16 Pair
+Tl.LibraryWindow :: field UInt16 Start
+Tl.LibraryWindow :: field UInt16 Track
+Tl.LibraryWindow :: field UInt32 Flags
+Tl.LibraryWindow :: field UInt32 Slot
+Tl.LibraryWindow :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.MarkerFrame`1<TMarker> :: field readonly TMarker Marker
+Tl.MarkerFrame`1<TMarker> :: public ctor(in TMarker& marker, UInt16 tick, UInt16 trackIndex, Tl.FrameFlags flags)
+Tl.MarkerFrame`1<TMarker> :: public method Boolean Has(Tl.FrameFlags flags)
+Tl.MarkerFrame`1<TMarker> :: public method Boolean get_IsBackward()
+Tl.MarkerFrame`1<TMarker> :: public method Int32 get_Direction()
+Tl.MarkerFrame`1<TMarker> :: public method Tl.FrameFlags get_Flags()
+Tl.MarkerFrame`1<TMarker> :: public method UInt16 get_Tick()
+Tl.MarkerFrame`1<TMarker> :: public method UInt16 get_TrackIndex()
+Tl.MarkerFrame`1<TMarker> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.MarkerTableRegistry :: class static : Object  layout=Auto size=0 pack=0
+Tl.MarkerTableRegistry :: public method static Boolean TryResolve(Tl.TimelineWorld world, UInt16 timeline, UInt32 marker, Int32 size, out Byte*& value)
+Tl.MarkerTableRegistry :: public method static Void Register(Tl.TimelineWorld world, UInt16 timeline, Void* values, Int32 stride, Int32 count)
+Tl.Mathematics.float3 :: field Single x
+Tl.Mathematics.float3 :: field Single y
+Tl.Mathematics.float3 :: field Single z
+Tl.Mathematics.float3 :: public ctor(Single value)
+Tl.Mathematics.float3 :: public ctor(Single x, Single y, Single z)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_Addition(Tl.Mathematics.float3 a, Tl.Mathematics.float3 b)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_Division(Tl.Mathematics.float3 a, Single b)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_Multiply(Single a, Tl.Mathematics.float3 b)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_Multiply(Tl.Mathematics.float3 a, Single b)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_Subtraction(Tl.Mathematics.float3 a, Tl.Mathematics.float3 b)
+Tl.Mathematics.float3 :: public method static Tl.Mathematics.float3 op_UnaryNegation(Tl.Mathematics.float3 value)
+Tl.Mathematics.float3 :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.MotionHistory :: field UInt32 Generation [in hidden type]
+Tl.MotionHistory :: public method Boolean get_Empty() [in hidden type]
+Tl.MotionHistory :: public method UInt16 get_Predecessor() [in hidden type]
+Tl.MotionHistory :: struct : ValueType  layout=Explicit size=72 pack=0 [hidden]
+Tl.ParamHeader :: field Byte* Slots
+Tl.ParamHeader :: field Int32 Bound
+Tl.ParamHeader :: field Int32 Count
+Tl.ParamHeader :: field Int32 ParamCount
+Tl.ParamHeader :: field Int32 Stride
+Tl.ParamHeader :: field Int32* Layouts
+Tl.ParamHeader :: field Int32* Values
+Tl.ParamHeader :: field UInt64* Words
+Tl.ParamHeader :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.ParamRows :: field Tl.ParamHeader* Header
+Tl.ParamRows :: public method Byte* Copy(Byte* clip, Byte* into, Int32 size, UInt16* binds, Int32 bind, Int32 entity)
+Tl.ParamRows :: public method Int32 get_Bound()
+Tl.ParamRows :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.ParamTable :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.ParamTable :: public ctor(Int32 paramCount, Int32 slotsPerEntity, Int32 entities)
+Tl.ParamTable :: public method Int32 AddLayout(ReadOnlySpan`1<UInt16> paramOfSlot)
+Tl.ParamTable :: public method Int32* ValuesOf(Int32 entity)
+Tl.ParamTable :: public method Tl.ParamRows get_Rows()
+Tl.ParamTable :: public method Void Dispose()
+Tl.ParamTable :: public method Void Resize(Int32 entities)
+Tl.ParamTable :: public method Void SetLayout(Int32 entity, Int32 layout)
+Tl.ParamType :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.ParamType :: field Byte value__
+Tl.ParamType :: field static Tl.ParamType Bool = 2
+Tl.ParamType :: field static Tl.ParamType Float = 0
+Tl.ParamType :: field static Tl.ParamType Int = 1
+Tl.Playback :: field Byte Channel
+Tl.Playback :: field Byte Phase
+Tl.Playback :: field Byte Rate
+Tl.Playback :: field Tl.PlaybackFlags Flags
+Tl.Playback :: field UInt16 Tick
+Tl.Playback :: field UInt16 Timeline
+Tl.Playback :: struct : ValueType  layout=Sequential size=8 pack=0
+Tl.PlaybackFlags :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.PlaybackFlags :: field Byte value__
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags Began = 64
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags Ended = 8
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags HasSideState = 32
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags None = 0
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags Paused = 2
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags ReenterPending = 128
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags Reverse = 1
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags StartPending = 4
+Tl.PlaybackFlags :: field static Tl.PlaybackFlags Stopping = 16
+Tl.PlaybackImage :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.PlaybackImage :: protected method virtual Void Finalize()
+Tl.PlaybackImage :: public ctor()
+Tl.PlaybackImage :: public method Int64 get_Length()
+Tl.PlaybackImage :: public method Void Dispose()
+Tl.PlaybackRules :: class static : Object  layout=Auto size=0 pack=0
+Tl.PlaybackRules :: field static Tl.PlaybackFlags Parked = 12
+Tl.PlaybackRules :: public method static Boolean Find<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Byte channel, out Tl.Playback& playback)
+Tl.PlaybackRules :: public method static Boolean HistoryBoundary(in Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 count)
+Tl.PlaybackRules :: public method static Boolean IsLive(in Tl.Playback& slot)
+Tl.PlaybackRules :: public method static Boolean IsParked(Tl.PlaybackFlags flags)
+Tl.PlaybackRules :: public method static Boolean IsPlaying<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, UInt16 timeline)
+Tl.PlaybackRules :: public method static Boolean Moves(Tl.PlaybackFlags flags, Boolean forward)
+Tl.PlaybackRules :: public method static Boolean Pause<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, UInt16 timeline, Boolean pause)
+Tl.PlaybackRules :: public method static Boolean PauseAt<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Int32 index, Boolean pause)
+Tl.PlaybackRules :: public method static Boolean Rebind(ref Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 timelineCount)
+Tl.PlaybackRules :: public method static Boolean Resumes(Tl.PlaybackFlags flags, Boolean forward)
+Tl.PlaybackRules :: public method static Boolean Reverse<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Tl.LibraryTimeline* timelines, Int32 timelineCount, Int32 index, Boolean reverse)
+Tl.PlaybackRules :: public method static Boolean Seek<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Tl.LibraryTimeline* timelines, Int32 timelineCount, Int32 index, UInt16 at)
+Tl.PlaybackRules :: public method static Boolean SetSpeed<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Int32 index, UInt16 sixteenths)
+Tl.PlaybackRules :: public method static Boolean Start<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Tl.LibraryTimeline* timelines, Int32 timelineCount, UInt16 timeline, UInt16 at, out Boolean& replaced)
+Tl.PlaybackRules :: public method static Boolean Stop<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, UInt16 timeline)
+Tl.PlaybackRules :: public method static Boolean StopChannel<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Byte channel)
+Tl.PlaybackRules :: public method static Boolean TryAdvance(ref Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 timelineCount, Boolean forward) [hidden]
+Tl.PlaybackRules :: public method static Boolean Unpark(ref Tl.Playback& slot, Boolean forward)
+Tl.PlaybackRules :: public method static Int32 Cross(ref Tl.Playback& slot)
+Tl.PlaybackRules :: public method static Int32 Crossed(in Tl.Playback& slot)
+Tl.PlaybackRules :: public method static Int32 Crossings(in Tl.Playback& slot)
+Tl.PlaybackRules :: public method static Int32 Find<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, UInt16 timeline)
+Tl.PlaybackRules :: public method static Int32 FindChannel<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Byte channel)
+Tl.PlaybackRules :: public method static Int32 Rewind(ref Tl.Playback& slot, Int32 crossed, Tl.LibraryTimeline* timelines, Int32 timelineCount, Boolean forward)
+Tl.PlaybackRules :: public method static Tl.AdvanceResult Advance(ref Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 timelineCount, Boolean forward)
+Tl.PlaybackRules :: public method static Tl.AdvanceResult Step(ref Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 timelineCount, Boolean forward)
+Tl.PlaybackRules :: public method static Tl.AdvanceResult Step(ref Tl.Playback& slot, Tl.LibraryTimeline* timelines, Int32 timelineCount, Boolean forward, ref Tl.MotionHistory& history)
+Tl.PlaybackRules :: public method static Void Apply<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Tl.LibraryTimeline* timelines, Int32 timelineCount, Tl.RequestOp op, UInt16 timeline, UInt16 at)
+Tl.PlaybackRules :: public method static Void Apply<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots, Tl.LibraryTimeline* timelines, Int32 timelineCount, Tl.RequestOp op, UInt16 timeline, UInt16 at, UInt32 key) [hidden]
+Tl.PlaybackRules :: public method static Void StopAll<TSlots:Tl.IPlaybackSlots&ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(ref TSlots& slots)
+Tl.PlaybackTable :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.PlaybackTable :: field Tl.ParamRows Params
+Tl.PlaybackTable :: field static Int32 MaxSlots = 256
+Tl.PlaybackTable :: public ctor(Int32 entityCapacity, Int32 slotsPerEntity, Int32 horizonLimit)
+Tl.PlaybackTable :: public ctor(Int32 entityCapacity, Int32 slotsPerEntity=4)
+Tl.PlaybackTable :: public method Boolean Find(Int32 entity, Byte channel, out Tl.Playback& playback)
+Tl.PlaybackTable :: public method Boolean IsPlaying(Int32 entity, UInt16 timeline)
+Tl.PlaybackTable :: public method Int32 CountOf(Int32 entity)
+Tl.PlaybackTable :: public method Int32 get_EntityCapacity()
+Tl.PlaybackTable :: public method Int32 get_HorizonLimit()
+Tl.PlaybackTable :: public method Int32 get_PlayingWords()
+Tl.PlaybackTable :: public method Int32 get_SlotsPerEntity()
+Tl.PlaybackTable :: public method Int64 get_DroppedStarts()
+Tl.PlaybackTable :: public method Tl.ClosingList* get_Closing()
+Tl.PlaybackTable :: public method Tl.KindStore get_Kinds()
+Tl.PlaybackTable :: public method Tl.PlaybackView get_SystemView()
+Tl.PlaybackTable :: public method Tl.PlaybackView get_View()
+Tl.PlaybackTable :: public method Tl.RequestQueue* get_Consumer()
+Tl.PlaybackTable :: public method Tl.RequestQueue* get_Pending()
+Tl.PlaybackTable :: public method UInt32 InstanceKeyOf(Int32 entity, Int32 slot)
+Tl.PlaybackTable :: public method UInt64* get_Playing()
+Tl.PlaybackTable :: public method UInt64* get_SystemPlaying()
+Tl.PlaybackTable :: public method Void Dispose()
+Tl.PlaybackTable :: public method Void Pause(Int32 entity, UInt16 timeline)
+Tl.PlaybackTable :: public method Void PauseChannel(Int32 entity, Byte channel)
+Tl.PlaybackTable :: public method Void Reset(Int32 entity)
+Tl.PlaybackTable :: public method Void Restore(Tl.PlaybackImage image)
+Tl.PlaybackTable :: public method Void Resume(Int32 entity, UInt16 timeline)
+Tl.PlaybackTable :: public method Void ResumeChannel(Int32 entity, Byte channel)
+Tl.PlaybackTable :: public method Void Reverse(Int32 entity, UInt16 timeline, Boolean reverse)
+Tl.PlaybackTable :: public method Void ReverseChannel(Int32 entity, Byte channel, Boolean reverse)
+Tl.PlaybackTable :: public method Void Save(Tl.PlaybackImage image)
+Tl.PlaybackTable :: public method Void Seek(Int32 entity, UInt16 timeline, UInt16 tick)
+Tl.PlaybackTable :: public method Void SeekChannel(Int32 entity, Byte channel, UInt16 tick)
+Tl.PlaybackTable :: public method Void SetChannelSpeed(Int32 entity, Byte channel, UInt16 sixteenths)
+Tl.PlaybackTable :: public method Void SetSpeed(Int32 entity, UInt16 timeline, UInt16 sixteenths)
+Tl.PlaybackTable :: public method Void Settle(Int32 entity)
+Tl.PlaybackTable :: public method Void Start(Int32 entity, UInt16 timeline, UInt16 at, UInt32 instanceKey)
+Tl.PlaybackTable :: public method Void Start(Int32 entity, UInt16 timeline, UInt16 at=0)
+Tl.PlaybackTable :: public method Void Stop(Int32 entity, UInt16 timeline)
+Tl.PlaybackTable :: public method Void StopAll(Int32 entity)
+Tl.PlaybackTable :: public method Void StopChannel(Int32 entity, Byte channel)
+Tl.PlaybackTable :: public method Void StopInstance(Int32 entity, UInt32 instanceKey)
+Tl.PlaybackView :: field readonly Int32 EntityCount
+Tl.PlaybackView :: field readonly Int32 SlotsPerEntity
+Tl.PlaybackView :: field readonly Int32* Counts
+Tl.PlaybackView :: field readonly Tl.Playback* Blocks
+Tl.PlaybackView :: field readonly Tl.Playback* Slots
+Tl.PlaybackView :: field readonly UInt16 Clock
+Tl.PlaybackView :: field readonly UInt16* BlockOrigins
+Tl.PlaybackView :: field readonly UInt16* Origins
+Tl.PlaybackView :: field readonly UInt64* Dense
+Tl.PlaybackView :: field readonly UInt64* Spilled
+Tl.PlaybackView :: public method Boolean IsDense(Int32 entity)
+Tl.PlaybackView :: public method Int32 CountOf(Int32 entity)
+Tl.PlaybackView :: public method Tl.Playback* RunOf(Int32 entity)
+Tl.PlaybackView :: public method Tl.Playback* SlotOf(Int32 entity, Int32 slot)
+Tl.PlaybackView :: public method UInt16 TickOf(Tl.Playback* slot)
+Tl.PlaybackView :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.PulseAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.PulseAttribute :: public ctor(Type kind)
+Tl.PulseAttribute :: public method Tl.ClipEvent get_On()
+Tl.PulseAttribute :: public method Type get_Kind()
+Tl.PulseAttribute :: public method Void set_On(Tl.ClipEvent value)
+Tl.RequestOp :: enum : Enum IComparable,IConvertible,IFormattable,ISpanFormattable layout=Auto size=0 pack=0
+Tl.RequestOp :: field Byte value__
+Tl.RequestOp :: field static Tl.RequestOp Pause = 4
+Tl.RequestOp :: field static Tl.RequestOp PauseChannel = 8
+Tl.RequestOp :: field static Tl.RequestOp Reset = 14
+Tl.RequestOp :: field static Tl.RequestOp Resume = 5
+Tl.RequestOp :: field static Tl.RequestOp ResumeChannel = 9
+Tl.RequestOp :: field static Tl.RequestOp Reverse = 7
+Tl.RequestOp :: field static Tl.RequestOp ReverseChannel = 11
+Tl.RequestOp :: field static Tl.RequestOp Seek = 6
+Tl.RequestOp :: field static Tl.RequestOp SeekChannel = 10
+Tl.RequestOp :: field static Tl.RequestOp Speed = 12
+Tl.RequestOp :: field static Tl.RequestOp SpeedChannel = 13
+Tl.RequestOp :: field static Tl.RequestOp Start = 0
+Tl.RequestOp :: field static Tl.RequestOp Stop = 1
+Tl.RequestOp :: field static Tl.RequestOp StopAll = 3
+Tl.RequestOp :: field static Tl.RequestOp StopChannel = 2
+Tl.RequestOp :: field static Tl.RequestOp StopInstance = 15
+Tl.RequestQueue :: public method Int32 get_Count()
+Tl.RequestQueue :: public method Tl.RequestRecord& Item(Int32 index)
+Tl.RequestQueue :: public method static Tl.RequestQueue* Create()
+Tl.RequestQueue :: public method static Void Add(Tl.RequestQueue* queue, Int32 entity, Int32 slot, UInt16 timeline, UInt16 at, Tl.RequestOp op)
+Tl.RequestQueue :: public method static Void Clear(Tl.RequestQueue* queue)
+Tl.RequestQueue :: public method static Void Free(Tl.RequestQueue* queue)
+Tl.RequestQueue :: public method static Void Sort(Tl.RequestRecord* items, Int32 count, Tl.RequestRecord* scratch)
+Tl.RequestQueue :: public method static Void SortStable(Tl.RequestQueue* queue)
+Tl.RequestQueue :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.RequestRecord :: field readonly Int32 Entity
+Tl.RequestRecord :: field readonly Int32 Sequence
+Tl.RequestRecord :: field readonly Int32 Slot
+Tl.RequestRecord :: field readonly Tl.RequestOp Op
+Tl.RequestRecord :: field readonly UInt16 At
+Tl.RequestRecord :: field readonly UInt16 Timeline
+Tl.RequestRecord :: field readonly UInt32 InstanceKey
+Tl.RequestRecord :: public ctor(Int32 entity, Int32 slot, UInt16 timeline, UInt16 at, Tl.RequestOp op, Int32 sequence)
+Tl.RequestRecord :: public ctor(Int32 entity, Int32 slot, UInt16 timeline, UInt16 at, Tl.RequestOp op, Int32 sequence, UInt32 instanceKey)
+Tl.RequestRecord :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.Requests :: public ctor(Tl.RequestQueue* queue, Int32 entity, Int32 slot)
+Tl.Requests :: public method Tl.Requests For(Int32 entity, Int32 slot)
+Tl.Requests :: public method Void ConcatSegments(Tl.RequestQueue** segs, Int32 chunks)
+Tl.Requests :: public method Void Pause(UInt16 timeline)
+Tl.Requests :: public method Void PauseChannel(Byte channel)
+Tl.Requests :: public method Void Reset()
+Tl.Requests :: public method Void Resume(UInt16 timeline)
+Tl.Requests :: public method Void ResumeChannel(Byte channel)
+Tl.Requests :: public method Void Reverse(UInt16 timeline, Boolean reverse)
+Tl.Requests :: public method Void ReverseChannel(Byte channel, Boolean reverse)
+Tl.Requests :: public method Void Seek(UInt16 timeline, UInt16 tick)
+Tl.Requests :: public method Void SeekChannel(Byte channel, UInt16 tick)
+Tl.Requests :: public method Void SetChannelSpeed(Byte channel, UInt16 sixteenths)
+Tl.Requests :: public method Void SetSpeed(UInt16 timeline, UInt16 sixteenths)
+Tl.Requests :: public method Void Start(UInt16 timeline, UInt16 at, UInt32 instanceKey)
+Tl.Requests :: public method Void Start(UInt16 timeline, UInt16 at=0)
+Tl.Requests :: public method Void Stop(UInt16 timeline)
+Tl.Requests :: public method Void StopAll()
+Tl.Requests :: public method Void StopChannel(Byte channel)
+Tl.Requests :: public method Void StopInstance(UInt32 instanceKey)
+Tl.Requests :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.Set`1<T> :: struct : ValueType  layout=Sequential size=1 pack=0
+Tl.SlotWord :: class static : Object  layout=Auto size=0 pack=0
+Tl.SlotWord :: field static UInt64 InertAnyMask = 10995116277760
+Tl.SlotWord :: field static UInt64 InertNoneMask = 233096465088512
+Tl.SlotWord :: field static UInt64 MinusOneTick = 18446744073709486080
+Tl.SlotWord :: field static UInt64 NotPlainMask = 72055395014672384
+Tl.SlotWord :: field static UInt64 OneTick = 65536
+Tl.SlotWord :: field static UInt64 ReverseBit = 1099511627776
+Tl.SlotWord :: field static UInt64 TimelineMask = 65535
+Tl.SlotWord :: public method static Boolean IsInert(UInt64 slot)
+Tl.SlotWord :: public method static Boolean MovesForward(UInt64 slot, UInt64 worldReverse)
+Tl.SlotWord :: public method static UInt64 Glide(UInt64 slot, UInt64 worldReverse)
+Tl.SlotWord :: public method static UInt64 PlainMask(UInt64 slot)
+Tl.SlotWord :: public method static UInt64 WorldReverse(Boolean forward)
+Tl.Sum`1<T> :: struct : ValueType  layout=Sequential size=1 pack=0
+Tl.TimelineId :: field readonly UInt16 Value
+Tl.TimelineId :: public ctor(UInt16 value)
+Tl.TimelineId :: public method Boolean get_IsNone()
+Tl.TimelineId :: public method static Tl.TimelineId get_None()
+Tl.TimelineId :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.TimelineKindAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TimelineKindAttribute :: public ctor()
+Tl.TimelineKindAttribute :: public method Boolean get_Associative()
+Tl.TimelineKindAttribute :: public method Boolean get_FoldsPulses()
+Tl.TimelineKindAttribute :: public method Int32 get_Order()
+Tl.TimelineKindAttribute :: public method String get_Group()
+Tl.TimelineKindAttribute :: public method String get_Priority()
+Tl.TimelineKindAttribute :: public method Tl.KindCombine get_Combine()
+Tl.TimelineKindAttribute :: public method Tl.KindEntries get_Accepts()
+Tl.TimelineKindAttribute :: public method Tl.KindMode get_Mode()
+Tl.TimelineKindAttribute :: public method Void set_Accepts(Tl.KindEntries value)
+Tl.TimelineKindAttribute :: public method Void set_Associative(Boolean value)
+Tl.TimelineKindAttribute :: public method Void set_Combine(Tl.KindCombine value)
+Tl.TimelineKindAttribute :: public method Void set_FoldsPulses(Boolean value)
+Tl.TimelineKindAttribute :: public method Void set_Group(String value)
+Tl.TimelineKindAttribute :: public method Void set_Mode(Tl.KindMode value)
+Tl.TimelineKindAttribute :: public method Void set_Order(Int32 value)
+Tl.TimelineKindAttribute :: public method Void set_Priority(String value)
+Tl.TimelineRef :: struct : ValueType  layout=Sequential size=1 pack=0
+Tl.TimelineSlotKeysAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TimelineSlotKeysAttribute :: public ctor()
+Tl.TimelineSystemAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TimelineSystemAttribute :: public ctor()
+Tl.TimelineSystemMemberAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TimelineSystemMemberAttribute :: public ctor(Type system)
+Tl.TimelineSystemMemberAttribute :: public method Type get_System()
+Tl.TimelineWorld :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.TimelineWorld :: protected method virtual Void Finalize()
+Tl.TimelineWorld :: public ctor()
+Tl.TimelineWorld :: public ctor(ReadOnlySpan`1<Byte> library)
+Tl.TimelineWorld :: public method Boolean Chains(UInt64 pairKey)
+Tl.TimelineWorld :: public method Int32 ParamOf(String name)
+Tl.TimelineWorld :: public method Int32 get_ParamCount()
+Tl.TimelineWorld :: public method String ParamName(Int32 param)
+Tl.TimelineWorld :: public method String Text(Tl.TlText text)
+Tl.TimelineWorld :: public method Tl.LibraryView get_SystemView()
+Tl.TimelineWorld :: public method Tl.LibraryView get_View()
+Tl.TimelineWorld :: public method Tl.ParamType ParamTypeOf(Int32 param)
+Tl.TimelineWorld :: public method Tl.Requests Requests(Tl.PlaybackTable players)
+Tl.TimelineWorld :: public method UInt16 Find(String name)
+Tl.TimelineWorld :: public method Void Advance(Tl.PlaybackTable players, Boolean forward=True)
+Tl.TimelineWorld :: public method Void ApplyRequests(Tl.PlaybackTable players, Boolean forward=True)
+Tl.TimelineWorld :: public method Void Dispose()
+Tl.TimelineWorld :: public method Void Reload(ReadOnlySpan`1<Byte> library)
+Tl.TimelineWorld :: public method Void Tick(Tl.PlaybackTable players, Boolean forward=True, Tl.TlWorkers workers=null)
+Tl.TlAssetId :: field UInt32 W
+Tl.TlAssetId :: field UInt32 X
+Tl.TlAssetId :: field UInt32 Y
+Tl.TlAssetId :: field UInt32 Z
+Tl.TlAssetId :: public ctor(UInt32 x, UInt32 y, UInt32 z, UInt32 w)
+Tl.TlAssetId :: public method Boolean Equals(Tl.TlAssetId other)
+Tl.TlAssetId :: public method Boolean get_IsValid()
+Tl.TlAssetId :: public method static Boolean op_Equality(Tl.TlAssetId a, Tl.TlAssetId b)
+Tl.TlAssetId :: public method static Boolean op_Inequality(Tl.TlAssetId a, Tl.TlAssetId b)
+Tl.TlAssetId :: public method virtual Boolean Equals(Object obj)
+Tl.TlAssetId :: public method virtual Int32 GetHashCode()
+Tl.TlAssetId :: public method virtual String ToString()
+Tl.TlAssetId :: struct : ValueType IEquatable`1<Tl.TlAssetId> layout=Sequential size=0 pack=0
+Tl.TlClipAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TlClipAttribute :: public ctor(String menu)
+Tl.TlClipAttribute :: public method String get_Menu()
+Tl.TlCurve :: field static Int32 Samples = 16
+Tl.TlCurve :: public method Single Evaluate(Single progress)
+Tl.TlCurve :: public method Single get_Item(Int32 index)
+Tl.TlCurve :: public method Void set_Item(Int32 index, Single value)
+Tl.TlCurve :: public method static Tl.TlCurve Constant(Single value)
+Tl.TlCurve :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.TlCurve.<_values>e__FixedBuffer :: field Single FixedElementField
+Tl.TlCurve.<_values>e__FixedBuffer :: struct : ValueType  layout=Sequential size=64 pack=0
+Tl.TlFrame`1<TClip> :: field readonly TClip Clip
+Tl.TlFrame`1<TClip> :: field readonly Tl.FrameFlags Flags
+Tl.TlFrame`1<TClip> :: field readonly UInt16 ClipLength
+Tl.TlFrame`1<TClip> :: field readonly UInt16 Tick
+Tl.TlFrame`1<TClip> :: field readonly UInt16 TrackIndex
+Tl.TlFrame`1<TClip> :: field readonly UInt16 WithinClip
+Tl.TlFrame`1<TClip> :: public ctor(in Tl.Frame`2<Tl.TlNoSettings`1<TClip>,TClip>& frame)
+Tl.TlFrame`1<TClip> :: public method Boolean Has(Tl.FrameFlags flags)
+Tl.TlFrame`1<TClip> :: public method Boolean get_IsBackward()
+Tl.TlFrame`1<TClip> :: public method Int32 get_Direction()
+Tl.TlFrame`1<TClip> :: public method Single get_Progress()
+Tl.TlFrame`1<TClip> :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.TlGenerated :: class static : Object  layout=Auto size=0 pack=0
+Tl.TlGenerated :: public method static System.Collections.Generic.IReadOnlyList`1<Tl.ITlModule> get_Modules()
+Tl.TlGenerated :: public method static Void Install(Tl.ITlModule module)
+Tl.TlKindAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TlKindAttribute :: public ctor()
+Tl.TlKindAttribute :: public method Boolean get_Associative()
+Tl.TlKindAttribute :: public method Boolean get_FoldsPulses()
+Tl.TlKindAttribute :: public method Int32 get_GamePulses()
+Tl.TlKindAttribute :: public method Int32 get_Inline()
+Tl.TlKindAttribute :: public method Int32 get_Order()
+Tl.TlKindAttribute :: public method String get_Group()
+Tl.TlKindAttribute :: public method String get_Priority()
+Tl.TlKindAttribute :: public method Tl.KindCombine get_Combine()
+Tl.TlKindAttribute :: public method Tl.KindEntries get_Accepts()
+Tl.TlKindAttribute :: public method Tl.KindMode get_Mode()
+Tl.TlKindAttribute :: public method Void set_Accepts(Tl.KindEntries value)
+Tl.TlKindAttribute :: public method Void set_Associative(Boolean value)
+Tl.TlKindAttribute :: public method Void set_Combine(Tl.KindCombine value)
+Tl.TlKindAttribute :: public method Void set_FoldsPulses(Boolean value)
+Tl.TlKindAttribute :: public method Void set_GamePulses(Int32 value)
+Tl.TlKindAttribute :: public method Void set_Group(String value)
+Tl.TlKindAttribute :: public method Void set_Inline(Int32 value)
+Tl.TlKindAttribute :: public method Void set_Mode(Tl.KindMode value)
+Tl.TlKindAttribute :: public method Void set_Order(Int32 value)
+Tl.TlKindAttribute :: public method Void set_Priority(String value)
+Tl.TlNoSettings`1<TClip> :: public method Void Blend(in TClip& first, in TClip& second, Single factor, out TClip& result)
+Tl.TlNoSettings`1<TClip> :: struct : ValueType Tl.IBlend`1<TClip> layout=Sequential size=1 pack=0
+Tl.TlStateAttribute :: class sealed : Attribute  layout=Auto size=0 pack=0
+Tl.TlStateAttribute :: public ctor()
+Tl.TlStateHash :: field UInt64 Value
+Tl.TlStateHash :: field static UInt64 Prime = 1099511628211
+Tl.TlStateHash :: field static UInt64 Seed = 14695981039346656037
+Tl.TlStateHash :: public method Void Bytes(Byte* data, Int32 length)
+Tl.TlStateHash :: public method Void Column<T:ValueTypeNotNullableValueTypeConstraint, DefaultConstructorConstraint>(in T& value)
+Tl.TlStateHash :: public method Void Float(Single value)
+Tl.TlStateHash :: public method Void FloatLane(Single value)
+Tl.TlStateHash :: public method Void History(in Tl.MotionHistory& history)
+Tl.TlStateHash :: public method Void Int(Int32 value)
+Tl.TlStateHash :: public method Void Lane(UInt64 lane)
+Tl.TlStateHash :: public method Void SlotWords(Tl.Playback* slots, Int32 count)
+Tl.TlStateHash :: public method Void Slots(Tl.Playback* slots, Int32 count)
+Tl.TlStateHash :: public method Void Slots(in Tl.PlaybackView& view, Tl.PlaybackTable table, Int32 entity)
+Tl.TlStateHash :: public method Void Word(UInt32 word)
+Tl.TlStateHash :: public method static Tl.TlStateHash Begin()
+Tl.TlStateHash :: struct : ValueType  layout=Sequential size=0 pack=0
+Tl.TlText :: field readonly UInt64 Value
+Tl.TlText :: public ctor(UInt64 value)
+Tl.TlText :: public method Boolean Equals(Tl.TlText other)
+Tl.TlText :: public method Boolean get_IsNone()
+Tl.TlText :: public method static Boolean op_Equality(Tl.TlText a, Tl.TlText b)
+Tl.TlText :: public method static Boolean op_Inequality(Tl.TlText a, Tl.TlText b)
+Tl.TlText :: public method static Tl.TlText Of(String text)
+Tl.TlText :: public method static Tl.TlText get_None()
+Tl.TlText :: public method virtual Boolean Equals(Object obj)
+Tl.TlText :: public method virtual Int32 GetHashCode()
+Tl.TlText :: struct : ValueType IEquatable`1<Tl.TlText> layout=Sequential size=0 pack=0
+Tl.TlTimeline :: field Tl.TlAssetId Asset
+Tl.TlTimeline :: public method Boolean Equals(Tl.TlTimeline other)
+Tl.TlTimeline :: public method Boolean get_IsValid()
+Tl.TlTimeline :: public method virtual Boolean Equals(Object obj)
+Tl.TlTimeline :: public method virtual Int32 GetHashCode()
+Tl.TlTimeline :: struct : ValueType IEquatable`1<Tl.TlTimeline> layout=Sequential size=0 pack=0
+Tl.TlWorkers :: class sealed : Object IDisposable layout=Auto size=0 pack=0
+Tl.TlWorkers :: public ctor(Int32 workers)
+Tl.TlWorkers :: public method Int32 get_WorkerCount()
+Tl.TlWorkers :: public method Void Dispose()
+Tl.TlWorkers :: public method Void Run(delegate*<Void*,Int32,Int32,Int32,Void> body, Void* state, Int32* ends, Int32 chunks)
+Tl.TlWorkers :: public method static IntPtr Pin(Object o)
+Tl.TlWorkers :: public method static Object Target(IntPtr h)
+Tl.TlWorkers :: public method static Void ClampRange(Int32 n, Int32 first, Int32 last, out Int32& firstEntity, out Int32& endEntity)
+Tl.TlWorkers :: public method static Void Free(IntPtr h)
+Tl.TlWorkers :: public method static Void Split(UInt64* bits, Int32 words, Int32* ends, Int32 chunks)
+Tl.TypeKey`1<T> :: class static : Object  layout=Auto size=0 pack=0
+Tl.TypeKey`1<T> :: field static readonly UInt64 Value
+Tl.While`1<T> :: struct : ValueType  layout=Sequential size=1 pack=0

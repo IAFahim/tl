@@ -1,0 +1,16 @@
+new Rows=10000,Active=40 | native bytes/row after 1, 40, 300 steps: 5774 3584 3582 | resident 5860 3216 3213 | total native MB 34.2 | peak MB 352
+old Rows=10000,Active=40 | native bytes/row after 1, 40, 300 steps: 5791 3545 3545 | resident 5826 3177 3177 | total native MB 33.8 | peak MB 353
+new Rows=50000,Active=100 | native bytes/row after 1, 40, 300 steps: 9546 1903 1902 | resident 9616 1839 1836 | total native MB 90.7 | peak MB 963
+old Rows=50000,Active=100 | native bytes/row after 1, 40, 300 steps: 9567 2081 2081 | resident 9573 2007 1965 | total native MB 99.3 | peak MB 994
+new Rows=1000000,Active=1 | native bytes/row after 1, 40, 300 steps: 213 109 108 | resident 232 125 121 | total native MB 103.0 | peak MB 497
+old Rows=1000000,Active=1 | native bytes/row after 1, 40, 300 steps: 232 189 189 | resident 250 202 203 | total native MB 181.0 | peak MB 538
+new Rows=1000000,Active=2 | native bytes/row after 1, 40, 300 steps: 379 122 118 | resident 433 139 131 | total native MB 112.6 | peak MB 689
+old Rows=1000000,Active=2 | native bytes/row after 1, 40, 300 steps: 398 309 309 | resident 451 358 356 | total native MB 295.0 | peak MB 705
+new Rows=1000000,Active=4 | native bytes/row after 1, 40, 300 steps: 716 148 138 | resident 823 167 150 | total native MB 131.8 | peak MB 1061
+old Rows=1000000,Active=4 | native bytes/row after 1, 40, 300 steps: 734 552 552 | resident 841 655 653 | total native MB 527.2 | peak MB 1078
+new Rows=100000,Active=4,Random,Churn=1000 | native bytes/row after 1, 40, 300 steps: 1008 706 856 | resident 1096 752 933 | total native MB 81.7 | peak MB 380
+old Rows=100000,Active=4,Random,Churn=1000 | native bytes/row after 1, 40, 300 steps: 1028 891 1018 | resident 1115 959 1116 | total native MB 97.1 | peak MB 384
+old Rows=1000,Active=4 | native bytes/row after 1, 40, 300 steps: 28763 29592 29592 | resident 29036 25858 25858 | total native MB 28.2 | peak MB 303
+new Rows=1000,Active=4 | native bytes/row after 1, 40, 300 steps: 28765 28871 28846 | resident 28856 24854 24821 | total native MB 27.5 | peak MB 305
+old Rows=100,Active=4,Random,Shortest=3000,Spread=1000,Timelines=200 | native bytes/row after 1, 40, 300 steps: 1711447 1711467 1711467 | resident 4248739 4208312 4208312 | total native MB 163.2 | peak MB 737
+new Rows=100,Active=4,Random,Shortest=3000,Spread=1000,Timelines=200 | native bytes/row after 1, 40, 300 steps: 1711536 1821127 1821004 | resident 4246118 3332055 3331973 | total native MB 173.7 | peak MB 796

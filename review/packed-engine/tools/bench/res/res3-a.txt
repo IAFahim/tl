@@ -1,0 +1,8 @@
+shape | old ms | new ms | faster | paired | worst step old/new | setup old/new ms | steps 1..4 old | steps 1..4 new | garbage old/new | packed old/new | state
+Rows=10000,Active=40,Measure=128 | 1.0844 | 0.1275 | 8.51x | 8.54x | 13.54/5.21 | 190.2/186 | 476.81 21.59 2.6 1.13 | 486.82 25.37 0.21 0.13 | 0/0 | 10000/10000 | same
+Rows=50000,Active=100,Measure=48,Burst=6 | 10.5763 | 0.8447 | 12.52x | 12.76x | 47.9/5.4 | 718.7/625.2 | 1746.62 123.16 28.31 16.65 | 1762.6 152.1 1.12 0.93 | 0/0 | 50000/50000 | same
+Rows=1000000,Active=1,Measure=32,Burst=4 | 6.891 | 4.041 | 1.71x | 1.76x | 16.92/12.86 | 284.3/153 | 285.13 47.8 10.81 7.88 | 346.13 55.06 5.83 5.13 | 0/0 | 1000000/1000000 | same
+
+real	0m27.136s
+user	0m25.435s
+sys	0m1.601s

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Tree Condition="'$(Tree)' == ''">/home/user/rv/od-feat</Tree>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <NoWarn>$(NoWarn);TLGEN114</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Tree)/extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
+    <ProjectReference Include="$(Tree)/extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
+    <ProjectReference Include="$(Tree)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" />
+    <ProjectReference Include="$(Tree)/tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+    <ProjectReference Include="$(Tree)/packs/Stats/Tl.Pack.Stats.csproj" />
+    <ProjectReference Include="$(Tree)/packs/Motion/Tl.Pack.Motion.csproj" />
+  </ItemGroup>
+  <Import Project="$(Tree)/src/Tl.Gen.CSharp/build/Tl.Gen.CSharp.targets" />
+</Project>

@@ -1,0 +1,3 @@
+[TlKind] public struct AKind { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref Shine shine) => shine.Soft += total == 0 ? 0 : MathF.Sqrt(total); }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static float On(in TlFrame<AClip> frame) => frame.Clip.Soft; }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

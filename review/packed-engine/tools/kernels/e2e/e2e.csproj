@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>KindSystems</AssemblyName>
+    <RootNamespace>KernE2E</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>14</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NuGetAudit>false</NuGetAudit>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <Tree Condition="'$(Tree)' == ''">/home/user/rv/kern-feat</Tree>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Old)' == '1'"><DefineConstants>$(DefineConstants);OLD</DefineConstants></PropertyGroup>
+  <PropertyGroup><DefineConstants>$(DefineConstants);$(ReviewDefines)</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="obj*/**;bin*/**" />
+    <Reference Include="Tl.Core"><HintPath>$(Tree)/src/Tl.Core/bin/Release/net10.0/Tl.Core.dll</HintPath></Reference>
+    <Reference Include="Tl.Gen.Tlb"><HintPath>$(Tree)/tools/Tl.Gen.Tlb/bin/Release/net10.0/Tl.Gen.Tlb.dll</HintPath></Reference>
+    <Analyzer Include="$(Tree)/src/Tl.Gen.CSharp/bin/Release/netstandard2.0/Tl.Gen.CSharp.dll" />
+  </ItemGroup>
+</Project>

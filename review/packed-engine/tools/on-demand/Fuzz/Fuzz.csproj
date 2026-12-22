@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Tree Condition="'$(Tree)' == ''">/home/user/rv/od-feat</Tree>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <ProjectReference Include="$(Tree)/extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
+    <ProjectReference Include="$(Tree)/extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(Tree)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" AdditionalProperties="TargetFramework=netstandard2.0" />
+    <ProjectReference Include="$(Tree)/tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+  </ItemGroup>
+  <ItemGroup><Compile Remove="Rig.cs" /><None Include="Rig.cs" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+</Project>

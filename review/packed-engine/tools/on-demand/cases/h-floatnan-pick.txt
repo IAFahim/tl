@@ -1,0 +1,4 @@
+public static class Q { public static float N(float f) => f == 0 ? float.NaN : f; }
+[TlKind] public struct AKind { public static void Combine(ref float total, in float next) { if (next > total) total = next; } public static void Apply(in float total, ref Shine shine) => shine.Value += float.IsNaN(total) ? 100 : (int)(total * 4); }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static float On(in TlFrame<AClip> frame) => Q.N(frame.Clip.Soft); }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

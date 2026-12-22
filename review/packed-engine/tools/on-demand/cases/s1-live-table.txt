@@ -1,0 +1,4 @@
+public static class S { public static readonly PlaybackTable Other = new(1, 4); }
+[TlKind] public struct AKind { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static int On(in TlFrame<AClip> frame) => frame.Clip.Amount + S.Other.CountOf(0); }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

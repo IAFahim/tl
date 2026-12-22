@@ -1,0 +1,4 @@
+public struct Rng { public uint S; public int Next(int n) { S = S * 1664525u + 1013904223u; return (int)(S >> 16) % n; } } public static class Dice { public static readonly Rng[] Each = new Rng[4]; }
+[TlKind] public struct AKind { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) => shine.Value = total * 10 + Dice.Each[1].Next(6); }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static int On(in TlFrame<AClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

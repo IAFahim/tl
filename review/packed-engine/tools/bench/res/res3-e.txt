@@ -1,0 +1,5 @@
+shape | old ms | new ms | faster | paired | worst step old/new | setup old/new ms | steps 1..4 old | steps 1..4 new | garbage old/new | packed old/new | state
+Rows=1,Active=1,Measure=512,Burst=64 | 0.0013 | 0.0021 | 0.62x | 0.62x | 0.21/0.45 | 167.5/165.4 | 12.61 0.73 0 0 | 12.4 5.76 0.01 0 | 0/0 | 1/1 | same
+Rows=100,Active=4,Measure=512,Burst=64 | 0.0053 | 0.006 | 0.88x | 0.90x | 0.04/0.03 | 163.1/161.4 | 16.96 0.59 0.02 0.01 | 16.31 5.49 0.01 0.01 | 0/0 | 100/100 | same
+Rows=100,Active=4,Random,Shortest=3000,Spread=1000,Timelines=200,Measure=256,Burst=32 | 0.0118 | 0.0063 | 1.87x | 1.89x | 1.35/0.04 | 526.8/604.1 | 271.55 0.14 0.01 0.01 | 148.64 50.65 0.02 0.01 | 0/0 | 0/100 | same
+Rows=1000,Active=4,Random,Shortest=3000,Spread=1000,Timelines=200,Measure=256,Burst=32 | 0.0973 | 0.0279 | 3.49x | 3.84x | 4.31/7.39 | 512.3/558.4 | 320.3 0.51 0.09 0.08 | 148.13 79.73 0.09 0.05 | 0/0 | 0/1000 | same

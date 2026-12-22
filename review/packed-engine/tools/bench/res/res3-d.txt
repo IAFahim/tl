@@ -1,0 +1,4 @@
+shape | old ms | new ms | faster | paired | worst step old/new | setup old/new ms | steps 1..4 old | steps 1..4 new | garbage old/new | packed old/new | state
+Rows=1000000,Active=1,Workers=4,Measure=32,Burst=4 | 2.148 | 1.3271 | 1.62x | 1.72x | 6.32/6.36 | 338.9/223.7 | 277.37 76.9 4.88 3.25 | 231.63 34.89 3.74 2.57 | 0/0 | 1000000/1000000 | same
+Rows=1000000,Active=2,Workers=4,Measure=32,Burst=4 | 3.0468 | 1.5626 | 1.95x | 2.02x | 4.49/8.63 | 203.2/193.6 | 528.66 60.06 6.07 3.45 | 518.52 27.98 9.59 8.05 | 0/0 | 1000000/1000000 | same
+Rows=10000,Active=40,Workers=4,Measure=128 | 0.4616 | 0.1239 | 3.73x | 3.67x | 1.53/0.29 | 90/104.7 | 123.97 8.78 1.59 0.48 | 128.48 8.54 0.19 0.18 | 0/0 | 10000/10000 | same

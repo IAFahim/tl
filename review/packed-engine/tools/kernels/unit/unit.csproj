@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Kinds</AssemblyName>
+    <RootNamespace>KernReview</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NuGetAudit>false</NuGetAudit>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <Tree Condition="'$(Tree)' == ''">/home/user/rv/kern-feat</Tree>
+  </PropertyGroup>
+  <PropertyGroup><DefineConstants>$(DefineConstants);$(ReviewDefines)</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Tl.Core"><HintPath>$(Tree)/src/Tl.Core/bin/Release/net10.0/Tl.Core.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

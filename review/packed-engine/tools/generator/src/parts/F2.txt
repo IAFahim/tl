@@ -1,0 +1,16 @@
+Fused2_0 eachadd horner horner pulseach fsum grouped bothodd both lane
+Fused2_1 orflag grouped fsum
+Fused2_2 pulseachh entityeach pulseach max idlesum entityeach both eachadd
+Fused2_3 idlesum pulses pulseachh idle entityeach
+Fused2_4 eachh eachh setsum fsum
+Fused2_5 entityeach entityeach pulseach entityeach
+Fused2_6 idlesum idle entityeach pulseach
+Fused2_7 pulseach idlesum fsum pulseachh groupedp
+Fused2_8 entityeach eachh entity both entity entityeach entityeach pulseach
+Fused2_9 idlesum pulseach orflag max idlesum entity
+Fused2_10 groupedp fsum lane both entity
+Fused2_11 groupedp entityeach max entityeach entityeach lane2 lane orflag idle
+Fused2_12 entity entityeach pulseach grouped
+Fused2_13 pulses setsum impure
+Fused2_14 eachadd orflag lane2
+Fused2_15 eachh grouped pick entityeach pickgt both eachh

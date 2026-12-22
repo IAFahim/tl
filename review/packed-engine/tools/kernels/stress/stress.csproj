@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Tl.Systems.Tests</AssemblyName>
+    <RootNamespace>KernStress</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);CS8632;CS0436;CA2014</NoWarn>
+    <Tree Condition="'$(Tree)' == ''">/home/user/rv/kern-feat</Tree>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="obj*/**;bin*/**;game/**" />
+    <ProjectReference Include="game/PackGame.csproj" />
+    <Compile Include="$(Tree)/tests/Tl.Systems.Tests/Pack/PackStressHost.cs;$(Tree)/tests/Tl.Systems.Tests/Pack/PackStressScript.cs;$(Tree)/tests/Tl.Systems.Tests/Pack/PackStressLibrary.cs" />
+    <Reference Include="Tl.Core"><HintPath>$(Tree)/src/Tl.Core/bin/Release/net10.0/Tl.Core.dll</HintPath></Reference>
+    <Reference Include="Tl.Gen.Tlb"><HintPath>$(Tree)/tools/Tl.Gen.Tlb/bin/Release/net10.0/Tl.Gen.Tlb.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

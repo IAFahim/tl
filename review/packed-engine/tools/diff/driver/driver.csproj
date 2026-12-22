@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><AssemblyName>DiffDriver</AssemblyName><NuGetAudit>false</NuGetAudit><TieredPGO>false</TieredPGO><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../contract/contract.csproj" /></ItemGroup>
+</Project>

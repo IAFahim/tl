@@ -1,0 +1,8 @@
+Fused3_0 orflag max pickgt pulseach lane entity lane2 orflag horner lane setsum entity
+Fused3_1 impure groupedp entity max max entity pulseachh lane2 pickgt eachh lane2 pickgt
+Fused3_2 pulseachh setsum grouped horner fsum orflag eachadd bothodd setsum both entity lane pulseachh groupedp idle
+Fused3_3 idlesum pickgt pulseach pick eachadd pickgt entity impure both grouped idle lane2 bothodd idle entityeach
+Fused3_4 pulseach max orflag idle orflag eachh pulses grouped setsum both lane grouped groupedp fsum groupedp
+Fused3_5 orflag orflag pick groupedp lane2 impure lane2 orflag both bothodd pick horner entity lane2 entity
+Fused3_6 idle pickgt setsum bothodd idle idle pick eachadd lane lane eachadd
+Fused3_7 pulses max both entityeach eachh eachadd bothodd setsum horner pick lane max eachadd impure idle

@@ -1,0 +1,3 @@
+[TlKind] public struct AKind { public static void Combine(ref byte total, in byte next) => total += next; public static void Apply(in byte total, ref Shine shine) { shine.Big += -total; shine.Value += (int)(uint)-total; } }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static byte On(in TlFrame<AClip> frame) => (byte)(frame.Clip.Small * 40); }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

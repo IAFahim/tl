@@ -1,0 +1,88 @@
+{
+ "Profile": "full",
+ "Seed": 5000005,
+ "Spec": {
+  "Libraries": [
+   {
+    "Timelines": [
+     {
+      "Name": "t001",
+      "Duration": 1,
+      "Loops": true,
+      "Hold": false,
+      "Next": null,
+      "Channel": null,
+      "Tracks": [
+       {
+        "Type": "Hit",
+        "Clips": [
+         {
+          "Start": 0,
+          "End": 1,
+          "Raw": [
+           5,
+           3,
+           0
+          ]
+         }
+        ]
+       }
+      ],
+      "Markers": []
+     }
+    ]
+   },
+   {
+    "Timelines": [
+     {
+      "Name": "t001",
+      "Duration": 1,
+      "Loops": true,
+      "Hold": false,
+      "Next": null,
+      "Channel": null,
+      "Tracks": [
+       {
+        "Type": "Hit",
+        "Clips": [
+         {
+          "Start": 0,
+          "End": 1,
+          "Raw": [
+           5,
+           3,
+           0
+          ]
+         }
+        ]
+       }
+      ],
+      "Markers": []
+     }
+    ]
+   }
+  ],
+  "Tables": [
+   {
+    "Entities": 1,
+    "Slots": 4,
+    "Reach": 0,
+    "Systems": 0
+   }
+  ],
+  "Workers": 0,
+  "PackLimit": 65536
+ },
+ "Acts": [
+  "Run,0,0,3,1,0,0",
+  "Start,0,0,1,0,0,0",
+  "Tick,0,0,1,0,0,0",
+  "Run,0,0,3,1,0,0",
+  "Tick,0,0,1,0,0,0",
+  "Run,0,0,3,1,0,0",
+  "Speed,0,0,1,40,0,0",
+  "Tick,0,0,1,0,0,0",
+  "Run,0,0,3,1,0,0",
+  "Run,0,0,3,1,0,0"
+ ]
+}

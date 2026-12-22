@@ -1,0 +1,3 @@
+[TlKind] public struct AKind { public static void Combine(ref Hit total, in Hit next) { total.D += next.B; total.B += next.B; } public static void Apply(in Hit total, ref Shine shine) { shine.Value += total.D; } }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static Hit On(in TlFrame<AClip> frame) => new Hit { D = frame.Clip.Amount, B = 3 }; }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

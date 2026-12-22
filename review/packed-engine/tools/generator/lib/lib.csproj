@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>$(Tfm)</TargetFramework><AssemblyName>RvLib</AssemblyName><AllowUnsafeBlocks>$(Unsafe)</AllowUnsafeBlocks><Nullable>enable</Nullable><LangVersion>$(Lang)</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors><ImplicitUsings>disable</ImplicitUsings><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit><UseSharedCompilation>false</UseSharedCompilation>
+  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles><CompilerGeneratedFilesOutputPath>$(Gen)</CompilerGeneratedFilesOutputPath><NoWarn>CS1591;TLGEN113;TLGEN114;TLGEN117</NoWarn><GenerateDocumentationFile>false</GenerateDocumentationFile></PropertyGroup>
+  <ItemGroup><Compile Include="Small.cs;Stub.cs" /><ProjectReference Include="$(Root)/src/Tl.Core/Tl.Core.csproj" />
+  <ProjectReference Include="$(Root)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="Tfm;Lang;Root;Gen;Unsafe" /></ItemGroup>
+</Project>

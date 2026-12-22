@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><AssemblyName>Rv</AssemblyName><OutputPath>../out/feat/$(Part)/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><CompilerGeneratedFilesOutputPath>../out/feat/$(Part)-gen</CompilerGeneratedFilesOutputPath><UseSharedCompilation>false</UseSharedCompilation>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>14</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);CS1718;CS0649;CS1717;CS0414;CS8500</NoWarn>
+    <Tree>/home/user/rv/gen-feat</Tree>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/Host.cs;../src/parts/P$(Part).cs" />
+    <ProjectReference Include="$(Tree)/src/Tl.Core/Tl.Core.csproj" />
+    <ProjectReference Include="$(Tree)/tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+    <ProjectReference Include="$(Tree)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+  </ItemGroup>
+  <Import Project="$(Tree)/src/Tl.Gen.CSharp/build/Tl.Gen.CSharp.targets" />
+</Project>

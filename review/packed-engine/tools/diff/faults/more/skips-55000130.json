@@ -1,0 +1,654 @@
+{
+  "Profile": "skips",
+  "Seed": 55000130,
+  "Spec": {
+    "Libraries": [
+      {
+        "Timelines": [
+          {
+            "Name": "t001",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 51,
+                    "End": 54,
+                    "Raw": [
+                      75,
+                      44,
+                      40
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t002",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 9,
+                    "Raw": [
+                      88,
+                      -5,
+                      -84
+                    ]
+                  },
+                  {
+                    "Start": 9,
+                    "End": 30,
+                    "Raw": [
+                      -95,
+                      97,
+                      76
+                    ]
+                  },
+                  {
+                    "Start": 28,
+                    "End": 37,
+                    "Raw": [
+                      27,
+                      21,
+                      -91
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t003",
+            "Duration": 33,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 3,
+                    "Raw": [
+                      26,
+                      -78,
+                      -2
+                    ]
+                  },
+                  {
+                    "Start": 7,
+                    "End": 16,
+                    "Raw": [
+                      -52,
+                      8,
+                      76
+                    ]
+                  },
+                  {
+                    "Start": 17,
+                    "End": 19,
+                    "Raw": [
+                      13,
+                      10,
+                      -38
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t004",
+            "Duration": 33,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 2,
+                    "Raw": [
+                      54,
+                      94,
+                      -21
+                    ]
+                  },
+                  {
+                    "Start": 1,
+                    "End": 12,
+                    "Raw": [
+                      56,
+                      72,
+                      -12
+                    ]
+                  },
+                  {
+                    "Start": 16,
+                    "End": 27,
+                    "Raw": [
+                      -41,
+                      -23,
+                      19
+                    ]
+                  },
+                  {
+                    "Start": 27,
+                    "End": 33,
+                    "Raw": [
+                      -66,
+                      96,
+                      95
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t005",
+            "Duration": 200,
+            "Loops": false,
+            "Hold": true,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 200,
+                    "Raw": [
+                      -64,
+                      67,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": [
+              {
+                "Item1": 199,
+                "Item2": -1
+              },
+              {
+                "Item1": 199,
+                "Item2": -2
+              },
+              {
+                "Item1": 199,
+                "Item2": 1
+              }
+            ]
+          },
+          {
+            "Name": "t006",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 21,
+                    "Raw": [
+                      88,
+                      -10,
+                      -57
+                    ]
+                  },
+                  {
+                    "Start": 29,
+                    "End": 50,
+                    "Raw": [
+                      81,
+                      5,
+                      7
+                    ]
+                  },
+                  {
+                    "Start": 58,
+                    "End": 65,
+                    "Raw": [
+                      -29,
+                      -57,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t007",
+            "Duration": 47,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": "right",
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 47,
+                    "Raw": [
+                      96,
+                      66,
+                      -73
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t008",
+            "Duration": 13,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 5,
+                    "End": 9,
+                    "Raw": [
+                      66,
+                      -49,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          }
+        ]
+      },
+      {
+        "Timelines": [
+          {
+            "Name": "t001",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 51,
+                    "End": 54,
+                    "Raw": [
+                      75,
+                      44,
+                      40
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t002",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 17,
+                    "Raw": [
+                      22007,
+                      -130798,
+                      -55995
+                    ]
+                  },
+                  {
+                    "Start": 24,
+                    "End": 33,
+                    "Raw": [
+                      -132069,
+                      107771,
+                      -10062
+                    ]
+                  },
+                  {
+                    "Start": 31,
+                    "End": 36,
+                    "Raw": [
+                      77112,
+                      140168,
+                      54934
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t003",
+            "Duration": 31,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 31,
+                    "Raw": [
+                      -1,
+                      -1,
+                      3
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t004",
+            "Duration": 33,
+            "Loops": false,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 2,
+                    "Raw": [
+                      54,
+                      94,
+                      -21
+                    ]
+                  },
+                  {
+                    "Start": 1,
+                    "End": 12,
+                    "Raw": [
+                      56,
+                      72,
+                      -12
+                    ]
+                  },
+                  {
+                    "Start": 16,
+                    "End": 27,
+                    "Raw": [
+                      -41,
+                      -23,
+                      19
+                    ]
+                  },
+                  {
+                    "Start": 27,
+                    "End": 33,
+                    "Raw": [
+                      -66,
+                      96,
+                      95
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t005",
+            "Duration": 200,
+            "Loops": false,
+            "Hold": true,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 200,
+                    "Raw": [
+                      -64,
+                      67,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": [
+              {
+                "Item1": 199,
+                "Item2": -1
+              },
+              {
+                "Item1": 199,
+                "Item2": -2
+              },
+              {
+                "Item1": 199,
+                "Item2": 1
+              }
+            ]
+          },
+          {
+            "Name": "t006",
+            "Duration": 65,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 21,
+                    "Raw": [
+                      88,
+                      -10,
+                      -57
+                    ]
+                  },
+                  {
+                    "Start": 29,
+                    "End": 50,
+                    "Raw": [
+                      81,
+                      5,
+                      7
+                    ]
+                  },
+                  {
+                    "Start": 58,
+                    "End": 65,
+                    "Raw": [
+                      -29,
+                      -57,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t007",
+            "Duration": 47,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": "right",
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 0,
+                    "End": 47,
+                    "Raw": [
+                      96,
+                      66,
+                      -73
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          },
+          {
+            "Name": "t008",
+            "Duration": 13,
+            "Loops": true,
+            "Hold": false,
+            "Next": null,
+            "Channel": null,
+            "Tracks": [
+              {
+                "Type": "Both",
+                "Clips": [
+                  {
+                    "Start": 5,
+                    "End": 9,
+                    "Raw": [
+                      66,
+                      -49,
+                      47
+                    ]
+                  }
+                ]
+              }
+            ],
+            "Markers": []
+          }
+        ]
+      }
+    ],
+    "Tables": [
+      {
+        "Entities": 33,
+        "Slots": 3,
+        "Reach": 0,
+        "Systems": 0
+      }
+    ],
+    "Workers": 0,
+    "PackLimit": 65536
+  },
+  "Acts": [
+    "Start,0,27,2,63,0,0",
+    "Tick,0,0,1,0,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Tick,0,0,1,0,0,0",
+    "Tick,0,0,1,0,0,0",
+    "Tick,0,0,1,0,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Speed,0,27,2,300,1,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Tick,0,0,0,1,0,0",
+    "Tick,0,0,0,0,0,0",
+    "Run,0,0,3,64,0,0",
+    "Tick,0,0,1,0,0,0",
+    "Tick,0,0,1,1,0,0",
+    "Run,0,0,3,64,0,0"
+  ]
+}

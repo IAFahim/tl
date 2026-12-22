@@ -1,0 +1,3 @@
+[TlKind] public struct AKind { public static void Combine(ref float total, in float next) { if (next >= total) total = next; } public static void Apply(in float total, ref Shine shine) => shine.Value += BitConverter.SingleToInt32Bits(total) & 0xff000000 >> 24 == 0 ? 1 : BitConverter.SingleToInt32Bits(total) == 0 ? 3 : 1000; }
+public struct ATrack : ITlTrack<AClip> { [Feeds(typeof(AKind))] public static float On(in TlFrame<AClip> frame) => (frame.WithinClip & 1) == 0 ? -0f : frame.Clip.Amount > 4 ? 0f : -0f; }
+[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }

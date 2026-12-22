@@ -1,0 +1,8 @@
+new Rows=10000,Active=40 | native bytes/row after 1, 40, 300 steps: 5787 3603 3601 | resident 5889 3251 3248 | total native MB 34.4 | peak MB 356
+new Rows=50000,Active=100 | native bytes/row after 1, 40, 300 steps: 9539 1897 1895 | resident 9623 1838 1836 | total native MB 90.4 | peak MB 1000
+new Rows=1000000,Active=1 | native bytes/row after 1, 40, 300 steps: 214 110 108 | resident 233 125 122 | total native MB 103.6 | peak MB 501
+new Rows=1000000,Active=2 | native bytes/row after 1, 40, 300 steps: 378 122 117 | resident 432 138 130 | total native MB 112.1 | peak MB 727
+new Rows=1000000,Active=4 | native bytes/row after 1, 40, 300 steps: 715 148 138 | resident 823 166 146 | total native MB 131.7 | peak MB 1064
+new Rows=100000,Active=4,Random,Churn=1000 | native bytes/row after 1, 40, 300 steps: 1009 709 856 | resident 1099 754 897 | total native MB 81.7 | peak MB 383
+new Rows=1000,Active=4 | native bytes/row after 1, 40, 300 steps: 28530 28661 28635 | resident 29200 25255 25214 | total native MB 27.3 | peak MB 341
+new Rows=100,Active=4,Random,Shortest=3000,Spread=1000,Timelines=200 | native bytes/row after 1, 40, 300 steps: 1754658 1865349 1865227 | resident 4289986 4360314 4360232 | total native MB 177.9 | peak MB 777
