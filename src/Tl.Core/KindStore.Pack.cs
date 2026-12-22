@@ -246,7 +246,11 @@ public sealed unsafe partial class KindStore
         }
         var clock = m.Of(_pack->Clock);
         var back = m.Of(_pack->Backward ? 1 : 0) != 0;
-        if (m.Installing) _pack->Return(clock, back);
+        if (m.Installing)
+        {
+            _packStep++;
+            _pack->Return(clock, back);
+        }
         for (var w = 0; w < words; w++)
         {
             var c = _chunks + w;
