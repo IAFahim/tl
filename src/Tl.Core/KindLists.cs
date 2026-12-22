@@ -82,7 +82,7 @@ public sealed unsafe partial class KindStore
         if (mark == 0) return 0;
         var rows = _packed[word];
         if (side == 1) rows = PulseRows(kind, word, rows);
-        return rows == 0 ? 0 : rows & PackKernels.Marks((ushort*)totals + mark - 1);
+        return rows == 0 ? 0 : rows & PackKernels.Marks(totals, mark);
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -97,7 +97,8 @@ public sealed unsafe partial class KindStore
         return list;
     }
 
-    ulong PulseRows(int kind, int word, ulong rows)
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ulong PulseRows(int kind, int word, ulong rows)
     {
         var from = _packFrom[kind] - (word << 6);
         if (from > 0) rows = from >= 64 ? 0 : rows & ~0ul << from;
@@ -138,7 +139,8 @@ internal unsafe partial struct KindPackBuild
         var cues = side == 2 || !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
         var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
         var mark = Zeroed<int>(Rows);
-        Add(kind, mark, 1).Side = side;
+        ref var plan = ref Add(kind, mark, 1);
+        (plan.Side, plan.Marks) = (side, true);
         ref var list = ref _lists.Add(new Listing { To = KindStore.Listing(kind, side), Used = 16, Room = 4096, At = Zeroed<int>(Rows), Data = Zeroed<byte>(4096) });
         _cues |= cues;
         new Span<Kept>(_kept, _room).Clear();
@@ -197,6 +199,11 @@ internal unsafe partial struct KindPackBuild
                     mark[row] = 1;
                 }
         }
+        if (_known != 0) return true;
+        NativeMemory.AlignedFree(mark);
+        Free4(list.At, list.Data);
+        _plans.Count--;
+        _lists.Count--;
         return true;
     }
 

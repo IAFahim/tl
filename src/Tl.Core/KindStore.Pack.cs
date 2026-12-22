@@ -100,8 +100,8 @@ public sealed unsafe partial class KindStore
                 if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
             return scratch;
         }
-        if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch);
-        else Gather((ushort*)c->Cells, c->Columns, scratch);
+        if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch, lanes | _packKeep);
+        else Gather((ushort*)c->Cells, c->Columns, scratch, lanes | _packKeep);
         if ((_packKeep & ~lanes) == 0) return scratch;
         for (var m = _packKeep; m != 0; m &= m - 1, kept += 16) PackKernels.Line((ulong*)(scratch + Tz(m) * 128), kept);
         c->Kept = _packStep;
@@ -125,11 +125,13 @@ public sealed unsafe partial class KindStore
     public int* PackLane(int kind, byte* totals, int at, int* room) => _pack->Lane(kind, totals, at, room);
 
     [MethodImpl(Inline)]
-    void Gather<TCell>(TCell* cells, int columns, byte* record) where TCell : unmanaged
+    void Gather<TCell>(TCell* cells, int columns, byte* record, ulong lanes = ~0ul) where TCell : unmanaged
     {
         var p = _pack;
-        for (var w = 0; w < p->Words; w++) PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256);
-        for (var f = 0; f < p->Floats; f++) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64);
+        for (var w = 0; w < p->Words; w++)
+            if ((lanes >> 4 * w & 15) != 0) PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256);
+        for (var f = 0; f < p->Floats; f++)
+            if ((lanes >> 4 * p->Words + 2 * f & 3) != 0) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64);
     }
 
     void ReleasePack()
@@ -471,7 +473,7 @@ public sealed unsafe partial class KindStore
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
             }
-            if ((_packStep - w & 63) == 0 && _packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
+            if ((_packStep - w & 63) == 0)
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
