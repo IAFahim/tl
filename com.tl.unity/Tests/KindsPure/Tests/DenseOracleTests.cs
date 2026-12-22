@@ -601,17 +601,20 @@ namespace KindPure
                 UnsafeUtility.MemCpy(data + offset, &entity, sizeof(Entity));
         }
 
-        [TestCase(6)]
-        [TestCase(7)]
-        public unsafe void SnapshotRoundTripsAndReplaysPendingPulseLanesBitExactly(int format)
+        [TestCase(6, true)]
+        [TestCase(8, true)]
+        [TestCase(6, false)]
+        [TestCase(8, false)]
+        public unsafe void SnapshotRoundTripsAndReplaysPendingPulseLanesBitExactly(int format, bool dense)
         {
             const uint key = 0x73355a61u;
-            using var world = WarmHitAtTick3(KindPureDispatch.DispatchWorld.Library(), true, key: key);
+            using var world = WarmHitAtTick3(KindPureDispatch.DispatchWorld.Library(), dense, key: key);
+            var queued = dense ? 0 : 1;
             world.Schedule(1ul);
             Assert.AreEqual(100, world.Health);
             var index = world.LibrarySingleton.Kinds;
             var damage = index.KindOf(KindPureDispatch.DamageKind.Id);
-            Assert.AreEqual(1, CountPendingHits(in index, damage));
+            Assert.AreEqual(queued, CountPendingHits(in index, damage));
 
             var snapshotter = default(TimelineSnapshotter);
             var pending = TimelineSnapshot.Create(Allocator.Persistent);
@@ -631,7 +634,7 @@ namespace KindPure
 
                 Assert.IsTrue(snapshotter.Restore(world.Entities, in pending));
                 Assert.AreEqual(100, world.Health);
-                Assert.AreEqual(1, CountPendingHits(in index, damage));
+                Assert.AreEqual(queued, CountPendingHits(in index, damage));
                 Assert.IsTrue(snapshotter.Capture(world.Entities, ref replayed));
                 CollectionAssert.AreEqual(pendingBytes, replayed.Data.AsArray().ToArray());
 
@@ -1184,7 +1187,7 @@ namespace KindPure
                 Assert.AreEqual("", FirstDifference(dense, plain, update));
                 Assert.AreEqual(3, dense.Entities.GetComponentData<Movement_StaminaData>(dense.Rows[0]).Value.Value);
             }
-            Assert.AreEqual(0, dense.DenseRows());
+            Assert.AreEqual(1, dense.DenseRows());
             for (var step = 0; step < 4; step++)
             {
                 dense.Step(true);
