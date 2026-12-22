@@ -65,7 +65,7 @@ namespace Tl.Gen.Unity
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
             W(writer, "{");
             for (var s = 0; s < systems.Count; s++)
-                W(writer, "_system" + s + ".Tables(index, dependsOn);");
+                W(writer, "if ((Skip >> " + s + " & 1) == 0) _system" + s + ".Tables(index, dependsOn);");
             W(writer, "Register(in index);");
             for (var s = 0; s < systems.Count; s++)
                 W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Schedule(ref state, view, index, forward, dependsOn);");
