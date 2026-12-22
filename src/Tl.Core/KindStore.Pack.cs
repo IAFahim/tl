@@ -342,8 +342,6 @@ public sealed unsafe partial class KindStore
             Refill(0, words);
         }
         _packLead = 0;
-        _packLive = p->Kinds;
-        _packOwed = p->Pulses;
     }
 
     void Keep(int words)
@@ -372,6 +370,7 @@ public sealed unsafe partial class KindStore
         {
             var c = _chunks + w;
             var packed = _packed[w];
+            var done = 0ul;
             if (packed != 0)
             {
                 if (_packTurned == _packStep)
@@ -380,13 +379,12 @@ public sealed unsafe partial class KindStore
                     for (var bits = packed; bits != 0; bits &= bits - 1)
                         if (!Redue((w << 6) + Tz(bits), step)) Undense((w << 6) + Tz(bits));
                 }
-                var done = c->Finite == 0 ? 0 : PackKernels.Equal(c->Due, to) & c->Finite;
-                if (closed != null) done |= closed[w] & _packed[w];
-                for (; done != 0; done &= done - 1) Undense((w << 6) + Tz(done));
+                for (var bits = closed == null ? 0 : closed[w] & _packed[w]; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
+                if (c->Finite != 0) done = PackKernels.Equal(c->Due, to) & c->Finite;
             }
             var tries = _tries[w];
+            _tries[w] = done;
             if (tries == 0) continue;
-            _tries[w] = 0;
             tries &= _players.PlayingBits[w] & ~_packed[w];
             if (closed != null) tries &= ~closed[w];
             for (; tries != 0; tries &= tries - 1) TryPack((w << 6) + Tz(tries), step);
@@ -394,6 +392,34 @@ public sealed unsafe partial class KindStore
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
         }
+    }
+
+    bool Land(int entity, int step)
+    {
+        Settle(entity);
+        var slots = _players.SlotsOf(entity);
+        var n = _players.CountOf(entity);
+        int due = ushort.MaxValue - 1;
+        for (var pass = 0; pass < 2; pass++)
+            for (var i = 0; i < n; i++)
+            {
+                var s = slots + i;
+                if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
+                int t = s->Timeline - 1, d = (s->Flags & Reverse) != 0 != step < 0 ? 1 : 0;
+                if (pass == 0 && s->Tick == (d == 0 ? 0 : _pack->Duration[t] - 1) && (_tls[t].Loop == 0 || (s->Flags & HasSideState) != 0)) return false;
+                var cell = _t.PulseCell(t, s->Tick, d);
+                var kinds = cell < 0 ? 0 : _pulseMasks[cell] & ~_pack->Pulses;
+                if (pass == 0)
+                {
+                    if ((kinds & ~_t.FastPulseMask) != 0) return false;
+                    due = Math.Min(due, DueOf(entity, i, s, step));
+                    continue;
+                }
+                for (; kinds != 0; kinds &= kinds - 1)
+                    if (_tables[Tz(kinds)]->IsEnabled(entity)) _pulseHits[Tz(kinds)].Push(entity, cell, i);
+            }
+        SetDue(_chunks + (entity >> 6), entity, due == ushort.MaxValue - 1 ? ushort.MaxValue : due + 1, step);
+        return true;
     }
 
     bool Redue(int entity, int step)
