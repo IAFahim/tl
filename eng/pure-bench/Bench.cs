@@ -1,0 +1,108 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using KindPure;
+using Tl.Unity;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Jobs.LowLevel.Unsafe;
+using UnityEngine.Profiling;
+
+namespace PureBench
+{
+    public static class Bench
+    {
+        public static void Run()
+        {
+            var log = Arg("-pureLog", "PureBench.log");
+            var arm = Arg("-pureArm", "head");
+            var shapes = Arg("-pureShapes", "10000x40,50000x100,1000000x2,1000000x4");
+            var workers = Arg("-pureWorkers", "11,0");
+            var warm = int.Parse(Arg("-pureWarm", "72"), CultureInfo.InvariantCulture);
+            var measure = int.Parse(Arg("-pureMeasure", "64"), CultureInfo.InvariantCulture);
+            Unity.Burst.BurstCompiler.Options.EnableBurstCompileSynchronously = true;
+            Unity.Burst.BurstCompiler.Options.EnableBurstSafetyChecks = false;
+            JobsUtility.JobDebuggerEnabled = false;
+            NativeLeakDetection.Mode = NativeLeakDetectionMode.Disabled;
+            using var writer = new StreamWriter(log, true);
+            var library = PureShapeBench.Library(PureShapeBench.LiveTracks);
+            Cell(null, arm, library, 200, 16, 2, 8, 8);
+            foreach (var shape in shapes.Split(','))
+            {
+                var parts = shape.Split('x');
+                foreach (var count in workers.Split(','))
+                    Cell(writer, arm, library, int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(count), warm, measure);
+            }
+        }
+
+        static string Arg(string name, string fallback)
+        {
+            var args = Environment.GetCommandLineArgs();
+            var at = Array.IndexOf(args, name);
+            return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback;
+        }
+
+        static double Resident()
+        {
+            foreach (var line in File.ReadLines("/proc/self/status"))
+                if (line.StartsWith("VmRSS:", StringComparison.Ordinal))
+                    return long.Parse(line.Substring(6).Replace("kB", "").Trim(), CultureInfo.InvariantCulture) / 1024.0;
+            return 0;
+        }
+
+        static void Cell(StreamWriter writer, string arm, byte[] library, int rows, int active, int workers, int warm, int measure)
+        {
+            GC.Collect();
+            JobsUtility.JobWorkerCount = Math.Min(workers, JobsUtility.JobWorkerMaximumCount);
+            var held = Profiler.GetTotalAllocatedMemoryLong();
+            var resident = Resident();
+            var clock = Stopwatch.StartNew();
+            using var game = PureShapeBench.World(library, rows, active);
+            var built = clock.Elapsed.TotalMilliseconds;
+            game.Step();
+            game.Entities.CompleteAllTrackedJobs();
+            var first = clock.Elapsed.TotalMilliseconds;
+            game.Step();
+            game.Entities.CompleteAllTrackedJobs();
+            var second = clock.Elapsed.TotalMilliseconds;
+            game.Step();
+            game.Entities.CompleteAllTrackedJobs();
+            var third = clock.Elapsed.TotalMilliseconds;
+            var warmest = 0.0;
+            for (var i = 3; i < warm; i++)
+            {
+                var start = Stopwatch.GetTimestamp();
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+                warmest = Math.Max(warmest, Since(start));
+            }
+            var samples = new double[measure];
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < measure; i++)
+            {
+                var start = Stopwatch.GetTimestamp();
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+                samples[i] = Since(start);
+            }
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            var mean = 0.0;
+            foreach (var sample in samples) mean += sample / measure;
+            Array.Sort(samples);
+            var bytes = Profiler.GetTotalAllocatedMemoryLong() - held;
+            var grown = Resident() - resident;
+            var chunks = game.Entities.GetChunk(game.Rows[0]).Archetype;
+            if (writer == null) return;
+            var line = string.Format(CultureInfo.InvariantCulture,
+                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
+                arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - second, warmest,
+                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, game.DenseRows(), game.Hash());
+            writer.WriteLine(line);
+            writer.Flush();
+            UnityEngine.Debug.Log(line);
+        }
+
+        static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+    }
+}

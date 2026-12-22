@@ -1,6 +1,6 @@
 {
-  "name": "Tl.Unity.PackProbe",
-  "rootNamespace": "PackProbe",
+  "name": "Tl.Unity.PureBench",
+  "rootNamespace": "PureBench",
   "references": [
     "Tl.Core",
     "Tl.Unity",
@@ -15,6 +15,7 @@
     "Editor"
   ],
   "allowUnsafeCode": true,
+  "overrideReferences": false,
   "autoReferenced": false,
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS"
