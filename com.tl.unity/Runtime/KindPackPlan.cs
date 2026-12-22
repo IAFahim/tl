@@ -1,3 +1,8 @@
+#if NET
+using PackMemory = System.Runtime.InteropServices.NativeMemory;
+#else
+using PackMemory = Tl.NativeAlloc;
+#endif
 using System;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -502,11 +507,11 @@ namespace Tl.Unity
 
             PackTables* Take(global::Tl.KindPack* p)
             {
-                global::Tl.NativeAlloc.AlignedFree(p->Frame);
-                global::Tl.NativeAlloc.AlignedFree(p->Rise);
-                global::Tl.NativeAlloc.AlignedFree(p->Where);
-                global::Tl.NativeAlloc.AlignedFree(p->Now);
-                global::Tl.NativeAlloc.AlignedFree(p->Used);
+                PackMemory.AlignedFree(p->Frame);
+                PackMemory.AlignedFree(p->Rise);
+                PackMemory.AlignedFree(p->Where);
+                PackMemory.AlignedFree(p->Now);
+                PackMemory.AlignedFree(p->Used);
                 p->Frame = null;
                 p->Rise = null;
                 p->Where = null;
