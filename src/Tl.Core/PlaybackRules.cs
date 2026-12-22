@@ -344,6 +344,11 @@ public static unsafe class PlaybackRules
 
     static AdvanceResult Step(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward, MotionHistory* history)
     {
+        if ((slot.Phase & Owes) != 0)
+        {
+            slot.Phase &= 0xFF ^ Owes;
+            Plain(ref slot);
+        }
         for (var crossings = Moves(slot.Flags, forward) ? Cross(ref slot) : 1; crossings > 0; crossings--)
         {
             var result = TryAdvance(ref slot, timelines, timelineCount, forward)
