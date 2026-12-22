@@ -12,7 +12,7 @@ public interface IArm : IDisposable
     void Resume(int entity, ushort timeline);
     void Seek(int entity, ushort timeline, int tick);
     void Reverse(int entity, ushort timeline, bool reverse);
-    void Step(TlWorkers? workers);
+    void Step(TlWorkers? workers, bool forward = true);
     int TickOf(int entity, int slot, out ushort timeline);
     bool HasRoom(int entity);
     PureColumns Columns { get; }
@@ -76,9 +76,9 @@ public sealed unsafe class TodayArm : IArm
     public void Seek(int entity, ushort timeline, int tick) => _players.Seek(entity, timeline, (ushort)tick);
     public void Reverse(int entity, ushort timeline, bool reverse) => _players.Reverse(entity, timeline, reverse);
 
-    public void Step(TlWorkers? workers)
+    public void Step(TlWorkers? workers, bool forward = true)
     {
-        _world.Tick(_players, true, workers);
+        _world.Tick(_players, forward, workers);
         var c = _columns.View;
         var movement = new Movement
         {
@@ -86,8 +86,8 @@ public sealed unsafe class TodayArm : IArm
             JumpPower = new ReadOnlySpan<JumpPower>(c.JumpPower, _entities), Stamina = new Span<Stamina>(c.Stamina, _entities),
         };
         var vitals = new Vitals { Health = new Span<Health>(c.Health, _entities) };
-        if (workers is null) { movement.Run(_world, _players, true); vitals.Run(_world, _players, true); }
-        else { movement.Run(_world, _players, true, workers); vitals.Run(_world, _players, true, workers); }
+        if (workers is null) { movement.Run(_world, _players, forward); vitals.Run(_world, _players, forward); }
+        else { movement.Run(_world, _players, forward, workers); vitals.Run(_world, _players, forward, workers); }
     }
 
     public int TickOf(int entity, int slot, out ushort timeline)
@@ -129,7 +129,7 @@ public sealed class EdgeArm<TSum> : IArm where TSum : unmanaged, System.Numerics
     public void Resume(int entity, ushort timeline) => Schedule.Resume(entity, timeline);
     public void Seek(int entity, ushort timeline, int tick) => Schedule.Seek(entity, timeline, tick);
     public void Reverse(int entity, ushort timeline, bool reverse) => Schedule.Reverse(entity, timeline, reverse);
-    public void Step(TlWorkers? workers) => Schedule.Step(workers);
+    public void Step(TlWorkers? workers, bool forward = true) => Schedule.Step(workers, forward);
     public int TickOf(int entity, int slot, out ushort timeline) => Schedule.TickOf(entity, slot, out timeline);
 
     public void Dispose()

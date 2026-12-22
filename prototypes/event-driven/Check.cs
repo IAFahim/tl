@@ -29,7 +29,7 @@ public static unsafe class Check
                                 using IArm edge = mode == SumMode.Double
                                     ? new EdgeArm<double>(new PureTables<double>(timelines, mode), 200, slots, 6 + seed, true)
                                     : new EdgeArm<float>(new PureTables<float>(timelines, mode), 200, slots, 6 + seed, true);
-                                var line = Compare(today, edge, 200, slots, shape.Timelines, steps, ops, seed, mode == SumMode.Double && lifts == "fraction", ends != "chain", workers);
+                                var line = Compare(today, edge, 200, slots, shape.Timelines, steps, ops, seed, mode == SumMode.Double && lifts == "fraction", ends != "chain", ends != "chain" && seed % 2 == 0, workers);
                                 if (line.StartsWith("FAIL", StringComparison.Ordinal)) failures++;
                                 Console.WriteLine($"ends={ends} lifts={lifts} ops={ops} slots={slots} sum={mode} certified={certified} seed={seed} {line}");
                             }
@@ -39,7 +39,7 @@ public static unsafe class Check
         return failures == 0 ? 0 : 1;
     }
 
-    static string Compare(IArm today, IArm edge, int entities, int slots, int timelines, int steps, bool ops, int seed, bool rounds, bool reverses, Tl.TlWorkers? workers)
+    static string Compare(IArm today, IArm edge, int entities, int slots, int timelines, int steps, bool ops, int seed, bool rounds, bool reverses, bool turns, Tl.TlWorkers? workers)
     {
         var random = new Random(seed * 7919);
         for (var e = 0; e < entities; e++)
@@ -51,6 +51,7 @@ public static unsafe class Check
                 edge.Start(e, timeline, at);
             }
         var worst = 0d;
+        var forward = true;
         long count = 0;
         for (var step = 0; step < steps; step++)
         {
@@ -76,8 +77,9 @@ public static unsafe class Check
                             case 8: arm.Reverse(e, timeline, false); break;
                         }
                 }
-            today.Step(null);
-            edge.Step(workers);
+            if (turns && random.Next(40) == 0) forward = !forward;
+            today.Step(null, forward);
+            edge.Step(workers, forward);
             var a = today.Columns;
             var b = edge.Columns;
             for (var e = 0; e < entities; e++)

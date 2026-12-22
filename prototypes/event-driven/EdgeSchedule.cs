@@ -7,7 +7,7 @@ namespace EventDriven;
 
 public struct Lane
 {
-    public int Rows, Duration, Clock, Members;
+    public int Rows, Backs, Duration, Clock, Members;
     public ushort Mirror, Next;
     public byte Loops, Holds, Channel, Mirrored;
 }
@@ -40,9 +40,10 @@ public unsafe interface IHeld
     void Enter(uint member, int row, bool begins);
     void Leave(uint member, int row);
     void Settle(EdgeSlots slots, int first, int end);
+    void Rebuild(EdgeSlots slots, int entity);
 }
 
-public readonly unsafe struct EdgeSlots(Lane* lanes, uint* slots, ushort* tops, int stride)
+public readonly unsafe struct EdgeSlots(Lane* lanes, uint* slots, ushort* tops, int stride, bool forward)
 {
     public const uint Empty = uint.MaxValue, Aside = 0x8000_0000;
 
@@ -59,7 +60,8 @@ public readonly unsafe struct EdgeSlots(Lane* lanes, uint* slots, ushort* tops, 
         if ((int)word < 0) return -1;
         var lane = lanes + (word >> 16);
         var tick = (int)(ushort)word + lane->Clock;
-        return lane->Rows + (tick >= lane->Duration ? tick - lane->Duration : tick);
+        if (tick >= lane->Duration) tick -= lane->Duration;
+        return forward ? lane->Rows + tick : lane->Backs - tick;
     }
 }
 
@@ -92,7 +94,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
     readonly Tile* _tiles;
     readonly uint* _slots;
     readonly ushort* _tops;
-    bool _mirrors;
+    bool _mirrors, _unpark, _forward = true;
     int _sideCount, _sideCapacity, _sideFree = -1, _pendingCount, _pendingCapacity;
     Side* _sides;
     int* _pending;
@@ -123,7 +125,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         _tops = Native.Zeroed<ushort>(entities);
     }
 
-    public EdgeSlots Slots => new(_lanes, _slots, _tops, _stride);
+    public EdgeSlots Slots => new(_lanes, _slots, _tops, _stride, _forward);
     public int TileCount => _tileCount;
 
     public long NativeBytes
@@ -168,7 +170,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
             var side = SideAt(entity, i, timeline);
             if (side == null || !side->Paused) continue;
             side->Paused = false;
-            if (side->Wait == Wait.Parked && _lanes[side->Lane].Mirrored == 0) { side->Wait = Wait.Starting; Queue(Index(side)); }
+            _unpark = true;
             if (side->Wait == Wait.Paused) { var s = Take(entity, i); Insert(entity, i, s.Lane, s.Tick, false); }
         }
     }
@@ -178,14 +180,23 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         if (reverse) EnsureMirrors();
         for (var i = 0; i < _tops[entity]; i++)
         {
-            if (!Live(_slots[(nint)entity * _stride + i], out var lane) || lane % _timelines != timeline - 1 || _lanes[lane].Mirrored != 0 == reverse) continue;
+            if (!Live(_slots[(nint)entity * _stride + i], out var lane) || lane % _timelines != timeline - 1) continue;
+            var turns = _lanes[lane].Mirrored != 0 != reverse;
             var mirror = _lanes[lane].Mirror;
             var last = _lanes[lane].Duration - 1;
             var side = SideAt(entity, i, timeline);
-            if (side == null) { var tick = Remove(entity, i); Insert(entity, i, mirror, last - tick, false); continue; }
-            side->Lane = mirror;
-            side->Tick = (ushort)(last - side->Tick);
-            if (side->Tick != 0 || side->Wait != Wait.Ended && (side->Wait != Wait.Parked || side->Paused || _lanes[mirror].Mirrored != 0)) continue;
+            if (side == null)
+            {
+                if (turns) Insert(entity, i, mirror, last - Remove(entity, i), false);
+                continue;
+            }
+            if (turns)
+            {
+                side->Lane = mirror;
+                side->Tick = (ushort)(last - side->Tick);
+            }
+            _unpark = true;
+            if (side->Tick != 0 || side->Wait != Wait.Ended) continue;
             side->Wait = Wait.Starting;
             Queue(Index(side));
         }
@@ -205,18 +216,47 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
             lane = side.Lane;
             tick = side.Tick;
         }
-        else tick = Slots.RowOf(entity, slot) - _lanes[lane].Rows;
+        else tick = TickAt(word);
         timeline = (ushort)(lane % _timelines + 1);
         return _lanes[lane].Mirrored == 0 ? tick : _lanes[lane].Duration - 1 - tick;
     }
 
-    public void Step(Tl.TlWorkers? workers = null)
+    public void Step(Tl.TlWorkers? workers = null, bool forward = true)
     {
+        if (forward != _forward) Turn(forward);
+        if (_unpark) Unpark();
         Schedule();
         if (_pendingCount == 0) { Tiles(workers, 3); return; }
         Tiles(workers, 1);
         Admit();
         Tiles(workers, 2);
+    }
+
+    void Turn(bool forward)
+    {
+        _forward = forward;
+        for (var e = 0; e < _entities; e++) if (_tops[e] != 0) Held.Rebuild(Slots, e);
+        _unpark = true;
+    }
+
+    void Unpark()
+    {
+        _unpark = false;
+        for (var i = 0; i < _sideCount; i++)
+        {
+            if (_sides[i].Wait != Wait.Parked || _sides[i].Paused || _lanes[_sides[i].Lane].Mirrored != 0 == _forward) continue;
+            _sides[i].Wait = Wait.Starting;
+            Queue(i);
+        }
+    }
+
+    int RowAt(Lane* lane, int tick) => _forward ? lane->Rows + tick : lane->Backs - tick;
+
+    int TickAt(uint word)
+    {
+        var lane = _lanes + (word >> 16);
+        var tick = (int)(ushort)word + lane->Clock;
+        return tick >= lane->Duration ? tick - lane->Duration : tick;
     }
 
     void Schedule()
@@ -226,31 +266,35 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         for (var l = 0; l < lanes; l++)
         {
             var lane = _lanes + l;
-            var clock = lane->Clock + 1;
+            var clock = _forward ? lane->Clock + 1 : lane->Clock - 1;
             if (clock == lane->Duration) clock = 0;
+            if (clock < 0) clock = lane->Duration - 1;
             lane->Clock = clock;
+            var source = _forward ? l : lane->Mirror;
             if (lane->Members == 0) continue;
             for (var k = 0; k < THeld.Kinds; k++)
             {
                 var set = _edges + k;
                 var hit = set->Hits + set->Count;
                 var ticks = set->Ticks;
-                var last = set->First[l + 1];
-                for (var e = set->First[l]; e < last; e++, hit++)
+                var last = set->First[source + 1];
+                for (var e = set->First[source]; e < last; e++, hit++)
                 {
-                    var phase = ticks[e] - clock;
+                    var phase = (_forward ? ticks[e] : lane->Duration - 1 - ticks[e]) - clock;
                     hit->Row = lane->Rows + phase + (phase >> 31 & lane->Duration);
                     hit->Edge = e;
                 }
                 set->Count = (int)(hit - set->Hits);
             }
-            if (lane->Loops == 0) Finish((ushort)l, clock == 0 ? 0 : lane->Duration - clock);
+            if (lane->Loops == 0) Finish((ushort)l, _forward ? clock == 0 ? 0 : lane->Duration - clock : lane->Duration - 1 - clock);
         }
     }
 
     void Finish(ushort l, int phase)
     {
         var lane = _lanes + l;
+        var last = _forward ? lane->Duration - 1 : 0;
+        var rises = lane->Mirrored != 0 != _forward;
         for (var t = 0; t < _tileCount; t++)
         {
             var list = _tiles[t].Lists + lane->Rows + phase;
@@ -261,10 +305,10 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
             {
                 var entity = (int)(members[i] >> 8);
                 var slot = (int)(byte)members[i];
-                Held.Leave(members[i], lane->Rows + lane->Duration - 1);
-                if (lane->Mirrored != 0) Put(entity, slot, l, lane->Duration - 1, Wait.Parked);
-                else if (lane->Next != 0) Put(entity, slot, (ushort)(lane->Next - 1), 0, Wait.Starting);
-                else if (lane->Holds != 0) Put(entity, slot, l, lane->Duration - 1, Wait.Ended);
+                Held.Leave(members[i], RowAt(lane, last));
+                if (!rises && _forward) Put(entity, slot, l, last, Wait.Parked);
+                else if (rises && lane->Next != 0) Put(entity, slot, (ushort)(lane->Next - 1), _forward ? 0 : _lanes[lane->Next - 1].Duration - 1, Wait.Starting);
+                else if (lane->Holds != 0) Put(entity, slot, l, last, Wait.Ended);
                 else _slots[(nint)entity * _stride + slot] = EdgeSlots.Empty;
             }
             _tiles[t].Live -= list->Count;
@@ -295,7 +339,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
                     var s = side;
                     if (s.Paused)
                     {
-                        if (s.Wait == Wait.Starting) { Held.Enter(Member(s.Entity, s.Slot), _lanes[s.Lane].Rows + s.Tick, true); Held.Leave(Member(s.Entity, s.Slot), _lanes[s.Lane].Rows + s.Tick); }
+                        if (s.Wait == Wait.Starting) { Held.Enter(Member(s.Entity, s.Slot), RowAt(_lanes + s.Lane, s.Tick), true); Held.Leave(Member(s.Entity, s.Slot), RowAt(_lanes + s.Lane, s.Tick)); }
                         side.Wait = Wait.Paused;
                         break;
                     }
@@ -450,13 +494,13 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         ref var word = ref _slots[(nint)entity * _stride + slot];
         if ((int)word < 0) return Take(entity, slot).Tick;
         var lane = _lanes + (word >> 16);
-        var row = Slots.RowOf(entity, slot);
+        var tick = TickAt(word);
         var list = _tiles[entity >> _shift].Lists + lane->Rows + (ushort)word;
-        Held.Leave(Member(entity, slot), row);
+        Held.Leave(Member(entity, slot), RowAt(lane, tick));
         Unlink(_tiles + (entity >> _shift), list, Member(entity, slot));
         lane->Members--;
         word = EdgeSlots.Empty;
-        return row - lane->Rows;
+        return tick;
     }
 
     void Insert(int entity, int slot, ushort l, int tick, bool begins)
@@ -467,7 +511,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         _slots[(nint)entity * _stride + slot] = (uint)l << 16 | (uint)phase;
         lane->Members++;
         Link(_tiles + (entity >> _shift), _tiles[entity >> _shift].Lists + lane->Rows + phase, Member(entity, slot));
-        Held.Enter(Member(entity, slot), lane->Rows + tick, begins);
+        Held.Enter(Member(entity, slot), RowAt(lane, tick), begins);
     }
 
     void Put(int entity, int slot, ushort lane, int tick, Wait wait, bool paused = false)

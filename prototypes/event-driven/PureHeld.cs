@@ -293,6 +293,22 @@ public unsafe struct PureHeld<TSum> : IHeld, IDisposable where TSum : unmanaged,
         }
     }
 
+    public void Rebuild(EdgeSlots slots, int entity)
+    {
+        var lift = -TSum.Zero;
+        var lifts = 0;
+        for (var i = 0; i < slots.TopOf(entity); i++)
+        {
+            var row = slots.RowOf(entity, i);
+            if (row < 0 || At(row)->Lifts == 0) continue;
+            lift += At(row)->Lift;
+            lifts++;
+        }
+        _lift[entity] = lift;
+        Count(entity, lifts - _lifts[entity]);
+        Refold(slots, entity);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     void Refold(EdgeSlots slots, int entity)
     {

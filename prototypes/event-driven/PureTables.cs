@@ -50,7 +50,7 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
             Lanes[l] = new Lane
             {
                 Rows = rows, Duration = duration, Mirror = (ushort)(mirrored ? l - n : l + n),
-                Next = (ushort)(timeline.Next is { } next ? names[next] + 1 : 0), Loops = timeline.Loops ? (byte)1 : (byte)0,
+                Next = (ushort)(timeline.Next is { } next ? names[next] + 1 + (mirrored ? n : 0) : 0), Loops = timeline.Loops ? (byte)1 : (byte)0,
                 Holds = timeline.Hold ? (byte)1 : (byte)0, Channel = channel, Mirrored = mirrored ? (byte)1 : (byte)0,
             };
             var values = new Segment<TSum>[duration];
@@ -80,6 +80,7 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
             }
             for (var k = 0; k < ticks.Length; k++) first[k][l + 1] = ticks[k].Count;
         }
+        for (var l = 0; l < n * 2; l++) Lanes[l].Backs = Lanes[Lanes[l].Mirror].Rows + Lanes[l].Duration - 1;
         EdgeSets = ticks.Select((t, k) => (t.ToArray(), first[k])).ToArray();
         (Lifts, LiftCounts, Picks, Hurts, Stats) = (lifts.ToArray(), counts.ToArray(), picks.ToArray(), hurts.ToArray(), stats.ToArray());
         Segments = segments.ToArray();
