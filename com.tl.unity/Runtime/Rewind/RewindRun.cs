@@ -41,6 +41,8 @@ namespace Tl.Unity
             if (world->Looking) GoTo(manager, world, world->Latest);
             Dig(manager, world, int.MaxValue);
             var (entity, handovers) = (world->Switch, world->Handovers);
+            Forget(world);
+            foreach (var query in new[] { world->Library, world->Step, world->Dense, world->Clock, world->Closed, world->Ticker, world->Params }) query.Dispose();
             RewindWorld.Release(world);
             if (!manager.Exists(entity)) return;
             manager.RemoveComponent<TlRewindBuffer>(entity);
@@ -110,8 +112,6 @@ namespace Tl.Unity
                 var kept = world->Kept[i];
                 if (!types.Exists(type => type.Type.TypeIndex == kept.Type.TypeIndex)) types.Add(kept);
             }
-            var asked = new ComponentType[types.Count];
-            for (var i = 0; i < asked.Length; i++) asked[i] = types[i].Type;
             foreach (var events in registry.EventBuffers)
             {
                 var type = Describe(ComponentType.ReadWrite(events), true);
@@ -120,12 +120,32 @@ namespace Tl.Unity
             }
             if (types.Count > RewindHandles.Capacity) throw new InvalidOperationException($"The rewind buffer keeps at most {RewindHandles.Capacity} component types, and this world has {types.Count}. Leave some out with Leave.");
             foreach (var type in types) world->Types.Add(type);
-            world->Rows = manager.CreateEntityQuery(new EntityQueryDesc
+            Forget(world);
+            var plain = types.FindAll(type => type.Shape != RewindShape.Event && !type.Switches);
+            var switched = types.FindAll(type => type.Switches && IsKept(world, type));
+            for (var from = 0; from == 0 || from < switched.Count; from += 8)
             {
-                Any = asked,
-                None = new[] { ComponentType.ReadOnly<TlRewind>() },
-                Options = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IgnoreComponentEnabledState,
-            });
+                var asked = plain.ConvertAll(type => type.Type);
+                for (var i = from; i < switched.Count && i < from + 8; i++) asked.Add(switched[i].Type);
+                world->Sets.Add(manager.CreateEntityQuery(new EntityQueryDesc
+                {
+                    Any = asked.ToArray(),
+                    None = new[] { ComponentType.ReadOnly<TlRewind>() },
+                    Options = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IgnoreComponentEnabledState,
+                }));
+            }
+        }
+
+        static bool IsKept(RewindWorld* world, RewindType type)
+        {
+            for (var i = 0; i < world->Kept.Length; i++) if (world->Kept[i].Type.TypeIndex == type.Type.TypeIndex) return true;
+            return false;
+        }
+
+        static void Forget(RewindWorld* world)
+        {
+            for (var i = 0; i < world->Sets.Length; i++) world->Sets[i].Dispose();
+            world->Sets.Clear();
         }
 
         internal static bool IsStale(RewindWorld* world) => world->Stale || world->Generation != GenerationOf(world);
@@ -212,7 +232,8 @@ namespace Tl.Unity
             }
             if (!world->Ticker.IsEmptyIgnoreFilter) frame.Counters = world->Ticker.GetSingleton<TimelineKindTick>().Counters;
             if (!world->Library.IsEmptyIgnoreFilter) frame.Index = world->Library.GetSingleton<TimelineLibrary>().Kinds;
-            var job = new RewindSurveyJob { World = world, EntityHandle = entities, Tick = tick }.Schedule(world->Rows, dependency);
+            var job = dependency;
+            for (var i = 0; i < world->Sets.Length; i++) job = new RewindSurveyJob { World = world, EntityHandle = entities, Tick = tick }.Schedule(world->Sets[i], job);
             job = new RewindRecordJob { World = world, Handles = handles, Storage = storage, DestroyedHandle = destroyed, DisabledHandle = disabled, Tick = tick, Version = version, Keeps = keeps }.Schedule(&world->BlockCount, 4, job);
             job = new RewindTidyJob { World = world, Version = version }.Schedule(job);
             job = RewindParamJob.Record(world, tick, keeps, job);

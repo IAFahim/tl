@@ -172,9 +172,10 @@ namespace Tl.Unity
         internal uint Generation, Surveyed, Landed;
         internal int Missing;
         internal JobHandle Job;
-        internal EntityQuery Rows, Library, Step, Dense, Clock, Closed, Ticker, Params;
+        internal EntityQuery Library, Step, Dense, Clock, Closed, Ticker, Params;
         internal UnsafeList<RewindType> Types, Kept;
         internal UnsafeList<ComponentType> Left;
+        internal UnsafeList<EntityQuery> Sets;
         internal UnsafeList<RewindGrave> Graves;
         internal RewindBlock** Blocks;
         internal int BlockCount, BlockRoom, Loose, Holes;
@@ -195,6 +196,7 @@ namespace Tl.Unity
             world->Types = new UnsafeList<RewindType>(16, Allocator.Persistent);
             world->Kept = new UnsafeList<RewindType>(4, Allocator.Persistent);
             world->Left = new UnsafeList<ComponentType>(4, Allocator.Persistent);
+            world->Sets = new UnsafeList<EntityQuery>(1, Allocator.Persistent);
             world->Graves = new UnsafeList<RewindGrave>(16, Allocator.Persistent);
             world->Sent = new UnsafeList<KindPulseSender>(4, Allocator.Persistent);
             world->Ids = (int**)world->Take((long)IdPages * sizeof(int*));
@@ -214,6 +216,7 @@ namespace Tl.Unity
             world->Types.Dispose();
             world->Kept.Dispose();
             world->Left.Dispose();
+            world->Sets.Dispose();
             world->Graves.Dispose();
             world->Sent.Dispose();
             UnsafeUtility.Free(world, Allocator.Persistent);

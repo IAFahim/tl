@@ -61,7 +61,7 @@ Short names used below:
 | Start at a tick (seek) | B, H | seek is Stop + Start(at) today; a real `Seek` op is missing |
 | When it ends: Stop, Loop, Hold, Play next | B (one timeline of each), C (Loop) | |
 | Channels: replace on the same channel, stack without one | B, E (buff refresh) | |
-| World rewind | B, D, E, F | A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. |
+| World rewind | B, D, E, F | When time turns around, the tick it turns on is undone first, tick zero included. |
 | Rewind one timeline while others play forward | none | **gap**: `PlaybackFlags.Reverse` exists but no request sets it |
 | Speed | B (whole world, `Time.timeScale`) | **gap**: no speed per playback |
 | Presentation events `Events<T>` -> `TimelineEvent<T>` | G | |

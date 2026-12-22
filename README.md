@@ -988,12 +988,14 @@ Open the SubScene (tick the checkbox next to it in the Hierarchy) and press Play
 
 Three controls: **Reverse** one timeline, **World rewind** (everything runs backward one tick per step), **Speed** per timeline or channel.
 
-A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+When time turns around, the first step undoes the tick it turned on, tick zero included. As many steps back as you went forward undo every tick.
+
+To go back whatever your code does, and to bring back destroyed entities, add a [rewind buffer](com.tl.unity/Documentation~/REWIND-AND-SPEED.md#the-rewind-buffer): it remembers the last 1,000 ticks, or as many as you ask for.
 
 | Your change | Comes back on rewind? |
 |---|---|
-| Pulse that returns a signed value (`frame.Direction * x`) | a pulse delivered at tick zero stays applied on backward exit |
-| Per-tick `[Feeds]` sum signed with `frame.Direction` | yes, **one tick short** |
+| Pulse that returns a signed value (`frame.Direction * x`) | yes |
+| Per-tick `[Feeds]` sum signed with `frame.Direction` | yes |
 | Per-tick `[Feeds]` sum **without** `frame.Direction` | **no**, it keeps adding |
 | Your own per-frame integration (`position += v * dt`) | close, not exact |
 | A clamp / min / max in `Apply` | no (a clamp forgets what it cut) |
@@ -1001,11 +1003,10 @@ A pulse delivered at tick zero stays applied when playback exits tick zero backw
 
 So: **always multiply by `frame.Direction`** when your kind adds, and write health as an unclamped sum (clamp when you draw it).
 
-Measured: a per-tick sum walks back step by step, but after a full rewind to tick 0 it is left with the contribution of the tick where time turned around (0.5714 left of 7.714).
-
 Other facts you need:
 
 - A non-looping timeline reversed per playback (`Reverse`, with the world stepping forward) **parks** at tick 0 when it has no retained return point, and stays parked while it faces backward. A reversed looping timeline still wraps at tick 0, and a valid **Next** return point takes precedence over parking.
+- A world remembers handovers only with a `TlKeepHandovers` component on any entity, or with a rewind buffer, which adds it. Without it, a playback that runs backward past the start of a **Next** timeline parks at tick 0 of that timeline.
 - Rewinding past the retained history also parks at tick 0: once a fifth motion record drops the oldest and backward movement unwinds all four retained records, the slot parks at tick 0 instead of wrapping, holding or stopping.
 - Moving backward can step back through a **Next** handover into the previous timeline. Each slot remembers four motion records to bound storage even in cyclic chains. Consecutive wraps share a count. Seek, reset and every successful start clear the slot’s history and deferred pulses. Publishing, reloading or swapping the library clears its return points. Markers and parameter bindings leave return points intact.
 - Pass a nonzero instance key with `requests.Start(timeline, atTick, instanceKey)` and stop that slot with `requests.StopInstance(instanceKey)`, including after a handover.
@@ -1113,7 +1114,6 @@ Honest list. Some of these are design decisions still to be made.
 - **Blending is linear.** The factor is a straight line across the overlap (0.5 for a one-tick overlap); Timeline's ease curves are not read. Pulses on one track treat overlapping clips as one long clip (7.3).
 - **No Unity track bindings.** A clip cannot hold a reference to a scene object. Put the reference on your own authoring component and bake it (the Events demo does).
 - **Names are not fully consistent yet.** Examples: both `TlKindAttribute` and `TimelineKindAttribute` exist; `TlClip`, `TlKind` have the `Tl` prefix but `Pulse`, `Feeds`, `ClipEvent`, `KindMode`, `Events<T>` do not; `Playback` exists in both `Tl` and `Tl.Unity`; scene JSON says `"states"` where the code says `[TlState]` and the hash is `TlStateHash`; Unity's Wrap Mode is ignored while Tl's own setting hides in a marker. A naming review is planned; expect renames before 1.0 with no compatibility aliases.
-- **Rewind:** per-tick sums come back one tick short. Tick-zero pulses stay applied on backward exit (chapter 10).
 - **Kind `Order` across different groups or assemblies, and `Order` in Unity,** are not covered by tests here.
 - **Version:** preview. Tested on the newest Unity 7 (CI: 7000.0.0a22), Entities 7.0.0, URP, Windows. The EditMode and PlayMode suites also run on Linux in CI (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
 - **Install** is by git URL. `#main` moves; pin a release tag such as `#v0.3.0-preview.2` to stay on one version.
@@ -1165,7 +1165,7 @@ public sealed class TimeMachine : MonoBehaviour
 
 Not run as written. The Tl Panel's "World: rewinding" button does the same thing with the same singleton, and the Force and Inventory demos rewind with it.
 
-For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. Account for tick-zero effects and the per-tick sum boundary in chapter 10. Supply restoration logic for state your own systems overwrite.
+For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. For state that your own systems overwrite, add a [rewind buffer](com.tl.unity/Documentation~/REWIND-AND-SPEED.md#the-rewind-buffer): it puts any value back.
 
 ### 14.4 Bullet time in a zone
 
@@ -1217,7 +1217,7 @@ Kind    [TlKind(Accepts = Spans|Pulses|Both, Mode = Combine|Each, Order = n)]
           Apply(in T total, ref Column col)     write the result
 Column  [TlState] partial struct in a namespace, starts at 0, added only where a kind reaches it
 Order   per tick: tracks, then kinds (by Order), then your systems (OrderLast)
-Rewind  sign values with frame.Direction. Tick-zero pulses stay applied on backward exit.
+Rewind  sign values with frame.Direction, or add TlRewind to go back whatever you do
 Stack   clips on different tracks or timelines: Combine adds them
 Blend   clips overlapping on ONE track: MyClip : IBlend<MyClip> crossfades, else the first counts
 Start   Play On Awake starts the Playable; Also Plays rows ticked Play On Awake start with it

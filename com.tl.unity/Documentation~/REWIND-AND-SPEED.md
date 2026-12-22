@@ -1,6 +1,8 @@
 # Rewind and speed: what comes back, and what does not
 
-Three controls, all in the **Tl Panel** (`GameObject > Tl > Panel`) and in code (`TlRequests`):
+There are two ways to go back in time. **Backward play** runs your timelines backward and needs no memory. The **[rewind buffer](#the-rewind-buffer)** remembers the last ticks and puts any of them back, whatever your code does with the values.
+
+Three controls for backward play and speed, all in the **Tl Panel** (`GameObject > Tl > Panel`) and in code (`TlRequests`):
 
 - **Reverse** one timeline: that timeline runs backward, the others do not.
 - **World rewind** (`World: rewinding`): the whole world runs backward, one tick per step.
@@ -8,11 +10,13 @@ Three controls, all in the **Tl Panel** (`GameObject > Tl > Panel`) and in code 
 
 Tl runs the timeline backward for you. Whether *your game state* comes back depends on how you change it. This page is the rule, with what was measured.
 
-## 1. Pulses and tick zero
+## 1. Turning around undoes the tick you turn on
 
-A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. Backward exit itself calls neither the feeder nor `Apply` for that pulse. A game pulse sent through `KindPulses` applies once. A pulse whose kind is disabled at delivery is dropped. Re-enabling the kind does not replay it.
+When a playback or the whole world turns around, the first step in the new direction crosses the tick it stands on, and then moves. So the last tick that was played is undone first, tick zero included: its clip starts and ends, markers and per-tick values run once more with `frame.Direction` at -1. As many steps back as you went forward undo every tick. Turning forward again plays the tick again.
 
-Save playback and gameplay state for the same step and restore them together. In ECS, `TimelineSnapshotter` captures playback and registered columns. Save any other gameplay state alongside it.
+A game pulse sent through `KindPulses` applies once. A pulse whose kind is disabled at delivery is dropped. Re-enabling the kind does not replay it.
+
+A library without kinds has nothing to undo, so there a playback that turns around only moves.
 
 ## 2. A value summed every tick goes back only if you sign it
 
@@ -26,11 +30,11 @@ public static float3 Evaluate(in TlFrame<PushClip> frame)
 
 Without `* frame.Direction` the value has the same sign both ways, so a rewind keeps adding. The Force demo track has that one factor; without it the cube kept walking forward when you pressed Reverse.
 
-Measured (.NET host, a push clip, six steps forward then backward): the running sum walks back step by step, but after a full rewind to tick 0 it is **not zero**. What is left is the contribution of the tick where time turned around (X 0.5714 left of 7.714). So a per-tick sum comes back **one tick short**.
+The running sum walks back step by step and is zero again at the start. Adding and subtracting fractions can leave a rounding error in the last digits; whole numbers come back exactly.
 
 ## 3. Things you integrate yourself do not come back exactly
 
-`position += force * deltaTime` in your own system runs once per frame, and frame times differ, so going back does not retrace the same steps. The Force cube comes back close, not exact. Use a crossed-tick pulse for fixed effects and save state when you need exact rollback.
+`position += force * deltaTime` in your own system runs once per frame, and frame times differ, so going back does not retrace the same steps. The Force cube comes back close, not exact. Use a crossed-tick pulse for fixed effects, and the rewind buffer when you need the exact values back.
 
 ## 4. Clamping loses the amount needed to reverse a change
 
@@ -51,10 +55,86 @@ Speed is stored in sixteenths: 16 is 1x, 32 is 2x, 8 is half. A step crosses `(p
 
 | Your change | Comes back on rewind? |
 |---|---|
-| Clip or marker pulse | A pulse delivered at tick zero stays applied on backward exit |
+| Clip or marker pulse, signed with `frame.Direction` | yes |
 | Game pulse | Applies once on delivery |
-| Per-tick sum signed with `frame.Direction` | yes, one tick short |
+| Per-tick sum signed with `frame.Direction` | yes |
 | Per-tick sum without `frame.Direction` | no, it keeps adding |
 | Your own per-frame integration | close, not exact |
 | Clamp, min, max in Apply | no |
 | Set from the clip (Motion) | follows the clip, forgets what was before it |
+
+All of them come back with the rewind buffer.
+
+## The rewind buffer
+
+Add one component and the world remembers its last ticks:
+
+```csharp
+var entity = entityManager.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+entityManager.SetComponentData(entity, new TlRewind { Ticks = 1000 });
+```
+
+Everything tl changes comes back as it was: every playback, every value your kinds changed, one-shot hits, timelines that already ended. A world without the component pays nothing: no system runs and no memory is used. Remove the component to switch it off again.
+
+Go back with a request. It works from any system or job, and takes effect at the start of the next fixed step:
+
+```csharp
+requests.Add(TlRewindRequest.GoTo(buffer.Now - 500));
+requests.Add(TlRewindRequest.Back());
+requests.Add(TlRewindRequest.Forward(5));
+requests.Add(TlRewindRequest.Return());
+requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
+```
+
+`GoTo`, `Back` and `Forward` show the past while the present is kept. Timelines stand still until you `Return` to the present, or `Resume` to play on from the tick you look at. `Rewind` is `GoTo` and `Resume` in one: the ticks after it are gone.
+
+`TlRewindBuffer` is on the same entity. It has `Now`, `Latest`, `Oldest`, `Looking` and `NativeBytes`, and the same calls for code on the main thread, which take effect at once. Your own systems keep running while the world looks at the past, so skip the ones that move the game:
+
+```csharp
+if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
+```
+
+### Your own components
+
+The buffer finds what tl changes by itself. Name the components your own systems change, once, when the buffer exists. Buffers, tags and components that you switch on and off work too:
+
+```csharp
+buffer.Keep<LocalTransform>().Keep<Ammo>();
+```
+
+`Leave<T>` takes a type out. A component that was added or removed since comes back or goes away with the rest.
+
+### Characters that died
+
+A destroyed entity can't be brought back, so destroy with `TlDestroy` in place of `DestroyEntity`:
+
+```csharp
+entityManager.TlDestroy(enemy);
+commandBuffer.TlDestroy(enemy);
+```
+
+The entity and everything in its `LinkedEntityGroup` disappear at once: they are disabled and carry `TlDestroyed`. Going back to a tick where it was alive shows it again, with the same `Entity`. It is destroyed for good when the buffer no longer holds a tick where it lived. Without a buffer, `TlDestroy` destroys at once. Entities that were born after the tick you look at are hidden, and destroyed when you play on from there.
+
+`buffer.Missing` counts entities that should be there and aren't, because something destroyed them another way.
+
+### A shot that arrives late
+
+With netcode, a shot can arrive 40 ticks after it was fired. Go back to its tick, put it in, and play the ticks again:
+
+```csharp
+buffer.Again(entityManager, shot.Tick, () => Step(inputs[tick++]));
+```
+
+`Step` applies that tick's input and updates your fixed-step systems and `TlRewindRecordSystem`. The world ends exactly where it would be if the shot had arrived in time. `Repeating` is `true` meanwhile, so sounds and effects can stay quiet. tl doesn't need Netcode for Entities for this and doesn't include it. When you use it, its own snapshots bring back the ghost components, and `buffer.Rewind` at the tick it rolls back to brings back tl's.
+
+### What it doesn't cover
+
+- Components that tl doesn't change and you don't name with `Keep`, managed components and shared components.
+- `DestroyEntity`. Use `TlDestroy`.
+- `TimelineEvent<T>` buffers are empty while you look at the past. Events are raised again when you play on from there.
+- Publishing another library starts the buffer again. It holds nothing from before that.
+- An entity that is born again when you play the ticks again is a new `Entity`. Don't keep the old one in your input.
+- Changes you make after a fixed step count as part of the next one.
+
+NUMBERS
+

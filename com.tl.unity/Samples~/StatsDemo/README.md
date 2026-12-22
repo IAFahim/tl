@@ -23,7 +23,7 @@ Needs the Stats pack next to `com.tl.unity`: Package Manager > **+** > **Add pac
 The **Tl Panel** under the readout (Game view) controls the hero's timelines: **Pause**, **Reverse**, **Speed** 0.25x to 4x. Click
 **World: forward** to rewind the hero's timelines. The PlayMode test checks forward checkpoints only: at step 200 Health is 64 and Attack is 20,
 at step 450 Health is 53 and Attack is 20, and at step 600 Health is 72 and Attack is 10. No rewind result is checked. The Haste job can also
-queue starts while the duel runs backward. The demo keeps the raw health sum and clamps only the display. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+queue starts while the duel runs backward. The demo keeps the raw health sum and clamps only the display. When time turns around, the tick it turns on is undone first, tick zero included.
 
 ## What the designer builds
 
