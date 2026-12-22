@@ -23,9 +23,9 @@ internal static partial class SystemReader
     {
         var lanes = new List<LaneField>();
         if (op == Last) lanes.Add(new("", "ulong"));
-        if (op < Highest && value.GetMembers().OfType<IFieldSymbol>().Any(Placed)) return kind;
+        if (kind.ValueTypeName.EndsWith("?") || op < Highest && value.GetMembers().OfType<IFieldSymbol>().Any(Placed)) return kind;
         var known = op == Last ? Flatten(value, "", lanes) : op is > 0 and < Edge && LaneFieldsOf(value, op, by.TrimStart('@'), lanes).Length == 0;
-        if (!known && (op < Highest || steps![0] != "") || steps?[0].Length > 0 && lanes.Skip(op / Last).Any(lane => steps.Count(s => lane.Path == s || lane.Path.StartsWith(s + ".", StringComparison.Ordinal)) != 1)) return kind;
+        if (!known && (op < Highest || steps?[0] is not (null or "")) || steps?[0].Length > 0 && lanes.Skip(op / Last).Any(lane => steps.Count(s => lane.Path == s || lane.Path.StartsWith(s + ".", StringComparison.Ordinal)) != 1)) return kind;
         var ordered = op == Sum && lanes.Any(static l => l.Type is "float" or "double");
         known &= kind.Group == "";
         return kind with { Inferred = true, Ordered = ordered, Monoid = known ? Math.Min(op, Highest) : 0, LaneFields = known ? lanes : [] };

@@ -593,7 +593,7 @@ internal static partial class SystemReader
 
     static KindDecl Listing(KindDecl kind, SystemAssignment a)
     {
-        if (kind.Foreign) return kind;
+        if (kind.Foreign || kind.ValueTypeName.EndsWith("?")) return kind;
         var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
         var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
         var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
