@@ -199,7 +199,7 @@ public sealed unsafe partial class KindStore
         var to = (ushort)(from + step);
         var leave = _leave + (step > 0 ? 0 : 1 + 2 * _rowHalf);
         var list = stackalloc ushort[WordSlots + 4];
-        var hits = stackalloc ulong[WordSlots];
+        var hits = stackalloc ulong[WordSlots + 8];
         var magic = (1u << 24) / stride + 1;
         var direct = _directWraps && _t.EntryPulse == null && _t.DisabledPulses == 0;
         for (var w = first; direct && w < end; w++)
