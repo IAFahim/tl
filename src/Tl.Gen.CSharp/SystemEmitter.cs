@@ -346,6 +346,9 @@ internal sealed class SystemEmitter
         W("var __size = __ks.PackRecord; if (__size == 0) return;");
         W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;");
         foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
+        var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
+        var most = lanes.Max(static l => l?.Reads.Count(static r => r.Param == 0) ?? 0);
+        if (most != 0) W($"var __lanes = stackalloc int[{most * 64}];");
         W("for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)\n{");
         W("var __lim = __n - (__kw << 6); if (__lim <= 0) break;");
         W($"var __on = ({string.Join(" | ", kinds.ConvertAll(static i => $"__pk{i}[__kw]"))}) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;");
@@ -356,8 +359,10 @@ internal sealed class SystemEmitter
             var tail = ApplyTail(shape, k);
             W($"if (__kt{i} != null)\n{{\nvar __rows = __on & __pk{i}[__kw] & __kt{i}->Enabled[__kw];");
             if (k.Precombined) W($"if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid{i})) __rows &= ~__ph->Words[__kw];");
-            W($"var __hit = __rows == 0 ? 0ul : __ks.PackRead(__kid{i}, __kw, __totals, __rows, __dt{i}); var __act = __kt{i}->Active[__kw] & __rows;");
-            W($"for (var __b = __hit & ~__act; __b != 0; __b &= __b - 1)\n{{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;\n{k.TypeName}.Apply(in __dt{i}[__bit]{tail});\n}}");
+            W($"var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __totals, __rows); var __act = __kt{i}->Active[__kw] & __rows; var __calm = __hit & ~__act;");
+            if (lanes[i - first] is { } code) EmitVector(shape, k, code, i);
+            W($"if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid{i}, __totals, __calm | __hit & __act, __dt{i});");
+            W($"for (var __b = __calm; __b != 0; __b &= __b - 1)\n{{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;\n{k.TypeName}.Apply(in __dt{i}[__bit]{tail});\n}}");
             W("for (; __act != 0; __act &= __act - 1)\n{\nvar __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;");
             W($"var __kt = __kt{i}; var __routes = __ks.Join(\"{k.Id}\", sizeof({k.ValueTypeName}), \"{Signature(assignment, k)}\", 0, out var __me); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];");
             W("for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())\n{\nvar __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;");
@@ -367,6 +372,40 @@ internal sealed class SystemEmitter
             W("}\nif (__len != 0) __kt->Clear(__row);\n}\n}");
         }
         W("}\n}");
+    }
+
+    static LaneCode? Vectors(KernelShape shape, KindDecl k)
+    {
+        if (k.Lanes is not { } code) return null;
+        var columns = code.Reads.Where(static r => r.Param != 0).Select(r => k.ApplyParams[r.Param - 1]).Distinct().Select(p => shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column)).ToList();
+        return columns.Contains(-1) || columns.Distinct().Count() != columns.Count ? null : code;
+    }
+
+    void EmitVector(KernelShape shape, KindDecl k, LaneCode code, int i)
+    {
+        const string V = "System.Runtime.Intrinsics.Vector256";
+        W($"#if NET10_0_OR_GREATER\nif (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", code.Reads.Where(static r => r.Param != 0).Select(r => $"sizeof({k.ApplyParams[r.Param - 1].TypeName})").Distinct())}) % 4 == 0)\n{{");
+        var totals = 0;
+        for (var r = 0; r < code.Reads.Count; r++)
+            if (code.Reads[r].Param == 0) W($"var __t{r} = ({code.Reads[r].Type}*)__ks.PackLane(__kid{i}, __totals, (int)((byte*)&{LanePath($"__dt{i}[0]", code.Reads[r].Path)} - (byte*)__dt{i}), __lanes + {64 * totals++});");
+        W("for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)\n{");
+        for (var r = 0; r < code.Reads.Count; r++)
+        {
+            var read = code.Reads[r];
+            if (read.Param == 0) W($"var __v{r} = {V}.Load(__t{r} + __j);");
+            else W($"var __o{r} = Tl.KindSimd.Load({At(r)}); var __v{r} = __o{r};");
+        }
+        W(code.Code);
+        for (var r = 0; r < code.Reads.Count; r++)
+            if (code.Reads[r].Write) W($"Tl.KindSimd.Store({At(r)}, {V}.ConditionalSelect(Tl.KindSimd.Mask<{code.Reads[r].Type}>(__calm, __j), __v{r}, __o{r}));");
+        W("}\n__calm = 0;\n}\n#endif");
+
+        string At(int r)
+        {
+            var p = k.ApplyParams[code.Reads[r].Param - 1];
+            var column = shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column);
+            return $"&{LanePath($"__c{column}[__at]", code.Reads[r].Path)}, sizeof({p.TypeName})";
+        }
     }
 
     static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)

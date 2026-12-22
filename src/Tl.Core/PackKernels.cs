@@ -434,6 +434,20 @@ internal static unsafe class PackKernels
         }
     }
 
+    [MethodImpl(Optimized)]
+    internal static void Look(ushort* lane, byte* table, int size, int* to)
+    {
+#if NET
+        if (Avx2.IsSupported)
+        {
+            var scale = Vector256.Create(size);
+            for (var i = 0; i < Lanes; i += 8) Avx2.GatherVector256((int*)table, Avx2.ConvertToVector256Int32(lane + i) * scale, 1).Store(to + i);
+            return;
+        }
+#endif
+        for (var i = 0; i < Lanes; i++) to[i] = *(int*)(table + (nint)lane[i] * size);
+    }
+
     internal static void Look(ushort* lane, byte* table, int size, ulong rows, byte* to, int stride)
     {
         for (; rows != 0; rows &= rows - 1)
@@ -447,3 +461,48 @@ internal static unsafe class PackKernels
         }
     }
 }
+
+#if NET
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+public static unsafe class KindSimd
+{
+    [MethodImpl(Inline)]
+    public static Vector256<T> Mask<T>(ulong rows, int from)
+    {
+        var bits = Vector256.Create(1, 2, 4, 8, 16, 32, 64, 128);
+        return Vector256.Equals(Vector256.Create((int)(rows >> from)) & bits, bits).As<int, T>();
+    }
+
+    [MethodImpl(Inline)]
+    public static Vector256<T> Load<T>(T* at, int stride) where T : unmanaged
+    {
+        var p = (float*)at;
+        if (stride == 4) return Vector256.Load(at);
+        if (stride == 8 && Avx2.IsSupported)
+            return Avx2.Permute4x64(Avx.Shuffle(Vector256.Load(p), Vector256.Load(p + 7), 0xD8).AsUInt64(), 0xD8).As<ulong, T>();
+        var s = stride / 4;
+        return Vector256.Create(p[0], p[s], p[2 * s], p[3 * s], p[4 * s], p[5 * s], p[6 * s], p[7 * s]).As<float, T>();
+    }
+
+    [MethodImpl(Inline)]
+    public static void Store<T>(T* at, int stride, Vector256<T> value) where T : unmanaged
+    {
+        if (stride == 4)
+        {
+            value.Store(at);
+            return;
+        }
+        var p = (float*)at;
+        if (stride == 8 && Avx2.IsSupported)
+        {
+            var x = Avx2.Permute4x64(value.AsUInt64(), 0xD8).AsSingle();
+            var low = Avx.Blend(Vector256.Load(p), Avx.UnpackLow(x, x), 0x55);
+            var high = Avx.Blend(Vector256.Load(p + 7), Avx.UnpackHigh(x, x), 0xAA);
+            low.Store(p);
+            high.Store(p + 7);
+            return;
+        }
+        for (var i = 0; i < 8; i++) p[i * (stride / 4)] = value.As<T, float>()[i];
+    }
+}
+#endif

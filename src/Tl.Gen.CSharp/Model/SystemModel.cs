@@ -66,6 +66,10 @@ internal sealed record DerivedField(string Name, DerivedFieldKind Kind);
 
 internal sealed record LaneField(string Path, string Type);
 
+internal sealed record LaneRead(int Param, string Path, string Type, bool Write);
+
+internal sealed record LaneCode(IReadOnlyList<LaneRead> Reads, string Code);
+
 internal sealed record KindDecl(
     string Name,
     string TypeName,
@@ -88,6 +92,7 @@ internal sealed record KindDecl(
     public int Monoid { get; init; }
     public bool Linear { get; init; }
     public bool Adds { get; init; }
+    public LaneCode? Lanes { get; init; }
     public IReadOnlyList<LaneField> LaneFields { get; init; } = [];
 }
 

@@ -201,30 +201,40 @@ internal unsafe struct KindPack
         Free4(p->Word, p->Fields, p->Kind, p);
     }
 
-    internal readonly ulong Read(int kind, byte* record, ulong rows, void* into)
+    internal readonly ulong Has(int kind, byte* record, ulong rows)
     {
         ref readonly var k = ref Kind[kind];
-        var words = (ushort*)record;
         var has = 0ul;
-        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(words + k.Mark[i]);
-        has &= rows;
-        if (has == 0) return 0;
-        var sums = stackalloc int[64];
-        var side = _back && !Mixed;
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks((ushort*)record + k.Mark[i]);
+        return has & rows;
+    }
+
+    readonly int* Sum(PackField* f, byte* record, int* room)
+    {
+        if (f->Op == PackOp.Float) return (int*)(record + Words * 512 + f->Lane * 256);
+        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, room);
+        return room;
+    }
+
+    internal readonly int* Lane(int kind, byte* record, int at, int* room)
+    {
+        var f = Fields + Kind[kind].First;
+        while (at < f->At || at >= f->At + f->Size) f++;
+        if (f->Op != PackOp.Table) return Sum(f, record, room);
+        PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
+        return room;
+    }
+
+    internal readonly void Read(int kind, byte* record, ulong rows, void* into)
+    {
+        ref readonly var k = ref Kind[kind];
+        var room = stackalloc int[64];
         for (var i = 0; i < k.Count; i++)
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
-            if (f->Op == PackOp.Table)
-            {
-                PackKernels.Look(words + f->Ref[0], f->Table + (side ? f->Back : 0), f->Size, has, to, k.Bytes);
-                continue;
-            }
-            var from = (void*)sums;
-            if (f->Op == PackOp.Float) from = record + Words * 512 + f->Lane * 256;
-            else PackKernels.Sum(words, f, side && f->Flip ? ~f->Minus : f->Minus, sums);
-            PackKernels.Put((byte*)from, f->Size, has, to, k.Bytes);
+            if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
+            else PackKernels.Put((byte*)Sum(f, record, room), f->Size, rows, to, k.Bytes);
         }
-        return has;
     }
 }

@@ -71,7 +71,7 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public ulong PackRead<T>(int kind, int word, byte* totals, ulong rows, T* into) where T : unmanaged
+    public ulong PackRows(int kind, int word, byte* totals, ulong rows)
     {
         if ((_pack->Pulses >> kind & 1) != 0)
         {
@@ -79,8 +79,14 @@ public sealed unsafe partial class KindStore
             if (from > 0) rows = from >= 64 ? 0 : rows & ~0ul << from;
             if (_allowed[kind] != null) rows &= _allowed[kind][word];
         }
-        return rows == 0 ? 0 : _pack->Read(kind, totals, rows, into);
+        return rows == 0 ? 0 : _pack->Has(kind, totals, rows);
     }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void PackRead<T>(int kind, byte* totals, ulong rows, T* into) where T : unmanaged => _pack->Read(kind, totals, rows, into);
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public int* PackLane(int kind, byte* totals, int at, int* room) => _pack->Lane(kind, totals, at, room);
 
     void Gather<TCell>(TCell* cells, int columns, byte* record) where TCell : unmanaged
     {
