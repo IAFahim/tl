@@ -1,6 +1,6 @@
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
 
 namespace TimeAsMath;
 
@@ -24,8 +24,8 @@ public readonly record struct Outputs(float X, float Y, int Stamina, int Health)
 public sealed unsafe class Crowd : IDisposable
 {
     readonly Tables _tables;
-    readonly Play* _plays;
-    readonly Body* _bodies;
+    readonly byte* _records;
+    readonly nint _stride;
     readonly ushort* _counts;
     readonly int _capacity;
     readonly Journal? _journal;
@@ -38,23 +38,26 @@ public sealed unsafe class Crowd : IDisposable
         Entities = entities;
         _capacity = capacity;
         _journal = journal;
-        _plays = Native.Zeroed<Play>((long)entities * capacity);
-        _bodies = Native.Zeroed<Body>(entities);
+        _stride = sizeof(Body) + capacity * sizeof(Play);
+        _records = Native.Zeroed<byte>(entities * _stride);
         _counts = Native.Zeroed<ushort>(entities);
-        for (var e = 0; e < entities; e++) _bodies[e].Walk = _bodies[e].Jump = 1f;
+        for (var e = 0; e < entities; e++) BodyOf(e)->Walk = BodyOf(e)->Jump = 1f;
     }
 
-    public long Bytes => (long)Entities * (_capacity * sizeof(Play) + sizeof(Body) + sizeof(ushort));
+    public long Bytes => Entities * ((long)_stride + sizeof(ushort));
 
     public void Tick() => Now++;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    Play* PlaysOf(int entity) => _plays + (nint)entity * _capacity;
+    Body* BodyOf(int entity) => (Body*)(_records + entity * _stride);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    Play* PlaysOf(int entity) => (Play*)(BodyOf(entity) + 1);
 
     public Outputs Read(int entity)
     {
         var plays = PlaysOf(entity);
-        var body = _bodies + entity;
+        var body = BodyOf(entity);
         var count = _counts[entity];
         Sums sums = default;
         Sum(plays, count, Now, ref sums);
@@ -69,14 +72,29 @@ public sealed unsafe class Crowd : IDisposable
     {
         Sums sums = default;
         Sum(PlaysOf(entity), _counts[entity], Now, ref sums);
-        return (float)(_bodies[entity].Lift + _bodies[entity].Jump * sums.Lift);
+        return (float)(BodyOf(entity)->Lift + BodyOf(entity)->Jump * sums.Lift);
     }
 
     public Outputs Settle(int entity)
     {
-        _journal?.Record(Now, entity, _bodies + entity, PlaysOf(entity), _counts[entity]);
-        Anchor(_bodies + entity, PlaysOf(entity), _counts[entity]);
+        _journal?.Record(Now, entity, BodyOf(entity), PlaysOf(entity), _counts[entity]);
+        Anchor(BodyOf(entity), PlaysOf(entity), _counts[entity]);
         return Read(entity);
+    }
+
+    public void Settle(ReadOnlySpan<int> entities, Span<Outputs> outputs)
+    {
+        const int Ahead = 12;
+        for (var i = 0; i < entities.Length; i++)
+        {
+            if (Sse.IsSupported && i + Ahead < entities.Length)
+            {
+                var next = (byte*)BodyOf(entities[i + Ahead]);
+                for (var line = next; line < next + Math.Min(_stride, 512); line += 64) Sse.Prefetch0(line);
+                Sse.Prefetch0(_counts + entities[i + Ahead]);
+            }
+            outputs[i] = Settle(entities[i]);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -115,7 +133,7 @@ public sealed unsafe class Crowd : IDisposable
 
     Play* Open(int entity, out Body* body)
     {
-        body = _bodies + entity;
+        body = BodyOf(entity);
         var plays = PlaysOf(entity);
         _journal?.Record(Now, entity, body, plays, _counts[entity]);
         Anchor(body, plays, _counts[entity]);
@@ -204,6 +222,8 @@ public sealed unsafe class Crowd : IDisposable
         body->Walk = value;
     }
 
+    public float JumpOf(int entity) => BodyOf(entity)->Jump;
+
     public void SetJump(int entity, float value)
     {
         var plays = Open(entity, out var body);
@@ -241,19 +261,18 @@ public sealed unsafe class Crowd : IDisposable
     {
         Sums sums = default;
         Sum(PlaysOf(entity), _counts[entity], Now + ticks, ref sums);
-        return _bodies[entity].Health - sums.Damage;
+        return BodyOf(entity)->Health - sums.Damage;
     }
 
     public void ScrubTo(int tick)
     {
-        _journal?.Undo(tick, _bodies, _plays, _counts, _capacity);
+        _journal?.Undo(tick, _records, _stride, _counts);
         Now = tick;
     }
 
     public void Dispose()
     {
-        NativeMemory.AlignedFree(_plays);
-        NativeMemory.AlignedFree(_bodies);
+        NativeMemory.AlignedFree(_records);
         NativeMemory.AlignedFree(_counts);
     }
 }

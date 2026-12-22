@@ -20,6 +20,12 @@ public sealed unsafe class Journal : IDisposable
 
     public long Bytes => _used;
 
+    public void Clear()
+    {
+        _used = 0;
+        _last = -1;
+    }
+
     public void Record(int tick, int entity, Body* body, Play* plays, int count)
     {
         var size = sizeof(Entry) + (long)count * sizeof(Play);
@@ -38,15 +44,16 @@ public sealed unsafe class Journal : IDisposable
         _used += size;
     }
 
-    internal void Undo(int tick, Body* bodies, Play* plays, ushort* counts, int capacity)
+    internal void Undo(int tick, byte* records, nint stride, ushort* counts)
     {
         while (_last >= 0)
         {
             var entry = (Entry*)(_data + _last);
             if (entry->Tick < tick) return;
-            bodies[entry->Entity] = entry->Body;
+            var body = (Body*)(records + entry->Entity * stride);
+            *body = entry->Body;
             counts[entry->Entity] = (ushort)entry->Count;
-            NativeMemory.Copy(entry + 1, plays + (nint)entry->Entity * capacity, (nuint)entry->Count * (nuint)sizeof(Play));
+            NativeMemory.Copy(entry + 1, body + 1, (nuint)entry->Count * (nuint)sizeof(Play));
             _used = _last;
             _last = entry->Previous;
         }

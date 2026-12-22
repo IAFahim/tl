@@ -14,22 +14,31 @@ public static unsafe class Checks
 
     static Outputs Of(Today today, int e) => new(today.Motion[e].X, today.Motion[e].Y, today.Stamina[e].Value, today.Health[e].Value);
 
-    public static int Run()
+    public static int Run(string part)
     {
         var clock = Stopwatch.StartNew();
-        Steady("whole numbers", new ShapeOptions(1), 1, true);
-        Steady("uneven priorities", new ShapeOptions(1, Rough: true), 2, true);
-        Steady("finite timelines", new ShapeOptions(1, Rough: true, Finite: true), 3, true);
-        Steady("long timelines", new ShapeOptions(20, Rough: true, Finite: true), 4, true);
-        Steady("fractions", new ShapeOptions(1, Grain: 0.37f, Rough: true), 5, false);
-        Steady("long fractions", new ShapeOptions(20, Grain: 0.37f, Rough: true), 6, false);
-        for (var seed = 0; seed < 6; seed++) Commands("loops", new ShapeOptions(1, Rough: true), 100 + seed, true);
-        for (var seed = 0; seed < 6; seed++) Commands("finite", new ShapeOptions(1, Rough: true, Finite: true), 200 + seed, false);
-        Commands("long", new ShapeOptions(20, Rough: true), 300, true);
-        Backward();
-        Rollback();
-        Prediction();
-        Drift();
+        if (part is "steady" or "all")
+        {
+            Steady("whole numbers", new ShapeOptions(1), 1, true);
+            Steady("uneven priorities", new ShapeOptions(1, Rough: true), 2, true);
+            Steady("finite timelines", new ShapeOptions(1, Rough: true, Finite: true), 3, true);
+            Steady("long timelines", new ShapeOptions(20, Rough: true, Finite: true), 4, true);
+            Steady("fractions", new ShapeOptions(1, Grain: 0.37f, Rough: true), 5, false);
+            Steady("long fractions", new ShapeOptions(20, Grain: 0.37f, Rough: true), 6, false);
+        }
+        if (part is "commands" or "all")
+        {
+            for (var seed = 0; seed < 6; seed++) Commands("loops", new ShapeOptions(1, Rough: true), 100 + seed, true);
+            for (var seed = 0; seed < 6; seed++) Commands("finite", new ShapeOptions(1, Rough: true, Finite: true), 200 + seed, false);
+            Commands("long", new ShapeOptions(20, Rough: true), 300, true);
+        }
+        if (part is "time" or "all")
+        {
+            Backward();
+            Rollback();
+            Prediction();
+            Drift();
+        }
         Console.WriteLine($"{(_failed == 0 ? "all checks passed" : _failed + " checks failed")} in {clock.Elapsed.TotalSeconds:F1} s");
         return _failed == 0 ? 0 : 1;
     }
@@ -39,7 +48,7 @@ public static unsafe class Checks
         internal readonly Tables Tables;
         internal readonly Today Today;
         internal readonly Crowd Crowd;
-        internal readonly Stream Stream;
+        internal readonly Ahead Outputs, Totals;
         internal readonly int Entities;
         internal int Lazy, Every;
         internal string First = "";
@@ -51,21 +60,24 @@ public static unsafe class Checks
             Tables = new Tables(library, true);
             Today = new Today(library, entities, capacity);
             Crowd = new Crowd(Tables, entities, capacity, journal);
-            Stream = new Stream(Tables, entities, capacity, 32);
+            Outputs = new Ahead(Tables, entities, capacity, 32, Tiles.Outputs);
+            Totals = new Ahead(Tables, entities, capacity, 16, Tiles.Totals);
         }
 
         internal void Start(int e, ushort timeline, ushort at)
         {
             Today.Players.Start(e, timeline, at);
             Crowd.Start(e, timeline, at);
-            Stream.Start(e, timeline, at);
+            Outputs.Start(e, timeline, at);
+            Totals.Start(e, timeline, at);
         }
 
         internal void Tick(bool forward = true)
         {
             Today.Tick(forward);
             Crowd.Tick();
-            Stream.Tick();
+            Outputs.Tick();
+            Totals.Tick();
         }
 
         internal void Compare(int tick, bool lazy = true, bool every = true)
@@ -74,13 +86,15 @@ public static unsafe class Checks
             {
                 var want = Of(Today, e);
                 if (lazy && Crowd.Read(e) != want && Lazy++ == 0) First += $" lazy tick {tick} entity {e} want {want} got {Crowd.Read(e)}";
-                if (every && Stream.Read(e) != want && Every++ == 0) First += $" every-tick tick {tick} entity {e} want {want} got {Stream.Read(e)}";
+                if (every && Outputs.Read(e) != want && Every++ == 0) First += $" outputs-ahead tick {tick} entity {e} want {want} got {Outputs.Read(e)}";
+                if (every && Totals.Read(e) != want && Every++ == 0) First += $" totals-ahead tick {tick} entity {e} want {want} got {Totals.Read(e)}";
             }
         }
 
         public void Dispose()
         {
-            Stream.Dispose();
+            Outputs.Dispose();
+            Totals.Dispose();
             Crowd.Dispose();
             Today.Dispose();
             Tables.Dispose();
@@ -129,41 +143,48 @@ public static unsafe class Checks
                     case 3:
                         rig.Today.Players.Stop(e, timeline);
                         rig.Crowd.Stop(e, timeline);
-                        rig.Stream.Stop(e, timeline);
+                        rig.Outputs.Stop(e, timeline);
+                        rig.Totals.Stop(e, timeline);
                         break;
                     case 4:
                         var speed = (ushort)(random.Next(3) == 0 ? 16 : random.Next(1, 80));
                         rig.Today.Players.SetSpeed(e, timeline, speed);
                         rig.Crowd.SetSpeed(e, timeline, speed);
-                        rig.Stream.SetSpeed(e, timeline, speed);
+                        rig.Outputs.SetSpeed(e, timeline, speed);
+                        rig.Totals.SetSpeed(e, timeline, speed);
                         break;
                     case 5:
                         var pause = random.Next(2) == 0;
                         if (pause) rig.Today.Players.Pause(e, timeline);
                         else rig.Today.Players.Resume(e, timeline);
                         rig.Crowd.Pause(e, timeline, pause);
-                        rig.Stream.Pause(e, timeline, pause);
+                        rig.Outputs.Pause(e, timeline, pause);
+                        rig.Totals.Pause(e, timeline, pause);
                         break;
                     case 6 when reverses:
                         var on = random.Next(2) == 0;
                         rig.Today.Players.Reverse(e, timeline, on);
                         rig.Crowd.Reverse(e, timeline, on);
-                        rig.Stream.Reverse(e, timeline, on);
+                        rig.Outputs.Reverse(e, timeline, on);
+                        rig.Totals.Reverse(e, timeline, on);
                         break;
                     case 7:
                         rig.Today.Walk[e].Value = random.Next(1, 9) * 0.25f;
                         rig.Crowd.SetWalk(e, rig.Today.Walk[e].Value);
-                        rig.Stream.SetWalk(e, rig.Today.Walk[e].Value);
+                        rig.Outputs.SetWalk(e, rig.Today.Walk[e].Value);
+                        rig.Totals.SetWalk(e, rig.Today.Walk[e].Value);
                         break;
                     case 8:
                         rig.Today.Jump[e].Value = random.Next(1, 9) * 0.25f;
                         rig.Crowd.SetJump(e, rig.Today.Jump[e].Value);
-                        rig.Stream.SetJump(e, rig.Today.Jump[e].Value);
+                        rig.Outputs.SetJump(e, rig.Today.Jump[e].Value);
+                        rig.Totals.SetJump(e, rig.Today.Jump[e].Value);
                         break;
                     default:
                         rig.Today.Health[e].Value += 5;
                         rig.Crowd.Heal(e, 5);
-                        rig.Stream.Heal(e, 5);
+                        rig.Outputs.Heal(e, 5);
+                        rig.Totals.Heal(e, 5);
                         break;
                 }
             }

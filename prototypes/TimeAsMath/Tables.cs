@@ -58,7 +58,7 @@ public sealed unsafe class Tables : IDisposable
     public readonly int* LevelStart;
     public readonly byte* Dense;
     public readonly float* Speeds;
-    public readonly int RowCount, ClassCount, SegmentCount;
+    public readonly int RowCount, ClassCount, SegmentCount, SpeedCount;
     public long LazyBytes { get; private set; }
     public long DenseBytes { get; private set; }
 
@@ -121,8 +121,9 @@ public sealed unsafe class Tables : IDisposable
         DenseBytes = 0;
         Speeds = Own<float>(Palette);
         if (!dense) return;
-        if (classes.Length > 254 || speeds.Length > Palette) throw new NotSupportedException("The every-tick tables hold 254 priorities and 256 speeds.");
-        speeds.CopyTo(new Span<float>(Speeds, Palette));
+        if (classes.Length >= Palette || speeds.Length >= Palette) throw new NotSupportedException("The every-tick tables hold 255 priorities and 255 speeds.");
+        speeds.CopyTo(new Span<float>(Speeds + 1, Palette - 1));
+        SpeedCount = speeds.Length + 1;
         long bytes = 0;
         for (var r = 0; r < RowCount; r++)
         {
@@ -142,7 +143,7 @@ public sealed unsafe class Tables : IDisposable
             {
                 if (Extended(rows[r], Rows[r].Loops != 0, i) is not { } cell) continue;
                 lift[i] = cell.Lift;
-                key[i] = cell.Priority < 0 ? (ushort)0 : (ushort)((ClassCount - Array.IndexOf(classes, cell.Priority)) << 8 | Array.BinarySearch(speeds, cell.Speed));
+                key[i] = cell.Priority < 0 ? (ushort)0 : (ushort)((ClassCount - Array.IndexOf(classes, cell.Priority)) << 8 | 1 + Array.BinarySearch(speeds, cell.Speed));
                 stat[i] = checked((short)cell.Stat);
                 damage[i] = checked((short)cell.Damage);
             }
