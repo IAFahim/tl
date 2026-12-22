@@ -344,7 +344,21 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Inline)]
-    internal static ulong Marks(ushort* lane) => ~Equal(lane, 0);
+    internal static ulong Marks(byte* record, uint mark)
+    {
+        var lane = (ushort*)record + (ushort)mark;
+        var has = 0ul;
+#if NET
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var bits = Vector256.Create((ushort)(mark >> 16));
+            for (var i = 0; i < Lanes; i += 16) has |= (ulong)Vector256.Equals(Vector256.Load(lane + i) & bits, default).ExtractMostSignificantBits() << i;
+            return ~has;
+        }
+#endif
+        for (var i = 0; i < Lanes; i++) has |= (lane[i] & mark >> 16) != 0 ? 1ul << i : 0;
+        return has;
+    }
 
     [MethodImpl(Inline)]
     internal static ulong Equal(ushort* lane, ushort value)

@@ -628,11 +628,11 @@ internal sealed class SystemEmitter
         if (packs) W(bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];");
         if (lists)
         {
-            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
+            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
             if (bound) W("if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }");
             Open("if ((__gp | __bw) != 0)");
             W("var __totals = __ks.PackTotals(__kw, __need, __room);");
-            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
+            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
             if (bound && !spanless) W("if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }");
             W("var __whose = __gp | __bw;");
             if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__whose & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
@@ -678,7 +678,7 @@ internal sealed class SystemEmitter
             for (var side = 0; side < (bound ? 3 : 2); side++)
             {
                 if (side == 1 ? !kind.Pulsed : spanless) continue;
-                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}(__level != 0 || (__g{side} >> __bit & 1) != 0))");
+                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}((__level != 0 ? {(side == 1 ? "__d1" : "~0ul")} : __g{side}) >> __bit & 1) != 0)");
                 W($"if (__level != 0) __l{side} = __ks.ListsOf(__kid, {side}, __kw, __level); else if (__deepened) __l{side} = __ks.ListsOf(__kid, {side}, __kw);");
                 EmitList(assignment, shape, kind, side, tail);
                 Close();

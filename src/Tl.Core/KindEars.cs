@@ -51,17 +51,15 @@ public sealed unsafe partial class KindStore
         var packed = _packed[word];
         own = 0;
         if (packed == 0) return playing;
-        var at = _pack->Ear[ear] - 1;
+        var mark = _pack->Ear[ear];
         own = packed & ~_sides[word].Fixed;
-        var totals = PackTotals(word, Share(1ul << at / 64), scratch);
-        return playing & (~own | PackKernels.Marks((ushort*)totals + at));
+        return playing & (~own | PackKernels.Marks(PackTotals(word, Share(1ul << (ushort)mark / 64), scratch), mark));
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool Hears(int ear, int entity, int slot)
     {
-        var at = _pack->Ear[ear] - 1;
-        return (_pack->Spans[(nint)(at >> 8) * _pack->SpanCells + _pack->Where[CellOf(entity, slot)]] & _pack->EarBit[ear]) != 0;
+        return (_pack->Spans[(nint)((ushort)_pack->Ear[ear] >> 8) * _pack->SpanCells + _pack->Where[CellOf(entity, slot)]] & _pack->EarBit[ear]) != 0;
     }
 
     ulong Share(ulong lanes)
@@ -81,7 +79,8 @@ internal unsafe partial struct KindPackBuild
     {
         var keys = Ears + ear * (2 * EarKeys + 1);
         var mark = Zeroed<int>(Rows);
-        Add(-1, mark, 1).Side = ear;
+        ref var plan = ref Add(-1, mark, 1);
+        (plan.Side, plan.Marks) = (ear, true);
         for (var t = 0; t < tables.TimelineCount; t++)
         {
             if (!_fits[t]) continue;
@@ -105,10 +104,10 @@ internal unsafe partial struct KindPackBuild
 
     void BindEars(KindPack* p)
     {
-        p->Ear = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
+        p->Ear = Zeroed<uint>(Ears == null ? 1 : KindStore.Ears);
         p->EarBit = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
         p->Hears = EarCount;
         for (var i = 0; i < _plans.Count; i++)
-            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side]) = ((ushort)(_plans[i].Ref + 1), (ushort)(1 << _plans[i].At));
+            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side]) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At));
     }
 }

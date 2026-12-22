@@ -147,6 +147,11 @@ public unsafe struct KindTable
             NativeMemory.AlignedFree(HeapOf(row));
             if (Inline == 0) _heap[row] = null;
         }
+        for (var row = word << 6; _provenance != null && row < Math.Min(Rows, (word + 1) << 6); row++)
+        {
+            NativeMemory.AlignedFree(_provenance[row]);
+            _provenance[row] = null;
+        }
         NativeMemory.AlignedFree(_pages[word]);
         _pages[word] = null;
     }
@@ -253,17 +258,21 @@ public unsafe struct KindTable
             Disabled = Rows;
             for (var w = 0; w < Words; w++) Disabled -= Pop(Enabled[w]);
         }
-        var deferred = m.Reserving ? m.Read(Rows * 2L) : null;
-        if (!m.Reserving) m.Io(Deferred, Rows * 2L);
+        var lengths = m.Reserving ? (ushort*)m.Read(Rows * 4L) : Length;
+        if (!m.Reserving) m.Io(Length, Rows * 4L);
         for (var r = 0; r < Rows; r++)
         {
-            var n = m.RowLength(Length[r]);
-            if (install) Length[r] = n;
+            if (r + 4 <= Rows && Unsafe.ReadUnaligned<ulong>(lengths + r) == 0)
+            {
+                r += 3;
+                continue;
+            }
+            var n = Unsafe.ReadUnaligned<ushort>(lengths + r);
             if (n == 0) continue;
             if (m.Reserving) Grow(r, n);
             m.Io(Data(r), (long)n * Stride);
             m.Io(Firing(r), n * 4L);
-            if ((m.Reserving ? Unsafe.ReadUnaligned<ushort>(deferred + r * 2L) : Deferred[r]) == 0) continue;
+            if (Unsafe.ReadUnaligned<ushort>(lengths + Rows + r) == 0) continue;
             var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[r]) : 0);
             var row = ReserveProvenance(r, count, m);
             m.Io(row + 1, (long)count * sizeof(KindProvenance));
