@@ -1,0 +1,77 @@
+namespace Tl;
+
+internal unsafe struct Straight : IOnDemandVisitor
+{
+    public Elapsed* History;
+    public ulong Columns;
+    public void* Row;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        if ((columns & Columns) == 0) return;
+        var plan = History->Plans + kind;
+        if (plan->Section < 0) return;
+        var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
+        if (plan->Adds)
+        {
+            reading.Merge(0, History->Ticks, Row);
+            return;
+        }
+        var last = reading.Last();
+        if (reading.Rests()) code.Idle(Row);
+        else if (last != 0) reading.Apply(last, Row);
+    }
+}
+
+internal unsafe struct Woven : IOnDemandVisitor
+{
+    enum Phase { Find, Between, At }
+
+    public Elapsed* History;
+    public void* Row;
+    long* _last;
+    long _after, _until;
+    Phase _phase;
+
+    public void Run<TRow>(int kinds) where TRow : unmanaged, IOnDemandRow
+    {
+        var last = stackalloc long[kinds];
+        _last = last;
+        _phase = Phase.Find;
+        default(TRow).Kinds(ref this);
+        _after = 0;
+        for (; ; )
+        {
+            var at = 0L;
+            for (var k = 0; k < kinds; k++)
+                if (Math.Abs(last[k]) > _after && (at == 0 || Math.Abs(last[k]) < at)) at = Math.Abs(last[k]);
+            _until = at == 0 ? History->Ticks : at - 1;
+            _phase = Phase.Between;
+            if (_until > _after) default(TRow).Kinds(ref this);
+            if (at == 0) return;
+            _after = _until;
+            _until = at;
+            _phase = Phase.At;
+            default(TRow).Kinds(ref this);
+            _after = at;
+        }
+    }
+
+    public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
+        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    {
+        var plan = History->Plans + kind;
+        if (_phase == Phase.Find) _last[kind] = 0;
+        if (plan->Section < 0) return;
+        var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
+        if (plan->Adds)
+        {
+            if (_phase != Phase.Find) reading.Merge(_after, _until, Row);
+        }
+        else if (_phase == Phase.Find) _last[kind] = reading.Rests() ? -History->Ticks : reading.Last();
+        else if (_phase == Phase.At && _last[kind] == -_until) code.Idle(Row);
+        else if (_phase == Phase.At && _last[kind] == _until) reading.Apply(_until, Row);
+    }
+}

@@ -342,7 +342,7 @@ internal static partial class SystemReader
 
     static string FlagRead(IMethodSymbol method, bool framed, Compilation compilation)
     {
-        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || ((SyntaxNode?)syntax.Body ?? syntax.ExpressionBody) is not { } body) return "has no source body";
+        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || !compilation.ContainsSyntaxTree(syntax.SyntaxTree) || ((SyntaxNode?)syntax.Body ?? syntax.ExpressionBody) is not { } body) return "has no source body";
         var model = compilation.GetSemanticModel(syntax.SyntaxTree);
         var ids = body.DescendantNodes().OfType<IdentifierNameSyntax>().ToList();
         foreach (var id in ids)
