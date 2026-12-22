@@ -303,7 +303,7 @@ internal sealed partial class SystemEmitter
             {
                 var name = $"Kind_{i}{(bound ? "_Bound" : "")}";
                 var call = $"world, players, __ks, forward{args}";
-                W($"internal static void {name}{head} {{ if (__ks.HasSamples) {name}Walk<Tl.KindCrossing>({call}); else {name}Walk<byte>({call}); }}");
+                W($"internal static void {name}{head} {{ if (__ks.HasSamples{(Lists(assignment.Kinds[i]) ? " || __ks.HasListed" : "")}) {name}Walk<Tl.KindCrossing>({call}); else {name}Walk<byte>({call}); }}");
                 Open($"static void {name}Walk<TCrossing>{head} where TCrossing : unmanaged");
                 W("var __view = world.SystemView;");
                 W("var __pview = players.SystemView;");
@@ -603,7 +603,7 @@ internal sealed partial class SystemEmitter
             if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
             if (kind.ListedPulses) W($"var __lp = new KindPulses_{index}{(feeders.Any(static f => f.feeder.Trigger == FeederTrigger.Marker) ? " { world = world, __ks = __ks }" : "()")}; __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
             W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
-            W($"var __ls = __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "__ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
+            W($"var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "sizeof(TCrossing) > 1 && __ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
         }
         if (packs) W("var __pk = __ks.PackedOf(__kid);");
         if (bound) W("var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
@@ -642,7 +642,7 @@ internal sealed partial class SystemEmitter
         {
             W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
             if (bound) W("if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }");
-            Open("if ((__gp | __bw) != 0)");
+            Open("if (sizeof(TCrossing) > 1 && (__gp | __bw) != 0)");
             W("var __totals = __ks.PackTotals(__kw, __need, __room);");
             W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
             if (bound && !spanless) W("if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }");
@@ -656,7 +656,7 @@ internal sealed partial class SystemEmitter
         W("__kb &= __kb - 1;");
         W("var __e = __kt->Entity[__row];");
         W("if (__e >= __n) continue;");
-        if (lists) W("var __own = ((__gp | __bw) >> __bit & 1) != 0;");
+        if (lists) W("var __own = sizeof(TCrossing) > 1 && ((__gp | __bw) >> __bit & 1) != 0;");
         W("var __len = (int)__kt->Length[__row];");
         W("byte* __data = __kt->Data(__row);");
         if (!spanless) W($"if ({(lists ? "!__own && " : "")}__pview.IsDense(__e)) players.Settle(__e);");
@@ -684,7 +684,7 @@ internal sealed partial class SystemEmitter
         }
         if (lists)
         {
-            Open("if (__own)");
+            Open("if (sizeof(TCrossing) > 1 && __own)");
             Open("if (__batch.Substep >= 0)");
             W("var __level = __batch.Substep;");
             for (var side = 0; side < (bound ? 3 : 2); side++)

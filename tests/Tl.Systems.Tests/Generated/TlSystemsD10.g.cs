@@ -55,7 +55,7 @@ internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __S
 {
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("D10.TrackEffect"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
-internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_0Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+internal static void Kind_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples || __ks.HasListed) Kind_0Walk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0Walk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
@@ -76,12 +76,12 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_0); __ks.List<float, KindParts_0>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
-if ((__gp | __bw) != 0)
+if (sizeof(TCrossing) > 1 && (__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
@@ -94,7 +94,7 @@ var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-var __own = ((__gp | __bw) >> __bit & 1) != 0;
+var __own = sizeof(TCrossing) > 1 && ((__gp | __bw) >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (!__own && __pview.IsDense(__e)) players.Settle(__e);
@@ -108,7 +108,7 @@ var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
-if (__own)
+if (sizeof(TCrossing) > 1 && __own)
 {
 if (__batch.Substep >= 0)
 {
@@ -219,7 +219,7 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_0_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples || __ks.HasListed) Kind_0_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
 static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
@@ -240,14 +240,14 @@ var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 { var __lf = default(KindParts_0); __ks.List<float, KindParts_0>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
-var __ls = __ks.HasLists(__kid); var __hc = __ks.HasCues(__kid); var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
+var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = sizeof(TCrossing) > 1 && __ks.HasCues(__kid); var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
-if ((__gp | __bw) != 0)
+if (sizeof(TCrossing) > 1 && (__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
 if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
@@ -261,7 +261,7 @@ var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-var __own = ((__gp | __bw) >> __bit & 1) != 0;
+var __own = sizeof(TCrossing) > 1 && ((__gp | __bw) >> __bit & 1) != 0;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (!__own && __pview.IsDense(__e)) players.Settle(__e);
@@ -275,7 +275,7 @@ var __deferred = __kt->Deferred[__row];
 for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
 {
 var __sj = __batch.Substep;
-if (__own)
+if (sizeof(TCrossing) > 1 && __own)
 {
 if (__batch.Substep >= 0)
 {
