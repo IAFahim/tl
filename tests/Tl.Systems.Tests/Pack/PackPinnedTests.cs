@@ -125,8 +125,8 @@ public sealed partial class PackStressTests
         var tally = new PackTally();
         Assert.Null(Play(new PackScript
         {
-            Own = Of(once), Rows = 40, Slots = 2, Steps = 620, Watch = 20,
-            Acts = [new(PackOp.Start) { A = 40 }, .. Enumerable.Range(0, 39 * 40).Select(static i => new PackAct(PackOp.Start) { Step = i % 7, Entity = i % 40, A = i / 40 + 1, B = i * 7 % 190 })],
+            Own = Of(once), Rows = 41, Slots = 2, Steps = 620, Watch = 20,
+            Acts = [new(PackOp.Start) { A = 40 }, new(PackOp.Start) { Entity = 40, A = 40, B = 90 }, new(PackOp.Reverse) { Step = 1, Entity = 40, A = 40, B = 1 }, .. Enumerable.Range(0, 39 * 40).Select(static i => new PackAct(PackOp.Start) { Step = i % 7, Entity = i % 40, A = i / 40 + 1, B = i * 7 % 190 })],
         }, tally));
         Assert.InRange(tally.Work, 1, 200);
     }
