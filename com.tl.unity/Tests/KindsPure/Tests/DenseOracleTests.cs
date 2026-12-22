@@ -1081,6 +1081,27 @@ namespace KindPure
         }
 
         [Test]
+        public void PackedRowsThatMoveAndPauseStayAtTheirTick([Values(0, 1)] int pauseAfter)
+        {
+            using var dense = new PureWorld(1, _first, true);
+            using var plain = new PureWorld(1, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds) world.Start(0, PureControls.Loop, 1);
+            for (var step = 0; step < 60; step++)
+            {
+                if (step == 9) Assert.AreEqual(1, dense.DenseRows());
+                foreach (var world in worlds)
+                {
+                    if (step == 9) world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                    if (step == 9 + pauseAfter) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                    if (step == 20) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);

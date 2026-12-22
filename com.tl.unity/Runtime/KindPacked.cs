@@ -269,9 +269,8 @@ namespace Tl.Unity
         {
             var free = global::System.Threading.Interlocked.Decrement(ref FreeCount);
             var at = free >= 0 ? Freed[free] : global::System.Threading.Interlocked.Increment(ref BlockCount) - 1;
-            info = default;
-            if (at >= BlockCapacity) return null;
             info = new TimelineDenseChunk { Pool = Pool, Block = at };
+            if (at >= BlockCapacity) return null;
             var block = Blocks + at;
             *block = default;
             block->Chunk = chunk;
