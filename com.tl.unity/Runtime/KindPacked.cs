@@ -3,6 +3,7 @@ using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace Tl.Unity
 {
@@ -38,7 +39,7 @@ namespace Tl.Unity
 
     internal unsafe struct PackTables
     {
-        internal const int Ahead = 32, AheadLoad = 12, Never = ushort.MaxValue, Empty = 1, Unflagged = -1;
+        internal const int Ahead = 32, AheadLoad = 12, AheadStay = 8, Never = ushort.MaxValue, Pad = 16, Empty = 1, Unflagged = -1;
         internal int Timelines, Words, Slots, Floats, Cells, SpanCells, FlagSlot;
         internal bool Wide, Mixed;
         internal ulong Kinds, Pulses, WalkSpans, WalkPulses;
@@ -89,20 +90,33 @@ namespace Tl.Unity
     internal unsafe struct PackBlock
     {
         internal ArchetypeChunk Chunk;
-        internal ulong Rows0, Rows1, Exact0, Exact1;
-        internal uint Epoch, OrderVersion, Seen, From, Due;
-        internal int Lanes, Load, Columns, Capacity;
-        internal bool Live, Finite;
+        internal ulong Rows0, Rows1, Exact0, Exact1, Finite0, Finite1, Reach;
+        internal uint Epoch, OrderVersion, PlaybackVersion, Seen, From, Due, GatherFrom;
+        internal int Lanes, Columns, Capacity;
+        internal bool Live;
         [NativeDisableUnsafePtrRestriction] internal uint* Dues;
         [NativeDisableUnsafePtrRestriction] internal byte* Cells;
         [NativeDisableUnsafePtrRestriction] internal byte* Window;
+
+        internal readonly bool Finite => (Finite0 | Finite1) != 0;
+
+        internal void Free()
+        {
+            KindDense.Free(Dues);
+            KindDense.Free(Cells);
+            KindDense.Free(Window);
+            this = default;
+        }
     }
 
     internal unsafe struct PackWorld
     {
-        internal int Pool, Timelines, BlockCount, BlockCapacity, FreeCount, Gathers, WantsMixed;
-        internal uint Epoch;
-        internal bool Back;
+        const int Stamped = 2;
+
+        internal int Pool, BlockCount, BlockCapacity, FreeCount, Gathers, WantsMixed;
+        internal uint Epoch, Step, Spread, Publication;
+        internal int Built;
+        internal bool Back, Sweep;
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
         [NativeDisableUnsafePtrRestriction] internal int* Now;
         [NativeDisableUnsafePtrRestriction] internal byte* Used;
@@ -110,6 +124,132 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal float* Rise;
         [NativeDisableUnsafePtrRestriction] internal PackBlock* Blocks;
         [NativeDisableUnsafePtrRestriction] internal int* Freed;
+
+        static readonly global::Unity.Burst.SharedStatic<int> Pools = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackWorld>();
+
+        internal static PackWorld* Create()
+        {
+            var world = (PackWorld*)KindDense.Zeroed(UnsafeUtility.SizeOf<PackWorld>());
+            world->Pool = global::System.Threading.Interlocked.Increment(ref Pools.Data);
+            return world;
+        }
+
+        internal static void Release(PackWorld* world)
+        {
+            if (world == null) return;
+            for (var i = 0; i < world->BlockCount; i++) world->Blocks[i].Free();
+            KindDense.Free(world->Blocks);
+            KindDense.Free(world->Freed);
+            world->Unbind();
+            KindDense.Free(world);
+        }
+
+        void Unbind()
+        {
+            KindDense.Free(Now);
+            KindDense.Free(Used);
+            if (Frame != null) KindDense.Free(Frame - PackTables.Pad);
+            KindDense.Free(Rise);
+            Tables = null;
+            Now = null;
+            Used = null;
+            Frame = null;
+            Rise = null;
+        }
+
+        internal readonly bool Binds(in KindIndex index)
+            => index.Dense != null && index.Dense->Ready && Tables == index.Dense->Tables && Built == index.Dense->BuiltEpoch && Publication == index.Publication;
+
+        internal void Bind(in KindIndex index, long clock)
+        {
+            Unbind();
+            Tables = index.Dense->Tables;
+            Built = index.Dense->BuiltEpoch;
+            Publication = index.Publication;
+            Now = (int*)KindDense.Zeroed((long)Tables->Timelines * 4);
+            Used = (byte*)KindDense.Zeroed((long)Tables->Timelines * 2);
+            for (var t = 0; t < Tables->Timelines; t++)
+                if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
+            for (var i = 0; i < BlockCount; i++) Blocks[i].Free();
+            BlockCount = FreeCount = Gathers = WantsMixed = 0;
+            Epoch++;
+        }
+
+        internal void Reserve(int blocks)
+        {
+            var capacity = math.max(blocks, 2 * BlockCapacity);
+            var next = (PackBlock*)KindDense.Zeroed((long)capacity * UnsafeUtility.SizeOf<PackBlock>());
+            var freed = (int*)KindDense.Zeroed((long)capacity * 4);
+            UnsafeUtility.MemCpy(next, Blocks, (long)BlockCount * UnsafeUtility.SizeOf<PackBlock>());
+            UnsafeUtility.MemCpy(freed, Freed, (long)math.max(0, FreeCount) * 4);
+            KindDense.Free(Blocks);
+            KindDense.Free(Freed);
+            Blocks = next;
+            Freed = freed;
+            BlockCapacity = capacity;
+        }
+
+        internal void Turn(int step, uint to, bool moved)
+        {
+            FreeCount = math.max(0, FreeCount);
+            if (Sweep)
+                for (var i = 0; i < BlockCount; i++)
+                {
+                    if (Blocks[i].Lanes == 0 || Blocks[i].Seen == Step) continue;
+                    Blocks[i].Free();
+                    Freed[FreeCount++] = i;
+                }
+            Sweep = moved;
+            Step = to;
+            if (Tables == null) return;
+            if (Back != step < 0) Epoch++;
+            Back = step < 0;
+            for (var t = 0; t < Tables->Timelines; t++)
+            {
+                var duration = Tables->Duration[t];
+                if (duration == 0) continue;
+                var now = Now[t] + step;
+                Now[t] = now < 0 ? duration - 1 : now == duration ? 0 : now;
+            }
+            if (Gathers == 0) return;
+            Gathers = 0;
+            if (Frame == null)
+            {
+                Frame = (ushort*)KindDense.Zeroed(2L * Tables->Words * Tables->Cells + 4 * PackTables.Pad) + PackTables.Pad;
+                if (Tables->Floats != 0) Rise = (float*)KindDense.Zeroed(4L * Tables->Floats * Tables->Cells + 128);
+            }
+            KindPackKernels.Spread(Tables, Now, Used, Back, Frame, Rise);
+            for (var v = 0; v < 2 * Tables->Timelines; v++)
+                if (Used[v] != 0) Used[v] = Stamped;
+            Spread = to;
+        }
+
+        internal bool Use(int timeline, bool reverse)
+        {
+            var at = Used + (reverse ? timeline + Tables->Timelines : timeline);
+            if (*at == Stamped) return true;
+            *at = 1;
+            return false;
+        }
+
+        internal PackBlock* Find(in ArchetypeChunk chunk, in TimelineDenseChunk info)
+        {
+            if (info.Pool != Pool || info.Block >= BlockCapacity) return null;
+            var block = Blocks + info.Block;
+            return block->Lanes != 0 && block->Chunk.Equals(chunk) ? block : null;
+        }
+
+        internal PackBlock* Take(in ArchetypeChunk chunk, out TimelineDenseChunk info)
+        {
+            var free = global::System.Threading.Interlocked.Decrement(ref FreeCount);
+            var at = free >= 0 ? Freed[free] : global::System.Threading.Interlocked.Increment(ref BlockCount) - 1;
+            info = new TimelineDenseChunk { Pool = Pool, Block = at };
+            var block = Blocks + at;
+            *block = default;
+            block->Chunk = chunk;
+            block->Lanes = math.min(128, chunk.Capacity + 15 & ~15);
+            return block;
+        }
     }
 
     public unsafe struct KindPackView
@@ -123,13 +263,79 @@ namespace Tl.Unity
 
         public bool Settles => World == null && Space != null;
 
-        public static KindPackView Of(in EntityQuery dense, in KindIndex index, bool forward, ulong pulses) => throw new global::System.NotImplementedException();
+        public static KindPackView Of(in EntityQuery dense, in KindIndex index, bool forward, ulong pulses)
+        {
+            if (dense.IsEmptyIgnoreFilter) return default;
+            var clock = dense.GetSingleton<TimelineDense>();
+            if (clock.Space == null) return default;
+            var view = new KindPackView { Space = clock.Space, Clock = clock.Clock, Sequence = clock.Sequence, Back = !forward };
+            var library = index.Dense;
+            if (library == null || library->DispatchingCarriedPulses || clock.World == null || !clock.World->Binds(in index)) return view;
+            view.World = clock.World;
+            if (library->WalkSequence != clock.Sequence)
+            {
+                library->WalkSequence = clock.Sequence;
+                library->WalkedLanes = 0;
+            }
+            view.Lanes = pulses & library->Pulses & ~library->WalkedLanes;
+            library->WalkedLanes |= pulses;
+            return view;
+        }
 
-        public bool Begin(in ArchetypeChunk chunk, ref ComponentTypeHandle<TimelineDenseChunk> handle, ref BufferTypeHandle<Playback> playbacks, out KindPackRows rows) => throw new global::System.NotImplementedException();
+        public bool Begin(in ArchetypeChunk chunk, ref ComponentTypeHandle<TimelineDenseChunk> handle, ref BufferTypeHandle<Playback> playbacks, out KindPackRows rows)
+        {
+            rows = default;
+            if (World == null || !chunk.HasChunkComponent(ref handle)) return false;
+            rows.Tables = World->Tables;
+            rows.World = World;
+            rows.Space = Space;
+            rows.Clock = Clock;
+            rows.Sequence = Sequence;
+            rows.Back = Back;
+            var block = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
+            if (block != null && block->Epoch == World->Epoch && block->OrderVersion == chunk.GetOrderVersion() && block->PlaybackVersion == chunk.GetChangeVersion(ref playbacks))
+            {
+                rows.Block = block;
+                rows.Lanes = block->Lanes;
+                rows.Rows0 = block->Rows0;
+                rows.Rows1 = block->Rows1;
+                rows.Exact0 = block->Exact0;
+                rows.Exact1 = block->Exact1;
+                if (block->Live) rows.Record = block->Window + (long)(Sequence - block->From) * World->Tables->Record(block->Lanes);
+                return (rows.Rows0 | rows.Rows1) != 0;
+            }
+            rows.Lanes = chunk.Count + 15 & ~15;
+            var slots = chunk.GetBufferAccessorRO(ref playbacks);
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                var buffer = slots[row];
+                var raw = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
+                if (!DenseSlots.IsDense(raw, buffer.Length)) continue;
+                var bit = 1ul << row;
+                var exact = DenseSlots.HasExactPulses(raw) ? bit : 0ul;
+                if (row < 64)
+                {
+                    rows.Rows0 |= bit;
+                    rows.Exact0 |= exact;
+                }
+                else
+                {
+                    rows.Rows1 |= bit;
+                    rows.Exact1 |= exact;
+                }
+            }
+            return (rows.Rows0 | rows.Rows1) != 0;
+        }
 
-        public int Settle(global::Tl.Playback* slots, int count, global::Tl.Playback* into) => throw new global::System.NotImplementedException();
+        public int Settle(global::Tl.Playback* slots, int count, global::Tl.Playback* into)
+        {
+            if (Space == null) return 0;
+            count = math.min(count, KindDense.MaxSlots);
+            DenseSlots.Read(Space, Clock, slots, count, into);
+            return count;
+        }
 
-        public int PulseCell(in KindIndex index, global::Tl.Playback* slot) => throw new global::System.NotImplementedException();
+        public int PulseCell(in KindIndex index, global::Tl.Playback* slot) => DenseSlots.PulseCell(Space, in index, slot, Clock, Back);
     }
 
     public unsafe struct KindPackRows
@@ -139,27 +345,81 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
         [NativeDisableUnsafePtrRestriction] internal PackBlock* Block;
+        [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
         [NativeDisableUnsafePtrRestriction] internal byte* Record;
-        internal ulong Pulses;
+        internal long Clock;
+        internal uint Sequence;
         internal int Lanes;
         internal bool Back;
 
-        public int Room => throw new global::System.NotImplementedException();
+        public int Room => Record != null ? 0 : Tables->Record(Lanes) + 64;
 
-        public void Load(in ArchetypeChunk chunk, ref BufferTypeHandle<Playback> playbacks, byte* room) => throw new global::System.NotImplementedException();
+        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
+        public void Load(in ArchetypeChunk chunk, ref BufferTypeHandle<Playback> playbacks, byte* room)
+        {
+            if (Record != null) return;
+            Record = (byte*)((ulong)(room + 63) & ~63ul);
+            if (Block != null && World->Spread == Sequence && (int)(Sequence - Block->GatherFrom) >= 0)
+            {
+                KindPackKernels.Gather(Tables, World->Frame, World->Rise, Block->Cells, Block->Columns, Lanes, Record);
+                return;
+            }
+            var slots = stackalloc global::Tl.Playback*[128];
+            var counts = stackalloc int[128];
+            var buffers = chunk.GetBufferAccessorRO(ref playbacks);
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                var buffer = buffers[row];
+                slots[row] = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
+                counts[row] = buffer.Length;
+            }
+            KindPackKernels.Straight(Tables, World->Now, Back, slots, counts, Rows0, Rows1, Lanes, Record);
+        }
 
-        public bool Packs(int kind) => throw new global::System.NotImplementedException();
+        public bool Packs(int kind) => (uint)kind < 64u && (Tables->Kinds >> kind & 1) != 0;
 
-        public bool Walks(int kind) => throw new global::System.NotImplementedException();
+        public bool Walks(int kind) => (uint)kind < 64u && ((Tables->WalkSpans | Tables->WalkPulses) >> kind & 1) != 0;
 
-        public v128 Hits(int kind, v128 rows) => throw new global::System.NotImplementedException();
+        public v128 Hits(int kind, v128 rows)
+        {
+            if ((uint)kind >= 64u) return default;
+            v128 marks;
+            if (Packs(kind)) marks = KindPackKernels.Marks(Tables, kind, Record, Lanes);
+            else if ((Tables->WalkPulses >> kind & 1) != 0) marks = KindPackKernels.Flag(Tables, Tables->Kind[kind].Walked, Record, Lanes);
+            else return default;
+            var exact = ((Tables->Pulses | Tables->WalkPulses) >> kind & 1) != 0;
+            return new v128(marks.ULong0 & rows.ULong0 & Rows0 & (exact ? ~Exact0 : ~0ul), marks.ULong1 & rows.ULong1 & Rows1 & (exact ? ~Exact1 : ~0ul));
+        }
 
-        public v128 Listed(int kind, v128 rows) => throw new global::System.NotImplementedException();
+        public v128 Listed(int kind, v128 rows)
+        {
+            var flag = Tables->Kind[kind].Listed;
+            var marks = flag == PackTables.Unflagged ? KindPackKernels.Marks(Tables, kind, Record, Lanes) : KindPackKernels.Flag(Tables, flag, Record, Lanes);
+            return new v128(marks.ULong0 & rows.ULong0 & Rows0, marks.ULong1 & rows.ULong1 & Rows1);
+        }
 
-        public void Read<T>(int kind, v128 hits, T* into) where T : unmanaged => throw new global::System.NotImplementedException();
+        public void Read<T>(int kind, v128 hits, T* into) where T : unmanaged => KindPackKernels.Read(Tables, kind, Back, Record, Lanes, hits, (byte*)into);
 
-        public static void Spread(v128 hits, int count, int* on) => throw new global::System.NotImplementedException();
+        public static void Spread(v128 hits, int count, int* on) => KindPackKernels.Mask(hits, count, on);
 
-        public void Owe(int kind, v128 hits, ref KindIndex index, int thread, in ArchetypeChunk chunk, EntityTypeHandle entities, ref BufferTypeHandle<Playback> playbacks) => throw new global::System.NotImplementedException();
+        public void Owe(int kind, v128 hits, ref KindIndex index, int thread, in ArchetypeChunk chunk, EntityTypeHandle entities, ref BufferTypeHandle<Playback> playbacks)
+        {
+            if ((hits.ULong0 | hits.ULong1) == 0) return;
+            var ids = chunk.GetNativeArray(entities);
+            var buffers = chunk.GetBufferAccessorRO(ref playbacks);
+            for (var word = 0; word < 2; word++)
+                for (var bits = word == 0 ? hits.ULong0 : hits.ULong1; bits != 0; bits &= bits - 1)
+                {
+                    var row = (word << 6) + math.tzcnt(bits);
+                    var buffer = buffers[row];
+                    var slots = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
+                    for (var i = 0; i < buffer.Length; i++)
+                    {
+                        var cell = DenseSlots.PulseCell(Space, in index, slots + i, Clock, Back);
+                        if (cell >= 0 && (index.PulseMasks[cell] >> kind & 1) != 0) index.PushDensePulse(kind, thread, in chunk, ids[row], row, cell, slots[i].Timeline, (byte)i);
+                    }
+                }
+            if ((*index.TickFastPulses >> kind & 1) == 0) global::System.Threading.Interlocked.Increment(ref index.SpillCount[kind]);
+        }
     }
 }
