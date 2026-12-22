@@ -379,8 +379,8 @@ public sealed class PlainGeneratorTests
         Assert.Contains("(*index.TablePulses >> kind0 & 1) != 0", fused, StringComparison.Ordinal);
         var order = new[]
         {
-            "_system0.Tables(index, dependsOn);",
-            "_system1.Tables(index, dependsOn);",
+            "if ((Skip >> 0 & 1) == 0) _system0.Tables(index, dependsOn);",
+            "if ((Skip >> 1 & 1) == 0) _system1.Tables(index, dependsOn);",
             "Register(in index);",
             "if ((Skip >> 0 & 1) == 0) dependsOn = _system0.Schedule(",
             "if ((Skip >> 1 & 1) == 0) dependsOn = _system1.Schedule(",
