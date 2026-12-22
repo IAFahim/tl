@@ -56,6 +56,22 @@ public sealed unsafe class OnDemandTests
         Assert.Equal(before, table.Read<Heat>(0).Value);
         table.Tick();
         Assert.Equal(before + 1, table.Read<Heat>(0).Value);
+        table.Write(0, new Heat { Value = 50 });
+        table[0].Pause(1);
+        table.Tick();
+        before = table.Read<Heat>(0).Value;
+        table.Write(0, new Heat { Value = 70 });
+        table.Tick();
+        table.Rewind(8);
+        Assert.Equal(before, table.Read<Heat>(0).Value);
+        table.Write(0, new Heat { Value = 90 });
+        world.Reload(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
+        table.Tick();
+        table.Rewind(8);
+        table.Write(0, new Heat { Value = 100 });
+        table.Tick();
+        table.Rewind(8);
+        Assert.Equal(90, table.Read<Heat>(0).Value);
     }
 
     [Fact]
@@ -163,18 +179,25 @@ public sealed unsafe class OnDemandTests
             using var world = new TimelineWorld(Libraries.Random(new Shape(seed, Whole: false, Longest: 200)));
             using var watched = new OnDemandTable<OreView>(world, 8, rewindTicks: 8);
             using var alone = new OnDemandTable<OreView>(world, 8, rewindTicks: 8);
-            for (var tick = 0; tick < 600; tick++)
+            for (var tick = 0; tick < 900; tick++)
             {
-                if (random.Next(4) == 0)
+                if (random.Next(tick < 200 ? 4 : 150) == 0)
                 {
                     var (e, line, at, speed) = (random.Next(8), (ushort)random.Next(1, 25), (ushort)random.Next(100), (ushort)random.Next(40));
                     foreach (var table in new[] { watched, alone }) { table[e].Start(line, at); if (speed > 30) table[e].SetSpeed(line, speed); }
                 }
                 foreach (var table in new[] { watched, alone }) table.Tick();
                 for (var e = 0; e < 8; e++) if (random.Next(3) == 0) watched.Read<OreView>(e, random.Next(3));
-                if (random.Next(20) == 0) { watched.Tick(); watched.Read<OreView>(random.Next(8)); watched.Rewind(watched.Now - 1); }
+                if (random.Next(20) == 0)
+                {
+                    var (e, back) = (random.Next(8), random.Next(1, 9));
+                    for (var i = 0; i < back; i++) watched.Tick();
+                    watched.Read<OreView>(e);
+                    watched.Rewind(watched.Now - back);
+                    Assert.Equal(Bits(alone.Read<OreView>(e)), Bits(watched.Read<OreView>(e)));
+                }
+                for (var e = 0; tick % 37 == 0 && e < 8; e++) Assert.Equal(Bits(alone.Read<OreView>(e)), Bits(watched.Read<OreView>(e)));
             }
-            for (var e = 0; e < 8; e++) Assert.Equal(Bits(alone.Read<OreView>(e)), Bits(watched.Read<OreView>(e)));
         }
     }
 
