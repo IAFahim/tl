@@ -111,6 +111,13 @@ public sealed partial class PackStressTests
     }
 
     [Fact]
+    public void ACrowdedTimelineLeavesTheLineOfTheNextOneAlone() => Same(new PackScript
+    {
+        Own = Of([.. Enumerable.Range(0, 5).Select(static t => new PackTimeline($"t{t + 1:00}") { Duration = 9 + 2 * t, Loops = true, Tracks = { Track("Coin", (1, 4 + t, [4 + t, 5]), (5 + t, 9 + t, [9, 2 + t])) } })]), Rows = 20, Slots = 16, Steps = 40,
+        Acts = [.. Enumerable.Range(0, 300).Select(static i => new PackAct(PackOp.Start) { Step = i / 60, Entity = i % 20, A = 5 - i / 60, B = i * 7 % (17 - 2 * (i / 60)) })],
+    });
+
+    [Fact]
     public void TimelinesThatNobodyPlaysAnyMoreAreDroppedFromTheStep()
     {
         var once = Enumerable.Range(0, 40).Select(static t => new PackTimeline($"t{t + 1:00}") { Duration = 200, Tracks = { Track("Coin", (3, 190, [4, 5])) } }).ToArray();
