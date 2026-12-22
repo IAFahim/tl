@@ -252,7 +252,8 @@ public sealed unsafe partial class KindStore
         for (; owed != 0; owed &= owed - 1)
         {
             var kind = Tz(owed);
-            var found = default(KindPulseBuffer);
+            KindPulseBuffer found = default, spelled = default;
+            var slow = (_tickTablePulses >> kind & 1) == 0;
             for (var w = _packFrom[kind] >> 6; w < _players.PlayingWords; w++)
             {
                 var rows = _packed[w] & (_allowed[kind] == null ? ~0ul : _allowed[kind][w]);
@@ -261,18 +262,24 @@ public sealed unsafe partial class KindStore
                     var e = (w << 6) + Tz(rows);
                     if (e < _packFrom[kind]) continue;
                     var slots = _players.SlotsOf(e);
-                    for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                    var n = _players.CountOf(e);
+                    var cold = slow;
+                    for (var i = 0; i < n && !cold; i++) cold = slots[i].Rate != 0;
+                    for (var i = 0; i < n; i++)
                     {
                         var s = slots + i;
                         if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
                         var reverse = (s->Flags & Reverse) != 0;
                         var cell = _t.PulseCell(s->Timeline - 1, _pack->TickOf(s->Timeline - 1, reverse, CellOf(e, i), _packLead), reverse ? 1 - d : d);
-                        if (cell >= 0 && (_pulseMasks[cell] >> kind & 1) != 0) found.Push(e, cell, i);
+                        if (cell < 0 || (_pulseMasks[cell] >> kind & 1) == 0) continue;
+                        if (cold) spelled.Push(e, cell, i);
+                        else found.Push(e, cell, i);
                     }
                 }
             }
-            if ((_tickTablePulses >> kind & 1) == 0) Spell(kind, in found);
-            else Merge(_pulseHits + kind, in found);
+            if (spelled.Count != 0) Spell(kind, in spelled);
+            Merge(_pulseHits + kind, in found);
+            spelled.Free();
             found.Free();
         }
     }
