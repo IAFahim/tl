@@ -169,7 +169,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < n; i++)
         {
             var s = slots + i;
-            dues[i] = (ushort)(clock + step);
+            dues[i] = (byte)(clock + step);
             if (s->Timeline == 0)
             {
                 origins[i] = (ushort)(0 - clock);
@@ -218,7 +218,7 @@ public sealed unsafe partial class KindStore
             var union = 0ul;
             if (fast != 0)
             {
-                count = Hits(due, Math.Min(Math.Min(group, end - w) << 6, view.EntityCount - entity) * (int)stride, to, list);
+                count = Hits(due, Math.Min(Math.Min(group, end - w) << 6, view.EntityCount - entity) * (int)stride, (byte)to, list);
                 if (!direct) pending |= Look(list, count, origins, view.Counts + entity, leave, magic, stride, fast, entity);
                 union = Arrive(list, count, due, origins, view.Counts + entity, leave, magic, stride, from, step, ~fast | pending, hits);
             }
@@ -250,7 +250,7 @@ public sealed unsafe partial class KindStore
     }
 
     [MethodImpl(Optimized)]
-    static ulong Arrive(ushort* list, int count, ushort* due, ushort* origins, int* counts, ulong* leave, uint magic, uint stride, ushort from, int step, ulong skip, ulong* hits)
+    static ulong Arrive(ushort* list, int count, byte* due, ushort* origins, int* counts, ulong* leave, uint magic, uint stride, ushort from, int step, ulong skip, ulong* hits)
     {
         var union = 0ul;
         for (var j = 0; j < count; j++)
@@ -260,7 +260,7 @@ public sealed unsafe partial class KindStore
             var slot = at - row * stride;
             var record = slot < (uint)counts[row] && (skip >> (int)row & 1) == 0 ? leave[(ushort)(origins[at] + from)] : 0;
             origins[at] += (ushort)(record >> 16);
-            due[at] = (ushort)(from + step * (1 + (ushort)record));
+            due[at] = (byte)(from + step * (1 + (ushort)record));
             hits[j] = (record & 0x3FFF_FFFF_0000_0000ul) | row << 8 | slot;
             union |= record;
         }
@@ -303,14 +303,14 @@ public sealed unsafe partial class KindStore
     }
 
     [MethodImpl(Inline)]
-    static int Hits(ushort* dues, int n, ushort at, ushort* list)
+    static int Hits(byte* dues, int n, byte at, ushort* list)
     {
         int c = 0, i = 0;
 #if NET
         if (Vector128.IsHardwareAccelerated)
             for (var t = Vector128.Create(at); i + 16 <= n; i += 16)
             {
-                ulong bits = Vector128.Narrow(Vector128.Equals(Vector128.Load(dues + i), t), Vector128.Equals(Vector128.Load(dues + i + 8), t)).ExtractMostSignificantBits();
+                ulong bits = Vector128.Equals(Vector128.Load(dues + i), t).ExtractMostSignificantBits();
                 var e = c + Pop(bits);
                 for (; c < e; c += 4, bits &= bits - 1)
                 {
@@ -360,7 +360,7 @@ public sealed unsafe partial class KindStore
         var n = _players.CountOf(entity);
         var list = stackalloc ushort[PlaybackTable.MaxSlots + 4];
         var hits = stackalloc ulong[PlaybackTable.MaxSlots];
-        var count = Hits(dues, n, to, list);
+        var count = Hits(dues, n, (byte)to, list);
         if (Look(list, count, origins, &n, leave, 0, 1, 1, entity) != 0) return false;
         Pulses(hits, count, Arrive(list, count, dues, origins, &n, leave, 0, 1, _players.DenseClock, step, 0, hits), (uint)entity, buffers);
         return true;
