@@ -361,24 +361,22 @@ internal sealed class SystemEmitter
         var totals = 0;
         for (var r = 0; r < code.Reads.Count; r++)
             if (code.Reads[r].Param == 0) W($"var __t{r} = ({code.Reads[r].Type}*)__ks.PackLane(__kid{i}, __totals, (int)((byte*)&{LanePath($"__dt{i}[0]", code.Reads[r].Path)} - (byte*)__dt{i}), __lanes + {64 * totals++});");
+        for (var r = 0; r < code.Reads.Count; r++)
+            if (code.Reads[r].Param != 0) W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
         W("for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)\n{");
         for (var r = 0; r < code.Reads.Count; r++)
         {
             var read = code.Reads[r];
             if (read.Param == 0) W($"var __v{r} = {V}.Load(__t{r} + __j);");
-            else W($"var __o{r} = Tl.KindSimd.Load({At(r)}); var __v{r} = __o{r};");
+            else W($"var __o{r} = Tl.KindSimd.Load<{read.Type}>({At(r)}); var __v{r} = __o{r};");
         }
         W(code.Code);
         for (var r = 0; r < code.Reads.Count; r++)
             if (code.Reads[r].Write) W($"Tl.KindSimd.Store({At(r)}, {V}.ConditionalSelect(Tl.KindSimd.Mask<{code.Reads[r].Type}>(__calm, __j), __v{r}, __o{r}));");
         W("}\n__calm = 0;\n}\n#endif");
 
-        string At(int r)
-        {
-            var p = k.ApplyParams[code.Reads[r].Param - 1];
-            var column = shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column);
-            return $"&{LanePath($"__c{column}[__at]", code.Reads[r].Path)}, sizeof({p.TypeName})";
-        }
+        string Column(int r) => $"__c{shape.Column(k.ApplyParams[code.Reads[r].Param - 1].TypeName, k.ApplyParams[code.Reads[r].Param - 1].Kind == ConsumerParamKind.Column)}";
+        string At(int r) => $"{Column(r)} + __at, __p{r}, sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})";
     }
 
     static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)

@@ -274,7 +274,7 @@ internal static unsafe class PackKernels
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if NET
-        if (Avx2.IsSupported)
+        if (Vector128.IsHardwareAccelerated)
         {
             var sums = Vector256.Create(word.Sums);
             var rank = Vector256.Create(word.Rank);
@@ -284,18 +284,7 @@ internal static unsafe class PackKernels
                 var p = cells + i;
                 for (var k = 0; k < columns; k++, p += Lanes)
                 {
-                    Vector256<ushort> x;
-                    if (typeof(TCell) == typeof(ushort))
-                    {
-                        var at = Vector256.Load((int*)p);
-                        x = Avx2.Blend(Avx2.GatherVector256((int*)frame, at & Vector256.Create(0xFFFF), 2).AsUInt16(), Avx2.GatherVector256((int*)(frame - 1), at >>> 16, 2).AsUInt16(), 0xAA);
-                    }
-                    else
-                    {
-                        var low = Avx2.GatherVector256((int*)frame, Vector256.Load((int*)p), 2) & Vector256.Create(0xFFFF);
-                        var high = Avx2.GatherVector256((int*)frame, Vector256.Load((int*)p + 8), 2) & Vector256.Create(0xFFFF);
-                        x = Avx2.Permute4x64(Avx2.PackUnsignedSaturate(low, high).AsUInt64(), 0xD8).AsUInt16();
-                    }
+                    var x = Vector256.Create(Four(p, frame), Four(p + 4, frame), Four(p + 8, frame), Four(p + 12, frame)).AsUInt16();
                     best = Top<T>(best, x, rank);
                     x &= sums;
                     a += x;
@@ -331,25 +320,23 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Inline)]
+    static ulong Four<TCell>(TCell* cells, ushort* frame) where TCell : unmanaged
+    {
+        if (typeof(TCell) == typeof(ushort))
+        {
+            var at = *(ulong*)cells;
+            return frame[(ushort)at] | (ulong)frame[(ushort)(at >> 16)] << 16 | (ulong)frame[(ushort)(at >> 32)] << 32 | (ulong)frame[at >> 48] << 48;
+        }
+        var wide = (int*)cells;
+        return frame[wide[0]] | (ulong)frame[wide[1]] << 16 | (ulong)frame[wide[2]] << 32 | (ulong)frame[wide[3]] << 48;
+    }
+
+    [MethodImpl(Inline)]
     static int At<TCell>(TCell* cell) where TCell : unmanaged => typeof(TCell) == typeof(ushort) ? *(ushort*)cell : *(int*)cell;
 
     [MethodImpl(Optimized)]
     internal static void Gather<TCell>(TCell* cells, int columns, float* rise, float* record) where TCell : unmanaged
     {
-#if NET
-        if (Avx2.IsSupported)
-        {
-            for (var i = 0; i < Lanes; i += 8)
-            {
-                var a = Vector256.Create(-0f);
-                var p = cells + i;
-                for (var k = 0; k < columns; k++, p += Lanes)
-                    a += Avx2.GatherVector256(rise, typeof(TCell) == typeof(ushort) ? Avx2.ConvertToVector256Int32((ushort*)p) : Vector256.Load((int*)p), 4);
-                a.Store(record + i);
-            }
-            return;
-        }
-#endif
         for (var i = 0; i < Lanes; i++)
         {
             var a = -0f;
@@ -371,15 +358,7 @@ internal static unsafe class PackKernels
         for (var i = 0; i < 16; i++) to[i] = from[i];
     }
 
-    [MethodImpl(Optimized)]
-    internal static ulong Marks(ushort* lane)
-    {
-#if NET
-        if (Avx512BW.IsSupported)
-            return ~(Vector512.Equals(Vector512.Load(lane), default).ExtractMostSignificantBits() | Vector512.Equals(Vector512.Load(lane + 32), default).ExtractMostSignificantBits() << 32);
-#endif
-        return ~Equal(lane, 0);
-    }
+    internal static ulong Marks(ushort* lane) => ~Equal(lane, 0);
 
     [MethodImpl(Optimized)]
     internal static ulong Equal(ushort* lane, ushort value)
@@ -447,14 +426,17 @@ internal static unsafe class PackKernels
         }
     }
 
+    [MethodImpl(Inline)]
+    static ulong Two(ushort* lane, byte* table, int size) => *(uint*)(table + (nint)lane[0] * size) | (ulong)*(uint*)(table + (nint)lane[1] * size) << 32;
+
     [MethodImpl(Optimized)]
     internal static void Look(ushort* lane, byte* table, int size, int* to)
     {
 #if NET
-        if (Avx2.IsSupported)
+        if (Vector128.IsHardwareAccelerated)
         {
-            var scale = Vector256.Create(size);
-            for (var i = 0; i < Lanes; i += 8) Avx2.GatherVector256((int*)table, Avx2.ConvertToVector256Int32(lane + i) * scale, 1).Store(to + i);
+            for (var i = 0; i < Lanes; i += 8)
+                Vector256.Create(Two(lane + i, table, size), Two(lane + i + 2, table, size), Two(lane + i + 4, table, size), Two(lane + i + 6, table, size)).AsInt32().Store(to + i);
             return;
         }
 #endif
@@ -487,35 +469,38 @@ public static unsafe class KindSimd
     }
 
     [MethodImpl(Inline)]
-    public static Vector256<T> Load<T>(T* at, int stride) where T : unmanaged
+    public static Vector256<T> Load<T>(void* rows, int at, int stride) where T : unmanaged
     {
-        var p = (float*)at;
-        if (stride == 4) return Vector256.Load(at);
+        var p = (float*)rows;
+        if (stride == 4) return Vector256.Load((T*)p);
         if (stride == 8 && Avx2.IsSupported)
-            return Avx2.Permute4x64(Avx.Shuffle(Vector256.Load(p), Vector256.Load(p + 7), 0xD8).AsUInt64(), 0xD8).As<ulong, T>();
+        {
+            Vector256<float> low = Vector256.Load(p), high = Vector256.Load(p + 8);
+            return Avx2.Permute4x64((at == 0 ? Avx.Shuffle(low, high, 0x88) : Avx.Shuffle(low, high, 0xDD)).AsUInt64(), 0xD8).As<ulong, T>();
+        }
+        p += at / 4;
         var s = stride / 4;
         return Vector256.Create(p[0], p[s], p[2 * s], p[3 * s], p[4 * s], p[5 * s], p[6 * s], p[7 * s]).As<float, T>();
     }
 
     [MethodImpl(Inline)]
-    public static void Store<T>(T* at, int stride, Vector256<T> value) where T : unmanaged
+    public static void Store<T>(void* rows, int at, int stride, Vector256<T> value) where T : unmanaged
     {
+        var p = (float*)rows;
         if (stride == 4)
         {
-            value.Store(at);
+            value.Store((T*)p);
             return;
         }
-        var p = (float*)at;
         if (stride == 8 && Avx2.IsSupported)
         {
             var x = Avx2.Permute4x64(value.AsUInt64(), 0xD8).AsSingle();
-            var low = Avx.Blend(Vector256.Load(p), Avx.UnpackLow(x, x), 0x55);
-            var high = Avx.Blend(Vector256.Load(p + 7), Avx.UnpackHigh(x, x), 0xAA);
-            low.Store(p);
-            high.Store(p + 7);
+            Vector256<float> low = Vector256.Load(p), high = Vector256.Load(p + 8);
+            (at == 0 ? Avx.Blend(low, Avx.UnpackLow(x, x), 0x55) : Avx.Blend(low, Avx.UnpackLow(x, x), 0xAA)).Store(p);
+            (at == 0 ? Avx.Blend(high, Avx.UnpackHigh(x, x), 0x55) : Avx.Blend(high, Avx.UnpackHigh(x, x), 0xAA)).Store(p + 8);
             return;
         }
-        for (var i = 0; i < 8; i++) p[i * (stride / 4)] = value.As<T, float>()[i];
+        for (var i = 0; i < 8; i++) p[i * (stride / 4) + at / 4] = value.As<T, float>()[i];
     }
 }
 #endif
