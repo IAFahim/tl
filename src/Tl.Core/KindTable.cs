@@ -133,9 +133,9 @@ public unsafe struct KindTable
 
     void Page(int word)
     {
-        if (_rowBytes == 0 || Volatile.Read(ref *(nint*)(_pages + word)) != 0) return;
-        var page = (nint)Zeroed(64 * (nuint)_rowBytes);
-        if (Interlocked.CompareExchange(ref *(nint*)(_pages + word), page, 0) != 0) NativeMemory.AlignedFree((void*)page);
+        if (_rowBytes == 0 || _pages[word] != null) return;
+        var page = (IntPtr)Zeroed(64 * (nuint)_rowBytes);
+        if (Interlocked.CompareExchange(ref *(IntPtr*)(_pages + word), page, IntPtr.Zero) != IntPtr.Zero) NativeMemory.AlignedFree((void*)page);
     }
 
     internal void Trim(int word)

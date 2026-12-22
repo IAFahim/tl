@@ -146,8 +146,8 @@ internal unsafe struct KindPack
     internal readonly int TickOf(int timeline, bool reverse, int cell, int lead)
     {
         var duration = Duration[timeline];
-        var at = (cell - First[reverse ? timeline + Timelines : timeline] + Now[timeline] - lead) % duration;
-        if (at < 0) at += duration;
+        var at = cell - First[reverse ? timeline + Timelines : timeline] + Now[timeline] - lead;
+        at += at < 0 ? duration : at >= duration ? -duration : 0;
         return reverse ? duration - 1 - at : at;
     }
 
