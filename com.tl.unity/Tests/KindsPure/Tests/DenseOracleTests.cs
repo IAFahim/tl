@@ -563,14 +563,14 @@ namespace KindPure
                 for (var replay = 0; replay < 2; replay++)
                 {
                     world.Entities.SetComponentData(world.Row, new KindPureDispatch.Health { Value = 55 });
-                    index.Dense->Dispatch.WalkedLanes = walked ? 0ul : index.Dense->Lanes;
+                    index.Dense->WalkedLanes = walked ? 0ul : index.Dense->Pulses;
                     libraries.SetSingleton(fixtureLibrary);
                     Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot, registry), filename);
                     libraries.SetSingleton(runtimeLibrary);
                     Assert.AreEqual(expectedHealth, world.Health);
                     Assert.AreEqual(expectedHealth, world.ObservedHealth);
-                    Assert.AreNotEqual(0ul, index.Dense->Lanes);
-                    Assert.AreEqual(walked ? index.Dense->Lanes : 0ul, index.Dense->Dispatch.WalkedLanes);
+                    Assert.AreNotEqual(0ul, index.Dense->Pulses);
+                    Assert.AreEqual(walked ? index.Dense->Pulses : 0ul, index.Dense->WalkedLanes);
 
                     if (replay == 0) world.Schedule(0);
                     world.Step(true);
@@ -620,7 +620,7 @@ namespace KindPure
             {
                 Assert.IsTrue(snapshotter.Capture(world.Entities, ref pending));
                 var pendingBytes = pending.Data.AsArray().ToArray();
-                Assert.AreEqual(7, System.BitConverter.ToUInt16(pendingBytes, sizeof(uint)));
+                Assert.AreEqual(8, System.BitConverter.ToUInt16(pendingBytes, sizeof(uint)));
                 var sides = world.Entities.GetBuffer<PlaybackSideState>(world.Row, true);
                 Assert.AreEqual(1, sides.Length);
                 Assert.AreEqual(key, sides[0].InstanceKey);
