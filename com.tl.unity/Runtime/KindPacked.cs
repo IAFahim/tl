@@ -109,7 +109,7 @@ namespace Tl.Unity
 
     internal unsafe struct PackWorld
     {
-        const int Stamped = 2;
+        const int Stamped = 2, Missing = -1;
 
         internal int Pool, BlockCount, BlockCapacity, FreeCount, Gathers, WantsMixed;
         internal uint Epoch, Step, Spread, Publication;
@@ -269,7 +269,7 @@ namespace Tl.Unity
         {
             var free = global::System.Threading.Interlocked.Decrement(ref FreeCount);
             var at = free >= 0 ? Freed[free] : global::System.Threading.Interlocked.Increment(ref BlockCount) - 1;
-            info = default;
+            info = new TimelineDenseChunk { Pool = Missing };
             if (at >= BlockCapacity) return null;
             info = new TimelineDenseChunk { Pool = Pool, Block = at };
             var block = Blocks + at;

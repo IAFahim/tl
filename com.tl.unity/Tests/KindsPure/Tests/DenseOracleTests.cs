@@ -1095,6 +1095,16 @@ namespace KindPure
         }
 
         [Test]
+        public void ARowThatMovesAndThenStopsPlayingKeepsItsTick([Values(0, 1, 2)] int gap)
+            => BothFrom(5, 30, world =>
+            {
+                world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                for (var step = 0; step < gap; step++) world.Step(true);
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.Step(true);
+            }, 4);
+
+        [Test]
         public void AnIdleLazyRowKeepsItsPlayingBitWhenAPackedRowJoins()
         {
             using var dense = new PureWorld(2, _first, true);
