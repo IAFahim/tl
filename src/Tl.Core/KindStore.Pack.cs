@@ -19,6 +19,7 @@ public sealed unsafe partial class KindStore
     const int AheadLoad = 12, Burst = 16;
     internal bool DenseEnabled = true, PulseHitsEnabled = true, SpanValuesEnabled = true;
     internal int PackLimit = ushort.MaxValue + 1;
+    internal ulong PackKinds = ulong.MaxValue;
     KindLanes* _shapes;
     ulong _laneKinds;
     KindPack* _pack;
@@ -171,7 +172,7 @@ public sealed unsafe partial class KindStore
         var kinds = 0ul;
         for (var k = 0; k < _kindCount; k++)
         {
-            if ((_laneKinds >> k & 1) == 0 || !_shapes[k].Fits || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
+            if ((_laneKinds & PackKinds & 1ul << k) == 0 || !_shapes[k].Fits || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
             if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null) kinds |= 1ul << k;
         }
         var words = _players.PlayingWords;
@@ -248,32 +249,52 @@ public sealed unsafe partial class KindStore
         var owed = _packOwed;
         _packOwed = 0;
         _packLive &= ~owed;
-        var d = _pack->Backward ? 1 : 0;
         for (; owed != 0; owed &= owed - 1)
         {
             var kind = Tz(owed);
+            var fast = (_tickTablePulses >> kind & 1) != 0;
             var found = default(KindPulseBuffer);
             for (var w = _packFrom[kind] >> 6; w < _players.PlayingWords; w++)
-            {
-                var rows = _packed[w] & (_allowed[kind] == null ? ~0ul : _allowed[kind][w]);
-                for (; rows != 0; rows &= rows - 1)
+                for (var rows = _packed[w] & (_allowed[kind] == null ? ~0ul : _allowed[kind][w]); rows != 0; rows &= rows - 1)
                 {
                     var e = (w << 6) + Tz(rows);
                     if (e < _packFrom[kind]) continue;
-                    var slots = _players.SlotsOf(e);
-                    for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                    var table = _tables[kind];
+                    var on = table->IsEnabled(e);
+                    var old = table->Length[e];
+                    if (!fast) table->SetEnabled(e, true);
+                    Owe(kind, e, fast, ref found);
+                    var added = table->Length[e] - old;
+                    if (added != 0 && old != 0)
                     {
-                        var s = slots + i;
-                        if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
-                        var reverse = (s->Flags & Reverse) != 0;
-                        var cell = _t.PulseCell(s->Timeline - 1, _pack->TickOf(s->Timeline - 1, reverse, CellOf(e, i), _packLead), reverse ? 1 - d : d);
-                        if (cell >= 0 && (_pulseMasks[cell] >> kind & 1) != 0) found.Push(e, cell, i);
+                        table->Length[e] = old;
+                        for (var n = 0; n < added; n++) table->Append(e);
+                        for (var n = old - 1; n >= 0; n--) table->CopyEntry(e, n, n + added);
+                        table->Length[e] = 0;
+                        Owe(kind, e, false, ref found);
+                        table->Length[e] = (ushort)(old + added);
                     }
+                    if (!fast) table->SetEnabled(e, on);
                 }
-            }
             Merge(_pulseHits + kind, in found);
             found.Free();
-            if ((_tickTablePulses >> kind & 1) == 0 && _pulseHits[kind].Count != 0) FlushPulseHits(kind, 0);
+        }
+    }
+
+    void Owe(int kind, int entity, bool fast, ref KindPulseBuffer found)
+    {
+        var slots = _players.SlotsOf(entity);
+        for (int i = 0, n = _players.CountOf(entity); i < n; i++)
+        {
+            var s = slots + i;
+            if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
+            var reverse = (s->Flags & Reverse) != 0;
+            var d = reverse != _pack->Backward ? 1 : 0;
+            var tick = _pack->TickOf(s->Timeline - 1, reverse, CellOf(entity, i), _packLead);
+            var cell = _t.PulseCell(s->Timeline - 1, tick, d);
+            if (cell < 0 || (_pulseMasks[cell] >> kind & 1) == 0) continue;
+            if (fast) found.Push(entity, cell, i);
+            else KindRules.ApplyEventsFiltered(in _t, ref _kindRows, entity, i, s->Timeline, tick, 1 - 2 * d, 0, 1ul << kind);
         }
     }
 
