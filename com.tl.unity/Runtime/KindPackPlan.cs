@@ -21,7 +21,7 @@ namespace Tl.Unity
 
         sealed class Draft
         {
-            const int FlagBits = 12, CellLimit = ushort.MaxValue + 1, Sum = 1, Or = 4, UShort = 3;
+            const int WordLimit = 8, FlagBits = 12, CellLimit = ushort.MaxValue + 1, Sum = 1, Or = 4, UShort = 3;
 
             readonly KindIndex _index;
             readonly global::Tl.KindLanes* _shapes;
@@ -31,7 +31,7 @@ namespace Tl.Unity
             readonly int[] _kindOf = new int[64];
             readonly int[] _bitOf = new int[128];
             readonly int _half;
-            ulong _spans, _pulses, _walkSpans, _walkPulses, _idleSpans, _idlePulses, _holes, _zeros, _marked;
+            ulong _spans, _pulses, _walkSpans, _walkPulses, _ringing, _idleSpans, _idlePulses, _holes, _zeros, _marked;
             bool _solid;
 
             internal Draft(in KindIndex index, global::Tl.KindLanes* shapes, ulong laneKinds, ulong spanKinds, ulong pulseKinds, bool mixed)
@@ -72,7 +72,7 @@ namespace Tl.Unity
                     if (Rings(k))
                     {
                         if (shaped && shapes[k].Pulses) _pulses |= bit;
-                        else _walkPulses |= bit;
+                        else _ringing |= bit;
                     }
                     else if ((spans & bit) == 0) _idlePulses |= bit;
                 }
@@ -140,10 +140,10 @@ namespace Tl.Unity
             {
                 if (_half == 0) return null;
                 if ((_spans | _pulses) == ~0ul) Walk(1ul << 63);
+                Narrow();
                 for (var weighed = false;;)
                 {
-                    var flags = Flags(weighed);
-                    var p = Pack(flags);
+                    var p = Pack(Flags(weighed));
                     if (p == null)
                     {
                         if (_solid) return null;
@@ -155,17 +155,42 @@ namespace Tl.Unity
                         if (_kindOf[i] >= 0 && (p->Kinds >> i & 1) == 0) lost |= 1ul << _kindOf[i];
                     var again = (lost & _pulses) != 0;
                     Walk(lost);
-                    if (!again && !weighed && lost == 0) again = Weigh(p, flags);
-                    weighed = true;
+                    if (!again && !weighed)
+                    {
+                        weighed = true;
+                        again = Weigh(p);
+                    }
                     if (!again) return Take(p);
                     global::Tl.KindPack.Free(p);
                 }
             }
 
+            void Narrow()
+            {
+                int words = 0;
+                var tops = 0ul;
+                for (var k = 0; k < 64; k++)
+                {
+                    if (((_spans | _pulses) >> k & 1) == 0 || _shapes[k].Combine == Sum) continue;
+                    tops |= 1ul << k;
+                    words += Tops(k);
+                }
+                while (words + ((_holes & _spans | _ringing) != 0 ? 1 : 0) > WordLimit)
+                {
+                    var kind = Highest((tops & _pulses) != 0 ? tops & _pulses : tops);
+                    for (var k = 0; k < 64; k++)
+                        if (kind == 1ul << k) words -= Tops(k);
+                    tops &= ~kind;
+                    Walk(kind);
+                }
+            }
+
+            int Tops(int kind) => _shapes[kind].Combine is 2 or 3 ? _shapes[kind].Count : 1;
+
             void Walk(ulong kinds)
             {
                 _walkSpans |= kinds & _spans;
-                _walkPulses |= kinds & _pulses;
+                _ringing |= kinds & _pulses;
                 _spans &= ~kinds;
                 _pulses &= ~kinds;
             }
@@ -185,6 +210,7 @@ namespace Tl.Unity
 
             int Flags(bool weighed)
             {
+                _walkPulses = _ringing;
                 var fixedBits = Count(_holes & _spans) + Count(_walkPulses);
                 if (!weighed) _marked = fixedBits == 0 ? _zeros : 0;
                 if (fixedBits + Count(_zeros & _spans & ~_marked) > FlagBits) _marked = _zeros;
@@ -285,34 +311,35 @@ namespace Tl.Unity
                 return stops;
             }
 
-            bool Weigh(global::Tl.KindPack* p, int flags)
+            bool Weigh(global::Tl.KindPack* p)
             {
                 var kinds = 0ul;
                 for (var i = 1; i < 64 && _kindOf[i] >= 0; i++)
                 {
-                    if ((_zeros >> _kindOf[i] & 1) == 0) continue;
+                    if ((_zeros & _spans & 1ul << _kindOf[i]) == 0) continue;
                     var floats = false;
                     for (var f = 0; f < p->Kind[i].Count; f++) floats |= p->Fields[p->Kind[i].First + f].Op == global::Tl.PackOp.Float;
                     if (!floats) kinds |= 1ul << _kindOf[i];
                 }
-                var count = Count(kinds);
-                var marked = _marked != 0;
-                if (!marked) flags -= Count(_zeros & _spans);
-                _zeros = kinds;
-                if (count == 0) return false;
+                if ((_zeros & _spans) == 0) return false;
+                var cost = 0;
                 var widths = new int[17];
                 for (var w = 0; w < p->Words; w++)
                 {
+                    cost += 64 + p->Word[w].Slots + (p->Word[w].Rank != 0 ? 1 : 0);
                     widths[p->Word[w].Second]++;
                     widths[p->Word[w].Third - p->Word[w].Second]++;
                     widths[p->Word[w].Bits - p->Word[w].Third]++;
                 }
-                if (!marked) widths[1] += count;
-                var marks = Place(p, widths, flags);
-                widths[1] -= count;
+                var count = Count(kinds);
+                var flags = Count(_holes & _spans) + Count(_walkPulses) + (_solid ? 1 : 0);
+                if (_marked != 0) widths[1] -= count;
                 var listed = Place(p, widths, flags + count);
-                if (marked ? marks <= listed : listed <= marks) return false;
-                _marked = marked ? 0 : _zeros;
+                widths[1] += count;
+                var marks = Place(p, widths, flags);
+                if (Math.Min(listed, marks) >= cost) return false;
+                _zeros = kinds;
+                _marked = listed < marks ? 0 : kinds;
                 return true;
             }
 
