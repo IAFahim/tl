@@ -682,7 +682,6 @@ internal sealed class SystemEmitter
         var value = kind.ValueTypeName;
         var tail = ApplyTail(shape, kind);
         var feed = kind.Foreign;
-        var settle = values || feed;
         var spanless = !feed && kind.Accepts == 1;
         W("{");
         W($"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me);");
@@ -744,7 +743,7 @@ internal sealed class SystemEmitter
         if (bound) W("if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;");
         W("var __len = (int)__kt->Length[__row];");
         W("byte* __data = __kt->Data(__row);");
-        if (settle) W("if (__pview.IsDense(__e)) players.Settle(__e);");
+        if (!spanless) W("if (__pview.IsDense(__e)) players.Settle(__e);");
         W("var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);");
         W("var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;");
         W("var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);");

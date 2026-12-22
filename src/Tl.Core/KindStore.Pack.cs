@@ -176,7 +176,6 @@ public sealed unsafe partial class KindStore
         }
         var words = _players.PlayingWords;
         _packEpoch = _denseEpoch;
-        if (kinds == 0) return;
         _mixing = _mixes;
         _pack = new KindPackBuild(_t, _shapes, _values, _pulseValues, _spanMeta, _mixing).Build(kinds, PackLimit);
         if (_pack == null) return;
@@ -524,7 +523,7 @@ public sealed unsafe partial class KindStore
             var packed = _packed[w];
             var dirty = c->Dirty & packed;
             c->Dirty = 0;
-            if (packed == 0 || c->Load < AheadLoad * Pop(packed)) { c->Live = false; continue; }
+            if (packed == 0 || p->Record == 0 || c->Load < AheadLoad * Pop(packed)) { c->Live = false; continue; }
             var tick = _packStep - w & 63;
             var ready = c->Live && _packStep - c->From < 64;
             if (tick != 0 && !ready && Pop(dirty) < Burst) { c->Live = false; continue; }
