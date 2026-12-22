@@ -260,7 +260,7 @@ namespace Tl.Gen.Unity
                     if (Packs(kind)) W(writer, "else");
                     if (Packs(kind)) W(writer, "{");
                     if (kind.Lanes is not null) W(writer, Unsafe + "UnsafeUtility.MemClear(__values, (long)chunk.Count * sizeof(" + value + "));");
-                    EmitHitRows(writer, "if (!Walk_" + ordinal + "(__playbacks[__row], __kid, out __values[__row])) { if (__w == 0) __hits.ULong0 &= ~(1ul << __row); else __hits.ULong1 &= ~(1ul << (__row - 64)); }");
+                    EmitHitRows(writer, "if (!Walk_" + ordinal + "(__playbacks[__row], __kid, out __values[__row])) __hits = " + Bits("__hits", "~(__w == 0 ? 1ul << __row : 0ul)", "~(__w == 0 ? 0ul : 1ul << (__row - 64))") + ";");
                     if (Packs(kind)) W(writer, "}");
                 }
             }

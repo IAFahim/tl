@@ -184,7 +184,7 @@ for (var __w = 0; __w < 2; __w++)
 for (var __b = __w == 0 ? __hits.ULong0 : __hits.ULong1; __b != 0; __b &= __b - 1)
 {
 var __row = (__w << 6) + (int)global::Unity.Mathematics.math.tzcnt(__b);
-if (!Walk_0(__playbacks[__row], __kid, out __values[__row])) { if (__w == 0) __hits.ULong0 &= ~(1ul << __row); else __hits.ULong1 &= ~(1ul << (__row - 64)); }
+if (!Walk_0(__playbacks[__row], __kid, out __values[__row])) __hits = new global::Unity.Burst.Intrinsics.v128(__hits.ULong0 & ~(__w == 0 ? 1ul << __row : 0ul), __hits.ULong1 & ~(__w == 0 ? 0ul : 1ul << (__row - 64)));
 }
 }
 if (__live)

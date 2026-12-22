@@ -2,7 +2,7 @@ name: pure bench
 on:
   push:
     branches: [claude/project-thread-jxyhct]
-    paths: ['eng/pure-bench/**', 'eng/pure-bench.sh', '.github/workflows/pure-bench.yml']
+    paths: ['com.tl.unity/**', 'eng/pure-bench/**', 'eng/pure-bench.sh', '.github/workflows/pure-bench.yml']
 concurrency:
   group: pure-bench-${{ github.ref }}
   cancel-in-progress: true
