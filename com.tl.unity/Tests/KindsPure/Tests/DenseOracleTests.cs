@@ -1095,12 +1095,40 @@ namespace KindPure
         }
 
         [Test]
+        public void AnIdleLazyRowKeepsItsPlayingBitWhenAPackedRowJoins()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+            {
+                Clocked(world, 0);
+                world.Start(1, PureControls.Loop, 5);
+            }
+            for (var step = 0; step < 30; step++)
+            {
+                foreach (var world in worlds)
+                {
+                    if (step is 4 or 6) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    if (step == 6) Clocked(world, 1);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        static void Clocked(PureWorld world, int row)
+        {
+            world.Entities.AddComponent<TimelineHorizon>(world.Rows[row]);
+            world.Entities.AddComponent<TimelineClock>(world.Rows[row]);
+            world.Entities.AddBuffer<PlaybackDue>(world.Rows[row]);
+        }
+
+        [Test]
         public void ARowThatGainsItsOwnClockKeepsItsTick()
             => BothFrom(5, 60, world =>
             {
-                world.Entities.AddComponent<TimelineHorizon>(world.Rows[0]);
-                world.Entities.AddComponent<TimelineClock>(world.Rows[0]);
-                world.Entities.AddBuffer<PlaybackDue>(world.Rows[0]);
+                Clocked(world, 0);
                 world.Step(true);
             }, 0);
 

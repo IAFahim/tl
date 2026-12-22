@@ -239,7 +239,8 @@ namespace Tl.Unity
             global::Tl.KindRules.CountManagedRun(ref Counters[KindCounter.ManagedRuns]);
             if (Pack != null && Calm(in chunk)) return;
             var count = chunk.Count;
-            var playbackChanged = Space != null && chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+            var changed = chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+            var playbackChanged = Space != null && changed;
             var joined = Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion));
             var cache = Index.WorkerCache != null && (uint)ThreadIndex < (uint)Index.ThreadCount ? Index.WorkerCache + ThreadIndex : null;
             var arch = chunk.Archetype;
@@ -274,15 +275,18 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
-                    if (joined && AnyPacked(chunk.GetBufferAccessorRO(ref PlaybackHandle), count)) Unpack(chunk.GetBufferAccessor(ref PlaybackHandle), clocks, count);
+                    if (joined && AnyPacked(chunk.GetBufferAccessorRO(ref PlaybackHandle), count)) Unpack(chunk.GetBufferAccessor(ref PlaybackHandle), dues, clocks, hasHorizon ? (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr() : null, count);
                 }
                 else
+                {
                     Unclock(in chunk, count);
+                    changed = chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+                }
             }
             if (HorizonLimit > 0 && hasHorizon)
             {
                 horizons = (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr();
-                if (ForgetHorizons || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
+                if (ForgetHorizons || changed)
                 {
                     UnsafeUtility.MemClear(horizons, count);
                     if (clocks != null)
@@ -508,7 +512,7 @@ namespace Tl.Unity
             }
         }
 
-        void Unpack(BufferAccessor<Playback> playbacks, ushort* clocks, int count)
+        void Unpack(BufferAccessor<Playback> playbacks, BufferAccessor<PlaybackDue> dues, ushort* clocks, byte* horizons, int count)
         {
             for (var row = 0; row < count; row++)
             {
@@ -516,6 +520,8 @@ namespace Tl.Unity
                 if (!DenseSlots.IsDense(slots, playbacks[row].Length)) continue;
                 DenseSlots.Settle(Space, slots, playbacks[row].Length, DenseFrom);
                 TimelineTicks.Encode(slots, playbacks[row].Length, clocks[row]);
+                if (horizons != null) horizons[row] = 0;
+                DueNow(dues[row], playbacks[row].Length);
             }
         }
 
