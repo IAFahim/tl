@@ -597,13 +597,13 @@ internal static partial class SystemReader
         var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
         var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
         var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
-        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
+        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed));
         var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
         return kind with
         {
             Listed = listed,
             Cued = spans.Count > 0 && !kind.Precombined && !listed,
-            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(f => f.Trigger != FeederTrigger.Marker && Tables(f)),
+            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(Tables),
             TakesRef = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? [])) is not null,
         };
     }

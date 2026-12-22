@@ -88,7 +88,7 @@ internal static partial class SystemReader
         var site = Symbols.Site(method, null!);
         if (method.MethodKind == MethodKind.Constructor && (method.IsImplicitlyDeclared || type.GetMembers().Any(static m => !m.IsStatic && Symbols.Site(m, null!) is VariableDeclaratorSyntax { Initializer: { } } or PropertyDeclarationSyntax { Initializer: { } }))) return method.IsImplicitlyDeclared;
         if (site is ParameterSyntax or TypeDeclarationSyntax or AccessorDeclarationSyntax { Body: null, ExpressionBody: null }) return method is { IsStatic: false, IsExtern: false };
-        if (Body(method, compilation) is not { } body) return IsMath(method) || method.IsStatic && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Double || type is { Name: "BitConverter", ContainingNamespace.Name: "System" }) && method.Parameters.All(static p => p.Type.IsUnmanagedType) || type is { Name: "Frame" or "TlFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
+        if (Body(method, compilation) is not { } body) return IsMath(method) || method.IsStatic && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Double || type is { Name: "BitConverter", ContainingNamespace.Name: "System" }) && method.Parameters.All(static p => p.Type.IsUnmanagedType) || type is { Name: "Frame" or "TlFrame" or "MarkerFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
         return body.DescendantsAndSelf().All(op => op switch
         {
             IInvocationOperation o => Calls(o.TargetMethod),

@@ -353,8 +353,9 @@ public unsafe struct KindPulseValues
                             if (feeder->Kind != kind) continue;
                             var route = routes[feeder->Ordinal];
                             if ((route >> 8) != part) continue;
-                            var step = steps.StepOf(id, ev.Window, (ushort)tick);
-                            if (step == null || tick < step->WindowStart || tick >= step->WindowEnd) continue;
+                            var marks = ev.Op == (byte)KindEventOp.PulseMarker;
+                            var step = marks ? (LibraryStep*)(nint)(ev.Window + 1) : steps.StepOf(id, ev.Window, (ushort)tick);
+                            if (step == null || !marks && (tick < step->WindowStart || tick >= step->WindowEnd)) continue;
                             if (!eval.Evaluate(route & 0xff, step, t.Timelines + tl, (ushort)tick, d == 1, out var v)) continue;
                             vals.Add(v);
                             origins.Add(ev.Window << 16 | feeder->Ordinal);

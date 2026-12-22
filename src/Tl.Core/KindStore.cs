@@ -818,6 +818,11 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         if (_generation != _world.PlaybackEpoch) Rebuild();
         if (_packOwed != 0 && _packBound != Bound) Owe();
+        if (_markers == _world.MarkerEpoch) return;
+        Pay();
+        ReleaseLists();
+        _markers = _world.MarkerEpoch;
+        _valuesEpoch++;
     }
 
     static bool HasActive(KindTable* t)

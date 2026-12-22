@@ -534,6 +534,8 @@ internal sealed partial class SystemEmitter
         var value = kind.ValueTypeName;
         var law = kind.Monoid != 0 && !(spans && kind.Listed);
         Open($"internal struct {(!spans ? "KindPulses" : kind.Listed ? "KindParts" : "KindSpans")}_{index} : Tl.IKindSpanValues<{value}>");
+        var marked = !spans && FeedersOf(assignment, kind).Any(static f => f.feeder.Trigger == FeederTrigger.Marker);
+        if (marked) W("public Tl.TimelineWorld world; public __Store __ks;");
         if (law)
         {
             EmitLaw(kind);
@@ -541,7 +543,7 @@ internal sealed partial class SystemEmitter
         }
         Open($"{(law ? "bool __Evaluate" : "public bool Evaluate")}(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out {value} __v)");
         W("__v = default;");
-        if (!spans) W("if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;");
+        if (!spans) W($"if ({(marked ? "(ulong)__def > 65536 && (" : "")}__tick < __def->WindowStart || __tick >= __def->WindowEnd{(marked ? ")" : "")}) return false;");
         EmitFrameFlags(null, null);
         EmitCases(assignment, shape, FeedersOf(assignment, kind), spans, false, precomputed: true);
         W("return true;");
@@ -599,7 +601,7 @@ internal sealed partial class SystemEmitter
         if (lists)
         {
             if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
-            if (kind.ListedPulses) W($"var __lp = default(KindPulses_{index}); __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
+            if (kind.ListedPulses) W($"var __lp = new KindPulses_{index}{(feeders.Any(static f => f.feeder.Trigger == FeederTrigger.Marker) ? " { world = world, __ks = __ks }" : "()")}; __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
             W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
             W($"var __ls = __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "__ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
         }
@@ -859,7 +861,7 @@ internal sealed partial class SystemEmitter
             if (feeder.Trigger == FeederTrigger.Marker)
             {
                 W($"byte* __mptr{c};");
-                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
+                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, {(precomputed ? "__ks.MarkerOf(__tl->Id, (int)__def - 1)" : "__ks.MarkerOf(__en->Timeline, __en->Step)")}, sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
                 W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__mptr{c};");
                 W($"var __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
                 W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, $"__mf{c}")});");
