@@ -239,7 +239,8 @@ public sealed unsafe class RewindBuffer : IDisposable
     public bool GoTo(long tick)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (tick < Oldest || tick > Latest || Stale) return false;
+        if (tick < Oldest || tick > Latest) return false;
+        if (Stale) return tick == Latest && !Looking;
         if (!Looking)
         {
             _players.Thaw();
