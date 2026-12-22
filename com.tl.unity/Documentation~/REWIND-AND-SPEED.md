@@ -136,5 +136,5 @@ buffer.Again(entityManager, shot.Tick, () => Step(inputs[tick++]));
 - An entity that is born again when you play the ticks again is a new `Entity`. Don't keep the old one in your input.
 - Changes you make after a fixed step count as part of the next one.
 
-NUMBERS
+The speed inside Unity is not measured yet. `eng/rewind-bench.sh` measures it.
 

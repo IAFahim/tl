@@ -1,9 +1,6 @@
 name: rewind bench
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/tl-rewind-buffer-d09kbm]
-    paths: ['eng/rewind-bench/**', 'eng/rewind-bench.sh', '.github/workflows/rewind-bench.yml']
 concurrency:
   group: rewind-bench-${{ github.ref }}
   cancel-in-progress: true
