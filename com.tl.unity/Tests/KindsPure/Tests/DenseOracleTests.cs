@@ -1125,6 +1125,34 @@ namespace KindPure
         }
 
         [Test]
+        public void ARowPausedByTheGameDropsItsCrossingsOnTheNextTick([Values(10, 11)] int pauseAt, [Values] bool withCalmRow)
+        {
+            var rows = withCalmRow ? 2 : 1;
+            using var dense = new PureWorld(rows, _first, true);
+            using var plain = new PureWorld(rows, _first, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            both.Request(0, global::Tl.RequestOp.Start, PureControls.Loop, 0);
+            both.Request(0, global::Tl.RequestOp.Speed, PureControls.Loop, 8);
+            if (withCalmRow) both.Request(1, global::Tl.RequestOp.Start, PureControls.Loop, 5);
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == pauseAt + 6)
+                {
+                    both.Request(0, global::Tl.RequestOp.StopAll, 0, 0);
+                    both.Request(0, global::Tl.RequestOp.Start, PureControls.Walk, 6);
+                }
+                foreach (var world in new[] { dense, plain })
+                {
+                    if (step == pauseAt) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                    world.Step(true);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step >= pauseAt) Assert.AreEqual(0, world.Entities.GetComponentData<TimelinePlaying>(world.Rows[0]).Copies, "step " + step);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
