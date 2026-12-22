@@ -77,7 +77,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
         }
         if (plan->Marks && !any) return;
         var total = code.Total(in sum);
-        code.Merge(in total, Row);
+        code.Merge(in total, plan->Sample, Row);
     }
 
     readonly void Combine<TKind, TValue, TDelta, TSum>(KindPlan* plan, int kind, TKind code)

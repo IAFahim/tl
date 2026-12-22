@@ -17,7 +17,7 @@ internal unsafe struct Straight : IOnDemandVisitor
         {
             if (!History.Sum<TKind, TValue, TDelta, TSum>(kind, code, 0, History.Ticks, out var sum)) return;
             var delta = code.Total(in sum);
-            code.Merge(in delta, Row);
+            code.Merge(in delta, plan->Sample, Row);
             return;
         }
         var last = plan->Class == KindClass.Unused ? 0 : History.Last<TKind, TValue, TDelta, TSum>(kind, code);
@@ -70,7 +70,7 @@ internal unsafe struct Woven : IOnDemandVisitor
         {
             if (_phase == Phase.Find || !History.Sum<TKind, TValue, TDelta, TSum>(kind, code, _after, _until, out var sum)) return;
             var delta = code.Total(in sum);
-            code.Merge(in delta, Row);
+            code.Merge(in delta, plan->Sample, Row);
             return;
         }
         if (_phase == Phase.Find)

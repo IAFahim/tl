@@ -45,6 +45,7 @@ internal unsafe struct KindPlan
     public void* Items;
     public LastRun* Lasts;
     public void* Values;
+    public void* Sample;
     public int* Quiet;
     public Track* Tracks;
     public ulong* Bits;
@@ -236,6 +237,12 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             Plan.Record<TKind, TValue, TDelta, TSum>(kind, code, tape);
             plan->Class = (code.Traits & OnDemandTraits.Adds) == 0 ? KindClass.Last : (code.Traits & OnDemandTraits.Folds) == 0 ? KindClass.Sum : KindClass.Fold;
             plan->Marks = (code.Traits & OnDemandTraits.Marks) != 0;
+            if (plan->Marks && tape.Values.Count != 0)
+            {
+                var sample = Plan.Own<TValue>(1);
+                *sample = tape.Values[0];
+                plan->Sample = sample;
+            }
             Plan.Store<TKind, TValue, TDelta, TSum>(plan, code, tape);
         }
     }

@@ -1,0 +1,89 @@
+
+public static class Rig
+{
+    static byte[] Raw<T>(T value) where T : unmanaged => System.Runtime.InteropServices.MemoryMarshal.AsBytes(new System.Span<T>(ref value)).ToArray();
+
+    static Tl.Gen.Tlb.TypedTimeline Line<T>(int duration, bool loops, string next, params (int Start, int End, T Clip)[] clips) where T : unmanaged
+    {
+        var line = new Tl.Gen.Tlb.TypedTimeline { Duration = (uint)duration, Loops = loops };
+        if (next != null) line.Next = next;
+        var track = new Tl.Gen.Tlb.TypedTrack { Type = typeof(Tl.TlNoSettings<T>), Data = Raw(default(Tl.TlNoSettings<T>)) };
+        foreach (var (start, end, clip) in clips) track.Clips.Add(new Tl.Gen.Tlb.TypedClip { Type = typeof(T), Start = (uint)start, End = (uint)end, Data = Raw(clip) });
+        line.Tracks.Add(track);
+        return line;
+    }
+
+    static byte[] Of(params Tl.Gen.Tlb.TypedTimeline[] lines)
+    {
+        var names = Enumerable.Range(1, lines.Length).Select(static i => $"line{i}").ToList();
+        var manifest = Tl.Gen.Tlb.LibraryBake.Manifest(names, [], 60);
+        var kinds = Tl.Gen.Tlb.LibraryBake.Kinds([typeof(View).Assembly]);
+        var parts = new System.Collections.Generic.List<Tl.LibraryPart>();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            lines[i].Name = names[i];
+            var tlb = Tl.Gen.Tlb.LibraryBake.BakeTyped(lines[i], manifest);
+            parts.Add(new Tl.LibraryPart { Name = names[i], Tlb = tlb, Kinds = Tl.Gen.Tlb.LibraryBake.KindPayload(names[i], tlb, kinds), Next = (ushort)Tl.LibraryAssembler.NextOf(tlb) });
+        }
+        return Tl.LibraryAssembler.Assemble(parts, 60, Tl.LibrarySettings.Default);
+    }
+
+    static string Show(object value)
+    {
+        var type = value.GetType();
+        if (type.IsPrimitive || type.IsEnum) return value is float f ? f.ToString("R") : value.ToString();
+        return "{" + string.Join(" ", type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).Select(f => f.Name + "=" + Show(f.GetValue(value)))) + "}";
+    }
+
+    static bool Same(object a, object b)
+    {
+        var type = a.GetType();
+        if (type.IsPrimitive || type.IsEnum) return a is float x ? System.Math.Abs(x - (float)b) <= 1e-3 * (1 + System.Math.Abs(x)) : a is double y ? System.Math.Abs(y - (double)b) <= 1e-6 * (1 + System.Math.Abs(y)) : a.Equals(b);
+        foreach (var f in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)) if (!Same(f.GetValue(a), f.GetValue(b))) return false;
+        return true;
+    }
+
+    public static string Go(int seed)
+    {
+        var random = new System.Random(seed);
+        var lines = new Tl.Gen.Tlb.TypedTimeline[1 + random.Next(4)];
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var duration = 3 + random.Next(30);
+            lines[i] = MAKE;
+        }
+        var library = Of(lines);
+        using var world = new Tl.TimelineWorld(library);
+        using var players = new Tl.PlaybackTable(1, 8);
+        using var kinds = new Tl.KindStore(world, players);
+        using var other = new Tl.TimelineWorld(library);
+        using var table = new Tl.OnDemandTable<View>(other, 1, 4);
+        ARRAYS
+        var log = "";
+        void Both(System.Action<Tl.Requests> send) { send(world.Requests(players).For(0, -1)); send(table[0]); }
+        for (var tick = 0; tick < 120; tick++)
+        {
+            if (tick == 0 || random.Next(12) == 0) { WRITES }
+            if (tick == 0 || random.Next(9) == 0)
+            {
+                var line = (ushort)(1 + random.Next(lines.Length));
+                switch (random.Next(tick == 0 ? 1 : 8))
+                {
+                    case < 5: log += $"t{tick} start {line}\n"; Both(r => r.Start(line)); break;
+                    case 5: log += $"t{tick} stop {line}\n"; Both(r => r.Stop(line)); break;
+                    case 6: log += $"t{tick} pause {line}\n"; Both(r => r.Pause(line)); break;
+                    default: log += $"t{tick} resume {line}\n"; Both(r => r.Resume(line)); break;
+                }
+            }
+            world.Tick(players);
+            new Tl.Generated.AUTO.Run(world, players);
+            table.Tick();
+            if (random.Next(3) != 0) continue;
+            View today = new() { TODAY };
+            View here;
+            try { here = new() { HERE }; } catch (System.Exception e) { return log + $"t{tick}: READ THREW {e.GetType().Name}: {e.Message}"; }
+            if (!Same(today, here)) return log + $"after tick {tick + 1}: today {Show(today)}; here {Show(here)}";
+        }
+        return null;
+    }
+}

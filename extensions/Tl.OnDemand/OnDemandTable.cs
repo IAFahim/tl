@@ -566,6 +566,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         {
             var head = At(entity);
             Settle(entity, head, Now);
+            head->Written = false;
             var slots = SlotsOf(head);
             for (var i = 0; i < head->Count; i++)
             {
@@ -588,18 +589,23 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         if (_plan.Epoch != _world.PlaybackEpoch) throw new InvalidOperationException("The library was reloaded; call Tick before reading ahead.");
         var sandbox = Interlocked.Exchange(ref _spare, null) ?? new(this);
-        sandbox.Adopt(this, entity);
-        while (true)
+        try
         {
-            var head = sandbox.At(0);
-            var due = sandbox.DueOf(0, head);
-            if (due == 0 || due > until - head->Anchor) break;
-            sandbox.Now = head->Anchor + due - 1;
-            sandbox.Live(0, 0, 0);
+            sandbox.Adopt(this, entity);
+            while (true)
+            {
+                var head = sandbox.At(0);
+                var due = sandbox.DueOf(0, head);
+                if (due == 0 || due > until - head->Anchor) break;
+                sandbox.Now = head->Anchor + due - 1;
+                sandbox.Live(0, 0, 0);
+            }
+            return sandbox.ReadAt<T>(sandbox.At(0), until, 0, false);
         }
-        var value = sandbox.ReadAt<T>(sandbox.At(0), until, 0, false);
-        if (Interlocked.CompareExchange(ref _spare, sandbox, null) != null) sandbox.Free();
-        return value;
+        finally
+        {
+            if (Interlocked.CompareExchange(ref _spare, sandbox, null) != null) sandbox.Free();
+        }
     }
 
     OnDemandTable(OnDemandTable<TRow> from)

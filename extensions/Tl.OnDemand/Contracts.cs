@@ -48,7 +48,7 @@ public unsafe interface IOnDemandKind<TValue, TDelta, TSum>
     void Apply(in TValue total, void* row);
     void Idle(void* row);
     void Delta(in TValue value, out TDelta delta);
-    void Merge(in TDelta delta, void* row);
+    void Merge(in TDelta delta, void* sample, void* row);
     void Add(ref TSum sum, in TDelta delta, long times);
     void Add(ref TSum sum, in TSum other, long times);
     TDelta Total(in TSum sum);

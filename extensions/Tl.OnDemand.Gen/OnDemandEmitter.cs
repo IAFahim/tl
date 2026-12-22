@@ -132,13 +132,13 @@ internal sealed partial class SystemEmitter
         if (on.OnRow)
         {
             W($"public void Delta(in {value} value, out {delta} delta) {{ delta = default; {(on.Sums.Count == 0 ? "" : $"{type} __b = default; var row = &__b; Apply(in value, row); {Each((i, l) => $"delta._{i} = __b.{l.Path};")}")} }}");
-            var marks = on.Proof.Marks ? $"{Each((i, l) => $"var __{i} = __r->{l.Path};")}Apply(default, row); " : "";
-            W($"public void Merge(in {delta} delta, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({type}*)row; {marks}unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})({(on.Proof.Marks ? "__" + i : "__r->" + l.Path)} + delta._{i});")} }}")} }}");
+            var marks = on.Proof.Marks ? $"{Each((i, l) => $"var __{i} = __r->{l.Path};")}if (sample != null) Apply(in *({value}*)sample, row); " : "";
+            W($"public void Merge(in {delta} delta, void* sample, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({type}*)row; {marks}unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})({(on.Proof.Marks ? "__" + i : "__r->" + l.Path)} + delta._{i});")} }}")} }}");
         }
         else
         {
             W($"public void Delta(in {value} value, out {delta} delta) {{ delta = default; {Each((i, l) => $"delta._{i} = {Path("value", l)};")} }}");
-            W($"public void Merge(in {delta} delta, void* row) {{ {value} __v = default; {Each((i, l) => $"{Path("__v", l)} = delta._{i};")} {on.Kind.TypeName}.Apply(in __v{tail}); }}");
+            W($"public void Merge(in {delta} delta, void* sample, void* row) {{ {value} __v = default; {Each((i, l) => $"{Path("__v", l)} = delta._{i};")} {on.Kind.TypeName}.Apply(in __v{tail}); }}");
         }
         W($"public void Add(ref {sum} sum, in {delta} delta, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += ({Wide(l.Type)})delta._{i} * ({Wide(l.Type)})times;")} }} }}");
         W(on.Sums.Count == 0 ? "" : $"public void Add(ref {sum} sum, in {sum} other, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += other._{i} * ({Wide(l.Type)})times;")} }} }}");
