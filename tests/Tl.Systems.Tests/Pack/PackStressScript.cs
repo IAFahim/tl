@@ -94,7 +94,8 @@ public sealed class PackScript
     static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
     static readonly PackReference Slowest = new("slow reference", static kinds => { kinds.DenseEnabled = false; kinds.PulseHitsEnabled = false; });
 
-    public PackReference[] References => Slow ? [Plain, Slowest] : [Plain];
+    public PackReference[] References => Slow && !BindsWithinAStep ? [Plain, Slowest] : [Plain];
+    bool BindsWithinAStep => Acts.Any(static act => act.Op == PackOp.Bind && act.At > 0);
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
     public int Packed(KindStore kinds) => kinds.PackedEntities;
     public long Work(KindStore kinds) => kinds.PackWork;
