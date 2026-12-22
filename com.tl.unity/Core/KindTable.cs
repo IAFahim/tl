@@ -69,7 +69,7 @@ public unsafe struct KindTable
     public int Stride;
     public int Words;
     public int* Entity;
-    byte* _inline;
+    byte** _pages;
     int _rowBytes;
     public ushort* Length;
     public ushort* Deferred;
@@ -95,7 +95,7 @@ public unsafe struct KindTable
         t->Entity = Zeroed<int>(t->Rows);
         entities.CopyTo(new Span<int>(t->Entity, t->Rows));
         t->_rowBytes = inlineCapacity * (entryBytes + 4);
-        t->_inline = (byte*)Zeroed((nuint)t->Rows * (nuint)t->_rowBytes);
+        t->_pages = (byte**)Zeroed((nuint)t->Words * (nuint)sizeof(nint));
         t->Length = Zeroed<ushort>(2 * t->Rows);
         t->Deferred = t->Length + t->Rows;
         t->Spilled = Zeroed<ulong>(t->Words);
@@ -115,7 +115,8 @@ public unsafe struct KindTable
             if (t->IsSpilled(r)) NativeMemory.AlignedFree(t->HeapOf(r));
             NativeMemory.AlignedFree(t->_provenance == null ? null : t->_provenance[r]);
         }
-        Free4(t->Entity, t->_inline, t->Length, t->_heap);
+        for (var w = 0; w < t->Words; w++) NativeMemory.AlignedFree(t->_pages[w]);
+        Free4(t->Entity, t->_pages, t->Length, t->_heap);
         Free4(t->Active, t->Enabled, t->_provenance, t->Spilled);
         NativeMemory.AlignedFree(t);
     }
@@ -128,7 +129,22 @@ public unsafe struct KindTable
 
     internal bool IsEnabled(int row) => (Enabled[row >> 6] >> row & 1) != 0;
 
-    byte* InlineRow(int row) => _inline + (nuint)row * (nuint)_rowBytes;
+    byte* InlineRow(int row) => _pages[row >> 6] + (nuint)(row & 63) * (nuint)_rowBytes;
+
+    void Page(int word)
+    {
+        if (_rowBytes == 0 || Volatile.Read(ref *(nint*)(_pages + word)) != 0) return;
+        var page = (nint)Zeroed(64 * (nuint)_rowBytes);
+        if (Interlocked.CompareExchange(ref *(nint*)(_pages + word), page, 0) != 0) NativeMemory.AlignedFree((void*)page);
+    }
+
+    internal void Trim(int word)
+    {
+        if (_pages[word] == null || Active[word] != 0 || Spilled[word] != 0) return;
+        NativeMemory.AlignedFree(_pages[word]);
+        _pages[word] = null;
+    }
+
     byte* HeapOf(int row) => Inline == 0 ? _heap[row] : *(byte**)InlineRow(row);
 
     int Capacity(int row) => IsSpilled(row) ? *(int*)HeapOf(row) : Inline;
@@ -141,6 +157,7 @@ public unsafe struct KindTable
     public KindEntry* Append(int row)
     {
         var length = Length[row];
+        Page(row >> 6);
         if (length == Capacity(row)) Grow(row, length + 1);
         Length[row] = (ushort)(length + 1);
         SetBit(Active, row, true);
@@ -204,6 +221,7 @@ public unsafe struct KindTable
 
     void Grow(int row, int needed)
     {
+        Page(row >> 6);
         var capacity = Capacity(row);
         if (needed <= capacity) return;
         if (needed > ushort.MaxValue) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");

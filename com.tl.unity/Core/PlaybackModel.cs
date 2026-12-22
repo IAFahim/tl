@@ -202,8 +202,12 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void EnsureDense()
     {
-        if (_dense != null) return;
-        _dense = Zeroed<ulong>(_playingWords);
+        if (_dense == null) _dense = Zeroed<ulong>(_playingWords);
+    }
+
+    internal void EnsureOrigins()
+    {
+        if (_origins != null) return;
         _origins = (ushort*)Zeroed((nuint)_entities * (nuint)_slotsPerEntity * 4u);
         if (_blocksCapacity != 0) _blockOrigins = (ushort*)Zeroed((nuint)_blocksCapacity * 4u);
     }
@@ -622,12 +626,13 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (saving)
         {
             Thaw();
-            _kinds?.UndenseAll();
+            _kinds?.Seal();
         }
         else if (!reserving)
         {
             Frozen = false;
             if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
+            _kinds?.Forget();
         }
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
         m.Io(_counts, _entities * 4L);

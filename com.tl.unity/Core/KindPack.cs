@@ -1,0 +1,246 @@
+using System.ComponentModel;
+using static Tl.KindStore;
+
+namespace Tl;
+
+[EditorBrowsable(EditorBrowsableState.Never)]
+public unsafe struct KindLanes(int combine, bool linear, int bytes)
+{
+    internal const int Most = 9, Float = 8, Double = 9, Bool = 10;
+    internal readonly byte Combine = (byte)combine;
+    internal readonly bool Linear = linear;
+    internal readonly int Bytes = bytes;
+    internal bool Pulses;
+    internal int Count;
+    internal LaneList List;
+
+    public void Add(void* value, void* field, int type)
+    {
+        if (Count < Most)
+        {
+            List.At[Count] = (int)((byte*)field - (byte*)value);
+            List.Type[Count] = (byte)type;
+        }
+        Count++;
+    }
+
+    internal readonly bool Fits
+    {
+        get
+        {
+            var fits = Count is > 0 and <= Most && Bytes <= 64 && Combine is > 0 and < 6;
+            for (var i = Combine == 5 ? 1 : 0; fits && Combine != 5 && i < Count; i++) fits = List.Type[i] is not (6 or 7 or Double) || Combine is 2 or 3 && List.Type[i] == 6;
+            return fits;
+        }
+    }
+
+    internal static int SizeOf(int type) => type switch { 0 or 1 or Bool => 1, 2 or 3 => 2, 6 or 7 or Double => 8, _ => 4 };
+
+    internal static long Read(byte* at, int type) => type switch
+    {
+        0 => *(sbyte*)at,
+        1 or Bool => *at,
+        2 => *(short*)at,
+        3 => *(ushort*)at,
+        4 => *(int*)at,
+        5 => *(uint*)at,
+        6 => *(long*)at,
+        _ => 0,
+    };
+
+    internal void Join(byte* total, byte* next)
+    {
+        if (Combine == 5)
+        {
+            if (Read(next + List.At[0], List.Type[0]) >= Read(total + List.At[0], List.Type[0])) Buffer.MemoryCopy(next, total, Bytes, Bytes);
+            return;
+        }
+        for (var i = 0; i < Count; i++)
+        {
+            var to = total + List.At[i];
+            if (List.Type[i] == Float)
+            {
+                *(float*)to += *(float*)(next + List.At[i]);
+                continue;
+            }
+            long a = Read(to, List.Type[i]), b = Read(next + List.At[i], List.Type[i]);
+            var value = Combine switch { 1 => a + b, 2 => Math.Max(a, b), 3 => Math.Min(a, b), _ => a | b };
+            Buffer.MemoryCopy(&value, to, 8, SizeOf(List.Type[i]));
+        }
+    }
+}
+
+internal unsafe struct LaneList
+{
+    internal fixed int At[KindLanes.Most];
+    internal fixed byte Type[KindLanes.Most];
+}
+
+internal struct PackWord
+{
+    internal ushort Sums, Rank;
+    internal byte Second, Third, Key, Slots, Bits;
+    internal PackTop Top;
+}
+
+internal enum PackTop : byte { Most, Any, Last }
+
+internal unsafe struct PackField
+{
+    internal const int Refs = 9;
+    internal PackOp Op;
+    internal int At, Size, Count, Lane, Back;
+    internal uint Minus;
+    internal bool Flip;
+    internal float Scale;
+    internal byte* Table;
+    internal fixed ushort Ref[Refs];
+    internal fixed byte Up[Refs];
+}
+
+internal enum PackOp : byte { Int, Scaled, Float, Table }
+
+internal unsafe struct PackKind
+{
+    internal const int Refs = 24;
+    internal int First, Count, Bytes, Marks;
+    internal ulong Lanes;
+    internal fixed ushort Mark[Refs];
+}
+
+internal unsafe struct KindPack
+{
+    internal const int Ahead = 64, Pad = 32, Empty = 1;
+    internal int Timelines, Words, Floats, Record, Cells, SpanCells;
+    internal bool Wide, Mixed;
+    internal ulong Kinds, Pulses;
+    internal int* First;
+    internal int* Now;
+    internal int* Duration;
+    internal int* Span;
+    internal byte* Used;
+    internal ushort* Calm;
+    internal int* CalmAt;
+    internal ushort* Spans;
+    internal float* Lifts;
+    internal ushort* Frame;
+    internal float* Rise;
+    internal int* Where;
+    internal PackWord* Word;
+    internal PackField* Fields;
+    internal PackKind* Kind;
+    internal long Clock;
+    internal long Bytes;
+    internal bool Gathers;
+
+    internal readonly bool Backward => _back;
+    bool _back;
+
+    internal readonly int CellOf(int timeline, bool reverse, int tick, int lead)
+    {
+        var duration = Duration[timeline];
+        var phase = (reverse ? duration - 1 - tick : tick) - Now[timeline] + lead;
+        return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
+    }
+
+    internal readonly int TickOf(int timeline, bool reverse, int cell, int lead)
+    {
+        var duration = Duration[timeline];
+        var at = (cell - First[reverse ? timeline + Timelines : timeline] + Now[timeline] - lead) % duration;
+        if (at < 0) at += duration;
+        return reverse ? duration - 1 - at : at;
+    }
+
+    internal readonly int CalmOf(int timeline, bool reverse, int tick, bool backward)
+    {
+        var half = reverse != backward ? 1 : 0;
+        return Calm[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
+    }
+
+    internal void Use(int timeline, bool reverse)
+    {
+        if (Used[2 * Timelines + timeline] == 0)
+        {
+            var now = (int)(Clock % Duration[timeline]);
+            Now[timeline] = now < 0 ? now + Duration[timeline] : now;
+            Used[2 * Timelines + timeline] = 1;
+        }
+        Volatile.Write(ref Used[reverse ? timeline + Timelines : timeline], 1);
+    }
+
+    internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
+
+    internal void Turn(int step)
+    {
+        Clock += step;
+        _back = step < 0;
+        for (var t = 0; t < Timelines; t++)
+        {
+            if (Used[2 * Timelines + t] == 0) continue;
+            var now = Now[t] + step;
+            Now[t] = now < 0 ? Duration[t] - 1 : now == Duration[t] ? 0 : now;
+        }
+    }
+
+    internal void Spread()
+    {
+        for (var v = 0; v < 2 * Timelines; v++)
+        {
+            if (Used[v] == 0) continue;
+            int t = v < Timelines ? v : v - Timelines, half = v >= Timelines != _back ? 1 : 0, duration = Duration[t], first = First[v];
+            var from = Span[half * Timelines + t];
+            PackKernels.Ramp(Where + first, duration, Now[t], from, _back);
+            if (!Gathers) continue;
+            for (var w = 0; w < Words; w++) PackKernels.Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
+            for (var f = 0; f < Floats; f++) PackKernels.Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
+        }
+    }
+
+    internal static void Free(KindPack* p)
+    {
+        if (p == null) return;
+        Free4(p->First, p->Now, p->Duration, p->Span);
+        Free4(p->Used, p->Calm, p->CalmAt, p->Spans);
+        Free4(p->Lifts, p->Frame, p->Rise, p->Where);
+        for (var k = 0; p->Kind != null && k < 64; k++)
+            for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
+        Free4(p->Word, p->Fields, p->Kind, p);
+    }
+
+    internal readonly ulong Has(int kind, byte* record, ulong rows)
+    {
+        ref readonly var k = ref Kind[kind];
+        var has = 0ul;
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks((ushort*)record + k.Mark[i]);
+        return has & rows;
+    }
+
+    readonly int* Sum(PackField* f, byte* record, int* room)
+    {
+        if (f->Op == PackOp.Float) return (int*)(record + Words * 512 + f->Lane * 256);
+        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, room);
+        return room;
+    }
+
+    internal readonly int* Lane(int kind, byte* record, int at, int* room)
+    {
+        var f = Fields + Kind[kind].First;
+        while (at < f->At || at >= f->At + f->Size) f++;
+        if (f->Op != PackOp.Table) return Sum(f, record, room);
+        PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
+        return room;
+    }
+
+    internal readonly void Read(int kind, byte* record, ulong rows, void* into)
+    {
+        ref readonly var k = ref Kind[kind];
+        var room = stackalloc int[64];
+        for (var i = 0; i < k.Count; i++)
+        {
+            var f = Fields + k.First + i;
+            var to = (byte*)into + f->At;
+            if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
+            else PackKernels.Put((byte*)Sum(f, record, room), f->Size, rows, to, k.Bytes);
+        }
+    }
+}

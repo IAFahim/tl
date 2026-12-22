@@ -311,6 +311,7 @@ public sealed unsafe partial class KindStore : IDisposable
                         *v = built;
                         Volatile.Write(ref *(nint*)&v->Data, (nint)data);
                         _tablePulses |= 1ul << kind;
+                        _denseEpoch++;
                     }
                     else Volatile.Write(ref v->Cells, -1);
                 }
@@ -320,11 +321,18 @@ public sealed unsafe partial class KindStore : IDisposable
         return capture != null ? capture : ptr != default && v->Part == part && (!dispatch || (_tickTablePulses >> kind & 1) != 0) ? v : null;
     }
 
-    public KindPulseBuffer* PulseHitsOf(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
+    public KindPulseBuffer* PulseHitsOf(int kind)
+    {
+        if (_packOwed != 0) Owe();
+        return PendingHits(kind);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
     {
-        var buf = PulseHitsOf(kind);
+        var buf = PendingHits(kind);
         if (buf == null) return;
         var first = limit < _players.EntityCapacity ? buf->LowerBound(limit) : buf->Count;
         var kept = buf->Count - first;
@@ -332,6 +340,9 @@ public sealed unsafe partial class KindStore : IDisposable
         if (kept == 0 && buf->Capacity > Math.Max(4096, buf->Count * 8)) buf->Free();
         buf->Count = kept;
         if (_capturedPulseMask != 0 && kept == 0) _capturedPulseMask &= ~(1ul << kind);
+        if ((_packOwed >> kind & 1) == 0) return;
+        _packFrom[kind] = Math.Max(_packFrom[kind], limit);
+        if (limit >= _players.EntityCapacity) _packOwed &= ~(1ul << kind);
     }
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
@@ -798,7 +809,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return false;
     }
 
-    void FlushPulseHits(int kind)
+    void FlushPulseHits(int kind, int batch = 1)
     {
         _slowPulseMask |= 1ul << kind;
         var captured = Captured(kind);
@@ -834,7 +845,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     entry->Timeline = firing.Timeline;
                     entry->Slot = hit.Slot;
                     entry->Flags |= Ready;
-                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = 1 });
+                    table->SetProvenance(row, index++, new KindProvenance(firing.Tick, firing.Direction, 0) { Batch = batch });
                 }
             }
             i = end;
@@ -863,6 +874,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         var words = _players.PlayingWords;
         ClearSamples();
+        if (_packOwed != 0) Owe();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
         {
@@ -890,7 +902,9 @@ public sealed unsafe partial class KindStore : IDisposable
         _t.FastPulseMask = fast;
         _t.DisabledPulses = disabled;
         var step = forward ? 1 : -1;
+        var packs = PackBegin(step);
         DenseBegin(step);
+        if (packs) PackPass(step, words, workers);
         if (_denseReady && workers?.WorkerCount > 1 && words > 1) Lanes(step, words, workers);
         else if (_denseReady) DenseRange(step, 0, words, _pulseHits);
         else if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
@@ -913,10 +927,11 @@ public sealed unsafe partial class KindStore : IDisposable
         var view = _players.RawView;
         var pulse = default(BufferPulseSink);
         for (var w = 0; w < words; w++)
-            for (var bits = playing[w]; bits != 0; bits &= bits - 1)
+            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w]; bits != 0; bits &= bits - 1)
             {
                 var bit = Tz(bits);
                 var e = (w << 6) | bit;
+                if (_tries != null) _tries[w] |= 1ul << bit;
                 var run = view.RunOf(e);
                 var count = view.CountOf(e);
                 if (typeof(T) == typeof(byte) && count == 1 && ((byte)run->Flags | run->Rate) == 0 && run->Timeline != 0 &&
@@ -953,6 +968,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     void Rebuild()
     {
+        if (_packOwed != 0) Owe();
         var clips = _generation >= _world.ClipEpoch;
         if (clips && _sampled)
             for (var k = 0; k < _kindCount; k++)
@@ -1325,6 +1341,8 @@ public sealed unsafe partial class KindStore : IDisposable
     void Release()
     {
         UndenseAll();
+        ReleasePack();
+        ReleaseLanes();
         ReleaseRows();
         FreeTables(_tables, _owner);
         FreeQueues(_queues, _kindCount);
