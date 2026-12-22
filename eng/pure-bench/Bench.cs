@@ -57,20 +57,26 @@ namespace PureBench
             JobsUtility.JobWorkerCount = Math.Min(workers, JobsUtility.JobWorkerMaximumCount);
             var held = Profiler.GetTotalAllocatedMemoryLong();
             var resident = Resident();
+            var memory = Memory();
             var clock = Stopwatch.StartNew();
             using var game = PureShapeBench.World(library, rows, active);
             var built = clock.Elapsed.TotalMilliseconds;
+            memory += Memory();
+            clock.Restart();
             game.Step();
             game.Entities.CompleteAllTrackedJobs();
-            var first = clock.Elapsed.TotalMilliseconds;
+            var first = built + clock.Elapsed.TotalMilliseconds;
+            memory += Memory();
+            clock.Restart();
             game.Step();
             game.Entities.CompleteAllTrackedJobs();
-            var second = clock.Elapsed.TotalMilliseconds;
+            var second = first + clock.Elapsed.TotalMilliseconds;
             System.Threading.Thread.Sleep(500);
             var slept = clock.Elapsed.TotalMilliseconds;
             game.Step();
             game.Entities.CompleteAllTrackedJobs();
             var third = clock.Elapsed.TotalMilliseconds;
+            memory += Memory();
             var warmest = 0.0;
             for (var i = 3; i < warm; i++)
             {
@@ -79,6 +85,7 @@ namespace PureBench
                 game.Entities.CompleteAllTrackedJobs();
                 warmest = Math.Max(warmest, Since(start));
             }
+            memory += Memory();
             var samples = new double[measure];
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < measure; i++)
@@ -107,6 +114,7 @@ namespace PureBench
             }
             Array.Sort(ticks);
             Array.Sort(reads);
+            memory += Memory();
             var bytes = Profiler.GetTotalAllocatedMemoryLong() - held;
             var grown = Resident() - resident;
             var chunks = game.Entities.GetChunk(game.Rows[0]).Archetype;
@@ -123,15 +131,31 @@ namespace PureBench
                 turn = Math.Max(turn, Since(start));
             }
             turnBytes = GC.GetAllocatedBytesForCurrentThread() - turnBytes;
+            var busy = new double[32];
+            for (var i = 0; i < busy.Length; i++)
+            {
+                for (var row = i / 2; row < rows; row += 100)
+                    game.Request(row, i % 2 == 0 ? global::Tl.RequestOp.Start : global::Tl.RequestOp.Stop, 7, 0);
+                var start = Stopwatch.GetTimestamp();
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+                busy[i] = Since(start);
+            }
+            Array.Sort(busy);
+            var end = game.Hash();
             if (writer == null) return;
             var line = string.Format(CultureInfo.InvariantCulture,
-                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} turn={22:F2} ms turnAlloc={23} | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
+                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} turn={22:F2} ms turnAlloc={23} busy={24:F3} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16} end={25:X16}",
                 arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - slept, warmest,
-                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, packed, hash, ticks[measure / 2], reads[measure / 2], turn, turnBytes);
+                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, packed, hash, ticks[measure / 2], reads[measure / 2], turn, turnBytes, busy[16], end);
             writer.WriteLine(line);
+            writer.Flush();
+            writer.WriteLine("TlPureMemory: arm=" + arm + " shape=" + rows + "x" + active + " workers=" + JobsUtility.JobWorkerCount + " start,built,first,third,warm,end as resident/reserved/allocated MB:" + memory);
             writer.Flush();
             UnityEngine.Debug.Log(line);
         }
+
+        static string Memory() => string.Format(CultureInfo.InvariantCulture, " {0:F0}/{1:F0}/{2:F0}", Resident(), Profiler.GetTotalReservedMemoryLong() / 1048576.0, Profiler.GetTotalAllocatedMemoryLong() / 1048576.0);
 
         static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
     }

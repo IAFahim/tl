@@ -567,7 +567,7 @@ public struct Vitals
 {
 EntityQuery _query;
 EntityQuery _params;
-EntityQuery _dense;
+EntityQuery _dense, _away;
 EntityStorageInfoLookup _Storage;
 BufferTypeHandle<global::Tl.Unity.Playback> _PlaybackHandle;
 ComponentTypeHandle<global::Tl.Unity.TimelineClock> _ClockHandle;
@@ -587,6 +587,7 @@ var jobs = default(Vitals);
 jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());
 jobs._Storage = state.GetEntityStorageInfoLookup();
 jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);
+jobs._away = global::Tl.Unity.KindPackView.AwayRows(ref state);
 var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();
 var any = new NativeList<ComponentType>(1, Allocator.Temp);
 any.Add(ComponentType.ReadWrite<global::KindGame.DamageEntry>());
@@ -611,8 +612,9 @@ return jobs;
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
 var job = Prepare(ref state, view, index, forward, dependsOn);
-return Pulses(ref state, index, job.ScheduleParallel(_query, dependsOn));
+return Pulses(ref state, index, Away(in job.Pack, index, job.ScheduleParallel(_query, dependsOn)));
 }
+public JobHandle Away(in global::Tl.Unity.KindPackView pack, global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);
 public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)
 {
 var __id0 = index.KindOf(804387256);

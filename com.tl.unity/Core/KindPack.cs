@@ -115,7 +115,7 @@ internal unsafe struct PackKind
 
 internal unsafe struct KindPack
 {
-    internal const int Ahead = 32, Pad = 32, Empty = 1;
+    internal const int Ahead = 32, Pad = 32, Empty = 1, Thin = 8;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed;
     internal ulong Kinds, Pulses, Listed, Ties;
@@ -124,6 +124,9 @@ internal unsafe struct KindPack
     internal int* Duration;
     internal int* Span;
     internal byte* Used;
+    internal int* Cast;
+    internal ulong* Marked;
+    internal PackBag<long> Few;
     internal ushort* Calm;
     internal int* CalmAt;
     internal byte* Edges;
@@ -140,9 +143,8 @@ internal unsafe struct KindPack
     internal ushort* EarBit;
     internal ushort* Ticks;
     internal int Hears;
-    internal long Clock;
-    internal long Bytes;
-    internal bool Gathers;
+    internal long Clock, Serial, Bytes, Work;
+    internal bool Gathers, Joined;
 
     internal readonly bool Backward => _back;
     bool _back;
@@ -176,23 +178,35 @@ internal unsafe struct KindPack
         return (PackEdge)Edges[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
     }
 
-    internal void Use(int timeline, bool reverse)
+    internal void Set(int timeline)
     {
-        if (Used[2 * Timelines + timeline] == 0)
-        {
-            var now = (int)(Clock % Duration[timeline]);
-            Now[timeline] = now < 0 ? now + Duration[timeline] : now;
-            Used[2 * Timelines + timeline] = 1;
-        }
-        Volatile.Write(ref Used[reverse ? timeline + Timelines : timeline], 1);
+        var now = (int)(Clock % Duration[timeline]);
+        Now[timeline] = now < 0 ? now + Duration[timeline] : now;
+        Volatile.Write(ref Used[timeline], 1);
     }
 
-    internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
-
-    internal void Return(int by)
+    internal void Return(long clock, bool back)
     {
-        Clock += by;
-        for (var t = 0; t < Timelines; t++) if (Used[2 * Timelines + t] != 0) Now[t] = (int)((Clock % Duration[t] + Duration[t]) % Duration[t]);
+        (Clock, _back, Gathers) = (clock, back, true);
+        for (var t = 0; t < Timelines; t++)
+            if (Used[t] != 0) Set(t);
+    }
+
+    internal readonly bool Marks(int v, int cell) => Volatile.Read(ref Cast[v]) < 0 || (Volatile.Read(ref Marked[cell >> 6]) >> cell & 1) != 0;
+
+    internal void Mark(int v, int cell)
+    {
+        if (Marks(v, cell)) return;
+        Few.Add((long)v << 32 | (uint)cell);
+        Marked[cell >> 6] |= 1ul << cell;
+        if (++Cast[v] > Duration[v < Timelines ? v : v - Timelines] / Thin) (Cast[v], Joined) = (-1, true);
+    }
+
+    internal void Unmark()
+    {
+        new Span<int>(Cast, 2 * Timelines).Clear();
+        new Span<ulong>(Marked, Cells / 64).Clear();
+        Few.Count = 0;
     }
 
     [MethodImpl(Optimized)]
@@ -202,7 +216,7 @@ internal unsafe struct KindPack
         _back = step < 0;
         for (var t = 0; t < Timelines; t++)
         {
-            if (Used[2 * Timelines + t] == 0) continue;
+            if (Used[t] == 0) continue;
             var now = Now[t] + step;
             Now[t] = now < 0 ? Duration[t] - 1 : now == Duration[t] ? 0 : now;
         }
@@ -211,17 +225,33 @@ internal unsafe struct KindPack
     [MethodImpl(Optimized)]
     internal void Spread()
     {
+        Work = 0;
         for (var v = 0; v < 2 * Timelines; v++)
         {
-            if (Used[v] == 0) continue;
-            int t = v < Timelines ? v : v - Timelines, half = v >= Timelines != _back ? 1 : 0, duration = Duration[t], first = First[v];
-            var from = Span[half * Timelines + t];
+            if (Cast[v] >= 0) continue;
+            int t = v < Timelines ? v : v - Timelines, duration = Duration[t], first = First[v], from = From(v, t);
+            Work += duration;
             PackKernels.Ramp(Where + first, duration, Now[t], from, _back);
-            if (!Gathers) continue;
             for (var w = 0; w < Words; w++) PackKernels.Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
             for (var f = 0; f < Floats; f++) PackKernels.Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
         }
+        var kept = 0;
+        for (var i = 0; i < Few.Count; i++)
+        {
+            int v = (int)(Few[i] >> 32), cell = (int)Few[i], t = v < Timelines ? v : v - Timelines, duration = Duration[t], from = From(v, t);
+            if (Joined && Cast[v] < 0) continue;
+            if (Joined) Few[kept++] = Few[i];
+            var x = cell - First[v] + Now[t];
+            if (x >= duration) x -= duration;
+            var at = Where[cell] = _back ? from + duration - 1 - x : from + x;
+            for (var w = 0; w < Words; w++) Frame[(nint)w * Cells + cell] = Spans[(nint)w * SpanCells + at];
+            for (var f = 0; f < Floats; f++) Rise[(nint)f * Cells + cell] = Lifts[(nint)f * SpanCells + at];
+        }
+        if (Joined) (Few.Count, Joined) = (kept, false);
+        Work += Few.Count;
     }
+
+    readonly int From(int v, int t) => Span[(v >= Timelines != _back ? Timelines : 0) + t];
 
     internal static void Free(KindPack* p)
     {
@@ -234,7 +264,9 @@ internal unsafe struct KindPack
         for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
         NativeMemory.AlignedFree(p->Ticks);
-        Free4(p->Edges, p->Ear, p->EarBit, p);
+        p->Few.Free();
+        Free4(p->Cast, p->Marked, p->Edges, p->Ear);
+        Free4(p->EarBit, p);
     }
 
     [MethodImpl(Inline)]

@@ -1069,6 +1069,17 @@ namespace Tl.Unity
             for (var i = 0; i < length; i++) d[i] = (ushort)(Now & TimelineTicks.Mask);
         }
 
+        static void Bound(in global::Tl.KindTables tables, global::Tl.Playback* slots, int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var timeline = slots[i].Timeline;
+                if (timeline == 0 || timeline > tables.TimelineCount) continue;
+                var duration = (int)tables.Timelines[timeline - 1].Duration;
+                if (slots[i].Tick >= duration) slots[i].Tick = (ushort)global::Unity.Mathematics.math.max(0, duration - 1);
+            }
+        }
+
         [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         bool TickLazy(in global::Tl.KindTables tables, ref KindCursor ctx, DynamicBuffer<Playback> buffer, DynamicBuffer<PlaybackDue> dueBuffer, ref ushort clock, ref byte horizon, int row, ulong reverse, ref UnityPulseSink sink)
         {
@@ -1090,6 +1101,7 @@ namespace Tl.Unity
             if (rated)
             {
                 TimelineTicks.Decode(pb, n, before);
+                Bound(in tables, pb, n);
                 live = global::Tl.KindRules.TickEntity(in tables, pb, n, ref ctx, row, StepDir, ref sink);
                 pb = (global::Tl.Playback*)buffer.GetUnsafePtr();
                 for (var i = 0; i < n; i++)
@@ -1105,6 +1117,7 @@ namespace Tl.Unity
                 var i = hits[k];
                 var s = pb + i;
                 TimelineTicks.Decode(s, before);
+                Bound(in tables, s, 1);
                 live |= global::Tl.KindRules.TickSlot(in tables, ref ctx, row, i, s, StepDir);
                 var due = TimelineTicks.Due(s, in tables, in Index.Calm, reverse, now);
                 TimelineTicks.Encode(s, after);

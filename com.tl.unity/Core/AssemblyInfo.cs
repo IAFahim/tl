@@ -17,5 +17,6 @@
 [assembly: InternalsVisibleTo("SystemsCompare21")]
 [assembly: InternalsVisibleTo("Tl.Rewind")]
 [assembly: InternalsVisibleTo("Tl.Rewind.Tests")]
+[assembly: InternalsVisibleTo("Tl.OnDemand")]
 [assembly: InternalsVisibleTo("KindSystems")]
 [assembly: InternalsVisibleTo("Kinds")]

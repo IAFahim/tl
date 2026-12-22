@@ -26,7 +26,8 @@ public sealed unsafe partial class KindStore
     {
         internal KindStore Store;
         internal Slotted* Items;
-        internal int Count, Room;
+        internal int Count, Room, Samples;
+        internal KindCrossing* Copies;
 
         public KindEntry* Append(int row, LibraryFeeder* feeder, KindProvenance provenance) => null;
         public void Purge(int row, byte slot) { }
@@ -50,12 +51,13 @@ public sealed unsafe partial class KindStore
         public KindCrossing* ReserveCrossings(int row, ushort length)
         {
             var held = Store.Hold();
-            try { return Store.ReserveCrossings(row, length); }
+            try { return Copies = Store.ReserveCrossings(row, length); }
             finally { Store.Release(held); }
         }
 
         public void Sampled(int row, ushort samples)
         {
+            Samples = samples;
             var held = Store.Hold();
             try { Store._kindRows.Sampled(row, samples); }
             finally { Store.Release(held); }
@@ -88,6 +90,19 @@ public sealed unsafe partial class KindStore
     void Release(bool held)
     {
         if (held) Monitor.Exit(_joinGate);
+    }
+
+    KindCrossing* Copies(int entity, out int samples)
+    {
+        samples = 0;
+        if (!_sampled) return null;
+        var held = Hold();
+        try
+        {
+            samples = SamplesOf(entity);
+            return samples == 0 ? null : CrossingsOf(entity);
+        }
+        finally { Release(held); }
     }
 
     internal void Touch(int entity)
@@ -125,7 +140,7 @@ public sealed unsafe partial class KindStore
     bool Bounds(int entity)
     {
         var h = _players.Params.Header;
-        return _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
+        return _packBound != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
     }
 
     bool Speaks(int entity)
@@ -196,14 +211,15 @@ public sealed unsafe partial class KindStore
             _mixes = true;
             return -1;
         }
-        if (!p->Uses(t, reverse)) lock (_joinGate) p->Use(t, reverse);
-        return p->CellOf(t, reverse, tick, 0);
+        if (Volatile.Read(ref p->Used[t]) == 0) lock (_joinGate) p->Set(t);
+        int cell = p->CellOf(t, reverse, tick, 0), v = reverse ? t + p->Timelines : t;
+        if (!p->Marks(v, cell)) lock (_joinGate) p->Mark(v, cell);
+        return cell;
     }
 
     [MethodImpl(Optimized)]
-    bool Seats(int entity, int n, Playback* slots, int* cells, bool back, ref PackEdge seen, out int samples)
+    bool Seats(int n, Playback* slots, int* cells, bool back, KindCrossing* copies, int samples, ref PackEdge seen)
     {
-        samples = SamplesOf(entity);
         var tie = n;
         for (var i = 0; i < n; i++)
         {
@@ -218,13 +234,12 @@ public sealed unsafe partial class KindStore
             seen |= edge;
         }
         if (samples == 0) return true;
-        var copies = CrossingsOf(entity);
         var room = stackalloc int[n];
         int first = 0, last = 0;
         for (var i = 0; i < samples; i++)
         {
             ref var copy = ref copies[i];
-            if (!KindScore.Listed(copy.Flags)) continue;
+            if (copy.Timeline == 0 || !KindScore.Listed(copy.Flags)) continue;
             PackEdge edge = 0;
             var cell = Seat(copy.Timeline, copy.Tick, copy.Flags, true, back, ref edge);
             if (cell < 0 || copy.Substep == 0 && (edge & PackEdge.Ties) != 0 && copy.Slot > tie) return false;
@@ -267,7 +282,7 @@ public sealed unsafe partial class KindStore
         var none = default(NoPulseSink);
         var live = KindRules.TickEntity(in _still, slots, n, ref rows, entity, step, ref none);
         PackEdge seen = 0;
-        if (rows.Count > kept || !Seats(entity, n, slots, cells, step < 0, ref seen, out var samples))
+        if (rows.Count > kept || !Seats(n, slots, cells, step < 0, rows.Copies, rows.Samples, ref seen))
         {
             for (var i = 0; i < n; i++) slots[i] = saved[i];
             return false;
@@ -288,17 +303,17 @@ public sealed unsafe partial class KindStore
             if (_pack->Wide) ((int*)c->Cells)[i * 64 + lane] = cell;
             else ((ushort*)c->Cells)[i * 64 + lane] = (ushort)cell;
         }
-        var due = samples != 0 ? 1 : Never;
+        var due = rows.Samples != 0 ? 1 : Never;
         for (var i = 0; i < n; i++) due = Math.Min(due, Wait(slots + i, step));
         SetDue(c, entity, due + 1, step);
         if (!packed) c->Load += (ushort)n;
         if (due < Near) c->Near |= bit;
         else (c->Near, c->Dirty) = (c->Near & ~bit, c->Dirty | bit);
         var d = _sides + w;
-        if (samples != 0)
+        if (rows.Samples != 0)
         {
             d->Fixed |= bit;
-            if (KindRules.Depth(CrossingsOf(entity), samples) > 1) (d->Deep, _deep) = (d->Deep | bit, true);
+            if (KindRules.Depth(rows.Copies, rows.Samples) > 1) (d->Deep, _deep) = (d->Deep | bit, true);
         }
         else d->Fixed &= ~bit;
         if ((seen & (PackEdge.Outside | PackEdge.Extra)) != 0) _tells[w] |= bit;
@@ -322,8 +337,8 @@ public sealed unsafe partial class KindStore
     int Crossed(int entity, KindCrossing* into, out bool cold)
     {
         var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), samples = SamplesOf(entity), from = n, count = 0, depth = 1;
-        var copies = samples == 0 ? null : CrossingsOf(entity);
+        int n = _players.CountOf(entity), from = n, count = 0, depth = 1;
+        var copies = Copies(entity, out var samples);
         cold = samples != 0 || Bounds(entity);
         for (var i = 0; i < n; i++)
         {
@@ -338,7 +353,7 @@ public sealed unsafe partial class KindStore
             {
                 if (j == 0) Push(slots, i);
                 for (; at < samples && copies[at].Slot <= i; at++)
-                    if (copies[at].Substep == j && KindScore.Listed(copies[at].Flags) && (copies[at].Flags & ReenterPending) == 0) into[count++] = copies[at];
+                    if (copies[at].Timeline != 0 && copies[at].Substep == j && KindScore.Listed(copies[at].Flags) && (copies[at].Flags & ReenterPending) == 0) into[count++] = copies[at];
             }
         return count;
 
@@ -378,11 +393,11 @@ public sealed unsafe partial class KindStore
     {
         var d = _sides + word;
         d->Depth = 0;
-        for (var bits = d->Deep; bits != 0; bits &= bits - 1)
-        {
-            var e = (word << 6) + Tz(bits);
-            d->Depth = Math.Max(d->Depth, KindRules.Depth(CrossingsOf(e), SamplesOf(e)) - 1);
-        }
+        var rows = stackalloc KindCrossingRow[64];
+        var held = Hold();
+        for (var bits = d->Deep; bits != 0; bits &= bits - 1) rows[Tz(bits)] = _crossings.Get((uint)((word << 6) + Tz(bits)) + 1);
+        Release(held);
+        for (var bits = d->Deep; bits != 0; bits &= bits - 1) d->Depth = Math.Max(d->Depth, KindRules.Depth(rows[Tz(bits)].Items, rows[Tz(bits)].Count) - 1);
         if (d->Depth == 0) return;
         var wide = _pack->Wide;
         int size = wide ? 256 : 128, need = d->Depth * c->Columns * size;
@@ -397,14 +412,13 @@ public sealed unsafe partial class KindStore
         else new Span<ushort>(d->Below, need / 2).Fill(KindPack.Empty);
         for (var bits = d->Deep; bits != 0; bits &= bits - 1)
         {
-            var e = (word << 6) + Tz(bits);
-            var copies = CrossingsOf(e);
-            for (int i = 0, n = SamplesOf(e); i < n; i++)
+            var e = Tz(bits);
+            for (var i = 0; i < rows[e].Count; i++)
             {
-                ref var copy = ref copies[i];
-                if (copy.Substep == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;
+                ref var copy = ref rows[e].Items[i];
+                if (copy.Timeline == 0 || copy.Substep == 0 || !KindScore.Listed(copy.Flags) || (copy.Flags & Paused) != 0) continue;
                 var cell = _pack->CellOf(copy.Timeline - 1, (copy.Flags & Reverse) != 0, copy.Tick, 0);
-                var at = ((copy.Substep - 1) * c->Columns + copy.Slot) * 64 + (e & 63);
+                var at = ((copy.Substep - 1) * c->Columns + copy.Slot) * 64 + e;
                 if (wide) ((int*)d->Below)[at] = cell;
                 else ((ushort*)d->Below)[at] = (ushort)cell;
             }

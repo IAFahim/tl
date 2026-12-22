@@ -3,6 +3,7 @@ using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Jobs;
 using Unity.Mathematics;
 
 namespace Tl.Unity
@@ -404,6 +405,45 @@ namespace Tl.Unity
         }
 
         public int PulseCell(in KindIndex index, global::Tl.Playback* slot) => DenseSlots.PulseCell(Space, in index, slot, Clock, Back);
+
+        public static EntityQuery AwayRows(ref SystemState state)
+        {
+            var query = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<Playback>()
+                .WithAny<Disabled, Prefab>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab)
+                .Build(ref state);
+            query.AddOrderVersionFilter();
+            return query;
+        }
+
+        public readonly JobHandle Away(EntityQuery rows, BufferTypeHandle<Playback> playbacks, EntityTypeHandle entities, in KindIndex index, JobHandle dependsOn)
+            => Lanes == 0 || rows.IsEmpty ? dependsOn : new KindAwayJob { Index = index, Space = Space, PlaybackHandle = playbacks, EntityHandle = entities, Clock = Clock, Back = Back, Lanes = Lanes }.ScheduleParallel(rows, dependsOn);
+    }
+
+    [global::Unity.Burst.BurstCompile]
+    unsafe struct KindAwayJob : IJobChunk
+    {
+        [NativeDisableUnsafePtrRestriction] internal KindIndex Index;
+        [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
+        [ReadOnly] internal BufferTypeHandle<Playback> PlaybackHandle;
+        [ReadOnly] internal EntityTypeHandle EntityHandle;
+        [NativeSetThreadIndex] internal int ThreadIndex;
+        internal long Clock;
+        internal bool Back;
+        internal ulong Lanes;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+        {
+            var entities = chunk.GetNativeArray(EntityHandle);
+            var playbacks = chunk.GetBufferAccessorRO(ref PlaybackHandle);
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                var buffer = playbacks[row];
+                var slots = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
+                if (DenseSlots.IsDense(slots, buffer.Length)) DenseSlots.Push(Space, ref Index, Lanes, ThreadIndex, in chunk, entities[row], row, slots, buffer.Length, Clock, Back);
+            }
+        }
     }
 
     public unsafe struct KindPackRows

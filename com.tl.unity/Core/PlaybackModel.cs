@@ -232,6 +232,12 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     void Escape() { Thaw(); _limit = 0; }
 
+    internal void Unview()
+    {
+        if (Viewed && Stirred != null) new Span<ulong>(Stirred, PlayingWords).Fill(ulong.MaxValue);
+        Viewed = false;
+    }
+
     internal void Edit(int entity)
     {
         if (Stirred != null) Stirred[entity >> 6] |= 1ul << entity;
@@ -654,6 +660,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         _history.Image(m);
         _kinds?.Image(m);
         m.End();
+        if (!reserving) _kinds?.ImagePack(m);
+        m.Close();
     }
 
     internal void Face(bool forward)

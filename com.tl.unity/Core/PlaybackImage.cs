@@ -5,7 +5,7 @@ namespace Tl;
 public sealed unsafe class PlaybackImage : IDisposable
 {
     byte* _data;
-    long _capacity, _at;
+    long _capacity, _at, _end;
     List<nint>? _allocations;
     int _allocation;
     internal bool Saving { get; private set; }
@@ -48,7 +48,7 @@ public sealed unsafe class PlaybackImage : IDisposable
 
     internal byte* Read(long bytes)
     {
-        if (bytes < 0 || bytes > Length - _at) Mismatch();
+        if (bytes < 0 || bytes > _end - _at) Mismatch();
         var data = _data + _at;
         _at += bytes;
         return data;
@@ -115,8 +115,13 @@ public sealed unsafe class PlaybackImage : IDisposable
 
     internal void End()
     {
-        if (Saving) Length = _at;
+        if (Saving) Length = _end = _at;
         else if (Reserving && _at != Length) Mismatch();
+    }
+
+    internal void Close()
+    {
+        if (Saving) _end = _at;
     }
 
     public void Dispose()

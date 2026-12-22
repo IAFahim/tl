@@ -58,7 +58,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool _cues;
     internal ulong* Ears;
     internal int EarCount;
-    internal ushort*[] Routes = [];
+    internal ushort*[] Routes = null!;
     internal ulong Bound;
 
     readonly int Rows => 2 * _half;
@@ -67,32 +67,72 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         for (var k = _kinds = kinds; k != 0; k &= k - 1)
             if (!lanes[Tz(k)].Fits) _listed |= k & (0ul - k);
+        Admit();
         KindPack* built = null;
-        while (built == null)
+        if (_half != 0)
         {
-            Drop();
-            Admit();
-            if (_half == 0) break;
-            var failed = 0ul;
-            for (var k = _kinds; k != 0; k &= k - 1)
-                if (!Encode(Tz(k), (_listed & k & (0ul - k)) != 0)) failed |= k & (0ul - k);
-            for (var e = 0; failed == 0 && e < EarCount; e++) Ear(e);
-            if (failed == 0 && Place())
-            {
-                built = Fill(limit);
-                continue;
-            }
-            if (failed == 0 && EarCount != 0)
-            {
-                EarCount = 0;
-                continue;
-            }
-            if (failed == 0) failed = Heaviest();
-            _kinds &= ~(failed & _listed);
-            _listed |= failed;
+            for (var k = kinds; k != 0; k &= k - 1) Take(Tz(k));
+            for (var e = 0; e < EarCount; e++) Ear(e);
+            while (!Place())
+                if ((_kinds & ~_listed) != 0 || EarCount == 0) Give(Heaviest());
+                else
+                {
+                    EarCount = 0;
+                    Remove(-1);
+                }
+            built = Fill(limit);
         }
         Drop();
         return built;
+    }
+
+    void Take(int kind)
+    {
+        if (!Encode(kind, (_listed >> kind & 1) != 0)) Give(kind);
+    }
+
+    void Give(int kind)
+    {
+        Remove(kind);
+        if ((_listed >> kind & 1) == 0)
+        {
+            _listed |= 1ul << kind;
+            Take(kind);
+            return;
+        }
+        _kinds &= ~(1ul << kind);
+        _pulseKinds &= ~(1ul << kind);
+    }
+
+    void Remove(int kind)
+    {
+        int plans = 0, lists = 0;
+        for (var i = 0; i < _plans.Count; i++)
+        {
+            var plan = _plans[i];
+            if (plan.Kind != kind)
+            {
+                _plans[plans++] = plan;
+                continue;
+            }
+            NativeMemory.AlignedFree(plan.Codes);
+            if (plan.Field < 0) continue;
+            ref var field = ref _fields[plan.Field];
+            NativeMemory.AlignedFree(field.Table);
+            field.Table = null;
+            if (field.Op != PackOp.Float) continue;
+            field.Op = PackOp.Int;
+            NativeMemory.AlignedFree((void*)_floats[field.Lane]);
+            for (var f = field.Lane + 1; f < _floats.Count; f++) _floats[f - 1] = _floats[f];
+            _floats.Count--;
+            for (var f = 0; f < _fields.Count; f++)
+                if (_fields[f].Op == PackOp.Float && _fields[f].Lane > field.Lane) _fields[f].Lane--;
+        }
+        _plans.Count = plans;
+        for (var i = 0; i < _lists.Count; i++)
+            if (kind < 0 || _lists[i].To != KindStore.Listing(kind, 0) && _lists[i].To != KindStore.Listing(kind, 1) && _lists[i].To != KindStore.Listing(kind, 2)) _lists[lists++] = _lists[i];
+            else Free4(_lists[i].At, _lists[i].Data);
+        _lists.Count = lists;
     }
 
     void Drop()
@@ -102,17 +142,13 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         for (var i = 0; i < _floats.Count; i++) NativeMemory.AlignedFree((void*)_floats[i]);
         for (var i = 0; i < _lists.Count; i++) Free4(_lists[i].At, _lists[i].Data);
         Free4(_at, _fits, _has, _slots);
-        Free4(_kept, null);
+        NativeMemory.AlignedFree(_kept);
         _plans.Free();
         _fields.Free();
         _floats.Free();
         _words.Free();
         _ranked.Free();
         _lists.Free();
-        _at = _slots = null;
-        _fits = _has = null;
-        _kept = null;
-        _room = 0;
     }
 
     void Admit()
@@ -139,11 +175,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool Encode(int kind, bool listed)
         => (listed ? lanes[kind].Pulses || lanes[kind].Alone || List(kind, 0) : Encode(kind)) && ((!listed && lanes[kind].Pulses) || !Side(kind) || List(kind, 1)) && Cue(kind);
 
-    bool Cue(int kind)
-    {
-        if ((Bound >> kind & 1) != 0 && !lanes[kind].Pulses && !lanes[kind].Alone) List(kind, 2);
-        return true;
-    }
+    bool Cue(int kind) => (Bound >> kind & 1) == 0 || lanes[kind].Pulses || lanes[kind].Alone || List(kind, 2);
 
     bool Encode(int kind)
     {
@@ -513,6 +545,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
 
     bool Place()
     {
+        _words.Count = 0;
         for (var i = 0; i < _plans.Count; i++)
         {
             ref var plan = ref _plans[i];
@@ -559,16 +592,17 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
 
     readonly uint Sign(in Plan plan) => (plan.Marks ? 0x10000u << plan.At - _words[plan.Word].Key : 0xFFFF0000u) | plan.Ref;
 
-    ulong Heaviest()
+    readonly int Heaviest()
     {
         var kinds = (_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds;
         var cost = stackalloc int[64];
+        new Span<int>(cost, 64).Clear();
         for (var i = 0; i < _plans.Count; i++)
             if (_plans[i].Kind >= 0) cost[_plans[i].Kind] += _plans[i].Tops ? 16 : _plans[i].Bits;
         var most = Tz(kinds);
         for (; kinds != 0; kinds &= kinds - 1)
             if (cost[Tz(kinds)] >= cost[most]) most = Tz(kinds);
-        return 1ul << most;
+        return most;
     }
 
     KindPack* Fill(int limit)
@@ -587,7 +621,8 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->Now = Zeroed<int>(count);
         p->Duration = Zeroed<int>(count);
         p->Span = Zeroed<int>(2 * count);
-        p->Used = Zeroed<byte>(3 * count);
+        p->Used = Zeroed<byte>(count);
+        p->Cast = Zeroed<int>(2 * count);
         p->CalmAt = Zeroed<int>(2 * count);
         p->Calm = Zeroed<ushort>(2 * _half);
         p->Cells = KindPack.Empty + 1;
@@ -611,6 +646,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->SpanCells = p->SpanCells + 63 & ~63;
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
+        p->Marked = Zeroed<ulong>(p->Cells / 64);
         p->Spans = Zeroed<ushort>(Math.Max(1, p->Words * p->SpanCells));
         p->Frame = Zeroed<ushort>(p->Words * p->Cells + 2 * KindPack.Pad);
         p->Where = Zeroed<int>(cells + KindPack.Pad);
@@ -623,7 +659,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             new Span<float>(p->Lifts, p->Floats * p->SpanCells).Fill(-0f);
             new Span<float>(p->Rise, p->Floats * p->Cells).Fill(-0f);
         }
-        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 27L * count;
+        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 33L * count + cells / 8;
         Lists(p);
         Edges(p);
         for (var v = 0; v < 2 * count; v++)
