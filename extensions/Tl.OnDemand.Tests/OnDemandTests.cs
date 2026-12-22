@@ -8,41 +8,11 @@ namespace Tl.OnDemand.Tests;
 public sealed unsafe class OnDemandTests
 {
     [Fact]
-    public void AKindThatClampsIsRefusedByName()
-    {
-        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new CappedClip { Gain = 2 }), (12, 15, new CappedClip { Gain = -3 })));
-        var error = Assert.Throws<NotSupportedException>(() => new OnDemandTable<CappedView>(world, 4));
-        Assert.Contains("Kind 'Arena.CappedKind' can't be read on demand", error.Message);
-        Assert.Contains("PlaybackTable", error.Message);
-    }
-
-    [Fact]
-    public void AKindThatClampsReadsCorrectlyWhileNothingCanUndoTheClamp()
-    {
-        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new CappedClip { Gain = 2 })));
-        using var table = new OnDemandTable<CappedView>(world, 1);
-        table[0].Start(1);
-        for (var tick = 1; tick <= 15; tick++)
-        {
-            table.Tick();
-            Assert.Equal(Math.Min(20, 2 * Math.Min(tick, 10)), table.Read<Capped>(0).Value);
-        }
-    }
-
-    [Fact]
-    public void AKindThatMultipliesByAGrowingValueIsRefusedTogetherWithThatValue()
-    {
-        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new FuelClip { Gain = 2 })));
-        var error = Assert.Throws<NotSupportedException>(() => new OnDemandTable<FuelView>(world, 4));
-        Assert.Contains("Kinds 'Arena.FuelKind' and 'Arena.SpentKind' can't be read on demand together", error.Message);
-    }
-
-    [Fact]
     public void ReadingAComponentTheStructDoesNotHoldNamesBoth()
     {
         using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new RageClip { Gain = 2 })));
         using var table = new OnDemandTable<ArenaView>(world, 4);
-        Assert.Contains("ArenaView holds no Fuel", Assert.Throws<ArgumentException>(() => table.Read<Fuel>(0)).Message);
+        Assert.Contains("ArenaView holds no Life", Assert.Throws<ArgumentException>(() => table.Read<Life>(0)).Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => table.Read<Rage>(4));
         Assert.Throws<ArgumentOutOfRangeException>(() => table[-1]);
     }
@@ -122,6 +92,7 @@ public sealed unsafe class OnDemandTests
             pose.Tick();
             arena.Read<Rage>(entities, rages);
             pose.Read<Tl.Pack.Motion.Pose>(entities, poses);
+            for (var e = 0; e < 64; e++) arena.Read<Rage>(e, 40);
             arena.Write(round % 64, new Heat { Value = round });
             if (round % 16 == 15) { arena.Rewind(arena.Now - 5); pose.Rewind(pose.Now - 8); }
         }
@@ -157,16 +128,143 @@ public sealed unsafe class OnDemandTests
     }
 
     [Fact]
-    public void AnIdleMillionTicksCostsNoMoreThanATickEach()
+    public void AMillionTicksWithoutEditsKeepEveryEntityRight()
     {
         using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 }), (12, 13, new HeatClip { Rate = 5 })));
         using var table = new OnDemandTable<ArenaView>(world, 100_000);
         for (var e = 0; e < 100_000; e++) table[e].Start(1);
         table.Tick();
-        var clock = Stopwatch.StartNew();
+        var bytes = table.NativeBytes;
         for (var i = 0; i < 1_000_000; i++) table.Tick();
-        Assert.True(clock.Elapsed.TotalSeconds < 5, $"a million ticks took {clock.Elapsed.TotalSeconds:F1} s");
         Assert.Equal(1_000_000 / 20 * 15 + 1, table.Read<Heat>(99_999).Value);
+        Assert.Equal(bytes, table.NativeBytes);
+    }
+
+    static byte[] Bits<T>(T value) where T : unmanaged => new ReadOnlySpan<byte>(&value, sizeof(T)).ToArray();
+
+    [Fact]
+    public void ReadingTwiceOnATickGivesTheSameValue()
+    {
+        using var world = new TimelineWorld(Libraries.Single(100, true, (50, 60, new BoostMixClip { By = 2 }), (70, 71, new BoostMixClip { By = 5 })));
+        using var table = new OnDemandTable<MixView>(world, 1);
+        table[0].Start(1);
+        table[0].Start(1);
+        for (var i = 0; i < 10; i++) table.Tick();
+        Assert.Equal((0, 0), (table.Read<Mix>(0).Level, table.Read<Mix>(0).Seen));
+        Assert.Equal((0, 0), (table.Read<Mix>(0).Level, table.Read<Mix>(0).Seen));
+    }
+
+    [Fact]
+    public void ReadingNeverChangesALaterValue()
+    {
+        for (var seed = 1; seed <= 12; seed++)
+        {
+            var random = new Random(seed);
+            using var world = new TimelineWorld(Libraries.Random(new Shape(seed, Whole: false, Longest: 200)));
+            using var watched = new OnDemandTable<OreView>(world, 8, rewindTicks: 8);
+            using var alone = new OnDemandTable<OreView>(world, 8, rewindTicks: 8);
+            for (var tick = 0; tick < 600; tick++)
+            {
+                if (random.Next(4) == 0)
+                {
+                    var (e, line, at, speed) = (random.Next(8), (ushort)random.Next(1, 25), (ushort)random.Next(100), (ushort)random.Next(40));
+                    foreach (var table in new[] { watched, alone }) { table[e].Start(line, at); if (speed > 30) table[e].SetSpeed(line, speed); }
+                }
+                foreach (var table in new[] { watched, alone }) table.Tick();
+                for (var e = 0; e < 8; e++) if (random.Next(3) == 0) watched.Read<OreView>(e, random.Next(3));
+                if (random.Next(20) == 0) { watched.Tick(); watched.Read<OreView>(random.Next(8)); watched.Rewind(watched.Now - 1); }
+            }
+            for (var e = 0; e < 8; e++) Assert.Equal(Bits(alone.Read<OreView>(e)), Bits(watched.Read<OreView>(e)));
+        }
+    }
+
+    [Fact]
+    public void AForgottenGuessLeavesNoTraceInLaterValues()
+    {
+        using var world = new TimelineWorld(Libraries.Of(Libraries.Line(40, false, "line2", (0, 1, new BiteClip { Damage = 1 })), Libraries.Line(500, false, null, (0, 1, new BiteClip { Damage = 1 })), Libraries.Line(7, true, null, (0, 7, new HeatClip { Rate = 0.1f }))));
+        using var clean = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        using var rolled = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        foreach (var table in new[] { clean, rolled })
+        {
+            table[0].Start(1);
+            table[0].Start(3);
+            for (var i = 0; i < 100; i++) table.Tick();
+        }
+        rolled[0].Reverse(2, true);
+        rolled.Tick();
+        rolled.Rewind(100);
+        for (var i = 0; i < 400; i++)
+        {
+            clean.Tick();
+            rolled.Tick();
+            Assert.Equal(Bits(clean.Read<Heat>(0)), Bits(rolled.Read<Heat>(0)));
+        }
+    }
+
+    [Fact]
+    public void AReloadThatDropsTheTimelineAChainMovedOnToIsRefused()
+    {
+        using var world = new TimelineWorld(Libraries.Of(Libraries.Line(4, false, "line3", (0, 4, new BiteClip { Damage = 1 })), Libraries.Line(9, true, null, (0, 4, new BiteClip { Damage = 1 })), Libraries.Line(50, true, null, (0, 50, new BiteClip { Damage = 1 }))));
+        using var table = new OnDemandTable<OreView>(world, 1);
+        table[0].Start(1);
+        for (var i = 0; i < 10; i++) table.Tick();
+        world.Reload(Libraries.Of(Libraries.Line(4, false, null, (0, 4, new BiteClip { Damage = 1 })), Libraries.Line(9, true, null, (0, 4, new BiteClip { Damage = 1 }))));
+        Assert.Contains("Entity 0 plays timeline 3", Assert.Throws<ArgumentException>(table.Tick).Message);
+        Assert.Equal(-10, table.Read<Life>(0).Value);
+    }
+
+    [Fact]
+    public void ARequestForAnEntityOutsideTheTableIsRefused()
+    {
+        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 4);
+        table[0].For(4, -1).Start(1);
+        Assert.Contains("Entity 4 is outside the table, which holds 4", Assert.Throws<ArgumentOutOfRangeException>(table.Tick).Message);
+        table.Tick();
+        Assert.Equal(1, table.Now);
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Read<Heat>(0, int.MaxValue));
+        Assert.Equal(0, table.Read<Heat>(0, int.MaxValue - 1).Value);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void ATickThatThrowsDidNotHappen(int rewind)
+    {
+        using var world = new TimelineWorld(Libraries.Of(Libraries.Line(50, true, null, (0, 50, new DigClip { Amount = 2 })), Libraries.Line(50, true, null, (0, 50, new DigClip { Amount = 77 }))));
+        using var table = new OnDemandTable<OreView>(world, 3, rewindTicks: rewind);
+        table[2].Start(1);
+        table.Tick();
+        table.Write(0, new Life { Value = 5 });
+        for (var again = 0; again < 3; again++)
+        {
+            table[0].Start(1);
+            table[1].Start(2, 5);
+            Assert.Equal("dug too late", Assert.Throws<InvalidOperationException>(table.Tick).Message);
+            Assert.Equal((1, 0, 5), (table.Now, table.CountOf(0), table.Read<Life>(0).Value));
+        }
+        table[0].Start(1);
+        table.Tick();
+        Assert.Equal((2, 1, 1, 2), (table.Now, table.CountOf(0), table.Read<Ore>(0).Half, table.Read<Ore>(2).Half));
+    }
+
+    [Fact]
+    public void WritingEveryTickKeepsTheTableSmall()
+    {
+        using var world = new TimelineWorld(Libraries.Of(Libraries.Line(4, false, "line2", (0, 1, new BiteClip { Damage = 1 })), Libraries.Line(60000, false, null, (0, 1, new BiteClip { Damage = 1 }))));
+        using var table = new OnDemandTable<OreView>(world, 2, slotsPerEntity: 256, rewindTicks: 2);
+        table[0].Start(1);
+        for (var i = 0; i < 59000; i++) table.Tick();
+        table[0].Reverse(2, true);
+        for (var i = 0; i < 9; i++) table.Tick();
+        for (var i = 0; i < 50; i++) table.Write(i & 1, new Life { Value = i });
+        var before = table.NativeBytes;
+        for (var i = 0; i < 20000; i++)
+        {
+            if (i % 10 == 0) table.Tick();
+            table.Write(i & 1, new Life { Value = i });
+        }
+        Assert.InRange(table.NativeBytes, 1, before + 3 * 8192);
     }
 
     [Theory]

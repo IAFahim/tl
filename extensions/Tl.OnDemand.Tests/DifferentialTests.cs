@@ -14,14 +14,22 @@ public sealed unsafe class Match : IDisposable
     readonly Rows<PureView> _pure;
     readonly Rows<PackView> _pack;
     readonly Rows<PoseView> _pose;
+    readonly Rows<OreView> _ore;
+    readonly Rows<MixView> _mix;
     readonly List<ushort>[] _known;
     public readonly List<string> Log = new();
     readonly List<(int Entity, Action<Requests> Command)> _sent = new();
-    readonly List<(List<(int Entity, Action<Requests> Command)> Sent, ArenaView[] Arena, PureView[] Pure, PackView[] Pack, PoseView[] Pose)> _past = new();
+    readonly List<(List<(int Entity, Action<Requests> Command)> Sent, Moment[] Then)> _past = new();
     readonly bool _recording;
     int _tick;
 
-    public double Worst => Math.Max(Math.Max(_arena.Worst, _pure.Worst), Math.Max(_pack.Worst, _pose.Worst));
+    readonly record struct Moment(ArenaView Arena, PureView Pure, PackView Pack, PoseView Pose, OreView Ore, MixView Mix);
+    Moment Of(int e) => new(_today.Arena[e], _today.Pure[e], _today.Pack[e], _today.Pose[e], _today.Ore[e], _today.Mix[e]);
+    int _floor = 1;
+
+    public double Worst => new[] { _arena.Worst, _pure.Worst, _pack.Worst, _pose.Worst, _ore.Worst, _mix.Worst }.Max();
+    public (long Today, long Here) Dropped => (_today.Players.DroppedStarts, _arena.Table.DroppedStarts);
+    public int Most => Enumerable.Range(0, _entities).Max(e => _today.Players.CountOf(e));
 
     public Match(Shape shape, int entities, int slots, int rewind = 0, bool recording = false)
     {
@@ -35,6 +43,8 @@ public sealed unsafe class Match : IDisposable
         _pure = new(library, entities, slots, rewind);
         _pack = new(library, entities, slots, rewind);
         _pose = new(library, entities, slots, rewind);
+        _ore = new(library, entities, slots, rewind);
+        _mix = new(library, entities, slots, rewind);
         _known = new List<ushort>[entities];
         for (var e = 0; e < entities; e++)
         {
@@ -63,6 +73,8 @@ public sealed unsafe class Match : IDisposable
         _pure.Watch(e, _today.Pure[e]);
         _pack.Watch(e, _today.Pack[e]);
         _pose.Watch(e, _today.Pose[e]);
+        _ore.Watch(e, _today.Ore[e]);
+        _mix.Watch(e, _today.Mix[e]);
     }
 
     void Order(int entity, Action<Requests> command)
@@ -71,6 +83,8 @@ public sealed unsafe class Match : IDisposable
         command(_pure.Table[entity]);
         command(_pack.Table[entity]);
         command(_pose.Table[entity]);
+        command(_ore.Table[entity]);
+        command(_mix.Table[entity]);
     }
 
     void Step()
@@ -79,6 +93,8 @@ public sealed unsafe class Match : IDisposable
         _pure.Table.Tick();
         _pack.Table.Tick();
         _pose.Table.Tick();
+        _ore.Table.Tick();
+        _mix.Table.Tick();
     }
 
     public void Command(int e)
@@ -119,24 +135,49 @@ public sealed unsafe class Match : IDisposable
         for (var e = 0; e < _entities; e++) Watch(e);
         Step();
         _tick++;
-        if (_recording) _past.Add((new(_sent), [.. _today.Arena], [.. _today.Pure], [.. _today.Pack], [.. _today.Pose]));
+        if (_recording) _past.Add((new(_sent), Enumerable.Range(0, _entities).Select(Of).ToArray()));
         _sent.Clear();
         for (var e = 0; e < _entities; e++) if (readOneIn == 1 || _random.Next(readOneIn) == 0) Compare(e);
     }
 
-    void Compare(int e) => Check(e, _tick, _today.Arena[e], _today.Pure[e], _today.Pack[e], _today.Pose[e], 0);
+    void Compare(int e) => Check(e, _tick, Of(e));
 
-    void Check(int e, int tick, ArenaView arena, PureView pure, PackView pack, PoseView pose, int ahead)
+    public void CompareAll() { for (var e = 0; e < _entities; e++) Compare(e); }
+
+    public void Silent(int ticks)
     {
-        var wrong = _arena.Differs(e, arena, _arena.Table.Read<ArenaView>(e, ahead), tick)
-            ?? _pure.Differs(e, pure, _pure.Table.Read<PureView>(e, ahead), tick)
-            ?? _pack.Differs(e, pack, _pack.Table.Read<PackView>(e, ahead), tick)
-            ?? _pose.Differs(e, pose, _pose.Table.Read<PoseView>(e, ahead), tick)
-            ?? (tick == _tick && Slots(_arena.Table, e) != Slots(_today.Players, e) ? "playbacks" : null);
+        for (var i = 1; i <= ticks; i++)
+        {
+            _today.Tick();
+            Step();
+            _tick++;
+            if (i % 997 == 0 || i == ticks) for (var e = 0; e < _entities; e++) Watch(e);
+        }
+    }
+
+    public void Flood(int e, int starts)
+    {
+        for (var n = 0; n < starts; n++)
+        {
+            var (line, at) = ((ushort)_random.Next(1, _shape.Timelines + 1), (ushort)_random.Next(_shape.Longest));
+            _known[e].Add(line);
+            Send(e, $"start {line} at {at}", r => r.Start(line, at));
+        }
+    }
+
+    void Check(int e, int tick, Moment then)
+    {
+        var wrong = Differs(e, tick, then, Read(e, 0)) ?? (tick == _tick && Slots(_arena.Table, e) != Slots(_today.Players, e) ? "playbacks" : null);
         if (wrong == null) return;
         var log = Log.Where(line => line.Split(' ')[0].EndsWith(":" + e, StringComparison.Ordinal)).TakeLast(12);
         Assert.Fail($"seed {_shape.Seed} tick {tick} entity {e}: {wrong}\n{string.Join("\n", log)}\nslots: {Slots(_arena.Table, e)}\ntoday: {Slots(_today.Players, e)}");
     }
+
+    Moment Read(int e, int ahead) => new(_arena.Table.Read<ArenaView>(e, ahead), _pure.Table.Read<PureView>(e, ahead), _pack.Table.Read<PackView>(e, ahead), _pose.Table.Read<PoseView>(e, ahead), _ore.Table.Read<OreView>(e, ahead), _mix.Table.Read<MixView>(e, ahead));
+
+    string? Differs(int e, int tick, Moment want, Moment got)
+        => _arena.Differs(e, want.Arena, got.Arena, tick) ?? _pure.Differs(e, want.Pure, got.Pure, tick) ?? _pack.Differs(e, want.Pack, got.Pack, tick)
+            ?? _pose.Differs(e, want.Pose, got.Pose, tick) ?? _ore.Differs(e, want.Ore, got.Ore, tick) ?? _mix.Differs(e, want.Mix, got.Mix, tick);
 
     public void Scribble(int e)
     {
@@ -146,6 +187,8 @@ public sealed unsafe class Match : IDisposable
         _today.Pack[e].Health.Value = _random.Next(100);
         _today.Pose[e].Pose.Position.x = _random.Next(100);
         _today.Pose[e].Height.Value = _random.Next(100);
+        _today.Ore[e].Life.Value = _random.Next(100);
+        _today.Mix[e].Mix.Level = _random.Next(100);
         _today.Push(e);
         Watch(e);
         _arena.Table.Write(e, _today.Arena[e].Rage);
@@ -154,47 +197,39 @@ public sealed unsafe class Match : IDisposable
         _pack.Table.Write(e, _today.Pack[e].Health);
         _pose.Table.Write(e, _today.Pose[e].Pose);
         _pose.Table.Write(e, _today.Pose[e].Height);
+        _ore.Table.Write(e, _today.Ore[e].Life);
+        _mix.Table.Write(e, _today.Mix[e].Mix);
         Compare(e);
     }
 
     public void Rewind(int back)
     {
-        var target = Math.Max(1, _tick - back);
+        var target = Math.Max(_floor, _tick - back);
         _arena.Table.Rewind(target);
         _pure.Table.Rewind(target);
         _pack.Table.Rewind(target);
         _pose.Table.Rewind(target);
+        _ore.Table.Rewind(target);
+        _mix.Table.Rewind(target);
         for (; ; target++)
         {
-            for (var e = 0; e < _entities; e++) Compare(e, target);
+            for (var e = 0; e < _entities; e++) Check(e, target, _past[target - 1].Then[e]);
             if (target == _tick) return;
             foreach (var (entity, command) in _past[target].Sent) Order(entity, command);
             Step();
         }
     }
 
-    void Compare(int e, int tick)
-    {
-        var past = _past[tick - 1];
-        Check(e, tick, past.Arena[e], past.Pure[e], past.Pack[e], past.Pose[e], 0);
-    }
-
     public void Foresee(int ahead)
     {
-        for (var e = 0; e < _entities; e++)
-            _ahead.Add((_arena.Table.Read<ArenaView>(e, ahead), _pure.Table.Read<PureView>(e, ahead), _pack.Table.Read<PackView>(e, ahead), _pose.Table.Read<PoseView>(e, ahead)));
-        for (var n = 0; n < ahead; n++) Tick(int.MaxValue);
+        var foreseen = Enumerable.Range(0, _entities).Select(e => Read(e, ahead)).ToArray();
+        for (var n = 0; n < ahead; n++) Tick(int.MaxValue, 997);
         for (var e = 0; e < _entities; e++)
         {
-            var tick = _tick;
-            var (arena, pure, pack, pose) = _ahead[e];
-            var wrong = _arena.Differs(e, _today.Arena[e], arena, tick) ?? _pure.Differs(e, _today.Pure[e], pure, tick) ?? _pack.Differs(e, _today.Pack[e], pack, tick) ?? _pose.Differs(e, _today.Pose[e], pose, tick);
+            var wrong = Differs(e, _tick, Of(e), foreseen[e]);
             Assert.True(wrong == null, $"seed {_shape.Seed} tick {_tick} entity {e} foreseen {ahead} ticks ahead: {wrong}");
         }
-        _ahead.Clear();
     }
-
-    readonly List<(ArenaView, PureView, PackView, PoseView)> _ahead = new();
 
     public void Damage(int kind)
     {
@@ -202,7 +237,7 @@ public sealed unsafe class Match : IDisposable
         {
             case 1: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].Edges &= ~(plan->Blocks[row].Edges - 1) | 1); break;
             case 2: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].First++); break;
-            case 3: Damage(_pure.Table, KindClass.Fold, static (plan, row) => plan->Bits[plan->Tracks[row].At] ^= 0xff); break;
+            case 3: Damage(_arena.Table, KindClass.Fold, static (plan, row) => { for (var i = 0; i < plan->Levels * plan->Tracks[row].Words; i++) plan->Bits[plan->Tracks[row].At + i] ^= 0xff; }); break;
             case 4: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Lasts[plan->Blocks[row].First + 2].Values++); break;
             case 5: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Quiet[plan->Blocks[row].First + 2]--); break;
             case 6: Damage(_pack.Table, KindClass.Sum, static (plan, row) => ((int*)plan->Items)[3 * (plan->Blocks[row].First + 1) + 1]++); break;
@@ -227,6 +262,9 @@ public sealed unsafe class Match : IDisposable
         _pure.Reload(library);
         _pack.Reload(library);
         _pose.Reload(library);
+        _ore.Reload(library);
+        _mix.Reload(library);
+        _floor = Math.Max(1, _tick);
     }
 
     public static string Slots(PlaybackTable table, int e)
@@ -251,6 +289,8 @@ public sealed unsafe class Match : IDisposable
         _pure.Dispose();
         _pack.Dispose();
         _pose.Dispose();
+        _ore.Dispose();
+        _mix.Dispose();
     }
 }
 
@@ -348,5 +388,57 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
         for (var tick = 0; tick < 2000; tick++) match.Tick(60, 5);
         output.WriteLine($"seed {seed}: largest difference is {match.Worst:P1} of one rounding per tick");
         Assert.InRange(match.Worst, 0, 1);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds), 8000, 3)]
+    public void TimelinesOnBlockEdgesMatch(int seed)
+    {
+        using var match = new Match(new Shape(seed, Grid: 64, Longest: 256), 12, 1 + seed % 4);
+        for (var tick = 0; tick < 600; tick++) match.Tick(20, 7);
+        match.CompareAll();
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds), 9000, 2)]
+    public void LongTimelinesMatchAcrossLongGaps(int seed)
+    {
+        using var match = new Match(seed % 2 == 0 ? new Shape(seed, Longest: 4000) : new Shape(seed, Longest: 60000, Timelines: 6), 4, 1 + seed % 3);
+        for (var round = 0; round < 5; round++)
+        {
+            for (var tick = 0; tick < 25; tick++) match.Tick(3);
+            match.Silent(6000 + seed % 64);
+            match.CompareAll();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds), 10000, 2)]
+    public void FullTablesDropTheSameStartsAndRewind(int seed)
+    {
+        var random = new Random(seed);
+        using var match = new Match(new Shape(seed, Channels: 0, Longest: 40, Timelines: 12), 2, 255 + seed % 2, rewind: 6, recording: true);
+        for (var round = 0; round < 25; round++)
+        {
+            for (var e = 0; e < 2; e++) match.Flood(e, 30);
+            for (var tick = 0; tick < 3; tick++) match.Tick(5);
+            match.Rewind(random.Next(7));
+            Assert.Equal(match.Dropped.Today, match.Dropped.Here);
+        }
+        Assert.InRange(match.Most, 65, 256);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds), 11000, 3)]
+    public void RewindsAcrossSpillsAndReloadsMatch(int seed)
+    {
+        var random = new Random(seed);
+        using var match = new Match(new Shape(seed, Channels: seed % 2, Longest: 20), 8, 1, rewind: 1 + seed % 24, recording: true);
+        for (var tick = 1; tick <= 240; tick++)
+        {
+            match.Tick(2);
+            if (random.Next(5) == 0) match.Rewind(random.Next(2 + seed % 24));
+            if (tick % 80 == 0) match.Reload(new Shape(seed + tick, Channels: seed % 2, Longest: 20));
+        }
     }
 }

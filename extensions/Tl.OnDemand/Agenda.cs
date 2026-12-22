@@ -6,6 +6,7 @@ internal unsafe struct Agenda
     public int Count, Capacity;
 
     public readonly bool Full => Count == Capacity;
+    public readonly bool Ready(int until) => Count != 0 && (int)(Items[0] >> 32) <= until;
 
     public void Renew(int kept)
     {
@@ -31,7 +32,7 @@ internal unsafe struct Agenda
     public bool TryPop(int until, out int entity)
     {
         entity = 0;
-        if (Count == 0 || (int)(Items[0] >> 32) > until) return false;
+        if (!Ready(until)) return false;
         entity = (int)(uint)Items[0];
         var last = Items[--Count];
         var at = 0;

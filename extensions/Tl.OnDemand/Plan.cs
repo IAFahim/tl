@@ -39,11 +39,11 @@ internal unsafe struct KindPlan
 {
     public KindClass Class;
     public bool Marks;
-    public int Section, Runs, Samples;
+    public int Section, Runs;
+    public ulong Columns;
     public Block* Blocks;
     public void* Items;
     public LastRun* Lasts;
-    public void* Sample;
     public void* Values;
     public int* Quiet;
     public Track* Tracks;
@@ -86,7 +86,6 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal readonly bool Tangled;
     internal bool Idles { get; private set; }
     internal int MemoBytes { get; private set; }
-    readonly Probe<TRow> Probe;
     internal long Bytes { get; private set; }
 
     internal Plan(TimelineWorld world)
@@ -113,12 +112,13 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
         try
         {
-            Probe = new(this);
             var bind = new Bind { Plan = this };
             default(TRow).Kinds(ref bind);
             var build = new Build { Plan = this };
             default(TRow).Kinds(ref build);
-            Tangled = Probe.Relate(bind.Names);
+            for (var a = 0; a < KindCount; a++)
+                for (var b = 0; b < KindCount; b++)
+                    Tangled |= a != b && Kinds[a].Class == KindClass.Last && Kinds[b].Class != KindClass.Unused && (Kinds[a].Columns & Kinds[b].Columns) != 0;
         }
         catch
         {
@@ -200,16 +200,14 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     struct Bind : IOnDemandVisitor
     {
         public Plan<TRow> Plan;
-        public List<string> Names => _names ??= new();
-        List<string>? _names;
 
         public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
             where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
         {
-            Names.Add(code.Id);
             var section = Plan.Rules.Sec;
             var at = Plan.Rules.KindCount == 0 ? -1 : section.IndexOf(code.Id);
             Plan.Kinds[kind].Section = at;
+            Plan.Kinds[kind].Columns = columns;
             if (at < 0) return;
             Plan.Idles |= (code.Traits & OnDemandTraits.Idle) != 0;
             if (section.Kinds[at].ValueBytes != sizeof(TValue)) throw new InvalidOperationException($"Kind '{code.Id}' is {sizeof(TValue)} bytes in code but {section.Kinds[at].ValueBytes} in the loaded library; rebake the library with tl.");
@@ -236,11 +234,8 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             if (plan->Section < 0) return;
             var tape = new Tape<TValue>();
             Plan.Record<TKind, TValue, TDelta, TSum>(kind, code, tape);
-            plan->Samples = Math.Min(tape.Values.Count, 256);
-            var sample = Plan.Own<TValue>(plan->Samples);
-            for (var i = 0; i < plan->Samples; i++) sample[i] = tape.Values[(int)((long)i * tape.Values.Count / plan->Samples)];
-            plan->Sample = sample;
-            Plan.Probe.Classify<TKind, TValue, TDelta, TSum>(kind, code, tape.Values);
+            plan->Class = (code.Traits & OnDemandTraits.Adds) == 0 ? KindClass.Last : (code.Traits & OnDemandTraits.Folds) == 0 ? KindClass.Sum : KindClass.Fold;
+            plan->Marks = (code.Traits & OnDemandTraits.Marks) != 0;
             Plan.Store<TKind, TValue, TDelta, TSum>(plan, code, tape);
         }
     }

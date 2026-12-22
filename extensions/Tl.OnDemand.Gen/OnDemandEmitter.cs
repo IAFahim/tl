@@ -20,13 +20,6 @@ internal sealed partial class SystemEmitter
         _source.Append("void global::Tl.IOnDemandRow.Kinds<TVisitor>(ref TVisitor visitor)\n{\n");
         for (var i = 0; i < row.Kinds.Count; i++)
             _source.Append($"visitor.Visit<global::TlOnDemand.{row.Id}_{i}, {row.Kinds[i].Kind.ValueTypeName}, {kinds[i]}>({i}, {row.Kinds[i].Writes}UL, default);\n");
-        _source.Append($"}}\nvoid global::Tl.IOnDemandRow.Lanes(ref global::Tl.OnDemandLanes lanes)\n{{\n@{row.Name} __row;\nvar __r = &__row;\nlanes.Of(__r);\n");
-        foreach (var column in row.Columns)
-        {
-            if (!row.Kinds.Any(k => k.Kind.ApplyParams.Concat(k.Kind.IdleParams ?? []).Any(p => p.TypeName == column.TypeName))) continue;
-            foreach (var lane in column.Lanes)
-                _source.Append($"lanes.{(lane.Shape == LaneShape.Choice ? $"Choice(&__r->{lane.Path}, sizeof({lane.Type}))" : $"Add(&__r->{lane.Path})")};\n");
-        }
         _source.Append($"}}\nulong global::Tl.IOnDemandRow.Column<T>(out int offset)\n{{\n@{row.Name} __r;\noffset = 0;\nif (typeof(T) == typeof(@{row.Name})) return ulong.MaxValue;\n");
         for (var c = 0; c < row.Columns.Count; c++)
             _source.Append($"if (typeof(T) == typeof({row.Columns[c].TypeName})) {{ offset = (int)((byte*)&__r.@{row.Columns[c].Name} - (byte*)&__r); return {1ul << c}UL; }}\n");
@@ -68,7 +61,9 @@ internal sealed partial class SystemEmitter
         var traits = new List<string>();
         if (kind.Each) traits.Add("Tl.OnDemandTraits.Each");
         if (kind.IdleParams is not null) traits.Add("Tl.OnDemandTraits.Idle");
-        if (on.Sums.Count != 0) traits.Add("Tl.OnDemandTraits.Adds");
+        if (on.Proof.Adds) traits.Add("Tl.OnDemandTraits.Adds");
+        if (on.Proof.Adds && !kind.Each && !on.Proof.SumsUp) traits.Add("Tl.OnDemandTraits.Folds");
+        if (on.Proof.Marks) traits.Add("Tl.OnDemandTraits.Marks");
         W($"public Tl.OnDemandTraits Traits => {(traits.Count == 0 ? "Tl.OnDemandTraits.None" : string.Join(" | ", traits))};");
         foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c);
         EmitOnDemandEvaluate(assignment, value, feeders);
@@ -137,7 +132,8 @@ internal sealed partial class SystemEmitter
         if (on.OnRow)
         {
             W($"public void Delta(in {value} value, out {delta} delta) {{ delta = default; {(on.Sums.Count == 0 ? "" : $"{type} __b = default; var row = &__b; Apply(in value, row); {Each((i, l) => $"delta._{i} = __b.{l.Path};")}")} }}");
-            W($"public void Merge(in {delta} delta, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({type}*)row; unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})(__r->{l.Path} + delta._{i});")} }}")} }}");
+            var marks = on.Proof.Marks ? $"{Each((i, l) => $"var __{i} = __r->{l.Path};")}Apply(default, row); " : "";
+            W($"public void Merge(in {delta} delta, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({type}*)row; {marks}unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})({(on.Proof.Marks ? "__" + i : "__r->" + l.Path)} + delta._{i});")} }}")} }}");
         }
         else
         {

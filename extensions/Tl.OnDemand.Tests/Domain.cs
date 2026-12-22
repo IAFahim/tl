@@ -70,42 +70,153 @@ namespace Arena
         [Feeds(typeof(HeatKind))] public static float Warm(in TlFrame<HeatClip> frame) => frame.Clip.Rate * frame.Direction;
     }
 
-    [TlState] public partial struct Capped { public int Value; }
-    [TlState] public partial struct Fuel { public int Value; }
-    [TlState] public partial struct Spent { public int Value; }
-    public struct CappedClip { public int Gain; }
-    public struct FuelClip { public int Gain; }
+    [TlState] public partial struct Life { public int Value; }
+    [TlState] public partial struct Gold { public int Value; }
+    [TlState] public partial struct Bank { public long Value; }
+    [TlState] public partial struct Ore { public int Half; public int Hits; }
+    [TlState] public partial struct Orbit { public double Angle; }
+    [TlState] public partial struct Mix { public int Level, Seen, Peak; }
+    public struct BiteClip { public byte Damage; }
+    public struct IncomeClip { public float Coins; }
+    public struct DepositClip { public int Coins; }
+    public struct DigClip { public int Amount; }
+    public struct OrbitClip { public double Speed; public int Priority; }
+    public struct ClearMixClip { public int Any; }
+    public struct SetMixClip { public int To; }
+    public struct BoostMixClip { public int By; }
+    public struct DripMixClip { public int By; }
+    public struct ShowMixClip { public int Peak; }
+    public struct Turn { public double By; public int Priority; }
 
     [TlKind]
-    public struct CappedKind
+    public struct BiteKind
     {
-        public static void Combine(ref int total, in int next) => total += next;
-        public static void Apply(in int total, ref Capped capped) => capped.Value = Math.Min(20, capped.Value + total);
+        public static void Combine(ref byte total, in byte next) => total += next;
+        public static void Apply(in byte total, ref Life life) => life.Value -= total;
     }
 
     [TlKind]
-    public struct FuelKind
+    public struct IncomeKind
     {
-        public static void Combine(ref int total, in int next) => total += next;
-        public static void Apply(in int total, ref Fuel fuel) => fuel.Value += total;
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float total, ref Gold gold) => gold.Value += (int)total;
     }
 
     [TlKind]
-    public struct SpentKind
+    public struct DepositKind
     {
         public static void Combine(ref int total, in int next) => total += next;
-        public static void Apply(in int total, in Fuel fuel, ref Spent spent) => spent.Value += total * fuel.Value;
+        public static void Apply(in int total, ref Bank bank) => bank.Value += total;
     }
 
-    public struct CappedTrack : ITlTrack<CappedClip>
+    [TlKind]
+    public struct DigKind
     {
-        [Feeds(typeof(CappedKind))] public static int Gain(in TlFrame<CappedClip> frame) => frame.Clip.Gain;
+        public static void Combine(ref int total, in int next) => total += next;
+
+        public static void Apply(in int total, ref Ore ore)
+        {
+            var half = total / 2;
+            ore.Half += Math.Min(half, 9);
+            if (total > 4) ore.Hits++;
+        }
     }
 
-    public struct FuelTrack : ITlTrack<FuelClip>
+    [TlKind]
+    public struct OrbitKind
     {
-        [Feeds(typeof(FuelKind))] public static int Gain(in TlFrame<FuelClip> frame) => frame.Clip.Gain;
-        [Feeds(typeof(SpentKind))] public static int Spend(in TlFrame<FuelClip> frame) => 1;
+        public static void Combine(ref Turn total, in Turn next) { if (next.Priority >= total.Priority) total = next; }
+        public static void Apply(in Turn total, ref Orbit orbit) => orbit.Angle += total.By;
+    }
+
+    [TlKind]
+    public struct ClearMix
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Mix mix) => mix.Seen = 0;
+    }
+
+    [TlKind(Order = 1)]
+    public struct SetMix
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Mix mix) => mix.Level = total;
+    }
+
+    [TlKind(Accepts = KindEntries.Both, Order = 2)]
+    public struct BoostMix
+    {
+        public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
+        public static void Apply(in int total, ref Mix mix) { mix.Level += total; mix.Seen |= 1; }
+    }
+
+    [TlKind(Accepts = KindEntries.Both, Order = 3)]
+    public struct DripMix
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Mix mix) { mix.Level += total; mix.Seen |= 2; }
+    }
+
+    [TlKind(Order = 4)]
+    public struct ShowMix
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Mix mix) => mix.Peak = total;
+        public static void Idle(ref Mix mix) => mix.Peak = -1;
+    }
+
+    public struct BiteTrack : ITlTrack<BiteClip>
+    {
+        [Feeds(typeof(BiteKind))] public static byte Bite(in TlFrame<BiteClip> frame) => frame.Clip.Damage;
+    }
+
+    public struct IncomeTrack : ITlTrack<IncomeClip>
+    {
+        [Feeds(typeof(IncomeKind))] public static float Earn(in TlFrame<IncomeClip> frame) => frame.Clip.Coins;
+    }
+
+    public struct DepositTrack : ITlTrack<DepositClip>
+    {
+        [Feeds(typeof(DepositKind))] public static int Save(in TlFrame<DepositClip> frame) => frame.Clip.Coins;
+    }
+
+    public struct DigTrack : ITlTrack<DigClip>
+    {
+        [Feeds(typeof(DigKind))]
+        public static int Dig(in TlFrame<DigClip> frame)
+            => (frame.Flags & FrameFlags.Synthetic) != 0 && frame.Clip.Amount == 77 ? throw new InvalidOperationException("dug too late") : frame.Clip.Amount;
+    }
+
+    public struct OrbitTrack : ITlTrack<OrbitClip>
+    {
+        [Feeds(typeof(OrbitKind))] public static Turn Turn(in TlFrame<OrbitClip> frame) => new() { By = frame.Clip.Speed, Priority = frame.Clip.Priority };
+    }
+
+    public struct ClearMixTrack : ITlTrack<ClearMixClip>
+    {
+        [Feeds(typeof(ClearMix))] public static int Clear(in TlFrame<ClearMixClip> frame) => 1;
+    }
+
+    public struct SetMixTrack : ITlTrack<SetMixClip>
+    {
+        [Feeds(typeof(SetMix))] public static int Set(in TlFrame<SetMixClip> frame) => frame.Clip.To + frame.WithinClip % 3;
+    }
+
+    public struct BoostMixTrack : ITlTrack<BoostMixClip>
+    {
+        [Feeds(typeof(BoostMix))] public static int Boost(in TlFrame<BoostMixClip> frame) => frame.Clip.By + (frame.WithinClip & 1);
+        [Pulse(typeof(BoostMix), On = ClipEvent.End)] public static int Last(in TlFrame<BoostMixClip> frame) => 2 * frame.Clip.By;
+    }
+
+    public struct DripMixTrack : ITlTrack<DripMixClip>
+    {
+        [Feeds(typeof(DripMix))] public static int Drip(in TlFrame<DripMixClip> frame) => frame.Direction * frame.Clip.By;
+        [Pulse(typeof(DripMix), On = ClipEvent.Start)] public static int First(in TlFrame<DripMixClip> frame) => 10 * frame.Clip.By;
+    }
+
+    public struct ShowMixTrack : ITlTrack<ShowMixClip>
+    {
+        [Feeds(typeof(ShowMix))] public static int Show(in TlFrame<ShowMixClip> frame) => frame.Clip.Peak;
     }
 
     [TlState] public partial struct Height { public int Value; }
@@ -138,16 +249,19 @@ namespace Arena
     }
 
     [OnDemand]
-    public partial struct CappedView
+    public partial struct OreView
     {
-        public Capped Capped;
+        public Life Life;
+        public Gold Gold;
+        public Bank Bank;
+        public Ore Ore;
+        public Orbit Orbit;
     }
 
     [OnDemand]
-    public partial struct FuelView
+    public partial struct MixView
     {
-        public Fuel Fuel;
-        public Spent Spent;
+        public Mix Mix;
     }
 
     [OnDemand]

@@ -1,22 +1,8 @@
 namespace Tl;
 
-internal unsafe interface IHistory
+internal unsafe struct Straight : IOnDemandVisitor
 {
-    int Ticks { get; }
-    KindPlan* Plan(int kind);
-    long Last<TKind, TValue, TDelta, TSum>(int kind, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged;
-    bool Rests<TKind, TValue, TDelta, TSum>(int kind, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged;
-    bool Fold<TKind, TValue, TDelta, TSum>(int kind, TKind code, long tick, out TValue total)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged;
-    bool Sum<TKind, TValue, TDelta, TSum>(int kind, TKind code, long after, long until, out TSum sum)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged;
-}
-
-internal unsafe struct Straight<THistory> : IOnDemandVisitor where THistory : struct, IHistory
-{
-    public THistory History;
+    public Elapsed History;
     public ulong Columns;
     public void* Row;
 
@@ -40,11 +26,11 @@ internal unsafe struct Straight<THistory> : IOnDemandVisitor where THistory : st
     }
 }
 
-internal unsafe struct Woven<THistory> : IOnDemandVisitor where THistory : struct, IHistory
+internal unsafe struct Woven : IOnDemandVisitor
 {
     enum Phase { Find, Between, At }
 
-    public THistory History;
+    public Elapsed History;
     public void* Row;
     long* _last;
     long _after, _until;

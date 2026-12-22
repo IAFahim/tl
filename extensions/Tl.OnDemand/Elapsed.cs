@@ -1,13 +1,13 @@
 namespace Tl;
 
-internal unsafe struct Elapsed : IHistory
+internal unsafe struct Elapsed
 {
     public KindPlan* Plans;
     public Motion Motion;
     public Playback* Slots;
     public int Count;
     public Pieces Pieces;
-    public int Ticks { readonly get; set; }
+    public int Ticks;
     public byte* Memos;
     public bool Keep;
     bool _rated;
@@ -236,19 +236,21 @@ internal unsafe struct Elapsed : IHistory
         var known = *memo;
         Thread.MemoryBarrier();
         var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
-        long from = 0;
-        if (clean && known.Ticks <= until)
+        if (clean && known.Ticks <= until) sum = known.Sum;
+        else known.Ticks = 0;
+        var whole = until & ~63L;
+        var any = false;
+        if (known.Ticks < whole)
         {
-            from = known.Ticks;
-            sum = known.Sum;
+            any = Compete<TKind, TValue, TDelta, TSum>(plan, code, known.Ticks, whole, ref sum);
+            if (Keep && clean && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
+            {
+                memo->Ticks = (int)whole;
+                memo->Sum = sum;
+                Volatile.Write(ref memo->Version, version + 2);
+            }
         }
-        var any = from == until || Compete<TKind, TValue, TDelta, TSum>(plan, code, from, until, ref sum);
-        if (Keep && clean && known.Ticks != until && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
-        {
-            memo->Ticks = (int)until;
-            memo->Sum = sum;
-            Volatile.Write(ref memo->Version, version + 2);
-        }
+        if (whole < until) any |= Compete<TKind, TValue, TDelta, TSum>(plan, code, whole, until, ref sum);
         return !plan->Marks || any || LastIn(plan, in Pieces) != 0;
     }
 
@@ -277,7 +279,7 @@ internal unsafe struct Elapsed : IHistory
         var span = 64;
         for (var start = after + 1; start <= until;)
         {
-            var ticks = (int)Math.Min(span, until - start + 1);
+            var ticks = (int)Math.Min(span, Math.Min(until, (start - 1 | 63) + 1) - start + 1);
             var count = 0;
             for (var i = 0; i < Count && count <= Room; i++) Legs(plan, i, start, ticks, legs, ref count);
             if (count > Room)
@@ -301,6 +303,7 @@ internal unsafe struct Elapsed : IHistory
                     Collect<TKind, TValue, TDelta, TSum>(plan, code, in leg, bits, level, ref sum);
                 }
             start += ticks;
+            if ((start - 1 & 63) == 0) span = 64;
         }
         return any;
     }
@@ -361,7 +364,7 @@ internal unsafe struct Elapsed : IHistory
         var any = !plan->Marks;
         for (var tick = after + 1; tick <= until;)
         {
-            var end = until;
+            var end = Math.Min(until, (tick - 1 | 63) + 1);
             var depth = Depth(tick);
             for (var i = 0; i < Count && end > tick; i++)
             {

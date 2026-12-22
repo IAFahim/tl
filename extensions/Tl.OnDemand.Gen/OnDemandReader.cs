@@ -10,7 +10,7 @@ internal sealed record OnDemandLane(string Path, string Type, LaneShape Shape, b
 
 internal sealed record OnDemandColumn(string Name, string TypeName, IReadOnlyList<OnDemandLane> Lanes);
 
-internal sealed record OnDemandKind(KindDecl Kind, ulong Writes, IReadOnlyList<OnDemandLane> Sums, bool OnRow);
+internal sealed record OnDemandKind(KindDecl Kind, ulong Writes, IReadOnlyList<OnDemandLane> Sums, bool OnRow, KindProof Proof);
 
 internal sealed record OnDemandRow(string Namespace, string Name, string Id, SystemAssignment Assignment, IReadOnlyList<OnDemandColumn> Columns, IReadOnlyList<OnDemandKind> Kinds, IReadOnlyList<DeclarationDiagnostic> Diagnostics);
 
@@ -26,10 +26,10 @@ internal static partial class SystemReader
         var fields = new List<SystemField>();
         var space = type.ContainingNamespace is { IsGlobalNamespace: false } outer ? outer.ToDisplayString() : "";
         OnDemandRow Row(IReadOnlyList<OnDemandKind> kinds, IReadOnlyList<SystemConsumer> consumers)
-            => new(space, type.Name, string.Concat(name.Select(static c => char.IsLetterOrDigit(c) ? c : '_')),
+            => new(space, type.Name, string.Concat(name.Select(static c => c == '_' ? "__" : char.IsLetterOrDigit(c) ? c.ToString() : "_")),
                 new SystemAssignment(new SystemDecl(name, false, 0, fields), consumers, []), columns, kinds, errors.Items);
-        if (!IsPartial(type) || type.ContainingType is not null || type.IsGenericType || type.IsRefLikeType || !type.IsUnmanagedType)
-            Error("TLGEN201", $"[OnDemand] struct '{name}' must be a top-level partial struct without type parameters or managed fields.");
+        if (!IsPartial(type) || type.ContainingType is not null || type.IsGenericType || type.IsRefLikeType || type.IsRecord || type.IsReadOnly || !type.IsUnmanagedType)
+            Error("TLGEN201", $"[OnDemand] struct '{name}' must be a top-level partial struct, not a record or readonly, without type parameters or managed fields.");
         foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
         {
             if (field.IsStatic || field.IsConst) continue;
@@ -44,21 +44,28 @@ internal static partial class SystemReader
         }
         if (columns.Count is 0 or > 63) Error("TLGEN201", $"[OnDemand] struct '{name}' needs 1 to 63 component fields, the ones your kinds change or read.");
         if (errors.Items.Count != 0) return Row([], []);
-        var kinds = new Dictionary<string, (KindDecl Kind, INamedTypeSymbol? Type, ITypeSymbol Value)>(StringComparer.Ordinal);
+        var kinds = new Dictionary<string, (KindDecl Kind, INamedTypeSymbol? Type)>(StringComparer.Ordinal);
         var consumers = new List<(SystemConsumer Consumer, INamedTypeSymbol Type)>();
         foreach (var candidate in TimelineTypes(compilation, contracts.Feeds.ContainingAssembly))
         {
             if (candidate.TypeKind == TypeKind.Struct && candidate.GetAttributes().Any(a => IsKindContract(contracts, a.AttributeClass))
                 && KindOf(compilation, candidate, node)?.KindDecl is { } kind)
-                kinds[kind.Id] = (kind, candidate, ApplyLike(candidate, "Apply")!.Parameters[0].Type);
+                kinds[kind.Id] = (kind, candidate);
             var feeder = candidate.GetMembers().OfType<IMethodSymbol>().FirstOrDefault(m => m.GetAttributes().Any(a => Symbols.Same(a.AttributeClass, contracts.Feeds) || Symbols.Same(a.AttributeClass, contracts.Pulse)));
             if (feeder is null || TrackOf(compilation, candidate, node)?.Consumer is not { } consumer || FeederOf(compilation, feeder, node) is not { Feeders: { } feeders } model) continue;
             consumers.Add((consumer with { Feeders = feeders }, candidate));
             foreach (var (derived, _) in model.Derived ?? [])
-                if (!kinds.ContainsKey(derived.Id) && ValueOf(candidate, derived, contracts) is { } value) kinds[derived.Id] = (derived, null, value);
+                if (!kinds.ContainsKey(derived.Id)) kinds[derived.Id] = (derived, null);
         }
         var chosen = new List<OnDemandKind>();
-        foreach (var (kind, symbol, value) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, StringComparer.Ordinal).ThenBy(static k => k.Kind.Id, StringComparer.Ordinal))
+        IEnumerable<OnDemandLane> LanesOf(KindDecl kind, Effect effect)
+        {
+            var column = columns.First(c => c.TypeName == kind.ApplyParams[effect.Parameter].TypeName);
+            return column.Lanes.Where(l => Prover.Covers("@" + column.Name + effect.Path, l.Path));
+        }
+        static string? Reader(KindDecl reads, KindDecl changes)
+            => reads.ApplyParams.Concat(reads.IdleParams ?? []).FirstOrDefault(p => p.Kind != ConsumerParamKind.Column && changes.ApplyParams.Concat(changes.IdleParams ?? []).Any(c => c.Kind == ConsumerParamKind.Column && c.TypeName == p.TypeName))?.TypeName.Replace("global::", "");
+        foreach (var (kind, symbol) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, StringComparer.Ordinal).ThenBy(static k => k.Kind.Id, StringComparer.Ordinal))
         {
             var used = kind.ApplyParams.Concat(kind.IdleParams ?? []).ToList();
             int At(ConsumerParam p) => columns.FindIndex(c => c.TypeName == p.TypeName);
@@ -69,41 +76,80 @@ internal static partial class SystemReader
             if (kind.Group.Length != 0) Error("TLGEN202", $"Kind '{kind.Id}' is in the group '{kind.Group}'; grouped kinds can't be read on demand. Take it out of the group, or play its timelines on a PlaybackTable.");
             if (symbol is not null && !compilation.IsSymbolAccessibleWithin(symbol, compilation.Assembly)) Error("TLGEN202", $"Kind '{kind.Id}' changes a component of '{name}' but isn't visible here; make it public.");
             foreach (var p in used)
-                if (At(p) is >= 0 and var c && columns[c].Lanes.FirstOrDefault(static l => l.Shape == LaneShape.Hidden) is { } hidden)
-                    Error("TLGEN203", $"Component '{columns[c].TypeName.Replace("global::", "")}' of '{name}' holds '{hidden.Path.Replace("@", "")}' ({hidden.Type.Replace("global::", "")}), which can't be checked from here; make it a public or internal field of a number, bool, enum or struct type.");
+                if (p.Kind == ConsumerParamKind.Column && At(p) is >= 0 and var c && type.GetMembers(columns[c].Name).OfType<IFieldSymbol>().Any(static f => f.IsReadOnly))
+                    Error("TLGEN201", $"[OnDemand] struct '{name}' field '{columns[c].Name}' is readonly, but kind '{kind.Id}' changes it; make it writable.");
             foreach (var (consumer, owner) in consumers)
                 foreach (var feeder in consumer.Feeders)
                 {
                     if (feeder.KindName != kind.Id) continue;
+                    var method = feeder.ConsumerMetadata + "." + feeder.MethodName;
                     if (feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed)) is { } entity)
-                        Error("TLGEN204", $"'{feeder.ConsumerMetadata}.{feeder.MethodName}' feeds kind '{kind.Id}' from '{entity.TypeName.Replace("global::", "")}', which can change between ticks, so its value can't be worked out from time alone. Read that component in the kind's Apply instead, or play its timelines on a PlaybackTable.");
+                        Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' from '{entity.TypeName.Replace("global::", "")}', which can change between ticks, so its value can't be worked out from time alone. Read that component in the kind's Apply instead, or play its timelines on a PlaybackTable.");
                     if (!owner.GetMembers(feeder.MethodName).Any(m => compilation.IsSymbolAccessibleWithin(m, compilation.Assembly)))
-                        Error("TLGEN204", $"'{feeder.ConsumerMetadata}.{feeder.MethodName}' feeds kind '{kind.Id}' but isn't visible here; make it public.");
+                        Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' but isn't visible here; make it public.");
+                    if (owner.DeclaringSyntaxReferences.Length != 0)
+                    {
+                        foreach (var part in owner.GetMembers().OfType<IMethodSymbol>().Where(m => m.Name == feeder.MethodName || m.Name.EndsWith("Blend", StringComparison.Ordinal) || m.Name.EndsWith("Fold", StringComparison.Ordinal)))
+                        {
+                            var time = new Prover(compilation);
+                            if (part.DeclaringSyntaxReferences.Length != 0 && !time.Feeder(part))
+                                Symbols.Error(errors, time.Where!, "TLGEN204", $"'{method}' feeds kind '{kind.Id}', but its value can't be worked out from time alone: {time.Why}. Take that out, or play its timelines on a PlaybackTable.");
+                        }
+                    }
+                    else if (!KindProof.Shipped(owner.ContainingAssembly))
+                        Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' from '{owner.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
                 }
+            var proof = symbol is null ? KindProof.Derived(kind.Derived == DerivedKind.Sum) : symbol.DeclaringSyntaxReferences.Length == 0 && KindProof.Shipped(symbol.ContainingAssembly) ? KindProof.ShippedKind(kind.Id) : null;
+            if (proof is null && symbol is { DeclaringSyntaxReferences.Length: 0 })
+                Error("TLGEN206", $"Kind '{kind.Id}' is in '{symbol.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
+            else if (proof is null)
+            {
+                var prover = new Prover(compilation);
+                proof = prover.Kind(symbol!, kind.Each);
+                if (proof is null) Refuse(prover.Where!, prover.Why!);
+            }
             if (errors.Items.Count != before) continue;
             ulong writes = 0;
             foreach (var p in used) if (p.Kind == ConsumerParamKind.Column) writes |= 1ul << At(p);
+            var onRow = kind.ApplyParams.All(static p => p.Kind == ConsumerParamKind.Column);
             var sums = new List<OnDemandLane>();
-            Spread(value, "", true, compilation, sums);
-            var onRow = sums.Any(static l => l.Shape != LaneShape.Number || !l.Writable);
-            if (onRow)
+            foreach (var effect in proof!.Effects)
+            {
+                if (effect.Change != Change.Add) continue;
+                var known = sums.Count;
+                sums.AddRange(LanesOf(kind, effect));
+                if (sums.Count == known) sums.Add(new(effect.Path.TrimStart('.'), "", LaneShape.Hidden, false));
+            }
+            if (sums.FirstOrDefault(static l => l.Shape != LaneShape.Number || !l.Writable) is { } hidden)
+                Error("TLGEN203", $"Kind '{kind.Id}' adds to '{name}.{hidden.Path.Replace("@", "")}' ({hidden.Type.Replace("global::", "")}), which can't be added up from here; make it a public or internal number field.");
+            if (!onRow && proof.Adds)
             {
                 sums.Clear();
-                if (kind.ApplyParams.All(static p => p.Kind == ConsumerParamKind.Column))
-                    foreach (var p in kind.ApplyParams) sums.AddRange(columns[At(p)].Lanes.Where(static l => l.Shape == LaneShape.Number && l.Writable));
+                Spread(ApplyLike(symbol!, "Apply")!.Parameters[0].Type, "", true, compilation, sums);
+                sums.RemoveAll(l => l.Shape != LaneShape.Number || !l.Writable || !proof.Reads.Any(r => Prover.Covers(r, l.Path.Length == 0 ? "" : "." + l.Path)));
+                if (!proof.Linear) Refuse(ApplyLike(symbol!, "Apply")!.DeclaringSyntaxReferences[0].GetSyntax(), "it also reads another component, and what it adds isn't its total, in the same number type, times something, so many ticks can't be added up first");
             }
-            chosen.Add(new(kind.Derived == DerivedKind.None ? kind : kind with { TypeName = "global::TlOnDemand." + kind.Name }, writes, sums, onRow));
+            foreach (var earlier in chosen)
+            {
+                if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads. Give them separate [OnDemand] structs");
+                if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes. Give them separate [OnDemand] structs");
+                if (!proof.Adds || !earlier.Proof.Adds) continue;
+                foreach (var mine in proof.Effects)
+                    foreach (var other in earlier.Proof.Effects)
+                        if ((mine.Change != other.Change || mine.Change == Change.Set) && LanesOf(kind, mine).Intersect(LanesOf(earlier.Kind, other)).FirstOrDefault() is { } both)
+                            Refuse(node, $"it changes '{both.Path.Replace("@", "")}' in a different way from kind '{earlier.Kind.Id}', so their order on every tick matters. Give them separate [OnDemand] structs");
+            }
+            if (errors.Items.Count != before) continue;
+            chosen.Add(new(kind.Derived == DerivedKind.None ? kind : kind with { TypeName = "global::TlOnDemand." + kind.Name }, writes, sums, onRow, proof));
+
+            string Move() => $"Declare '{name}' in the project that declares it, or play its timelines on a PlaybackTable.";
+            void Refuse(SyntaxNode at, string why) => Symbols.Error(errors, at, "TLGEN206", $"Kind '{kind.Id}' can't be read on demand: {why}. Or play the timelines that feed it on a PlaybackTable.");
         }
         if (chosen.Count == 0 && errors.Items.Count == 0)
             Error("TLGEN205", $"[OnDemand] struct '{name}' holds no component that a [TlKind] in this project or its references changes; add the components your kinds' Apply takes by ref.");
         if (chosen.Count > 64) Error("TLGEN205", $"[OnDemand] struct '{name}' is changed by {chosen.Count} kinds; split it so that each has 64 or fewer.");
         return Row(chosen, consumers.ConvertAll(static c => c.Consumer));
     }
-
-    static ITypeSymbol? ValueOf(INamedTypeSymbol consumer, KindDecl derived, KindContracts contracts)
-        => consumer.GetMembers().OfType<IMethodSymbol>().Where(m => m.GetAttributes().Any(a => (Symbols.Same(a.AttributeClass, contracts.Feeds) || Symbols.Same(a.AttributeClass, contracts.Pulse))
-            && a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is INamedTypeSymbol fed && DerivedKinds.TemplateOf(fed, out var value) == derived.Derived && value is not null && Symbols.Name(value) == derived.ValueTypeName))
-            .Select(static m => m.ReturnType).FirstOrDefault();
 
     static IEnumerable<INamedTypeSymbol> TimelineTypes(CSharpCompilation compilation, IAssemblySymbol core)
     {
@@ -131,7 +177,7 @@ internal static partial class SystemReader
                 if (field.IsStatic || field.IsConst) continue;
                 var at = path.Length == 0 ? "@" + field.Name : path + ".@" + field.Name;
                 if (field.IsFixedSizeBuffer || field.AssociatedSymbol is not null || !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly))
-                    lanes.Add(new(path.Length == 0 ? field.AssociatedSymbol?.Name ?? field.Name : path + "." + (field.AssociatedSymbol?.Name ?? field.Name), Symbols.Name(field.Type), LaneShape.Hidden, false));
+                    lanes.Add(new((path.Length == 0 ? "@" : path + ".@") + (field.AssociatedSymbol?.Name ?? field.Name), Symbols.Name(field.Type), LaneShape.Hidden, false));
                 else Spread(field.Type, at, writable && !field.IsReadOnly, compilation, lanes);
             }
     }
