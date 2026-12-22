@@ -363,7 +363,7 @@ public struct Rule { public int Scale; public void Hit(int by, ref Shine shine) 
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine = new Shine { Value = total, Peak = 3 }; }
 ### whole then part | same as today
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine = default; if (total > 3) shine.Peak += total; shine.Value = shine.Peak + 1; } }
-### throw on a bad total | same as today
+### throw on a bad total | refused: it throws, but what it adds is worked out before anyone reads it
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total < -500) throw new InvalidOperationException($"bad {total}"); shine.Value += total; } }
 ### time | refused: it uses 'Environment.TickCount', which can change between ticks
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total * Environment.TickCount; }
@@ -371,3 +371,951 @@ public struct Rule { public int Scale; public void Hit(int by, ref Shine shine) 
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += Random.Shared.Next(total); }
 ### lambda | refused: 
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Func<int, int> twice = n => n * 2; shine.Value += twice(total); } }
+### a1 local function captures the total in a condition | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var t = total; bool Big() => t > 3; if (Big()) shine.Value = total; } }
+### a2 local function captures the total in a mark | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { var t = total; int Twice() => t * 2; shine.Value += total; shine.Peak = Twice(); } }
+### a3 local function captures parameter of a helper | refused: 
+[TlKind] public struct Glow { static void Put(int by, ref Shine s) { bool Big() => by > 3; if (Big()) s.Value = by; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Put(total, ref shine); } }
+### a4 mark written inside an expression | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; var y = shine.Peak = total; } }
+### a5 mark written by a helper used in an expression | refused: 
+[TlKind] public struct Glow { static bool TrySet(ref int field, int to) { field = to; return to > 3; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak = 0; var hit = TrySet(ref shine.Peak, total); shine.Value += total; } }
+### a6 mark written by helper in if | refused: 
+[TlKind] public struct Glow { static bool Mark(ref bool up, int n) { up = n > 3; return up; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Up = false; if (Mark(ref shine.Up, total)) return; } }
+### a7 mark incremented in expression | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak = 1; shine.Value += total; var n = shine.Peak += total; } }
+### a8 mark via ref struct ctor | refused: 
+public ref struct Cursor { ref int V; public Cursor(ref int v) { V = ref v; } public void Set(int n) { V = n; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak = 0; shine.Value += total; var c = new Cursor(ref shine.Peak); c.Set(total); } }
+### a9 conditional method clears | refused: 
+[TlKind] public struct Glow { [System.Diagnostics.Conditional("NEVER")] static void Clear(ref int v) => v = 0; public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Clear(ref shine.Value); shine.Value += total; } }
+### a11 apply not implemented block | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { throw new NotImplementedException(); } }
+//NORUN
+### a13 helper that always throws | refused: it throws, but what it adds is worked out before anyone reads it
+[TlKind] public struct Glow { static void Fail(ref Shine s) { throw new InvalidOperationException(); } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total > 10000) Fail(ref shine); shine.Value += total; } }
+### a15 span over static readonly | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Span<int> s = Settings.Table; s[0]++; shine.Value = s[0] + total; } }
+### a16 span over static readonly in helper | refused: 
+[TlKind] public struct Glow { static int Roll() { Span<int> s = Settings.Table; return ++s[1]; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = Roll() + total; } }
+### a17 ref local to static readonly array | refused: 
+[TlKind] public struct Glow { static int Roll() { ref var c = ref Settings.Table[2]; return ++c; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = Roll() + total; } }
+### a18 array reverse | refused: 
+[TlKind] public struct Glow { public static class R { public static readonly int[] T = [1, 2, 3, 40]; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Array.Reverse(R.T); shine.Value = R.T[0] + total; } }
+### a19 span fill then read | refused: 
+[TlKind] public struct Glow { public static class R { public static readonly int[] T = [1, 2, 3, 40]; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = R.T[0]; ((Span<int>)R.T).Fill(total); } }
+### a20 ref returning property | refused: 
+public struct H { public ref int Cell => ref Settings.Table[3]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var h = new H(); h.Cell++; shine.Value = h.Cell + total; } }
+### a21 local array through a span | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var a = new int[1]; Span<int> s = a; s[0] = total; if (a[0] > 3) shine.Value = total; } }
+### a22 two spans of one array | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Span<int> a = new int[2]; var b = a; b[0] = total; if (a[0] > 3) shine.Value = total; } }
+### a23 base constructor | refused: 
+public class Base { public readonly int N; public Base() { N = Settings.Next(); } } public class Dice : Base { }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = new Dice().N + total; } }
+### a25 primary base arguments | refused: 
+public class Base { public readonly int N; public Base(int n) { N = n; } } public class Dice(int k) : Base(Settings.Next() + k) { }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = new Dice(1).N + total; } }
+### a26 partial property | refused: 
+public partial struct Bonus { public static partial int Now { get; } } public partial struct Bonus { public static partial int Now { get => Settings.Next(); } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = Bonus.Now + total; } }
+### a27 rule object changed in the call | refused: 
+public struct Rule { public int Left; public void Hit(int by, ref Shine shine) { Left -= by; if (Left < 0) shine.Value = by; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { new Rule { Left = 3 }.Hit(total, ref shine); } }
+### a28 static readonly rule changed in the call | refused: 
+public struct Rule { public int Left; public void Hit(int by, ref Shine shine) { Left -= by; if (Left < 0) shine.Value = by; } }
+public static class Rules { public static readonly Rule One = new Rule { Left = 3 }; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Rules.One.Hit(total, ref shine); } }
+### a30 getter with side effect | refused: 
+public struct Memo { int s; public int this[int i] { get { s = i; return 0; } } public bool High => s > 3; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var m = new Memo(); var x = m[total]; if (m.High) shine.Value = total; } }
+### a31 or beside add in another kind | refused: 
+[TlKind(Order = 1)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct OtherClip { public int Amount; }
+[TlKind] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value |= 1; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, true, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, true, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### a32 tuple names alias | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.T.Item1 += total; shine.T.A = 5; } }
+MORE public (int A, int B) T;
+### a33 checked decrement of a byte | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { checked { shine.Big -= total; shine.U--; } } }
+MORE public uint U;
+### a34 checked subtract | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { checked { shine.U -= (uint)(total & 3); } } }
+MORE public uint U;
+### a36 two refs to the same component type | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine a, ref Shine b) { a.Value += total; b.Value = 0; } }
+### a37 nullable payload | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int? total, in int? next) => total = next; public static void Apply(in int? total, ref Shine shine) => shine.Value = total ?? 3; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int? On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+### a39 explicit payload | refused: 
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)] public struct Hit { [System.Runtime.InteropServices.FieldOffset(0)] public int A; [System.Runtime.InteropServices.FieldOffset(0)] public int B; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { total.A += next.A; total.B += next.B; } public static void Apply(in Hit total, ref Shine shine) => shine.Value += total.A; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { A = frame.Clip.Amount }; }
+### a40 average combine | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = (total + next) / 2; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { if (i % 2 == 0) return Line(20, true, null, (0, 20, new GlowClip { Amount = 4 })); var l = Line(20, true, null, (0, 20, new GlowClip { Amount = 6 })); l.Tracks.Add(Line(20, true, null, (0, 20, new GlowClip { Amount = 2 })).Tracks[0]); return l; }))()
+### b1 instakill float then respawn | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref Shine shine) => shine.Soft += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 5 ? 1e30f : 1f; }
+### b1b instakill infinity then respawn | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref Shine shine) => shine.Soft += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 5 ? float.PositiveInfinity : 1f; }
+### b37 negative lone value beside a bigger one | refused: it throws, but what it adds is worked out before anyone reads it
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total < 0) throw new InvalidOperationException(); shine.Value += total; } }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { var l = Line(20, true, null, (0, 20, new GlowClip { Amount = 6 })); l.Tracks.Add(Line(20, true, null, (0, 20, new GlowClip { Amount = -2 })).Tracks[0]); return l; }))()
+### c1 local span filled | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Span<int> s = new int[2]; s.Fill(total); if (s[0] > 3) shine.Value = total; } }
+### c2 local array filled | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var a = new int[2]; Array.Fill(a, total); if (a[0] > 3) shine.Value = total; } }
+### c3 mark through DivRem | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; var q = Math.DivRem(total, 3, out shine.Peak); } }
+### c4 auto property of a reset part | refused: 
+public struct Hit { public int Amount { get; set; } public int Kind { get; set; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value -= total; shine.Last = default; shine.Last.Amount = total; } }
+MORE public Hit Last;
+### c6 indexer of a reset part | refused: 
+public struct Two { public int A, B; public int this[int i] { get => i == 0 ? A : B; set { if (i == 0) A = value; else B = value; } } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value -= total; shine.T = default; shine.T[0] = total; } }
+MORE public Two T;
+### c7 or kind over an add kind with marks | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Peak = total; shine.Value |= 4; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 2; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c10 capped with a negative part | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Min(total + next, 5); public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { if (i % 2 == 0) return Line(20, true, null, (0, 20, new GlowClip { Amount = 5 })); var l = Line(20, true, null, (0, 20, new GlowClip { Amount = 9 })); l.Tracks.Add(Line(20, true, null, (0, 20, new GlowClip { Amount = -4 })).Tracks[0]); return l; }))()
+### c11 rock paper scissors | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) { if ((next - total + 3) % 3 == 1) total = next; } public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { if (i % 2 == 0) return Line(20, true, null, (0, 20, new GlowClip { Amount = 0 })); var l = Line(20, true, null, (0, 20, new GlowClip { Amount = 1 })); l.Tracks.Add(Line(20, true, null, (0, 20, new GlowClip { Amount = 2 })).Tracks[0]); return l; }))()
+### c44 int vector from float | same as today
+NOPRELUDEusing Tl; using System;
+namespace Unity.Mathematics { public struct int3 { public int x, y, z; public int3(float v) { x = y = z = (int)v; } public int3(int a, int b, int c) { x = a; y = b; z = c; } public static int3 operator +(int3 a, int3 b) => new int3(a.x + b.x, a.y + b.y, a.z + b.z); public static int3 operator *(int3 a, int b) => new int3(a.x * b, a.y * b, a.z * b); } }
+namespace Game {
+[TlState] public partial struct Shine { public int Value; public Unity.Mathematics.int3 Cell; }
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref Shine shine) => shine.Cell += new Unity.Mathematics.int3(total * 0.7f); }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount * 0.7f; }
+[OnDemand] public partial struct View { public Shine Shine; }
+//OPEN
+### f3 mark written through a nested call chain in a return | refused: 
+[TlKind] public struct Glow { static int Note(ref int a, int b) { return Inner(ref a, b); } static int Inner(ref int a, int b) { a = b; return a; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; Note(ref shine.Peak, total); } }
+### f4 mark written by a returned assignment | refused: 
+[TlKind] public struct Glow { static int Note(ref int a, int b) { a = 0; return a = b; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; Note(ref shine.Peak, total); } }
+### f5 mark written by an argument | refused: 
+[TlKind] public struct Glow { static void Use(int n) { } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; Use(shine.Peak = total); } }
+### f6 mark written by a switch expression arm | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; var x = total switch { > 3 => shine.Peak = 7, _ => 0 }; } }
+### f7 mark written by a short circuit | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Up = false; if (total > 3 && (shine.Up = true)) shine.Value++; } }
+### f8 mark written by an operator argument | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Peak = armor.Value; var b = (shine.Peak += total) > 3; } }
+### f25 max of floats with nan | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) { if (next > total) total = next; } public static void Apply(in float total, ref Shine shine) { shine.Soft += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 3 ? float.NaN : frame.Clip.Amount * 0.25f; }
+### g10 vector add then one part more | same as today
+[TlKind] public struct Glow { public static void Combine(ref Tl.Mathematics.float3 total, in Tl.Mathematics.float3 next) => total += next; public static void Apply(in Tl.Mathematics.float3 total, ref Shine shine) { shine.Place += total; shine.Place.y -= 1f; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Tl.Mathematics.float3 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1, frame.Clip.Soft); }
+MORE public Tl.Mathematics.float3 Place;
+### h1 mark filled by an out argument | refused: 
+[TlKind] public struct Glow { static void Fill(int n, out int a) => a = n * 2; public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 0; Fill(total, out shine.Peak); } }
+### h14 float vector from an int | same as today
+NOPRELUDEusing Tl; using System;
+namespace Unity.Mathematics { public struct float2 { public float x, y; public float2(uint v) { x = y = v; } public float2(float a, float b) { x = a; y = b; } public static float2 operator +(float2 a, float2 b) => new float2(a.x + b.x, a.y + b.y); } }
+namespace Game {
+[TlState] public partial struct Shine { public int Value; public Unity.Mathematics.float2 Cell; }
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Cell += new Unity.Mathematics.float2((uint)total); }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; }
+//OPEN
+### i2 float divide by zero while the kind never plays | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, in Armor armor, ref Shine shine) => shine.Soft -= total / armor.Rate; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Soft; }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct OtherClip { public int Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE Line(duration, true, null, (0, duration, new OtherClip { Amount = 1 }))
+### i4 or with a captured total | refused: 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var t = total; byte Bit() => (byte)(1 << (t & 7)); shine.Seen |= Bit(); } }
+### i6 conditional method on the component | refused: 
+MORE [System.Diagnostics.Conditional("NEVER")] public void Reset() { Value = 0; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Reset(); shine.Value += total; } }
+### i28 swap helper on settled fields beside an add | refused: 
+[TlKind] public struct Glow { static int Grab(ref int a, int b) { var was = a; a = b; return was; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 1; shine.Big = 0; var n = Grab(ref shine.Peak, total); } }
+### k1 divide by an armor of zero while the kind never plays | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value -= total * (100 / (armor.Value - 3)); } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Peak += total; }
+public struct OtherClip { public int Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE Line(duration, true, null, (0, duration, new OtherClip { Amount = 1 }))
+### k2 table by armor while the kind never plays | same as today
+[TlKind] public struct Glow { static class R { public static readonly int[] Resist = [1, 2, 3]; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value -= total * R.Resist[armor.Value]; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Peak += total; }
+public struct OtherClip { public int Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE Line(duration, true, null, (0, duration, new OtherClip { Amount = 1 }))
+### k3 position and gravity | same as today
+public struct Push { public System.Numerics.Vector3 By; }
+[TlKind] public struct Glow { public static void Combine(ref System.Numerics.Vector3 total, in System.Numerics.Vector3 next) => total += next; public static void Apply(in System.Numerics.Vector3 total, ref Shine shine) { shine.Position += total; shine.Position.Y -= 0.5f; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static System.Numerics.Vector3 On(in TlFrame<GlowClip> frame) => new(1, 0, frame.Clip.Soft); }
+MORE public System.Numerics.Vector3 Position;
+### k4 last hit beside damage | refused: 
+public struct Hit { public int Amount { get; set; } public bool Crit { get; set; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value -= total; shine.Last = new Hit(); shine.Last.Crit = total > 5; } }
+MORE public Hit Last;
+### k5 set mark by a try method | refused: 
+[TlKind] public struct Glow { static bool TryBreak(int n, ref bool broken) { if (n > 4) broken = true; return broken; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value -= total; shine.Up = false; if (TryBreak(total, ref shine.Up)) shine.Peak++; } }
+### k7 scratch table | refused: 
+[TlKind] public struct Glow { static readonly int[] Scratch = new int[4]; static int Pick(int n) { Span<int> s = Scratch; s[n & 3] += n; return s[0]; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value -= Pick(total); } }
+### a10 conditional method changes a local (harmless code) | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { [System.Diagnostics.Conditional("NEVER")] static void Fix(ref int v) => v = 0; public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var k = 1; Fix(ref k); shine.Value += total * k; } }
+### a14 helper that always throws arrow | refused: it throws, but what it adds is worked out before anyone reads it
+[TlKind] public struct Glow { static void Fail(ref Shine s) => throw new InvalidOperationException(); public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total > 10000) Fail(ref shine); shine.Value += total; } }
+### a24 base constructor explicit | refused: 'new Dice()' is code that can't be checked
+public class Base { public readonly int N; public Base() { N = Settings.Next(); } } public class Dice : Base { public Dice() { } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = new Dice().N + total; } }
+### a29 armor changed in the call | refused: it changes 'Value' only for some of its totals, so the last tick alone
+MORE 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var a = armor; a.Value -= total; if (a.Value < 0) shine.Value = total; } }
+### a41 block case with break inside (harmless code) | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { switch (total) { case > 3: { shine.Value = 1; break; } default: { shine.Value = 0; break; } } } }
+### a42 three terms (harmless code) | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = shine.Value - total + 1; } }
+### b4 derived sum | same as today
+public struct Purse { public byte A; public short B; public long C; public float D; public double E; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Sum<Purse>))] public static Purse On(in TlFrame<GlowClip> frame) => new Purse { A = (byte)(frame.Clip.Amount * 40), B = 3000, C = frame.Clip.Amount, D = 0.5f, E = 0.25 }; }
+[OnDemand] public partial struct View { public Purse Purse; }
+### b5 derived while | same as today
+public struct Purse { public int A; public bool B; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(While<Purse>))] public static Purse On(in TlFrame<GlowClip> frame) => new Purse { A = frame.Clip.Amount + frame.WithinClip, B = true }; }
+[OnDemand] public partial struct View { public Purse Purse; }
+### b7 byte product (harmless code) | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Seen += (byte)(total * armor.Value); } }
+### b8 mult local (harmless code) | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var mult = 1; if (armor.Value > 3) mult = 2; shine.Value -= total * mult; } }
+### b9 mult ternary | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value -= total * (armor.Value > 3 ? 2 : 1); } }
+### b10 idle armor twice | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value = total; shine.Peak = total * armor.Value; } public static void Idle(in Armor armor, ref Shine shine) { shine.Peak = 1; shine.Value = 0; shine.Peak = armor.Value; } }
+### b11 idle beside adder | same as today
+[TlKind(Order = 1)] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; } public static void Idle(ref Shine shine) { shine.Value = 0; } }
+[TlKind(Order = 0)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### b12 idle after adder | same as today
+[TlKind(Order = 1)] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; } public static void Idle(ref Shine shine) { shine.Value = 0; } }
+[TlKind(Order = 2)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 2; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### b13 noncommutative combine | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = total * 3 + next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+### b14 combine keep first | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) { } public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+### b15 priority ties | same as today
+public struct Hit { public int D; public int P; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { if (next.P >= total.P) total = next; } public static void Apply(in Hit total, ref Shine shine) => shine.Value += total.D; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { D = frame.Clip.Amount, P = frame.WithinClip & 1 }; }
+### b16 pulses | same as today
+[TlKind(Accepts = KindEntries.Both)] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Pulse(typeof(Glow), On = ClipEvent.Start)] public static int In(in TlFrame<GlowClip> frame) => frame.Clip.Amount * 3; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 7; }
+### b17 inline array component | refused: it changes 'shine.F[1]', which isn't one of its components
+[System.Runtime.CompilerServices.InlineArray(4)] public struct Four { public int E; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.F[1] = total; } }
+MORE public Four F;
+### b18 inline array first element adds | same as today
+[System.Runtime.CompilerServices.InlineArray(4)] public struct Four { public int E; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.F.E += total; } }
+MORE public Four F;
+### b19 whole nested then part | same as today
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 2) shine.P = default; shine.P.X = total; } }
+MORE public Pos P;
+### b20 part then whole on some totals | refused: it changes 'P' only for some of its totals, so the last tick alone doe
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.P.X = total; if (total > 3) shine.P = default; } }
+MORE public Pos P;
+### b21 parts on each branch (harmless code) | refused: it changes 'P' only for some of its totals, so the last tick alone doe
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total > 3) { shine.P = default; shine.P.X = 3; } else { shine.P.X = total; shine.P.Y = 1; } shine.P.Y = shine.P.X; } }
+MORE public Pos P;
+### b22 parts on each branch, missing one | refused: it changes 'P' only for some of its totals, so the last tick alone doe
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total > 3) shine.P = default; else shine.P.X = total; } }
+MORE public Pos P;
+### b23 armor return | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 2) return; shine.Value = total; shine.Seen |= 2; } }
+### b24 armor switch adds | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (armor.Value) { case 1: case 2: shine.Value += total; break; case 3: shine.Value -= total; shine.Seen |= 1; break; default: shine.Peak += total * armor.Value; break; } } }
+### b25 marks under an armor check | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 2) { shine.Peak = armor.Value; return; } shine.Value += total; } }
+### b26 bool or | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Up |= armor.Value > 3; shine.Value += total; } }
+### b27 twice on one place | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Value++; shine.Value -= total * 3; shine.Soft++; } }
+### b28 each counts | same as today
+[TlKind(Mode = KindMode.Each)] public struct Glow { public static void Apply(in int total, ref Shine shine) { shine.Value++; shine.Peak += total * total; shine.Seen |= 1; } }
+### b29 each armor nonlinear | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind(Mode = KindMode.Each)] public struct Glow { public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * total * armor.Value; } }
+### b30 payload is the component | same as today
+[TlKind] public struct Glow { public static void Combine(ref Shine total, in Shine next) { total.Value += next.Value; total.Peak += next.Peak; } public static void Apply(in Shine total, in Armor armor, ref Shine shine) { shine.Value += total.Value * armor.Value; shine.Peak -= total.Peak; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Shine On(in TlFrame<GlowClip> frame) => new Shine { Value = frame.Clip.Amount, Peak = 1 }; }
+### b31 keyword names | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.@class += total; shine.@event = 3; } }
+MORE public int @class; public int @event;
+### b32 nested component | same as today
+public static class Parts { public struct Hp { public int Value; public int Other; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Parts.Hp hp) => hp.Value += total; }
+[OnDemand] public partial struct View { public Parts.Hp Hp; }
+//NORUN
+### b33 private field through a method | refused: Kind 'Game.Glow' adds to 'Game.View.Shine._hp' (int), which can't be a
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Hit(total); } }
+MORE int _hp; public void Hit(int by) => _hp -= by;
+### b34 internal field | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Hidden += total; } }
+MORE internal int Hidden;
+### b35 generic payload | same as today
+public struct Two<T> where T : unmanaged { public T A; public T B; }
+[TlKind] public struct Glow { public static void Combine(ref Two<int> total, in Two<int> next) { total.A += next.A; total.B += next.B; } public static void Apply(in Two<int> total, in Armor armor, ref Shine shine) { shine.Value += total.A * armor.Value; shine.Peak -= total.B; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Two<int> On(in TlFrame<GlowClip> frame) => new Two<int> { A = frame.Clip.Amount, B = 2 }; }
+### b36 generic part of the component | same as today
+public struct Two<T> where T : unmanaged { public T A; public T B; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.G.A += total; shine.G.B |= 4; } }
+MORE public Two<int> G;
+### b38 do while helper | same as today
+[TlKind] public struct Glow { static int Digits(int n) { var d = 0; do { d++; n /= 10; if (d > 5) break; } while (n != 0); return d; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += Digits(total); } }
+### b39 extension block on a local | refused: it changes 'Value' only for some of its totals, so the last tick alone
+public static class Ext { extension(ref int n) { public void Fill(int by) { n = by; } } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var n = 0; n.Fill(total); if (n > 3) shine.Value = total; } }
+### b40 user compound operator on a local | refused: it changes 'Value' only for some of its totals, so the last tick alone
+public struct Acc { public int N; public void operator +=(int by) { N += by; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var a = new Acc(); a += total; if (a.N > 3) shine.Value = total; } }
+### b41 user compound operator on a component | refused: 'shine.A += total' depends on the value that it changes, so every tick
+public struct Acc { public int N; public void operator +=(int by) { N = Math.Min(N + by, 10); } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.A += total; } }
+MORE public Acc A;
+### b42 stackalloc | refused: 'stackalloc int[4]' is code that can't be checked
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Span<int> s = stackalloc int[4]; s[0] = total; shine.Value = s[0]; } }
+### b43 fixed pointer | refused: 'fixed (int* p = &shine.Value) p[0] += total;' is code that can't be c
+[TlKind] public unsafe struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { fixed (int* p = &shine.Value) p[0] += total; } }
+### b44 unsafe as | refused: it calls 'Unsafe.As', which can't be checked from here
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { System.Runtime.CompilerServices.Unsafe.As<int, float>(ref shine.Value) = total; } }
+### b45 memory marshal | refused: it calls 'MemoryMarshal.CreateSpan', which can't be checked from here.
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var s = System.Runtime.InteropServices.MemoryMarshal.CreateSpan(ref shine.Value, 2); s[1] = total; } }
+### b46 ushort ulong sbyte | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.A -= (ushort)total; shine.B += (sbyte)(total * 77); shine.C -= (ulong)(uint)total; shine.D++;  } }
+MORE public ushort A; public sbyte B; public ulong C; public sbyte D;
+### b47 uint total in long place | same as today
+[TlKind] public struct Glow { public static void Combine(ref uint total, in uint next) => total += next; public static void Apply(in uint total, ref Shine shine) { shine.Big += total; shine.Big -= -total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static uint On(in TlFrame<GlowClip> frame) => (uint)frame.Clip.Amount * 900000000u; }
+### b48 enum payload | same as today
+public enum Mood { Calm, Glad, Angry }
+[TlKind] public struct Glow { public static void Combine(ref Mood total, in Mood next) { if (next > total) total = next; } public static void Apply(in Mood total, ref Shine shine) { shine.Value += (int)total; shine.M = Mood.Glad; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Mood On(in TlFrame<GlowClip> frame) => (Mood)(frame.WithinClip % 3); }
+MORE public Mood M;
+### b49 char place | refused: 'shine.C += (char)total' depends on the value that it changes, so ever
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.C += (char)total; } }
+MORE public char C;
+### c5 setter after whole reset, last kind | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine = default; shine.Level = total; shine.Peak = shine.Level; } }
+MORE public int Level { get => Value; set => Value = value * 2; }
+### c8 or kind before put kind | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Peak = total; shine.Seen |= 4; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Seen = (byte)total; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c9 or kind after put kind | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Peak = total; shine.Seen |= 4; } }
+[TlKind(Order = -1)] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Seen = (byte)total; shine.Up = total > 2; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c12 idle each | same as today
+[TlKind(Mode = KindMode.Each, Accepts = KindEntries.Both)] public struct Glow { public static void Apply(in int total, ref Shine shine) { shine.Value = total; shine.Peak = 1; } public static void Idle(ref Shine shine) { shine.Value = 0; shine.Peak = 0; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 7; }
+### c13 pulses only put | same as today
+[TlKind(Accepts = KindEntries.Pulses)] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Pulse(typeof(Glow), On = ClipEvent.Start)] public static int In(in TlFrame<GlowClip> frame) => frame.Clip.Amount * 3; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 7; }
+### c14 pulses only add armor | same as today
+[TlKind(Accepts = KindEntries.Pulses)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Seen |= 1; shine.Peak = armor.Value; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Pulse(typeof(Glow), On = ClipEvent.Start)] public static int In(in TlFrame<GlowClip> frame) => frame.Clip.Amount * 3; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 7; }
+### c15 helper with resist (harmless code) | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { static int Resist(in Armor a) { if (a.Value > 4) return 3; return a.Value; } static void Hit(int by, in Armor a, ref Shine s) { if (a.Value == 2) return; s.Value -= by * Resist(in a); s.Seen |= 2; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { Hit(total, in armor, ref shine); } }
+### c16 recursion on the component | refused: it hands a component to 'Again', which can't be followed
+[TlKind] public struct Glow { static void Again(int n, ref Shine s) { s.Value += n; if (n > 10) Again(n / 2, ref s); } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Again(total, ref shine); } }
+### c17 pattern variable | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total is var t && t > 3) shine.Value = t; } }
+### c18 guard on the total | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (armor.Value) { case 1 when total > 3: shine.Value = 1; break; default: shine.Value = 2; break; case 2: break; } } }
+### c19 switch of a constant | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { switch (3) { case 3: shine.Value = total; break; default: shine.Peak = total; break; } } }
+### c20 minus uint | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.U = shine.U - (uint)total; shine.Value = unchecked(total * 1000000007 + shine.Value); shine.Peak = (shine.Peak) + (total); } }
+MORE public uint U;
+### c21 long middle | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = (int)((long)shine.Value + total * 3L); shine.S = (short)(shine.S - total * 9000); shine.Big = shine.Big + (long)total * 5; } }
+MORE public short S;
+### c22 double middle | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Soft = (float)((double)shine.Soft + total * 0.1); } }
+### c23 self assign | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = shine.Value; shine.Peak += total; } }
+### c24 double itself | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = shine.Value + shine.Value; } }
+### c25 put then multiply | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = 1; shine.Value += shine.Value * total; shine.Value *= 3; shine.Value <<= 1; shine.Value++; shine.Value = Math.Max(shine.Value, 4); } }
+### c26 ref ternary | refused: 'r = ref (armor.Value > 3 ? ref shine.Value : ref shine.Peak)' holds a
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { ref var r = ref (armor.Value > 3 ? ref shine.Value : ref shine.Peak); r = total; } }
+### c27 ref ternary target | refused: it takes 'shine' by ref but only reads it; take it by in
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { (armor.Value > 3 ? ref shine.Value : ref shine.Peak) = total; } }
+### c28 nullable coalesce assign | refused: 'shine.N ??= 3' is code that can't be checked
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.N ??= 3; shine.Value += total; } }
+MORE public int? N;
+### c29 tuple switch | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (total, armor.Value) { case ( > 3, 1): shine.Value = 1; break; case (_, > 2): shine.Value = 2; break; default: shine.Value = 3; break; } } }
+### c30 deconstruct pattern (harmless code) | refused: it calls 'Hit.Deconstruct', which can't be checked from here
+public readonly record struct Hit(int D, int K);
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) => total = next; public static void Apply(in Hit total, ref Shine shine) { shine.Value = total switch { (> 3, _) => 1, { K: 2 } => 2, _ => 3 }; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit(frame.Clip.Amount, frame.WithinClip % 3); }
+### c31 flags read | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Has(FrameFlags.Synthetic) ? 100 : frame.IsBackward ? -1 : 1 + (int)(frame.Progress * 10); }
+### c32 short loops | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 1; } }
+//MAKE Line(1 + i, random.Next(3) != 0, null, (0, 1 + i, new GlowClip { Amount = 1 + random.Next(4) }))
+### c33 long lines max | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 1; } }
+//MAKE Line(90 + random.Next(120), random.Next(3) != 0, null, Enumerable.Range(0, 11).Select(n => (Start: n * 8 + random.Next(3), End: n * 8 + 4 + random.Next(4), Clip: new GlowClip { Amount = random.Next(6) })).ToArray())
+### c34 long lines sum armor | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Seen |= 1; } }
+//MAKE Line(90 + random.Next(120), random.Next(3) != 0, null, Enumerable.Range(0, 11).Select(n => (Start: n * 8 + random.Next(3), End: n * 8 + 4 + random.Next(4), Clip: new GlowClip { Amount = random.Next(6) })).ToArray())
+### c35 long lines nonlinear with marks | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total > 4) shine.Value++; shine.Soft += total * 0.5f; shine.Up = true; } }
+//MAKE Line(90 + random.Next(120), random.Next(3) != 0, null, Enumerable.Range(0, 11).Select(n => (Start: n * 8 + random.Next(3), End: n * 8 + 4 + random.Next(4), Clip: new GlowClip { Amount = random.Next(6) })).ToArray())
+### c36 three kinds | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Peak = total; shine.Value = total; shine.Seen |= 4; } }
+[TlKind(Order = 5)] public struct Third { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Big = total; shine.Peak = 9; } public static void Idle(ref Shine shine) { shine.Big = -1; shine.Peak = 8; } }
+public struct ThirdClip { public int Amount; }
+public struct ThirdTrack : ITlTrack<ThirdClip> { [Feeds(typeof(Third))] public static int On(in TlFrame<ThirdClip> frame) => frame.Clip.Amount; }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen = 2; shine.Big -= total * 2; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c37 two adders with marks | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 4; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 2; shine.Peak = 7; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c38 set mark in one, add in another | refused: it changes 'Shine.Peak' in a different way from kind 'Game.Glow', so t
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 4; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak += total; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c39 armor put sometimes beside adder | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 3) shine.Value = total; } }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value -= total * armor.Value; if (armor.Value > 2) shine.Seen |= 1; } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### c40 vector by component | same as today
+[TlKind] public struct Glow { public static void Combine(ref System.Numerics.Vector3 total, in System.Numerics.Vector3 next) => total += next; public static void Apply(in System.Numerics.Vector3 total, in Armor armor, ref Shine shine) { shine.V += new System.Numerics.Vector3(total.X * armor.Rate, 0, -total.Z); shine.V.Y -= total.Y; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static System.Numerics.Vector3 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1, frame.Clip.Soft); }
+MORE public System.Numerics.Vector3 V;
+### c41 vector plain | same as today
+[TlKind] public struct Glow { public static void Combine(ref System.Numerics.Vector3 total, in System.Numerics.Vector3 next) => total += next; public static void Apply(in System.Numerics.Vector3 total, in Armor armor, ref Shine shine) { shine.V = shine.V + total * armor.Rate; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static System.Numerics.Vector3 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1, frame.Clip.Soft); }
+MORE public System.Numerics.Vector3 V;
+### c42 vector of one part | same as today
+[TlKind] public struct Glow { public static void Combine(ref System.Numerics.Vector2 total, in System.Numerics.Vector2 next) => total += next; public static void Apply(in System.Numerics.Vector2 total, in Armor armor, ref Shine shine) { shine.V -= new System.Numerics.Vector3(total.X) / 2f; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static System.Numerics.Vector2 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1); }
+MORE public System.Numerics.Vector3 V;
+### c43 vector from vector | same as today
+[TlKind] public struct Glow { public static void Combine(ref System.Numerics.Vector2 total, in System.Numerics.Vector2 next) => total += next; public static void Apply(in System.Numerics.Vector2 total, in Armor armor, ref Shine shine) { shine.V += new System.Numerics.Vector3(total, 0f) * armor.Rate; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static System.Numerics.Vector2 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1); }
+MORE public System.Numerics.Vector3 V;
+### c45 rewritten switch in a helper | same as today
+[TlKind] public struct Glow { static void Put(int by, ref int a, ref int b) { switch (by % 4) { case 0: a = 1; b = 2; return; case 1: b = by; break; default: b = 5; a = b; return; } a = 9; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Put(total, ref shine.Value, ref shine.Peak); } }
+### c46 same field twice by ref | same as today
+[TlKind] public struct Glow { static void Put(int by, ref int a, ref int b) { a = by; b = a + 1; a = b * 2; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Put(total, ref shine.Value, ref shine.Value); } }
+### c47 same field twice by ref adding | refused: it changes 'Value' in two different ways
+[TlKind] public struct Glow { static void Put(int by, ref int a, ref int b) { a += by; b = 3; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Put(total, ref shine.Value, ref shine.Value); } }
+### c48 in argument of a settled field | same as today
+[TlKind] public struct Glow { static void Add(in int by, ref Shine s) { s.Value = by + 1; s.Value += by; s.Peak = by; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; Add(in shine.Value, ref shine); } }
+### c49 in argument of an unsettled field | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { static void Add(in int by, ref Shine s) { s.Peak += by; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Add(in shine.Value, ref shine); } }
+### c50 fixed buffer | refused: it changes 'shine.B[1]', which isn't one of its components
+[TlKind] public unsafe struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.B[1] = total; } }
+MORE public unsafe fixed int B[4];
+### f9 conditional local function (harmless code) | refused: it hands a component to 'Clear', which can't be followed
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Clear(ref shine.Peak); shine.Value += total; [System.Diagnostics.Conditional("NEVER")] static void Clear(ref int v) => v = 0; } }
+### f10 conditional check only (harmless code) | refused: it hands a component to 'Check', which can't be followed
+[TlKind] public struct Glow { [System.Diagnostics.Conditional("NEVER")] static void Check(ref Shine s) { if (s.Value < 0) throw new Exception(); } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { Check(ref shine); shine.Value += total; } }
+### f11 conditional settles then read | refused: it hands a component to 'Clear', which can't be followed
+[TlKind] public struct Glow { [System.Diagnostics.Conditional("NEVER")] static void Clear(ref int v) => v = 3; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Clear(ref shine.Peak); shine.Value = shine.Peak + total; } }
+### f12 throw only branch in a switch | refused: it throws, but what it adds is worked out before anyone reads it
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { switch (total & 1) { case 0: shine.Value += total; break; case 1: shine.Value -= total; break; default: throw new Exception(); } } }
+### f13 all branches throw or return | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total > 100) throw new Exception(); else return; } }
+### f14 empty body | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) {  } }
+### f15 return only | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { return; } }
+### f16 while true with a throw | refused: it throws, but what it adds is worked out before anyone reads it
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { while (total > 1000) { if (total > 5) throw new Exception(); } shine.Value += total; } }
+### f17 local captured and changed | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var n = 0; void Take(int by) { n = by; } Take(total); if (n > 3) shine.Value = total; } }
+### f18 captured local struct method | refused: it changes 'Value' only for some of its totals, so the last tick alone
+public struct Acc { public int Sum; public void Take(int n) { Sum += n; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var a = new Acc(); void Go(int by) => a.Take(by); Go(total); if (a.Sum > 3) shine.Value = total; } }
+### f19 local function returning captured fixed | refused: it changes 'Value' only for some of its totals
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var k = armor.Value; int K() => k * 2; if (K() > 5) shine.Value = total; } }
+### f20 armor branch by a helper that reads the total | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { static bool Late(in Armor a, int n) => n > a.Value; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (Late(in armor, total)) shine.Value = total; } }
+### f21 armor compare with total | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > total) shine.Value = total; } }
+### f22 read of a branch settled value | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total > 3) { shine.Peak = total; shine.Value = shine.Peak * 2; } else { shine.Value = 1; shine.Peak = shine.Value; } } }
+### f24 nan feeder put | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total = next; public static void Apply(in float total, ref Shine shine) { shine.Soft = total; shine.Up = total == total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 3 ? float.NaN : frame.Clip.Amount == 2 ? -0f : 1f; }
+### f26 max of floats | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) { if (next > total) total = next; } public static void Apply(in float total, ref Shine shine) { shine.Soft += total; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => (frame.Clip.Amount + frame.WithinClip) * 0.25f; }
+### f27 zero signs in max | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total = Math.Max(total, next); public static void Apply(in float total, ref Shine shine) { shine.Soft += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount % 2 == 0 ? -0f : 0f; }
+### f28 first wins struct with ties | same as today
+public struct Hit { public int D; public byte P; public long Pad; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { if (next.P > total.P) total = next; } public static void Apply(in Hit total, ref Shine shine) { shine.Value += total.D; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { D = frame.Clip.Amount, P = (byte)(frame.WithinClip & 1) }; }
+### f29 combine or | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total |= next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+### f30 combine subtract | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total -= next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; } }
+### f31 combine product | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total *= next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Seen |= 1; } }
+### f32 combine drops zero | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) { if (next != 0) total += next; } public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; } }
+### f33 combine helper sum | same as today
+public struct Hit { public int A, B; public static void Sum(ref int a, in int b) => a += b; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { Hit.Sum(ref total.A, in next.A); total.B += next.B; } public static void Apply(in Hit total, in Armor armor, ref Shine shine) { shine.Value += total.A * armor.Value; shine.Peak += total.B; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { A = frame.Clip.Amount, B = 2 }; }
+### f34 reads a field combine leaves | same as today
+public struct Hit { public int A, B; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { total.A += next.A; } public static void Apply(in Hit total, in Armor armor, ref Shine shine) { shine.Value += total.A * armor.Value; shine.Peak += total.B; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { A = frame.Clip.Amount, B = frame.Clip.Amount + 1 }; }
+### f35 nested payload parts (harmless code) | refused: it also reads another component, and what it adds isn't its total, in 
+public struct In { public short X, Y; } public struct Hit { public In I; public float F; }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { total.I.X += next.I.X; total.I.Y += next.I.Y; total.F += next.F; } public static void Apply(in Hit total, in Armor armor, ref Shine shine) { shine.S += total.I.X; shine.Soft += total.F * armor.Rate; shine.S -= total.I.Y; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { I = new In { X = (short)(frame.Clip.Amount * 5000), Y = 1 }, F = 0.5f }; }
+MORE public short S;
+### f36 or of armor | same as today
+[TlKind] public struct Glow { static bool Is(in Armor a) => a.Value > 3; public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total; shine.Seen |= (byte)armor.Value; shine.Up |= Is(in armor); } }
+### f37 decrement | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { --shine.Value; shine.Peak--; shine.Big++; ++shine.S; } }
+MORE public short S;
+### f38 guard clause on zero | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total == 0) return; shine.Value += total; shine.Peak++; } }
+### f39 guard clause with a mark | refused: it changes 'Seen' only for some of its totals, so the last tick alone 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { if (total == 0) return; shine.Value += total; shine.Seen |= 1; } }
+### f40 guard clause then armor | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (total == 0) return; shine.Value += total * armor.Value; } }
+### f42 payload with constructor chain | same as today
+public struct Hit { public int A, B; public Hit(int a) : this(a, 2) { } public Hit(int a, int b) { A = a; B = b; } }
+[TlKind] public struct Glow { public static void Combine(ref Hit total, in Hit next) { total.A += next.A; total.B += next.B; } public static void Apply(in Hit total, ref Shine shine) { shine.Value += total.A * total.B; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit(frame.Clip.Amount); }
+### f43 debug assert | refused: it calls 'Debug.Assert', which can't be checked from here
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { System.Diagnostics.Debug.Assert(total < 100000); shine.Value += total; } }
+### g1 same named derived kinds | same as today
+public static class A { public struct Purse { public int N; } } public static class B { public struct Purse { public int N; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Sum<A.Purse>))] public static A.Purse On(in TlFrame<GlowClip> frame) => new A.Purse { N = 1 }; [Feeds(typeof(Sum<B.Purse>))] public static B.Purse Two(in TlFrame<GlowClip> frame) => new B.Purse { N = 2 }; }
+[OnDemand] public partial struct View { public A.Purse P; public B.Purse Q; }
+//NORUN
+### g2 global namespace | same as today
+NOPRELUDEusing Tl; using System;
+[TlState] public partial struct Shine { public int Value; }
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; }
+### g3 keyword namespace | same as today
+NOPRELUDEusing Tl; using System;
+namespace Game.@event;
+[TlState] public partial struct Shine { public int Value; }
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; }
+//NORUN
+### g4 keyword kind and component | same as today
+[TlState] public partial struct @new { public int @int; }
+[TlKind] public struct @default { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref @new shine) => shine.@int += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(@default))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public @new @class; }
+//NORUN
+### g6 generic component | same as today
+public struct Slot<T> where T : unmanaged { public T V; public int N; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Slot<int> slot) { slot.V += total; slot.N = 2; } }
+[OnDemand] public partial struct View { public Slot<int> S; }
+//NORUN
+### g7 nullable payload of a kind the view skips | same as today
+[TlKind] public struct Glow { public static void Combine(ref int? total, in int? next) => total = next; public static void Apply(in int? total, ref Shine shine) => shine.Value = total ?? 3; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int? On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[TlKind] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Armor armor) => armor.Value = total; }
+[OnDemand] public partial struct View { public Armor Armor; }
+//NORUN
+### g8 derived kind changes what another reads | refused: it changes 'Game.Armor', which kind 'Game.Glow' reads, so every tick d
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Feeds(typeof(Set<Armor>))] public static Armor Two(in TlFrame<GlowClip> frame) => new Armor { Value = frame.Clip.Amount }; }
+### g11 vector parts then whole | same as today
+[TlKind] public struct Glow { public static void Combine(ref Tl.Mathematics.float3 total, in Tl.Mathematics.float3 next) => total += next; public static void Apply(in Tl.Mathematics.float3 total, ref Shine shine) { shine.Place.x += total.x; shine.Place += total * 2f; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Tl.Mathematics.float3 On(in TlFrame<GlowClip> frame) => new(frame.Clip.Amount, 1, frame.Clip.Soft); }
+MORE public Tl.Mathematics.float3 Place;
+### g15 hold and next | same as today
+[TlKind(Accepts = KindEntries.Both)] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; } public static void Idle(ref Shine shine) { shine.Value = -7; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Pulse(typeof(Glow), On = ClipEvent.Start)] public static int In(in TlFrame<GlowClip> frame) => 50; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 70; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { var l = Line(duration, random.Next(3) == 0, null, (0, 1 + random.Next(duration - 1), new GlowClip { Amount = random.Next(9) })); l.Hold = !l.Loops && random.Next(2) == 0; return l; }))()
+### g16 two tracks feed one kind | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Feeds(typeof(Glow))] public static int Also(in TlFrame<GlowClip> frame) => frame.WithinClip; }
+### g19 each with a static in the kind | same as today
+[TlKind(Mode = KindMode.Each)] public struct Glow { static readonly int K = 5; const int J = 2; public static void Apply(in int total, ref Shine shine) { shine.Value += total * K; shine.Peak -= J; } }
+### g20 static of the kind changes | refused: it changes 'K', which isn't one of its components
+[TlKind(Mode = KindMode.Each)] public struct Glow { static int K = 5; public static void Apply(in int total, ref Shine shine) { shine.Value += total * K++; } }
+### g21 static method on the component | same as today
+MORE public static int Three(int n) => n * 3; public void Add(int n) => this.Value += Three(n);
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak += Shine.Three(total); shine.Add(total); } }
+### g22 this swap in a method | refused: '(Value, Peak) = (Peak, Value)' is code that can't be checked
+MORE public void Swap() { (Value, Peak) = (Peak, Value); }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Swap(); } }
+### g23 this assigned in a method | same as today
+MORE public void Clear(int n) { this = default; Value = n; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Clear(total); } }
+### g24 method that calls its own | same as today
+MORE public void A(int n) { if (n > 2) { B(n); return; } Value = n; } public void B(int n) { Value = n * 2; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.A(total); } }
+### g25 method that forgets a path | refused: it changes 'Value' only for some of its totals, so the last tick alone
+MORE public void A(int n) { if (n > 2) { B(n); return; } Value = n; } public void B(int n) { if (n > 5) Value = n * 2; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.A(total); } }
+### g26 early return hides a later write | refused: it changes 'Value' only for some of its totals, so the last tick alone
+MORE public bool A(int n) { if (n > 2) return true; Value = n; return false; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.A(total); } }
+### g27 early return in helper does not guard caller | same as today
+[TlKind] public struct Glow { static void Quiet(int n) { if (n > 2) return; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Quiet(total); shine.Value = total; } }
+### g28 early return in a helper with a place does not guard caller | same as today
+[TlKind] public struct Glow { static void Part(int n, ref int p) { p = 1; if (n > 2) return; p = 2; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Part(total, ref shine.Peak); shine.Value = total; } }
+### g29 armor return then total return | refused: it changes 'Value' only for some of its totals, so the last tick alone
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 2) return; if (total > 2) return; shine.Value = total; } }
+### g30 total return after everything is set | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; if (total > 2) return; shine.Value = 7; } }
+### g31 total return, new field after | refused: it changes 'Peak' only for some of its totals, so the last tick alone 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; if (total > 2) return; shine.Peak = 7; } }
+### g32 nested armor and total set | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value = 0; if (armor.Value > 2) { if (total > 2) shine.Value = total; else return; shine.Value++; }  } }
+### g33 add in both, armor only | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 2) shine.Value += total; else shine.Value -= total * 2; } }
+### g34 add under a total check beside linear | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; if (total > 3) shine.Peak += total; } }
+### g35 add in only one path of a total switch with armor | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (total) { case 1: shine.Value += armor.Value; break; } } }
+### g36 const pattern on fixed bool | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (armor.Value > 3) { case true: shine.Value = total; break; case false: shine.Peak = total; break; } } }
+### g37 or then total return | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Seen |= 1; shine.Value += total; if (total > 4) return; shine.Value++; } }
+### g38 set twice different constants | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 1; shine.Peak = 2; } }
+### g39 set by total check of constants | refused: it adds to one field and replaces another, 'Value' and 'Peak'; split i
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Peak = 1; if (total > 3) shine.Peak = 2; } }
+### g40 set in both arms the same | refused: it adds to one field and replaces another, 'Value' and 'Peak'; split i
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; if (total > 3) shine.Peak = 2; else shine.Peak = 1; } }
+### h2 out argument first | refused: it looks at 'shine.Peak', a value that it changes itself, so every tic
+[TlKind] public struct Glow { static void Fill(int n, out int a) => a = n * 2; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Fill(total, out shine.Peak); } }
+### h3 mixer with memory | same as today
+NOPRELUDEusing Tl; using System;
+namespace Game;
+[TlState] public partial struct Shine { public int Value; }
+public struct GlowClip { public int Amount; public float Soft; }
+public struct Mixer : IBlend<GlowClip> { public int Any; public void Blend(in GlowClip first, in GlowClip second, float factor, out GlowClip result) => result = new GlowClip { Amount = first.Amount + ++Any }; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITrack<Mixer, GlowClip> { [Feeds(typeof(Glow))] public static int On(in Frame<Mixer, GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Shine Shine; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { var l = Line<GlowClip>(20, true, null, (0, 12, new GlowClip { Amount = 1 }), (6, 20, new GlowClip { Amount = 3 })); l.Tracks[0].Type = typeof(Mixer); l.Tracks[0].Data = Raw(default(Mixer)); return l; }))()
+### h4 mixer with settings | same as today
+NOPRELUDEusing Tl; using System;
+namespace Game;
+[TlState] public partial struct Shine { public int Value; }
+public struct GlowClip { public int Amount; public float Soft; }
+public struct Mixer : IBlend<GlowClip> { public int Any; public void Blend(in GlowClip first, in GlowClip second, float factor, out GlowClip result) { result = first; result.Amount += (int)(second.Amount * factor * 10) + Any; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITrack<Mixer, GlowClip> { [Feeds(typeof(Glow))] public static int On(in Frame<Mixer, GlowClip> frame) => frame.Clip.Amount + frame.Track.Any; }
+[OnDemand] public partial struct View { public Shine Shine; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { var l = Line<GlowClip>(20, true, null, (0, 12, new GlowClip { Amount = 1 }), (6, 20, new GlowClip { Amount = 3 })); l.Tracks[0].Type = typeof(Mixer); l.Tracks[0].Data = Raw(new Mixer { Any = 3 }); return l; }))()
+### h5 declared sum | same as today
+[TlKind(Combine = KindCombine.Sum)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; shine.Seen |= 1; } }
+### h6 declared max | same as today
+[TlKind(Combine = KindCombine.Max)] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 1; } }
+### h7 declared pick | same as today
+public struct Hit { public int P; public int D; }
+[TlKind(Combine = KindCombine.Pick, Priority = "P")] public struct Glow { public static void Combine(ref Hit total, in Hit next) { if (next.P >= total.P) total = next; } public static void Apply(in Hit total, ref Shine shine) { shine.Value += total.D; shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Hit On(in TlFrame<GlowClip> frame) => new Hit { P = frame.WithinClip & 1, D = frame.Clip.Amount }; }
+### h8 declared or | same as today
+[TlKind(Combine = KindCombine.Or)] public struct Glow { public static void Combine(ref int total, in int next) => total |= next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+### h9 associative | same as today
+[TlKind(Associative = true)] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Min(total, next); public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + frame.WithinClip; }
+### h10 pulses only associative with armor | same as today
+[TlKind(Accepts = KindEntries.Pulses, Associative = true)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total * armor.Value; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Pulse(typeof(Glow), On = ClipEvent.Start)] public static int In(in TlFrame<GlowClip> frame) => frame.Clip.Amount * 3; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => 7; }
+### h11 pulse reads flags | same as today
+[TlKind(Accepts = KindEntries.Both)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => (int)frame.Flags; [Pulse(typeof(Glow), On = ClipEvent.End)] public static int Out(in TlFrame<GlowClip> frame) => frame.Has(FrameFlags.Interrupted) ? 100 : 7; }
+### h12 double place from a float total with another component | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, in Armor armor, ref Shine shine) { shine.D += total * armor.Value; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Soft + 0.1f; }
+MORE public double D;
+### h13 double place from a float total | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref Shine shine) { shine.D += total * 3; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Soft + 0.1f; }
+MORE public double D;
+### h15 named arguments out of order | same as today
+[TlKind] public struct Glow { static void Put(int by, ref int a, ref int b, int more = 4) { a = by; b = more; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Put(b: ref shine.Value, by: total, a: ref shine.Peak); } }
+### h16 params array | same as today
+[TlKind] public struct Glow { static int Most(params int[] n) { var m = n[0]; for (var i = 1; i < n.Length; i++) if (n[i] > m) m = n[i]; return m; } public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += Most(total, 3, 2); } }
+### h17 local struct with | same as today
+public record struct Hit(int A, int B);
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { var h = new Hit(total, 1); h = h with { B = total * 2 }; shine.Value += h.A + h.B; } }
+### h18 local array read | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { var n = new int[] { 1, 2, total }; shine.Value += n[total & 1] + n[2]; } }
+### h19 local array changed | refused: it changes 'n[0]', which isn't one of its components
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { var n = new int[3]; n[0] = total; shine.Value += n[0]; } }
+### h20 switch on enum without default | same as today
+public enum Mood { Calm, Glad }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch ((Mood)(armor.Value & 1)) { case Mood.Calm: shine.Value = total; break; case Mood.Glad: shine.Value = 1; break; } } }
+### h21 struct method through a ref local | same as today
+public struct Pos { public int X, Y; public void Move(int n) { X += n; Y -= n; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { ref var p = ref shine.P; p.Move(total); p.X++; } }
+MORE public Pos P;
+### h22 ref local of ref local | same as today
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { ref var p = ref shine.P; ref var x = ref p.X; x = total; p.Y = x + 1; ref var q = ref p; q.X = 5; } }
+MORE public Pos P;
+### h23 method returning a value ignored | same as today
+MORE public int Take(int n) { Value -= n; return n; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Take(total); } }
+### h24 method value used | refused: it looks at 'shine', a value that it changes itself, so every tick dep
+MORE public int Take(int n) { Value -= n; return n; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Peak += shine.Take(total); } }
+### h25 discard assigned | refused: it looks at 'shine', a value that it changes itself, so every tick dep
+MORE public int Take(int n) { Value -= n; return n; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { _ = shine.Take(total); } }
+### h26 constant on the left | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = 3 + shine.Value; shine.Peak = -total + shine.Peak; } }
+### h27 subtract from a constant | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value = 3 - shine.Value; } }
+### h28 user struct place with an operator | refused: 'shine.F += new Fp { Raw = total }' depends on the value that it chang
+public struct Fp { public long Raw; public static Fp operator +(Fp a, Fp b) => new Fp { Raw = a.Raw + b.Raw }; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.F += new Fp { Raw = total }; } }
+MORE public Fp F;
+### h29 raw of a user struct | same as today
+public struct Fp { public long Raw; public static Fp operator +(Fp a, Fp b) => new Fp { Raw = a.Raw + b.Raw }; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.F.Raw += total * 65536L; } }
+MORE public Fp F;
+### h30 implicit conversion amount | same as today
+public struct Fp { public int Raw; public static implicit operator int(Fp a) => a.Raw / 2; }
+[TlKind] public struct Glow { public static void Combine(ref Fp total, in Fp next) => total.Raw += next.Raw; public static void Apply(in Fp total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Fp On(in TlFrame<GlowClip> frame) => new Fp { Raw = frame.Clip.Amount }; }
+### h31 implicit conversion amount with armor | refused: it also reads another component, and what it adds isn't its total, in 
+public struct Fp { public int Raw; public static implicit operator int(Fp a) => a.Raw / 2; }
+[TlKind] public struct Glow { public static void Combine(ref Fp total, in Fp next) => total.Raw += next.Raw; public static void Apply(in Fp total, in Armor armor, ref Shine shine) => shine.Value += total * armor.Value; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Fp On(in TlFrame<GlowClip> frame) => new Fp { Raw = frame.Clip.Amount }; }
+### h32 long to int to long | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Big += (int)(total * 3000000000L); } }
+### h33 narrow twice | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += (short)(total * 20000); shine.Big += (byte)(total * 100); } }
+### h34 narrow twice with armor | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += (short)(total * 20000) * armor.Value; } }
+### h35 unsigned widening with armor | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref uint total, in uint next) => total += next; public static void Apply(in uint total, in Armor armor, ref Shine shine) => shine.Big += (long)total * armor.Value; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static uint On(in TlFrame<GlowClip> frame) => (uint)frame.Clip.Amount * 900000000u; }
+### h36 int to uint with armor | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.U += (uint)total * (uint)armor.Value; } }
+MORE public uint U;
+### h37 shift with armor | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { shine.Value += total << armor.Value; } }
+### h38 double rate | same as today
+[TlKind] public struct Glow { public static void Combine(ref double total, in double next) => total += next; public static void Apply(in double total, in Armor armor, ref Shine shine) { shine.D -= total * armor.Rate; shine.Soft += (float)(total * 0.5); shine.Seen |= 1; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static double On(in TlFrame<GlowClip> frame) => frame.Clip.Soft * 0.1; }
+MORE public double D;
+### h39 scaled local with armor | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var hurt = total * armor.Value; var half = -hurt; shine.Value -= hurt; shine.Peak += half + total; } }
+### h40 scaled local rewritten | refused: it also reads another component, and what it adds isn't its total, in 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { var hurt = total * armor.Value; hurt = Math.Min(hurt, 10); shine.Value -= hurt; } }
+### i5 classic extension by ref | same as today
+public static class Ext { public static void Hit(this ref Shine s, int by) => s.Value -= by; public static int Half(this int n) => n / 2; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Hit(total); shine.Peak += total.Half(); } }
+### i7 readonly span over a table | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { ReadOnlySpan<int> t = Settings.Table; shine.Value = t[total & 7]; } }
+### i8 span property from new array | same as today
+[TlKind] public struct Glow { static ReadOnlySpan<int> Steps => new int[] { 5, 6 }; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = Steps[total & 1]; } }
+### i9 span property from a collection expression (harmless code) | refused: '[5, 6]' is code that can't be checked
+[TlKind] public struct Glow { static ReadOnlySpan<int> Steps => [5, 6]; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = Steps[total & 1]; } }
+### i10 static array of structs | same as today
+public struct Tier { public int Low; public float Rate; }
+[TlKind] public struct Glow { static class R { public static readonly Tier[] T = [new Tier { Low = 3, Rate = 0.5f }, new Tier { Low = 5 }]; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = R.T[total & 1].Low; shine.Soft = R.T[1].Rate; } }
+### i11 table row copied and changed | same as today
+public struct Tier { public int Low; }
+[TlKind] public struct Glow { static class R { public static readonly Tier[] T = [new Tier { Low = 3 }, new Tier { Low = 5 }]; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var tier = R.T[total & 1]; tier.Low += 5; shine.Value = tier.Low; } }
+### i12 random by total | refused: 'new Random(total).Next(9)' is code that can't be checked
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = new Random(total).Next(9); } }
+### i13 local xorshift | same as today
+public struct Dice { public uint S; public uint Next() { S ^= S << 13; S ^= S >> 17; return S ^= S << 5; } }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { var d = new Dice { S = (uint)total + 7u }; d.Next(); shine.Value = (int)(d.Next() % 6); } }
+### i14 static readonly dice struct | same as today
+public struct Dice { public uint S; public uint Next() { S ^= S << 13; S ^= S >> 17; return S ^= S << 5; } }
+[TlKind] public struct Glow { static class R { public static readonly Dice D = new Dice { S = 9 }; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = (int)(R.D.Next() % 6) + total; } }
+### i15 alias then part | same as today
+public struct Pos { public int X, Y; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { ref var p = ref shine.P; shine.P.X = total; p = default; p.Y = shine.P.X + 1; } }
+MORE public Pos P;
+### i16 settled in caller read in helper | same as today
+[TlKind] public struct Glow { static void Copy(ref Shine s) { s.Peak = s.Value; if (s.Peak > 3) s.Value = 1; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Value = total; Copy(ref shine); } }
+### i17 settled in helper read in caller | same as today
+[TlKind] public struct Glow { static void Init(ref Shine s, int n) { if (n > 3) { s.Value = 1; return; } s.Value = n; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Init(ref shine, total); shine.Peak = shine.Value + 1; } }
+### i18 settled in one helper path only | refused: it looks at 'shine.Value', a value that it changes itself, so every ti
+[TlKind] public struct Glow { static void Init(ref Shine s, int n) { if (n > 3) { return; } s.Value = n; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Init(ref shine, total); shine.Peak = shine.Value + 1; } }
+### i19 throwing path skips a set | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total > 100) throw new Exception(); else shine.Value = total; shine.Peak = shine.Value; } }
+### i20 helper that throws on a path | same as today
+[TlKind] public struct Glow { static void Init(ref Shine s, int n) { if (n > 100) throw new Exception(); s.Value = n; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { Init(ref shine, total); shine.Peak = shine.Value; } }
+### i21 two views | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; shine.Seen |= 1; } }
+[OnDemand] public partial struct View { public Shine Shine; }
+[OnDemand] public partial struct Second { public Armor A; public Shine B; }
+//NORUN
+### i22 view with members | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+[OnDemand] public partial struct View { public Shine Shine; public const int N = 3; public static int Count; public int Alive => Shine.Value; }
+//NORUN
+### i23 unused component | same as today
+public struct Extra { public int Q; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+[OnDemand] public partial struct View { public Shine Shine; public Extra Extra; }
+### i24 one kind two components | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Armor armor, ref Shine shine) { shine.Value += total; armor.Value -= total; shine.Seen |= 1; } }
+### i25 put one component add to another | refused: it adds to one field and replaces another, 'Value' and 'Value'; split 
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Armor armor, ref Shine shine) { shine.Value += total; armor.Value = total; } }
+### i26 set one component add to another | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Armor armor, ref Shine shine) { shine.Value += total; armor.Rate = 2f; } }
+### i27 hidden write to a reset component | refused: it changes 'armor.Keep', which isn't one of its components
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Armor armor, ref Shine shine) { shine.Value += total; armor = default; armor.Keep = total; } }
+### j3 obsolete helper | same as today
+[TlKind] public struct Glow { [Obsolete("old")] static int Old(int n) => n; public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += Old(total); } }
+### j5 readonly field in a component | same as today
+MORE public readonly int Max;
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+### j6 readonly added through whole | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine = new Shine(total); } }
+MORE public readonly int Max; public Shine(int m) { this = default; Max = m; }
+### j7 private field put | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Put(total); } }
+MORE int _hp; public void Put(int by) { _hp = by; Value = by; }
+### j8 private field or beside add | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Put(total); } }
+MORE int _hp; public void Put(int by) { _hp |= 3; Value += by; }
+### j9 private set mark beside add | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Put(total); } }
+MORE int _hp; public void Put(int by) { _hp = 3; Value += by; }
+### j10 private or in a last kind over private add | same as today
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { shine.Put(total); } }
+MORE int _hp; public void Put(int by) { _hp |= 3; Value = by; }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total;  } }
+public struct OtherClip { public int Amount; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+public struct OtherTrack : ITlTrack<OtherClip> { [Feeds(typeof(Other))] public static int On(in TlFrame<OtherClip> frame) => frame.Clip.Amount; }
+//MAKE i % 2 == 0 ? Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new GlowClip { Amount = 1 + random.Next(5) })) : Line(duration, random.Next(2) == 0, null, (random.Next(3), 3 + random.Next(duration - 2), new OtherClip { Amount = 1 + random.Next(5) }))
+### j12 derived sum beside a kind on one field | same as today
+public struct Purse { public int A; public int B; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = Math.Max(total, next); public static void Apply(in int total, ref Purse purse) { purse.A += total; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Sum<Purse>))] public static Purse On(in TlFrame<GlowClip> frame) => new Purse { A = 1, B = frame.Clip.Amount }; [Feeds(typeof(Glow))] public static int Two(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+[OnDemand] public partial struct View { public Purse Purse; }
+### j14 derived set of a component with private fields | same as today
+public struct Purse { public int A; int _b; public static Purse Of(int n) => new Purse { A = n, _b = n * 2 }; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Set<Purse>))] public static Purse On(in TlFrame<GlowClip> frame) => Purse.Of(frame.Clip.Amount); }
+[OnDemand] public partial struct View { public Purse Purse; }
+### j15 union payload read narrow (harmless code) | refused: is nullable or has fields that overlap
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)] public struct Un { [System.Runtime.InteropServices.FieldOffset(0)] public int Whole; [System.Runtime.InteropServices.FieldOffset(0)] public byte Low; }
+[TlKind] public struct Glow { public static void Combine(ref Un total, in Un next) => total.Whole += next.Whole; public static void Apply(in Un total, in Armor armor, ref Shine shine) { shine.Value += total.Whole * armor.Value; shine.Seen += total.Low; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Un On(in TlFrame<GlowClip> frame) => new Un { Whole = frame.Clip.Amount * 77 }; }
+### j16 union payload read narrow alone | refused: is nullable or has fields that overlap
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)] public struct Un { [System.Runtime.InteropServices.FieldOffset(0)] public int Whole; [System.Runtime.InteropServices.FieldOffset(1)] public byte High; }
+[TlKind] public struct Glow { public static void Combine(ref Un total, in Un next) => total.Whole += next.Whole; public static void Apply(in Un total, ref Shine shine) { shine.Value += total.Whole; shine.Seen += total.High; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Un On(in TlFrame<GlowClip> frame) => new Un { Whole = frame.Clip.Amount * 77 }; }
+### j17 union payload both summed with armor | refused: is nullable or has fields that overlap
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit)] public struct Un { [System.Runtime.InteropServices.FieldOffset(0)] public int A; [System.Runtime.InteropServices.FieldOffset(0)] public int B; }
+[TlKind] public struct Glow { public static void Combine(ref Un total, in Un next) { total.A += next.A; } public static void Apply(in Un total, in Armor armor, ref Shine shine) { shine.Value += total.A * armor.Value + total.B * armor.Value; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static Un On(in TlFrame<GlowClip> frame) => new Un { A = frame.Clip.Amount }; }
+### d1 foreign mixer reads a static | refused: 
+LIB using Tl; namespace Rules; public static class Mood { public static int Level = 2; } public struct Mixer : IBlend<Hit> { public int Any; public void Blend(in Hit first, in Hit second, float factor, out Hit result) => result = new Hit { Amount = first.Amount + Mood.Level++ }; } public struct Hit { public int Amount; public float Soft; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total; } }
+public struct GlowTrack : ITrack<Rules.Mixer, Rules.Hit> { [Feeds(typeof(Glow))] public static int On(in Frame<Rules.Mixer, Rules.Hit> frame) => frame.Clip.Amount; }
+//MAKE ((Func<Tl.Gen.Tlb.TypedTimeline>)(() => { var l = Line<Rules.Hit>(20, true, null, (0, 12, new Rules.Hit { Amount = 1 }), (6, 20, new Rules.Hit { Amount = 3 })); l.Tracks[0].Type = typeof(Rules.Mixer); l.Tracks[0].Data = Raw(default(Rules.Mixer)); return l; }))()
+public static class Mix { }
+### d2 foreign union in a component | refused: 
+LIB using System.Runtime.InteropServices; namespace Rules; [StructLayout(LayoutKind.Explicit)] public struct Un { [FieldOffset(0)] public int Whole; [FieldOffset(0)] public byte Low; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Un.Whole += total; shine.Un.Low |= 1; } }
+MORE public Rules.Un Un;
+### d4 foreign constant | same as today
+LIB namespace Rules; public static class R { public const int K = 3; public static readonly int[] T = [1, 2, 3]; public static int Now => 3; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total * Rules.R.K + Rules.R.T[1]; } }
+### d5 foreign property | refused: it uses 'Rules.R.Now', which can change between ticks or can't be chec
+LIB namespace Rules; public static class R { public static int Now => 3; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total * Rules.R.Now; } }
+### d6 foreign mutable static | refused: it uses 'Rules.R.Now', which can change between ticks
+LIB namespace Rules; public static class R { public static int Now = 3; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) { shine.Value += total * Rules.R.Now; } }
+### e1 a kind declared downstream of the view | refused: 
+LIB using Tl; namespace Rules; [TlState] public partial struct Shine { public int Value; public int Peak; } [TlKind] public struct Hurt { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value -= total; } public struct HurtClip { public int Amount; } public struct HurtTrack : ITlTrack<HurtClip> { [Feeds(typeof(Hurt))] public static int On(in TlFrame<HurtClip> frame) => frame.Clip.Amount; } [OnDemand] public partial struct View { public Shine Shine; }
+NOPRELUDEusing Tl; using System; using Rules;
+namespace Game;
+//BOTH
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Heal { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Heal))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+//partial struct Shine { public int Value; public int Peak; }
+//[OnDemand] public Shine Shine;
+### huge amounts with no Combine | same as today
+[TlKind(Mode = KindMode.Each)] public struct Glow { public static void Apply(in float next, ref Shine shine) => shine.Soft += next; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 5 ? 1e30f : 1f; }
+### huge amounts with armor and a flag | same as today
+[TlKind] public struct Glow { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, in Armor armor, ref Shine shine) { shine.Soft -= total * armor.Value; shine.Seen |= 2; } }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static float On(in TlFrame<GlowClip> frame) => frame.Clip.Amount == 5 ? 1e30f : 1f; }
+### an unrelated kind of a later project that is named | same as today
+LIB using Tl; namespace Rules; [TlState] public partial struct Shine { public int Value; public int Peak; } [TlKind] public struct Hurt { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value -= total; } public struct HurtClip { public int Amount; } public struct HurtTrack : ITlTrack<HurtClip> { [Feeds(typeof(Hurt))] public static int On(in TlFrame<HurtClip> frame) => frame.Clip.Amount; } [OnDemand("Game.Dim")] public partial struct View { public Shine Shine; }
+NOPRELUDEusing Tl; using System; using Rules;
+namespace Game;
+[TlState] public partial struct Lamp { public int Value; }
+public struct GlowClip { public int Amount; public float Soft; }
+[TlKind] public struct Dim { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Lamp lamp) => lamp.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Dim))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
+//partial struct Shine { public int Value; public int Peak; }
+//[OnDemand] public Shine Shine;

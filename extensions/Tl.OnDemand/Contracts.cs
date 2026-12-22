@@ -3,8 +3,9 @@ using System.ComponentModel;
 namespace Tl;
 
 [AttributeUsage(AttributeTargets.Struct)]
-public sealed class OnDemandAttribute : Attribute
+public sealed class OnDemandAttribute(params string[] unrelatedKinds) : Attribute
 {
+    public string[] UnrelatedKinds { get; } = unrelatedKinds;
 }
 
 [Flags]
@@ -23,6 +24,7 @@ public enum OnDemandTraits : byte
 public unsafe interface IOnDemandRow
 {
     int KindCount { get; }
+    string Known { get; }
     void Kinds<TVisitor>(ref TVisitor visitor) where TVisitor : struct, IOnDemandVisitor;
     ulong Column<T>(out int offset) where T : unmanaged;
 }
@@ -52,4 +54,5 @@ public unsafe interface IOnDemandKind<TValue, TDelta, TSum>
     void Add(ref TSum sum, in TDelta delta, long times);
     void Add(ref TSum sum, in TSum other, long times);
     TDelta Total(in TSum sum);
+    bool Rough(in TSum sum);
 }

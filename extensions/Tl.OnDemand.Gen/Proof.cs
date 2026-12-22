@@ -54,6 +54,7 @@ internal sealed class Purity(CSharpCompilation compilation)
     readonly HashSet<ISymbol> _seen = new(SymbolEqualityComparer.Default);
     internal string? Why { get; private set; }
     internal SyntaxNode? Where { get; private set; }
+    internal SyntaxNode? Throws { get; private set; }
 
     internal static bool Vector(ITypeSymbol? type, bool whole = true) => type is INamedTypeSymbol { IsValueType: true } named && (named.ContainingNamespace?.ToDisplayString(), named.Name) is
         ("Tl.Mathematics" or "Unity.Mathematics", "float2" or "float3" or "float4" or "double2" or "double3" or "double4") or ("System.Numerics" or "UnityEngine", "Vector2" or "Vector3" or "Vector4")
@@ -100,7 +101,12 @@ internal sealed class Purity(CSharpCompilation compilation)
 
     void Walk(IOperation operation)
     {
-        if (Why is not null || operation is IThrowOperation) return;
+        if (Why is not null) return;
+        if (operation is IThrowOperation)
+        {
+            Throws ??= operation.Syntax;
+            return;
+        }
         if (!Followed.Contains(operation.Kind) || operation is IBranchOperation { BranchKind: BranchKind.GoTo } or IForEachLoopOperation or ILoopOperation { LoopKind: not (LoopKind.For or LoopKind.While) })
         {
             Refuse(operation.Syntax, $"'{Brief(operation.Syntax)}' is code that can't be checked");
@@ -221,6 +227,7 @@ internal sealed class Prover(CSharpCompilation compilation)
                 if (change.Value == Change.Add && other.Value == Change.Put || change.Key != other.Key && change.Value != other.Value && Covers(change.Key, other.Key))
                     Refuse(SyntaxOf(apply), $"it adds to one field and replaces another, '{Plainly(change.Key)}' and '{Plainly(other.Key)}'; split it into two kinds");
         var adds = changes.Any(static c => c.Value == Change.Add);
+        if (adds && pure.Throws is { } thrown) Refuse(thrown, "it throws, but what it adds is worked out before anyone reads it");
         if (idle is not null && Why is null)
         {
             var rest = new Prover(compilation);
@@ -422,7 +429,7 @@ internal sealed class Prover(CSharpCompilation compilation)
             }
             branches.Add(() =>
             {
-                foreach (var inner in section.Body)
+                foreach (var inner in section.Body.SelectMany(static o => o is IBlockOperation block ? block.Operations : (IEnumerable<IOperation>)[o]))
                     if (inner is IBranchOperation { BranchKind: BranchKind.Break }) break;
                     else Do(inner);
             });
@@ -473,7 +480,7 @@ internal sealed class Prover(CSharpCompilation compilation)
                     if (own is not null && PlaceOf(Bare(own, set.Target.Type)) == place)
                     {
                         Use(Bare(own, set.Target.Type));
-                        Add(set, place, amount!, set.Target.Type);
+                        Add(set, place, amount!);
                         break;
                     }
                 }
@@ -491,7 +498,7 @@ internal sealed class Prover(CSharpCompilation compilation)
                     Of(change.Value);
                     Write(change.Syntax, place, Change.Put);
                 }
-                else if (change.OperatorKind is BinaryOperatorKind.Add or BinaryOperatorKind.Subtract && Usual(change.OperatorMethod, change.Type)) Add(change, place, change.Value, change.Target.Type);
+                else if (change.OperatorKind is BinaryOperatorKind.Add or BinaryOperatorKind.Subtract && Usual(change.OperatorMethod, change.Type)) Add(change, place, change.Value);
                 else if (change.OperatorKind == BinaryOperatorKind.Or && change.OperatorMethod is null && Of(change.Value) == Reads.Fixed) Write(change.Syntax, place, Change.Or);
                 else Refuse(change.Syntax, $"'{Purity.Brief(change.Syntax)}' depends on the value that it changes, so every tick depends on the one before");
                 break;
@@ -514,9 +521,9 @@ internal sealed class Prover(CSharpCompilation compilation)
         return operation;
     }
 
-    void Add(IOperation at, string place, IOperation amount, ITypeSymbol? field)
+    void Add(IOperation at, string place, IOperation amount)
     {
-        _linear &= Of(amount) == Reads.Scaled && Now != Often.ByTotal && Keeps(amount.Type, field);
+        _linear &= Of(amount) == Reads.Scaled && Now != Often.ByTotal;
         Write(at.Syntax, place, Change.Add);
     }
 

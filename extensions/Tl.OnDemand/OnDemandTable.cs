@@ -115,7 +115,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         get
         {
-            var bytes = (long)_entities * (_stride + _plan.MemoBytes) + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record);
+            var bytes = (long)_entities * (_stride + _plan.MemoBytes) + _plan.Bytes + _spilled + (long)_due.Capacity * sizeof(ulong) + (long)_side.Capacity * sizeof(SparseRows<Side>.Record) + (_depth + 1L) * sizeof(Frame);
             for (var i = 0; i <= _depth; i++) bytes += _frames[i].Capacity;
             return bytes;
         }
@@ -154,6 +154,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if ((uint)entity >= (uint)_entities) Outside(entity);
         if (ahead < 0 || ahead > int.MaxValue - Now) throw new ArgumentOutOfRangeException(nameof(ahead));
         if (ahead == 0) return Read<T>(entity);
+        if (_plan.Epoch != _world.PlaybackEpoch) throw new InvalidOperationException("The library was reloaded; call Tick before reading ahead.");
         var head = At(entity);
         var due = DueOf(entity, head);
         return due == 0 || due > Now - head->Anchor + ahead ? ReadAt<T>(head, Now + ahead, entity, false) : Foresee<T>(entity, Now + ahead);
@@ -197,12 +198,12 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var items = stackalloc Piece[Rooms];
         var history = new Elapsed { Plans = plan.Kinds, Motion = plan.Motion, Slots = slots, Count = count, Ticks = ticks, Memos = memos, Keep = keep };
         history.Open(items, Rooms);
-        if (history.Pieces.Count > Rooms) Crowded(plan, history, columns, row);
-        else Evaluate(plan, in history, columns, row);
+        if (history.Pieces.Count > Rooms) Crowded(plan, &history, columns, row);
+        else Evaluate(plan, &history, columns, row);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Evaluate(Plan<TRow> plan, in Elapsed history, ulong columns, TRow* row)
+    static void Evaluate(Plan<TRow> plan, Elapsed* history, ulong columns, TRow* row)
     {
         if (plan.Tangled) new Woven { History = history, Row = row }.Run<TRow>(plan.KindCount);
         else
@@ -213,12 +214,12 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static void Crowded(Plan<TRow> plan, Elapsed history, ulong columns, TRow* row)
+    static void Crowded(Plan<TRow> plan, Elapsed* history, ulong columns, TRow* row)
     {
-        var room = history.Pieces.Count;
+        var room = history->Pieces.Count;
         var items = Zeroed<Piece>(room);
-        history.Open(items, room);
-        try { Evaluate(plan, in history, columns, row); }
+        history->Open(items, room);
+        try { Evaluate(plan, history, columns, row); }
         finally { NativeMemory.AlignedFree(items); }
     }
 
@@ -474,9 +475,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             {
                 var item = _due.Items[i];
                 var other = At((int)(uint)item);
-                var wait = DueOf((int)(uint)item, other);
-                if (wait != 0 && other->Anchor + wait - 1 == (int)(item >> 32)) _due.Items[kept++] = item;
+                if (other->Anchor < 0 || DueOf((int)(uint)item, other) is var wait && (wait == 0 || other->Anchor + wait - 1 != (int)(item >> 32))) continue;
+                other->Anchor = ~other->Anchor;
+                _due.Items[kept++] = item;
             }
+            for (var i = 0; i < kept; i++) At((int)(uint)_due.Items[i])->Anchor ^= -1;
             _due.Renew(kept);
         }
         _due.Push(head->Anchor + due - 1, entity);
@@ -508,7 +511,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
     public void Rewind(int tick)
     {
-        if (_depth == 0 || tick > Now || tick < Now - _kept) throw new ArgumentOutOfRangeException(nameof(tick), $"Tick {tick} can't be reached from tick {Now}: this table keeps {_kept} earlier ticks. Pass a larger rewindTicks to keep more.");
+        if (_depth == 0 || tick > Now || tick < Now - _kept) throw new ArgumentOutOfRangeException(nameof(tick), $"Tick {tick} can't be reached from tick {Now}: this table can go back {_kept} ticks now and keeps up to {_depth}. Pass a larger rewindTicks to keep more.");
         RequestQueue.Clear(_requests);
         for (var at = Now; at >= tick; at--)
         {
@@ -604,7 +607,6 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     [MethodImpl(MethodImplOptions.NoInlining)]
     T Foresee<T>(int entity, int until) where T : unmanaged
     {
-        if (_plan.Epoch != _world.PlaybackEpoch) throw new InvalidOperationException("The library was reloaded; call Tick before reading ahead.");
         var sandbox = Interlocked.Exchange(ref _spare, null) ?? new(this);
         try
         {

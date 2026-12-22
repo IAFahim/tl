@@ -38,7 +38,7 @@ public static class Rig
     static bool Same(object a, object b)
     {
         var type = a.GetType();
-        if (type.IsPrimitive || type.IsEnum) return a is float x ? System.Math.Abs(x - (float)b) <= 1e-3 * (1 + System.Math.Abs(x)) : a is double y ? System.Math.Abs(y - (double)b) <= 1e-6 * (1 + System.Math.Abs(y)) : a.Equals(b);
+        if (type.IsPrimitive || type.IsEnum) return a is float x ? x.Equals((float)b) || System.Math.Abs(x - (float)b) <= 1e-3 * (1 + System.Math.Abs(x)) : a is double y ? y.Equals((double)b) || System.Math.Abs(y - (double)b) <= 1e-6 * (1 + System.Math.Abs(y)) : a.Equals(b);
         foreach (var f in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)) if (!Same(f.GetValue(a), f.GetValue(b))) return false;
         return true;
     }

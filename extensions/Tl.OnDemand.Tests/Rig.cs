@@ -190,7 +190,7 @@ public sealed class Today : IDisposable
     public void Tick()
     {
         World.Tick(Players);
-        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C3_Life = _bitten, C4_Gold = _gold, C5_Bank = _bank, C6_Ore = _ore, C7_Orbit = _orbit, C8_Mix = _mix, C9_Height = _height, C10_Score = _score, C11_Stance = _stance, C12_Shield = _shield }.Run(World, Players);
+        new Tl.Generated.TlAuto_Tl_OnDemand_Tests { C0_Rage = _rage, C1_Trail = _trail, C2_Heat = _heat, C3_Life = _bitten, C4_Gold = _gold, C5_Bank = _bank, C6_Ore = _ore, C7_Orbit = _orbit, C8_Mix = _mix, C9_Height = _height, C10_Purse = new Purse[_rage.Length], C11_Fee = new Fee[_rage.Length], C12_Score = _score, C13_Stance = _stance, C14_Shield = _shield }.Run(World, Players);
         new KindPure.Movement { Motion = _motion, WalkStat = _walk, JumpPower = _jump, Stamina = _stamina }.Run(World, Players);
         new KindPure.Vitals { Health = _health }.Run(World, Players);
         new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = _force }.Run(World, Players);

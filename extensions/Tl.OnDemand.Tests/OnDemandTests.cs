@@ -37,7 +37,7 @@ public sealed unsafe class OnDemandTests
         for (var i = 0; i < 10; i++) { table.Tick(); plain.Tick(); }
         table.Rewind(7);
         Assert.Equal(7, table.Now);
-        Assert.Contains("keeps 0 earlier ticks", Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(6)).Message);
+        Assert.Contains("can go back 0 ticks", Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(6)).Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => plain.Rewind(10));
     }
 

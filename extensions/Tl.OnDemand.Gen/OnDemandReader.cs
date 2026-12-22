@@ -12,7 +12,7 @@ internal sealed record OnDemandColumn(string Name, string TypeName, IReadOnlyLis
 
 internal sealed record OnDemandKind(KindDecl Kind, ulong Writes, IReadOnlyList<OnDemandLane> Sums, bool OnRow, KindProof Proof);
 
-internal sealed record OnDemandRow(string Namespace, string Name, string Id, SystemAssignment Assignment, IReadOnlyList<OnDemandColumn> Columns, IReadOnlyList<OnDemandKind> Kinds, IReadOnlyList<DeclarationDiagnostic> Diagnostics);
+internal sealed record OnDemandRow(string Namespace, string Name, string Id, SystemAssignment Assignment, IReadOnlyList<OnDemandColumn> Columns, IReadOnlyList<OnDemandKind> Kinds, string Known, IReadOnlyList<DeclarationDiagnostic> Diagnostics);
 
 internal static partial class SystemReader
 {
@@ -25,9 +25,9 @@ internal static partial class SystemReader
         var columns = new List<OnDemandColumn>();
         var fields = new List<SystemField>();
         var space = type.ContainingNamespace is { IsGlobalNamespace: false } outer ? outer.ToDisplayString() : "";
-        OnDemandRow Row(IReadOnlyList<OnDemandKind> kinds, IReadOnlyList<SystemConsumer> consumers)
+        OnDemandRow Row(IReadOnlyList<OnDemandKind> kinds, IReadOnlyList<SystemConsumer> consumers, string known = "")
             => new(space, type.Name, string.Concat(name.Select(static c => c == '_' ? "__" : char.IsLetterOrDigit(c) ? c.ToString() : "_")),
-                new SystemAssignment(new SystemDecl(name, false, 0, fields), consumers, []), columns, kinds, errors.Items);
+                new SystemAssignment(new SystemDecl(name, false, 0, fields), consumers, []), columns, kinds, known, errors.Items);
         if (!IsPartial(type) || type.ContainingType is not null || type.IsGenericType || type.IsRefLikeType || type.IsRecord || type.IsReadOnly || !type.IsUnmanagedType)
             Error("TLGEN201", $"[OnDemand] struct '{name}' must be a top-level partial struct, not a record or readonly, without type parameters or managed fields.");
         foreach (var field in type.GetMembers().OfType<IFieldSymbol>())
@@ -156,7 +156,8 @@ internal static partial class SystemReader
         if (chosen.Count == 0 && errors.Items.Count == 0)
             Error("TLGEN205", $"[OnDemand] struct '{name}' holds no component that a [TlKind] in this project or its references changes; add the components your kinds' Apply takes by ref.");
         if (chosen.Count > 64) Error("TLGEN205", $"[OnDemand] struct '{name}' is changed by {chosen.Count} kinds; split it so that each has 64 or fewer.");
-        return Row(chosen, consumers.ConvertAll(static c => c.Consumer));
+        var named = type.GetAttributes().Where(static a => a.AttributeClass?.Name == "OnDemandAttribute").SelectMany(static a => a.ConstructorArguments).Where(static a => !a.IsNull).SelectMany(static a => a.Values).Select(static v => v.Value as string ?? "");
+        return Row(chosen, consumers.ConvertAll(static c => c.Consumer), string.Join("\n", kinds.Keys.Concat(named).Distinct().OrderBy(static id => id, StringComparer.Ordinal)));
     }
 
     static bool Explicit(ITypeSymbol type)

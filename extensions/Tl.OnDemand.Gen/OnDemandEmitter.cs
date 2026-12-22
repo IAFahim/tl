@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis.CSharp;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
 
@@ -17,6 +18,7 @@ internal sealed partial class SystemEmitter
         if (row.Namespace.Length != 0) _source.Append("namespace ").Append(row.Namespace).Append("\n{\n");
         _source.Append($"unsafe partial struct @{row.Name} : global::Tl.IOnDemandRow\n{{\n");
         _source.Append($"int global::Tl.IOnDemandRow.KindCount => {row.Kinds.Count};\n");
+        _source.Append($"string global::Tl.IOnDemandRow.Known => {SymbolDisplay.FormatLiteral(row.Known, true)};\n");
         _source.Append("void global::Tl.IOnDemandRow.Kinds<TVisitor>(ref TVisitor visitor)\n{\n");
         for (var i = 0; i < row.Kinds.Count; i++)
             _source.Append($"visitor.Visit<global::TlOnDemand.{row.Id}_{i}, {row.Kinds[i].Kind.ValueTypeName}, {kinds[i]}>({i}, {row.Kinds[i].Writes}UL, default);\n");
@@ -142,6 +144,7 @@ internal sealed partial class SystemEmitter
         }
         W($"public void Add(ref {sum} sum, in {delta} delta, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += ({Wide(l.Type)})delta._{i} * ({Wide(l.Type)})times;")} }} }}");
         W(on.Sums.Count == 0 ? "" : $"public void Add(ref {sum} sum, in {sum} other, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += other._{i} * ({Wide(l.Type)})times;")} }} }}");
+        W($"public bool Rough(in {sum} sum) => {string.Join(" || ", on.Sums.Select(static (l, i) => (l, i)).Where(static s => Wide(s.l.Type) == "double").Select(static s => $"!(global::System.Math.Abs(sum._{s.i}) < 1 << 24)").Append("false"))};");
         W($"public {delta} Total(in {sum} sum) {{ {delta} __d = default; unchecked {{ {Each((i, l) => $"__d._{i} = ({l.Type})sum._{i};")} }} return __d; }}");
     }
 }

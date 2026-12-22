@@ -38,7 +38,7 @@ internal struct Memo<TSum> where TSum : unmanaged
 internal unsafe struct KindPlan
 {
     public KindClass Class;
-    public bool Marks;
+    public bool Marks, Rough;
     public int Section, Runs;
     public ulong Columns;
     public Block* Blocks;
@@ -86,7 +86,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal readonly int* Routes;
     internal readonly bool Tangled;
     internal bool Idles { get; private set; }
-    internal int MemoBytes { get; private set; }
+    internal int MemoBytes { get; set; }
     internal long Bytes { get; private set; }
 
     internal Plan(TimelineWorld world)
@@ -115,6 +115,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         {
             var bind = new Bind { Plan = this };
             default(TRow).Kinds(ref bind);
+            Recognize();
             var build = new Build { Plan = this };
             default(TRow).Kinds(ref build);
             for (var a = 0; a < KindCount; a++)
@@ -126,6 +127,16 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             Dispose();
             throw;
         }
+    }
+
+    void Recognize()
+    {
+        var fed = 0ul;
+        for (var t = 0; Rules.KindCount != 0 && t < Motion.Timelines; t++) fed |= Rules.Sec.Timelines[t].KindMask;
+        var known = default(TRow).Known.Split('\n');
+        for (; fed != 0; fed &= fed - 1)
+            if (Rules.Sec.NameOf(Tz(fed)) is var id && Array.IndexOf(known, id) < 0)
+                throw new InvalidOperationException($"The loaded library feeds kind '{id}', which {typeof(TRow).Name} was not compiled with, so what it changes would be missed. Declare {typeof(TRow).Name} in a project that sees that kind, or write [OnDemand(\"{id}\")] if it changes none of these components.");
     }
 
     internal T* Own<T>(long count) where T : unmanaged
@@ -233,105 +244,117 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         {
             var plan = Plan.Kinds + kind;
             if (plan->Section < 0) return;
-            var tape = new Tape<TValue>();
-            Plan.Record<TKind, TValue, TDelta, TSum>(kind, code, tape);
             plan->Class = (code.Traits & OnDemandTraits.Adds) == 0 ? KindClass.Last : (code.Traits & OnDemandTraits.Folds) == 0 ? KindClass.Sum : KindClass.Fold;
             plan->Marks = (code.Traits & OnDemandTraits.Marks) != 0;
-            if (plan->Marks && tape.Values.Count != 0)
-            {
-                var sample = Plan.Own<TValue>(1);
-                *sample = tape.Values[0];
-                plan->Sample = sample;
-            }
-            Plan.Store<TKind, TValue, TDelta, TSum>(plan, code, tape);
+            new Maker<TRow, TKind, TValue, TDelta, TSum>(Plan, plan, kind, code).Make();
+        }
+    }
+}
+
+internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow> all, KindPlan* plan, int kind, TKind code)
+    where TRow : unmanaged, IOnDemandRow where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+{
+    readonly List<TValue> _values = new();
+    readonly List<LastRun> _runs = new();
+    readonly List<int> _quiet = new();
+    readonly List<(int Row, int End)> _rows = new();
+    readonly int _lines = all.Motion.Timelines;
+    int _row, _at;
+
+    internal void Make()
+    {
+        try
+        {
+            Record();
+            if (plan->Marks && _values.Count != 0) plan->Sample = all.Own(_values.GetRange(0, 1));
+            Store();
+            if (!plan->Rough || plan->Class != KindClass.Sum) return;
+            plan->Class = KindClass.Fold;
+            Store();
+        }
+        catch (Exception e)
+        {
+            throw new InvalidOperationException($"Kind '{code.Id}' can't be worked out at tick {_at} of timeline {_row % _lines + 1}: {e.Message} Fix what that clip feeds it, or play the timeline on a PlaybackTable.", e);
         }
     }
 
-    sealed class Tape<TValue>
-    {
-        public readonly List<TValue> Values = new();
-        public readonly List<LastRun> Runs = new();
-        public readonly List<int> Quiet = new();
-        public readonly List<(int Row, int End)> Rows = new();
-    }
+    void Locate(int row, int start) => (_row, _at) = (row, row < _lines ? start : all.Motion.FactsOf(row).Duration - 1 - start);
 
-    void Record<TKind, TValue, TDelta, TSum>(int kind, TKind code, Tape<TValue> tape)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void Record()
     {
-        var section = Rules.Sec;
-        var bit = 1ul << Kinds[kind].Section;
+        var section = all.Rules.Sec;
+        var bit = 1ul << plan->Section;
         var mine = new List<(int Window, int Feeder, LibraryWindow Range)>();
-        for (var row = 0; row < 2 * Motion.Timelines; row++)
+        for (var row = 0; row < 2 * _lines; row++)
         {
-            var t = row % Motion.Timelines;
+            var t = row % _lines;
             var back = row != t;
             var kinds = section.Timelines + t;
-            var duration = (int)Rules.Timelines[t].Duration;
+            var duration = (int)all.Rules.Timelines[t].Duration;
             if ((kinds->KindMask & bit) == 0 || duration == 0) continue;
             mine.Clear();
             var windows = section.Windows(kinds);
-            for (var k = Rules.PairStart[t]; k < Rules.PairStart[t + 1]; k++)
+            for (var k = all.Rules.PairStart[t]; k < all.Rules.PairStart[t + 1]; k++)
             {
-                var route = Routes[Rules.Pairs[k] & 0xffff];
-                if (route >= 0 && route >> 16 == kind && section.Feeders[Rules.Pairs[k] & 0xffff].Trigger == 0) mine.Add(((int)(Rules.Pairs[k] >> 16), route & 0xffff, windows[Rules.Pairs[k] >> 16]));
+                var route = all.Routes[all.Rules.Pairs[k] & 0xffff];
+                if (route >= 0 && route >> 16 == kind && section.Feeders[all.Rules.Pairs[k] & 0xffff].Trigger == 0) mine.Add(((int)(all.Rules.Pairs[k] >> 16), route & 0xffff, windows[all.Rules.Pairs[k] >> 16]));
             }
             var events = section.Events(kinds);
             var quiet = -1;
-            var begin = tape.Runs.Count;
             for (var at = 0; at < duration; at++)
             {
-                var tick = (ushort)(back ? duration - 1 - at : at);
-                var stage = LibraryViewReader.StageAt(Rules.Timelines + t, tick);
-                var run = new LastRun { Start = at, Values = tape.Values.Count };
+                Locate(row, at);
+                var tick = (ushort)_at;
+                var stage = LibraryViewReader.StageAt(all.Rules.Timelines + t, tick);
+                var run = new LastRun { Start = at, Values = _values.Count };
                 foreach (var (window, feeder, range) in mine)
-                    if (tick >= range.Start && tick < range.End && Evaluate<TKind, TValue, TDelta, TSum>(code, t, window, feeder, tick, back, FrameFlags.None, out var value, stage))
+                    if (tick >= range.Start && tick < range.End && all.Evaluate<TKind, TValue, TDelta, TSum>(code, t, window, feeder, tick, back, FrameFlags.None, out var value, stage))
                     {
-                        tape.Values.Add(value);
+                        _values.Add(value);
                         run.Spans++;
                     }
                 for (var n = section.EventStart(kinds, tick, back ? 1 : 0); n < section.EventEnd(kinds, tick, back ? 1 : 0); n++)
                 {
-                    var route = Routes[events[n].Feeder];
+                    var route = all.Routes[events[n].Feeder];
                     if (events[n].Op < (byte)KindEventOp.PulseStart || route < 0 || route >> 16 != kind) continue;
-                    if (!Evaluate<TKind, TValue, TDelta, TSum>(code, t, events[n].Window, route & 0xffff, tick, back, FrameFlags.None, out var value, stage)) continue;
-                    tape.Values.Add(value);
+                    if (!all.Evaluate<TKind, TValue, TDelta, TSum>(code, t, events[n].Window, route & 0xffff, tick, back, FrameFlags.None, out var value, stage)) continue;
+                    _values.Add(value);
                     run.Pulses++;
                 }
-                if (at != 0 && run.Pulses == 0 && Same(tape, tape.Runs[^1], run))
+                if (at != 0 && run.Pulses == 0 && Same(_runs[^1], run))
                 {
-                    tape.Values.RemoveRange(run.Values, run.Spans);
+                    _values.RemoveRange(run.Values, run.Spans);
                     if (run.Spans != 0) quiet = at;
                     continue;
                 }
                 if (run.Spans + run.Pulses != 0) quiet = at;
-                tape.Runs.Add(run);
-                tape.Quiet.Add(run.Spans != 0 ? KindPlan.Always : quiet);
+                _runs.Add(run);
+                _quiet.Add(run.Spans != 0 ? KindPlan.Always : quiet);
             }
-            tape.Rows.Add((row, tape.Runs.Count));
+            _rows.Add((row, _runs.Count));
         }
     }
 
-    static bool Same<TValue>(Tape<TValue> tape, LastRun was, LastRun now) where TValue : unmanaged
+    bool Same(LastRun was, LastRun now)
     {
         if (was.Pulses != 0 || was.Spans != now.Spans) return false;
         for (var i = 0; i < now.Spans; i++)
         {
-            TValue a = tape.Values[was.Values + i], b = tape.Values[now.Values + i];
+            TValue a = _values[was.Values + i], b = _values[now.Values + i];
             if (!new ReadOnlySpan<byte>(&a, sizeof(TValue)).SequenceEqual(new ReadOnlySpan<byte>(&b, sizeof(TValue)))) return false;
         }
         return true;
     }
 
-    void Store<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, Tape<TValue> tape)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void Store()
     {
-        var last = plan->Class is KindClass.Last or KindClass.Unused;
+        var last = plan->Class == KindClass.Last;
         var fold = plan->Class == KindClass.Fold;
-        var blocks = new List<Block>(new Block[2 * Motion.Timelines]);
+        var blocks = new List<Block>(new Block[2 * _lines]);
         var sums = new List<SumRun<TDelta, TSum>>();
         var lasts = new List<LastRun>();
         var quiets = new List<int>();
-        if (last || fold) plan->Values = Own(tape.Values);
+        if (last || fold) plan->Values = all.Own(_values);
         void Edge(int start, TSum total)
         {
             if (!last) sums.Add(new() { Start = start, Prefix = total });
@@ -340,9 +363,9 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         }
         var next = 0;
         var before = 0;
-        foreach (var (row, end) in tape.Rows)
+        foreach (var (row, end) in _rows)
         {
-            var duration = Motion.Facts[row % Motion.Timelines].Duration;
+            var duration = all.Motion.Facts[row % _lines].Duration;
             var edges = new ulong[(duration + 63) >> 6];
             var front = quiets.Count;
             Edge(before, default);
@@ -350,15 +373,16 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             TSum prefix = default;
             for (; next < end; next++)
             {
-                var run = tape.Runs[next];
-                var until = next + 1 < end ? tape.Runs[next + 1].Start : duration;
+                var run = _runs[next];
+                Locate(row, run.Start);
+                var until = next + 1 < end ? _runs[next + 1].Start : duration;
                 if (!last)
                 {
                     TSum span = default, pulse = default;
                     TValue folded = default;
                     for (var i = 0; i < run.Spans + run.Pulses; i++)
                     {
-                        var value = tape.Values[run.Values + i];
+                        var value = _values[run.Values + i];
                         if (fold)
                         {
                             if (i == 0) folded = value;
@@ -375,11 +399,12 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
                     code.Add(ref prefix, in pulse, 1);
                     var first = prefix;
                     code.Add(ref prefix, in slope, until - 1 - run.Start);
+                    plan->Rough |= code.Rough(in first) || code.Rough(in prefix);
                     if (!fold && !plan->Marks && run.Pulses == 0 && run.Start != 0 && new ReadOnlySpan<byte>(&slope, sizeof(TDelta)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<TDelta>([sums[^1].Slope])))) continue;
                     sums.Add(new() { Start = run.Start, Slope = slope, Prefix = first });
                 }
                 if (last || fold) lasts.Add(run);
-                quiets.Add(tape.Quiet[next]);
+                quiets.Add(_quiet[next]);
                 edges[run.Start >> 6] |= 1ul << run.Start;
             }
             if (!last) sums[front] = sums[front] with { Prefix = prefix };
@@ -392,38 +417,41 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             }
         }
         Edge(before, default);
-        plan->Blocks = Own(blocks);
-        if (last || fold) plan->Lasts = Own(lasts);
-        if (!last) plan->Items = Own(sums);
+        plan->Blocks = all.Own(blocks);
+        if (last || fold) plan->Lasts = all.Own(lasts);
+        if (!last) plan->Items = all.Own(sums);
         plan->Runs = quiets.Count;
-        if (fold) Rank<TKind, TValue, TDelta, TSum>(plan, code, tape);
-        if (last || plan->Marks) plan->Quiet = Own(quiets);
+        if (fold) Rank();
+        if (last || plan->Marks) plan->Quiet = all.Own(quiets);
     }
 
-    void Rank<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, Tape<TValue> tape)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void Rank()
     {
-        plan->Memo = MemoBytes;
-        MemoBytes += (sizeof(Memo<TSum>) + 7) & ~7;
+        plan->Memo = all.MemoBytes;
+        all.MemoBytes += (sizeof(Memo<TSum>) + 7) & ~7;
+        if ((code.Traits & OnDemandTraits.Each) != 0) return;
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         var values = new List<TValue>();
         var at = new int[2 * plan->Runs];
-        var spans = Own<TDelta>(plan->Runs);
-        var pulses = Own<TDelta>(plan->Runs);
+        var spans = all.Own<TDelta>(plan->Runs);
+        var pulses = all.Own<TDelta>(plan->Runs);
         var pulsed = false;
+        var line = -2;
         for (var i = 0; i < at.Length; i++)
         {
             var run = plan->Lasts[i >> 1];
+            if ((i & 1) == 0 && run.Start == 0) line++;
+            if (line >= 0) Locate(_rows[line].Row, run.Start);
             var first = run.Values + (i & 1) * run.Spans;
             var count = (i & 1) == 0 ? run.Spans : run.Pulses;
             at[i] = -1;
             if (count == 0) continue;
             pulsed |= (i & 1) != 0;
-            var total = tape.Values[first];
-            for (var n = 1; n < count; n++) code.Combine(ref total, tape.Values[first + n]);
+            var total = _values[first];
+            for (var n = 1; n < count; n++) code.Combine(ref total, _values[first + n]);
             code.Delta(in total, out ((i & 1) == 0 ? spans : pulses)[i >> 1]);
             at[i] = Known(total);
-            for (var n = 0; count > 1 && n < count; n++) Known(tape.Values[first + n]);
+            for (var n = 0; count > 1 && n < count; n++) Known(_values[first + n]);
         }
         int Known(TValue value)
         {
@@ -433,23 +461,23 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             values.Add(value);
             return values.Count - 1;
         }
-        if (values.Count > 512 || !Orders<TKind, TValue, TDelta, TSum>(code, values, out var level, out var levels, out plan->FirstWins) || levels > 32) return;
+        if (values.Count > 512 || !Orders(values, out var level, out var levels, out plan->FirstWins) || levels > 32) return;
         plan->SpanDeltas = spans;
         plan->PulseDeltas = pulses;
         plan->Pulsed = pulsed;
         plan->Levels = pulsed ? 2 * levels : levels;
-        plan->Tracks = Own<Track>(2L * Motion.Timelines);
+        plan->Tracks = all.Own<Track>(2L * _lines);
         var size = 0;
-        for (var row = 0; row < 2 * Motion.Timelines; row++)
+        for (var row = 0; row < 2 * _lines; row++)
         {
             if (!plan->Has(row)) continue;
-            plan->Tracks[row] = new() { At = size, Words = (Motion.Facts[row % Motion.Timelines].Duration + 64 >> 6) + 2 };
+            plan->Tracks[row] = new() { At = size, Words = (all.Motion.Facts[row % _lines].Duration + 64 >> 6) + 2 };
             size += plan->Tracks[row].Words * plan->Levels;
         }
-        plan->Bits = Own<ulong>(size);
-        for (var row = 0; row < 2 * Motion.Timelines; row++)
+        plan->Bits = all.Own<ulong>(size);
+        for (var row = 0; row < 2 * _lines; row++)
         {
-            var facts = Motion.Facts[row % Motion.Timelines];
+            var facts = all.Motion.Facts[row % _lines];
             if (!plan->Has(row)) continue;
             for (var position = 0; position < (facts.Loop != 0 ? facts.Duration + 64 : facts.Duration); position++)
             {
@@ -465,8 +493,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         }
     }
 
-    static bool Orders<TKind, TValue, TDelta, TSum>(TKind code, List<TValue> values, out int[] level, out int levels, out bool firstWins)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    bool Orders(List<TValue> values, out int[] level, out int levels, out bool firstWins)
     {
         var count = values.Count;
         level = new int[count];

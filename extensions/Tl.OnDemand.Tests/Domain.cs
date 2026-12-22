@@ -248,6 +248,43 @@ namespace Arena
         [Pulse(typeof(ClimbKind), On = ClipEvent.End)] public static int Top(in TlFrame<ClimbClip> frame) => 10 * frame.Clip.By;
     }
 
+    [TlState] public partial struct Purse { public int Value; }
+    [TlState] public partial struct Fee { public int Value; }
+    public struct TollClip { public int By; }
+    public struct FeeClip { public int By; }
+
+    [TlKind]
+    public struct TollKind
+    {
+        public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
+        public static void Apply(in int total, ref Purse purse) => purse.Value = 100 / total;
+    }
+
+    [TlKind]
+    public struct FeeKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Fee fee) => fee.Value += 100 / total;
+    }
+
+    public struct TollTrack : ITlTrack<TollClip>
+    {
+        [Feeds(typeof(TollKind))] public static int Ask(in TlFrame<TollClip> frame) => frame.Clip.By;
+    }
+
+    public struct FeeTrack : ITlTrack<FeeClip>
+    {
+        [Feeds(typeof(FeeKind))] public static int Ask(in TlFrame<FeeClip> frame) => frame.Clip.By;
+    }
+
+    [OnDemand]
+    public partial struct TollView
+    {
+        public Life Life;
+        public Purse Purse;
+        public Fee Fee;
+    }
+
     [OnDemand]
     public partial struct OreView
     {

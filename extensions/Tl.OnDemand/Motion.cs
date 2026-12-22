@@ -23,8 +23,7 @@ internal unsafe struct Pieces
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Add(int row, int from, int to, int slot, long laps, long crossed)
     {
-        if (Count < Room) Items[Count] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
-        else if (Room == 1) Items[0] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
+        if (Count < Room || Room == 1) Items[Room == 1 ? 0 : Count] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
         Count++;
     }
 }
@@ -43,6 +42,9 @@ internal unsafe struct Motion
     internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : s.Phase + (long)s.Rate * ticks >> 4;
 
     internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - s.Phase + s.Rate - 1) / s.Rate;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal readonly ref Facts FactsOf(int row) => ref Facts[row < Timelines ? row : row - Timelines];
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal readonly int RowOf(in Playback s) => (s.Flags & Reverse) != 0 ? s.Timeline - 1 + Timelines : s.Timeline - 1;
@@ -89,7 +91,7 @@ internal unsafe struct Motion
         long crossed = 0;
         for (; ; )
         {
-            var f = Facts[row < Timelines ? row : row - Timelines];
+            var f = FactsOf(row);
             var rest = f.Duration - 1 - at;
             if (left <= rest || f.Loop != 0)
             {

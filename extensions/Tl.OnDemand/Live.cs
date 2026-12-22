@@ -37,126 +37,125 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
     {
         var plan = Plan.Kinds + kind;
         if (plan->Section < 0) return;
-        if (plan->Class == KindClass.Sum) Gather<TKind, TValue, TDelta, TSum>(plan, kind, code);
-        else Combine<TKind, TValue, TDelta, TSum>(plan, kind, code);
+        var step = new Step<TRow, TKind, TValue, TDelta, TSum> { In = this, Mine = plan, Kind = kind, Code = code };
+        if (plan->Class == KindClass.Sum) step.Gather();
+        else step.Combine();
     }
+}
 
-    readonly void Gather<TKind, TValue, TDelta, TSum>(KindPlan* plan, int kind, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
+    where TRow : unmanaged, IOnDemandRow where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+{
+    public Live<TRow> In;
+    public KindPlan* Mine;
+    public int Kind;
+    public TKind Code;
+    TValue _total;
+    bool _has;
+
+    public void Gather()
     {
-        var samples = (int)Tape->Samples;
+        var samples = (int)In.Tape->Samples;
         TSum sum = default;
         var any = false;
-        for (var q = 0; q < samples + Count; q++)
+        for (var q = 0; q < samples + In.Count; q++)
         {
-            var s = q < samples ? Tape->Crossings[q].AsPlayback() : Slots[q - samples];
+            var s = q < samples ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags) || (s.Flags & Paused) != 0 || q >= samples && s.Rate != 0) continue;
-            var row = Plan.Motion.RowOf(in s);
-            if (!plan->Has(row)) continue;
+            var row = In.Plan.Motion.RowOf(in s);
+            if (!Mine->Has(row)) continue;
             if ((s.Flags & Began) != 0)
             {
-                for (var k = Plan.Rules.PairStart[s.Timeline - 1]; k < Plan.Rules.PairStart[s.Timeline]; k++)
+                for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
                 {
-                    if (!Span<TKind, TValue, TDelta, TSum>(code, kind, in s, k, out var value)) continue;
+                    if (!Span(in s, k, out var value)) continue;
                     any = true;
-                    code.Delta(in value, out var delta);
-                    code.Add(ref sum, in delta, 1);
+                    Code.Delta(in value, out var delta);
+                    Code.Add(ref sum, in delta, 1);
                 }
                 continue;
             }
-            var run = plan->Find(row, Plan.Motion.PlaceOf(in s));
-            any |= plan->Marks && plan->Quiet[run] == KindPlan.Always;
-            code.Add(ref sum, in ((SumRun<TDelta, TSum>*)plan->Items)[run].Slope, 1);
+            var run = Mine->Find(row, In.Plan.Motion.PlaceOf(in s));
+            any |= Mine->Marks && Mine->Quiet[run] == KindPlan.Always;
+            Code.Add(ref sum, in ((SumRun<TDelta, TSum>*)Mine->Items)[run].Slope, 1);
         }
-        for (var i = 0; i < Tape->Count; i++)
+        for (var i = 0; i < In.Tape->Count; i++)
         {
-            if (!Pulse<TKind, TValue, TDelta, TSum>(code, kind, in Tape->Entries[i], out var value)) continue;
+            if (!Pulse(in In.Tape->Entries[i], out var value)) continue;
             any = true;
-            code.Delta(in value, out var delta);
-            code.Add(ref sum, in delta, 1);
+            Code.Delta(in value, out var delta);
+            Code.Add(ref sum, in delta, 1);
         }
-        if (plan->Marks && !any) return;
-        var total = code.Total(in sum);
-        code.Merge(in total, plan->Sample, Row);
+        if (Mine->Marks && !any) return;
+        var total = Code.Total(in sum);
+        Code.Merge(in total, Mine->Sample, In.Row);
     }
 
-    readonly void Combine<TKind, TValue, TDelta, TSum>(KindPlan* plan, int kind, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    public void Combine()
     {
-        var samples = (int)Tape->Samples;
-        var depth = KindRules.Depth(Tape->Crossings, samples);
+        var samples = (int)In.Tape->Samples;
+        var depth = KindRules.Depth(In.Tape->Crossings, samples);
         var listed = false;
         for (var step = 0; step < depth; step++)
         {
-            var fold = new Folding<TKind, TValue, TDelta, TSum> { Code = code, Row = Row };
-            for (var q = 0; q < samples + Count; q++)
+            (_total, _has) = (default, false);
+            for (var q = 0; q < samples + In.Count; q++)
             {
                 var sampled = q < samples;
-                var s = sampled ? Tape->Crossings[q].AsPlayback() : Slots[q - samples];
+                var s = sampled ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
                 if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var row = Plan.Motion.RowOf(in s);
-                if (!plan->Has(row)) continue;
-                ref readonly var run = ref plan->Lasts[plan->Find(row, Plan.Motion.PlaceOf(in s))];
+                var row = In.Plan.Motion.RowOf(in s);
+                if (!Mine->Has(row)) continue;
+                ref readonly var run = ref Mine->Lasts[Mine->Find(row, In.Plan.Motion.PlaceOf(in s))];
                 if (run.Spans == 0) continue;
                 if (!sampled) listed = true;
-                if (sampled ? Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) continue;
+                if (sampled ? In.Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) continue;
                 if ((s.Flags & Paused) != 0) continue;
                 if ((s.Flags & Began) == 0)
                 {
-                    for (var n = 0; n < run.Spans; n++) fold.Take(in ((TValue*)plan->Values)[run.Values + n]);
+                    for (var n = 0; n < run.Spans; n++) Take(in ((TValue*)Mine->Values)[run.Values + n]);
                     continue;
                 }
-                for (var k = Plan.Rules.PairStart[s.Timeline - 1]; k < Plan.Rules.PairStart[s.Timeline]; k++)
-                    if (Span<TKind, TValue, TDelta, TSum>(code, kind, in s, k, out var value)) fold.Take(in value);
+                for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
+                    if (Span(in s, k, out var value)) Take(in value);
             }
-            for (var i = 0; i < Tape->Count; i++)
+            for (var i = 0; i < In.Tape->Count; i++)
             {
-                if ((samples == 0 ? 0 : Tape->Entries[i].From.Substep) != step || !Pulse<TKind, TValue, TDelta, TSum>(code, kind, in Tape->Entries[i], out var value)) continue;
+                if ((samples == 0 ? 0 : In.Tape->Entries[i].From.Substep) != step || !Pulse(in In.Tape->Entries[i], out var value)) continue;
                 listed = true;
-                fold.Take(in value);
+                Take(in value);
             }
-            if (fold.Has) code.Apply(in fold.Total, Row);
+            if (_has) Code.Apply(in _total, In.Row);
         }
-        if (!listed && (code.Traits & OnDemandTraits.Idle) != 0) code.Idle(Row);
+        if (!listed && (Code.Traits & OnDemandTraits.Idle) != 0) Code.Idle(In.Row);
     }
 
-    struct Folding<TKind, TValue, TDelta, TSum>
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void Take(in TValue value)
     {
-        public TKind Code;
-        public void* Row;
-        public TValue Total;
-        public bool Has;
-
-        public void Take(in TValue value)
-        {
-            if ((Code.Traits & OnDemandTraits.Each) != 0) Code.Apply(in value, Row);
-            else if (Has) Code.Combine(ref Total, in value);
-            else (Total, Has) = (value, true);
-        }
+        if ((Code.Traits & OnDemandTraits.Each) != 0) Code.Apply(in value, In.Row);
+        else if (_has) Code.Combine(ref _total, in value);
+        else (_total, _has) = (value, true);
     }
 
-    readonly bool Span<TKind, TValue, TDelta, TSum>(TKind code, int kind, in Playback s, int pair, out TValue value)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    readonly bool Span(in Playback s, int pair, out TValue value)
     {
         value = default;
-        var feeder = Plan.Rules.Pairs[pair] & 0xffff;
-        var route = Plan.Routes[feeder];
-        if (route < 0 || route >> 16 != kind || Plan.Rules.Sec.Feeders[feeder].Trigger != 0) return false;
-        var window = (int)(Plan.Rules.Pairs[pair] >> 16);
-        ref readonly var range = ref Plan.Rules.Sec.Windows(Plan.Rules.Sec.Timelines + s.Timeline - 1)[window];
+        var feeder = In.Plan.Rules.Pairs[pair] & 0xffff;
+        var route = In.Plan.Routes[feeder];
+        if (route < 0 || route >> 16 != Kind || In.Plan.Rules.Sec.Feeders[feeder].Trigger != 0) return false;
+        var window = (int)(In.Plan.Rules.Pairs[pair] >> 16);
+        ref readonly var range = ref In.Plan.Rules.Sec.Windows(In.Plan.Rules.Sec.Timelines + s.Timeline - 1)[window];
         if (s.Tick < range.Start || s.Tick >= range.End) return false;
         var backward = (s.Flags & Reverse) != 0;
         var synthetic = (s.Flags & Began) != 0 && ((s.Flags & ReenterPending) != 0 || s.Tick != (backward ? range.End - 1 : range.Start));
-        return Plan.Evaluate<TKind, TValue, TDelta, TSum>(code, s.Timeline - 1, window, route & 0xffff, s.Tick, backward, synthetic ? FrameFlags.Synthetic : FrameFlags.None, out value);
+        return In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, s.Timeline - 1, window, route & 0xffff, s.Tick, backward, synthetic ? FrameFlags.Synthetic : FrameFlags.None, out value);
     }
 
-    readonly bool Pulse<TKind, TValue, TDelta, TSum>(TKind code, int kind, in Entry e, out TValue value)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    readonly bool Pulse(in Entry e, out TValue value)
     {
         value = default;
-        if (e.Route >> 16 != kind) return false;
+        if (e.Route >> 16 != Kind) return false;
         var extra = ((e.Head.Flags & KindEntryFlags.Synthetic) != 0 ? FrameFlags.Synthetic : FrameFlags.None) | ((e.Head.Flags & KindEntryFlags.Interrupted) != 0 ? FrameFlags.Interrupted : FrameFlags.None);
-        return Plan.Evaluate<TKind, TValue, TDelta, TSum>(code, e.Head.Timeline - 1, e.Head.Step, e.Route & 0xffff, e.From.Tick, e.From.Direction < 0, extra, out value);
+        return In.Plan.Evaluate<TKind, TValue, TDelta, TSum>(Code, e.Head.Timeline - 1, e.Head.Step, e.Route & 0xffff, e.From.Tick, e.From.Direction < 0, extra, out value);
     }
 }

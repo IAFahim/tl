@@ -37,15 +37,28 @@ public sealed class ProofTests
 
     static readonly IIncrementalGenerator Today = Load("TodayGenerator"), OnDemand = Load("OnDemandGenerator");
 
-    static (Compilation Output, List<Diagnostic> Said) Build(string source, string name)
+    static (Compilation Output, List<Diagnostic> Said) Build(string source, string name, params MetadataReference[] more)
     {
-        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source, Options)], References, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release));
+        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source, Options)], References.Concat(more), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release));
         CSharpGeneratorDriver.Create([Today.AsSourceGenerator(), OnDemand.AsSourceGenerator()], parseOptions: Options).RunGeneratorsAndUpdateCompilation(compilation, out var output, out var said);
         return (output, said.Where(static d => d.Severity == DiagnosticSeverity.Error || d.Id.StartsWith("CS", StringComparison.Ordinal)).ToList());
     }
 
     static string Judge(string name, string body)
     {
+        var rules = Regex.Match(body, "^LIB (.*)$", RegexOptions.Multiline);
+        var assembly = "Game_" + Regex.Replace(name, @"\W", "_");
+        MetadataReference[] library = [];
+        if (rules.Success)
+        {
+            using var image = new MemoryStream();
+            var (built, refused) = Build(rules.Groups[1].Value, assembly + "_Rules");
+            if (refused.Count != 0 || !built.Emit(image).Success) return "the library does not compile: " + refused.FirstOrDefault();
+            body = body.Replace(rules.Value, "");
+            library = [MetadataReference.CreateFromImage(image.ToArray())];
+            var loaded = Assembly.Load(image.ToArray());
+            AppDomain.CurrentDomain.AssemblyResolve += (_, asked) => new AssemblyName(asked.Name).Name == assembly + "_Rules" ? loaded : null;
+        }
         var more = Regex.Match(body, "^MORE (.*)$", RegexOptions.Multiline);
         if (more.Success) body = body.Replace(more.Value, "");
         var bare = body.Contains("NOPRELUDE", StringComparison.Ordinal);
@@ -53,8 +66,7 @@ public sealed class ProofTests
         if (!body.Contains("[OnDemand]", StringComparison.Ordinal)) body += body.Contains("Armor ", StringComparison.Ordinal) ? "\n[OnDemand] public partial struct View { public Shine Shine; public Armor Armor; }\n" : "\n[OnDemand] public partial struct View { public Shine Shine; }\n";
         var source = bare ? body.Replace("NOPRELUDE", "") : Prelude.Replace("MORE", more.Groups[1].Value) + body;
         var close = body.Contains("//OPEN", StringComparison.Ordinal) ? "\n}" : "";
-        var assembly = "Game_" + Regex.Replace(name, @"\W", "_");
-        var (first, said) = Build(source + close, assembly);
+        var (first, said) = Build(source + close, assembly, library);
         if (said.Count != 0) return "refused: " + said[0].Id + " " + said[0].GetMessage();
         if (first.GetDiagnostics().FirstOrDefault(static d => d.Severity == DiagnosticSeverity.Error) is { } broken) return "does not compile: " + broken;
         if (body.Contains("NORUN", StringComparison.Ordinal)) return "same as today";
@@ -68,18 +80,25 @@ public sealed class ProofTests
             "int" or "byte" or "long" or "short" => $"w.{m.Groups[2].Value} = ({m.Groups[1].Value})random.Next(1, 7);",
             _ => "",
         }));
-        var rig = Rig.Replace("AUTO", Regex.Match(all, @"struct (TlAuto_\w+)").Groups[1].Value + " { " + string.Join(", ", fields.Where(f => Column(f.Type) != "").Select(f => $"{Column(f.Type)} = a{f.Name}")) + " }")
+        var rig = Rig.Replace("[typeof(View).Assembly]", "[typeof(View).Assembly, typeof(Rig).Assembly]").Replace("AUTO", Regex.Match(all, @"struct (TlAuto_\w+)").Groups[1].Value + " { " + string.Join(", ", fields.Where(f => Column(f.Type) != "").Select(f => $"{Column(f.Type)} = a{f.Name}")) + " }")
             .Replace("ARRAYS", string.Join(" ", fields.Select(static f => $"var a{f.Name} = new {f.Type}[1];")))
             .Replace("WRITES", string.Join(" ", fields.Select(f => $"{{ {f.Type} w = default; {Fill(f.Type)} a{f.Name}[0] = w; table.Write(0, w); log += $\"t{{tick}} write {{Show(w)}}\\n\"; }}")))
             .Replace("TODAY", string.Join(", ", fields.Select(static f => $"{f.Name} = a{f.Name}[0]"))).Replace("HERE", string.Join(", ", fields.Select(static f => $"{f.Name} = table.Read<{f.Type}>(0)")))
             .Replace("MAKE", Regex.Match(body, "//MAKE (.*)") is { Success: true } made ? made.Groups[1].Value : Lines);
-        var (second, _) = Build("using System.Linq;\n" + source + rig + close, assembly);
+        var second = first.AddSyntaxTrees(CSharpSyntaxTree.ParseText($"using System; using System.Linq; using Tl;{(library.Length == 0 ? "" : " using Rules;")}\nnamespace Game;\n{rig}", Options));
         using var bytes = new MemoryStream();
         var emitted = second.Emit(bytes);
         if (!emitted.Success) return "the rig does not compile: " + emitted.Diagnostics.First(static d => d.Severity == DiagnosticSeverity.Error);
         var go = Assembly.Load(bytes.ToArray()).GetTypes().Single(static t => t.Name == "Rig").GetMethod("Go")!.CreateDelegate<Func<int, string?>>();
         for (var seed = 0; seed < 25; seed++)
-            if (go(seed) is { } wrong) return $"differs from today at seed {seed}\n{wrong}";
+            try
+            {
+                if (go(seed) is { } wrong) return $"differs from today at seed {seed}\n{wrong}";
+            }
+            catch (InvalidOperationException e) when (e.Message.Contains("was not compiled with", StringComparison.Ordinal))
+            {
+                return "refused at load: " + e.Message;
+            }
         return "same as today";
     }
 
@@ -95,7 +114,7 @@ public sealed class ProofTests
             string judged;
             try { judged = Judge(title[0], item[item.IndexOf('\n')..].TrimEnd() + "\n"); }
             catch (Exception e) { judged = e.ToString(); }
-            if (title[1] == "same as today" ? judged != title[1] : !judged.StartsWith("refused: TLGEN20", StringComparison.Ordinal) || !judged.Contains(title[1]["refused: ".Length..], StringComparison.Ordinal))
+            if (title[1] == "same as today" ? judged != title[1] : !Regex.IsMatch(judged, "^refused(: TLGEN20| at load: )") || !judged.Contains(title[1]["refused: ".Length..], StringComparison.Ordinal))
                 wrong.Add($"{title[0]}: expected {title[1]}\n    {judged.Replace("\n", "\n    ")}");
         });
         Assert.True(wrong.IsEmpty, string.Join("\n", wrong.Order(StringComparer.Ordinal)));
