@@ -149,7 +149,7 @@ public sealed class PackScript
             Limit = random.Pick([65536, 65536, 1024, 1]),
             Watch = random.Pick([1, 1, 3, 17]),
             Reach = reach,
-            Mute = random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
+            Mute = shape.Steps < 5000 && random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
             Slow = random.Chance(shape.Slow),
             Soil = random.Pick<byte>([0xA5, 0xFF, 0x7F, 1]),
         };

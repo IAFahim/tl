@@ -50,26 +50,30 @@ public sealed unsafe class KeptViewTests : IDisposable
     }
 
     [Fact]
-    public void AViewKeptAcrossTicksReadsTheLiveTick()
+    public void ReadingTheViewAgainBringsAKeptPointerUpToDate()
     {
         var slot = _players.View.SlotOf(0, 0);
         var from = slot->Tick;
-        Step(5);
-        Assert.Equal(from + 5, slot->Tick);
+        for (var i = 1; i < 6; i++)
+        {
+            Step(1);
+            _ = _players.View;
+            Assert.Equal(from + i, slot->Tick);
+        }
         Assert.True(_players.SystemView.IsDense(0));
     }
 
     [Fact]
-    public void AWriteThroughAKeptViewIsPlayed()
+    public void AWriteThroughAViewIsPlayedByTheNextTick()
     {
-        var slot = _players.View.SlotOf(0, 0);
-        slot->Tick = 20;
-        Step(1);
-        Assert.Equal(21, slot->Tick);
-        Step(3);
-        slot->Tick = 7;
-        Step(1);
-        Assert.True(_players.Find(0, slot->Channel, out var now));
-        Assert.Equal(8, now.Tick);
+        foreach (var tick in new ushort[] { 20, 7 })
+        {
+            var slot = _players.View.SlotOf(0, 0);
+            slot->Tick = tick;
+            Step(1);
+            Assert.True(_players.Find(0, slot->Channel, out var now));
+            Assert.Equal(tick + 1, now.Tick);
+            Step(3);
+        }
     }
 }

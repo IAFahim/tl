@@ -152,7 +152,7 @@ static void Kind_0Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Footstep", sizeof(global::Game.Sound), "Game.Footsteps.Evaluate:3", 0, out var __me);
+var __routes = __ks.Join("Game.Footstep", sizeof(global::Game.Sound), "Game.Footsteps.Evaluate:3", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Footstep");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -275,7 +275,7 @@ static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Footstep", sizeof(global::Game.Sound), "Game.Footsteps.Evaluate:3", 0, out var __me);
+var __routes = __ks.Join("Game.Footstep", sizeof(global::Game.Sound), "Game.Footsteps.Evaluate:3", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Footstep");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -401,7 +401,7 @@ static void Kind_1Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Lift", sizeof(float), "Game.Jump.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Lift", sizeof(float), "Game.Jump.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Lift");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -579,7 +579,7 @@ static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Lift", sizeof(float), "Game.Jump.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Lift", sizeof(float), "Game.Jump.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Lift");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -795,7 +795,7 @@ static void Kind_2Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Starts", sizeof(ushort), "Game.InputWindow.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Starts", sizeof(ushort), "Game.InputWindow.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Starts");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -973,7 +973,7 @@ static void Kind_2_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Starts", sizeof(ushort), "Game.InputWindow.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Starts", sizeof(ushort), "Game.InputWindow.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Starts");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1189,7 +1189,7 @@ static void Kind_3Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.StatChange", sizeof(global::Game.StatClip), "Game.ChangeStat.Evaluate:1", 0, out var __me);
+var __routes = __ks.Join("Game.StatChange", sizeof(global::Game.StatClip), "Game.ChangeStat.Evaluate:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.StatChange");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1405,7 +1405,7 @@ static void Kind_3_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.StatChange", sizeof(global::Game.StatClip), "Game.ChangeStat.Evaluate:1", 0, out var __me);
+var __routes = __ks.Join("Game.StatChange", sizeof(global::Game.StatClip), "Game.ChangeStat.Evaluate:1", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.StatChange");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1661,7 +1661,7 @@ static void Kind_4Walk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable playe
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Stride", sizeof(global::Game.Motion), "Game.Move.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Stride", sizeof(global::Game.Motion), "Game.Move.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Stride");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
@@ -1823,7 +1823,7 @@ static void Kind_4_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable
 var __view = world.SystemView;
 var __pview = players.SystemView;
 {
-var __routes = __ks.Join("Game.Stride", sizeof(global::Game.Motion), "Game.Move.Evaluate:0", 0, out var __me);
+var __routes = __ks.Join("Game.Stride", sizeof(global::Game.Motion), "Game.Move.Evaluate:0", 0, out var __me, true);
 var __kid = __ks.IndexOf("Game.Stride");
 var __kt = __ks.Table(__kid);
 if (__kt != null && __routes != null)
