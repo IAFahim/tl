@@ -1,6 +1,5 @@
 #if NET
-using System.Runtime.Intrinsics;
-using X = System.Runtime.Intrinsics.X86;
+using System.Runtime.Intrinsics;using V=System.Runtime.Intrinsics.Vector256;using X=System.Runtime.Intrinsics.X86;using Y=System.Runtime.Intrinsics.X86.Avx2;
 #endif
 
 using static Tl.PlaybackFlags;
@@ -10,6 +9,23 @@ namespace Tl;
 public sealed unsafe partial class KindStore
 {
     internal const MethodImplOptions Optimized = (MethodImplOptions)512, Inline = MethodImplOptions.AggressiveInlining;
+
+    [MethodImpl(Inline | Optimized)]
+    public static bool Pick(ushort* org, nint n, ushort clk, byte* head, nuint stride, int bit, byte* f, int s, int b, out uint any, out nuint at)
+    {
+        nint r = -1; long best = any = 0;
+#if NET
+        if(Y.IsSupported&&n>7&&stride<32768){Vector256<int> v=V.Create(int.MinValue),x=v,a=default,I=Vector256<int>.Indices;for(nint i=0;;i=Math.Min(i+8,n-8)){var o=((Y.ConvertToVector256Int32(org+i)+V.Create((int)clk))&V.Create(0xFFFF))*V.Create((int)stride);var m=Y.GatherVector256((int*)head,o,1);var w=(Y.GatherVector256((int*)f,o,1)^V.Create(b))>>s;var u=V.AndNot(m<<31-bit>>31,V.GreaterThan(v,w));(a,v,x)=(a|m,V.ConditionalSelect(u,w,v),V.ConditionalSelect(u,V.Create((int)i)+I,x));if(i==n-8)break;}
+        for(var k=4;k>0;k>>=1){var q=I^V.Create(k);var(w,y)=(Y.PermuteVar8x32(v,q),Y.PermuteVar8x32(x,q));var g=V.GreaterThan(w,v)|V.Equals(w,v)&V.GreaterThan(y,x);(a,v,x)=(a|Y.PermuteVar8x32(a,q),V.ConditionalSelect(g,w,v),V.ConditionalSelect(g,y,x));}(any,r)=((uint)a.ToScalar(),x.ToScalar());}else
+#endif
+        for (nint i = 0; i < n; i++)
+        {
+            var o = (nuint)(ushort)(org[i] + clk) * stride; int m = *(int*)(head + o), w = (*(int*)(f + o) ^ b) >> s;
+            any |= (uint)m; if ((m >> bit & 1) != 0 && (r < 0 || w >= best)) (best, r) = (w, i);
+        }
+        at = r < 0 ? 0 : (nuint)(ushort)(org[r] + clk) * stride;
+        return r >= 0;
+    }
     const ulong WrapBoundary = 1ul << 63;
     const int WordSlots = 8192;
     byte* _eligible;
