@@ -116,10 +116,10 @@ if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByPara
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); var __act = __kt0->Active[__kw] & __rows; var __calm = __hit & ~__act;
 var __none = __rows & ~__hit & ~__act; var __lw = __ks.ListedOf(__kid0) + __kw; *__lw = *__lw & ~__rows | __hit;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::IdleGame.Screen)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0].@Caption - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(global::IdleGame.Screen)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0].@Caption - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::IdleGame.Screen)); var __v0 = __o0;
@@ -200,10 +200,10 @@ var __rows = __on & __pk1[__kw] & __kt1->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid1)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __totals, __rows); var __act = __kt1->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::IdleGame.Screen)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0].@Footage - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(global::IdleGame.Screen)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid1, __totals, (int)((byte*)&__dt1[0] - (byte*)__dt1), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0].@Footage - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::IdleGame.Screen)); var __v0 = __o0;

@@ -99,6 +99,7 @@ internal sealed record KindDecl(
     public bool TakesRef { get; init; }
     public int Monoid { get; init; }
     public bool Linear { get; init; }
+    public bool InTurn { get; init; }
     public bool Adds { get; init; }
     public LaneCode? Lanes { get; init; }
     public IReadOnlyList<LaneField> LaneFields { get; init; } = [];

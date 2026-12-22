@@ -58,7 +58,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool _cues;
     internal ulong* Ears;
     internal int EarCount;
-    internal ushort*[] Routes = [];
+    internal ushort*[] Routes = null!;
     internal ulong Bound;
 
     readonly int Rows => 2 * _half;
@@ -245,7 +245,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             new Span<long>(codes, Rows).Clear();
             if (!whole)
             {
-                whole = Whole(l, values, at, codes, out shift);
+                whole = Whole(l, kind, many || !l.Pulses && spans[kind].Mixed, values, at, codes, out shift);
                 if (whole) field.Scale = 1f / (1 << shift);
                 else field.Op = PackOp.Float;
             }
@@ -320,17 +320,13 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         return (Width(low) + 7) / 8 + (Width(high) + 7) / 8;
     }
 
-    readonly bool Whole(in KindLanes l, byte* values, int at, long* codes, out int shift)
+    readonly bool Whole(in KindLanes l, int kind, bool parted, byte* values, int at, long* codes, out int shift)
     {
         shift = 0;
         for (var r = 0; r < Rows; r++)
-        {
-            if (!_has[r]) continue;
-            var value = *(float*)(values + (long)r * l.Bytes + at);
-            if (float.IsNaN(value) || float.IsInfinity(value) || value == 0 && 1 / value < 0) return false;
-            while (shift < 16 && value * (1 << shift) != (float)Math.Truncate(value * (1 << shift))) shift++;
-            if (shift == 16) return false;
-        }
+            if (_has[r] && !Fits(*(float*)(values + (long)r * l.Bytes + at), ref shift)) return false;
+        for (var pass = 0; parted && pass < 2; pass++)
+            if (!Apart(l, kind, at, pass == 1, ref shift)) return false;
         for (var r = 0; r < Rows; r++)
         {
             if (!_has[r]) continue;
@@ -338,6 +334,33 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             if (Math.Abs(value) > ushort.MaxValue) return false;
             codes[r] = (long)value;
         }
+        return true;
+    }
+
+    static bool Fits(float value, ref int shift)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value) || value == 0 && 1 / value < 0) return false;
+        while (shift < 16 && value * (1 << shift) != (float)Math.Truncate(value * (1 << shift))) shift++;
+        return shift < 16;
+    }
+
+    readonly bool Apart(in KindLanes l, int kind, int at, bool sums, ref int shift)
+    {
+        var from = l.Pulses ? table + kind : sides == null ? null : sides + 2 * kind;
+        if (from == null || from->Data == null) return false;
+        for (var t = 0; t < tables.TimelineCount; t++)
+            for (int cell = 0, n = 0; _fits[t] && n < 2 * (int)tables.Timelines[t].Duration; n++)
+            {
+                cell = l.Pulses ? tables.PulseCell(t, n >> 1, n & 1) : 2 * score.CellOf((ushort)(t + 1), n >> 1, kind) + (n & 1);
+                var sum = 0f;
+                for (var i = cell < 0 ? 0 : from->Start[cell]; cell >= 0 && i < from->Start[cell + 1]; i++)
+                {
+                    var part = *(float*)(from->Data + (nint)i * from->Stride + at);
+                    if (!Fits(part, ref shift)) return false;
+                    sum += Math.Abs(part * (1 << shift));
+                }
+                if (sums && sum > ushort.MaxValue) return false;
+            }
         return true;
     }
 
@@ -459,7 +482,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         while (only < l.Count && l.List.Type[only] != KindLanes.Float) only++;
         var plain = only < l.Count;
         for (var i = 0; plain && i < l.Count; i++) plain = l.List.At[i] == l.List.At[0] || l.List.At[i] == l.List.At[only];
-        if (plain && Whole(l, values, l.List.At[only], direct, out var shift)) (to.At, to.Scale) = (l.List.At[only], 1f / (1 << shift));
+        if (plain && Whole(l, kind, false, values, l.List.At[only], direct, out var shift)) (to.At, to.Scale) = (l.List.At[only], 1f / (1 << shift));
         else direct = null;
         for (var r = 0; direct != null && !mixed && r < Rows; r++) to.Flip |= direct[r] < 0;
         for (var r = 0; direct != null && r < Rows; r++)

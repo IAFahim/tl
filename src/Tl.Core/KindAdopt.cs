@@ -325,7 +325,7 @@ public sealed unsafe partial class KindStore
         var slots = _players.SlotsOf(entity);
         int n = _players.CountOf(entity), samples = SamplesOf(entity), from = n, count = 0, depth = 1;
         var copies = samples == 0 ? null : CrossingsOf(entity);
-        cold = samples != 0 || Bounds(entity);
+        cold = samples != 0 || _packBound != 0 && Bounds(entity);
         for (var i = 0; i < n; i++)
         {
             if (slots[i].Timeline == 0) continue;

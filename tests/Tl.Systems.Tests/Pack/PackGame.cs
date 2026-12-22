@@ -311,7 +311,6 @@ public struct Floats
     public float Exact;
     public int ExactBits;
     public float Rough;
-    public int RoughBits;
     public float X;
     public float Y;
     public int XBits;
@@ -338,7 +337,7 @@ public struct GustClip : IBlend<GustClip>
 {
     public float Rough;
     public void Blend(in GustClip first, in GustClip second, float factor, out GustClip result)
-        => result = new GustClip { Rough = first.Rough + (second.Rough - first.Rough) * factor };
+        => result = factor < 0.5f ? first : second;
 }
 
 [TimelineSystemMember(typeof(FloatSystem))]
@@ -346,6 +345,9 @@ public struct GustTrack : ITlTrack<GustClip>
 {
     [Feeds(typeof(Rough))]
     public static float Blow(in TlFrame<GustClip> f) => f.Direction * f.Clip.Rough;
+
+    [Feeds(typeof(Rough))]
+    public static float Ebb(in TlFrame<GustClip> f) => f.Clip.Rough > 9 ? -f.Direction * f.Clip.Rough : f.Clip.Rough * 0.5f;
 }
 
 public struct DriftClip { public float X; public float Y; public int W; }
@@ -381,14 +383,13 @@ public struct Exact
     }
 }
 
-[TimelineKind(Combine = KindCombine.Sum)]
+[TimelineKind]
 public struct Rough
 {
     public static void Combine(ref float total, in float next) => total += next;
     public static void Apply(in float total, ref Floats floats)
     {
         floats.Rough = floats.Rough * 0.5f + total;
-        floats.RoughBits = floats.RoughBits * 31 + BitConverter.SingleToInt32Bits(total);
     }
 }
 
@@ -587,12 +588,16 @@ public ref partial struct PulseSystem
     public Span<Pulsed> Pulsed;
 }
 
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)]
 public struct Both
 {
+    public byte Before;
     public int Sum;
     public int Best;
     public int Mixed;
     public int Shown;
+    public byte A;
+    public short B;
 }
 
 public struct BlendClip { public int Count; public int Bonus; }

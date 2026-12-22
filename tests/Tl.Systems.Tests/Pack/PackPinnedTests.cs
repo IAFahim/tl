@@ -80,6 +80,15 @@ public sealed partial class PackStressTests
         Acts = [new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Start) { Entity = 2, A = 1 }, new(PackOp.Bind) { Step = 8, At = 1, Entity = 1, A = 2 }],
     });
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void APulseThatWaitsKeepsItsOwnValueWhenTheFirstLayoutIsSetAfterIt(int layout) => Same(new PackScript
+    {
+        Own = Of(Loop(4, Track("Tuned", (0, 1, [8, 0.5f, true]), (2, 4, [3, 0.25f, false])))), Rows = 3, Steps = 14,
+        Acts = [new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Start) { Entity = 2, A = 1 }, new(PackOp.Skip) { Step = 8, A = 8 }, new(PackOp.Bind) { Step = 9, Entity = 1, A = layout }],
+    });
+
     [Fact]
     public void AFastPlaybackThatEndsLeavesItsEntityPacked()
     {

@@ -523,7 +523,7 @@ public sealed unsafe partial class KindStore
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
             }
-            if ((_packStep - w & rest) == 0)
+            if ((_packStep - w & rest) == 0 && packed != 0 && packed == _players.PlayingBits[w])
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
@@ -584,7 +584,7 @@ public sealed unsafe partial class KindStore
                 c->Live = true;
                 if (c->Window == null)
                 {
-                    c->Window = (byte*)NativeMemory.AlignedAlloc((nuint)(KindPack.Ahead * p->Record), 64);
+                    c->Window = Zeroed<byte>(KindPack.Ahead * p->Record);
                     Interlocked.Add(ref _packBytes, KindPack.Ahead * (long)p->Record);
                 }
             }
@@ -613,6 +613,7 @@ public sealed unsafe partial class KindStore
         }
         var memory = stackalloc byte[64 * 8 * KindPack.Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);
+        if (whole && ~rows != 0) NativeMemory.Clear(lines, 64 * 8 * KindPack.Ahead);
         for (var w = 0; w < p->Words; w++)
         {
             var into = c->Window + (nint)tick * record + w * 512;

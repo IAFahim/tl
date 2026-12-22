@@ -337,7 +337,7 @@ internal sealed class SystemEmitter
     }
 
     static bool Packs(KernelShape shape, KindDecl k)
-        => (k.Precombined || k.PrecombinedPulses) && k.Group.Length == 0 && !k.TakesRef && (k.Monoid != 0 || k.Adds || k.Each && k.Linear);
+        => (k.Precombined && !k.InTurn || k.PrecombinedPulses) && k.Group.Length == 0 && !k.TakesRef && (k.Monoid != 0 || k.Adds || k.Each && k.Linear);
 
     static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };
 
@@ -413,12 +413,20 @@ internal sealed class SystemEmitter
     void EmitVector(KernelShape shape, KindDecl k, LaneCode code, int i)
     {
         const string V = "System.Runtime.Intrinsics.Vector256";
-        W($"#if NET10_0_OR_GREATER\nif (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", code.Reads.Where(static r => r.Param != 0).Select(r => $"sizeof({k.ApplyParams[r.Param - 1].TypeName})").Distinct())}) % 4 == 0)\n{{");
+        W("#if NET10_0_OR_GREATER");
+        var guards = new List<string>();
+        var apart = "";
+        for (var r = 0; r < code.Reads.Count; r++)
+        {
+            if (code.Reads[r].Param == 0) continue;
+            for (var q = 0; q < r; q++) if (code.Reads[q].Param == code.Reads[r].Param) apart += $" && __p{q} != __p{r}";
+            W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
+            guards.Add($"__p{r} | sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})");
+        }
+        W($"if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", guards)}) % 4 == 0{apart})\n{{");
         var totals = 0;
         for (var r = 0; r < code.Reads.Count; r++)
             if (code.Reads[r].Param == 0) W($"var __t{r} = ({code.Reads[r].Type}*)__ks.PackLane(__kid{i}, __totals, (int)((byte*)&{LanePath($"__dt{i}[0]", code.Reads[r].Path)} - (byte*)__dt{i}), __lanes + {64 * totals++});");
-        for (var r = 0; r < code.Reads.Count; r++)
-            if (code.Reads[r].Param != 0) W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
         W("for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)\n{");
         for (var r = 0; r < code.Reads.Count; r++)
         {
