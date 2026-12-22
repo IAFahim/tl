@@ -29,11 +29,14 @@ public static class Program
         return 0;
     }
 
-    static void Time(string name, long units, int warm, int runs, int steps, Action step)
+    static void Time(string name, long units, int runs, int steps, Action step)
     {
-        for (var i = 0; i < warm; i++) step();
-        Thread.Sleep(200);
-        for (var i = 0; i < warm; i++) step();
+        for (var pass = 0; pass < 4; pass++)
+        {
+            var clock = Stopwatch.StartNew();
+            for (var i = 0; i < 8 || clock.ElapsedMilliseconds < 400; i++) step();
+            Thread.Sleep(200);
+        }
         var bytes = GC.GetAllocatedBytesForCurrentThread();
         var samples = new double[runs];
         for (var r = 0; r < runs; r++)
@@ -103,11 +106,11 @@ public static class Program
         for (var i = 0; i < 40; i++) Tick();
         Console.WriteLine($"today memory {(Resident() - before) / (double)entities:F0} B per entity, {(Resident() - before) / (double)playing:F1} B per playback");
         var steps = (int)Math.Max(2, 40_000_000 / playing / 10);
-        Time("today: tick", playing, 40, runs, steps, Tick);
-        Time("today: tick, 1% edited", playing, 20, runs, steps, () => { edit(players.Start, players.Stop); Tick(); });
+        Time("today: tick", playing, runs, steps, Tick);
+        Time("today: tick, 1% edited", playing, runs, steps, () => { edit(players.Start, players.Stop); Tick(); });
         var image = new PlaybackImage();
-        Time($"today: save every tick", playing, 4, runs, 4, () => players.Save(image));
-        Time($"today: restore and redo {rewind}", playing, 2, runs, 2, () => { players.Restore(image); for (var i = 0; i < rewind; i++) { players.Save(image); Tick(); } });
+        Time($"today: save every tick", playing, runs, 4, () => players.Save(image));
+        Time($"today: restore and redo {rewind}", playing, runs, 2, () => { players.Restore(image); for (var i = 0; i < rewind; i++) { players.Save(image); Tick(); } });
     }
 
     static void Demand(byte[] library, int entities, int active, long playing, int runs, int rewind, Action<Action<int, ushort, ushort>> fill, Action<Action<int, ushort, ushort>, Action<int, ushort>> edit)
@@ -126,7 +129,6 @@ public static class Program
         table.Tick();
         for (var i = 0; i < 40; i++) table.Tick();
         Console.WriteLine($"on demand memory {(Resident() - before) / (double)entities:F0} B per entity, {(Resident() - before) / (double)playing:F1} B per playback (table says {table.NativeBytes / (double)entities:F0})");
-        Time("on demand: tick, nothing read", playing, 2000, runs, 20000, table.Tick);
         var random = new Random(3);
         double sink = 0;
         var few = Math.Max(1, entities / 100);
@@ -140,17 +142,18 @@ public static class Program
         {
             for (var i = 0; i < few; i++) { some[i] = order[at]; if (++at == entities) at = 0; }
         }
-        Time("on demand: 1% read motion", few, 300, runs, 200, () => { table.Tick(); Pick(); table.Read<Motion>(some, motions); sink += motions[0].X; });
-        Time("on demand: 1% read health", few, 300, runs, 200, () => { table.Tick(); Pick(); table.Read<Health>(some, healths); sink += healths[0].Value; });
+        Time("on demand: 1% read motion", few, runs, 200, () => { table.Tick(); Pick(); table.Read<Motion>(some, motions); sink += motions[0].X; });
+        Time("on demand: 1% read health", few, runs, 200, () => { table.Tick(); Pick(); table.Read<Health>(some, healths); sink += healths[0].Value; });
         var all = Enumerable.Range(0, entities).ToArray();
         var everyMotion = new Motion[entities];
         var everyHealth = new Health[entities];
-        var few2 = (int)Math.Max(2, 4_000_000 / playing);
-        Time("on demand: all read motion", entities, 8, runs, few2, () => { table.Tick(); table.Read<Motion>(all, everyMotion); });
-        Time("on demand: all read health", entities, 8, runs, few2, () => { table.Tick(); table.Read<Health>(all, everyHealth); });
-        Time("on demand: tick, 1% edited", few, 100, runs, 50, () => { edit((e, t, s) => table[e].Start(t, s), (e, t) => table[e].Stop(t)); table.Tick(); });
-        Time($"on demand: rewind {rewind} and redo, 1% edited", few, 50, runs, 20, () => { table.Rewind(table.Now - rewind); for (var i = 0; i < rewind; i++) { edit((e, t, s) => table[e].Start(t, s), (e, t) => table[e].Stop(t)); table.Tick(); } });
-        Time($"on demand: rewind {rewind} and redo, unedited", 1, 50, runs, 200, () => { table.Rewind(table.Now - rewind); for (var i = 0; i < rewind; i++) table.Tick(); });
+        var everyStep = (int)Math.Max(2, 4_000_000 / playing);
+        Time("on demand: all read motion", entities, runs, everyStep, () => { table.Tick(); table.Read<Motion>(all, everyMotion); });
+        Time("on demand: all read health", entities, runs, everyStep, () => { table.Tick(); table.Read<Health>(all, everyHealth); });
+        Time("on demand: tick, 1% edited", few, runs, 50, () => { edit((e, t, s) => table[e].Start(t, s), (e, t) => table[e].Stop(t)); table.Tick(); });
+        Time($"on demand: rewind {rewind} and redo, 1% edited", few, runs, 20, () => { table.Rewind(table.Now - rewind); for (var i = 0; i < rewind; i++) { edit((e, t, s) => table[e].Start(t, s), (e, t) => table[e].Stop(t)); table.Tick(); } });
+        Time($"on demand: rewind {rewind} and redo, unedited", 1, runs, 200, () => { table.Rewind(table.Now - rewind); for (var i = 0; i < rewind; i++) table.Tick(); });
+        Time("on demand: tick, nothing read", playing, runs, 20000, table.Tick);
         Console.WriteLine($"on demand memory after edits, table says {table.NativeBytes / (double)entities:F0} B per entity {(sink == 0.5 ? " " : "")}");
     }
 }

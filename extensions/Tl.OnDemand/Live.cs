@@ -52,7 +52,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
             var s = q < samples ? Tape->Crossings[q].AsPlayback() : Slots[q - samples];
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags) || (s.Flags & Paused) != 0 || q >= samples && s.Rate != 0) continue;
             var row = Plan.Motion.RowOf(in s);
-            if (plan->First[row] < 0) continue;
+            if (!plan->Has(row)) continue;
             if ((s.Flags & Began) != 0)
             {
                 for (var k = Plan.Rules.PairStart[s.Timeline - 1]; k < Plan.Rules.PairStart[s.Timeline]; k++)
@@ -64,7 +64,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
                 }
                 continue;
             }
-            var run = plan->Find(plan->First[row], Plan.Motion.PlaceOf(in s));
+            var run = plan->Find(row, Plan.Motion.PlaceOf(in s));
             any |= plan->Marks && plan->Quiet[run] == KindPlan.Always;
             code.Add(ref sum, in ((SumRun<TDelta, TSum>*)plan->Items)[run].Slope, 1);
         }
@@ -94,9 +94,9 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
                 var sampled = q < samples;
                 var s = sampled ? Tape->Crossings[q].AsPlayback() : Slots[q - samples];
                 if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
-                var first = plan->First[Plan.Motion.RowOf(in s)];
-                if (first < 0) continue;
-                ref readonly var run = ref plan->Lasts[plan->Find(first, Plan.Motion.PlaceOf(in s))];
+                var row = Plan.Motion.RowOf(in s);
+                if (!plan->Has(row)) continue;
+                ref readonly var run = ref plan->Lasts[plan->Find(row, Plan.Motion.PlaceOf(in s))];
                 if (run.Spans == 0) continue;
                 if (!sampled) listed = true;
                 if (sampled ? Tape->Crossings[q].Substep != step : step != 0 || s.Rate != 0) continue;

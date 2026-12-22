@@ -32,14 +32,13 @@ internal unsafe struct Elapsed : IHistory
         for (var i = 0; i < pieces.Count; i++)
         {
             ref readonly var p = ref pieces.Items[i];
-            var first = plan->First[p.Row];
-            if (first < 0) continue;
+            if (!plan->Has(p.Row)) continue;
             var duration = Motion.Facts[p.Row < Motion.Timelines ? p.Row : p.Row - Motion.Timelines].Duration;
-            var quiet = plan->QuietAt(first, p.To);
+            var quiet = plan->QuietAt(p.Row, p.To);
             var back = p.To - quiet;
             if (quiet < 0)
             {
-                if (p.Laps == 0 || (quiet = plan->QuietAt(first, duration - 1)) < 0) continue;
+                if (p.Laps == 0 || (quiet = plan->QuietAt(p.Row, duration - 1)) < 0) continue;
                 back = p.To + duration - quiet;
             }
             if (back >= p.To - p.From + p.Laps * duration) continue;
@@ -61,7 +60,7 @@ internal unsafe struct Elapsed : IHistory
             {
                 var until = Motion.Crossings(in s, Ticks);
                 for (var crossing = Motion.Crossings(in s, Ticks - 1) + 1; crossing <= until; crossing++)
-                    if (Motion.Locate(in s, crossing, out var pulsed) && plan->First[pulsed.Row] is >= 0 and var start && plan->Lasts[plan->Find(start, pulsed.To)].Pulses != 0) return false;
+                    if (Motion.Locate(in s, crossing, out var pulsed) && plan->Has(pulsed.Row) && plan->Lasts[plan->Find(pulsed.Row, pulsed.To)].Pulses != 0) return false;
                 if (until != 0)
                 {
                     if (!Motion.Locate(in s, until, out var place)) continue;
@@ -69,8 +68,7 @@ internal unsafe struct Elapsed : IHistory
                     at = place.To;
                 }
             }
-            var first = plan->First[row];
-            if (first >= 0 && plan->Lasts[plan->Find(first, at)].Spans != 0) return false;
+            if (plan->Has(row) && plan->Lasts[plan->Find(row, at)].Spans != 0) return false;
         }
         return true;
     }
@@ -130,9 +128,8 @@ internal unsafe struct Elapsed : IHistory
     internal static bool Take<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, int row, int at, bool spans, ref TValue total, ref bool has)
         where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
     {
-        var first = plan->First[row];
-        if (first < 0) return false;
-        ref readonly var run = ref plan->Lasts[plan->Find(first, at)];
+        if (!plan->Has(row)) return false;
+        ref readonly var run = ref plan->Lasts[plan->Find(row, at)];
         var value = (TValue*)plan->Values + run.Values + (spans ? 0 : run.Spans);
         for (var n = spans ? run.Spans : run.Pulses; n > 0; n--, value++)
         {
@@ -201,9 +198,8 @@ internal unsafe struct Elapsed : IHistory
         for (var i = 0; i < pieces.Count; i++)
         {
             ref readonly var p = ref pieces.Items[i];
-            var first = plan->First[p.Row];
-            if (first < 0) continue;
-            var end = runs + plan->Find(first, p.To);
+            if (!plan->Has(p.Row)) continue;
+            var end = runs + plan->Find(p.Row, p.To);
             if (p.Laps == 0 && p.From >= end->Start)
             {
                 code.Add(ref sum, in end->Slope, p.To - p.From);
@@ -213,11 +209,11 @@ internal unsafe struct Elapsed : IHistory
             code.Add(ref sum, in end->Slope, p.To - end->Start);
             if (p.From >= 0)
             {
-                var begin = runs + plan->Find(first, p.From);
+                var begin = runs + plan->Find(p.Row, p.From);
                 code.Add(ref sum, in begin->Prefix, -1);
                 code.Add(ref sum, in begin->Slope, begin->Start - p.From);
             }
-            if (p.Laps != 0) code.Add(ref sum, in ((TSum*)plan->Totals)[p.Row], p.Laps);
+            if (p.Laps != 0) code.Add(ref sum, in runs[plan->Blocks[p.Row].First].Prefix, p.Laps);
         }
     }
 
@@ -226,7 +222,7 @@ internal unsafe struct Elapsed : IHistory
         var slot = -1;
         for (var i = 0; i < Pieces.Count; i++)
         {
-            if (plan->First[Pieces.Items[i].Row] < 0 || Pieces.Items[i].Slot == slot) continue;
+            if (!plan->Has(Pieces.Items[i].Row) || Pieces.Items[i].Slot == slot) continue;
             if (slot >= 0) return true;
             slot = Pieces.Items[i].Slot;
         }
@@ -262,7 +258,7 @@ internal unsafe struct Elapsed : IHistory
     {
         if (plan->Levels == 0) return Walk<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
         for (var i = 0; _rated && i < Count; i++)
-            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags) && (plan->First[Motion.RowOf(in Slots[i])] >= 0 || Motion.Facts[Slots[i].Timeline - 1].Next != 0))
+            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags) && (plan->Has(Motion.RowOf(in Slots[i])) || Motion.Facts[Slots[i].Timeline - 1].Next != 0))
                 return Walk<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
         return Race<TKind, TValue, TDelta, TSum>(plan, code, after, until, ref sum);
     }
@@ -321,9 +317,8 @@ internal unsafe struct Elapsed : IHistory
             var tick = KindStore.Tz(bits);
             var at = leg.At + tick - leg.Late;
             while (at >= duration) at -= duration;
-            var run = plan->Find(plan->First[leg.Row], at);
-            var next = run + 1 < plan->Runs ? plan->Lasts[run + 1].Start : 0;
-            var end = tick + (next > at ? next : duration) - at;
+            var run = plan->Find(leg.Row, at);
+            var end = tick + plan->Lasts[run + 1].Start - at;
             var mine = end >= 64 ? bits : bits & (1ul << end) - 1;
             code.Add(ref sum, in deltas[run], KindStore.Pop(mine));
             bits &= ~mine;
@@ -336,7 +331,7 @@ internal unsafe struct Elapsed : IHistory
         if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return;
         var facts = Motion.Facts[s.Timeline - 1];
         var row = Motion.RowOf(in s);
-        if (plan->First[row] < 0 && (facts.Loop != 0 || facts.Next == 0)) return;
+        if (!plan->Has(row) && (facts.Loop != 0 || facts.Next == 0)) return;
         var at = Motion.PlaceOf(in s) + start;
         if (facts.Loop != 0)
         {
@@ -350,7 +345,7 @@ internal unsafe struct Elapsed : IHistory
             facts = Motion.Facts[place.Row < Motion.Timelines ? place.Row : place.Row - Motion.Timelines];
             var stay = facts.Loop != 0 ? 64 : facts.Duration - place.To;
             var until = Math.Min(64, late + stay);
-            if (plan->First[place.Row] >= 0) Put(legs, ref count, new() { Row = place.Row, At = place.To, Late = late, Mask = ulong.MaxValue >> (64 - until) & ulong.MaxValue << late });
+            if (plan->Has(place.Row)) Put(legs, ref count, new() { Row = place.Row, At = place.To, Late = late, Mask = ulong.MaxValue >> (64 - until) & ulong.MaxValue << late });
             late = until;
         }
     }
@@ -389,11 +384,8 @@ internal unsafe struct Elapsed : IHistory
     readonly int Room(KindPlan* plan, int row, int at)
     {
         var duration = Motion.Facts[row < Motion.Timelines ? row : row - Motion.Timelines].Duration;
-        var first = plan->First[row];
-        if (first < 0) return duration - 1 - at;
-        var run = plan->Find(first, at);
-        if (plan->Lasts[run].Pulses != 0) return 0;
-        var next = run + 1 < plan->Runs ? plan->Lasts[run + 1].Start : 0;
-        return (next > at ? next : duration) - 1 - at;
+        if (!plan->Has(row)) return duration - 1 - at;
+        var run = plan->Lasts + plan->Find(row, at);
+        return run->Pulses != 0 ? 0 : run[1].Start - 1 - at;
     }
 }

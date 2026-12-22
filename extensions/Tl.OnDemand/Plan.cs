@@ -8,7 +8,7 @@ internal enum KindClass : byte { Unused, Last, Sum, Fold }
 internal struct Block
 {
     public ulong Edges;
-    public int First;
+    public int First, More;
 }
 
 internal struct LastRun
@@ -40,13 +40,11 @@ internal unsafe struct KindPlan
     public KindClass Class;
     public bool Marks;
     public int Section, Runs, Samples;
-    public int* First;
     public Block* Blocks;
     public void* Items;
     public LastRun* Lasts;
     public void* Sample;
     public void* Values;
-    public void* Totals;
     public int* Quiet;
     public Track* Tracks;
     public ulong* Bits;
@@ -57,16 +55,20 @@ internal unsafe struct KindPlan
     public const int Always = int.MaxValue;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly int Find(int first, int at)
+    public readonly bool Has(int row) => Blocks[row].Edges != 0;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly int Find(int row, int at)
     {
-        var block = Blocks + first + (at >> 6);
+        var block = Blocks + row;
+        if (at >= 64) block += block->More + (at >> 6);
         return block->First + Pop(block->Edges & ulong.MaxValue >> (63 - (at & 63)));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly int QuietAt(int first, int at)
+    public readonly int QuietAt(int row, int at)
     {
-        var quiet = Quiet[Find(first, at)];
+        var quiet = Quiet[Find(row, at)];
         return quiet == Always ? at : quiet;
     }
 }
@@ -321,23 +323,28 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     void Store<TKind, TValue, TDelta, TSum>(KindPlan* plan, TKind code, Tape<TValue> tape)
         where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
     {
-        plan->First = Own<int>(2L * Motion.Timelines);
-        new Span<int>(plan->First, 2 * Motion.Timelines).Fill(-1);
-        var last = plan->Class == KindClass.Last;
-        var blocks = new List<Block>();
+        var last = plan->Class is KindClass.Last or KindClass.Unused;
+        var fold = plan->Class == KindClass.Fold;
+        var blocks = new List<Block>(new Block[2 * Motion.Timelines]);
         var sums = new List<SumRun<TDelta, TSum>>();
         var lasts = new List<LastRun>();
         var quiets = new List<int>();
-        var fold = plan->Class == KindClass.Fold;
         if (last || fold) plan->Values = Own(tape.Values);
-        if (!last) plan->Totals = Own<TSum>(2L * Motion.Timelines);
+        void Edge(int start, TSum total)
+        {
+            if (!last) sums.Add(new() { Start = start, Prefix = total });
+            if (last || fold) lasts.Add(new() { Start = start });
+            quiets.Add(0);
+        }
         var next = 0;
+        var before = 0;
         foreach (var (row, end) in tape.Rows)
         {
             var duration = Motion.Facts[row % Motion.Timelines].Duration;
-            plan->First[row] = blocks.Count;
             var edges = new ulong[(duration + 63) >> 6];
-            var count = quiets.Count;
+            var front = quiets.Count;
+            Edge(before, default);
+            before = duration;
             TSum prefix = default;
             for (; next < end; next++)
             {
@@ -366,20 +373,23 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
                     code.Add(ref prefix, in pulse, 1);
                     var first = prefix;
                     code.Add(ref prefix, in slope, until - 1 - run.Start);
-                    if (!fold && !plan->Marks && run.Pulses == 0 && quiets.Count > count && new ReadOnlySpan<byte>(&slope, sizeof(TDelta)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<TDelta>([sums[^1].Slope])))) continue;
+                    if (!fold && !plan->Marks && run.Pulses == 0 && run.Start != 0 && new ReadOnlySpan<byte>(&slope, sizeof(TDelta)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<TDelta>([sums[^1].Slope])))) continue;
                     sums.Add(new() { Start = run.Start, Slope = slope, Prefix = first });
                 }
                 if (last || fold) lasts.Add(run);
                 quiets.Add(tape.Quiet[next]);
                 edges[run.Start >> 6] |= 1ul << run.Start;
             }
-            if (!last) ((TSum*)plan->Totals)[row] = prefix;
-            foreach (var word in edges)
+            if (!last) sums[front] = sums[front] with { Prefix = prefix };
+            blocks[row] = new() { Edges = edges[0], First = front, More = blocks.Count - row - 1 };
+            front += Pop(edges[0]);
+            for (var word = 1; word < edges.Length; word++)
             {
-                blocks.Add(new() { Edges = word, First = count - 1 });
-                count += Pop(word);
+                blocks.Add(new() { Edges = edges[word], First = front });
+                front += Pop(edges[word]);
             }
         }
+        Edge(before, default);
         plan->Blocks = Own(blocks);
         if (last || fold) plan->Lasts = Own(lasts);
         if (!last) plan->Items = Own(sums);
@@ -426,7 +436,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         var size = 0;
         for (var row = 0; row < 2 * Motion.Timelines; row++)
         {
-            if (plan->First[row] < 0) continue;
+            if (!plan->Has(row)) continue;
             plan->Tracks[row] = new() { At = size, Words = (Motion.Facts[row % Motion.Timelines].Duration + 64 >> 6) + 2 };
             size += plan->Tracks[row].Words * plan->Levels;
         }
@@ -434,10 +444,10 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         for (var row = 0; row < 2 * Motion.Timelines; row++)
         {
             var facts = Motion.Facts[row % Motion.Timelines];
-            if (plan->First[row] < 0) continue;
+            if (!plan->Has(row)) continue;
             for (var position = 0; position < (facts.Loop != 0 ? facts.Duration + 64 : facts.Duration); position++)
             {
-                var run = plan->Find(plan->First[row], position % facts.Duration);
+                var run = plan->Find(row, position % facts.Duration);
                 for (var kind = 0; kind < 2; kind++)
                 {
                     var value = at[2 * run + kind];

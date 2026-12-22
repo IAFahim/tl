@@ -127,10 +127,10 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < entities.Length; i++)
         {
 #if NET
-            if (i + 12 < entities.Length && System.Runtime.Intrinsics.X86.Sse.IsSupported)
+            if (i + 8 < entities.Length && System.Runtime.Intrinsics.X86.Sse.IsSupported)
             {
-                var next = (byte*)At(entities[i + 12]);
-                System.Runtime.Intrinsics.X86.Sse.Prefetch0(next);
+                var next = (byte*)At(entities[i + 8]);
+                for (var line = 0; line < _stride; line += 64) System.Runtime.Intrinsics.X86.Sse.Prefetch0(next + line);
                 System.Runtime.Intrinsics.X86.Sse.Prefetch0(next + _stride - 1);
             }
 #endif
