@@ -417,7 +417,7 @@ public static unsafe class KindRules
         }
     }
 
-    static void ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask) where TRows : struct, IKindRows
+    internal static void ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask) where TRows : struct, IKindRows
     {
         var tk = t.Sec.TimelineOf(id);
         if (tk == null || id > t.TimelineCount) return;

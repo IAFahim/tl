@@ -140,7 +140,13 @@ public unsafe struct KindTable
 
     internal void Trim(int word)
     {
-        if (_pages[word] == null || Active[word] != 0 || Spilled[word] != 0) return;
+        if (Active[word] != 0) return;
+        for (; Spilled[word] != 0; Spilled[word] &= Spilled[word] - 1)
+        {
+            var row = (word << 6) + Tz(Spilled[word]);
+            NativeMemory.AlignedFree(HeapOf(row));
+            if (Inline == 0) _heap[row] = null;
+        }
         NativeMemory.AlignedFree(_pages[word]);
         _pages[word] = null;
     }

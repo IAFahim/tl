@@ -115,7 +115,7 @@ internal unsafe struct PackKind
 
 internal unsafe struct KindPack
 {
-    internal const int Ahead = 64, Pad = 32, Empty = 1;
+    internal const int Ahead = 32, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed;
     internal ulong Kinds, Pulses, Listed;

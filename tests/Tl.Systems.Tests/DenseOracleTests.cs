@@ -341,10 +341,11 @@ public sealed class DenseOracleTests
                 }
             }
 
-            public static string Run(byte[] first, byte[] second, int rows, int slots, int steps, int calm, int workerCount, Action<KindStore> off, long[] stats)
+            public static string Run(byte[] first, byte[] second, int rows, int slots, int steps, int calm, int workerCount, Action<KindStore> on, Action<KindStore> off, long[] stats)
             {
                 using var a = new Arm(first, rows, slots);
                 using var b = new Arm(first, rows, slots);
+                on(a.Kinds);
                 off(b.Kinds);
                 using var workers = workerCount > 0 ? new TlWorkers(workerCount) : null;
                 var rng = 0xC0FFEE12u;
@@ -603,12 +604,12 @@ public sealed class DenseOracleTests
         Assert.Equal(new[] { 1, trace[1], expected, expected, 0 }, trace);
     }
 
-    static long[] Play(int rows, int slots, int steps, int calm, int workers)
+    static long[] Play(int rows, int slots, int steps, int calm, int workers, int cells = 65536, ulong kinds = ulong.MaxValue)
     {
         var game = Game.Value;
         var stats = new long[8];
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("Run")!;
-        var differs = (string)run.Invoke(null, [game.First, game.Second, rows, slots, steps, calm, workers, (Action<KindStore>)(static store => store.DenseEnabled = false), stats])!;
+        var differs = (string)run.Invoke(null, [game.First, game.Second, rows, slots, steps, calm, workers, (Action<KindStore>)(store => { store.PackLimit = cells; store.PackKinds = kinds; }), (Action<KindStore>)(static store => store.DenseEnabled = false), stats])!;
         Assert.True(differs.Length == 0, "the dense world left the explicit one at " + differs);
         Assert.Equal(0, stats[OffDenseSteps]);
         Assert.True(stats[Rewinds] > 0 && stats[Reloads] == 1 && stats[GamePulses] > 0 && stats[SkippedTally] > 0, "the script skipped a world rewind, the reload, the game pulses or a step without the tally system.");
@@ -640,6 +641,17 @@ public sealed class DenseOracleTests
         Assert.True(differs.Length == 0, "the restored world left the one that never went back " + differs);
         Assert.True(stats[8] * 8 > steps && stats[9] > 2 * stats[8] && stats[Reloads] == 1, $"only {stats[8]} returns over {stats[9]} frames in {steps} steps.");
         Assert.True(stats[DenseSteps] * 10 > (long)rows * steps && (stats[Spilled] > 0 || slots > 16), $"only {stats[DenseSteps]} of {(long)rows * steps} entity-steps ran dense, {stats[Spilled]} spilled.");
+    }
+
+    [Theory]
+    [InlineData(0, ulong.MaxValue)]
+    [InlineData(65536, 0ul)]
+    [InlineData(65536, 0x5555_5555ul)]
+    [InlineData(0, 0xAAAA_AAAAul)]
+    public void WideCellsAndKindsOutsideTheTotalsStayExact(int cells, ulong kinds)
+    {
+        Play(48, 3, 600, 8, 0, cells, kinds);
+        Play(40, 24, 200, 40, 2, cells, kinds);
     }
 
     const string WrongSource = """
