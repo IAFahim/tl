@@ -42,7 +42,7 @@ internal sealed partial class SystemEmitter
         var assignment = row.Assignment;
         var feeders = FeedersOf(assignment, kind);
         var value = kind.ValueTypeName;
-        string Args(IReadOnlyList<ConsumerParam> parameters, string root = "((" + "ROW" + "*)row)->@") => string.Join(", ", parameters.Select(p => $"{(p.Kind == ConsumerParamKind.Column ? "ref " : "in ")}{root.Replace("ROW", "global::" + (row.Namespace.Length == 0 ? "" : row.Namespace + ".") + "@" + row.Name)}{row.Columns.First(c => c.TypeName == p.TypeName).Name}"));
+        string Args(IReadOnlyList<ConsumerParam> parameters) => string.Join(", ", parameters.Select(p => $"{(p.Kind == ConsumerParamKind.Column ? "ref " : "in ")}(({row.Type}*)row)->@{row.Columns.First(c => c.TypeName == p.TypeName).Name}"));
         var tail = kind.ApplyParams.Count == 0 ? "" : ", " + Args(kind.ApplyParams);
         var types = "byte, byte";
         if (on.Sums.Count != 0)
@@ -131,12 +131,11 @@ internal sealed partial class SystemEmitter
     {
         string Each(Func<int, OnDemandLane, string> line) => string.Concat(on.Sums.Select((lane, i) => line(i, lane) + " "));
         string Path(string root, OnDemandLane lane) => lane.Path.Length == 0 ? root : root + "." + lane.Path;
-        var type = "global::" + (row.Namespace.Length == 0 ? "" : row.Namespace + ".") + "@" + row.Name;
         if (on.OnRow)
         {
-            W($"public void Delta(in {value} value, out {delta} delta) {{ delta = default; {(on.Sums.Count == 0 ? "" : $"{type} __b = default; var row = &__b; Apply(in value, row); {Each((i, l) => $"delta._{i} = __b.{l.Path};")}")} }}");
+            W($"public void Delta(in {value} value, out {delta} delta) {{ delta = default; {(on.Sums.Count == 0 ? "" : $"{row.Type} __b = default; var row = &__b; Apply(in value, row); {Each((i, l) => $"delta._{i} = __b.{l.Path};")}")} }}");
             var marks = on.Proof.Marks ? $"{Each((i, l) => $"var __{i} = __r->{l.Path};")}if (sample != null) Apply(in *({value}*)sample, row); " : "";
-            W($"public void Merge(in {delta} delta, void* sample, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({type}*)row; {marks}unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})({(on.Proof.Marks ? "__" + i : "__r->" + l.Path)} + delta._{i});")} }}")} }}");
+            W($"public void Merge(in {delta} delta, void* sample, void* row) {{ {(on.Sums.Count == 0 ? "" : $"var __r = ({row.Type}*)row; {marks}unchecked {{ {Each((i, l) => $"__r->{l.Path} = ({l.Type})({(on.Proof.Marks ? "__" + i : "__r->" + l.Path)} + delta._{i});")} }}")} }}");
         }
         else
         {

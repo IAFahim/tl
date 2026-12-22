@@ -12,7 +12,10 @@ internal sealed record OnDemandColumn(string Name, string TypeName, IReadOnlyLis
 
 internal sealed record OnDemandKind(KindDecl Kind, ulong Writes, IReadOnlyList<OnDemandLane> Sums, bool OnRow, KindProof Proof);
 
-internal sealed record OnDemandRow(string Namespace, string Name, string Id, SystemAssignment Assignment, IReadOnlyList<OnDemandColumn> Columns, IReadOnlyList<OnDemandKind> Kinds, string Known, IReadOnlyList<DeclarationDiagnostic> Diagnostics);
+internal sealed record OnDemandRow(string Namespace, string Name, string Id, SystemAssignment Assignment, IReadOnlyList<OnDemandColumn> Columns, IReadOnlyList<OnDemandKind> Kinds, string Known, IReadOnlyList<DeclarationDiagnostic> Diagnostics)
+{
+    internal string Type => "global::" + (Namespace.Length == 0 ? "" : Namespace + ".") + "@" + Name;
+}
 
 internal static partial class SystemReader
 {
@@ -97,14 +100,10 @@ internal static partial class SystemReader
                         continue;
                     }
                     var time = new Purity(compilation);
-                    var parts = Faces(owner).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().Append(owner)
-                        .Where(part => Source(part) is not null).SelectMany(part => Faces(part).SelectMany(static face => face.GetMembers()).Select(part.FindImplementationForInterfaceMember))
-                        .Concat(owner.GetMembers("Fold")).OfType<IMethodSymbol>().Where(part => Source(part) is not null);
-                    if (Faces(owner).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().FirstOrDefault(part => Source(part) is null && !KindProof.Shipped(part.ContainingAssembly) && part.AllInterfaces.Any(static face => face.Name == "IBlend")) is { } blends)
-                    {
+                    var types = Faces(owner).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().Append(owner).ToList();
+                    if (types.FirstOrDefault(part => Source(part) is null && !KindProof.Shipped(part.ContainingAssembly) && part.AllInterfaces.Any(static face => face.Name == "IBlend")) is { } blends)
                         Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' and blends with '{blends.Name}' from '{blends.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
-                        continue;
-                    }
+                    var parts = types.SelectMany(part => Faces(part).SelectMany(static face => face.GetMembers()).Select(part.FindImplementationForInterfaceMember)).Concat(owner.GetMembers("Fold")).OfType<IMethodSymbol>().Where(part => Source(part) is not null);
                     if (!owner.GetMembers(feeder.MethodName).OfType<IMethodSymbol>().Concat(parts).All(time.Check))
                         Symbols.Error(errors, time.Where!, "TLGEN204", $"'{method}' feeds kind '{kind.Id}', but its value can't be worked out from time alone: {time.Why}. Change that, or play its timelines on a PlaybackTable.");
                 }

@@ -242,10 +242,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var found = 0;
         for (var i = 0; i < head->Count; i++)
         {
-            var slot = SlotsOf(head)[i];
-            var history = HistoryOf(ref _side, entity, i);
-            if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, ref history);
-            if (!PlaybackRules.IsLive(in slot)) continue;
+            if (!Playing(entity, head, i, out var slot)) continue;
             if (found < into.Length) into[found] = slot;
             found++;
         }
@@ -255,14 +252,16 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     public bool IsPlaying(int entity, ushort timeline)
     {
         var head = At(Checked(entity));
-        for (var i = 0; i < head->Count; i++)
-        {
-            var slot = SlotsOf(head)[i];
-            var history = HistoryOf(ref _side, entity, i);
-            if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, ref history);
-            if (slot.Timeline == timeline && PlaybackRules.IsLive(in slot)) return true;
-        }
+        for (var i = 0; i < head->Count; i++) if (Playing(entity, head, i, out var slot) && slot.Timeline == timeline) return true;
         return false;
+    }
+
+    bool Playing(int entity, Head* head, int i, out Playback slot)
+    {
+        slot = SlotsOf(head)[i];
+        var history = HistoryOf(ref _side, entity, i);
+        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, ref history);
+        return PlaybackRules.IsLive(in slot);
     }
 
     static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(SparseRows.Key(entity, slot)).History;

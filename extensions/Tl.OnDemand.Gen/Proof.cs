@@ -327,11 +327,9 @@ internal sealed class Prover(CSharpCompilation compilation)
                 IVariableDeclaratorOperation { Symbol.IsRef: true } alias => alias.GetVariableInitializer()?.Value,
                 _ => null,
             };
-            while (target is IFieldReferenceOperation or IPropertyReferenceOperation or IArrayElementReferenceOperation or IParenthesizedOperation)
-                target = target switch { IFieldReferenceOperation field => field.Instance, IPropertyReferenceOperation property => property.Instance, IArrayElementReferenceOperation element => element.ArrayReference, _ => ((IParenthesizedOperation)target).Operand };
-            if (target is ILocalReferenceOperation local) _body.Written.Add(local.Local);
-            if (target is IParameterReferenceOperation parameter) _body.Written.Add(parameter.Parameter);
-            if (target is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance }) _body.Own = Reads.Total;
+            while (Holder(target) is { } holder) target = holder;
+            if (Named(target) is { } written) _body.Written.Add(written);
+            if (Self(target)) _body.Own = Reads.Total;
         }
         foreach (var written in _body.Written) if (_body.Values.ContainsKey(written)) _body.Values[written] = Reads.Total;
         Do(root);
@@ -340,16 +338,23 @@ internal sealed class Prover(CSharpCompilation compilation)
         _dead = false;
         foreach (var operation in root.DescendantsAndSelf())
             if (Rooted(operation) && !_body.Done.Contains(operation)) Looks(operation);
-            else if (operation is IParameterReferenceOperation { Parameter: var p } && !_body.Places.ContainsKey(p) && !_body.Values.ContainsKey(p) && p.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.LocalFunction }) Refuse(operation.Syntax, $"it uses '{p.Name}' in a way that can't be followed");
+            else if (Named(operation) is IParameterSymbol p && !_body.Places.ContainsKey(p) && !_body.Values.ContainsKey(p) && p.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.LocalFunction }) Refuse(operation.Syntax, $"it uses '{p.Name}' in a way that can't be followed");
     }
 
-    bool Rooted(IOperation operation) => operation switch
+    static ISymbol? Named(IOperation? operation) => operation switch { IParameterReferenceOperation parameter => parameter.Parameter, ILocalReferenceOperation local => local.Local, _ => null };
+
+    static bool Self(IOperation? operation) => operation is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
+
+    static IOperation? Holder(IOperation? operation) => operation switch
     {
-        IParameterReferenceOperation parameter => _body.Places.ContainsKey(parameter.Parameter),
-        ILocalReferenceOperation local => _body.Places.ContainsKey(local.Local),
-        IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } => _body.This is not null,
-        _ => false,
+        IFieldReferenceOperation field => field.Instance,
+        IPropertyReferenceOperation property => property.Instance,
+        IArrayElementReferenceOperation element => element.ArrayReference,
+        IParenthesizedOperation inner => inner.Operand,
+        _ => null,
     };
+
+    bool Rooted(IOperation operation) => Named(operation) is { } name ? _body.Places.ContainsKey(name) : Self(operation) && _body.This is not null;
 
     void Looks(IOperation root)
     {
@@ -368,17 +373,14 @@ internal sealed class Prover(CSharpCompilation compilation)
 
     string? PlaceOf(IOperation? operation) => operation switch
     {
-        IParameterReferenceOperation parameter => _body.Places.TryGetValue(parameter.Parameter, out var place) ? place : null,
-        ILocalReferenceOperation local => _body.Places.TryGetValue(local.Local, out var place) ? place : null,
-        IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } => _body.This,
         IParenthesizedOperation inner => PlaceOf(inner.Operand),
         IFieldReferenceOperation { Instance: { } instance } field => PlaceOf(instance) is { } place ? place + ".@" + NameOf(field.Field) : null,
-        _ => null,
+        _ => Named(operation) is { } name ? _body.Places.TryGetValue(name, out var place) ? place : null : Self(operation) ? _body.This : null,
     };
 
     void Use(IOperation? place)
     {
-        while (place is IFieldReferenceOperation or IParenthesizedOperation) place = place is IFieldReferenceOperation field ? field.Instance : ((IParenthesizedOperation)place).Operand;
+        while (place is IFieldReferenceOperation or IParenthesizedOperation) place = Holder(place);
         if (place is not null) _body.Done.Add(place);
     }
 
@@ -630,7 +632,7 @@ internal sealed class Prover(CSharpCompilation compilation)
         switch (operation)
         {
             case IParenthesizedOperation inner: return Amount(inner.Operand);
-            case ILocalReferenceOperation or IParameterReferenceOperation: return Mentions(operation) == Reads.Fixed ? Reads.Fixed : Sized(operation, _body.Values.TryGetValue(operation is ILocalReferenceOperation l ? l.Local : ((IParameterReferenceOperation)operation).Parameter, out var held) ? held : Reads.Total);
+            case ILocalReferenceOperation or IParameterReferenceOperation: return Sized(operation, Held(Named(operation)!));
             case IFieldReferenceOperation { Instance: { } } when _body.Total is { } total && ChainOf(operation, total) is not null: return Sized(operation, Reads.Scaled);
             case IConversionOperation { OperatorMethod: null } cast: return Amount(cast.Operand) is var from && from == Reads.Scaled && !Keeps(cast.Operand.Type, cast.Type) ? Reads.Total : from;
             case IUnaryOperation { OperatorKind: UnaryOperatorKind.Minus or UnaryOperatorKind.Plus } unary when Usual(unary.OperatorMethod, unary.Type): return Amount(unary.Operand);
@@ -660,17 +662,12 @@ internal sealed class Prover(CSharpCompilation compilation)
 
     static Reads Sized(IOperation operation, Reads reads) => reads == Reads.Scaled && (operation.Type?.TypeKind == TypeKind.Enum || operation.Type?.SpecialType is System_Boolean or System_Char) ? Reads.Total : reads;
 
+    Reads Held(ISymbol name) => _body.Values.TryGetValue(name, out var held) ? held : Reads.Total;
+
     Reads Mentions(IOperation operation)
     {
         foreach (var inner in operation.DescendantsAndSelf())
-            if (inner switch
-                {
-                    ILocalReferenceOperation local => _body.Places.ContainsKey(local.Local) || !_body.Values.TryGetValue(local.Local, out var held) || held != Reads.Fixed,
-                    IParameterReferenceOperation parameter => _body.Places.ContainsKey(parameter.Parameter) || !_body.Values.TryGetValue(parameter.Parameter, out var given) || given != Reads.Fixed,
-                    IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } => _body.This is not null || _body.Own != Reads.Fixed,
-                    IInvocationOperation { TargetMethod: { MethodKind: MethodKind.LocalFunction, IsStatic: false } } => true,
-                    _ => false,
-                }) return Reads.Total;
+            if (Named(inner) is { } name && Held(name) != Reads.Fixed || Self(inner) && (_body.This is not null || _body.Own != Reads.Fixed) || inner is IInvocationOperation { TargetMethod: { MethodKind: MethodKind.LocalFunction, IsStatic: false } }) return Reads.Total;
         return Reads.Fixed;
     }
 }
