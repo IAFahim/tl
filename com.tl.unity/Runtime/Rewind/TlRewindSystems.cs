@@ -99,4 +99,9 @@ namespace Tl.Unity
             state.Dependency = RewindRun.Schedule(world, ref handles, state.GetEntityTypeHandle(), state.GetEntityStorageInfoLookup(), state.GetComponentTypeHandle<TlDestroyed>(true), state.GetComponentTypeHandle<Disabled>(true), state.GlobalSystemVersion, true, _tick.IsEmptyIgnoreFilter ? state.Dependency : JobHandle.CombineDependencies(state.Dependency, *_tick.GetSingleton<TimelineKindTick>().Last));
         }
     }
+
+    [DisableAutoCreation]
+    internal partial struct RewindAccessSystem : ISystem
+    {
+    }
 }

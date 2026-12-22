@@ -27,6 +27,8 @@ namespace Tl.Unity
         public BufferTypeHandle<KindEntryProvenance> ProvenanceHandle;
         public ComponentTypeHandle<TimelinePlaying> PlayingHandle;
         [ReadOnly] public ComponentTypeHandle<TimelineClock> ClockHandle;
+        public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
+        public BufferTypeHandle<PlaybackDue> DueHandle;
         [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
         public long DenseClock;
         [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
@@ -70,6 +72,8 @@ namespace Tl.Unity
                 DeferredHandle = manager.GetBufferTypeHandle<DeferredKindPulse>(false),
                 ProvenanceHandle = manager.GetBufferTypeHandle<KindEntryProvenance>(false),
                 ClockHandle = manager.GetComponentTypeHandle<TimelineClock>(true),
+                HorizonHandle = manager.GetComponentTypeHandle<TimelineHorizon>(false),
+                DueHandle = manager.GetBufferTypeHandle<PlaybackDue>(false),
                 Space = dense.Space,
                 DenseClock = dense.Clock,
                 Handles = handles,
@@ -128,8 +132,10 @@ namespace Tl.Unity
                     else if (side) cursor.SetHistory(row, i, default);
                     TimelineTicks.Encode(cells + i, clock);
                 }
-                if (touched && chunk.Has(ref PlayingHandle))
-                    chunk.SetComponentEnabled(ref PlayingHandle, row, true);
+                if (!touched) continue;
+                if (chunk.Has(ref PlayingHandle)) chunk.SetComponentEnabled(ref PlayingHandle, row, true);
+                if (chunk.Has(ref HorizonHandle)) ((byte*)chunk.GetComponentDataPtrRW(ref HorizonHandle))[row] = 0;
+                if (chunk.Has(ref DueHandle)) chunk.GetBufferAccessor(ref DueHandle)[row].Clear();
             }
         }
 

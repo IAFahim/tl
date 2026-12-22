@@ -18,7 +18,7 @@ namespace KindPure
     [TestFixture]
     public class RewindTests
     {
-        enum Op { Request, Damage, Stat, Spawn, Destroy, DestroyLater, Team, Shield, Points, Sleep, Mute, Place, Loot }
+        enum Op { Request, Damage, Stat, Spawn, Destroy, DestroyLater, Team, Shield, Points, Sleep, Mute, Place, Loot, Drop }
 
         struct Act
         {
@@ -37,11 +37,11 @@ namespace KindPure
             public readonly PureRows Rows;
             public readonly int Count;
 
-            public Script(uint seed, int steps, int rows, bool lives, bool swaps, bool turns)
+            public Script(uint seed, int steps, int rows, bool lives, bool swaps, bool turns, int kind = -1)
             {
                 var random = new Random((int)seed);
                 Count = rows;
-                Rows = (PureRows)(seed % 3);
+                Rows = (PureRows)(kind < 0 ? (int)(seed % 3) : kind);
                 Steps = new List<Act>[steps];
                 Forward = new bool[steps];
                 Second = new bool[steps];
@@ -74,7 +74,7 @@ namespace KindPure
                     }
                     if (alive.Count == 0) continue;
                     for (var n = random.Next(3); n > 0; n--)
-                        acts.Add(new Act { Op = (Op)((int)Op.Team + random.Next(7)), Row = alive[random.Next(alive.Count)], At = random.Next(1, 100) });
+                        acts.Add(new Act { Op = (Op)((int)Op.Team + random.Next(8)), Row = alive[random.Next(alive.Count)], At = random.Next(1, 100) });
                 }
             }
 
@@ -103,7 +103,7 @@ namespace KindPure
             public readonly PureWorld World;
             public readonly EntityManager Entities;
             readonly Script _script;
-            readonly EntityQuery _rows, _step;
+            readonly EntityQuery _rows, _step, _clock;
             readonly SystemHandle _record;
             readonly bool _systems;
             bool _second;
@@ -118,6 +118,7 @@ namespace KindPure
                 for (var r = 0; r < World.Rows.Length; r++) Fit(World.Rows[r], r);
                 _rows = new EntityQueryBuilder(Allocator.Temp).WithAll<RewindRow>().WithNone<TlDestroyed>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(Entities);
                 _step = Entities.CreateEntityQuery(typeof(TimelineStep));
+                _clock = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineKindClock>().WithOptions(EntityQueryOptions.IncludeSystems).Build(Entities);
                 _record = World.World.CreateSystem<TlRewindRecordSystem>();
                 if (ticks != 0) Buffer = TlRewindBuffer.Create(Entities, ticks, bytes).Keep<RewindShield>().Keep<RewindPlace>().Keep<RewindLoot>().Leave<Movement_WalkStatData>();
             }
@@ -167,7 +168,9 @@ namespace KindPure
                         case Op.Sleep: Entities.SetEnabled(row, !Entities.IsEnabled(row)); break;
                         case Op.Mute: Entities.SetComponentEnabled<LocomotionEnabled>(row, !Entities.IsComponentEnabled<LocomotionEnabled>(row)); break;
                         case Op.Place: Entities.SetComponentData(row, new RewindPlace { X = act.At, Y = act.Row }); break;
+                        case Op.Drop: if (Entities.HasBuffer<RewindLoot>(row)) Entities.RemoveComponent<RewindLoot>(row); else Entities.AddBuffer<RewindLoot>(row).Add(new RewindLoot { Item = act.At }); break;
                         case Op.Loot:
+                            if (!Entities.HasBuffer<RewindLoot>(row)) break;
                             var loot = Entities.GetBuffer<RewindLoot>(row);
                             if (act.At > 60) loot.Clear();
                             else loot.Add(new RewindLoot { Item = act.At });
@@ -199,6 +202,8 @@ namespace KindPure
             {
                 Entities.CompleteAllTrackedJobs();
                 var seen = new List<string>();
+                var clock = _clock.GetSingleton<TimelineKindClock>();
+                seen.Add("clock " + clock.Now + " " + clock.GlideStepDir + " " + clock.GlideLimit + " " + _step.GetSingleton<TimelineStep>().Forward);
                 var map = Map();
                 var ids = new List<int>(map.Keys);
                 ids.Sort();
@@ -211,9 +216,8 @@ namespace KindPure
                     seen.Add(at + "shield " + (Entities.HasComponent<RewindShield>(row) ? Entities.GetComponentData<RewindShield>(row).Points : -1));
                     var place = Entities.GetComponentData<RewindPlace>(row);
                     seen.Add(at + "place " + place.X + " " + place.Y);
-                    var loot = Entities.GetBuffer<RewindLoot>(row, true);
-                    var items = "";
-                    foreach (var item in loot) items += item.Item + " ";
+                    var items = Entities.HasBuffer<RewindLoot>(row) ? "" : "none";
+                    if (Entities.HasBuffer<RewindLoot>(row)) foreach (var item in Entities.GetBuffer<RewindLoot>(row, true)) items += item.Item + " ";
                     seen.Add(at + "loot " + items);
                     var motion = Entities.GetComponentData<Movement_MotionData>(row).Value;
                     seen.Add(at + "motion " + *(int*)&motion.X + " " + *(int*)&motion.Y);
@@ -358,6 +362,64 @@ namespace KindPure
             }
         }
 
+        static void Late(uint seed, int steps, int rows, bool lives, bool turns, int latest)
+        {
+            var script = new Script(seed, steps, rows, lives, false, turns);
+            var random = new Random((int)seed * 3 + 5);
+            var arrives = new int[steps][];
+            var waiting = new int[steps + latest + 2];
+            for (var s = 0; s < steps; s++)
+            {
+                arrives[s] = new int[script.Steps[s].Count];
+                for (var i = 0; i < arrives[s].Length; i++)
+                {
+                    var late = script.Steps[s][i].Op != Op.Spawn && s != 0 && random.Next(3) == 0;
+                    arrives[s][i] = late ? s + random.Next(1, latest + 1) : s;
+                    for (var t = s; t < arrives[s][i]; t++) waiting[t]++;
+                }
+            }
+            using var straight = new Game(script, s_first, s_second, 0, 0, true);
+            using var game = new Game(script, s_first, s_second, latest + 2, 0, (seed & 1) == 0);
+            var buffer = game.Buffer;
+            var start = buffer.Latest;
+
+            List<Act> Known(int step, int now)
+            {
+                var acts = new List<Act>();
+                for (var i = 0; i < arrives[step].Length; i++) if (arrives[step][i] <= now) acts.Add(script.Steps[step][i]);
+                return acts;
+            }
+
+            int checks = 0, corrections = 0;
+            for (var now = 0; now < steps; now++)
+            {
+                straight.Play(now);
+                var from = now;
+                for (var s = Math.Max(0, now - latest); s < now; s++)
+                    if (Array.IndexOf(arrives[s], now) >= 0) from = Math.Min(from, s);
+                if (from != now)
+                {
+                    corrections++;
+                    var step = from;
+                    Assert.IsTrue(buffer.Again(game.Entities, start + from, () => { game.Play(Known(step, now), script.Forward[step], false); step++; }));
+                }
+                game.Play(Known(now, now), script.Forward[now], false);
+                Assert.AreEqual(now + 1, buffer.Now - start);
+                if (waiting[now] != 0) continue;
+                checks++;
+                var differs = Differs(game.Look(), straight.Look());
+                if (differs != null) Assert.Fail("seed " + seed + " after step " + now + " and " + corrections + " corrections\n" + differs);
+            }
+            Assert.Greater(corrections, steps / 12);
+            Assert.Greater(checks, 0);
+        }
+
+        [Test]
+        public void ALateShotEndsWhereAnOnTimeShotDoes([Values(1, 2, 3, 4)] int part, [Values(8, 40)] int latest)
+        {
+            for (var seed = 0; seed < Seeds(2); seed++) Late((uint)(part * 1000 + latest * 10 + seed), 200, 12, part > 2, part % 2 == 0, latest);
+        }
+
         [Test]
         public void AWorldThatGoesBackMatchesOneThatNeverDid([Values(1, 2, 3, 4, 5, 6)] int part)
         {
@@ -374,6 +436,28 @@ namespace KindPure
         public void ALibraryThatChangesStartsTheBufferAgain([Values(1, 2)] int part)
         {
             for (var seed = 0; seed < Seeds(3); seed++) Journey((uint)(part * 1000 + 700 + seed), 160, 24, 60, 0, true, true, true, 15, 60);
+        }
+
+        [Test]
+        public void EveryKindOfRowPlaysTheSameGame([Values(1, 2, 3, 4)] int part)
+        {
+            for (var seed = 0; seed < Seeds(3); seed++)
+            {
+                var worlds = new Game[3];
+                var scripts = new Script[3];
+                for (var kind = 0; kind < 3; kind++) worlds[kind] = new Game(scripts[kind] = new Script((uint)(part * 1000 + seed), 160, 24, true, part > 2, part % 2 == 0, kind), s_first, s_second, 0, 0, true);
+                for (var step = 0; step < 160; step++)
+                {
+                    foreach (var world in worlds) world.Play(step);
+                    var right = worlds[0].Look();
+                    for (var kind = 1; kind < 3; kind++)
+                    {
+                        var differs = Differs(worlds[kind].Look(), right);
+                        if (differs != null) Assert.Fail("seed " + (part * 1000 + seed) + " " + (PureRows)kind + " after step " + step + "\n" + differs);
+                    }
+                }
+                foreach (var world in worlds) world.Dispose();
+            }
         }
 
         [Test]

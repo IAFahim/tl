@@ -13,7 +13,7 @@ namespace Tl.Unity
         {
             var asked = manager.GetComponentData<TlRewind>(entity);
             var world = RewindWorld.Create(Math.Max(1, asked.Ticks), Math.Max(0, asked.MaxBytes));
-            world->Switch = entity;
+            (world->Switch, world->Access) = (entity, manager.World.GetOrCreateSystem<RewindAccessSystem>());
             world->Handovers = !manager.HasComponent<TlKeepHandovers>(entity);
             if (world->Handovers) manager.AddComponent<TlKeepHandovers>(entity);
             if (!manager.HasBuffer<TlRewindRequest>(entity)) manager.AddBuffer<TlRewindRequest>(entity);
@@ -30,6 +30,8 @@ namespace Tl.Unity
             Restart(manager, world);
             return buffer;
         }
+
+        static EntityStorageInfoLookup Storage(EntityManager manager, RewindWorld* world) => manager.WorldUnmanaged.ResolveSystemStateRef(world->Access).GetEntityStorageInfoLookup();
 
         internal static void Close(EntityManager manager, RewindWorld* world)
         {
@@ -66,7 +68,7 @@ namespace Tl.Unity
                 Size = info.IsZeroSized ? 0 : buffer ? info.ElementSize : info.TypeSize,
                 Shape = buffer ? RewindShape.Buffer : RewindShape.Column,
                 Switches = type.IsEnableable,
-                Grows = grows || buffer,
+                Grows = grows,
             };
         }
 
@@ -82,7 +84,7 @@ namespace Tl.Unity
                 var component = ComponentType.ReadWrite(type);
                 for (var i = 0; i < world->Left.Length; i++) if (world->Left[i].TypeIndex == component.TypeIndex) return;
                 for (var i = 0; i < types.Count; i++) if (types[i].Type.TypeIndex == component.TypeIndex) return;
-                types.Add(Describe(component, grows));
+                types.Add(Describe(component, grows || component.IsBuffer));
             }
 
             Add(typeof(Playback));
@@ -190,7 +192,7 @@ namespace Tl.Unity
         {
             var handles = default(RewindHandles);
             for (var i = 0; i < world->Types.Length; i++) *RewindHandles.At(&handles, i) = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(world->Types[i].Type.TypeIndex));
-            Schedule(world, ref handles, manager.GetEntityTypeHandle(), manager.GetEntityStorageInfoLookup(), manager.GetComponentTypeHandle<TlDestroyed>(true), manager.GetComponentTypeHandle<Disabled>(true), manager.GlobalSystemVersion, keeps, default).Complete();
+            Schedule(world, ref handles, manager.GetEntityTypeHandle(), Storage(manager, world), manager.GetComponentTypeHandle<TlDestroyed>(true), manager.GetComponentTypeHandle<Disabled>(true), manager.GlobalSystemVersion, keeps, default).Complete();
         }
 
         internal static JobHandle Schedule(RewindWorld* world, ref RewindHandles handles, EntityTypeHandle entities, EntityStorageInfoLookup storage, ComponentTypeHandle<TlDestroyed> destroyed, ComponentTypeHandle<Disabled> disabled, uint version, bool keeps, JobHandle dependency)
@@ -325,7 +327,7 @@ namespace Tl.Unity
             var handles = default(RewindHandles);
             for (var i = 0; i < world->Types.Length; i++) *RewindHandles.At(&handles, i) = manager.GetDynamicComponentTypeHandle(world->Types[i].Type);
             var version = manager.GlobalSystemVersion;
-            var job = new RewindLandJob { World = world, Handles = handles, Storage = manager.GetEntityStorageInfoLookup(), From = from, To = to, Version = version };
+            var job = new RewindLandJob { World = world, Handles = handles, Storage = Storage(manager, world), From = from, To = to, Version = version };
             job.Schedule(world->BlockCount, 4).Complete();
             job.Last = true;
             job.Run(world->BlockCount);

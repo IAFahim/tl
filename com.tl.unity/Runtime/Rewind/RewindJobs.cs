@@ -599,11 +599,11 @@ namespace Tl.Unity
                 for (var t = 0; t < block->Tracks; t++)
                 {
                     var track = block->Track + t;
-                    if (World->Types[track->Type].Grows || track->Owned.Count == 0 && !World->Looking) continue;
+                    if (track->Owned.Count == 0 && !World->Looking) continue;
                     RewindRows had = RewindBytes.Then(in track->Owned, From, track->Has), has = RewindBytes.Then(in track->Owned, To, track->Has);
                     if (had == has) continue;
                     Change(block, has.Without(had), track->Type, true);
-                    Change(block, had.Without(has), track->Type, false);
+                    if (!World->Types[track->Type].Grows) Change(block, had.Without(has), track->Type, false);
                 }
             }
         }
@@ -710,7 +710,10 @@ namespace Tl.Unity
                     RewindBytes.Buffers(track, Tick, found, type.Size, ref into);
                 }
                 track->On = RewindBytes.Then(in track->Switched, Tick, track->On);
-                track->Has = RewindBytes.Then(in track->Owned, Tick, track->Has);
+                var has = RewindBytes.Then(in track->Owned, Tick, track->Has);
+                if (has == track->Has) continue;
+                track->Has = has;
+                block->Straight = false;
             }
             block->Is = RewindBytes.Then(in block->Lived, Tick, block->Is);
             block->Off = RewindBytes.Then(in block->Hidden, Tick, block->Off);

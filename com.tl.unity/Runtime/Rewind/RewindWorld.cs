@@ -182,6 +182,7 @@ namespace Tl.Unity
         internal RewindFrame* Frame;
         internal long Bytes;
         internal Entity Switch;
+        internal SystemHandle Access;
         internal bool Handovers;
         internal RewindSpan Values, Layouts;
         internal UnsafeList<KindPulseSender> Sent;
