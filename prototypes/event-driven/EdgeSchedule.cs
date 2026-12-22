@@ -1,0 +1,557 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
+
+namespace EventDriven;
+
+public struct Lane
+{
+    public int Rows, Duration, Clock, FirstEdge, LastEdge, Members;
+    public ushort Mirror, Next;
+    public byte Loops, Holds, Channel, Mirrored;
+}
+
+public unsafe interface IHeld
+{
+    void Cross(int edge, uint* members, int count);
+    void Enter(uint member, int row, bool begins);
+    void Leave(uint member, int row);
+    void Settle(EdgeSlots slots, int first, int end);
+}
+
+public readonly unsafe struct EdgeSlots(Lane* lanes, uint* slots, ushort* tops, int stride)
+{
+    public const uint Empty = uint.MaxValue, Aside = 0x8000_0000;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int TopOf(int entity) => tops[entity];
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int RowOf(int entity, int slot)
+    {
+        var word = slots[(nint)entity * stride + slot];
+        if ((int)word < 0) return -1;
+        var lane = lanes + (word >> 16);
+        var tick = (int)(ushort)word + lane->Clock;
+        return lane->Rows + (tick >= lane->Duration ? tick - lane->Duration : tick);
+    }
+}
+
+public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struct, IHeld
+{
+    enum Wait : byte { Free, Starting, Seeking, Stopping, Freeing, Paused, Ended, Parked }
+
+    struct Side
+    {
+        public int Entity;
+        public ushort Lane, Tick;
+        public byte Slot;
+        public Wait Wait;
+        public bool Paused;
+    }
+
+    struct List
+    {
+        public int At, Count;
+    }
+
+    struct Hit
+    {
+        public int Row, Edge;
+    }
+
+    struct Tile
+    {
+        public List* Lists;
+        public uint* Arena;
+        public int Used, Capacity;
+        public fixed int Free[28];
+    }
+
+    readonly int _entities, _stride, _shift, _tileCount, _timelines, _rows;
+    readonly Lane* _lanes;
+    readonly ushort* _edgeTicks;
+    readonly Tile* _tiles;
+    readonly uint* _slots;
+    readonly ushort* _tops;
+    readonly Hit* _hits;
+    bool _mirrors;
+    int _hitCount, _sideCount, _sideCapacity, _sideFree = -1, _pendingCount, _pendingCapacity;
+    Side* _sides;
+    int* _pending;
+    public THeld Held;
+    public long Visits, Crossed;
+
+    public EdgeSchedule(int entities, int slotsPerEntity, int tileShift, Lane[] lanes, ushort[] edgeTicks, THeld held)
+    {
+        _entities = entities;
+        _stride = slotsPerEntity;
+        _shift = tileShift;
+        _tileCount = ((entities - 1) >> tileShift) + 1;
+        _timelines = lanes.Length / 2;
+        _rows = lanes[_timelines].Rows;
+        Held = held;
+        _lanes = Native.Copy(lanes);
+        _edgeTicks = Native.Copy(edgeTicks);
+        _tiles = Native.Zeroed<Tile>(_tileCount);
+        for (var t = 0; t < _tileCount; t++)
+        {
+            _tiles[t].Lists = Native.Zeroed<List>(_rows);
+            for (var c = 0; c < 28; c++) _tiles[t].Free[c] = -1;
+        }
+        _slots = Native.Zeroed<uint>((long)entities * slotsPerEntity);
+        new Span<byte>(_slots, checked(entities * slotsPerEntity * 4)).Fill(255);
+        _tops = Native.Zeroed<ushort>(entities);
+        _hits = Native.Zeroed<Hit>(edgeTicks.Length + 1);
+    }
+
+    public EdgeSlots Slots => new(_lanes, _slots, _tops, _stride);
+    public int TileCount => _tileCount;
+
+    public long NativeBytes
+    {
+        get
+        {
+            var bytes = (long)_entities * (_stride * 4L + 2) + _sideCapacity * (long)sizeof(Side) + _pendingCapacity * 4L;
+            for (var t = 0; t < _tileCount; t++) bytes += _rows * (_mirrors ? 2L : 1L) * sizeof(List) + _tiles[t].Used * 4L;
+            return bytes;
+        }
+    }
+
+    public bool Start(int entity, ushort timeline, int at = 0)
+    {
+        var lane = _lanes + (timeline - 1);
+        var tick = lane->Loops != 0 ? at % lane->Duration : Math.Min(at, lane->Duration - 1);
+        var free = -1;
+        var slots = _slots + (nint)entity * _stride;
+        for (var i = 0; i < _stride; i++)
+        {
+            if (slots[i] == EdgeSlots.Empty) { if (free < 0) free = i; if (i >= _tops[entity]) break; continue; }
+            if (lane->Channel == 0 || !Live(slots[i], out var other) || _lanes[other].Channel != lane->Channel) continue;
+            Remove(entity, i);
+            Put(entity, i, other, 0, Wait.Stopping);
+        }
+        if (free < 0) return false;
+        Put(entity, free, (ushort)(timeline - 1), tick, Wait.Starting);
+        if (free >= _tops[entity]) _tops[entity] = (ushort)(free + 1);
+        return true;
+    }
+
+    public bool HasRoom(int entity) => new Span<uint>(_slots + (nint)entity * _stride, _stride).Contains(EdgeSlots.Empty);
+
+    public void Stop(int entity, ushort timeline) => Each(entity, timeline, Wait.Stopping, 0);
+    public void Pause(int entity, ushort timeline) => Each(entity, timeline, Wait.Paused, 0);
+    public void Seek(int entity, ushort timeline, int tick) => Each(entity, timeline, Wait.Seeking, tick);
+
+    public void Resume(int entity, ushort timeline)
+    {
+        for (var i = 0; i < _tops[entity]; i++)
+        {
+            var side = SideAt(entity, i, timeline);
+            if (side == null || !side->Paused) continue;
+            side->Paused = false;
+            if (side->Wait == Wait.Parked && _lanes[side->Lane].Mirrored == 0) { side->Wait = Wait.Starting; Queue(Index(side)); }
+            if (side->Wait == Wait.Paused) { var s = Take(entity, i); Insert(entity, i, s.Lane, s.Tick, false); }
+        }
+    }
+
+    public void Reverse(int entity, ushort timeline, bool reverse)
+    {
+        if (reverse) EnsureMirrors();
+        for (var i = 0; i < _tops[entity]; i++)
+        {
+            if (!Live(_slots[(nint)entity * _stride + i], out var lane) || lane % _timelines != timeline - 1 || _lanes[lane].Mirrored != 0 == reverse) continue;
+            var mirror = _lanes[lane].Mirror;
+            var last = _lanes[lane].Duration - 1;
+            var side = SideAt(entity, i, timeline);
+            if (side == null) { var tick = Remove(entity, i); Insert(entity, i, mirror, last - tick, false); continue; }
+            side->Lane = mirror;
+            side->Tick = (ushort)(last - side->Tick);
+            if (side->Tick != 0 || side->Wait != Wait.Ended && (side->Wait != Wait.Parked || side->Paused || _lanes[mirror].Mirrored != 0)) continue;
+            side->Wait = Wait.Starting;
+            Queue(Index(side));
+        }
+    }
+
+    public int TickOf(int entity, int slot, out ushort timeline)
+    {
+        var word = _slots[(nint)entity * _stride + slot];
+        timeline = 0;
+        if (word == EdgeSlots.Empty) return -1;
+        var lane = (int)(word >> 16);
+        var tick = 0;
+        if ((int)word < 0)
+        {
+            ref var side = ref _sides[word & 0x7FFF_FFFF];
+            if (side.Wait is Wait.Stopping or Wait.Freeing) return -1;
+            lane = side.Lane;
+            tick = side.Tick;
+        }
+        else tick = Slots.RowOf(entity, slot) - _lanes[lane].Rows;
+        timeline = (ushort)(lane % _timelines + 1);
+        return _lanes[lane].Mirrored == 0 ? tick : _lanes[lane].Duration - 1 - tick;
+    }
+
+    public void Step(Tl.TlWorkers? workers = null)
+    {
+        Schedule();
+        if (_pendingCount == 0) { Tiles(workers, 3); return; }
+        Tiles(workers, 1);
+        Admit();
+        Tiles(workers, 2);
+    }
+
+    void Schedule()
+    {
+        var count = 0;
+        var lanes = _mirrors ? _timelines * 2 : _timelines;
+        for (var l = 0; l < lanes; l++)
+        {
+            var lane = _lanes + l;
+            var clock = lane->Clock + 1;
+            if (clock == lane->Duration) clock = 0;
+            lane->Clock = clock;
+            if (lane->Members == 0) continue;
+            for (var e = lane->FirstEdge; e < lane->LastEdge; e++)
+            {
+                var phase = _edgeTicks[e] - clock;
+                _hits[count].Row = lane->Rows + phase + (phase >> 31 & lane->Duration);
+                _hits[count++].Edge = e;
+            }
+            if (lane->Loops == 0) Finish((ushort)l, clock == 0 ? 0 : lane->Duration - clock);
+        }
+        _hitCount = count;
+    }
+
+    void Finish(ushort l, int phase)
+    {
+        var lane = _lanes + l;
+        for (var t = 0; t < _tileCount; t++)
+        {
+            var list = _tiles[t].Lists + lane->Rows + phase;
+            if (list->Count == 0) continue;
+            var members = _tiles[t].Arena + list->At;
+            lane->Members -= list->Count;
+            for (var i = 0; i < list->Count; i++)
+            {
+                var entity = (int)(members[i] >> 8);
+                var slot = (int)(byte)members[i];
+                Held.Leave(members[i], lane->Rows + lane->Duration - 1);
+                if (lane->Mirrored != 0) Put(entity, slot, l, lane->Duration - 1, Wait.Parked);
+                else if (lane->Next != 0) Put(entity, slot, (ushort)(lane->Next - 1), 0, Wait.Starting);
+                else if (lane->Holds != 0) Put(entity, slot, l, lane->Duration - 1, Wait.Ended);
+                else _slots[(nint)entity * _stride + slot] = EdgeSlots.Empty;
+            }
+            Release(_tiles + t, list->At, list->Count);
+            *list = default;
+        }
+    }
+
+    void Admit()
+    {
+        var kept = 0;
+        for (var i = 0; i < _pendingCount; i++)
+        {
+            var at = _pending[i];
+            ref var side = ref _sides[at];
+            switch (side.Wait)
+            {
+                case Wait.Stopping:
+                    side.Wait = Wait.Freeing;
+                    _pending[kept++] = at;
+                    break;
+                case Wait.Freeing:
+                    _slots[(nint)side.Entity * _stride + side.Slot] = EdgeSlots.Empty;
+                    Drop(at);
+                    break;
+                case Wait.Starting or Wait.Seeking:
+                    var s = side;
+                    if (s.Paused)
+                    {
+                        if (s.Wait == Wait.Starting) { Held.Enter(Member(s.Entity, s.Slot), _lanes[s.Lane].Rows + s.Tick, true); Held.Leave(Member(s.Entity, s.Slot), _lanes[s.Lane].Rows + s.Tick); }
+                        side.Wait = Wait.Paused;
+                        break;
+                    }
+                    Drop(at);
+                    Insert(s.Entity, s.Slot, s.Lane, s.Tick, s.Wait == Wait.Starting);
+                    break;
+            }
+        }
+        _pendingCount = kept;
+        if (kept == 0 && _pendingCapacity > 4096)
+        {
+            NativeMemory.Free(_pending);
+            _pending = null;
+            _pendingCapacity = 0;
+        }
+        if (_sideCapacity > 4096)
+        {
+            for (var i = 0; i < _sideCount; i++) if (_sides[i].Wait != Wait.Free) return;
+            NativeMemory.Free(_sides);
+            _sides = null;
+            _sideCount = _sideCapacity = 0;
+            _sideFree = -1;
+        }
+    }
+
+    void Tiles(Tl.TlWorkers? workers, int phases)
+    {
+        if (workers == null || _tileCount == 1)
+        {
+            for (var t = 0; t < _tileCount; t++) Tiled(t, phases);
+            return;
+        }
+        var ends = stackalloc int[_tileCount];
+        for (var t = 0; t < _tileCount; t++) ends[t] = t + 1;
+        var handle = GCHandle.Alloc(this);
+        var state = stackalloc nint[] { GCHandle.ToIntPtr(handle), phases };
+        try { workers.Run(&Work, state, ends, _tileCount); }
+        finally { handle.Free(); }
+    }
+
+    static void Work(void* state, int first, int end, int chunk)
+    {
+        var self = (EdgeSchedule<THeld>)GCHandle.FromIntPtr(*(nint*)state).Target!;
+        for (var t = first; t < end; t++) self.Tiled(t, (int)((nint*)state)[1]);
+    }
+
+    void Tiled(int t, int phases)
+    {
+        if ((phases & 1) != 0) CrossTile(_tiles + t);
+        if ((phases & 2) != 0) Held.Settle(Slots, t << _shift, Math.Min(_entities, (t + 1) << _shift));
+    }
+
+    void CrossTile(Tile* tile)
+    {
+        const int Ahead = 8;
+        var lists = tile->Lists;
+        var arena = tile->Arena;
+        var hits = _hits;
+        var count = _hitCount;
+        for (var i = 0; i < count; i++)
+        {
+            if (i + Ahead * 2 < count) Sse.Prefetch0(lists + hits[i + Ahead * 2].Row);
+            if (i + Ahead < count) Sse.Prefetch0(arena + lists[hits[i + Ahead].Row].At);
+            var list = lists[hits[i].Row];
+            if (list.Count != 0) Held.Cross(hits[i].Edge, arena + list.At, list.Count);
+        }
+    }
+
+    public void Measure()
+    {
+        for (var i = 0; i < _hitCount; i++)
+            for (var t = 0; t < _tileCount; t++) Visits += _tiles[t].Lists[_hits[i].Row].Count;
+        Crossed += _hitCount;
+    }
+
+    static uint Member(int entity, int slot) => (uint)entity << 8 | (uint)slot;
+
+    bool Live(uint word, out ushort lane)
+    {
+        lane = (ushort)(word >> 16);
+        if (word == EdgeSlots.Empty) return false;
+        if ((int)word >= 0) return true;
+        ref var side = ref _sides[word & 0x7FFF_FFFF];
+        lane = side.Lane;
+        return side.Wait is not (Wait.Stopping or Wait.Freeing);
+    }
+
+    Side* SideAt(int entity, int slot, ushort timeline)
+    {
+        var word = _slots[(nint)entity * _stride + slot];
+        if (word == EdgeSlots.Empty || (int)word >= 0) return null;
+        var side = _sides + (word & 0x7FFF_FFFF);
+        return side->Lane % _timelines == timeline - 1 && side->Wait is not (Wait.Stopping or Wait.Freeing) ? side : null;
+    }
+
+    int Index(Side* side) => (int)(side - _sides);
+
+    void Each(int entity, ushort timeline, Wait wait, int at)
+    {
+        for (var i = 0; i < _tops[entity]; i++)
+        {
+            if (!Live(_slots[(nint)entity * _stride + i], out var lane) || lane % _timelines != timeline - 1) continue;
+            var side = SideAt(entity, i, timeline);
+            var paused = wait == Wait.Paused || side != null && side->Paused;
+            if (wait == Wait.Paused && side != null) { side->Paused = true; continue; }
+            var next = side != null && wait == Wait.Seeking && (side->Wait == Wait.Starting || side->Wait == Wait.Parked) ? Wait.Starting : wait;
+            var tick = Remove(entity, i);
+            if (wait == Wait.Seeking)
+            {
+                var duration = _lanes[lane].Duration;
+                tick = _lanes[lane].Loops != 0 ? at % duration : Math.Min(at, duration - 1);
+                if (_lanes[lane].Mirrored != 0) tick = duration - 1 - tick;
+            }
+            Put(entity, i, lane, tick, next, paused);
+        }
+    }
+
+    int Remove(int entity, int slot)
+    {
+        ref var word = ref _slots[(nint)entity * _stride + slot];
+        if ((int)word < 0) return Take(entity, slot).Tick;
+        var lane = _lanes + (word >> 16);
+        var row = Slots.RowOf(entity, slot);
+        var list = _tiles[entity >> _shift].Lists + lane->Rows + (ushort)word;
+        Held.Leave(Member(entity, slot), row);
+        Unlink(_tiles + (entity >> _shift), list, Member(entity, slot));
+        lane->Members--;
+        word = EdgeSlots.Empty;
+        return row - lane->Rows;
+    }
+
+    void Insert(int entity, int slot, ushort l, int tick, bool begins)
+    {
+        var lane = _lanes + l;
+        var phase = tick - lane->Clock;
+        phase += phase >> 31 & lane->Duration;
+        _slots[(nint)entity * _stride + slot] = (uint)l << 16 | (uint)phase;
+        lane->Members++;
+        Link(_tiles + (entity >> _shift), _tiles[entity >> _shift].Lists + lane->Rows + phase, Member(entity, slot));
+        Held.Enter(Member(entity, slot), lane->Rows + tick, begins);
+    }
+
+    void Put(int entity, int slot, ushort lane, int tick, Wait wait, bool paused = false)
+    {
+        var at = _sideFree;
+        if (at >= 0) _sideFree = _sides[at].Entity;
+        else
+        {
+            if (_sideCount == _sideCapacity) _sides = Native.Grow(_sides, ref _sideCapacity, _sideCount);
+            at = _sideCount++;
+        }
+        _sides[at] = new Side { Entity = entity, Slot = (byte)slot, Lane = lane, Tick = (ushort)tick, Wait = wait, Paused = paused };
+        _slots[(nint)entity * _stride + slot] = EdgeSlots.Aside | (uint)at;
+        if (wait is Wait.Starting or Wait.Seeking or Wait.Stopping) Queue(at);
+    }
+
+    void Queue(int side)
+    {
+        if (_pendingCount == _pendingCapacity) _pending = Native.Grow(_pending, ref _pendingCapacity, _pendingCount);
+        _pending[_pendingCount++] = side;
+    }
+
+    Side Take(int entity, int slot)
+    {
+        ref var word = ref _slots[(nint)entity * _stride + slot];
+        var at = (int)(word & 0x7FFF_FFFF);
+        var side = _sides[at];
+        for (var i = 0; side.Wait is Wait.Starting or Wait.Seeking && i < _pendingCount; i++)
+            if (_pending[i] == at) { _pending[i] = _pending[--_pendingCount]; break; }
+        Drop(at);
+        word = EdgeSlots.Empty;
+        return side;
+    }
+
+    void Drop(int at)
+    {
+        _sides[at] = new Side { Entity = _sideFree };
+        _sideFree = at;
+    }
+
+    void EnsureMirrors()
+    {
+        if (_mirrors) return;
+        _mirrors = true;
+        for (var t = 0; t < _tileCount; t++)
+        {
+            var lists = Native.Zeroed<List>(_rows * 2L);
+            NativeMemory.Copy(_tiles[t].Lists, lists, (nuint)_rows * (nuint)sizeof(List));
+            NativeMemory.Free(_tiles[t].Lists);
+            _tiles[t].Lists = lists;
+        }
+    }
+
+    static int ClassOf(int count) => 32 - BitOperations.LeadingZeroCount((uint)(count - 1));
+
+    static void Link(Tile* tile, List* list, uint member)
+    {
+        var count = list->Count;
+        if ((count & (count - 1)) == 0)
+        {
+            var at = Reserve(tile, count + 1);
+            if (count != 0)
+            {
+                NativeMemory.Copy(tile->Arena + list->At, tile->Arena + at, (nuint)count * 4);
+                Release(tile, list->At, count);
+            }
+            list->At = at;
+        }
+        tile->Arena[list->At + count] = member;
+        list->Count = count + 1;
+    }
+
+    static void Unlink(Tile* tile, List* list, uint member)
+    {
+        var count = list->Count - 1;
+        var members = new Span<uint>(tile->Arena + list->At, count + 1);
+        members[members.IndexOf(member)] = members[count];
+        list->Count = count;
+        if ((count & (count - 1)) != 0) return;
+        var from = list->At;
+        if (count != 0)
+        {
+            list->At = Reserve(tile, count);
+            NativeMemory.Copy(tile->Arena + from, tile->Arena + list->At, (nuint)count * 4);
+        }
+        Release(tile, from, count + 1);
+    }
+
+    static int Reserve(Tile* tile, int count)
+    {
+        var size = ClassOf(count);
+        var at = tile->Free[size];
+        if (at >= 0)
+        {
+            tile->Free[size] = (int)tile->Arena[at];
+            return at;
+        }
+        at = tile->Used;
+        while (tile->Capacity < at + (1 << size)) tile->Arena = Native.Grow(tile->Arena, ref tile->Capacity, at);
+        tile->Used += 1 << size;
+        return at;
+    }
+
+    static void Release(Tile* tile, int at, int count)
+    {
+        var size = ClassOf(count);
+        tile->Arena[at] = (uint)tile->Free[size];
+        tile->Free[size] = at;
+    }
+
+    public void Dispose()
+    {
+        for (var t = 0; t < _tileCount; t++)
+        {
+            NativeMemory.Free(_tiles[t].Lists);
+            NativeMemory.Free(_tiles[t].Arena);
+        }
+        NativeMemory.Free(_lanes);
+        NativeMemory.Free(_edgeTicks);
+        NativeMemory.Free(_tiles);
+        NativeMemory.Free(_slots);
+        NativeMemory.Free(_tops);
+        NativeMemory.Free(_hits);
+        NativeMemory.Free(_sides);
+        NativeMemory.Free(_pending);
+    }
+}
+
+public static unsafe class Native
+{
+    public static T* Zeroed<T>(long count) where T : unmanaged => (T*)NativeMemory.AllocZeroed((nuint)Math.Max(1, count), (nuint)sizeof(T));
+
+    public static T* Copy<T>(T[] items) where T : unmanaged
+    {
+        var copy = Zeroed<T>(items.Length);
+        items.CopyTo(new Span<T>(copy, items.Length));
+        return copy;
+    }
+
+    public static T* Grow<T>(T* items, ref int capacity, int used) where T : unmanaged
+    {
+        capacity = Math.Max(256, checked(capacity * 2));
+        return (T*)NativeMemory.Realloc(items, (nuint)capacity * (nuint)sizeof(T));
+    }
+}
