@@ -92,4 +92,48 @@ public sealed partial class PackStressTests
         Assert.Null(Play(script, tally));
         Assert.Equal(script.Steps - 1, tally.Packed);
     }
+
+    [Fact]
+    public void AStepCostsWhatIsPlayedAndNotHowLongItsTimelinesAre()
+    {
+        var tally = new PackTally();
+        Assert.Null(Play(new PackScript { Own = Of(Loop(20000, Track("Coin", (3, 19000, [4, 5])))), Rows = 3, Steps = 40, Acts = [new(PackOp.Start) { A = 1 }, new(PackOp.Start) { Entity = 1, A = 1, B = 900 }] }, tally));
+        Assert.Equal(2, tally.Work);
+    }
+
+    [Fact]
+    public void TimelinesThatNobodyPlaysAnyMoreAreDroppedFromTheStep()
+    {
+        var once = Enumerable.Range(0, 40).Select(static t => new PackTimeline($"t{t + 1:00}") { Duration = 200, Tracks = { Track("Coin", (3, 190, [4, 5])) } }).ToArray();
+        once[39].Loops = true;
+        var tally = new PackTally();
+        Assert.Null(Play(new PackScript
+        {
+            Own = Of(once), Rows = 40, Slots = 2, Steps = 620, Watch = 20,
+            Acts = [new(PackOp.Start) { A = 40 }, .. Enumerable.Range(0, 39 * 40).Select(static i => new PackAct(PackOp.Start) { Step = i % 7, Entity = i % 40, A = i / 40 + 1, B = i * 7 % 190 })],
+        }, tally));
+        Assert.InRange(tally.Work, 1, 200);
+    }
+
+    [Fact]
+    public void TheSameLibraryPacksTheSameKindsEveryTime()
+    {
+        var script = PackScript.Make("everything", 3).With(steps: 40);
+        var split = (0L, 0L);
+        for (var round = 0; round < 6; round++)
+        {
+            Dirty(round * 8);
+            var tally = new PackTally();
+            Assert.Null(Play(script, tally));
+            if (round != 0) Assert.Equal(split, (tally.Worded, tally.Listed));
+            split = (tally.Worded, tally.Listed);
+        }
+    }
+
+    static int Dirty(int seed)
+    {
+        Span<int> room = stackalloc int[30000];
+        for (var i = 0; i < room.Length; i++) room[i] = i % 97 * seed;
+        return room[seed];
+    }
 }

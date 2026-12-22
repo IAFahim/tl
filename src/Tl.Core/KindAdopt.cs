@@ -197,8 +197,10 @@ public sealed unsafe partial class KindStore
             _mixes = true;
             return -1;
         }
-        if (!p->Uses(t, reverse)) lock (_joinGate) p->Use(t, reverse);
-        return p->CellOf(t, reverse, tick, 0);
+        if (Volatile.Read(ref p->Used[t]) == 0) lock (_joinGate) p->Set(t);
+        int cell = p->CellOf(t, reverse, tick, 0), v = reverse ? t + p->Timelines : t;
+        if (!p->Marks(v, cell)) lock (_joinGate) p->Mark(v, cell);
+        return cell;
     }
 
     [MethodImpl(Optimized)]

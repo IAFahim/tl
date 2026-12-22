@@ -40,7 +40,7 @@ public sealed unsafe partial class KindStore
     bool _mixes, _mixing, _deep, _waited;
     int _packEpoch = -1, _valuesEpoch;
     static long _serials;
-    int _packStep, _packTurned, _packLead, _packFresh;
+    int _packStep, _packTurned, _packLead, _packFresh, _counts;
     ulong _packLive, _packOwed;
     ulong _packFirst, _packLater, _packKeep;
     int* _packFrom;
@@ -49,6 +49,7 @@ public sealed unsafe partial class KindStore
     long _packBytes;
 
     internal long PackBytes => _packBytes + (_pack == null ? 0 : _pack->Bytes);
+    internal long PackWork => _pack == null ? 0 : _pack->Work;
     internal int PackedEntities { get { var n = 0; for (var w = 0; _packed != null && w < _players.PlayingWords; w++) n += Pop(_packed[w]); return n; } }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -254,6 +255,7 @@ public sealed unsafe partial class KindStore
         if (!m.Saving && (_packed == null || _pack->Serial != serial)) return;
         var clock = m.Of(_pack->Clock);
         var back = m.Of(_pack->Backward ? 1 : 0) != 0;
+        var counts = m.Of(_counts);
         if (m.Installing)
         {
             _packStep++;
@@ -275,6 +277,9 @@ public sealed unsafe partial class KindStore
             _tries[w] |= far;
             for (; far != 0; far &= far - 1) Leave((w << 6) + Tz(far));
         }
+        if (!m.Installing) return;
+        if (counts != _counts) Recount();
+        _pack->Spread();
     }
 
     [MethodImpl(Inline)]
@@ -413,6 +418,12 @@ public sealed unsafe partial class KindStore
         var back = p->Backward;
         p->Turn(step);
         _packStep++;
+        if ((_packStep & 255) == 0 && p->Work > 4096)
+        {
+            var load = 0L;
+            for (var w = 0; w < words; w++) load += _chunks[w].Load;
+            if (p->Work > 4096 + 4 * load) Recount();
+        }
         if (back != p->Backward) _packTurned = _packStep;
         _packLead = step;
         for (var w = 0; _deep && w < words; w++) _sides[w].Deep = 0;
@@ -458,6 +469,20 @@ public sealed unsafe partial class KindStore
             Refill(0, words);
         }
         _packLead = 0;
+    }
+
+    void Recount()
+    {
+        _counts++;
+        _pack->Unmark();
+        for (var w = 0; w < _players.PlayingWords; w++)
+            for (var bits = _packed[w] & ~_sides[w].Fixed; bits != 0; bits &= bits - 1)
+            {
+                var e = (w << 6) + Tz(bits);
+                var slots = _players.SlotsOf(e);
+                for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                    if (Shows(slots + i)) _pack->Mark((slots[i].Flags & Reverse) != 0 ? slots[i].Timeline - 1 + _pack->Timelines : slots[i].Timeline - 1, CellOf(e, i));
+            }
     }
 
     void Keep(int words)

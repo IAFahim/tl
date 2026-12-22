@@ -41,7 +41,7 @@ public sealed record PackReference(string Name, Action<KindStore> Set);
 
 public sealed class PackTally
 {
-    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames;
+    public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames, Work, Worded, Listed;
     public readonly long[] Ops = new long[(int)PackOp.Poke + 1];
     public readonly SortedSet<string> Unwritten = new(StringComparer.Ordinal), Written = new(StringComparer.Ordinal);
 
@@ -95,6 +95,7 @@ public sealed class PackScript
     public PackReference[] References => Slow ? [Plain, Slowest] : [Plain];
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
     public int Packed(KindStore kinds) => kinds.PackedEntities;
+    public long Work(KindStore kinds) => kinds.PackWork;
 
     public PackAct[] Sorted() => Acts.OrderBy(static a => a.Step).ThenBy(static a => a.Frame).ThenBy(static a => a.At).ToArray();
 

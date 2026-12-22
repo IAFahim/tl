@@ -615,6 +615,12 @@ public static unsafe class PackStressHost
             tally.EntitySteps += script.Rows;
             if (!forward) tally.Back++;
             tally.Packed += script.Packed(arms[0].Kinds);
+            tally.Work = script.Work(arms[0].Kinds);
+            for (var k = 0; k < arms[0].Kinds.KindCount; k++)
+            {
+                if (arms[0].Kinds.IsPacking(k)) tally.Worded++;
+                if (arms[0].Kinds.HasLists(k)) tally.Listed++;
+            }
             var view = players.SystemView;
             for (var w = 0; w < players.PlayingWords; w++)
             {
