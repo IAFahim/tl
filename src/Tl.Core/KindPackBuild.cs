@@ -58,7 +58,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool _cues;
     internal ulong* Ears;
     internal int EarCount;
-    internal ushort*[] Routes = [];
+    internal ushort*[] Routes = null!;
     internal ulong Bound;
 
     readonly int Rows => 2 * _half;
