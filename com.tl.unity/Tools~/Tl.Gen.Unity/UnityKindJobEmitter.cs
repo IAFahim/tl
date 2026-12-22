@@ -271,7 +271,7 @@ namespace Tl.Gen.Unity
                 && method.Params[0].Kind == ConsumerParamKind.Frame
                 && method.Params[0].TypeName.StartsWith("global::Tl.TlFrame<", StringComparison.Ordinal);
 
-        internal static string Emit(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, string moduleId)
+        internal static string Emit(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, string moduleId, bool packs)
         {
             var ns = model.Namespace.StartsWith("global::") ? model.Namespace.Substring(8) : model.Namespace;
             var shape = ShapeOf(model, assignment, kinds);
@@ -298,7 +298,7 @@ namespace Tl.Gen.Unity
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
             W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;");
-            W(writer, "public global::Unity.Burst.Intrinsics.v128 Skip;");
+            if (packs) EmitPackFields(writer, kinds);
             foreach (var column in model.Columns)
                 EmitColumnHandles(writer, model, column);
             foreach (var context in model.Contexts)
@@ -349,6 +349,51 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
                 if (kinds[k].Decl.PrecombinedPulses && kinds[k].Decl.IdleParams is null)
                     pulseFast.Add(k);
+            if (packs) EmitPackedExecute(writer, model, shape, kinds, runs);
+            else EmitExecute(writer, model, shape, assignment, kinds, events, values, runs, fusedKinds, pulseFast);
+            for (var k = 0; k < kinds.Count; k++)
+            {
+                if (packs) EmitPackedKind(writer, model, shape, kinds[k], k);
+                EmitKind(writer, shape, assignment, assignmentIndex, kinds[k], k, values.Contains(k), moduleId, packs);
+            }
+            for (var k = 0; k < kinds.Count; k++)
+                if (values.Contains(k))
+                    EmitSpanValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
+                else if (kinds[k].Decl.PrecombinedPulses)
+                    EmitPulseValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
+            if (values.Count > 0)
+            {
+                W(writer, "public struct KindFill : global::Tl.IKindFill");
+                W(writer, "{");
+                W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;");
+                W(writer, "public void Add(ref global::Tl.KindBuild __b)");
+                W(writer, "{");
+                foreach (var k in values)
+                {
+                    var info = kinds[k];
+                    W(writer, "var __kid" + k + " = Index.KindOf(" + KindId(info.Key) + ");");
+                    W(writer, "if (__kid" + k + " >= 0) { var __s" + k + " = default(KindSpans_" + k + "); __b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
+                }
+                W(writer, "}");
+                W(writer, "}");
+            }
+            for (var r = 0; r < runs.Count; r++)
+                EmitFused(writer, shape, assignment, assignmentIndex, kinds, runs[r], runs.Count == 1 ? "Fused" : "Fused_" + r, packs);
+            if (events.Count != 0)
+                EmitEvents(writer, events, eventConsumers, assignmentIndex);
+            W(writer, "}");
+            foreach (var k in pulseFast)
+            {
+                EmitPulseJob(writer, model, shape, kinds[k], k);
+                EmitFinishJob(writer, model, shape, kinds[k], k);
+            }
+            EmitEntry(writer, model, shape, events, kinds, values, fusedKinds, pulseFast, packs);
+            W(writer, "}");
+            return writer.ToString().Replace("\r\n", "\n");
+        }
+
+        static void EmitExecute(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds, List<UnityContext> events, List<int> values, List<List<int>> runs, HashSet<int> fusedKinds, List<int> pulseFast)
+        {
             W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)");
             W(writer, "{");
             W(writer, "var __count = chunk.Count;");
@@ -507,62 +552,14 @@ namespace Tl.Gen.Unity
                 }
             }
             W(writer, "}");
-            for (var k = 0; k < kinds.Count; k++)
-                EmitKind(writer, shape, assignment, assignmentIndex, kinds[k], k, values.Contains(k), moduleId);
-            for (var k = 0; k < kinds.Count; k++)
-                if (values.Contains(k))
-                    EmitSpanValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
-                else if (kinds[k].Decl.PrecombinedPulses)
-                    EmitPulseValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
-            if (values.Count > 0)
-            {
-                W(writer, "public struct KindFill : global::Tl.IKindFill, global::Tl.Unity.IKindDenseFill");
-                W(writer, "{");
-                W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;");
-                W(writer, "public void Add(ref global::Tl.KindBuild __b)");
-                W(writer, "{");
-                foreach (var k in values)
-                {
-                    var info = kinds[k];
-                    W(writer, "var __kid" + k + " = Index.KindOf(" + KindId(info.Key) + ");");
-                    W(writer, "if (__kid" + k + " >= 0) { var __s" + k + " = default(KindSpans_" + k + "); __b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
-                }
-                W(writer, "}");
-                W(writer, "public void Add(ref global::Tl.Unity.KindDenseBuild __b)");
-                W(writer, "{");
-                foreach (var k in values)
-                {
-                    var info = kinds[k];
-                    W(writer, "var __kid" + k + " = Index.KindOf(" + KindId(info.Key) + ");");
-                    W(writer, "if (__kid" + k + " >= 0) { var __s" + k + " = default(KindSpans_" + k + "); " + info.Decl.ValueTypeName + " __id" + k + "; " + Identity(info.Decl, "__id" + k) + "__b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + ", __id" + k + "); }");
-                }
-                W(writer, "}");
-                W(writer, "}");
-            }
-            for (var r = 0; r < runs.Count; r++)
-                EmitFused(writer, shape, assignment, assignmentIndex, kinds, runs[r], runs.Count == 1 ? "Fused" : "Fused_" + r);
-            if (events.Count != 0)
-                EmitEvents(writer, events, eventConsumers, assignmentIndex);
-            W(writer, "[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
-            W(writer, "global::Unity.Burst.Intrinsics.v128 __Keep(global::Unity.Burst.Intrinsics.v128 __bits) => new global::Unity.Burst.Intrinsics.v128(__bits.ULong0 & ~Skip.ULong0, __bits.ULong1 & ~Skip.ULong1);");
-            W(writer, "}");
-            foreach (var k in pulseFast)
-            {
-                EmitPulseJob(writer, model, shape, kinds[k], k);
-                EmitFinishJob(writer, model, shape, kinds[k], k);
-            }
-            EmitMixed(writer, model);
-            EmitEntry(writer, model, shape, events, kinds, values, fusedKinds, pulseFast);
-            W(writer, "}");
-            return System.Text.RegularExpressions.Regex.Replace(writer.ToString(), @"\bchunk\.GetEnableableBits\(ref (\w+)\)", "__Keep(chunk.GetEnableableBits(ref $1))").Replace("\r\n", "\n");
         }
 
         static void EmitDropDisabledPulses(StringBuilder writer, UnityKindInfo info, string kind,
-            string active, string enabled, string entryHandle, string activeHandle, string guard = "")
+            string active, string enabled, string entryHandle, string activeHandle)
         {
             var disabled0 = active + ".ULong0 & ~" + enabled + ".ULong0 & __m0";
             var disabled1 = active + ".ULong1 & ~" + enabled + ".ULong1 & __m1";
-            W(writer, "if (" + guard + "((" + disabled0 + ") | (" + disabled1 + ")) != 0)");
+            W(writer, "if (((" + disabled0 + ") | (" + disabled1 + ")) != 0)");
             W(writer, "{");
             W(writer, "var __disabledKind = " + kind + ";");
             W(writer, "if (__disabledKind >= 0)");
@@ -949,23 +946,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitMixed(StringBuilder writer, UnitySystemModel model)
-        {
-            W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
-            W(writer, "public unsafe struct " + model.SystemTypeName + "MixedJob : global::Unity.Jobs.IJobParallelForDefer");
-            W(writer, "{");
-            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public " + model.SystemTypeName + "ChunkJob Job;");
-            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.FusedMixed* Items;");
-            W(writer, "public void Execute(int index)");
-            W(writer, "{");
-            W(writer, "var job = Job;");
-            W(writer, "job.Skip = Items[index].Dense;");
-            W(writer, "job.Execute(Items[index].Chunk, index, false, default);");
-            W(writer, "}");
-            W(writer, "}");
-        }
-
-        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast)
+        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, bool packs)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -974,6 +955,11 @@ namespace Tl.Gen.Unity
             handles.Add(("ProvenanceHandle", "BufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", "GetBufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", false));
             handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
+            if (packs)
+            {
+                handles.Add(("DenseChunkHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", "GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", true));
+                if (pulseFast.Count > 0) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
+            }
             foreach (var column in model.Columns)
             {
                 var component = PublicColumnType(model, column);
@@ -996,6 +982,7 @@ namespace Tl.Gen.Unity
             W(writer, "{");
             W(writer, "EntityQuery _query;");
             W(writer, "EntityQuery _params;");
+            if (packs) W(writer, "EntityQuery _dense;");
             if (pulseFast.Count > 0)
                 W(writer, "EntityStorageInfoLookup _Storage;");
             foreach (var handle in handles)
@@ -1006,7 +993,9 @@ namespace Tl.Gen.Unity
             W(writer, "jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());");
             if (pulseFast.Count > 0)
                 W(writer, "jobs._Storage = state.GetEntityStorageInfoLookup();");
-            if (kinds.Count == 1 && kinds[0].Decl.Accepts == 1 && kinds[0].Decl.IdleParams is null && events.Count == 0)
+            if (packs)
+                W(writer, "jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);");
+            if (!packs && kinds.Count == 1 && kinds[0].Decl.Accepts == 1 && kinds[0].Decl.IdleParams is null && events.Count == 0)
             {
                 W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAllRW<" + kinds[0].Entry + ">().WithAllRW<" + kinds[0].Active + ">();");
                 W(writer, "jobs._query = builder.Build(ref state);");
@@ -1026,7 +1015,7 @@ namespace Tl.Gen.Unity
                 W(writer, "builder.Dispose();");
             }
             foreach (var handle in handles)
-                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.readOnly ? "true" : "false") + ");");
+                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.getter == "GetEntityTypeHandle" ? "" : handle.readOnly ? "true" : "false") + ");");
             W(writer, "return jobs;");
             W(writer, "}");
             var contextParams = new StringBuilder();
@@ -1041,6 +1030,15 @@ namespace Tl.Gen.Unity
             W(writer, "var job = Prepare(ref state, view, index, forward" + contextArgs + ", dependsOn);");
             W(writer, "return Pulses(ref state, index" + contextArgs + ", job.ScheduleParallel(_query, dependsOn));");
             W(writer, "}");
+            if (packs)
+            {
+                W(writer, "public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
+                W(writer, "{");
+                for (var k = 0; k < kinds.Count; k++)
+                    W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
+                EmitTables(writer, name, kinds, values);
+                W(writer, "}");
+            }
             W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
             foreach (var handle in handles)
@@ -1049,17 +1047,19 @@ namespace Tl.Gen.Unity
                 W(writer, "_Storage.Update(ref state);");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-            foreach (var k in values)
-                W(writer, "if (index.NeedsSpanValues(__id" + k + ")) { dependsOn.Complete(); var __kfill = new " + name + "ChunkJob.KindFill { Index = index }; index.SpanValues(__id" + k + ", ref __kfill); }");
-            for (var k = 0; k < kinds.Count; k++)
-                if (kinds[k].Decl.PrecombinedPulses)
-                    W(writer, "if (index.NeedsPulseValues(__id" + k + ")) { dependsOn.Complete(); var __kp" + k + " = default(" + name + "ChunkJob.KindPulses_" + k + "); index.PulseValues<" + kinds[k].Decl.ValueTypeName + ", " + name + "ChunkJob.KindPulses_" + k + ">(__id" + k + ", ref __kp" + k + "); }");
+            if (packs) W(writer, "Tables(index, dependsOn);");
+            else EmitTables(writer, name, kinds, values);
             W(writer, "var job = new " + name + "ChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, ", KindSlot_" + k + " = __id" + k + " + 2");
             for (var k = 0; k < kinds.Count; k++)
                 if (fusedKinds.Contains(k))
                     W(writer, ", NoEnt_" + k + (kinds[k].Decl.Accepts == 0 ? " = __id" + k + " >= 0 && !index.PerEntity(__id" + k + ")" : " = false"));
+            if (packs)
+            {
+                var pulses = pulseFast.ConvertAll(static k => "((uint)__id" + k + " < 64u ? 1ul << __id" + k + " : 0ul)");
+                W(writer, ", Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, " + (pulses.Count == 0 ? "0ul" : string.Join(" | ", pulses)) + ")");
+            }
             foreach (var handle in handles)
                 W(writer, ", " + handle.field + " = _" + handle.field);
             foreach (var context in model.Contexts)
@@ -1125,6 +1125,15 @@ namespace Tl.Gen.Unity
             W(writer, "}");
             W(writer, "}");
             W(writer, "}");
+        }
+
+        static void EmitTables(StringBuilder writer, string name, IReadOnlyList<UnityKindInfo> kinds, List<int> values)
+        {
+            foreach (var k in values)
+                W(writer, "if (index.NeedsSpanValues(__id" + k + ")) { dependsOn.Complete(); var __kfill = new " + name + "ChunkJob.KindFill { Index = index }; index.SpanValues(__id" + k + ", ref __kfill); }");
+            for (var k = 0; k < kinds.Count; k++)
+                if (kinds[k].Decl.PrecombinedPulses)
+                    W(writer, "if (index.NeedsPulseValues(__id" + k + ")) { dependsOn.Complete(); var __kp" + k + " = default(" + name + "ChunkJob.KindPulses_" + k + "); index.PulseValues<" + kinds[k].Decl.ValueTypeName + ", " + name + "ChunkJob.KindPulses_" + k + ">(__id" + k + ", ref __kp" + k + "); }");
         }
 
         static int KindId(string name)
@@ -1435,7 +1444,7 @@ namespace Tl.Gen.Unity
             W(writer, "if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;");
         }
 
-        static void EmitFused(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, List<int> fused, string name)
+        static void EmitFused(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, List<int> fused, string name, bool packs)
         {
             var f0 = fused[0];
             var bitParams = new StringBuilder(", global::Unity.Burst.Intrinsics.v128 __epl");
@@ -1443,6 +1452,7 @@ namespace Tl.Gen.Unity
                 bitParams.Append(", global::Unity.Burst.Intrinsics.v128 __ema" + i + ", global::Unity.Burst.Intrinsics.v128 __eme" + i);
             W(writer, "bool " + name + "(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks" + bitParams + ColumnArgs(shape, true) + ")");
             W(writer, "{");
+            if (packs) W(writer, "if (Pack.Settles) return false;");
             W(writer, "if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;");
             foreach (var i in fused)
             {
@@ -1462,6 +1472,11 @@ namespace Tl.Gen.Unity
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
             W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
+            if (packs)
+            {
+                W(writer, "__m0 &= ~Skip.ULong0;");
+                W(writer, "__m1 &= ~Skip.ULong1;");
+            }
             var fastCond = new List<string> { "!__anySampled", "__clocks == null" };
             foreach (var i in fused)
             {
@@ -1474,8 +1489,18 @@ namespace Tl.Gen.Unity
             foreach (var i in fused)
                 W(writer, "ulong __n" + i + "_0 = 0, __n" + i + "_1 = 0;");
             W(writer, "ulong __dn0 = 0, __dn1 = 0;");
-            W(writer, "for (var __row = 0; __row < __count; __row++)");
-            W(writer, "{");
+            if (packs)
+            {
+                W(writer, "for (var __kw = 0; __kw < 2; __kw++)");
+                W(writer, "for (var __kb = __kw == 0 ? __m0 : __m1; __kb != 0; __kb &= __kb - 1)");
+                W(writer, "{");
+                W(writer, "var __row = (__kw << 6) + (int)global::Unity.Mathematics.math.tzcnt(__kb);");
+            }
+            else
+            {
+                W(writer, "for (var __row = 0; __row < __count; __row++)");
+                W(writer, "{");
+            }
             W(writer, "var __pbuf = __playbacks[__row];");
             W(writer, "var __run = (global::Tl.Playback*)__pbuf.GetUnsafeReadOnlyPtr();");
             W(writer, "var __cnt = __pbuf.Length;");
@@ -1550,7 +1575,7 @@ namespace Tl.Gen.Unity
             foreach (var i in fused)
             {
                 W(writer, "var __ema" + i + "w = __kw == 0 ? __ema" + i + ".ULong0 : __ema" + i + ".ULong1;");
-                W(writer, "var __eme" + i + "w = __kw == 0 ? __eme" + i + ".ULong0 : __eme" + i + ".ULong1;");
+                W(writer, "var __eme" + i + "w = " + (packs ? "(__kw == 0 ? __m0 : __m1) & " : "") + "(__kw == 0 ? __eme" + i + ".ULong0 : __eme" + i + ".ULong1);");
                 W(writer, "var __kb" + i + " = (__ema" + i + "w | __eplw) & __eme" + i + "w;");
             }
             W(writer, "var __kba = " + string.Join(" | ", fused.ConvertAll(static i => "__kb" + i)) + ";");
@@ -1724,7 +1749,7 @@ namespace Tl.Gen.Unity
         }
 
 
-        static void EmitKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal, bool useValues, string moduleId)
+        static void EmitKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal, bool useValues, string moduleId, bool packs)
         {
             var kind = info.Decl;
             var feeders = FeedersOf(assignment, kind);
@@ -1733,9 +1758,7 @@ namespace Tl.Gen.Unity
             var value = kind.ValueTypeName;
             var applyArgs = CallArgs(shape, kind.ApplyParams, "", "__row", "");
             var tail = applyArgs.Length == 0 ? "" : ", " + applyArgs;
-            W(writer, spanless
-                ? "void Kind_" + ordinal + "(in ArchetypeChunk chunk" + ColumnArgs(shape, true) + ")"
-                : "void Kind_" + ordinal + "(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks" + ColumnArgs(shape, true) + ")");
+            W(writer, "void Kind_" + ordinal + "(in ArchetypeChunk chunk" + (packs ? PackedParams(kind) : spanless ? "" : ", BufferAccessor<global::Tl.Unity.Playback> __playbacks") + ColumnArgs(shape, true) + ")");
             W(writer, "{");
             if (!spanless)
                 W(writer, "var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);");
@@ -1751,6 +1774,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __acc = chunk.GetBufferAccessor(ref " + info.Name + "EntryHandle);");
             W(writer, "var __ema = chunk.GetEnableableBits(ref " + info.Name + "ActiveHandle);");
             W(writer, "var __eme = chunk.GetEnableableBits(ref " + info.Name + "EnabledHandle);");
+            if (packs && !spanless) W(writer, "__eme = new global::Unity.Burst.Intrinsics.v128(__eme.ULong0 & ~Skip.ULong0, __eme.ULong1 & ~Skip.ULong1);");
             W(writer, "var __stride = sizeof(" + info.Entry + ");");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __active = chunk.GetEnabledMask(ref " + info.Name + "ActiveHandle);");
@@ -1777,7 +1801,8 @@ namespace Tl.Gen.Unity
             else
             {
                 EmitRowHead(writer);
-                W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt)) continue;");
+                if (packs) EmitSettled(writer);
+                else W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt)) continue;");
                 W(writer, "var __listed = false;");
                 W(writer, "var __sampled = __smp != 0;");
                 W(writer, "var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;");
@@ -1787,7 +1812,8 @@ namespace Tl.Gen.Unity
                 W(writer, "var __frameSides = __provenance.Length == 0 ? default : __provenance[__row];");
             W(writer, "for (var __batch = new global::Tl.KindBatch(__len == 0 ? 0 : __side.DeferredCount); __batch.Substep < __sk; __batch.Advance())");
             W(writer, "{");
-            if (!kind.Each)
+            if (packs && spanless) EmitOwn(writer, shape, kind, ordinal, tail);
+            else if (!kind.Each)
             {
                 W(writer, value + " __total = default;");
                 W(writer, "var __has = false;");

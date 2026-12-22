@@ -288,16 +288,10 @@ namespace Tl.Gen.Unity
                     continue;
                 if ((fused.Count != 0 && model.Namespace != fused[0].Model.Namespace) || !UnityKindJobEmitter.Fusable(model, assignments[index], own))
                     fusable = false;
-                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Assignment = assignments[index], AssignmentIndex = index, Kinds = own });
+                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Kinds = own });
             }
             if (fusable && fused.Count != 0)
-            {
                 context.AddSource(UnityKindJobEmitter.FusedFileName, SourceText.From(UnityKindJobEmitter.EmitFused(fused), System.Text.Encoding.UTF8));
-                using var dispatch = typeof(TlGenUnityGenerator).Assembly.GetManifestResourceStream("Tl.DenseDispatch.cs");
-                using var reader = new System.IO.StreamReader(dispatch!);
-                context.AddSource("TlUnity.DenseDispatch.g.cs", SourceText.From(
-                    reader.ReadToEnd().Replace("DenseDispatch", "TlGeneratedDenseDispatch"), System.Text.Encoding.UTF8));
-            }
             var pulseModels = new List<(UnitySystemModel model, SystemAssignment assignment, int index, List<UnityKindInfo> kinds)>();
             foreach (var model in models)
             {
@@ -321,7 +315,7 @@ namespace Tl.Gen.Unity
                             Microsoft.CodeAnalysis.Location.None, model.SystemTypeName));
                     var text = own.Count == 0 && !autoEvents
                         ? UnitySystemEmitter.Emit(model)
-                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id);
+                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id, !isAuto && UnityKindJobEmitter.Fusable(model, assignments[index], own));
                     context.AddSource(UnitySystemEmitter.FileName(model), SourceText.From(text, System.Text.Encoding.UTF8));
                     if (isAuto)
                         context.AddSource(UnityAutoSystemEmitter.FileName, SourceText.From(UnityAutoSystemEmitter.Emit(model), System.Text.Encoding.UTF8));
