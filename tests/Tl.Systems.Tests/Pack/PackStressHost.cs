@@ -5,10 +5,11 @@ using PackGame;
 using Tl;
 using Tl.Systems.Tests;
 
-public static unsafe class PackStressHost
+public static unsafe partial class PackStressHost
 {
-    sealed class Column(string name, byte* at, int stride, Type type)
+    sealed class Column(string name, byte* at, int stride, Type type, Array values)
     {
+        public readonly Array Values = values;
         public readonly string Name = name;
         public readonly byte* At = at;
         public readonly int Stride = stride;
@@ -123,7 +124,7 @@ public static unsafe class PackStressHost
         T[] Make<T>(int rows) where T : unmanaged
         {
             var values = GC.AllocateArray<T>(rows, true);
-            Columns.Add(new Column(typeof(T).Name, (byte*)Unsafe.AsPointer(ref values[0]), sizeof(T), typeof(T)));
+            Columns.Add(new Column(typeof(T).Name, (byte*)Unsafe.AsPointer(ref values[0]), sizeof(T), typeof(T), values));
             return values;
         }
 
@@ -285,7 +286,7 @@ public static unsafe class PackStressHost
         }
     }
 
-    sealed class Game(PackScript script, byte[][] libraries, Arm[] arms, PackAct[] acts, int[] first, PackTally tally)
+    sealed partial class Game(PackScript script, byte[][] libraries, Arm[] arms, PackAct[] acts, int[] first, PackTally tally)
     {
         public string Doing = "";
         public int Step;

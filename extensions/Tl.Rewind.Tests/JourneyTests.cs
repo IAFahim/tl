@@ -1,0 +1,127 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.Loader;
+using Microsoft.CodeAnalysis;
+using Tl.Gen.Tlb;
+using Tl.Systems.Tests;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Tl.Rewind.Tests;
+
+using PackOp = Tl.Systems.Tests.PackOp;
+
+public sealed class JourneyTests(ITestOutputHelper output)
+{
+    sealed class Built
+    {
+        public Assembly Domain = null!;
+        public BakeKinds Kinds = null!;
+        public Func<Journey, byte[][], JourneyTally, PackFault?> Run = null!;
+        public readonly Dictionary<string, byte[]> Baked = new();
+    }
+
+    static readonly Lazy<Built> Game = new(Build);
+
+    static Built Build()
+    {
+        var systems = typeof(PackScript).Assembly;
+        var references = EmissionTests.References().ToList();
+        foreach (var file in new[] { systems.Location, typeof(RewindBuffer).Assembly.Location, typeof(Journey).Assembly.Location })
+            if (!references.Any(r => r.Display == file)) references.Add(MetadataReference.CreateFromFile(file));
+        using var reader = new StreamReader(typeof(Journey).Assembly.GetManifestResourceStream("Tl.Rewind.Tests.RewindHost.cs")!);
+        var host = reader.ReadToEnd();
+        var domain = PackStressTests.Compile("PackGame", references, true);
+        var game = PackStressTests.Compile("PackStressHost", references.Append(MetadataReference.CreateFromImage(domain)), false, host);
+        var context = new AssemblyLoadContext("PackGame");
+        var loaded = context.LoadFromStream(new MemoryStream(domain));
+        var run = context.LoadFromStream(new MemoryStream(game)).GetType("PackStressHost", true)!.GetMethod("Rewind")!;
+        return new Built { Domain = loaded, Kinds = LibraryBake.Kinds([loaded]), Run = run.CreateDelegate<Func<Journey, byte[][], JourneyTally, PackFault?>>() };
+    }
+
+    static byte[] Library(PackScript script, int variant)
+    {
+        var game = Game.Value;
+        var key = $"{script.Flavor} {script.Library} {variant} {string.Join(" ", script.Without)}";
+        if (game.Baked.TryGetValue(key, out var bytes)) return bytes;
+        if (game.Baked.Count > 200) game.Baked.Clear();
+        return game.Baked[key] = PackLibrary.Make(script.Flavor, script.Library, variant, script.Without).Bake(game.Domain, game.Kinds);
+    }
+
+    static PackFault? Play(Journey journey, JourneyTally tally)
+    {
+        var script = journey.Script;
+        var first = Library(script, 0);
+        return Game.Value.Run(journey, [first, script.Acts.Any(static a => a.Op == PackOp.Reload && a.A == 1) ? Library(script, 1) : first], tally);
+    }
+
+    static string? Check(Journey journey, JourneyTally tally, double seconds)
+    {
+        if (Play(journey, tally) is not { } fault) return null;
+        var watch = Stopwatch.StartNew();
+        var trips = journey.Trips.ToList();
+        for (var size = trips.Count / 2; size > 0 && watch.Elapsed.TotalSeconds < seconds / 2; size /= 2)
+            for (var i = trips.Count - size; i >= 0; i -= size)
+            {
+                var fewer = trips.ToList();
+                fewer.RemoveRange(i, size);
+                if (Play(journey with { Trips = fewer }, new JourneyTally()) is not { } still) continue;
+                (trips, fault) = (fewer, still);
+                i = Math.Min(i, trips.Count - size + size);
+            }
+        journey = journey with { Trips = trips };
+        if (Play(journey with { MaxBytes = 0 }, new JourneyTally()) != null) journey = journey with { MaxBytes = 0 };
+        if (Play(journey with { Keys = false }, new JourneyTally()) != null) journey = journey with { Keys = false };
+        var (small, last) = new PackShrinker(script => Play(journey with { Script = script }, new JourneyTally()), seconds).Shrink(journey.Script, fault);
+        return $"{(journey with { Script = small }).Print()}\n{small.Print(last, PackLibrary.Make(small.Flavor, small.Library, 0, small.Without))}";
+    }
+
+    public static IEnumerable<object[]> Profiles => PackProfile.All.Where(static p => p.Name != "wrap").Select(static p => new object[] { p.Name });
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void AWorldThatGoesBackMatchesOneThatNeverDid(string profile)
+    {
+        var tally = new JourneyTally();
+        for (var seed = 0; seed < 6; seed++)
+            if (Check(Journey.Make(profile, seed, 0, 0), tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
+        output.WriteLine($"{profile}: {tally}");
+    }
+
+    [Theory]
+    [InlineData("everything", 1000)]
+    [InlineData("churn", 1000)]
+    [InlineData("chains", 2000)]
+    [InlineData("calm", 2000)]
+    public void AThousandTicksAndMoreComeBackExactly(string profile, int ticks)
+    {
+        var tally = new JourneyTally();
+        for (var seed = 0; seed < 2; seed++)
+            if (Check(Journey.Make(profile, seed, ticks, ticks + 300), tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
+        output.WriteLine($"{profile}: {tally}");
+    }
+
+    [Fact]
+    public void ALongRunIsAskedForWithTheEnvironment()
+    {
+        if (!double.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_SECONDS"), out var seconds)) return;
+        var from = int.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_FROM"), out var start) ? start : 100;
+        var only = Environment.GetEnvironmentVariable("TL_REWIND_PROFILE");
+        var faults = int.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_FAULTS"), out var most) ? most : 5;
+        var profiles = PackProfile.All.Where(p => only is null ? p.Name != "wrap" : p.Name == only).ToList();
+        var reports = new List<string>();
+        var tally = new JourneyTally();
+        _ = Game.Value;
+        var watch = Stopwatch.StartNew();
+        var played = 0;
+        for (var seed = from; reports.Count < faults && watch.Elapsed.TotalSeconds < seconds; seed++)
+            foreach (var profile in profiles)
+            {
+                if (watch.Elapsed.TotalSeconds >= seconds || reports.Count == faults) break;
+                played++;
+                if (Check(Journey.Make(profile.Name, seed, 0, 0), tally, 15) is { } report) reports.Add($"seed {seed} profile {profile.Name}\n{report}");
+            }
+        output.WriteLine($"{played} journeys in {watch.Elapsed.TotalSeconds:0} s: {tally}");
+        Assert.True(reports.Count == 0, string.Join("\n\n", reports));
+    }
+}
