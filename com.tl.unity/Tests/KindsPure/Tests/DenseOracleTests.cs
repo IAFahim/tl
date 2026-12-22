@@ -315,6 +315,33 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void ALazyRowBroughtFromAnotherClockStaysInsideItsTimeline([Values] bool forward)
+        {
+            using var world = new PureWorld(1, _first, null, false, PureRows.Lazy, false);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            world.Start(0, PureControls.Loop, 0);
+            for (var i = 0; i < 5; i++) world.Step(true);
+            entities.CompleteAllTrackedJobs();
+            using var libraries = entities.CreateEntityQuery(typeof(TimelineLibrary));
+            var duration = (int)libraries.GetSingleton<TimelineLibrary>().Kinds.Timelines[PureControls.Loop - 1].Duration;
+            var slot = default(global::Tl.Playback);
+            for (var step = 0; step < 3 * duration; step++)
+            {
+                if (step % duration == 0)
+                {
+                    entities.SetComponentData(row, default(TimelineHorizon));
+                    entities.SetComponentData(row, new TimelineClock { Value = (ushort)(entities.GetComponentData<TimelineClock>(row).Value + 20000 + step) });
+                    entities.GetBuffer<PlaybackDue>(row).Clear();
+                }
+                world.Step(forward);
+                entities.CompleteAllTrackedJobs();
+                TimelineTicks.Read(entities, row, &slot, 1);
+                Assert.Less(slot.Tick, duration, $"step {step}");
+            }
+        }
+
+        [Test]
         public unsafe void APackedRowWithATickPastItsEndIsLeftAlone()
         {
             using var world = new PureWorld(1, _first, true);
