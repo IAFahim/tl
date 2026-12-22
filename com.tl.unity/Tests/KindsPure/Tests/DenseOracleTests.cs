@@ -1073,6 +1073,28 @@ namespace KindPure
             }, 4);
 
         [Test]
+        public void ARowThatStopsPlayingWhileTheTablesAreRebuiltKeepsItsTick()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds) world.Entities.AddComponent<MovedRow>(world.Rows[1]);
+            for (var row = 0; row < 2; row++) both.Request(row, global::Tl.RequestOp.Start, PureControls.Loop, 5);
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == 4) both.Request(1, global::Tl.RequestOp.Reverse, PureControls.Loop, 1);
+                foreach (var world in worlds)
+                {
+                    if (step is 5 or 20) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], step == 20);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.AreEqual(2, dense.DenseRows());
+        }
+
+        [Test]
         public void ARowThatGainsItsOwnClockKeepsItsTick()
             => BothFrom(5, 60, world =>
             {

@@ -274,7 +274,7 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
-                    if (joined) Unpack(chunk.GetBufferAccessor(ref PlaybackHandle), clocks, count);
+                    if (joined && AnyPacked(chunk.GetBufferAccessorRO(ref PlaybackHandle), count)) Unpack(chunk.GetBufferAccessor(ref PlaybackHandle), clocks, count);
                 }
                 else
                     Unclock(in chunk, count);
@@ -347,9 +347,15 @@ namespace Tl.Unity
             }
             ctx.Defer();
             if (paramChunk) tables.FastPulseMask = 0;
-            var block = hasDenseChunk && Pack != null ? Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle)) : null;
-            var strays = joined && clocks == null && AnyPacked(playbacks, count);
-            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0) && !strays) return;
+            var info = hasDenseChunk ? chunk.GetChunkComponentData(ref DenseChunkHandle) : default;
+            var block = hasDenseChunk && Pack != null ? Pack->Find(in chunk, info) : null;
+            var lost = block == null && info.Pool != 0;
+            var strays = (joined || lost) && clocks == null && AnyPacked(playbacks, count);
+            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0) && !strays)
+            {
+                if (lost) chunk.GetChunkComponentDataRW(ref DenseChunkHandle) = default;
+                return;
+            }
             ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
             if (requested)
             {
