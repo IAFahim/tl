@@ -145,8 +145,7 @@ internal unsafe partial struct KindPackBuild
         (plan.Side, plan.Marks) = (side, true);
         ref var list = ref _lists.Add(new Listing { To = KindStore.Listing(kind, side), Used = 16, Room = 4096, At = Zeroed<int>(Rows), Data = Zeroed<byte>(4096) });
         _cues |= cues;
-        new Span<Kept>(_kept, _room).Clear();
-        _known = 0;
+        Forget();
         var cue = stackalloc KindCue[cues ? 256 : 1];
         var routes = cues ? Routes[kind] : null;
         for (var t = 0; t < tables.TimelineCount; t++)
@@ -212,6 +211,7 @@ internal unsafe partial struct KindPackBuild
     int Keep(ref Listing list, byte* value, int count, int size)
     {
         var bytes = new ReadOnlySpan<byte>(value, count * size);
+        if (_last > 0 && count == 1 && bytes.SequenceEqual(new ReadOnlySpan<byte>(list.Data + _last, size))) return _last;
         var hash = 14695981039346656037ul + (uint)count;
         foreach (var b in bytes) hash = (hash ^ b) * 1099511628211;
         hash ^= hash >> 32;
@@ -221,7 +221,7 @@ internal unsafe partial struct KindPackBuild
         {
             var at = _kept[slot].At;
             if (_kept[slot].Hash == hash && at > 0 == (count == 1) && (at > 0 || *(int*)(list.Data - at) == count)
-                && bytes.SequenceEqual(new ReadOnlySpan<byte>(list.Data + (at > 0 ? at : 8 - at), bytes.Length))) return at;
+                && bytes.SequenceEqual(new ReadOnlySpan<byte>(list.Data + (at > 0 ? at : 8 - at), bytes.Length))) return _last = at;
         }
         var to = list.Used + 7 & ~7;
         var used = checked(to + bytes.Length + (count == 1 ? 0 : 8));
@@ -230,8 +230,9 @@ internal unsafe partial struct KindPackBuild
         if (count != 1) *(int*)(list.Data + to) = count;
         bytes.CopyTo(new Span<byte>(list.Data + (count == 1 ? to : to + 8), bytes.Length));
         _known++;
-        _kept[slot] = new Kept { Hash = hash, At = count == 1 ? to : -to };
-        return _kept[slot].At;
+        _last = count == 1 ? to : -to;
+        _kept[slot] = new Kept { Hash = hash, At = _last };
+        return _last;
     }
 
     void Rehash()
