@@ -187,7 +187,7 @@ namespace Tl.Unity
                 if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
             for (var i = 0; i < Held; i++) Blocks[i].Free();
             BlockCount = FreeCount = Gathers = 0;
-            Spread = 0;
+            UnsafeUtility.MemClear(Used, 2L * Tables->Timelines);
             Epoch++;
         }
 

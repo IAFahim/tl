@@ -1234,6 +1234,49 @@ namespace KindPure
         }
 
         [Test]
+        public void ARestoreBeforeTheSequenceWrapsReadsNoOldFrame()
+        {
+            using var dense = PureShapeBench.World(PureShapeBench.Library(PureShapeBench.LiveTracks), 40, 4);
+            using var plain = PureShapeBench.World(PureShapeBench.Library(PureShapeBench.LiveTracks), 40, 4, false);
+            var worlds = new[] { dense, plain };
+            var makers = new[] { new TimelineSnapshotter(), new TimelineSnapshotter() };
+            var shots = new[] { TimelineSnapshot.Create(Allocator.Persistent, 4096), TimelineSnapshot.Create(Allocator.Persistent, 4096) };
+            try
+            {
+                foreach (var world in worlds)
+                {
+                    using var query = world.Entities.CreateEntityQuery(new EntityQueryDesc { All = new[] { ComponentType.ReadWrite<TimelineDense>() }, Options = EntityQueryOptions.IncludeSystems });
+                    var state = query.GetSingleton<TimelineDense>();
+                    state.Sequence = uint.MaxValue - 6;
+                    query.SetSingleton(state);
+                }
+                for (var step = 0; step < 6; step++) foreach (var world in worlds) world.Step(true);
+                Assert.AreEqual(40, dense.DenseRows());
+                for (var i = 0; i < 2; i++)
+                {
+                    worlds[i].Entities.CompleteAllTrackedJobs();
+                    Assert.IsTrue(makers[i].Capture(worlds[i].Entities, ref shots[i]));
+                    for (var step = 0; step < 4; step++) worlds[i].Step(true);
+                    worlds[i].Entities.CompleteAllTrackedJobs();
+                    Assert.IsTrue(makers[i].Restore(worlds[i].Entities, in shots[i]));
+                }
+                for (var step = 0; step < 4; step++)
+                {
+                    foreach (var world in worlds) world.Step(true);
+                    Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
+                }
+            }
+            finally
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    makers[i].Dispose();
+                    shots[i].Dispose();
+                }
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
