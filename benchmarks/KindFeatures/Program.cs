@@ -53,7 +53,7 @@ static int Run(string[] args)
                 }
                 else
                 {
-                    Measure(row, scenario, shape, new Pace(budget, rounds, quick ? first ? 1500 : 150 : first ? 3000 : 1000, quick, control));
+                    Measure(row, scenario, shape, new Limits(budget, rounds, quick ? first ? 1500 : 150 : first ? 3000 : 1000, quick, control));
                     first = false;
                     Console.WriteLine(row.Line);
                     if (row.Diff != null) Console.WriteLine($"DIFF {feature.Name} mix {mix.ToString(CultureInfo.InvariantCulture)} {shape}: {row.Diff}");
@@ -78,7 +78,7 @@ static int List()
     return 0;
 }
 
-static void Measure(Row row, Scenario scenario, Shape shape, Pace pace)
+static void Measure(Row row, Scenario scenario, Shape shape, Limits pace)
 {
     var script = new Script(scenario, Library.Of(scenario.Library), shape);
     if (scenario.Reload) Library.Of(scenario.Library with { Seed = 1 });
@@ -190,4 +190,4 @@ static long Resident()
     return long.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], CultureInfo.InvariantCulture) * 1024;
 }
 
-readonly record struct Pace(double Seconds, int Rounds, double WarmMs, bool Quick, bool Control);
+readonly record struct Limits(double Seconds, int Rounds, double WarmMs, bool Quick, bool Control);
