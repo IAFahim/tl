@@ -465,7 +465,7 @@ public sealed class PrecombineTests
     {
         var p = ForeignPulse.Value;
         var v = fast ? p.Fast : p.Plain;
-        Assert.Equal(fast, v.Generated.Contains("internal static bool Fused(", StringComparison.Ordinal));
+        Assert.Equal(fast, v.Generated.Contains("internal struct KindFill", StringComparison.Ordinal));
         var got=(ulong[])v.Host.GetType("PeakHost",true)!.GetMethod("CrossFiringOrder")!.Invoke(null,new object?[]{p.First,owner,ready,(Action<KindStore>)(k=>k.PulseHitsEnabled=false)})!;
         Assert.Equal(1ul,got[0]); Assert.Equal(ready?0ul:1ul,got[1]); Assert.Equal(ready?1ul:0ul,got[2]);
         Assert.Equal(!owner&&!ready?1ul:0ul,got[3]); Assert.Equal(!owner&&ready?1ul:0ul,got[4]); Assert.Equal(owner?0ul:1ul,got[5]); Assert.Equal(0ul,got[6]);
@@ -584,7 +584,6 @@ public sealed class PrecombineTests
     {
         var pre = Pre.Value;
         Assert.Contains("__b.Add<float, KindSpans_", pre.Fast.Generated);
-        Assert.Contains("if (!Fused(world, players, __ks", pre.Fast.Generated);
         Assert.DoesNotContain("KindFill", pre.Plain.Generated);
         Assert.Empty(pre.Plain.Diagnostics);
         Assert.Equal(2, pre.Fast.Diagnostics.Count);
@@ -666,7 +665,7 @@ public sealed class PrecombineTests
     }
 
     [Fact]
-    public void FusedExcludesKindsWhosePulseFeederBindsContext()
+    public void KindsWhosePulseFeederBindsContextKeepTheirSpanTables()
     {
         static (string[] Codes, string Generated) EmitWithPulse(string pulse)
         {
@@ -698,16 +697,14 @@ public sealed class PrecombineTests
 
         var (codes, gen) = EmitWithPulse("[Pulse(typeof(K2))] public static float P(in Frame<Tr, Cl> f) => f.Clip.V;");
         Assert.Empty(codes);
-        Assert.Contains("Fused(", gen);
+        Assert.Contains("__b.Add<float, KindSpans_1>", gen);
 
         (codes, gen) = EmitWithPulse("[Pulse(typeof(K2))] public static float P(in Frame<Tr, Cl> f, in Ctx c) => f.Clip.V + c.X;");
         Assert.Empty(codes);
-        Assert.DoesNotContain("Fused(", gen);
         Assert.Contains("__b.Add<float, KindSpans_0>", gen);
         Assert.Contains("__b.Add<float, KindSpans_1>", gen);
 
         (codes, gen) = EmitWithPulse("[Pulse(typeof(K2))] public static float P(in Frame<Tr, Cl> f, ref Ctx c) { c.X++; return f.Clip.V; }");
-        Assert.DoesNotContain("Fused(", gen);
         Assert.Contains(codes, static d => d.StartsWith("TLGEN107:", StringComparison.Ordinal));
     }
 

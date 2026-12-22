@@ -72,7 +72,7 @@ public sealed partial class TwoAssemblyTests
         """;
 
     [Fact]
-    public void APrecombinedKindThatAnotherAssemblyAlsoFeedsStaysOffTheDensePathAndMatchesTheExplicitWorld()
+    public void APrecombinedKindThatAnotherAssemblyAlsoFeedsStaysPackedAndMatchesTheExplicitWorld()
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest);
         var references = EmissionTests.References().ToList();
@@ -89,6 +89,6 @@ public sealed partial class TwoAssemblyTests
         Assert.True(differs.Length == 0, "the dense world left the explicit one at " + differs);
         differs = (string)play.Invoke(null, [Library(loadedPack, loadedGame), 16, 300, true, KindSpans.EntriesOnly])!;
         Assert.True(differs.Length == 0, "the dense world left the entries-only one at " + differs);
-        Assert.Equal(0, (int)play.DeclaringType!.GetMethod("Dense")!.Invoke(null, [Library(loadedPack, loadedGame), 16, 300])!);
+        Assert.True((int)play.DeclaringType!.GetMethod("Dense")!.Invoke(null, [Library(loadedPack, loadedGame), 16, 300])! > 0, "no row was packed.");
     }
 }

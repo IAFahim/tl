@@ -1028,95 +1028,79 @@ __ks.ClearPulseHits(__ks.IndexOf("KindBench.Dmg"), __n);
 internal static void Kinds(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord)
 {
 var __w0 = Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 0);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.Dmg"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (!Fused(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __w0))
-{
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.Dmg"))) Kind_0_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.Dmg"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 1);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K0"))) Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_1(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K0"))) Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K0"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 2);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K1"))) Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_2(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K1"))) Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_2(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K1"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 3);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K10"))) Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_3(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K10"))) Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_3(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K10"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 4);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K11"))) Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_4(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K11"))) Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_4(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K11"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 5);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K12"))) Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_5(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K12"))) Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_5(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K12"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 6);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K13"))) Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_6(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K13"))) Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_6(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K13"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 7);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K14"))) Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_7(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K14"))) Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_7(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K14"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 8);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K15"))) Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_8(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K15"))) Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_8(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K15"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 9);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K16"))) Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_9(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K16"))) Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_9(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (!__w0 && !__ks.IsPacking(__ks.IndexOf("KindBench.K16"))) Packed_0(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, 10);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K17"))) Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_10(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-}
-else if (players.Params.Bound != 0 && (__ks.FedByParams(__ks.IndexOf("KindBench.K0")) || __ks.FedByParams(__ks.IndexOf("KindBench.K1")) || __ks.FedByParams(__ks.IndexOf("KindBench.K10")) || __ks.FedByParams(__ks.IndexOf("KindBench.K11")) || __ks.FedByParams(__ks.IndexOf("KindBench.K12")) || __ks.FedByParams(__ks.IndexOf("KindBench.K13")) || __ks.FedByParams(__ks.IndexOf("KindBench.K14")) || __ks.FedByParams(__ks.IndexOf("KindBench.K15")) || __ks.FedByParams(__ks.IndexOf("KindBench.K16")) || __ks.FedByParams(__ks.IndexOf("KindBench.K17"))))
-{
-Kind_1_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_2_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_3_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_4_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_5_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_6_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_7_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_8_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_9_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, true);
-}
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K18"))) Kind_11_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_11(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K19"))) Kind_12_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_12(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K2"))) Kind_13_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_13(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K20"))) Kind_14_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_14(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K21"))) Kind_15_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_15(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K22"))) Kind_16_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_16(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K23"))) Kind_17_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_17(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K24"))) Kind_18_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_18(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K25"))) Kind_19_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_19(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K26"))) Kind_20_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_20(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K27"))) Kind_21_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_21(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K28"))) Kind_22_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_22(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K29"))) Kind_23_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_23(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K3"))) Kind_24_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_24(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K30"))) Kind_25_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_25(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K31"))) Kind_26_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_26(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K32"))) Kind_27_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_27(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K33"))) Kind_28_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_28(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K34"))) Kind_29_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_29(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K35"))) Kind_30_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_30(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K36"))) Kind_31_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_31(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K37"))) Kind_32_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_32(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K38"))) Kind_33_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_33(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K39"))) Kind_34_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_34(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K4"))) Kind_35_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_35(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K40"))) Kind_36_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_36(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K41"))) Kind_37_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_37(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K42"))) Kind_38_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_38(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K43"))) Kind_39_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_39(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K44"))) Kind_40_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_40(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K45"))) Kind_41_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_41(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K46"))) Kind_42_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_42(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K47"))) Kind_43_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_43(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K48"))) Kind_44_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_44(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K49"))) Kind_45_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_45(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K5"))) Kind_46_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_46(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K50"))) Kind_47_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_47(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K51"))) Kind_48_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_48(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K52"))) Kind_49_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_49(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K53"))) Kind_50_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_50(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K54"))) Kind_51_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_51(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K55"))) Kind_52_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_52(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K56"))) Kind_53_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_53(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K57"))) Kind_54_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_54(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K58"))) Kind_55_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_55(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K59"))) Kind_56_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_56(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K6"))) Kind_57_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_57(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K60"))) Kind_58_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_58(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K61"))) Kind_59_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_59(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7"))) Kind_60_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_60(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
-if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, false); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K17"))) Kind_10_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_10(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K18"))) Kind_11_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_11(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K19"))) Kind_12_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_12(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K2"))) Kind_13_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_13(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K20"))) Kind_14_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_14(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K21"))) Kind_15_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_15(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K22"))) Kind_16_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_16(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K23"))) Kind_17_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_17(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K24"))) Kind_18_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_18(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K25"))) Kind_19_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_19(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K26"))) Kind_20_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_20(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K27"))) Kind_21_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_21(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K28"))) Kind_22_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_22(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K29"))) Kind_23_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_23(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K3"))) Kind_24_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_24(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K30"))) Kind_25_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_25(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K31"))) Kind_26_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_26(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K32"))) Kind_27_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_27(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K33"))) Kind_28_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_28(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K34"))) Kind_29_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_29(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K35"))) Kind_30_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_30(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K36"))) Kind_31_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_31(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K37"))) Kind_32_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_32(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K38"))) Kind_33_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_33(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K39"))) Kind_34_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_34(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K4"))) Kind_35_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_35(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K40"))) Kind_36_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_36(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K41"))) Kind_37_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_37(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K42"))) Kind_38_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_38(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K43"))) Kind_39_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_39(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K44"))) Kind_40_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_40(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K45"))) Kind_41_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_41(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K46"))) Kind_42_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_42(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K47"))) Kind_43_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_43(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K48"))) Kind_44_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_44(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K49"))) Kind_45_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_45(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K5"))) Kind_46_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_46(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K50"))) Kind_47_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_47(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K51"))) Kind_48_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_48(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K52"))) Kind_49_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_49(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K53"))) Kind_50_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_50(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K54"))) Kind_51_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_51(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K55"))) Kind_52_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_52(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K56"))) Kind_53_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_53(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K57"))) Kind_54_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_54(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K58"))) Kind_55_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_55(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K59"))) Kind_56_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_56(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K6"))) Kind_57_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_57(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K60"))) Kind_58_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_58(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K61"))) Kind_59_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_59(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7"))) Kind_60_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_60(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
+if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
 static void Lanes_0(__Store __ks, int __kid) { int __v = default; var __l = new Tl.KindLanes(1, true, sizeof(int)); __l.Add(&__v, &__v, 4); __ks.AddLanes(__kid, __l, true); }
 static void Lanes_1(__Store __ks, int __kid) { float __v = default; var __l = new Tl.KindLanes(1, false, sizeof(float)); __l.Add(&__v, &__v, 8); __ks.AddLanes(__kid, __l, false); }
@@ -2173,8 +2157,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_0_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_0_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_0_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_0_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_0_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_0_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -2279,7 +2263,6 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 for (var __d = __kt->Active[__kw] & ~__kt->Enabled[__kw]; __d != 0; __d &= __d - 1)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;
-if (__only && ((uint)__kw >= (uint)(__ph->Count + 63 >> 6) || (__ph->Words[__kw] & (1ul << __row)) == 0 || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);
 var __kept = 0;
 for (var __j = 0; __j < __len; __j++)
@@ -2294,14 +2277,12 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);
@@ -2595,8 +2576,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_1_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_1_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_1_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_1_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_1_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_1_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_1_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -2621,14 +2602,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -2981,8 +2960,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_2_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_2_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_2_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_2_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_2_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_2_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_2_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_2_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -3007,14 +2986,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -3367,8 +3344,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_3_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_3_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_3_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_3_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_3_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_3_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_3_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_3_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -3393,14 +3370,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -3753,8 +3728,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_4_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_4_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_4_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_4_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_4_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_4_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_4_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_4_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -3779,14 +3754,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -4139,8 +4112,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_5_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_5_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_5_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_5_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_5_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_5_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_5_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_5_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -4165,14 +4138,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -4525,8 +4496,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_6_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_6_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_6_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_6_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_6_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_6_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_6_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_6_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -4551,14 +4522,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -4911,8 +4880,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_7_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_7_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_7_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_7_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_7_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_7_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_7_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_7_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -4937,14 +4906,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -5297,8 +5264,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_8_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_8_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_8_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_8_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_8_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_8_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_8_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_8_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -5323,14 +5290,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -5683,8 +5648,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_9_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_9_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_9_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_9_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_9_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_9_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_9_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_9_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -5709,14 +5674,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -6069,8 +6032,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_10_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_10_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_10_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_10_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_10_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_10_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_10_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_10_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -6095,14 +6058,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -6428,8 +6389,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_11_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_11_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_11_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_11_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_11_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_11_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_11_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_11_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -6451,14 +6412,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -6709,8 +6668,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_12_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_12_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_12_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_12_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_12_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_12_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_12_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_12_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -6732,14 +6691,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -6990,8 +6947,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_13_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_13_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_13_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_13_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_13_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_13_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_13_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_13_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -7013,14 +6970,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -7271,8 +7226,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_14_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_14_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_14_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_14_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_14_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_14_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_14_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_14_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -7294,14 +7249,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -7552,8 +7505,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_15_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_15_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_15_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_15_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_15_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_15_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_15_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_15_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -7575,14 +7528,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -7833,8 +7784,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_16_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_16_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_16_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_16_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_16_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_16_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_16_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_16_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -7856,14 +7807,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -8114,8 +8063,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_17_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_17_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_17_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_17_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_17_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_17_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_17_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_17_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -8137,14 +8086,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -8395,8 +8342,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_18_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_18_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_18_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_18_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_18_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_18_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_18_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_18_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -8418,14 +8365,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -8676,8 +8621,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_19_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_19_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_19_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_19_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_19_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_19_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_19_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_19_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -8699,14 +8644,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -8957,8 +8900,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_20_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_20_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_20_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_20_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_20_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_20_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_20_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_20_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -8980,14 +8923,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -9238,8 +9179,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_21_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_21_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_21_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_21_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_21_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_21_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_21_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_21_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -9261,14 +9202,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -9519,8 +9458,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_22_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_22_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_22_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_22_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_22_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_22_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_22_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_22_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -9542,14 +9481,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -9800,8 +9737,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_23_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_23_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_23_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_23_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_23_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_23_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_23_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_23_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -9823,14 +9760,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -10081,8 +10016,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_24_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_24_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_24_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_24_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_24_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_24_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_24_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_24_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -10104,14 +10039,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -10362,8 +10295,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_25_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_25_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_25_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_25_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_25_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_25_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_25_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_25_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -10385,14 +10318,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -10643,8 +10574,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_26_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_26_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_26_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_26_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_26_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_26_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_26_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_26_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -10666,14 +10597,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -10924,8 +10853,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_27_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_27_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_27_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_27_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_27_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_27_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_27_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_27_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -10947,14 +10876,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -11205,8 +11132,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_28_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_28_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_28_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_28_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_28_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_28_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_28_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_28_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -11228,14 +11155,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -11486,8 +11411,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_29_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_29_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_29_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_29_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_29_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_29_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_29_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_29_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -11509,14 +11434,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -11767,8 +11690,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_30_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_30_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_30_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_30_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_30_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_30_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_30_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_30_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -11790,14 +11713,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -12048,8 +11969,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_31_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_31_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_31_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_31_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_31_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_31_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_31_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_31_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -12071,14 +11992,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -12329,8 +12248,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_32_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_32_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_32_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_32_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_32_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_32_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_32_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_32_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -12352,14 +12271,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -12610,8 +12527,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_33_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_33_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_33_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_33_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_33_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_33_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_33_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_33_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -12633,14 +12550,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -12891,8 +12806,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_34_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_34_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_34_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_34_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_34_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_34_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_34_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_34_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -12914,14 +12829,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -13172,8 +13085,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_35_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_35_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_35_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_35_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_35_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_35_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_35_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_35_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -13195,14 +13108,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -13453,8 +13364,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_36_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_36_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_36_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_36_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_36_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_36_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_36_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_36_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -13476,14 +13387,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -13734,8 +13643,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_37_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_37_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_37_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_37_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_37_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_37_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_37_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_37_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -13757,14 +13666,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -14015,8 +13922,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_38_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_38_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_38_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_38_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_38_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_38_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_38_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_38_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -14038,14 +13945,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -14296,8 +14201,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_39_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_39_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_39_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_39_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_39_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_39_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_39_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_39_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -14319,14 +14224,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -14577,8 +14480,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_40_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_40_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_40_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_40_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_40_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_40_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_40_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_40_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -14600,14 +14503,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -14858,8 +14759,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_41_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_41_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_41_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_41_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_41_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_41_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_41_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_41_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -14881,14 +14782,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -15139,8 +15038,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_42_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_42_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_42_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_42_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_42_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_42_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_42_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_42_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -15162,14 +15061,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -15420,8 +15317,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_43_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_43_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_43_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_43_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_43_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_43_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_43_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_43_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -15443,14 +15340,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -15701,8 +15596,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_44_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_44_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_44_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_44_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_44_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_44_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_44_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_44_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -15724,14 +15619,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -15982,8 +15875,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_45_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_45_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_45_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_45_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_45_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_45_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_45_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_45_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -16005,14 +15898,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -16263,8 +16154,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_46_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_46_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_46_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_46_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_46_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_46_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_46_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_46_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -16286,14 +16177,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -16544,8 +16433,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_47_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_47_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_47_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_47_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_47_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_47_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_47_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_47_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -16567,14 +16456,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -16825,8 +16712,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_48_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_48_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_48_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_48_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_48_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_48_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_48_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_48_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -16848,14 +16735,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -17106,8 +16991,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_49_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_49_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_49_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_49_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_49_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_49_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_49_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_49_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -17129,14 +17014,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -17387,8 +17270,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_50_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_50_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_50_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_50_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_50_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_50_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_50_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_50_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -17410,14 +17293,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -17668,8 +17549,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_51_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_51_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_51_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_51_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_51_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_51_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_51_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_51_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -17691,14 +17572,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -17949,8 +17828,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_52_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_52_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_52_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_52_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_52_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_52_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_52_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_52_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -17972,14 +17851,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -18230,8 +18107,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_53_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_53_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_53_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_53_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_53_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_53_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_53_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_53_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -18253,14 +18130,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -18511,8 +18386,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_54_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_54_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_54_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_54_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_54_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_54_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_54_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_54_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -18534,14 +18409,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -18792,8 +18665,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_55_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_55_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_55_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_55_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_55_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_55_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_55_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_55_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -18815,14 +18688,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -19073,8 +18944,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_56_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_56_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_56_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_56_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_56_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_56_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_56_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_56_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -19096,14 +18967,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -19354,8 +19223,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_57_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_57_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_57_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_57_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_57_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_57_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_57_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_57_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -19377,14 +19246,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -19635,8 +19502,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_58_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_58_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_58_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_58_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_58_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_58_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_58_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_58_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -19658,14 +19525,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -19916,8 +19781,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_59_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_59_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_59_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_59_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_59_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_59_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_59_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_59_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -19939,14 +19804,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -20197,8 +20060,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_60_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_60_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_60_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_60_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_60_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_60_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_60_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_60_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -20220,14 +20083,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -20478,8 +20339,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_61_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_61_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_61_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_61_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_61_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_61_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_61_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_61_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -20501,14 +20362,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -20759,8 +20618,8 @@ if (__len != 0) __kt->Clear(__row);
 }
 }
 }
-internal static void Kind_62_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) { if (__ks.HasSamples) Kind_62_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); else Kind_62_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord, __only); }
-static void Kind_62_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __only) where TCrossing : unmanaged
+internal static void Kind_62_Bound(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) { if (__ks.HasSamples) Kind_62_BoundWalk<Tl.KindCrossing>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_62_BoundWalk<byte>(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); }
+static void Kind_62_BoundWalk<TCrossing>(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord) where TCrossing : unmanaged
 {
 var __view = world.SystemView;
 var __pview = players.SystemView;
@@ -20782,14 +20641,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
 while (__kb != 0)
 {
 var __row = (__kw << 6) + __Store.TrailingZeros(__kb);
 __kb &= __kb - 1;
 var __e = __kt->Entity[__row];
 if (__e >= __n) continue;
-if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;
 var __len = (int)__kt->Length[__row];
 byte* __data = __kt->Data(__row);
 if (__pview.IsDense(__e)) players.Settle(__e);
@@ -20917,1138 +20774,6 @@ public void Add(ref Tl.KindBuild __b)
 { var __r = Store.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me); var __s = default(KindSpans_8); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_8>(Store.IndexOf("KindBench.K15"), __me, __r, ref __s, __id); }
 { var __r = Store.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me); var __s = default(KindSpans_9); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_9>(Store.IndexOf("KindBench.K16"), __me, __r, ref __s, __id); }
 { var __r = Store.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me); var __s = default(KindSpans_10); float __id; __id = default; __id = -0f; __b.Exact = 2; __b.Add<float, KindSpans_10>(Store.IndexOf("KindBench.K17"), __me, __r, ref __s, __id); }
-}
-}
-internal static bool Fused(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, bool __on)
-{
-if (!__on) return false; var __view = world.SystemView; var __pview = players.SystemView; var __kfill = new KindFill { Store = __ks }; var __pl = __ks.Playing; var __ph = players.Params.Bound != 0 ? players.Params.Header : null;
-var __routes1 = __ks.Join("KindBench.K0", sizeof(float), "KindBench.C0.Evaluate:0", 0, out var __me1); var __kid1 = __ks.IndexOf("KindBench.K0"); var __kt1 = __ks.Table(__kid1);
-if (__kt1 == null || __routes1 == null || !__ks.RowsAreEntities(__kid1)) return false; var __fd1 = __ph != null && __ks.FedByParams(__kid1);
-var __kv1 = __ks.SpanValues(__kid1, __me1, ref __kfill); if (__kv1 == null || __kv1->Mixed || __kv1->Data != __kv1->Data) return false;
-var __routes2 = __ks.Join("KindBench.K1", sizeof(float), "KindBench.C1.Evaluate:0", 0, out var __me2); var __kid2 = __ks.IndexOf("KindBench.K1"); var __kt2 = __ks.Table(__kid2);
-if (__kt2 == null || __routes2 == null || !__ks.RowsAreEntities(__kid2)) return false; var __fd2 = __ph != null && __ks.FedByParams(__kid2);
-var __kv2 = __ks.SpanValues(__kid2, __me2, ref __kfill); if (__kv2 == null || __kv2->Mixed || __kv2->Data != __kv1->Data) return false;
-var __routes3 = __ks.Join("KindBench.K10", sizeof(float), "KindBench.C10.Evaluate:0", 0, out var __me3); var __kid3 = __ks.IndexOf("KindBench.K10"); var __kt3 = __ks.Table(__kid3);
-if (__kt3 == null || __routes3 == null || !__ks.RowsAreEntities(__kid3)) return false; var __fd3 = __ph != null && __ks.FedByParams(__kid3);
-var __kv3 = __ks.SpanValues(__kid3, __me3, ref __kfill); if (__kv3 == null || __kv3->Mixed || __kv3->Data != __kv1->Data) return false;
-var __routes4 = __ks.Join("KindBench.K11", sizeof(float), "KindBench.C11.Evaluate:0", 0, out var __me4); var __kid4 = __ks.IndexOf("KindBench.K11"); var __kt4 = __ks.Table(__kid4);
-if (__kt4 == null || __routes4 == null || !__ks.RowsAreEntities(__kid4)) return false; var __fd4 = __ph != null && __ks.FedByParams(__kid4);
-var __kv4 = __ks.SpanValues(__kid4, __me4, ref __kfill); if (__kv4 == null || __kv4->Mixed || __kv4->Data != __kv1->Data) return false;
-var __routes5 = __ks.Join("KindBench.K12", sizeof(float), "KindBench.C12.Evaluate:0", 0, out var __me5); var __kid5 = __ks.IndexOf("KindBench.K12"); var __kt5 = __ks.Table(__kid5);
-if (__kt5 == null || __routes5 == null || !__ks.RowsAreEntities(__kid5)) return false; var __fd5 = __ph != null && __ks.FedByParams(__kid5);
-var __kv5 = __ks.SpanValues(__kid5, __me5, ref __kfill); if (__kv5 == null || __kv5->Mixed || __kv5->Data != __kv1->Data) return false;
-var __routes6 = __ks.Join("KindBench.K13", sizeof(float), "KindBench.C13.Evaluate:0", 0, out var __me6); var __kid6 = __ks.IndexOf("KindBench.K13"); var __kt6 = __ks.Table(__kid6);
-if (__kt6 == null || __routes6 == null || !__ks.RowsAreEntities(__kid6)) return false; var __fd6 = __ph != null && __ks.FedByParams(__kid6);
-var __kv6 = __ks.SpanValues(__kid6, __me6, ref __kfill); if (__kv6 == null || __kv6->Mixed || __kv6->Data != __kv1->Data) return false;
-var __routes7 = __ks.Join("KindBench.K14", sizeof(float), "KindBench.C14.Evaluate:0", 0, out var __me7); var __kid7 = __ks.IndexOf("KindBench.K14"); var __kt7 = __ks.Table(__kid7);
-if (__kt7 == null || __routes7 == null || !__ks.RowsAreEntities(__kid7)) return false; var __fd7 = __ph != null && __ks.FedByParams(__kid7);
-var __kv7 = __ks.SpanValues(__kid7, __me7, ref __kfill); if (__kv7 == null || __kv7->Mixed || __kv7->Data != __kv1->Data) return false;
-var __routes8 = __ks.Join("KindBench.K15", sizeof(float), "KindBench.C15.Evaluate:0", 0, out var __me8); var __kid8 = __ks.IndexOf("KindBench.K15"); var __kt8 = __ks.Table(__kid8);
-if (__kt8 == null || __routes8 == null || !__ks.RowsAreEntities(__kid8)) return false; var __fd8 = __ph != null && __ks.FedByParams(__kid8);
-var __kv8 = __ks.SpanValues(__kid8, __me8, ref __kfill); if (__kv8 == null || __kv8->Mixed || __kv8->Data != __kv1->Data) return false;
-var __routes9 = __ks.Join("KindBench.K16", sizeof(float), "KindBench.C16.Evaluate:0", 0, out var __me9); var __kid9 = __ks.IndexOf("KindBench.K16"); var __kt9 = __ks.Table(__kid9);
-if (__kt9 == null || __routes9 == null || !__ks.RowsAreEntities(__kid9)) return false; var __fd9 = __ph != null && __ks.FedByParams(__kid9);
-var __kv9 = __ks.SpanValues(__kid9, __me9, ref __kfill); if (__kv9 == null || __kv9->Mixed || __kv9->Data != __kv1->Data) return false;
-var __routes10 = __ks.Join("KindBench.K17", sizeof(float), "KindBench.C17.Evaluate:0", 0, out var __me10); var __kid10 = __ks.IndexOf("KindBench.K17"); var __kt10 = __ks.Table(__kid10);
-if (__kt10 == null || __routes10 == null || !__ks.RowsAreEntities(__kid10)) return false; var __fd10 = __ph != null && __ks.FedByParams(__kid10);
-var __kv10 = __ks.SpanValues(__kid10, __me10, ref __kfill); if (__kv10 == null || __kv10->Mixed || __kv10->Data != __kv1->Data) return false;
-if (!(__fd1 || __fd2 || __fd3 || __fd4 || __fd5 || __fd6 || __fd7 || __fd8 || __fd9 || __fd10)) __ph = null;
-var __pka = __ks.PackedOf(-1);
-var __pk1 = __ks.PackedOf(__kid1);
-var __pk2 = __ks.PackedOf(__kid2);
-var __pk3 = __ks.PackedOf(__kid3);
-var __pk4 = __ks.PackedOf(__kid4);
-var __pk5 = __ks.PackedOf(__kid5);
-var __pk6 = __ks.PackedOf(__kid6);
-var __pk7 = __ks.PackedOf(__kid7);
-var __pk8 = __ks.PackedOf(__kid8);
-var __pk9 = __ks.PackedOf(__kid9);
-var __pk10 = __ks.PackedOf(__kid10);
-var __vrow = __kv1->Row; var __vdata = __kv1->Data; var __vstride = (nuint)__kv1->Stride; var __vtc = (uint)__kv1->TimelineCount; var __vhead = __vdata + (forward ? 0 : __kv1->Back - __kv1->Front);
-var __pslots = __pview.Slots; var __pcounts = __pview.Counts; var __pspilled = __pview.Spilled; var __pblocks = __pview.Blocks; var __pspe = (nuint)__pview.SlotsPerEntity; var __hasSamples = __ks.HasSamples;
-var __pdn = __pview.Dense; var __porg = __pview.Origins; var __clk = __pview.Clock; var __dh = stackalloc ulong[10];
-var __dt1 = stackalloc float[64];
-var __dt2 = stackalloc float[64];
-var __dt3 = stackalloc float[64];
-var __dt4 = stackalloc float[64];
-var __dt5 = stackalloc float[64];
-var __dt6 = stackalloc float[64];
-var __dt7 = stackalloc float[64];
-var __dt8 = stackalloc float[64];
-var __dt9 = stackalloc float[64];
-var __dt10 = stackalloc float[64];
-var __vsh1 = __kv1->Shift; var __vfr1 = __kv1->Front; var __vbk1 = __kv1->Back; var __vf1 = forward ? __vfr1 : __vbk1; var __vb1 = __vsh1 + (forward ? 1 : 2); var __vm1 = 1u << __vb1;
-var __vsh2 = __kv2->Shift; var __vfr2 = __kv2->Front; var __vbk2 = __kv2->Back; var __vf2 = forward ? __vfr2 : __vbk2; var __vb2 = __vsh2 + (forward ? 1 : 2); var __vm2 = 1u << __vb2;
-var __vsh3 = __kv3->Shift; var __vfr3 = __kv3->Front; var __vbk3 = __kv3->Back; var __vf3 = forward ? __vfr3 : __vbk3; var __vb3 = __vsh3 + (forward ? 1 : 2); var __vm3 = 1u << __vb3;
-var __vsh4 = __kv4->Shift; var __vfr4 = __kv4->Front; var __vbk4 = __kv4->Back; var __vf4 = forward ? __vfr4 : __vbk4; var __vb4 = __vsh4 + (forward ? 1 : 2); var __vm4 = 1u << __vb4;
-var __vsh5 = __kv5->Shift; var __vfr5 = __kv5->Front; var __vbk5 = __kv5->Back; var __vf5 = forward ? __vfr5 : __vbk5; var __vb5 = __vsh5 + (forward ? 1 : 2); var __vm5 = 1u << __vb5;
-var __vsh6 = __kv6->Shift; var __vfr6 = __kv6->Front; var __vbk6 = __kv6->Back; var __vf6 = forward ? __vfr6 : __vbk6; var __vb6 = __vsh6 + (forward ? 1 : 2); var __vm6 = 1u << __vb6;
-var __vsh7 = __kv7->Shift; var __vfr7 = __kv7->Front; var __vbk7 = __kv7->Back; var __vf7 = forward ? __vfr7 : __vbk7; var __vb7 = __vsh7 + (forward ? 1 : 2); var __vm7 = 1u << __vb7;
-var __vsh8 = __kv8->Shift; var __vfr8 = __kv8->Front; var __vbk8 = __kv8->Back; var __vf8 = forward ? __vfr8 : __vbk8; var __vb8 = __vsh8 + (forward ? 1 : 2); var __vm8 = 1u << __vb8;
-var __vsh9 = __kv9->Shift; var __vfr9 = __kv9->Front; var __vbk9 = __kv9->Back; var __vf9 = forward ? __vfr9 : __vbk9; var __vb9 = __vsh9 + (forward ? 1 : 2); var __vm9 = 1u << __vb9;
-var __vsh10 = __kv10->Shift; var __vfr10 = __kv10->Front; var __vbk10 = __kv10->Back; var __vf10 = forward ? __vfr10 : __vbk10; var __vb10 = __vsh10 + (forward ? 1 : 2); var __vm10 = 1u << __vb10;
-for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __kt1->Words; __kw++)
-{
-var __plw = __pl[__kw];
-var __ka1 = __kt1->Active[__kw]; var __kb1 = __kt1->Enabled[__kw] & (__ka1 | __plw) & ~__pk1[__kw];
-var __ka2 = __kt2->Active[__kw]; var __kb2 = __kt2->Enabled[__kw] & (__ka2 | __plw) & ~__pk2[__kw];
-var __ka3 = __kt3->Active[__kw]; var __kb3 = __kt3->Enabled[__kw] & (__ka3 | __plw) & ~__pk3[__kw];
-var __ka4 = __kt4->Active[__kw]; var __kb4 = __kt4->Enabled[__kw] & (__ka4 | __plw) & ~__pk4[__kw];
-var __ka5 = __kt5->Active[__kw]; var __kb5 = __kt5->Enabled[__kw] & (__ka5 | __plw) & ~__pk5[__kw];
-var __ka6 = __kt6->Active[__kw]; var __kb6 = __kt6->Enabled[__kw] & (__ka6 | __plw) & ~__pk6[__kw];
-var __ka7 = __kt7->Active[__kw]; var __kb7 = __kt7->Enabled[__kw] & (__ka7 | __plw) & ~__pk7[__kw];
-var __ka8 = __kt8->Active[__kw]; var __kb8 = __kt8->Enabled[__kw] & (__ka8 | __plw) & ~__pk8[__kw];
-var __ka9 = __kt9->Active[__kw]; var __kb9 = __kt9->Enabled[__kw] & (__ka9 | __plw) & ~__pk9[__kw];
-var __ka10 = __kt10->Active[__kw]; var __kb10 = __kt10->Enabled[__kw] & (__ka10 | __plw) & ~__pk10[__kw];
-var __bw = 0ul; if (__ph != null)
-{
-__bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;
-__kb1 &= ~__bw;
-__kb2 &= ~__bw;
-__kb3 &= ~__bw;
-__kb4 &= ~__bw;
-__kb5 &= ~__bw;
-__kb6 &= ~__bw;
-__kb7 &= ~__bw;
-__kb8 &= ~__bw;
-__kb9 &= ~__bw;
-__kb10 &= ~__bw;
-}
-var __kba = __kb1 | __kb2 | __kb3 | __kb4 | __kb5 | __kb6 | __kb7 | __kb8 | __kb9 | __kb10;
-if (__kba == 0) continue;
-var __spw = __pspilled[__kw]; var __dnw = __pdn == null ? 0ul : __pdn[__kw] & __kba & ~__pka[__kw]; var __lim = __n - (__kw << 6);
-var __dna = __dnw & ~(__ka1 | __ka2 | __ka3 | __ka4 | __ka5 | __ka6 | __ka7 | __ka8 | __ka9 | __ka10) & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0ul : (1ul << __lim) - 1);
-if (__dnw != 0) { __Unsafe.InitBlock(__dh, 0, 80); var __left = __pspe > 4 ? __dnw : (__dnw & __spw) | FusedSmall(__dnw & ~__spw, __dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, __kb1, __vb1, __vf1, __dt1, __kb2, __vb2, __vf2, __dt2, __kb3, __vb3, __vf3, __dt3, __kb4, __vb4, __vf4, __dt4, __kb5, __vb5, __vf5, __dt5, __kb6, __vb6, __vf6, __dt6, __kb7, __vb7, __vf7, __dt7, __kb8, __vb8, __vf8, __dt8, __kb9, __vb9, __vf9, __dt9, __kb10, __vb10, __vf10, __dt10, __dh, __c0, __c1); if (__left != 0) FusedDense(__pview.BlockOrigins, __pslots, __spw, __left, __dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, __kb1, __vb1, __vf1, __dt1, __kb2, __vb2, __vf2, __dt2, __kb3, __vb3, __vf3, __dt3, __kb4, __vb4, __vf4, __dt4, __kb5, __vb5, __vf5, __dt5, __kb6, __vb6, __vf6, __dt6, __kb7, __vb7, __vf7, __dt7, __kb8, __vb8, __vf8, __dt8, __kb9, __vb9, __vf9, __dt9, __kb10, __vb10, __vf10, __dt10, __dh, __c0, __c1); }
-for (var __kb = __kba & ~__dna; __kb != 0; __kb &= __kb - 1)
-{
-var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit; var __e = __row;
-if (__e >= __n) break;
-if ((__pka[__kw] >> __bit & 1) != 0) players.Settle(__e);
-var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);
-float __ft1 = default; var __fh1 = false;
-float __ft2 = default; var __fh2 = false;
-float __ft3 = default; var __fh3 = false;
-float __ft4 = default; var __fh4 = false;
-float __ft5 = default; var __fh5 = false;
-float __ft6 = default; var __fh6 = false;
-float __ft7 = default; var __fh7 = false;
-float __ft8 = default; var __fh8 = false;
-float __ft9 = default; var __fh9 = false;
-float __ft10 = default; var __fh10 = false;
-if ((__dnw >> __bit & 1) != 0)
-{
-__ft1 = __dt1[__bit]; __fh1 = (__dh[0] >> __bit & 1) != 0;
-__ft2 = __dt2[__bit]; __fh2 = (__dh[1] >> __bit & 1) != 0;
-__ft3 = __dt3[__bit]; __fh3 = (__dh[2] >> __bit & 1) != 0;
-__ft4 = __dt4[__bit]; __fh4 = (__dh[3] >> __bit & 1) != 0;
-__ft5 = __dt5[__bit]; __fh5 = (__dh[4] >> __bit & 1) != 0;
-__ft6 = __dt6[__bit]; __fh6 = (__dh[5] >> __bit & 1) != 0;
-__ft7 = __dt7[__bit]; __fh7 = (__dh[6] >> __bit & 1) != 0;
-__ft8 = __dt8[__bit]; __fh8 = (__dh[7] >> __bit & 1) != 0;
-__ft9 = __dt9[__bit]; __fh9 = (__dh[8] >> __bit & 1) != 0;
-__ft10 = __dt10[__bit]; __fh10 = (__dh[9] >> __bit & 1) != 0;
-}
-else if (!__sampled)
-{
-for (var __i = 0; __i < __cnt; __i++)
-{
-var __pb = __run + __i; var __tid = __pb->Timeline; if (__tid == 0) continue;
-if (((byte)__pb->Flags | __pb->Rate) == 0)
-{
-var __t0 = (uint)(__tid - 1); if (__t0 >= __vtc) continue; var __vr0 = __vrow[__t0]; if (__vr0 < 0) continue;
-var __at = __vdata + (nuint)(__vr0 + __pb->Tick) * __vstride; var __m = *(uint*)__at;
-if ((__m & __vm1) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf1); if (__fh1) global::KindBench.K0.Combine(ref __ft1, in __sv); else { __ft1 = __sv; __fh1 = true; } }
-if ((__m & __vm2) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf2); if (__fh2) global::KindBench.K1.Combine(ref __ft2, in __sv); else { __ft2 = __sv; __fh2 = true; } }
-if ((__m & __vm3) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf3); if (__fh3) global::KindBench.K10.Combine(ref __ft3, in __sv); else { __ft3 = __sv; __fh3 = true; } }
-if ((__m & __vm4) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf4); if (__fh4) global::KindBench.K11.Combine(ref __ft4, in __sv); else { __ft4 = __sv; __fh4 = true; } }
-if ((__m & __vm5) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf5); if (__fh5) global::KindBench.K12.Combine(ref __ft5, in __sv); else { __ft5 = __sv; __fh5 = true; } }
-if ((__m & __vm6) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf6); if (__fh6) global::KindBench.K13.Combine(ref __ft6, in __sv); else { __ft6 = __sv; __fh6 = true; } }
-if ((__m & __vm7) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf7); if (__fh7) global::KindBench.K14.Combine(ref __ft7, in __sv); else { __ft7 = __sv; __fh7 = true; } }
-if ((__m & __vm8) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf8); if (__fh8) global::KindBench.K15.Combine(ref __ft8, in __sv); else { __ft8 = __sv; __fh8 = true; } }
-if ((__m & __vm9) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf9); if (__fh9) global::KindBench.K16.Combine(ref __ft9, in __sv); else { __ft9 = __sv; __fh9 = true; } }
-if ((__m & __vm10) != 0) { ref readonly var __sv = ref *(float*)(__at + __vf10); if (__fh10) global::KindBench.K17.Combine(ref __ft10, in __sv); else { __ft10 = __sv; __fh10 = true; } }
-}
-else if (__pb->Rate == 0 && Tl.KindScore.Listed(__pb->Flags) && (__pb->Flags & __PF.Paused) == 0)
-{
-var __hd = __kv1->HeadOf(__tid, __pb->Tick); if (__hd == null) continue; var __m = *__hd; var __bk = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0; var __d = __bk ? 2 : 1;
-if ((__m >> (__vsh1 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk1 : __vfr1)); if (__fh1) global::KindBench.K0.Combine(ref __ft1, in __sv); else { __ft1 = __sv; __fh1 = true; } }
-if ((__m >> (__vsh2 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk2 : __vfr2)); if (__fh2) global::KindBench.K1.Combine(ref __ft2, in __sv); else { __ft2 = __sv; __fh2 = true; } }
-if ((__m >> (__vsh3 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk3 : __vfr3)); if (__fh3) global::KindBench.K10.Combine(ref __ft3, in __sv); else { __ft3 = __sv; __fh3 = true; } }
-if ((__m >> (__vsh4 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk4 : __vfr4)); if (__fh4) global::KindBench.K11.Combine(ref __ft4, in __sv); else { __ft4 = __sv; __fh4 = true; } }
-if ((__m >> (__vsh5 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk5 : __vfr5)); if (__fh5) global::KindBench.K12.Combine(ref __ft5, in __sv); else { __ft5 = __sv; __fh5 = true; } }
-if ((__m >> (__vsh6 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk6 : __vfr6)); if (__fh6) global::KindBench.K13.Combine(ref __ft6, in __sv); else { __ft6 = __sv; __fh6 = true; } }
-if ((__m >> (__vsh7 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk7 : __vfr7)); if (__fh7) global::KindBench.K14.Combine(ref __ft7, in __sv); else { __ft7 = __sv; __fh7 = true; } }
-if ((__m >> (__vsh8 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk8 : __vfr8)); if (__fh8) global::KindBench.K15.Combine(ref __ft8, in __sv); else { __ft8 = __sv; __fh8 = true; } }
-if ((__m >> (__vsh9 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk9 : __vfr9)); if (__fh9) global::KindBench.K16.Combine(ref __ft9, in __sv); else { __ft9 = __sv; __fh9 = true; } }
-if ((__m >> (__vsh10 + __d) & 1) != 0) { ref readonly var __sv = ref *(float*)((byte*)__hd + (__bk ? __vbk10 : __vfr10)); if (__fh10) global::KindBench.K17.Combine(ref __ft10, in __sv); else { __ft10 = __sv; __fh10 = true; } }
-}
-}
-}
-if ((__kb1 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka1 >> __bit & 1) == 0) { if (__fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt1; var __kv = __kv1; var __routes = __routes1; var __me = __me1; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft1; var __has = __sj >= 0 && __fh1;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K0.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K0.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K0.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb2 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka2 >> __bit & 1) == 0) { if (__fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt2; var __kv = __kv2; var __routes = __routes2; var __me = __me2; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft2; var __has = __sj >= 0 && __fh2;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K1.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K1.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K1.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb3 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka3 >> __bit & 1) == 0) { if (__fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt3; var __kv = __kv3; var __routes = __routes3; var __me = __me3; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft3; var __has = __sj >= 0 && __fh3;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K10.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K10.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K10.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb4 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka4 >> __bit & 1) == 0) { if (__fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt4; var __kv = __kv4; var __routes = __routes4; var __me = __me4; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft4; var __has = __sj >= 0 && __fh4;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K11.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K11.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K11.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb5 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka5 >> __bit & 1) == 0) { if (__fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt5; var __kv = __kv5; var __routes = __routes5; var __me = __me5; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft5; var __has = __sj >= 0 && __fh5;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K12.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K12.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K12.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb6 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka6 >> __bit & 1) == 0) { if (__fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt6; var __kv = __kv6; var __routes = __routes6; var __me = __me6; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft6; var __has = __sj >= 0 && __fh6;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K13.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K13.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K13.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb7 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka7 >> __bit & 1) == 0) { if (__fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt7; var __kv = __kv7; var __routes = __routes7; var __me = __me7; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft7; var __has = __sj >= 0 && __fh7;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K14.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K14.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K14.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb8 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka8 >> __bit & 1) == 0) { if (__fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt8; var __kv = __kv8; var __routes = __routes8; var __me = __me8; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft8; var __has = __sj >= 0 && __fh8;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K15.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K15.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K15.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb9 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka9 >> __bit & 1) == 0) { if (__fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt9; var __kv = __kv9; var __routes = __routes9; var __me = __me9; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft9; var __has = __sj >= 0 && __fh9;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K16.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K16.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K16.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-if ((__kb10 >> __bit & 1) != 0)
-{
-if (!__sampled && (__ka10 >> __bit & 1) == 0) { if (__fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]); }
-else
-{
-if ((__dnw >> __bit & 1) != 0) players.Settle(__e);
-var __kt = __kt10; var __kv = __kv10; var __routes = __routes10; var __me = __me10; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;
-var __deferred = __kt->Deferred[__row];
-for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())
-{
-var __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft10; var __has = __sj >= 0 && __fh10;
-if (__sj >= 0 && __sampled)
-{
-for (var __q = 0; __q < __cnt + __smp; __q++)
-{
-var __sample = __q < __smp; var __i = __sample ? __copies[__q].Slot : __q - __smp;
-var __pb = __sample ? __copies[__q].AsPlayback() : __run[__i];
-if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;
-var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);
-if (__vr == null) continue;
-if (!__sample) { if (__sj != 0 || __pb.Rate != 0) continue; }
-else if (__copies[__q].Substep != __sj) continue;
-if ((__pb.Flags & __PF.Paused) != 0) continue;
-var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;
-if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;
-ref readonly var __sv = ref *(float*)(__vr + (__bk ? __kv->Back : __kv->Front));
-if (__has) global::KindBench.K17.Combine(ref __total, in __sv);
-else { __total = __sv; __has = true; }
-}
-}
-for (var __j = 0; __j < __len; __j++)
-{
-var __en = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);
-if ((__deferred | __smp) != 0)
-{
-if ((__en->Flags & __KEF.Deferred) != 0) { if (!__batch.Includes(__kt->Provenance(__row, __j))) continue; }
-else if (__batch.Substep != (__smp != 0 && (__en->Flags & __KEF.HasProvenance) != 0 ? __kt->Provenance(__row, __j).Substep : 0)) continue;
-}
-float __v = default;
-__pulses++;
-if (__en->Timeline == 0 || (__en->Flags & __KEF.Ready) != 0)
-{
-__v = __Unsafe.ReadUnaligned<float>((byte*)__en + 8);
-__en->Flags &= ~__KEF.Ready;
-}
-else
-{
-var __r = __routes[__en->Feeder];
-if ((__r >> 8) != __me) continue;
-var __prov = __kt->Provenance(__row, __j);
-var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__en->Timeline)); var __tick = __prov.Tick;
-var __backward = __prov.Direction < 0;
-var __kflags = __FF.None;
-if (__backward) __kflags |= __FF.Reverse;
-if ((__en->Flags & __KEF.Synthetic) != 0) __kflags |= __FF.Synthetic;
-if ((__en->Flags & __KEF.Interrupted) != 0) __kflags |= __FF.Interrupted;
-if (__tick == 0) __kflags |= __FF.TimelineStart;
-if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-if (!__ok) continue;
-}
-if (__has) global::KindBench.K17.Combine(ref __total, in __v);
-else { __total = __v; __has = true; }
-}
-if (__has) global::KindBench.K17.Apply(in __total, ref __c0[__e]);
-}
-if (__len != 0) __kt->Clear(__row);
-}
-}
-}
-}
-return true;
-}
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-static ulong FusedSmall(ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, ulong __kb1, int __vb1, int __vf1, float* __dt1, ulong __kb2, int __vb2, int __vf2, float* __dt2, ulong __kb3, int __vb3, int __vf3, float* __dt3, ulong __kb4, int __vb4, int __vf4, float* __dt4, ulong __kb5, int __vb5, int __vf5, float* __dt5, ulong __kb6, int __vb6, int __vf6, float* __dt6, ulong __kb7, int __vb7, int __vf7, float* __dt7, ulong __kb8, int __vb8, int __vf8, float* __dt8, ulong __kb9, int __vb9, int __vf9, float* __dt9, ulong __kb10, int __vb10, int __vf10, float* __dt10, ulong* __dh, float* __c0, int* __c1)
-{
-var __vm1 = 1u << __vb1; var __vd1 = __vdata + __vf1;
-var __vm2 = 1u << __vb2; var __vd2 = __vdata + __vf2;
-var __vm3 = 1u << __vb3; var __vd3 = __vdata + __vf3;
-var __vm4 = 1u << __vb4; var __vd4 = __vdata + __vf4;
-var __vm5 = 1u << __vb5; var __vd5 = __vdata + __vf5;
-var __vm6 = 1u << __vb6; var __vd6 = __vdata + __vf6;
-var __vm7 = 1u << __vb7; var __vd7 = __vdata + __vf7;
-var __vm8 = 1u << __vb8; var __vd8 = __vdata + __vf8;
-var __vm9 = 1u << __vb9; var __vd9 = __vdata + __vf9;
-var __vm10 = 1u << __vb10; var __vd10 = __vdata + __vf10;
-var __hot = __bits & __apply & __kb1 & __kb2 & __kb3 & __kb4 & __kb5 & __kb6 & __kb7 & __kb8 & __kb9 & __kb10; __bits &= ~__hot;
-for (; __hot != 0; __hot &= __hot - 1)
-{
-var __bit = __Store.TrailingZeros(__hot); var __e = __base + __bit; var __org = __porg + (nuint)__e * __pspe;
-float __ft1; __ft1 = default; __ft1 = -0f; 
-float __ft2; __ft2 = default; __ft2 = -0f; 
-float __ft3; __ft3 = default; __ft3 = -0f; 
-float __ft4; __ft4 = default; __ft4 = -0f; 
-float __ft5; __ft5 = default; __ft5 = -0f; 
-float __ft6; __ft6 = default; __ft6 = -0f; 
-float __ft7; __ft7 = default; __ft7 = -0f; 
-float __ft8; __ft8 = default; __ft8 = -0f; 
-float __ft9; __ft9 = default; __ft9 = -0f; 
-float __ft10; __ft10 = default; __ft10 = -0f; 
-var __any = 0u;
-switch (__pcounts[__e])
-{
-case 1:
-{
-var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-break;
-case 2:
-{
-var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-break;
-case 3:
-{
-var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[2] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-break;
-case 4:
-{
-var __ro = (nuint)(ushort)(__org[0] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[1] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[2] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-{
-var __ro = (nuint)(ushort)(__org[3] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-break;
-default:
-__bits |= 1ul << __bit;
-continue;
-}
-var __fh1 = (__any & __vm1) != 0;
-var __fh2 = (__any & __vm2) != 0;
-var __fh3 = (__any & __vm3) != 0;
-var __fh4 = (__any & __vm4) != 0;
-var __fh5 = (__any & __vm5) != 0;
-var __fh6 = (__any & __vm6) != 0;
-var __fh7 = (__any & __vm7) != 0;
-var __fh8 = (__any & __vm8) != 0;
-var __fh9 = (__any & __vm9) != 0;
-var __fh10 = (__any & __vm10) != 0;
-if (__fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]);
-if (__fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]);
-if (__fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]);
-if (__fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]);
-if (__fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]);
-if (__fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]);
-if (__fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]);
-if (__fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]);
-if (__fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]);
-if (__fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]);
-}
-return __bits;
-}
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
-static void FusedDense(ushort* __pborg, Tl.Playback* __pslots, ulong __spw, ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, ulong __kb1, int __vb1, int __vf1, float* __dt1, ulong __kb2, int __vb2, int __vf2, float* __dt2, ulong __kb3, int __vb3, int __vf3, float* __dt3, ulong __kb4, int __vb4, int __vf4, float* __dt4, ulong __kb5, int __vb5, int __vf5, float* __dt5, ulong __kb6, int __vb6, int __vf6, float* __dt6, ulong __kb7, int __vb7, int __vf7, float* __dt7, ulong __kb8, int __vb8, int __vf8, float* __dt8, ulong __kb9, int __vb9, int __vf9, float* __dt9, ulong __kb10, int __vb10, int __vf10, float* __dt10, ulong* __dh, float* __c0, int* __c1)
-{
-var __vm1 = 1u << __vb1; var __vd1 = __vdata + __vf1;
-var __vm2 = 1u << __vb2; var __vd2 = __vdata + __vf2;
-var __vm3 = 1u << __vb3; var __vd3 = __vdata + __vf3;
-var __vm4 = 1u << __vb4; var __vd4 = __vdata + __vf4;
-var __vm5 = 1u << __vb5; var __vd5 = __vdata + __vf5;
-var __vm6 = 1u << __vb6; var __vd6 = __vdata + __vf6;
-var __vm7 = 1u << __vb7; var __vd7 = __vdata + __vf7;
-var __vm8 = 1u << __vb8; var __vd8 = __vdata + __vf8;
-var __vm9 = 1u << __vb9; var __vd9 = __vdata + __vf9;
-var __vm10 = 1u << __vb10; var __vd10 = __vdata + __vf10;
-for (; __bits != 0; __bits &= __bits - 1)
-{
-var __bit = __Store.TrailingZeros(__bits); var __e = __base + __bit;
-var __org = (__spw >> __bit & 1) == 0 ? __porg + (nuint)__e * __pspe : __pborg + *(int*)(__pslots + (nuint)__e * __pspe);
-float __ft1; __ft1 = default; __ft1 = -0f; 
-float __ft2; __ft2 = default; __ft2 = -0f; 
-float __ft3; __ft3 = default; __ft3 = -0f; 
-float __ft4; __ft4 = default; __ft4 = -0f; 
-float __ft5; __ft5 = default; __ft5 = -0f; 
-float __ft6; __ft6 = default; __ft6 = -0f; 
-float __ft7; __ft7 = default; __ft7 = -0f; 
-float __ft8; __ft8 = default; __ft8 = -0f; 
-float __ft9; __ft9 = default; __ft9 = -0f; 
-float __ft10; __ft10 = default; __ft10 = -0f; 
-var __any = 0u;
-for (nint __i = 0, __cnt = __pcounts[__e]; __i < __cnt; __i++)
-{
-var __ro = (nuint)(ushort)(__org[__i] + __clk) * __vstride; var __m = *(uint*)(__vhead + __ro); __any |= __m;
-{ var __rv1 = (float*)(__vd1 + __ro); __ft1 += (*__rv1); }
-{ var __rv2 = (float*)(__vd2 + __ro); __ft2 += (*__rv2); }
-{ var __rv3 = (float*)(__vd3 + __ro); __ft3 += (*__rv3); }
-{ var __rv4 = (float*)(__vd4 + __ro); __ft4 += (*__rv4); }
-{ var __rv5 = (float*)(__vd5 + __ro); __ft5 += (*__rv5); }
-{ var __rv6 = (float*)(__vd6 + __ro); __ft6 += (*__rv6); }
-{ var __rv7 = (float*)(__vd7 + __ro); __ft7 += (*__rv7); }
-{ var __rv8 = (float*)(__vd8 + __ro); __ft8 += (*__rv8); }
-{ var __rv9 = (float*)(__vd9 + __ro); __ft9 += (*__rv9); }
-{ var __rv10 = (float*)(__vd10 + __ro); __ft10 += (*__rv10); }
-}
-var __fh1 = (__any & __vm1) != 0;
-var __fh2 = (__any & __vm2) != 0;
-var __fh3 = (__any & __vm3) != 0;
-var __fh4 = (__any & __vm4) != 0;
-var __fh5 = (__any & __vm5) != 0;
-var __fh6 = (__any & __vm6) != 0;
-var __fh7 = (__any & __vm7) != 0;
-var __fh8 = (__any & __vm8) != 0;
-var __fh9 = (__any & __vm9) != 0;
-var __fh10 = (__any & __vm10) != 0;
-if ((__apply >> __bit & 1) != 0)
-{
-if ((__kb1 >> __bit & 1) != 0 && __fh1) global::KindBench.K0.Apply(in __ft1, ref __c0[__e]);
-if ((__kb2 >> __bit & 1) != 0 && __fh2) global::KindBench.K1.Apply(in __ft2, ref __c0[__e]);
-if ((__kb3 >> __bit & 1) != 0 && __fh3) global::KindBench.K10.Apply(in __ft3, ref __c0[__e]);
-if ((__kb4 >> __bit & 1) != 0 && __fh4) global::KindBench.K11.Apply(in __ft4, ref __c0[__e]);
-if ((__kb5 >> __bit & 1) != 0 && __fh5) global::KindBench.K12.Apply(in __ft5, ref __c0[__e]);
-if ((__kb6 >> __bit & 1) != 0 && __fh6) global::KindBench.K13.Apply(in __ft6, ref __c0[__e]);
-if ((__kb7 >> __bit & 1) != 0 && __fh7) global::KindBench.K14.Apply(in __ft7, ref __c0[__e]);
-if ((__kb8 >> __bit & 1) != 0 && __fh8) global::KindBench.K15.Apply(in __ft8, ref __c0[__e]);
-if ((__kb9 >> __bit & 1) != 0 && __fh9) global::KindBench.K16.Apply(in __ft9, ref __c0[__e]);
-if ((__kb10 >> __bit & 1) != 0 && __fh10) global::KindBench.K17.Apply(in __ft10, ref __c0[__e]);
-continue;
-}
-__dt1[__bit] = __ft1; if (__fh1) __dh[0] |= 1ul << __bit;
-__dt2[__bit] = __ft2; if (__fh2) __dh[1] |= 1ul << __bit;
-__dt3[__bit] = __ft3; if (__fh3) __dh[2] |= 1ul << __bit;
-__dt4[__bit] = __ft4; if (__fh4) __dh[3] |= 1ul << __bit;
-__dt5[__bit] = __ft5; if (__fh5) __dh[4] |= 1ul << __bit;
-__dt6[__bit] = __ft6; if (__fh6) __dh[5] |= 1ul << __bit;
-__dt7[__bit] = __ft7; if (__fh7) __dh[6] |= 1ul << __bit;
-__dt8[__bit] = __ft8; if (__fh8) __dh[7] |= 1ul << __bit;
-__dt9[__bit] = __ft9; if (__fh9) __dh[8] |= 1ul << __bit;
-__dt10[__bit] = __ft10; if (__fh10) __dh[9] |= 1ul << __bit;
 }
 }
 }

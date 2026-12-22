@@ -87,11 +87,11 @@ public sealed class PackScript
         Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Slow = slow ?? Slow, Acts = acts ?? Acts, Without = without ?? Without,
     };
 
-    static readonly PackReference Plain = new("reference", static kinds => { kinds.PacksEnabled = false; kinds.DenseEnabled = false; });
-    static readonly PackReference Slowest = new("slow reference", static kinds => { kinds.PacksEnabled = false; kinds.DenseEnabled = false; kinds.PulseHitsEnabled = false; });
+    static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
+    static readonly PackReference Slowest = new("slow reference", static kinds => { kinds.DenseEnabled = false; kinds.PulseHitsEnabled = false; });
 
     public PackReference[] References => Slow ? [Plain, Slowest] : [Plain];
-    public Action<KindStore> New => kinds => { kinds.PacksEnabled = true; kinds.PackLimit = Limit; };
+    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
     public int Packed(KindStore kinds) => kinds.PackedEntities;
 
     public PackAct[] Sorted() => Acts.OrderBy(static a => a.Step).ThenBy(static a => a.Frame).ThenBy(static a => a.At).ToArray();

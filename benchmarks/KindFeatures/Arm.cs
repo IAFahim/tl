@@ -66,7 +66,7 @@ sealed unsafe class Arm : IDisposable
         _players = new(shape.Rows, scenario.Starts ? shape.Active + (shape.Active + 7) / 8 : shape.Active);
         var reach = new ulong[shape.Rows];
         Array.Fill(reach, (1ul << _library.Kinds.Length) - 1);
-        _store = new(_world, _players, _library.Kinds, reach) { PacksEnabled = packs };
+        _store = new(_world, _players, _library.Kinds, reach) { DenseEnabled = packs };
         _workers = scenario.Workers > 1 ? new(scenario.Workers) : null;
         if (scenario.Library.Params) _params = Bind(shape.Rows);
         if (scenario.Disabled > 0) Disable(shape.Rows);

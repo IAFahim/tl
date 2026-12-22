@@ -15,8 +15,9 @@ public sealed unsafe partial class KindStore
         internal bool Live;
     }
 
+    internal const MethodImplOptions Optimized = (MethodImplOptions)512, Inline = MethodImplOptions.AggressiveInlining;
     const int AheadLoad = 12, Burst = 16;
-    internal bool PacksEnabled = true;
+    internal bool DenseEnabled = true, PulseHitsEnabled = true, SpanValuesEnabled = true;
     internal int PackLimit = ushort.MaxValue + 1;
     KindLanes* _shapes;
     ulong _laneKinds;
@@ -26,8 +27,8 @@ public sealed unsafe partial class KindStore
     ulong* _unpacked;
     ulong* _tries;
     ulong** _allowed;
-    bool _packing, _mixes, _mixing;
-    int _packEpoch = -1;
+    bool _mixes, _mixing;
+    int _packEpoch = -1, _valuesEpoch;
     int _packStep, _packTurned, _packLead;
     ulong _packLive, _packOwed;
     ulong _packFirst, _packLater, _packKeep;
@@ -50,7 +51,7 @@ public sealed unsafe partial class KindStore
             lanes.Pulses = pulses;
             _shapes[kind] = lanes;
             Volatile.Write(ref _laneKinds, _laneKinds | 1ul << kind);
-            _denseEpoch++;
+            _valuesEpoch++;
         }
     }
 
@@ -142,14 +143,13 @@ public sealed unsafe partial class KindStore
             }
         if (_allowed != null)
             for (var k = 0; k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
-        Free4(_chunks, _packed, _tries, null);
+        Free4(_chunks, _tries);
         Free4(_allowed, _packFrom, _kept);
         _kept = null;
         _packLater = _packKeep = 0;
         _keptLanes = 0;
         KindPack.Free(_pack);
         _pack = null;
-        _packing = false;
         _chunks = null;
         _packed = _tries = null;
         _allowed = null;
@@ -178,11 +178,11 @@ public sealed unsafe partial class KindStore
             if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null : _values[k].Data != null && _values[k].Part >= 0) kinds |= 1ul << k;
         }
         var words = _players.PlayingWords;
-        _packEpoch = _denseEpoch;
+        _packEpoch = _valuesEpoch;
         _mixing = _mixes;
         _pack = new KindPackBuild(_t, _shapes, _values, _pulseValues, _spanMeta, _mixing).Build(kinds, PackLimit);
         if (_pack == null) return;
-        _packed = Zeroed<ulong>(words);
+        _packed = _players.EnsureDense();
         _tries = Zeroed<ulong>(words);
         _chunks = Zeroed<PackChunk>(words);
         _allowed = (ulong**)Zeroed(64 * (nuint)sizeof(nint));
@@ -195,8 +195,6 @@ public sealed unsafe partial class KindStore
         if (_tries != null) new Span<ulong>(_tries, _players.PlayingWords).Fill(~0ul);
     }
 
-    internal bool IsPacked(int entity) => _packed != null && (_packed[entity >> 6] >> entity & 1) != 0;
-
     void Unpack()
     {
         for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
@@ -206,9 +204,8 @@ public sealed unsafe partial class KindStore
     internal void Seal()
     {
         if (_packOwed != 0) Owe();
-        UndenseAll(false);
         for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
-            for (var bits = _packed[w]; bits != 0; bits &= bits - 1) SettlePack((w << 6) + Tz(bits));
+            for (var bits = _packed[w]; bits != 0; bits &= bits - 1) Settle((w << 6) + Tz(bits));
     }
 
     internal void Forget()
@@ -227,7 +224,7 @@ public sealed unsafe partial class KindStore
         return _pack->Wide ? ((int*)cells)[at] : ((ushort*)cells)[at];
     }
 
-    void SettlePack(int entity)
+    internal void Settle(int entity)
     {
         var slots = _players.SlotsOf(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
@@ -238,10 +235,10 @@ public sealed unsafe partial class KindStore
         }
     }
 
-    void DropPack(int entity)
+    internal void Undense(int entity)
     {
         if (_packOwed != 0) Owe();
-        SettlePack(entity);
+        Settle(entity);
         var c = _chunks + (entity >> 6);
         var bit = 1ul << entity;
         _packed[entity >> 6] &= ~bit;
@@ -295,15 +292,16 @@ public sealed unsafe partial class KindStore
         }
     }
 
-    bool PackBegin(int step)
+    bool PackBegin()
     {
-        if (!PacksEnabled || !DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
+        if (!DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
         {
-            if (_packed != null) { Unpack(); _packLive = 0; }
-            return _packing = false;
+            Unpack();
+            _packLive = 0;
+            return false;
         }
-        if (_packEpoch != _denseEpoch || _mixes != _mixing) BuildPack();
-        return _packing = _pack != null;
+        if (_packEpoch != _valuesEpoch || _mixes != _mixing) BuildPack();
+        return _pack != null;
     }
 
     void PackPass(int step, int words, TlWorkers? workers)
@@ -347,8 +345,6 @@ public sealed unsafe partial class KindStore
             Refill(0, words);
         }
         _packLead = 0;
-        _packLive = p->Kinds;
-        _packOwed = p->Pulses;
     }
 
     void Keep(int words)
@@ -377,6 +373,7 @@ public sealed unsafe partial class KindStore
         {
             var c = _chunks + w;
             var packed = _packed[w];
+            var done = 0ul;
             if (packed != 0)
             {
                 if (_packTurned == _packStep)
@@ -385,13 +382,12 @@ public sealed unsafe partial class KindStore
                     for (var bits = packed; bits != 0; bits &= bits - 1)
                         if (!Redue((w << 6) + Tz(bits), step)) Undense((w << 6) + Tz(bits));
                 }
-                var done = c->Finite == 0 ? 0 : PackKernels.Equal(c->Due, to) & c->Finite;
-                if (closed != null) done |= closed[w] & _packed[w];
-                for (; done != 0; done &= done - 1) Undense((w << 6) + Tz(done));
+                for (var bits = closed == null ? 0 : closed[w] & _packed[w]; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
+                if (c->Finite != 0) done = PackKernels.Equal(c->Due, to) & c->Finite;
             }
             var tries = _tries[w];
+            _tries[w] = done;
             if (tries == 0) continue;
-            _tries[w] = 0;
             tries &= _players.PlayingBits[w] & ~_packed[w];
             if (closed != null) tries &= ~closed[w];
             for (; tries != 0; tries &= tries - 1) TryPack((w << 6) + Tz(tries), step);
@@ -401,12 +397,40 @@ public sealed unsafe partial class KindStore
         }
     }
 
+    bool Land(int entity, int step)
+    {
+        Settle(entity);
+        var slots = _players.SlotsOf(entity);
+        var n = _players.CountOf(entity);
+        int due = ushort.MaxValue - 1;
+        for (var pass = 0; pass < 2; pass++)
+            for (var i = 0; i < n; i++)
+            {
+                var s = slots + i;
+                if (s->Timeline == 0 || (s->Flags & (Paused | Ended)) != 0) continue;
+                int t = s->Timeline - 1, d = (s->Flags & Reverse) != 0 != step < 0 ? 1 : 0;
+                if (pass == 0 && s->Tick == (d == 0 ? 0 : _pack->Duration[t] - 1) && (_tls[t].Loop == 0 || (s->Flags & HasSideState) != 0)) return false;
+                var cell = _t.PulseCell(t, s->Tick, d);
+                var kinds = cell < 0 ? 0 : _pulseMasks[cell] & ~_pack->Pulses;
+                if (pass == 0)
+                {
+                    if ((kinds & ~_t.FastPulseMask) != 0) return false;
+                    due = Math.Min(due, DueOf(s, step));
+                    continue;
+                }
+                for (; kinds != 0; kinds &= kinds - 1)
+                    if (_tables[Tz(kinds)]->IsEnabled(entity)) _pulseHits[Tz(kinds)].Push(entity, cell, i);
+            }
+        SetDue(_chunks + (entity >> 6), entity, due == ushort.MaxValue - 1 ? ushort.MaxValue : due + 1, step);
+        return true;
+    }
+
     bool Redue(int entity, int step)
     {
         var c = _chunks + (entity >> 6);
         var slots = _players.SlotsOf(entity);
         int due = ushort.MaxValue;
-        SettlePack(entity);
+        Settle(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
             if (slots[i].Timeline != 0 && (slots[i].Flags & (Paused | Ended)) == 0) due = Math.Min(due, DueOf(slots + i, step));
         if (due <= 1) return false;
@@ -459,7 +483,6 @@ public sealed unsafe partial class KindStore
 
     void TryPack(int entity, int step)
     {
-        if (_players.IsDense(entity)) Undense(entity);
         var due = Calm(entity, step);
         if (due == 0) return;
         var slots = _players.SlotsOf(entity);
@@ -491,7 +514,6 @@ public sealed unsafe partial class KindStore
         c->Load += n;
         c->Dirty |= 1ul << lane;
         _packed[entity >> 6] |= 1ul << lane;
-        _players.SetDense(entity, true);
     }
 
     void Widen(PackChunk* c, int columns, bool empty)
