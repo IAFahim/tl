@@ -239,7 +239,9 @@ namespace Tl.Unity
             global::Tl.KindRules.CountManagedRun(ref Counters[KindCounter.ManagedRuns]);
             if (Pack != null && Calm(in chunk)) return;
             var count = chunk.Count;
-            var playbackChanged = Space != null && chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+            var changed = chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+            var playbackChanged = Space != null && changed;
+            var joined = Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion));
             var cache = Index.WorkerCache != null && (uint)ThreadIndex < (uint)Index.ThreadCount ? Index.WorkerCache + ThreadIndex : null;
             var arch = chunk.Archetype;
             bool hasClock, hasDue, hasHorizon, hasRequest;
@@ -273,15 +275,18 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
-                    if (Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion))) Unpack(in chunk);
+                    if (joined) Encode(in chunk, dues, clocks, hasHorizon ? (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr() : null);
                 }
                 else
+                {
                     Unclock(in chunk, count);
+                    changed = chunk.DidChange(ref PlaybackHandle, LastSystemVersion);
+                }
             }
             if (HorizonLimit > 0 && hasHorizon)
             {
                 horizons = (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr();
-                if (ForgetHorizons || chunk.DidOrderChange(LastSystemVersion) || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
+                if (ForgetHorizons || changed || clocks == null && chunk.DidOrderChange(LastSystemVersion))
                 {
                     UnsafeUtility.MemClear(horizons, count);
                     if (clocks != null)
@@ -355,7 +360,7 @@ namespace Tl.Unity
             if (playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0))
             {
                 var lost = block == null && info.Pool != 0;
-                if (lost || playbackChanged || Space != null && chunk.DidOrderChange(LastSystemVersion)) Unpack(in chunk);
+                if (lost || joined) Unpack(in chunk);
                 if (lost) chunk.GetChunkComponentDataRW(ref DenseChunkHandle) = default;
                 if (!requested) return;
             }
@@ -505,6 +510,19 @@ namespace Tl.Unity
                     j--;
                 }
                 items[j + 1] = item;
+            }
+        }
+
+        void Encode(in ArchetypeChunk chunk, BufferAccessor<PlaybackDue> dues, ushort* clocks, byte* horizons)
+        {
+            var playbacks = chunk.GetBufferAccessorRO(ref PlaybackHandle);
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                if (!DenseSlots.IsDense((global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr(), playbacks[row].Length)) continue;
+                var buffer = chunk.GetBufferAccessor(ref PlaybackHandle)[row];
+                Unpack(buffer, horizons, row);
+                TimelineTicks.Encode((global::Tl.Playback*)buffer.GetUnsafePtr(), buffer.Length, clocks[row]);
+                DueNow(dues[row], buffer.Length);
             }
         }
 

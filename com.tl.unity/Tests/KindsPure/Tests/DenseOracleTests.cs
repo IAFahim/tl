@@ -995,11 +995,22 @@ namespace KindPure
                 {
                     var row = (int)(Next(ref rng) % Rows);
                     var from = (int)(Next(ref rng) % Rows);
-                    var roll = Next(ref rng) % 8;
+                    var roll = Next(ref rng) % 12;
                     foreach (var world in worlds)
                     {
                         var entities = world.Entities;
                         var entity = world.Rows[row];
+                        if (roll >= 8)
+                        {
+                            if (roll < 11) entities.SetComponentEnabled<TimelinePlaying>(entity, !entities.IsComponentEnabled<TimelinePlaying>(entity));
+                            else if (row % 6 == 0 && !entities.HasComponent<TimelineClock>(entity))
+                            {
+                                entities.AddComponent<TimelineHorizon>(entity);
+                                entities.AddComponent<TimelineClock>(entity);
+                                entities.AddBuffer<PlaybackDue>(entity);
+                            }
+                            continue;
+                        }
                         if (roll < 4)
                         {
                             if (entities.HasComponent<MovedRow>(entity)) entities.RemoveComponent<MovedRow>(entity);
@@ -1023,6 +1034,124 @@ namespace KindPure
             Assert.AreEqual(0, plain.DenseRows());
             Assert.Greater(packed * 10, Rows * Steps * 3);
         }
+
+        void BothFrom(ushort at, int steps, Action<PureWorld> change, int after)
+        {
+            using var dense = new PureWorld(1, _first, true);
+            using var plain = new PureWorld(1, _first, false);
+            foreach (var world in new[] { dense, plain })
+            {
+                world.Start(0, PureControls.Loop, at);
+                for (var step = 0; step < 3; step++) world.Step(true);
+                Assert.AreEqual(world == dense ? 1 : 0, world.DenseRows());
+                change(world);
+            }
+            Assert.AreEqual("", FirstDifference(dense, plain, 0));
+            for (var step = 1; step <= steps; step++)
+            {
+                foreach (var world in new[] { dense, plain })
+                {
+                    if (step == after) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
+        public void ARowThatStopsPlayingBetweenTickAndKindsStillGetsItsPulse()
+        {
+            var stamina = 0;
+            BothFrom(9, 30, world =>
+            {
+                world.Entities.SetComponentEnabled<LocomotionEnabled>(world.Rows[0], false);
+                world.Entities.SetComponentEnabled<LiftEnabled>(world.Rows[0], false);
+                world.Step(true, true, runKinds: false);
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.MovementHandle.Update(world.World.Unmanaged);
+                stamina += world.Entities.GetComponentData<Movement_StaminaData>(world.Rows[0]).Value.Value;
+            }, 4);
+            Assert.AreEqual(6, stamina);
+        }
+
+        [Test]
+        public void ARowThatStopsPlayingAndMovesToAnotherChunkKeepsItsTick()
+            => BothFrom(5, 30, world =>
+            {
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                world.Step(true);
+            }, 4);
+
+        [Test]
+        public void ARowThatStopsPlayingWhileTheTablesAreRebuiltKeepsItsTick()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds) world.Entities.AddComponent<MovedRow>(world.Rows[1]);
+            for (var row = 0; row < 2; row++) both.Request(row, global::Tl.RequestOp.Start, PureControls.Loop, 5);
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == 4) both.Request(1, global::Tl.RequestOp.Reverse, PureControls.Loop, 1);
+                foreach (var world in worlds)
+                {
+                    if (step is 5 or 20) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], step == 20);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.AreEqual(2, dense.DenseRows());
+        }
+
+        [Test]
+        public void ARowThatMovesAndThenStopsPlayingKeepsItsTick([Values(0, 1, 2)] int gap)
+            => BothFrom(5, 30, world =>
+            {
+                world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                for (var step = 0; step < gap; step++) world.Step(true);
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.Step(true);
+            }, 4);
+
+        [Test]
+        public void AnIdleLazyRowKeepsItsPlayingBitWhenAPackedRowJoins()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+            {
+                Clocked(world, 0);
+                world.Start(1, PureControls.Loop, 5);
+            }
+            for (var step = 0; step < 30; step++)
+            {
+                foreach (var world in worlds)
+                {
+                    if (step is 4 or 6) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    if (step == 6) Clocked(world, 1);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        static void Clocked(PureWorld world, int row)
+        {
+            world.Entities.AddComponent<TimelineHorizon>(world.Rows[row]);
+            world.Entities.AddComponent<TimelineClock>(world.Rows[row]);
+            world.Entities.AddBuffer<PlaybackDue>(world.Rows[row]);
+        }
+
+        [Test]
+        public void ARowThatGainsItsOwnClockKeepsItsTick()
+            => BothFrom(5, 60, world =>
+            {
+                Clocked(world, 0);
+                world.Step(true);
+            }, 0);
 
         [Test]
         public void PackedRowsThatGainAClockGoOnAtTheirTick([Values] bool lazyFirst)
