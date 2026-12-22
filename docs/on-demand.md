@@ -126,7 +126,33 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 
 ## What it costs
 
-NUMBERS
+One core of a 2.1 GHz Xeon, .NET 10, middle of seven runs, milliseconds for the whole table. The timelines feed four kinds. `Health` is a plain sum. `Motion` is the slowest case to read: on every tick the timeline with the highest priority sets the speed that is added.
+
+| | 10,000 entities, 40 timelines each | 50,000 entities, 100 each | 1,000,000 entities, 2 each |
+|---|---|---|---|
+| A tick, `PlaybackTable` | 1.2 | 14 | 18 |
+| A tick, `OnDemandTable` | 0.00001 | 0.00001 | 0.00001 |
+| A tick where 1% of the entities start and stop something, `PlaybackTable` | 3.2 | 48 | 65 |
+| The same, `OnDemandTable` | 1.1 | 11 | 27 |
+| Read `Health` of 1%, of all | 0.05, 4.9 | 0.83, 82 | 0.55, 41 |
+| Read `Motion` of 1%, of all | 0.21, 12 | 2.3, 166 | 8.8, 191 |
+| Save, go back 8 ticks and play them again, `PlaybackTable` | 57 | 688 | 894 |
+| `Rewind` 8 ticks and play them again, nothing changed | 0.0001 | 0.0001 | 0.013 |
+| The same with 1% changed on every tick | 9.7 | 100 | 324 |
+| Memory of the process, `PlaybackTable`, `OnDemandTable` | 34 MB, 22 MB | 111 MB, 61 MB | 385 MB, 83 MB |
+
+So it stops paying once you read too much. With 10,000 entities, reading `Health` of one in four on every tick, or `Motion` of one in fifteen, costs as much as the whole `PlaybackTable` tick. With a million entities picked at random it's one in fifty for `Motion`.
+
+Going back further costs memory only for the entities that changed. With 10,000 entities and 1% of them changing on every tick, 1,000 ticks kept:
+
+| | 4 timelines each | 40 timelines each |
+|---|---|---|
+| The table with 1,000 ticks kept | 22.6 MB | 118 MB |
+| The same number of `PlaybackTable.Save` images | 346 MB | 3,092 MB |
+| Jump back 1,000 ticks | 20 ms | 50 ms |
+| Step back one tick | 0.02 ms | 0.05 ms |
+
+`dotnet run -c Release --project extensions/Tl.OnDemand.Bench -- --rows 10000 --active 40` measures it on your machine; `--arm rewind --rewind 1000` measures going back.
 
 ## How it is checked
 

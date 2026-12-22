@@ -150,7 +150,7 @@ public sealed unsafe class OnDemandTests
         using var table = new OnDemandTable<ArenaView>(world, 8192);
         var empty = table.NativeBytes;
         for (var e = 0; e < 8192; e++) table[e].Start(1);
-        Assert.InRange(table.NativeBytes, empty + 8192 * sizeof(RequestRecord), long.MaxValue);
+        Assert.InRange(table.NativeBytes, empty + 2 * 8192 * sizeof(RequestRecord), long.MaxValue);
         table.Tick();
         table.Tick();
         Assert.InRange(table.NativeBytes, 1, empty + 4096);
