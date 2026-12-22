@@ -22,7 +22,6 @@ public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;
 [global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
-public global::Unity.Burst.Intrinsics.v128 Skip;
 public ComponentTypeHandle<Movement_MotionData> MotionHandle;
 [ReadOnly] public ComponentTypeHandle<Movement_WalkStatData> WalkStatHandle;
 [ReadOnly] public ComponentTypeHandle<Movement_JumpPowerData> JumpPowerHandle;
@@ -48,19 +47,19 @@ public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useE
 var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
-var __epl = __Keep(chunk.GetEnableableBits(ref PlayingHandle));
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __l0 = false;
 if (chunk.Has(ref LiftEntryHandle))
 {
-var __a0 = __Keep(chunk.GetEnableableBits(ref LiftActiveHandle));
-var __e0 = __Keep(chunk.GetEnableableBits(ref LiftEnabledHandle));
+var __a0 = chunk.GetEnableableBits(ref LiftActiveHandle);
+var __e0 = chunk.GetEnableableBits(ref LiftEnabledHandle);
 __l0 = (((__a0.ULong0 | __epl.ULong0) & __e0.ULong0) | ((__a0.ULong1 | __epl.ULong1) & __e0.ULong1)) != 0;
 }
 var __l1 = false;
 if (chunk.Has(ref LocomotionEntryHandle))
 {
-var __a1 = __Keep(chunk.GetEnableableBits(ref LocomotionActiveHandle));
-var __e1 = __Keep(chunk.GetEnableableBits(ref LocomotionEnabledHandle));
+var __a1 = chunk.GetEnableableBits(ref LocomotionActiveHandle);
+var __e1 = chunk.GetEnableableBits(ref LocomotionEnabledHandle);
 __l1 = (((__a1.ULong0 | __epl.ULong0) & __e1.ULong0) | ((__a1.ULong1 | __epl.ULong1) & __e1.ULong1)) != 0;
 }
 var __l2 = false;
@@ -68,8 +67,8 @@ var __a2 = default(global::Unity.Burst.Intrinsics.v128);
 var __e2 = default(global::Unity.Burst.Intrinsics.v128);
 if (chunk.Has(ref StatChangeEntryHandle))
 {
-__a2 = __Keep(chunk.GetEnableableBits(ref StatChangeActiveHandle));
-__e2 = __Keep(chunk.GetEnableableBits(ref StatChangeEnabledHandle));
+__a2 = chunk.GetEnableableBits(ref StatChangeActiveHandle);
+__e2 = chunk.GetEnableableBits(ref StatChangeEnabledHandle);
 if (((__a2.ULong0 & ~__e2.ULong0 & __m0) | (__a2.ULong1 & ~__e2.ULong1 & __m1)) != 0)
 {
 var __disabledKind = KindSlot_2 != 0 ? KindSlot_2 - 2 : Index.KindOf(-1931731205);
@@ -147,10 +146,10 @@ if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
 var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;
 var __copies = (global::Tl.Unity.TimelinePlaying*)chunk.GetComponentDataPtrRO(ref PlayingHandle);
-var __epl = __Keep(chunk.GetEnableableBits(ref PlayingHandle));
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __acc = chunk.GetBufferAccessor(ref LiftEntryHandle);
-var __ema = __Keep(chunk.GetEnableableBits(ref LiftActiveHandle));
-var __eme = __Keep(chunk.GetEnableableBits(ref LiftEnabledHandle));
+var __ema = chunk.GetEnableableBits(ref LiftActiveHandle);
+var __eme = chunk.GetEnableableBits(ref LiftEnabledHandle);
 var __stride = sizeof(global::KindGame.LiftEntry);
 var __count = chunk.Count;
 var __active = chunk.GetEnabledMask(ref LiftActiveHandle);
@@ -333,10 +332,10 @@ if (__kid < 0) return;
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
 var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;
 var __copies = (global::Tl.Unity.TimelinePlaying*)chunk.GetComponentDataPtrRO(ref PlayingHandle);
-var __epl = __Keep(chunk.GetEnableableBits(ref PlayingHandle));
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __acc = chunk.GetBufferAccessor(ref LocomotionEntryHandle);
-var __ema = __Keep(chunk.GetEnableableBits(ref LocomotionActiveHandle));
-var __eme = __Keep(chunk.GetEnableableBits(ref LocomotionEnabledHandle));
+var __ema = chunk.GetEnableableBits(ref LocomotionActiveHandle);
+var __eme = chunk.GetEnableableBits(ref LocomotionEnabledHandle);
 var __stride = sizeof(global::KindGame.LocomotionEntry);
 var __count = chunk.Count;
 var __active = chunk.GetEnabledMask(ref LocomotionActiveHandle);
@@ -499,8 +498,8 @@ var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref Cr
 var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;
 var __copies = (global::Tl.Unity.TimelinePlaying*)chunk.GetComponentDataPtrRO(ref PlayingHandle);
 var __acc = chunk.GetBufferAccessor(ref StatChangeEntryHandle);
-var __ema = __Keep(chunk.GetEnableableBits(ref StatChangeActiveHandle));
-var __eme = __Keep(chunk.GetEnableableBits(ref StatChangeEnabledHandle));
+var __ema = chunk.GetEnableableBits(ref StatChangeActiveHandle);
+var __eme = chunk.GetEnableableBits(ref StatChangeEnabledHandle);
 var __stride = sizeof(global::KindGame.StatChangeEntry);
 var __count = chunk.Count;
 var __active = chunk.GetEnabledMask(ref StatChangeActiveHandle);
@@ -696,20 +695,6 @@ if (__has0) { var __count0 = __eb0.Count; __eb0.Drain(); __o0.ResizeUninitialize
 break;
 }
 }
-}
-[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-global::Unity.Burst.Intrinsics.v128 __Keep(global::Unity.Burst.Intrinsics.v128 __bits) => new global::Unity.Burst.Intrinsics.v128(__bits.ULong0 & ~Skip.ULong0, __bits.ULong1 & ~Skip.ULong1);
-}
-[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-public unsafe struct MovementMixedJob : global::Unity.Jobs.IJobParallelForDefer
-{
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public MovementChunkJob Job;
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.FusedMixed* Items;
-public void Execute(int index)
-{
-var job = Job;
-job.Skip = Items[index].Dense;
-job.Execute(Items[index].Chunk, index, false, default);
 }
 }
 public static partial class TimelineJobs

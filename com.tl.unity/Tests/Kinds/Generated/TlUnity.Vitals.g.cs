@@ -18,27 +18,27 @@ public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;
 [ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;
 [global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
-public global::Unity.Burst.Intrinsics.v128 Skip;
+public global::Tl.Unity.KindPackView Pack;
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk> DenseChunkHandle;
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeSetThreadIndex] public int ThreadIndex;
+global::Unity.Burst.Intrinsics.v128 Skip;
 public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
 public BufferTypeHandle<global::KindGame.DamageEntry> DamageEntryHandle;
 public ComponentTypeHandle<global::KindGame.DamageActive> DamageActiveHandle;
 [ReadOnly] public ComponentTypeHandle<global::KindGame.DamageEnabled> DamageEnabledHandle;
 public int KindSlot_0;
+[global::Unity.Burst.CompilerServices.SkipLocalsInit]
 public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
 {
 var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
-var __l0 = false;
-var __a0 = default(global::Unity.Burst.Intrinsics.v128);
-var __e0 = default(global::Unity.Burst.Intrinsics.v128);
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
-if (__kid0 >= 0 && chunk.Has(ref DamageEntryHandle))
-{
-__a0 = __Keep(chunk.GetEnableableBits(ref DamageActiveHandle));
-if (((__a0.ULong0 & __m0) | (__a0.ULong1 & __m1)) != 0)
-{
-__e0 = __Keep(chunk.GetEnableableBits(ref DamageEnabledHandle));
+var __has0 = __kid0 >= 0 && chunk.Has(ref DamageEntryHandle);
+var __a0 = __has0 ? chunk.GetEnableableBits(ref DamageActiveHandle) : default;
+var __e0 = __has0 ? chunk.GetEnableableBits(ref DamageEnabledHandle) : default;
 if (((__a0.ULong0 & ~__e0.ULong0 & __m0) | (__a0.ULong1 & ~__e0.ULong1 & __m1)) != 0)
 {
 var __disabledKind = __kid0;
@@ -94,15 +94,109 @@ else global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__disable
 }
 }
 }
-__l0 = ((__a0.ULong0 & __e0.ULong0 & __m0) | (__a0.ULong1 & __e0.ULong1 & __m1)) != 0;
+var __w0 = ((__a0.ULong0 | __epl.ULong0) & __e0.ULong0) & __m0;
+var __w1 = ((__a0.ULong1 | __epl.ULong1) & __e0.ULong1) & __m1;
+if ((__w0 | __w1) == 0) return;
+Skip = default;
+var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
+if (__packed)
+{
+var __room = stackalloc byte[__pk.Room];
+__pk.Load(in chunk, ref PlaybackHandle, __room);
+Skip = new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __pk.Rows1 & __m1);
+}
+var __p0 = Skip.ULong0;
+var __p1 = Skip.ULong1;
+var __l0 = ((__a0.ULong0 & __e0.ULong0 & __m0) | (__a0.ULong1 & __e0.ULong1 & __m1)) != 0;
+var __playbacks = __packed ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
+var __c0 = __l0 ? (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle) : null;
+if (__l0 && (__c0 == null)) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid0]);
+if (!(__packed && __has0 && Packed_0(in chunk, ref __pk, __playbacks, __kid0, new global::Unity.Burst.Intrinsics.v128(__e0.ULong0 & __p0, __e0.ULong1 & __p1), __a0, __l0)) && __l0 && __c0 != null) Kind_0(chunk, default, null, __c0);
+}
+[global::Unity.Burst.CompilerServices.SkipLocalsInit]
+static void Apply_0([NoAlias] int* __t, global::Unity.Burst.Intrinsics.v128 __hits, int __hit, int __count, [NoAlias] global::KindGame.Health* __c0)
+{
+if (__hit == __count)
+{
+for (var __row = 0; __row < __count; __row++) global::KindGame.Damage.Apply(in __t[__row], ref __c0[__row]);
+return;
+}
+if (__hit * 8 > __count)
+{
+var __on = stackalloc int[128];
+global::Tl.Unity.KindPackRows.Spread(__hits, __count, __on);
+for (var __row = 0; __row < __count; __row++)
+{
+var __o0 = __c0[__row]; var __n0 = __o0;
+global::KindGame.Damage.Apply(in __t[__row], ref __n0);
+__c0[__row].@Value = __on[__row] != 0 ? __n0.@Value : __o0.@Value;
+}
+return;
+}
+for (var __w = 0; __w < 2; __w++)
+for (var __b = __w == 0 ? __hits.ULong0 : __hits.ULong1; __b != 0; __b &= __b - 1)
+{
+var __row = (__w << 6) + (int)global::Unity.Mathematics.math.tzcnt(__b);
+global::KindGame.Damage.Apply(in __t[__row], ref __c0[__row]);
 }
 }
-if (!__l0) return;
-var __c0 = (__l0) ? (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle) : null;
-if (__l0 && __kid0 >= 0 && (__c0 == null)) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid0]);
-if (__l0 && __c0 != null) Kind_0(chunk, __c0);
+bool Walk_0(DynamicBuffer<global::Tl.Unity.Playback> __slots, int __kid, out int __total)
+{
+__total = default;
+var __has = false;
+var __run = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();
+var __start = Index.PulseValuesTable[__kid].Start;
+var __data = (int*)Index.PulseValuesTable[__kid].Data;
+for (var __i = 0; __start != null && __i < __slots.Length; __i++)
+{
+if (__run[__i].Timeline == 0) continue;
+var __cell = Pack.PulseCell(in Index, __run + __i);
+if (__cell < 0 || (Index.PulseMasks[__cell] >> __kid & 1) == 0) continue;
+for (var __p = __start[__cell]; __p < __start[__cell + 1]; __p++)
+if (__has) global::KindGame.Damage.Combine(ref __total, in __data[__p]); else { __total = __data[__p]; __has = true; }
 }
-void Kind_0(in ArchetypeChunk chunk, global::KindGame.Health* __c0)
+return __has;
+}
+[global::Unity.Burst.CompilerServices.SkipLocalsInit]
+bool Packed_0(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, bool __live)
+{
+if ((uint)__kid >= 64u || (Pack.Lanes >> __kid & 1) == 0 || (__rows.ULong0 | __rows.ULong1) == 0) return false;
+var __hits = __pk.Hits(__kid, __rows);
+var __hit = global::Unity.Mathematics.math.countbits(__hits.ULong0) + global::Unity.Mathematics.math.countbits(__hits.ULong1);
+if (__hit == 0) return false;
+if (!(chunk.Has(ref HealthHandle)))
+{
+__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);
+return false;
+}
+var __c0 = (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle);
+var __values = stackalloc int[128];
+var __sums = __pk.Packs(__kid) ? __values : null;
+if (__sums != null)
+{
+if (__hit != chunk.Count) global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemClear(__values, (long)chunk.Count * sizeof(int));
+__pk.Read(__kid, __hits, __values);
+}
+else
+{
+global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemClear(__values, (long)chunk.Count * sizeof(int));
+for (var __w = 0; __w < 2; __w++)
+for (var __b = __w == 0 ? __hits.ULong0 : __hits.ULong1; __b != 0; __b &= __b - 1)
+{
+var __row = (__w << 6) + (int)global::Unity.Mathematics.math.tzcnt(__b);
+if (!Walk_0(__playbacks[__row], __kid, out __values[__row])) { if (__w == 0) __hits.ULong0 &= ~(1ul << __row); else __hits.ULong1 &= ~(1ul << (__row - 64)); }
+}
+}
+if (__live)
+{
+var __fast = Index.TickFastPulses != null && (*Index.TickFastPulses >> __kid & 1) != 0;
+Kind_0(chunk, __fast ? default : __hits, __values, __c0);
+if (!__fast) __hits = new global::Unity.Burst.Intrinsics.v128(__hits.ULong0 & ~__active.ULong0, __hits.ULong1 & ~__active.ULong1);
+}
+Apply_0(__values, __hits, global::Unity.Mathematics.math.countbits(__hits.ULong0) + global::Unity.Mathematics.math.countbits(__hits.ULong1), chunk.Count, __c0);
+return true;
+}
+void Kind_0(in ArchetypeChunk chunk, global::Unity.Burst.Intrinsics.v128 __own, int* __sums, global::KindGame.Health* __c0)
 {
 if (!chunk.Has(ref DamageEntryHandle)) return;
 var __kid = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
@@ -111,8 +205,8 @@ var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref Cr
 var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;
 var __copies = (global::Tl.Unity.TimelinePlaying*)chunk.GetComponentDataPtrRO(ref PlayingHandle);
 var __acc = chunk.GetBufferAccessor(ref DamageEntryHandle);
-var __ema = __Keep(chunk.GetEnableableBits(ref DamageActiveHandle));
-var __eme = __Keep(chunk.GetEnableableBits(ref DamageEnabledHandle));
+var __ema = chunk.GetEnableableBits(ref DamageActiveHandle);
+var __eme = chunk.GetEnableableBits(ref DamageEnabledHandle);
 var __stride = sizeof(global::KindGame.DamageEntry);
 var __count = chunk.Count;
 var __active = chunk.GetEnabledMask(ref DamageActiveHandle);
@@ -135,8 +229,8 @@ var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;
 var __side = new global::Tl.Unity.KindEntrySides(__provenance.Length == 0 ? default : __provenance[__row], __kid);
 for (var __batch = new global::Tl.KindBatch(__len == 0 ? 0 : __side.DeferredCount); __batch.Substep < __sk; __batch.Advance())
 {
-int __total = default;
-var __has = false;
+var __has = __batch.Substep == 0 && ((__row < 64 ? __own.ULong0 >> __row : __own.ULong1 >> (__row - 64)) & 1) != 0;
+int __total = __has ? __sums[__row] : default;
 for (var __j = 0; __j < __len; __j++)
 {
 var __en = (global::Tl.KindEntry*)(__data + (long)__j * __stride);
@@ -224,8 +318,6 @@ return true;
 }
 public void Combine(ref int total, in int next) { }
 }
-[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-global::Unity.Burst.Intrinsics.v128 __Keep(global::Unity.Burst.Intrinsics.v128 __bits) => new global::Unity.Burst.Intrinsics.v128(__bits.ULong0 & ~Skip.ULong0, __bits.ULong1 & ~Skip.ULong1);
 }
 [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
 public unsafe struct VitalsPulseJob_0 : IJobParallelFor
@@ -467,24 +559,13 @@ Index.HeldSeen[Kind] = 0;
 Index.SlowCount[Kind] = 0;
 }
 }
-[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-public unsafe struct VitalsMixedJob : global::Unity.Jobs.IJobParallelForDefer
-{
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public VitalsChunkJob Job;
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.FusedMixed* Items;
-public void Execute(int index)
-{
-var job = Job;
-job.Skip = Items[index].Dense;
-job.Execute(Items[index].Chunk, index, false, default);
-}
-}
 public static partial class TimelineJobs
 {
 public struct Vitals
 {
 EntityQuery _query;
 EntityQuery _params;
+EntityQuery _dense;
 EntityStorageInfoLookup _Storage;
 BufferTypeHandle<global::Tl.Unity.Playback> _PlaybackHandle;
 ComponentTypeHandle<global::Tl.Unity.TimelineClock> _ClockHandle;
@@ -492,6 +573,8 @@ BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> _CrossingHandle;
 BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> _ProvenanceHandle;
 ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> _PlayingHandle;
 ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> _ParamRowHandle;
+ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk> _DenseChunkHandle;
+EntityTypeHandle _EntityHandle;
 ComponentTypeHandle<Vitals_HealthData> _HealthHandle;
 BufferTypeHandle<global::KindGame.DamageEntry> _DamageEntryHandle;
 ComponentTypeHandle<global::KindGame.DamageActive> _DamageActiveHandle;
@@ -501,8 +584,13 @@ public static Vitals Create(ref SystemState state)
 var jobs = default(Vitals);
 jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());
 jobs._Storage = state.GetEntityStorageInfoLookup();
-var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAllRW<global::KindGame.DamageEntry>().WithAllRW<global::KindGame.DamageActive>();
+jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);
+var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();
+var any = new NativeList<ComponentType>(1, Allocator.Temp);
+any.Add(ComponentType.ReadWrite<global::KindGame.DamageEntry>());
+builder.WithAny(ref any);
 jobs._query = builder.Build(ref state);
+any.Dispose();
 builder.Dispose();
 jobs._PlaybackHandle = state.GetBufferTypeHandle<global::Tl.Unity.Playback>(true);
 jobs._ClockHandle = state.GetComponentTypeHandle<global::Tl.Unity.TimelineClock>(true);
@@ -510,6 +598,8 @@ jobs._CrossingHandle = state.GetBufferTypeHandle<global::Tl.Unity.PlaybackCrossi
 jobs._ProvenanceHandle = state.GetBufferTypeHandle<global::Tl.Unity.KindEntryProvenance>(false);
 jobs._PlayingHandle = state.GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>(true);
 jobs._ParamRowHandle = state.GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>(true);
+jobs._DenseChunkHandle = state.GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>(true);
+jobs._EntityHandle = state.GetEntityTypeHandle();
 jobs._HealthHandle = state.GetComponentTypeHandle<Vitals_HealthData>(false);
 jobs._DamageEntryHandle = state.GetBufferTypeHandle<global::KindGame.DamageEntry>(false);
 jobs._DamageActiveHandle = state.GetComponentTypeHandle<global::KindGame.DamageActive>(false);
@@ -521,6 +611,11 @@ public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, gl
 var job = Prepare(ref state, view, index, forward, dependsOn);
 return Pulses(ref state, index, job.ScheduleParallel(_query, dependsOn));
 }
+public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)
+{
+var __id0 = index.KindOf(804387256);
+if (index.NeedsPulseValues(__id0)) { dependsOn.Complete(); var __kp0 = default(VitalsChunkJob.KindPulses_0); index.PulseValues<int, VitalsChunkJob.KindPulses_0>(__id0, ref __kp0); }
+}
 public VitalsChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
 _PlaybackHandle.Update(ref state);
@@ -529,21 +624,26 @@ _CrossingHandle.Update(ref state);
 _ProvenanceHandle.Update(ref state);
 _PlayingHandle.Update(ref state);
 _ParamRowHandle.Update(ref state);
+_DenseChunkHandle.Update(ref state);
+_EntityHandle.Update(ref state);
 _HealthHandle.Update(ref state);
 _DamageEntryHandle.Update(ref state);
 _DamageActiveHandle.Update(ref state);
 _DamageEnabledHandle.Update(ref state);
 _Storage.Update(ref state);
 var __id0 = index.KindOf(804387256);
-if (index.NeedsPulseValues(__id0)) { dependsOn.Complete(); var __kp0 = default(VitalsChunkJob.KindPulses_0); index.PulseValues<int, VitalsChunkJob.KindPulses_0>(__id0, ref __kp0); }
+Tables(index, dependsOn);
 var job = new VitalsChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)
 , KindSlot_0 = __id0 + 2
+, Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))
 , PlaybackHandle = _PlaybackHandle
 , ClockHandle = _ClockHandle
 , CrossingHandle = _CrossingHandle
 , ProvenanceHandle = _ProvenanceHandle
 , PlayingHandle = _PlayingHandle
 , ParamRowHandle = _ParamRowHandle
+, DenseChunkHandle = _DenseChunkHandle
+, EntityHandle = _EntityHandle
 , HealthHandle = _HealthHandle
 , DamageEntryHandle = _DamageEntryHandle
 , DamageActiveHandle = _DamageActiveHandle
