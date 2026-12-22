@@ -322,7 +322,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public KindPulseBuffer* PulseHitsOf(int kind)
     {
-        if (_packOwed != 0) Owe();
+        Pay();
         return PendingHits(kind);
     }
 
@@ -793,6 +793,7 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void Sync()
     {
         if (_generation != _world.PlaybackEpoch) Rebuild();
+        if (_packOwed != 0 && _packBound != Bound) Owe();
     }
 
     static bool HasActive(KindTable* t)
@@ -856,7 +857,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Defer()
     {
-        if (_packOwed != 0) Owe();
+        Pay();
         for (var k = 0; k < _kindCount; k++)
             if (_owner[k] == k && HasActive(_tables[k]))
             {
@@ -868,6 +869,7 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void TickPass(bool forward, TlWorkers? workers)
     {
         var words = _players.PlayingWords;
+        if (_players.Viewed && _players.Settled) Compare();
         ClearSamples();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
@@ -902,6 +904,7 @@ public sealed unsafe partial class KindStore : IDisposable
         if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
         _players.DenseClock = (ushort)(_players.DenseClock + step);
         _players.Settled = false;
+        if (_players.Viewed) _players.SettleAll();
         if (_hasClosed)
         {
             Clear(_closedEntity, (nuint)words * 8);
@@ -967,7 +970,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     void Rebuild()
     {
-        if (_packOwed != 0) Owe();
+        Pay();
         var clips = _generation >= _world.ClipEpoch;
         if (clips && _sampled)
             for (var k = 0; k < _kindCount; k++)

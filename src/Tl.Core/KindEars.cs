@@ -51,9 +51,8 @@ public sealed unsafe partial class KindStore
         var packed = _packed[word];
         own = 0;
         if (packed == 0) return playing;
-        var c = _chunks + word;
         var mark = _pack->Ear[ear];
-        own = packed & ~c->Fixed;
+        own = packed & ~_sides[word].Fixed;
         return playing & (~own | PackKernels.Marks(PackTotals(word, Share(1ul << (ushort)mark / 64), scratch), mark));
     }
 

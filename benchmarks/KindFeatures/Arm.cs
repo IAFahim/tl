@@ -251,9 +251,15 @@ sealed unsafe class Arm : IDisposable
     static ulong Hear(ulong heard, int entity, int slot, int amount, int tick)
         => (heard ^ ((ulong)(uint)entity << 32 | (uint)(slot << 24 ^ amount << 16 ^ tick))) * 1099511628211;
 
+    PlaybackView Read()
+    {
+        _ = _players.SystemPlaying;
+        return _players.SystemView;
+    }
+
     public long Playing()
     {
-        var view = _players.View;
+        var view = Read();
         var playing = 0L;
         for (var e = 0; e < view.EntityCount; e++)
         {
@@ -273,8 +279,8 @@ sealed unsafe class Arm : IDisposable
 
     public string? DiffSlots(Arm today)
     {
-        var mine = _players.View;
-        var its = today._players.View;
+        var mine = Read();
+        var its = today.Read();
         for (var e = 0; e < mine.EntityCount; e++)
         {
             var (a, b) = (TlStateHash.Begin(), TlStateHash.Begin());

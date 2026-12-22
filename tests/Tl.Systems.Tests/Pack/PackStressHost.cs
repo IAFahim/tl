@@ -404,6 +404,14 @@ public static unsafe class PackStressHost
             arm.Restore();
         }
 
+        static void Poke(Arm arm, int entity, int slot, ushort tick)
+        {
+            var view = arm.Players.View;
+            if (slot >= view.CountOf(entity)) return;
+            var at = view.SlotOf(entity, slot);
+            if (at->Timeline != 0 && at->Rate == 0 && tick < arm.World.SystemView.Timelines[at->Timeline - 1].Duration) at->Tick = tick;
+        }
+
         static void Send(Arm arm, in PackAct act, bool forward)
         {
             var e = act.Entity;
@@ -453,6 +461,7 @@ public static unsafe class PackStressHost
                 case PackOp.Speed: players.SetSpeed(e, id, at); return;
                 case PackOp.SpeedChannel: players.SetChannelSpeed(e, channel, at); return;
                 case PackOp.Reset: players.Reset(e); return;
+                case PackOp.Poke: Poke(arm, e, act.A, at); return;
                 case PackOp.Apply: arm.World.ApplyRequests(players, forward); return;
                 case PackOp.Pulse: arm.Pulse(e, act.A, act.B, act.Key != 0); return;
                 case PackOp.Enable: arm.Enable(e, act.A, act.B != 0); return;
@@ -546,15 +555,22 @@ public static unsafe class PackStressHost
             : type == typeof(long) ? (*(long*)at).ToString() : type == typeof(short) ? (*(short*)at).ToString()
             : type == typeof(bool) || type == typeof(byte) ? (*at).ToString() : (*(int*)at).ToString();
 
+        PlaybackView Reads(Arm arm)
+        {
+            if ((script.Seed & 1) != 0) return arm.Players.View;
+            _ = arm.Players.SystemPlaying;
+            return arm.Players.SystemView;
+        }
+
         PackFault? Slots()
         {
             var a = arms[0];
-            var va = a.Players.View;
+            var va = Reads(a);
             for (var b = 1; b < arms.Length; b++)
             {
                 var other = arms[b];
                 var names = a.Name + " against " + other.Name + ": ";
-                var vb = other.Players.View;
+                var vb = Reads(other);
                 for (var e = 0; e < script.Rows; e++)
                 {
                     int n = va.CountOf(e), m = vb.CountOf(e);

@@ -90,7 +90,8 @@ public sealed unsafe partial class KindStore
     {
         var list = _pack->Lists[Listing(kind, side)];
         var c = _chunks + word;
-        list.Cells = level == 0 ? c->Cells : (c->Deep & _packed[word]) == 0 || level > c->Depth ? null : c->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
+        var d = _sides + word;
+        list.Cells = level == 0 ? c->Cells : DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
         list.Where = _pack->Where;
         list.Wide = _pack->Wide;
         list.Ticks = _pack->Ticks;

@@ -1011,10 +1011,10 @@ public struct TunedHop
     public static void Apply(in float delta, ref Tuned tuned) => tuned.Hop += delta;
 }
 
-[TimelineKind(Accepts = KindEntries.Pulses, Combine = KindCombine.Sum)]
+[TimelineKind(Accepts = KindEntries.Pulses)]
 public struct TunedRing
 {
-    public static void Combine(ref int total, in int next) => total += next;
+    public static void Combine(ref int total, in int next) => total = total * 3 + next;
     public static void Apply(in int total, ref Tuned tuned) => tuned.Ring = tuned.Ring * 7 + total;
 }
 

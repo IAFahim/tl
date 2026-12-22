@@ -6,7 +6,7 @@ public sealed unsafe class PlaybackImage : IDisposable
 {
     byte* _data;
     long _capacity, _at, _end;
-    List<nint>? _allocations;
+    PackBag<nint> _allocations;
     int _allocation;
     internal bool Saving { get; private set; }
     internal bool Reserving { get; private set; }
@@ -29,21 +29,18 @@ public sealed unsafe class PlaybackImage : IDisposable
     {
         if (Reserving)
         {
-            var allocations = _allocations ??= new();
-            allocations.Add(0);
-            allocations[^1] = (nint)KindStore.Zeroed(bytes);
+            _allocations.Add(0) = (nint)KindStore.Zeroed(bytes);
             return null;
         }
-        var data = _allocations![_allocation];
+        var data = _allocations[_allocation];
         _allocations[_allocation++] = 0;
         return (void*)data;
     }
 
     internal void ReleaseReservations()
     {
-        if (_allocations == null) return;
-        foreach (var data in _allocations) NativeMemory.AlignedFree((void*)data);
-        _allocations.Clear();
+        for (var i = 0; i < _allocations.Count; i++) NativeMemory.AlignedFree((void*)_allocations[i]);
+        _allocations.Count = 0;
     }
 
     internal byte* Read(long bytes)
@@ -123,6 +120,7 @@ public sealed unsafe class PlaybackImage : IDisposable
     void Release()
     {
         ReleaseReservations();
+        _allocations.Free();
         NativeMemory.AlignedFree(_data);
         _data = null;
         _capacity = Length = 0;

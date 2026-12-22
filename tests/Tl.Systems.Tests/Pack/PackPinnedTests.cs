@@ -72,4 +72,24 @@ public sealed partial class PackStressTests
     });
 
     static object[] Tapped(string clip, int value) => clip == "Glow" ? [value * 0.3f, value * 0.7f] : [value, value + 1];
+
+    [Fact]
+    public void APulseSurvivesTheFirstLayoutSetBetweenTheTickAndTheSystem() => Same(new PackScript
+    {
+        Own = Of(Loop(4, Track("Tuned", (0, 1, [8, 0.5f, true]), (2, 4, [3, 0.25f, false])))), Rows = 3, Steps = 14,
+        Acts = [new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Start) { Entity = 2, A = 1 }, new(PackOp.Bind) { Step = 8, At = 1, Entity = 1, A = 2 }],
+    });
+
+    [Fact]
+    public void AFastPlaybackThatEndsLeavesItsEntityPacked()
+    {
+        var tally = new PackTally();
+        var script = new PackScript
+        {
+            Own = Of(Loop(40, Track("Coin", (3, 30, [4, 5]))), new PackTimeline("t02") { Duration = 9, Tracks = { Track("Coin", (0, 9, [2, 1])) } }), Rows = 1, Steps = 30,
+            Acts = [new(PackOp.Start) { A = 1 }, new(PackOp.Start) { Step = 4, A = 2 }, new(PackOp.Speed) { Step = 4, A = 2, B = 40 }],
+        };
+        Assert.Null(Play(script, tally));
+        Assert.Equal(script.Steps - 1, tally.Packed);
+    }
 }

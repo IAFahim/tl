@@ -154,6 +154,7 @@ internal unsafe struct KindPack
         return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
     }
 
+    [MethodImpl(Inline)]
     internal readonly int TickOf(int timeline, bool reverse, int cell, int lead)
     {
         var duration = Duration[timeline];
@@ -185,8 +186,6 @@ internal unsafe struct KindPack
         Volatile.Write(ref Used[reverse ? timeline + Timelines : timeline], 1);
     }
 
-    internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
-
     readonly void Set(int timeline)
     {
         var now = (int)(Clock % Duration[timeline]);
@@ -200,6 +199,8 @@ internal unsafe struct KindPack
             if (Used[2 * Timelines + t] != 0) Set(t);
         Spread();
     }
+
+    internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
 
     [MethodImpl(Optimized)]
     internal void Turn(int step)
