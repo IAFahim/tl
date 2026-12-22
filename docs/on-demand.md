@@ -72,7 +72,7 @@ A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. I
 A value can be worked out later only if the code behind it doesn't depend on the tick before. The build checks that in the source of every kind that changes a listed component. It follows `Apply`, `Idle`, `Combine`, the `[Feeds]` and `[Pulse]` methods, `Blend` and what they call, and picks the way to read:
 
 - **It replaces the value.** The last tick that touched it decides. `Set<T>`, `While<T>`, positions, tints and forces.
-- **It adds a share of the total.** Damage, healing, bonuses, items, `Sum<T>`: `Combine` adds the numbers up, and `Apply` adds that total, or the total times a number. The number can come from another listed component when both have the same type.
+- **It adds a share of the total.** Damage, healing, bonuses, items, `Sum<T>`: `Combine` adds the numbers up, and `Apply` adds that total, or the total times a number. The number can come from another listed component when both have the same type. Fractions that add up to more than about 16 million along one timeline are added tick by tick, so a read costs more the longer nobody read.
 - **It adds something else worked out from the total.** The strongest boost, a capped total, `if (total > 4) ore.Hits++`, or a total in a smaller number type than the component. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read.
 
 Setting a flag beside any of these works, like `pose.Has |= 1`. So do local variables, `if`, `switch`, early returns and your own helper methods. Whatever the check can't follow is a build error at that line, never a wrong value: a component changed inside a loop, a component handed to a generic or virtual method, a changing static field, a call into code whose source isn't in the project.
@@ -105,7 +105,7 @@ A kind that divides by its total, or throws for some other reason while the tabl
 - Whole numbers are identical. Fractions can differ in their last digits, because the every-tick engine rounds after every addition and this one rounds once. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that, and so can a `double` field fed by a `float` total. Dividing by a component that is zero gives infinity or NaN, but not always the same one.
 - `Tick` only goes forward. Use `Rewind`, or `Reverse` on a timeline.
 - `Events<T>` consumers don't run, parameters keep their authored defaults, and there is no `Pulses<T>(kind).To(entity, value)` for values your game sends itself. Use `Write` for those.
-- An `Apply` that throws can do so from a `Read`, because that's where it runs.
+- An `Apply` that throws can do so from a `Read`, because that's where it runs. An overflow in `checked` code can wrap instead of throwing.
 - Kinds of different packs run in the order of their `Order`, then their name. That only matters when they change the same component.
 
 ## Set it up

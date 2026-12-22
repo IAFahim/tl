@@ -474,7 +474,8 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             {
                 var item = _due.Items[i];
                 var other = At((int)(uint)item);
-                if (other->Anchor < 0 || DueOf((int)(uint)item, other) is var wait && (wait == 0 || other->Anchor + wait - 1 != (int)(item >> 32))) continue;
+                var wait = DueOf((int)(uint)item, other);
+                if (wait == 0 || other->Anchor + wait - 1 != (int)(item >> 32)) continue;
                 other->Anchor = ~other->Anchor;
                 _due.Items[kept++] = item;
             }

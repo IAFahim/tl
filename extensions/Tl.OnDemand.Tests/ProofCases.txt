@@ -1319,3 +1319,15 @@ public struct GlowClip { public int Amount; public float Soft; }
 public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Dim))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; }
 //partial struct Shine { public int Value; public int Peak; }
 //[OnDemand] public Shine Shine;
+### a helper called only for some totals | refused: it changes 'Value' only for some of its totals
+[TlKind] public struct Glow { static void Put(ref int value, int by) => value = by; public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) { if (total > 3) Put(ref shine.Value, total); } }
+### a helper that writes over its fixed argument | refused: it changes 'Value' only for some of its totals
+[TlKind] public struct Glow { static void Put(ref int value, int limit, int by) { limit = by; if (limit > 3) value = by; } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => Put(ref shine.Value, 1, total); }
+### a flag set after another kind adds | refused: in a different way from kind 'Game.Glow'
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+[TlKind(Order = 1)] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value |= 1; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Feeds(typeof(Other))] public static int Too(in TlFrame<GlowClip> frame) => 1; }
+### a flag set before another kind adds | refused: in a different way from kind 'Game.Other'
+[TlKind(Order = 1)] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+[TlKind] public struct Other { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value |= 1; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount; [Feeds(typeof(Other))] public static int Too(in TlFrame<GlowClip> frame) => 1; }

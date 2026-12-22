@@ -19,6 +19,7 @@
     <AssemblyMetadata Include="OnDemandGenerator" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../Tl.OnDemand.Gen/bin/$(Configuration)/netstandard2.0/Tl.OnDemand.Gen.dll'))" />
     <AssemblyMetadata Include="TodayGenerator" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../src/Tl.Gen.CSharp/bin/$(Configuration)/netstandard2.0/Tl.Gen.CSharp.dll'))" />
     <None Update="Proof*.txt;PublicApi.approved.txt" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />
     <ProjectReference Include="..\Tl.OnDemand\Tl.OnDemand.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />
     <ProjectReference Include="..\Tl.OnDemand.Gen\Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
     <ProjectReference Include="..\..\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
