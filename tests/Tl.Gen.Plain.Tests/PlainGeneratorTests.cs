@@ -389,7 +389,7 @@ public sealed class PlainGeneratorTests
         Assert.Equal(order.Order(), order);
         var job = Assert.Single(sources, s => s.Name == "TlUnity.HitSystem.g.cs").Text;
         Assert.Contains("(Pack.Lanes >> __kid & 1) == 0", job, StringComparison.Ordinal);
-        Assert.Contains("__pk.Owe(__kid, __hits, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);", job, StringComparison.Ordinal);
+        Assert.Contains("__pk.Owe(__kid, __rows, ref Index, ThreadIndex, in chunk, EntityHandle, ref PlaybackHandle);", job, StringComparison.Ordinal);
         Assert.Contains("Interlocked.Increment(ref Index.HeldSeen[__kid0])", job, StringComparison.Ordinal);
         Assert.Contains("KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))", job, StringComparison.Ordinal);
         Assert.DoesNotContain("Settle(", job, StringComparison.Ordinal);
