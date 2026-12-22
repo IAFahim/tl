@@ -514,6 +514,7 @@ public sealed unsafe partial class KindStore
 
 internal unsafe partial struct KindPackBuild
 {
+    [MethodImpl(Optimized)]
     void Edges(KindPack* p)
     {
         p->Edges = Zeroed<byte>(2 * _half);

@@ -69,6 +69,9 @@ public sealed unsafe partial class KindStore
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool HasListed => _pack != null && _pack->HasLists;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public bool HasLists(int kind) => (_packLists >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -145,7 +148,8 @@ internal unsafe partial struct KindPackBuild
         (plan.Side, plan.Marks) = (side, true);
         ref var list = ref _lists.Add(new Listing { To = KindStore.Listing(kind, side), Used = 16, Room = 4096, At = Zeroed<int>(Rows), Data = Zeroed<byte>(4096) });
         _cues |= cues;
-        Forget();
+        new Span<Kept>(_kept, _room).Clear();
+        _known = _last = 0;
         var cue = stackalloc KindCue[cues ? 256 : 1];
         var routes = cues ? Routes[kind] : null;
         for (var t = 0; t < tables.TimelineCount; t++)
@@ -254,6 +258,7 @@ internal unsafe partial struct KindPackBuild
     void Lists(KindPack* p)
     {
         p->Lists = Zeroed<KindLists>(192);
+        p->HasLists = _lists.Count != 0;
         for (var i = 0; i < _lists.Count; i++)
         {
             ref var list = ref _lists[i];

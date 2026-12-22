@@ -117,7 +117,7 @@ internal unsafe struct KindPack
 {
     internal const int Ahead = 32, Pad = 32, Empty = 1, Thin = 8;
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
-    internal bool Wide, Mixed;
+    internal bool Wide, Mixed, HasLists;
     internal ulong Kinds, Pulses, Listed, Ties;
     internal int* First;
     internal int* Now;
@@ -154,7 +154,8 @@ internal unsafe struct KindPack
     {
         var duration = Duration[timeline];
         var phase = (reverse ? duration - 1 - tick : tick) - Now[timeline] + lead;
-        return First[reverse ? timeline + Timelines : timeline] + (phase < 0 ? phase + duration : phase >= duration ? phase - duration : phase);
+        phase += phase >> 31 & duration;
+        return First[reverse ? timeline + Timelines : timeline] + phase - (duration - 1 - phase >> 31 & duration);
     }
 
     [MethodImpl(Inline)]
@@ -162,7 +163,8 @@ internal unsafe struct KindPack
     {
         var duration = Duration[timeline];
         var at = cell - First[reverse ? timeline + Timelines : timeline] + Now[timeline] - lead;
-        at += at < 0 ? duration : at >= duration ? -duration : 0;
+        at += at >> 31 & duration;
+        at -= duration - 1 - at >> 31 & duration;
         return reverse ? duration - 1 - at : at;
     }
 

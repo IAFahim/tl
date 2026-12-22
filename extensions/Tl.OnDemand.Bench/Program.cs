@@ -116,6 +116,7 @@ public static class Program
         Time("today: tick, 1% edited", playing, runs, steps, () => { edit(players.Start, players.Stop); Tick(); });
         var image = new PlaybackImage();
         Time($"today: save every tick", playing, runs, 4, () => players.Save(image));
+        Time($"today: tick and save", playing, runs, 4, () => { Tick(); players.Save(image); });
         Time($"today: restore and redo {rewind}", playing, runs, 2, () => { players.Restore(image); for (var i = 0; i < rewind; i++) { players.Save(image); Tick(); } });
     }
 
