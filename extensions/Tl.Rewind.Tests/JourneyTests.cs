@@ -107,7 +107,7 @@ public sealed class JourneyTests(ITestOutputHelper output)
     {
         var tally = new JourneyTally();
         for (var seed = 0; seed < 2; seed++)
-            if (Check(Journey.Make(profile, seed, ticks, ticks + 300), tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
+            if (Check(Journey.Make(profile, seed, ticks, ticks + 300) with { MaxBytes = 0 }, tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
         output.WriteLine($"{profile}: {tally}");
     }
 

@@ -28,6 +28,7 @@ public sealed class EmissionTests
         }
         locations.Add(typeof(ITrack<,>).Assembly.Location);
         locations.Add(typeof(object).Assembly.Location);
+        locations.Add(System.Reflection.Assembly.Load("System.Runtime.Intrinsics").Location);
         return locations.Select(static path => MetadataReference.CreateFromFile(path));
     }
 
