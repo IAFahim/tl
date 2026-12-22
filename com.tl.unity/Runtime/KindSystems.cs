@@ -329,9 +329,11 @@ namespace Tl.Unity
             var keeps = !_keeps.IsEmptyIgnoreFilter;
             if (_kept && !keeps) state.Dependency = new KindForgetJob { PlaybackHandle = _playbackHandle, SideHandle = _sideHandle }.ScheduleParallel(_sides, state.Dependency);
             _kept = keeps;
-            if (stepDir < 0 != dense.Direction < 0)
+            var turns = stepDir < 0 != dense.Direction < 0;
+            if (turns || dense.Direction == 0)
                 state.Dependency = new KindTurnJob
                 {
+                    Turns = turns,
                     Space = _denseState->Space,
                     PlaybackHandle = _playbackHandle,
                     HorizonHandle = _horizonHandle,

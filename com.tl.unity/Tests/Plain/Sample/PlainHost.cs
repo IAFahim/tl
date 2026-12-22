@@ -92,10 +92,15 @@ namespace PlainGame
 
         public void SetPaused(int row, ushort timeline, bool paused)
         {
+            if (!paused)
+            {
+                _players.Resume(row, timeline);
+                return;
+            }
             var slots = _players.View.SlotOf(row, 0);
             for (var slot = 0; slot < _players.CountOf(row); slot++)
                 if (slots[slot].Timeline == timeline)
-                    slots[slot].Flags = paused ? slots[slot].Flags | PlaybackFlags.Paused : slots[slot].Flags & ~PlaybackFlags.Paused;
+                    slots[slot].Flags |= PlaybackFlags.Paused;
         }
 
         public void Damage(int row, int amount) => _damage.To(row, amount);

@@ -66,9 +66,11 @@ namespace Tl.Unity
         public BufferTypeHandle<PlaybackDue> DueHandle;
         public long Clock;
         public ushort Now;
+        public bool Turns;
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
         {
+            if (!Turns) return;
             var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
             var horizons = chunk.Has(ref HorizonHandle) ? (byte*)chunk.GetComponentDataPtrRW(ref HorizonHandle) : null;
             var clocks = chunk.Has(ref ClockHandle) ? (ushort*)chunk.GetComponentDataPtrRW(ref ClockHandle) : null;

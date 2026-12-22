@@ -317,7 +317,7 @@ namespace KindPure
                 Rows[i] = Spawn(rows);
         }
 
-        Entity Spawn(PureRows rows)
+        public Entity Spawn(PureRows rows)
         {
             var types = new List<ComponentType>
             {

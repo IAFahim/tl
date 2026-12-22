@@ -85,7 +85,7 @@ namespace PlainGame.Tests
                 Assert.AreEqual(8f, host.Motion[0].X);
                 for (var i = 0; i < 4; i++)
                     host.Step(false);
-                Assert.AreEqual(0f, host.Motion[0].X);
+                Assert.AreEqual(-2f, host.Motion[0].X);
                 Assert.AreEqual(0f, host.Motion[1].X);
                 Assert.IsTrue(host.IsPlaying(0, Timelines.Run));
                 host.Stop(0, Timelines.Run);
