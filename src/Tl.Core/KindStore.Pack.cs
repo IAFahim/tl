@@ -80,13 +80,7 @@ public sealed unsafe partial class KindStore
     {
         var lanes = 0ul;
         for (kinds &= _packLive | _packLists; kinds != 0; kinds &= kinds - 1) lanes |= _pack->Kind[Tz(kinds)].Lanes;
-        if (lanes == 0) return 0;
-        lock (_joinGate)
-        {
-            if (_packFirst == 0) _packFirst = lanes;
-            else if (_packFirst != lanes) _packLater |= lanes;
-        }
-        return lanes;
+        return lanes == 0 ? 0 : Share(lanes);
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -159,6 +153,9 @@ public sealed unsafe partial class KindStore
 
     void ReleaseLanes()
     {
+        NativeMemory.AlignedFree(_ears);
+        _ears = null;
+        _earCount = 0;
         Free4(_shapes, _unpacked, null, null);
         _shapes = null;
         _unpacked = null;
@@ -179,7 +176,7 @@ public sealed unsafe partial class KindStore
         var words = _players.PlayingWords;
         _packEpoch = _valuesEpoch;
         _mixing = _mixes;
-        _pack = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing).Build(kinds, PackLimit);
+        _pack = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes }.Build(kinds, PackLimit);
         if (_pack == null) return;
         _packed = _players.EnsureDense();
         _tries = Zeroed<ulong>(words);
@@ -425,6 +422,9 @@ public sealed unsafe partial class KindStore
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
                 for (var bits = closed == null ? 0 : closed[w] & packed; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
             }
+            if ((_packStep - w & 63) == 0 && _packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
+                for (var k = 0; k < _kindCount; k++)
+                    if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
             for (var bits = todo; bits != 0; bits &= bits - 1)
             {
@@ -432,9 +432,6 @@ public sealed unsafe partial class KindStore
                 if (!Adopt(e, step) && _players.IsDense(e)) Leave(e);
             }
             if (c->Deep != 0) Deepen(c, w);
-            if (_packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
-                for (var k = 0; k < _kindCount; k++)
-                    if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
         }
     }
 

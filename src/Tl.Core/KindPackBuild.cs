@@ -41,7 +41,13 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
             var failed = 0ul;
             for (var k = _kinds; k != 0; k &= k - 1)
                 if (!Encode(Tz(k), (_listed & k & (0ul - k)) != 0)) failed |= k & (0ul - k);
+            for (var e = 0; failed == 0 && e < EarCount; e++) Ear(e);
             if (failed == 0 && Place()) return Fill(limit);
+            if (failed == 0 && EarCount != 0)
+            {
+                EarCount = 0;
+                continue;
+            }
             if (failed == 0) failed = 1ul << 63 - Leading((_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds);
             _kinds &= ~(failed & _listed);
             _listed |= failed;
@@ -487,6 +493,7 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
             }
         }
         Bind(p);
+        BindEars(p);
         return p;
     }
 

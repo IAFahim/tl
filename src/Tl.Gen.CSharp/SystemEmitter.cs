@@ -166,25 +166,26 @@ internal sealed class SystemEmitter
         Close();
     }
 
-    void EmitEntityScanOpen()
+    void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
     {
-        W("var __pl = players.SystemPlaying; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
+        W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
+        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"{c.PairKey}UL, {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == ConsumerMethodKind.OnClipStart ? 1 : e.Kind == ConsumerMethodKind.OnClipEnd ? 2 : 4))}UL").ToList();
+        W($"var __keys = stackalloc ulong[] {{ {string.Join(", ", keys)} }}; var __ear = __eks == null ? -1 : __eks.Listen(__keys, {keys.Count}, forward);");
+        W("var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;");
+        W("var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
         Open("for (var __w = __firstWord; __w < __w1; __w++)");
-        Open("for (var __b = __pl[__w]; __b != 0; __b &= __b - 1)");
+        W("var __b = __pl[__w]; var __own = 0ul; if (__ear >= 0 && __b != 0) __b = __eks.Heard(__ear, __w, __b, __room, out __own);");
+        Open("for (; __b != 0; __b &= __b - 1)");
         W("var __e = (__w << 6) + __Store.TrailingZeros(__b);");
         W("if (__e >= __n) continue;");
         W("#if TL_CHECKED");
         W("Tl.Checked.Visited();");
         W("#endif");
-    }
-
-    void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
-    {
-        W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
-        EmitEntityScanOpen();
+        W("var __mine = (__own >> (__e & 63) & 1) != 0; if (__mine) players.Settle(__e);");
         W("var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);");
         W("var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __smp == 0 ? null : __eks.CrossingsOf(__e); ushort __pq = 0;");
         Open("for (var __s = 0; __s < __count; __s++)");
+        W("if (__mine && !__eks.Hears(__ear, __e, __s)) continue;");
         W("var __ps = __prun + __s;");
         W("var __pb = *__ps; __pb.Tick = __pview.TickOf(__ps);");
         W("var __pk = 1; Tl.KindCrossing* __pc = null; var __pw = false;");
@@ -243,7 +244,7 @@ internal sealed class SystemEmitter
                 W(BaseSig(s, name + (bound ? "Bound" : "Plain"), range));
                 W("{");
                 if (range) { W("var __view = world.SystemView; var __pview = players.SystemView;"); EmitEventLoop(a, s, bound); }
-                else { W("var __view = world.SystemView; _ = players.SystemPlaying;"); EmitCloseLoop(a, s, bound); }
+                else { W("var __view = world.SystemView;"); EmitCloseLoop(a, s, bound); }
                 W("}");
             }
         }
@@ -765,9 +766,10 @@ internal sealed class SystemEmitter
         if (pulses || !kind.Cued) W($"for (var __x = ({kind.ValueTypeName}*)__at; __c > 0; __c--, __x++) {{ {ApplyOrAccumulate(kind, "__x[0]", tail, " ")} }}");
         else
         {
-            W("if (__c == 0) continue; var __cue = (Tl.KindCue*)__at; var __tl = Tl.LibraryViewReader.GetTimeline(in __view, new Tl.TimelineId(__cue->Timeline)); ushort __tick = __cue->Tick; var __backward = __cue->Backward;");
-            Open("for (var __f = __cue->From; __f < __cue->To; __f++)");
-            EmitSpan(assignment, shape, kind, FeedersOf(assignment, kind), null, bound);
+            W("if (__c == 0) continue; var __tick = __l0.TickOf(__bit, __i);");
+            Open("for (var __cue = (Tl.KindCue*)__at; __c > 0; __c--, __cue++)");
+            W($"{kind.ValueTypeName} __v = default; var __r = (int)__cue->Case; var __ok = false;");
+            EmitCases(assignment, shape, FeedersOf(assignment, kind), true, false, cue: true);
             W(ApplyOrAccumulate(kind, "__v", tail));
             Close();
         }
@@ -809,7 +811,7 @@ internal sealed class SystemEmitter
         W("var __ok = false;");
     }
 
-    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool precomputed = false)
+    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool precomputed = false, bool cue = false)
     {
         var any = false;
         for (var i = 0; i < feeders.Count; i++)
@@ -834,7 +836,8 @@ internal sealed class SystemEmitter
                     W("var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);");
                     W("if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;");
                 }
-                EmitMaterialize(consumer, c, "__kflags", bound);
+                if (cue) EmitCue(consumer, c);
+                else EmitMaterialize(consumer, c, "__kflags", bound);
                 if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
                 var frameVar = $"__f{c}";
                 if (IsTlFrame(feeder.Method.Params))
@@ -977,6 +980,12 @@ internal sealed class SystemEmitter
         W($"Frame_{index}(__row{index}, __first{index}, __second{index}, __blend{index}, __tick, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir{index}, {flags}, out var __t{index}, out var __cc{index}, out var __f{index});");
     }
 
+    void EmitCue(SystemConsumer consumer, int index)
+    {
+        W($"var __first{index} = __cue->Row + sizeof({consumer.TrackTypeName});");
+        W($"Frame_{index}(__cue->Row, __first{index}, __cue->Blends ? __first{index} + sizeof({consumer.ClipTypeName}) : null, __cue->Blend, __tick, __cue->Length, (ushort)(__tick - __cue->Start), __cue->Track, __cue->Duration, __cue->Direction, __FF.None, out var __t{index}, out var __cc{index}, out var __f{index});");
+    }
+
     void EmitFeeds(SystemConsumer consumer, int index)
     {
         var fold = FoldOf(consumer);
@@ -1085,7 +1094,7 @@ internal sealed class SystemEmitter
             {
                 W($"if (workers.WorkerCount == 1) {{ TlSystems.TlSystem_{safe}.Run(world, players, forward{Args()}); return; }}");
                 if (hasEvents) W($"TlSystems.TlSystem_{safe}.RunClose(world, players, forward{Args()});");
-                W("var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.SystemPlaying, __words, __ends, __chunks);");
+                W("var __words = players.PlayingWords; var __chunks = System.Math.Min(workers.WorkerCount * 8, __words); if (__chunks <= 0) return; var __ends = stackalloc int[__chunks]; Tl.TlWorkers.Split(players.Kinds != null ? players.Kinds.Playing : players.SystemPlaying, __words, __ends, __chunks);");
                 for (var i = 0; i < eventCount; i++)
                 {
                     var type = shape.Events[i].TypeName;

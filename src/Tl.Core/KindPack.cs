@@ -136,6 +136,10 @@ internal unsafe struct KindPack
     internal PackField* Fields;
     internal PackKind* Kind;
     internal KindLists* Lists;
+    internal ushort* Ear;
+    internal ushort* EarBit;
+    internal ushort* Ticks;
+    internal int Hears;
     internal long Clock;
     internal long Bytes;
     internal bool Gathers;
@@ -220,7 +224,8 @@ internal unsafe struct KindPack
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
         for (var i = 0; p->Lists != null && i < 128; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
-        Free4(p->Edges, p, null, null);
+        NativeMemory.AlignedFree(p->Ticks);
+        Free4(p->Edges, p->Ear, p->EarBit, p);
     }
 
     internal readonly ulong Has(int kind, byte* record, ulong rows)

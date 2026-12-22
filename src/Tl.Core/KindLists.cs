@@ -11,6 +11,7 @@ public unsafe struct KindLists
     internal int* Where;
     internal int* At;
     internal byte* Data;
+    internal ushort* Ticks;
     internal bool Wide;
 
     [MethodImpl(Inline)]
@@ -25,14 +26,20 @@ public unsafe struct KindLists
         count = *(int*)(Data - at);
         return Data - at + 8;
     }
+
+    [MethodImpl(Inline)]
+    public readonly ushort TickOf(int lane, int slot) => Ticks[Where[Wide ? ((int*)Cells)[slot * 64 + lane] : ((ushort*)Cells)[slot * 64 + lane]]];
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
-public struct KindCue
+public unsafe struct KindCue
 {
-    public int From, To;
-    public ushort Timeline, Tick;
-    public bool Backward;
+    public byte* Row;
+    public float Blend;
+    public ushort Start, Length, Track, Duration;
+    public sbyte Direction;
+    public byte Case;
+    public bool Blends;
 }
 
 public sealed unsafe partial class KindStore
@@ -80,6 +87,7 @@ public sealed unsafe partial class KindStore
         list.Cells = level == 0 ? c->Cells : (c->Deep & _packed[word]) == 0 || level > c->Depth ? null : c->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
         list.Where = _pack->Where;
         list.Wide = _pack->Wide;
+        list.Ticks = _pack->Ticks;
         return list;
     }
 
@@ -113,6 +121,8 @@ internal sealed unsafe partial class KindPackBuild
     byte[] _heap = [];
     int _used;
     ulong _listed;
+    bool _cues;
+    internal ushort*[] Routes = [];
 
     bool Side(int kind) => lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null;
 
@@ -125,10 +135,12 @@ internal sealed unsafe partial class KindPackBuild
         var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
         var at = new int[2 * _half];
         var mark = new int[2 * _half];
+        _cues |= cues;
         _known.Clear();
         _heap = new byte[4096];
         _used = 16;
-        KindCue cue = default;
+        var cue = stackalloc KindCue[cues ? 256 : 1];
+        var routes = cues ? Routes[kind] : null;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
             if (!_fits[t]) continue;
@@ -149,11 +161,26 @@ internal sealed unsafe partial class KindPackBuild
                     {
                         var cell = score.CellOf((ushort)(t + 1), tick, kind);
                         if (cell < 0 || score.Start[cell] == score.Start[cell + 1]) continue;
-                        cue = new() { From = score.Start[cell], To = score.Start[cell + 1], Timeline = (ushort)(t + 1), Tick = (ushort)tick, Backward = d != 0 };
-                        count = 1;
-                        value = (byte*)&cue;
+                        for (var f = score.Start[cell]; cues && f < score.Start[cell + 1]; f++)
+                        {
+                            var step = score.Spans[f].Step;
+                            var route = routes[score.Spans[f].Ordinal];
+                            if (route >> 8 != 0 || step == null) continue;
+                            if (count == 256) return false;
+                            var at0 = tick - (int)step->FactorStart;
+                            cue[count++] = new()
+                            {
+                                Row = (byte*)step->FrameRow, Case = (byte)route, Blends = step->FactorSpan != 0,
+                                Blend = step->FactorSpan == 0 ? 0f : step->FactorSpan <= 1 ? 0.5f : at0 / (float)(step->FactorSpan - 1),
+                                Start = (ushort)step->WindowStart, Length = (ushort)(step->WindowEnd - step->WindowStart), Track = (ushort)step->TrackIndex,
+                                Duration = (ushort)duration, Direction = (sbyte)(1 - 2 * d),
+                            };
+                        }
+                        if (cues && count == 0) continue;
+                        value = (byte*)cue;
                         if (!cues)
                         {
+                            count = 1;
                             var head = from != null ? null : values->HeadOf((ushort)(t + 1), (ushort)tick);
                             if (from != null) (count, cell) = (from->Start[2 * cell + d + 1] - from->Start[2 * cell + d], from->Start[2 * cell + d]);
                             if (from != null ? count == 0 : head == null || (*head >> (values->Shift + 1 + d) & 1) == 0) return false;
@@ -197,5 +224,11 @@ internal sealed unsafe partial class KindPackBuild
             list.Data.AsSpan(0, list.Length).CopyTo(new Span<byte>(to->Data, list.Length));
             p->Bytes += 4L * p->SpanCells + list.Length;
         }
+        if (!_cues) return;
+        p->Ticks = Zeroed<ushort>(p->SpanCells);
+        p->Bytes += 2L * p->SpanCells;
+        for (var v = 0; v < 2 * p->Timelines; v++)
+            for (int i = 0, duration = p->Duration[v % p->Timelines]; duration != 0 && i < duration + KindPack.Ahead; i++)
+                p->Ticks[p->Span[v] + i] = (ushort)(v < p->Timelines ? i % duration : duration - 1 - i % duration);
     }
 }
