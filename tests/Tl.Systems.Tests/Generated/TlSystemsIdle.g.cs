@@ -93,7 +93,7 @@ if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Caption
 if (!__w0 && __ks.Splits(__ks.IndexOf("IdleGame.Caption"))) Packed_0(world, players, __ks, forward, __c0, __n, __firstWord, __endWord, 1);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("IdleGame.Footage"))) Kind_1_Bound(world, players, __ks, forward, __c0, __n, __firstWord, __endWord); else Kind_1(world, players, __ks, forward, __c0, __n, __firstWord, __endWord);
 }
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]
 static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, global::IdleGame.Screen* __c0, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;
@@ -714,7 +714,7 @@ if (__len != 0) __kt->Clear(__row);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];
-__kb &= ~__pk[__kw];
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 while (__kb != 0)
 {
 var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];

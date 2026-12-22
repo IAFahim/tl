@@ -2280,7 +2280,7 @@ if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K7")))
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K8"))) Kind_61_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_61(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf("KindBench.K9"))) Kind_62_Bound(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord); else Kind_62(world, players, __ks, forward, __c0, __c1, __n, __firstWord, __endWord);
 }
-[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]
 static bool Packed_0(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward, float* __c0, int* __c1, int __n, int __firstWord, int __endWord, int __go)
 {
 bool __open = true, __any = false;

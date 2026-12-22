@@ -635,7 +635,7 @@ internal sealed class SystemEmitter
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
         if (!feed && kind.Accepts != 0) DropDisabled();
         W(spanless ? "var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];" : "var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);");
-        if (packs) W(bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];");
+        if (packs) W(NotPacked(bound));
         if (lists)
         {
             W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
@@ -723,7 +723,7 @@ internal sealed class SystemEmitter
             }
         }
         Close(2);
-        if (kind.IdleParams is not null) EmitIdle(shape, kind);
+        if (kind.IdleParams is not null) EmitIdle(shape, kind, bound);
         Close(2);
     }
 
@@ -935,12 +935,14 @@ internal sealed class SystemEmitter
         Close();
     }
 
-    void EmitIdle(KernelShape shape, KindDecl kind)
+    static string NotPacked(bool bound) => bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];";
+
+    void EmitIdle(KernelShape shape, KindDecl kind, bool bound)
     {
         var idleArgs = CallArgs(shape, kind.IdleParams!);
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
         W("var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];");
-        if (Packs(shape, kind)) W("__kb &= ~__pk[__kw];");
+        if (Packs(shape, kind)) W(NotPacked(bound));
         Open("while (__kb != 0)");
         W("var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];");
         W("__kb &= __kb - 1;");
