@@ -103,7 +103,23 @@ namespace Tl.Unity
             return (index.PulseBits[at] >> d & 1) != 0 ? (at << 1) + d : -1;
         }
 
-        internal static void SettleRowSpace(DenseSpace* space, global::Tl.Playback* slots, int count, ushort clock)
+        internal static void Restore(DenseSpace* space, global::Tl.Playback* slots, int count, ushort clock, bool exactTicks)
+        {
+            var phase = (byte)(Marker | slots->Phase & ExactPulses);
+            if (!exactTicks) SettleRowSpace(space, slots, count, clock);
+            for (var i = 0; i < count; i++)
+            {
+                var slot = slots + i;
+                if (slot->Timeline == 0) continue;
+                int duration = space->Duration[slot->Timeline - 1];
+                if (duration == 0) continue;
+                var at = ((slot->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? duration - 1 - slot->Tick : slot->Tick) - DenseSpace.Wrap(clock, duration);
+                slot->Tick = (ushort)(at < 0 ? at + duration : at);
+            }
+            slots->Phase = phase;
+        }
+
+        static void SettleRowSpace(DenseSpace* space, global::Tl.Playback* slots, int count, ushort clock)
         {
             var half = 0;
             for (var t = 0; t < space->Timelines; t++) half += space->Duration[t];
@@ -166,6 +182,30 @@ namespace Tl.Unity
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal unsafe delegate void KindPackCall(KindIndex* index);
 
+    internal static unsafe class KindPackHook
+    {
+        static readonly KindPackCall Call = Build;
+
+        internal static FunctionPointer<KindPackCall> Pointer => new FunctionPointer<KindPackCall>(Marshal.GetFunctionPointerForDelegate(Call));
+
+        [global::AOT.MonoPInvokeCallback(typeof(KindPackCall))]
+        static void Build(KindIndex* index)
+        {
+            var dense = index->Dense;
+            try
+            {
+                KindPackPlan.Release(dense->Tables);
+                dense->Tables = null;
+                if ((dense->RegisteredSpans | dense->RegisteredPulses) != 0)
+                    dense->Tables = KindPackPlan.Build(in *index, dense->Shapes, dense->Shaped, dense->RegisteredSpans, dense->RegisteredPulses, dense->Mixed);
+            }
+            catch (Exception e)
+            {
+                global::UnityEngine.Debug.LogException(e);
+            }
+        }
+    }
+
     public unsafe struct KindDense
     {
         public const int MaxSlots = 256;
@@ -180,14 +220,12 @@ namespace Tl.Unity
         internal bool Mixed;
         internal volatile bool DispatchingCarriedPulses;
 
-        static readonly KindPackCall BuildCall = Build;
-
         internal bool Ready => Tables != null;
 
         internal static KindDense* Create()
         {
             var dense = (KindDense*)Zeroed(UnsafeUtility.SizeOf<KindDense>());
-            dense->Builder = new FunctionPointer<KindPackCall>(Marshal.GetFunctionPointerForDelegate(BuildCall));
+            dense->Builder = KindPackHook.Pointer;
             return dense;
         }
 
@@ -215,6 +253,12 @@ namespace Tl.Unity
             dense->TableEpoch++;
         }
 
+        internal static ulong Owed(KindDense* dense, uint sequence)
+        {
+            if (dense == null || !dense->Ready || dense->DispatchingCarriedPulses) return 0;
+            return dense->WalkSequence == sequence ? dense->Pulses & ~dense->WalkedLanes : dense->Pulses;
+        }
+
         internal static void Refresh(KindIndex* index)
         {
             var dense = index->Dense;
@@ -225,23 +269,6 @@ namespace Tl.Unity
             if (tables == null) return;
             dense->SpanKinds = dense->RegisteredSpans & (tables->Kinds | tables->WalkSpans);
             dense->Pulses = dense->RegisteredPulses & (tables->Pulses | tables->WalkPulses);
-        }
-
-        [global::AOT.MonoPInvokeCallback(typeof(KindPackCall))]
-        static void Build(KindIndex* index)
-        {
-            var dense = index->Dense;
-            try
-            {
-                KindPackPlan.Release(dense->Tables);
-                dense->Tables = null;
-                if ((dense->RegisteredSpans | dense->RegisteredPulses) != 0)
-                    dense->Tables = KindPackPlan.Build(in *index, dense->Shapes, dense->Shaped, dense->RegisteredSpans, dense->RegisteredPulses, dense->Mixed);
-            }
-            catch (Exception e)
-            {
-                global::UnityEngine.Debug.LogException(e);
-            }
         }
 
         internal static void* Zeroed(long bytes)

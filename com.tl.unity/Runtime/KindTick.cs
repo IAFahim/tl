@@ -557,7 +557,7 @@ namespace Tl.Unity
 
         bool Calm(in ArchetypeChunk chunk)
         {
-            if (RecoverLanes != 0 || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
+            if (RecoverLanes != 0 || TrackResets || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
             var block = Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle));
             if (block == null || block->Epoch != Pack->Epoch || (block->Exact0 | block->Exact1) != 0 || (block->Rows0 | block->Rows1) == 0) return false;
             if (block->Finite && (int)(DenseTo - block->Due) >= 0) return false;
@@ -570,7 +570,7 @@ namespace Tl.Unity
             if ((playing.ULong0 & all0) != block->Rows0 || (playing.ULong1 & all1) != block->Rows1) return false;
             if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;
             var handles = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles);
-            for (var kinds = block->Reach & ~Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
+            for (var kinds = block->Reach & (~Dense->SpanKinds | Dense->Pulses); kinds != 0; kinds &= kinds - 1)
             {
                 var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
@@ -693,21 +693,35 @@ namespace Tl.Unity
             var known = !settleAll && block != null && block->Epoch == Pack->Epoch && block->OrderVersion == chunk.GetOrderVersion();
             var spans = ready ? Dense->SpanKinds : 0ul;
             var pulses = ready ? Dense->Pulses : 0ul;
-            ulong pending0 = 0, pending1 = 0, disabled0 = 0, disabled1 = 0;
+            ulong pending0 = 0, pending1 = 0, held0 = 0, held1 = 0, holds = 0;
             if (!settleAll)
             {
                 ctx.EnsureReach();
+                if (TrackResets)
+                {
+                    holds = pulses & ctx.Reach;
+                    held0 = held1 = ~0ul;
+                }
                 for (var kinds = pulses & ctx.DisabledKinds; kinds != 0; kinds &= kinds - 1)
                 {
                     var enabled = ctx.EnableMasks[global::Unity.Mathematics.math.tzcnt(kinds)];
-                    disabled0 |= ~enabled.ULong0;
-                    disabled1 |= ~enabled.ULong1;
+                    holds |= kinds & (0ul - kinds);
+                    held0 |= ~enabled.ULong0;
+                    held1 |= ~enabled.ULong1;
                 }
-                for (var kinds = ctx.Reach & ~spans; kinds != 0; kinds &= kinds - 1)
+                for (var kinds = ctx.Reach & (~spans | pulses); kinds != 0; kinds &= kinds - 1)
                 {
                     var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(ctx.Handles, global::Unity.Mathematics.math.tzcnt(kinds)));
-                    pending0 |= active.ULong0;
-                    pending1 |= active.ULong1;
+                    if ((active.ULong0 | active.ULong1) == 0) continue;
+                    if ((spans & kinds & (0ul - kinds)) == 0)
+                    {
+                        pending0 |= active.ULong0;
+                        pending1 |= active.ULong1;
+                        continue;
+                    }
+                    holds |= kinds & (0ul - kinds);
+                    held0 |= active.ULong0;
+                    held1 |= active.ULong1;
                 }
             }
             var next = default(PackRows);
@@ -718,14 +732,14 @@ namespace Tl.Unity
                 var plays = ((low ? playing.ULong0 : playing.ULong1) & bit) != 0;
                 var requested = ((low ? requested0 : requested1) & bit) != 0;
                 var pending = ((low ? pending0 : pending1) & bit) != 0;
-                var disabled = ((low ? disabled0 : disabled1) & bit) != 0;
+                var held = ((low ? held0 : held1) & bit) != 0;
                 var recovers = deferKinds != null && !requested;
                 var stays = known && plays && !requested && ((low ? block->Rows0 : block->Rows1) & bit) != 0;
                 var finite = stays && ((low ? block->Finite0 : block->Finite1) & bit) != 0;
                 var due = finite ? block->Dues[row] : 0u;
                 stays &= !finite || (int)(DenseTo - due) < 0;
                 var wasExact = stays && ((low ? block->Exact0 : block->Exact1) & bit) != 0;
-                if (stays && !pending && !recovers && !disabled && !wasExact)
+                if (stays && !pending && !recovers && !held && !wasExact)
                 {
                     next.Put(row, false, false, finite, due);
                     continue;
@@ -738,10 +752,15 @@ namespace Tl.Unity
                     var recovered = RecoverRow(ref ctx, owed, raw, n, row, false, insertAt);
                     ctx.DeferRow(row, deferKinds[row] | recovered);
                     pending |= (recovered & ~spans) != 0;
+                    if ((recovered & spans) != 0)
+                    {
+                        holds |= recovered & spans;
+                        held = true;
+                    }
                 }
                 if (DenseSlots.IsDense(raw, n))
                 {
-                    if (stays && !pending && !(disabled && MeetsDisabled(raw, n, row, ref ctx, pulses, DenseFrom + StepDir)))
+                    if (stays && !pending && !(held && Meets(raw, n, holds, DenseFrom + StepDir)))
                     {
                         raw->Phase = DenseSlots.Marker;
                         next.Put(row, false, false, finite, due);
@@ -755,7 +774,7 @@ namespace Tl.Unity
                 sink.IsActive = !anyClosed || !ctx.IsClosed(row);
                 if (!settleAll && !pending && (copiesRo == null || copiesRo[row].Copies == 0) && TryPack(raw, n, -StepDir, 2, out var calm))
                 {
-                    if (!disabled || !MeetsDisabled(raw, n, row, ref ctx, pulses, DenseFrom + StepDir))
+                    if (!held || !Meets(raw, n, holds, DenseFrom + StepDir))
                     {
                         next.Put(row, true, false, calm != PackTables.Never, DenseTo - 1u + (uint)calm);
                         if (horizons != null) horizons[row] = 0;
@@ -802,14 +821,6 @@ namespace Tl.Unity
                 if (cell >= 0 && (Index.PulseMasks[cell] & kinds) != 0) return true;
             }
             return false;
-        }
-
-        bool MeetsDisabled(global::Tl.Playback* raw, int n, int row, ref KindCursor ctx, ulong pulses, long clock)
-        {
-            var off = 0ul;
-            for (var kinds = pulses & ctx.DisabledKinds; kinds != 0; kinds &= kinds - 1)
-                if (!ctx.IsEnabled(row, global::Unity.Mathematics.math.tzcnt(kinds))) off |= kinds & (0ul - kinds);
-            return Meets(raw, n, off, clock);
         }
 
         bool TryPack(global::Tl.Playback* raw, int n, int lead, int least, out int calm)
@@ -867,6 +878,7 @@ namespace Tl.Unity
                 return;
             }
             if (block == null) block = Pack->Take(in chunk, out chunk.GetChunkComponentDataRW(ref DenseChunkHandle));
+            if (block == null) return;
             if (!known)
             {
                 next.Dirty0 = next.Rows0;
@@ -1595,7 +1607,6 @@ namespace Tl.Unity
         public Entity* Entities;
         public int ThreadIndex;
         public bool IsActive;
-        internal ulong QueuedKinds;
 
         public bool Active => IsActive;
 
@@ -1606,9 +1617,7 @@ namespace Tl.Unity
             if ((Cursor->Reach & (1ul << kind)) == 0 || !Cursor->IsEnabled(row, kind)) return false;
             if (Entities == null) Entities = (Entity*)Cursor->Chunk.GetNativeArray(EntityHandle).GetUnsafeReadOnlyPtr();
             var timeline = ((global::Tl.Playback*)Cursor->Playbacks[row].GetUnsafeReadOnlyPtr())[slot].Timeline;
-            if (!Cursor->Index->PushPulse(kind, ThreadIndex, in Cursor->Chunk, Entities[row], row, cell, timeline, (byte)slot, provenance)) return false;
-            QueuedKinds |= 1ul << kind;
-            return true;
+            return Cursor->Index->PushPulse(kind, ThreadIndex, in Cursor->Chunk, Entities[row], row, cell, timeline, (byte)slot, provenance);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1616,7 +1625,6 @@ namespace Tl.Unity
         {
             if (Entities == null) return;
             Cursor->Index->RewindPulse(kind, ThreadIndex, Entities[row]);
-            QueuedKinds &= ~(1ul << kind);
         }
     }
 }

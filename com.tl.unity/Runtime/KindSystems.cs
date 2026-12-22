@@ -204,6 +204,45 @@ namespace Tl.Unity
             _isBound = true;
         }
 
+        KindDenseLeaveJob Leave(in KindIndex index, in TimelineDense dense, ulong owed, bool stay) => new KindDenseLeaveJob
+        {
+            Index = index,
+            Space = dense.Space,
+            PlaybackHandle = _playbackHandle,
+            HorizonHandle = _horizonHandle,
+            EntityHandle = _entityHandle,
+            Clock = dense.Clock,
+            Back = dense.Direction < 0,
+            Stay = stay,
+            Lanes = owed,
+        };
+
+        PackWorld* Pack(ref SystemState state, in KindIndex index, long clock)
+        {
+            var world = _denseState->World;
+            if (index.Dense == null || !index.Dense->Ready || _denseState->Space == null || _denseState->Stale)
+            {
+                if (world == null || world->Tables == null) return null;
+                state.CompleteDependency();
+                world->Unbind();
+                return null;
+            }
+            if (world == null) world = _denseState->World = PackWorld.Create();
+            if (!world->Binds(in index))
+            {
+                state.CompleteDependency();
+                world->Bind(in index, clock);
+            }
+            var chunks = _query.CalculateChunkCountWithoutFiltering();
+            if (chunks + _denseState->Chunks > world->BlockCapacity)
+            {
+                state.CompleteDependency();
+                world->Reserve(chunks + _denseState->Chunks);
+            }
+            _denseState->Chunks = chunks;
+            return world;
+        }
+
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
@@ -240,48 +279,13 @@ namespace Tl.Unity
             var clock = state.EntityManager.GetComponentData<TimelineKindClock>(state.SystemHandle);
             var now = (ushort)((clock.Now + 1) & TimelineTicks.Mask);
             var dense = state.EntityManager.GetComponentData<TimelineDense>(_denseHandle);
-            var denseStep = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
-            var denseForget = dense.Direction != denseStep;
-            var walked = index.Dense != null && index.Dense->WalkSequence == dense.Sequence;
-            var recoverLanes = index.Dense != null ? (walked ? index.Dense->Lanes & ~index.Dense->Dispatch.WalkedLanes : index.Dense->Lanes) : 0ul;
-            var needRecover = (!walked || recoverLanes != 0) && dense.Space != null && index.Dense != null && index.Dense->Ready && !index.Dense->DispatchingCarriedPulses &&
-                _denseState->Index == identity && _denseState->Generation == library.Generation;
-            var inlineRecover = needRecover && !_denseState->Stale && _denseState->Space != null && index.Dense->BuiltEpoch == index.Dense->TableEpoch;
-            if (needRecover && !inlineRecover)
-                state.Dependency = new KindRecoverDensePulsesJob
-                {
-                    Index = index,
-                    PlaybackHandle = _playbackHandle,
-                    EntityHandle = _entityHandle,
-                    Clock = dense.Clock,
-                    Step = dense.Direction,
-                    Lanes = recoverLanes,
-                    Wrap = !walked,
-                }.ScheduleParallel(_query, state.Dependency);
+            var same = dense.Space != null && _denseState->Index == identity && _denseState->Generation == library.Generation;
+            var owed = same ? KindDense.Owed(index.Dense, dense.Sequence) : 0ul;
+            var inline = owed != 0 && !_denseState->Stale && index.Dense->BuiltEpoch == index.Dense->TableEpoch;
+            if (owed != 0 && !inline)
+                state.Dependency = Leave(in index, in dense, owed, true).ScheduleParallel(_query, state.Dependency);
             if (dense.Space != null && !_leaving.IsEmptyIgnoreFilter)
-            {
-                if (needRecover)
-                    state.Dependency = new KindDenseLeaveRecoverJob
-                    {
-                        Index = index,
-                        Space = dense.Space,
-                        PlaybackHandle = _playbackHandle,
-                        HorizonHandle = _horizonHandle,
-                        EntityHandle = _entityHandle,
-                        Clock = dense.Clock,
-                        Step = dense.Direction,
-                        Lanes = recoverLanes,
-                        Wrap = !walked,
-                    }.ScheduleParallel(_leaving, state.Dependency);
-                else
-                    state.Dependency = new KindDenseLeaveJob
-                    {
-                        Space = dense.Space,
-                        PlaybackHandle = _playbackHandle,
-                        HorizonHandle = _horizonHandle,
-                        Clock = dense.Clock,
-                    }.ScheduleParallel(_leaving, state.Dependency);
-            }
+                state.Dependency = Leave(in index, in dense, owed, false).ScheduleParallel(_leaving, state.Dependency);
             if (_denseState->Stale)
             {
                 state.CompleteDependency();
@@ -291,23 +295,28 @@ namespace Tl.Unity
                 _denseState->Space = null;
                 _denseState->Stale = false;
             }
-            if (index.Dense != null && index.Dense->BuiltEpoch != index.Dense->TableEpoch)
+            if (index.Dense != null)
             {
-                state.CompleteDependency();
-                KindDense.Refresh(ref index);
-                denseForget = true;
+                if (_denseState->World != null && _denseState->World->WantsMixed != 0 && _denseState->World->Tables == index.Dense->Tables && !index.Dense->Mixed)
+                {
+                    index.Dense->Mixed = true;
+                    index.Dense->TableEpoch++;
+                }
+                if (index.Dense->BuiltEpoch != index.Dense->TableEpoch)
+                {
+                    state.CompleteDependency();
+                    KindDense.Refresh(&index);
+                }
             }
             if (_denseState->Space != null && (_denseState->Index != identity || _denseState->Generation != library.Generation))
-            {
-                denseForget = true;
                 _denseState->Stale = true;
-            }
             else if (_denseState->Space == null && index.Dense != null && index.Dense->Ready)
             {
-                _denseState->Space = DenseSpace.Of(index.Dense, index.Timelines, index.TimelineCount);
+                _denseState->Space = DenseSpace.Of(index.Timelines, index.TimelineCount);
                 _denseState->Index = identity;
                 _denseState->Generation = library.Generation;
             }
+            var pack = Pack(ref state, in index, dense.Clock);
             var stepDir = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
             var limit = (int)state.EntityManager.GetComponentData<TimelineGlide>(state.SystemHandle).Limit;
             var forget = _glideIndex != identity || _glideGeneration != library.Generation || clock.GlideStepDir != stepDir || clock.GlideLimit != limit;
@@ -331,11 +340,12 @@ namespace Tl.Unity
             _provenance.Update(ref state);
             _storage.Update(ref state);
             var orderVer = state.EntityManager.GetComponentOrderVersion<Playback>();
-            var sweep = (now & 63) == 0 || orderVer != _requestOrderVersion;
+            var moved = orderVer != _requestOrderVersion;
+            var sweep = (now & 63) == 0 || moved;
             _requestOrderVersion = orderVer;
             dependency = new KindPulseClearJob { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage, Handles = handles,
                 Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation, EnableHandles = _enableHandles,
-                RecoverLanes = inlineRecover ? recoverLanes : 0ul }.Schedule(dependency);
+                RecoverLanes = inline ? owed : 0ul, Pack = pack, Step = stepDir, Sequence = dense.Sequence + 1u, Moved = moved }.Schedule(dependency);
             var tick = new KindTickJob
             {
                 Index = index,
@@ -363,14 +373,11 @@ namespace Tl.Unity
                 ForgetHorizons = forget,
                 Dense = index.Dense,
                 Space = _denseState->Space,
+                Pack = pack,
                 DenseFrom = dense.Clock,
-                DenseSequence = dense.Sequence,
-                DenseReady = !_denseState->Stale && _denseState->Space != null,
-                DenseForget = denseForget,
-                Walked = walked,
-                RecoverDense = inlineRecover,
-                RecoverLanes = inlineRecover ? recoverLanes : 0ul,
-                RecoverStep = dense.Direction,
+                DenseTo = dense.Sequence + 1u,
+                RecoverLanes = inline ? owed : 0ul,
+                RecoverBack = dense.Direction < 0,
                 DenseChunkHandle = _denseChunkHandle,
                 ParamRowHandle = _paramRowHandle,
                 Params = TimelineParams.Of(_params, index),
@@ -403,10 +410,11 @@ namespace Tl.Unity
                 }
                 senders->Clear();
             }
-            dense.Clock = (ushort)(dense.Clock + denseStep);
-            dense.Direction = (sbyte)denseStep;
+            dense.Clock += stepDir;
+            dense.Direction = (sbyte)stepDir;
             dense.Sequence++;
             dense.Space = _denseState->Space;
+            dense.World = _denseState->World;
             state.EntityManager.SetComponentData(_denseHandle, dense);
             *_tick.Last = dependency;
             state.Dependency = dependency;

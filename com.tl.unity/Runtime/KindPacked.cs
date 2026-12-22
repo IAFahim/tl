@@ -144,7 +144,7 @@ namespace Tl.Unity
             KindDense.Free(world);
         }
 
-        void Unbind()
+        internal void Unbind()
         {
             KindDense.Free(Now);
             KindDense.Free(Used);
@@ -168,10 +168,28 @@ namespace Tl.Unity
             Publication = index.Publication;
             Now = (int*)KindDense.Zeroed((long)Tables->Timelines * 4);
             Used = (byte*)KindDense.Zeroed((long)Tables->Timelines * 2);
+            WantsMixed = 0;
+            Set(clock);
+        }
+
+        internal void Rebase(in KindIndex index, in TimelineDense dense)
+        {
+            if (!Binds(in index))
+            {
+                Unbind();
+                return;
+            }
+            Back = dense.Direction < 0;
+            Set(dense.Clock);
+        }
+
+        void Set(long clock)
+        {
             for (var t = 0; t < Tables->Timelines; t++)
                 if (Tables->Duration[t] > 0) Now[t] = DenseSpace.Wrap(clock, Tables->Duration[t]);
             for (var i = 0; i < BlockCount; i++) Blocks[i].Free();
-            BlockCount = FreeCount = Gathers = WantsMixed = 0;
+            BlockCount = FreeCount = Gathers = 0;
+            Spread = 0;
             Epoch++;
         }
 
@@ -192,6 +210,7 @@ namespace Tl.Unity
         internal void Turn(int step, uint to, bool moved)
         {
             FreeCount = math.max(0, FreeCount);
+            BlockCount = math.min(BlockCount, BlockCapacity);
             if (Sweep)
                 for (var i = 0; i < BlockCount; i++)
                 {
@@ -239,10 +258,18 @@ namespace Tl.Unity
             return block->Lanes != 0 && block->Chunk.Equals(chunk) ? block : null;
         }
 
+        internal void Drop(in ArchetypeChunk chunk, in TimelineDenseChunk info)
+        {
+            var block = Find(in chunk, in info);
+            if (block != null) block->Epoch = 0;
+        }
+
         internal PackBlock* Take(in ArchetypeChunk chunk, out TimelineDenseChunk info)
         {
             var free = global::System.Threading.Interlocked.Decrement(ref FreeCount);
             var at = free >= 0 ? Freed[free] : global::System.Threading.Interlocked.Increment(ref BlockCount) - 1;
+            info = default;
+            if (at >= BlockCapacity) return null;
             info = new TimelineDenseChunk { Pool = Pool, Block = at };
             var block = Blocks + at;
             *block = default;
