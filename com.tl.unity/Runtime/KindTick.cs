@@ -281,7 +281,7 @@ namespace Tl.Unity
             if (HorizonLimit > 0 && hasHorizon)
             {
                 horizons = (byte*)chunk.GetNativeArray(ref HorizonHandle).GetUnsafePtr();
-                if (ForgetHorizons || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
+                if (ForgetHorizons || chunk.DidOrderChange(LastSystemVersion) || chunk.DidChange(ref PlaybackHandle, LastSystemVersion))
                 {
                     UnsafeUtility.MemClear(horizons, count);
                     if (clocks != null)

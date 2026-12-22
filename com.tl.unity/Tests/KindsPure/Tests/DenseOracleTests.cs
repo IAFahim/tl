@@ -1102,6 +1102,29 @@ namespace KindPure
         }
 
         [Test]
+        public void GlideRowsForgetTheirHorizonWhileTheyAreDisabled([Values] bool rewind)
+        {
+            using var glide = new PureWorld(20, _first, _second, false, PureRows.Glide, false);
+            using var eager = new PureWorld(20, _first, _second, false, PureRows.Eager, false);
+            var worlds = new[] { glide, eager };
+            foreach (var world in worlds)
+                for (var row = 0; row < 20; row++) world.Start(row, PureControls.Loop, (ushort)row);
+            for (var step = 0; step < 60; step++)
+            {
+                foreach (var world in worlds)
+                {
+                    if (step == 9)
+                        foreach (var row in world.Rows) world.Entities.AddComponent<Disabled>(row);
+                    if (step == 10 && !rewind) world.HotSwapLibrary(true);
+                    if (step == 14)
+                        foreach (var row in world.Rows) world.Entities.RemoveComponent<Disabled>(row);
+                    world.Step(!rewind || step < 10);
+                }
+                Assert.AreEqual("", FirstDifference(glide, eager, step));
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
