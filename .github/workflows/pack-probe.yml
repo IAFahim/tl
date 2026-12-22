@@ -1,0 +1,16 @@
+name: pack probe
+on:
+  push:
+    branches: [claude/project-thread-jxyhct]
+    paths: ['eng/pack-probe/**', 'eng/pack-probe.sh', '.github/workflows/pack-probe.yml']
+concurrency:
+  group: pack-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive}
+      - run: bash eng/pack-probe.sh

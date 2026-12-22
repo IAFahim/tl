@@ -1,0 +1,22 @@
+{
+  "name": "Tl.Unity.PackProbe",
+  "rootNamespace": "PackProbe",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.KindsPure",
+    "Tl.Unity.KindsPure.Bench",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Mathematics"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}
