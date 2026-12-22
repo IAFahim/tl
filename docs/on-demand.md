@@ -6,6 +6,8 @@ It is an optional package, `extensions/Tl.OnDemand`. Code that doesn't use it ru
 
 ```csharp
 using Tl;
+using Tl.Pack.Force;
+using Tl.Pack.Stats;
 
 [OnDemand]
 public partial struct Fighter
@@ -13,13 +15,15 @@ public partial struct Fighter
     public Health Health;
     public Force Force;
 }
+```
 
+```csharp
 using var world = new TimelineWorld(library);
 using var table = new OnDemandTable<Fighter>(world, entityCapacity: 100_000, rewindTicks: 8);
 
 table.Write(hero, new Health { Value = 100 });
 table[hero].Start(Timelines.poison);
-table.Tick();
+for (var i = 0; i < 5; i++) table.Tick();
 
 var health = table.Read<Health>(hero);
 table.Rewind(table.Now - 3);
@@ -32,7 +36,7 @@ table.Rewind(table.Now - 3);
 Don't use it when you read most values on most ticks. A read costs more than the same entity costs in the [every-tick engine](playback-control.md), because a read finds its place in each playing timeline while a tick only takes the next step. The table below shows where that turns. Keep these on a `PlaybackTable`:
 
 - Poses, tints and anything else you draw every frame for most entities.
-- Kinds whose `Apply` clamps, compares or multiplies the value it changes.
+- Kinds whose `Apply` clamps, compares or multiplies the value it changes, like health that stops at a maximum. They don't build here.
 - Games that need `Events<T>`, `OnClipStart`, `OnClipEnd` or parameters.
 
 It pays when most entities are off screen, out of range or waiting: health bars of selected units, damage over time on a large server, economy and cooldown timers, and rollback netcode.
@@ -55,35 +59,42 @@ One game can use both. Give each its own entities or its own timelines.
 | `table.IsPlaying(entity, timeline)`, `CountOf`, `Slots` | What an entity plays now. |
 | `table.DroppedStarts`, `table.NativeBytes` | Starts refused because an entity already plays 256 timelines, and the memory held. |
 
-Different threads can read at the same time. `Tick`, `Write`, `Rewind` and sending requests need the table to themselves.
+Different threads can read at the same time. `Tick`, `Write`, `Rewind` and sending requests need the table to themselves. Reading never changes a later value, so two machines that read at different times stay equal.
+
+If a track's code throws during a `Tick`, that tick didn't happen: every value and playback stays as it was, and the requests sent for it are dropped.
 
 A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. It also forgets the ticks you could rewind to.
 
 ## Which kinds work
 
-The table tries each kind's own `Combine`, `Apply` and `Idle` on values from the loaded library when you make it, and picks the way to read it:
+A value can be worked out later only if the code behind it doesn't depend on the tick before. The build checks that in the source of every kind that changes a listed component. It follows `Apply`, `Idle`, `Combine`, the `[Feeds]` and `[Pulse]` methods and what they call, and picks the way to read:
 
 - **It replaces the value.** The last tick that touched it decides. `Set<T>`, `While<T>`, positions, tints and forces.
-- **It adds to the value.** Damage, healing, bonuses, items, `Sum<T>`.
-- **The strongest one adds.** `Combine` keeps one of its two values, like the highest priority, and `Apply` adds it. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read, 64 at a time.
+- **It adds to the value.** Damage, healing, bonuses, items, `Sum<T>`. The amount can be any function of the tick's total. It can also be the total times another listed component, when both numbers have the same type.
+- **It adds what one tick's `Combine` leaves.** The strongest boost, a capped total, or a total in a smaller number type than the component. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read.
 
-A kind that does something else is refused when you make the table, by name, with what to do instead. Two kinds that depend on each other's values are refused together.
+Setting a flag beside any of these works, like `pose.Has |= 1`. Anything else is a build error at the line that prevents it:
 
-That check is a trial on 600 random cases, not a proof. A branch that only a rare value reaches, like `if (gold.Value == 123456)`, can slip through. Leave such a kind on a `PlaybackTable`.
+```text
+error TLGEN206: Kind 'Game.Heal' can't be read on demand: it looks at 'health.Value', a value that it
+changes itself, so every tick depends on the one before. Change that, or play the timelines that feed it on a
+PlaybackTable.
+```
 
-Problems the compiler can see are build errors:
+The check needs the source, so declare the `[OnDemand]` struct in the project that declares the kinds. Any project can then use it. The kinds in tl's own packs are known and work from everywhere. A `static readonly` table is taken as fixed.
 
 | Code | Problem |
 |---|---|
 | `TLGEN201` | The struct isn't a top-level partial struct of component fields. |
 | `TLGEN202` | A kind needs a component the struct doesn't list, is in a `Group`, or isn't public. |
-| `TLGEN203` | A component has a field that can't be checked from the struct's project, like a private one. |
-| `TLGEN204` | A track's `[Feeds]` or `[Pulse]` method reads a component of the entity, or isn't public. |
+| `TLGEN203` | A kind adds to a field that can't be reached from the struct's project, like a private one. |
+| `TLGEN204` | A track's `[Feeds]` or `[Pulse]` method depends on more than time, or isn't public. |
 | `TLGEN205` | No kind changes any of the listed components. |
+| `TLGEN206` | A kind can't be worked out later, or two kinds of the struct depend on each other. |
 
 ## What differs from the every-tick engine
 
-- Whole numbers are identical. Fractions differ by less than one rounding per tick that passed, because the every-tick engine rounds on each tick and this one rounds once.
+- Whole numbers are identical. A `float` differs by less than one rounding per tick that passed, because the every-tick engine rounds on each tick and this one rounds once. A `double` differs by less than two.
 - `Tick` only goes forward. Use `Rewind`, or `Reverse` on a timeline.
 - `Events<T>` consumers don't run, and parameters keep their authored defaults.
 - Kinds of different packs run in the order of their `Order`, then their name. That only matters when they change the same component.
@@ -107,4 +118,4 @@ NUMBERS
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds and reads ahead. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 27 bugs one at a time and checks that the tests notice each one.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 38 bugs one at a time and checks that the tests notice each one.

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using KindPure;
 using Tl;
 
@@ -19,8 +20,12 @@ public static class Program
 {
     static readonly string[] Names = typeof(Movement).Assembly.GetTypes().Where(static t => t.Namespace == "KindPure" && t.IsDefined(typeof(TimelineKindAttribute), false)).Select(static t => t.FullName!).Order(StringComparer.Ordinal).ToArray();
 
+    [DllImport("libc")]
+    static extern int malloc_trim(nuint pad);
+
     static long Resident()
     {
+        malloc_trim(0);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

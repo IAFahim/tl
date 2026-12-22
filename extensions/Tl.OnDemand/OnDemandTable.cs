@@ -30,11 +30,23 @@ internal unsafe struct Frame
     public long Used, Capacity;
     public long Dropped;
 
+    public void Restart(long dropped)
+    {
+        Dropped = dropped;
+        if (Capacity > 1 << 16 && Used < Capacity / 4)
+        {
+            NativeMemory.AlignedFree(Items);
+            Items = null;
+            Capacity = 0;
+        }
+        Used = 0;
+    }
+
     public void Reserve(int bytes)
     {
         if (Used + bytes <= Capacity) return;
         Capacity = Math.Max(1024, 2 * Capacity + bytes);
-        var items = (byte*)Zeroed((nuint)Capacity);
+        var items = (byte*)NativeMemory.AlignedAlloc((nuint)Capacity, 64);
         Buffer.MemoryCopy(Items, items, Capacity, Used);
         NativeMemory.AlignedFree(Items);
         Items = items;
@@ -351,9 +363,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         if (_requests->Count != 0 || _due.Ready(Now)) Change();
         Now++;
         _kept = Math.Min(_kept + 1, _depth);
-        ref var frame = ref _frames[Now % (_depth + 1)];
-        frame.Used = 0;
-        frame.Dropped = DroppedStarts;
+        _frames[Now % (_depth + 1)].Restart(DroppedStarts);
     }
 
     void Change()

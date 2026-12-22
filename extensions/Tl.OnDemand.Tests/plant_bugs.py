@@ -24,7 +24,7 @@ BUGS = [
     ("Live.cs", "synthetic ? FrameFlags.Synthetic : FrameFlags.None", "FrameFlags.None"),
     ("Live.cs", "FrameFlags.Interrupted : FrameFlags.None);", "FrameFlags.None : FrameFlags.None);"),
     ("OnDemandTable.cs", "_due.Push(head->Anchor + due - 1, entity);", "_due.Push(head->Anchor + due, entity);"),
-    ("OnDemandTable.cs", "        Forget(entity);\n", ""),
+    ("OnDemandTable.cs", "        Forget(entity);\n        var due", "        var due"),
     ("OnDemandTable.cs", "_side.Set(SparseRows.Key(entity, i), *(Side*)from);", ""),
     ("OnDemandTable.cs", "            DroppedStarts = frame.Dropped;\n", "            if (frame.Used == 0 && at == tick) Now = tick + 1;\n"),
     ("OnDemandTable.cs", "if (head->Spill == 0 || count > _slots) return;", "if (head->Spill == 0 || count > _slots + 1) return;"),
@@ -32,6 +32,17 @@ BUGS = [
     ("Agenda.cs", "if (child + 1 < Count && Items[child + 1] < Items[child]) child++;", ""),
     ("Plan.cs", "2 * level[value] + (plan->FirstWins ? 1 - kind : kind)", "2 * level[value] + (plan->FirstWins ? kind : 1 - kind)"),
     ("Plan.cs", "code.Add(ref prefix, in slope, until - 1 - run.Start);", "code.Add(ref prefix, in slope, until - run.Start);"),
+    ("Elapsed.cs", "var whole = until & ~63L;", "var whole = until;"),
+    ("Elapsed.cs", "var any = false;\n        if (known.Ticks < whole)", "var any = true;\n        if (known.Ticks < whole)"),
+    ("OnDemandTable.cs", " && DueOf(entity, At(entity)) is not 0 and var due && At(entity)->Anchor + due - 1 <= Now", ""),
+    ("OnDemandTable.cs", "            Undo(ref frame, used);\n", ""),
+    ("OnDemandTable.cs", "        head->Written = false;\n", ""),
+    ("../Tl.OnDemand.Gen/Proof.cs", " || amount is not null && !Keeps(amount.Type, at.Type)", ""),
+    ("../Tl.OnDemand.Gen/Proof.cs", "return from == Reads.Scaled && !Keeps(cast.Operand.Type, cast.Type) ? Reads.Total : from;", "return from;"),
+    ("../Tl.OnDemand.Gen/Proof.cs", "    void Guard() => _scope.Guard = Now;", "    void Guard() { }"),
+    ("../Tl.OnDemand.Gen/Proof.cs", " && folding._pairs.Contains(c.Key)", ""),
+    ("../Tl.OnDemand.Gen/Proof.cs", " || !written.SequenceEqual(applied)", ""),
+    ("../Tl.OnDemand.Gen/OnDemandEmitter.cs", " && !on.Proof.SumsUp) traits.Add", " && false) traits.Add"),
 ]
 
 

@@ -137,7 +137,7 @@ public sealed unsafe class OnDemandTests
         var bytes = table.NativeBytes;
         for (var i = 0; i < 1_000_000; i++) table.Tick();
         Assert.Equal(1_000_000 / 20 * 15 + 1, table.Read<Heat>(99_999).Value);
-        Assert.Equal(bytes, table.NativeBytes);
+        Assert.InRange(table.NativeBytes, 1, bytes);
     }
 
     static byte[] Bits<T>(T value) where T : unmanaged => new ReadOnlySpan<byte>(&value, sizeof(T)).ToArray();

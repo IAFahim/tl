@@ -131,19 +131,19 @@ internal static partial class SystemReader
             }
             foreach (var earlier in chosen)
             {
-                if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads. Give them separate [OnDemand] structs");
-                if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes. Give them separate [OnDemand] structs");
+                if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads, so every tick depends on the one before");
+                if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes, so every tick depends on the one before");
                 if (!proof.Adds || !earlier.Proof.Adds) continue;
                 foreach (var mine in proof.Effects)
                     foreach (var other in earlier.Proof.Effects)
                         if ((mine.Change != other.Change || mine.Change == Change.Set) && LanesOf(kind, mine).Intersect(LanesOf(earlier.Kind, other)).FirstOrDefault() is { } both)
-                            Refuse(node, $"it changes '{both.Path.Replace("@", "")}' in a different way from kind '{earlier.Kind.Id}', so their order on every tick matters. Give them separate [OnDemand] structs");
+                            Refuse(node, $"it changes '{both.Path.Replace("@", "")}' in a different way from kind '{earlier.Kind.Id}', so their order on every tick matters");
             }
             if (errors.Items.Count != before) continue;
             chosen.Add(new(kind.Derived == DerivedKind.None ? kind : kind with { TypeName = "global::TlOnDemand." + kind.Name }, writes, sums, onRow, proof));
 
             string Move() => $"Declare '{name}' in the project that declares it, or play its timelines on a PlaybackTable.";
-            void Refuse(SyntaxNode at, string why) => Symbols.Error(errors, at, "TLGEN206", $"Kind '{kind.Id}' can't be read on demand: {why}. Or play the timelines that feed it on a PlaybackTable.");
+            void Refuse(SyntaxNode at, string why) => Symbols.Error(errors, at, "TLGEN206", $"Kind '{kind.Id}' can't be read on demand: {why}. Change that, or play the timelines that feed it on a PlaybackTable.");
         }
         if (chosen.Count == 0 && errors.Items.Count == 0)
             Error("TLGEN205", $"[OnDemand] struct '{name}' holds no component that a [TlKind] in this project or its references changes; add the components your kinds' Apply takes by ref.");
