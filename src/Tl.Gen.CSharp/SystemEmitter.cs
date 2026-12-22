@@ -259,9 +259,11 @@ internal sealed class SystemEmitter
         var args = KindArgs(shape, false, "__firstWord, __endWord");
         Open("internal static void Kinds" + head);
         var packs = assignment.Kinds.Select(k => Packs(shape, k)).ToList();
+        var from = 0;
         for (var i = 0; i < assignment.Kinds.Count; i++)
         {
-            if (packs[i] && (i == 0 || !packs[i - 1])) W($"Packed_{i}(world, players, __ks, forward{args});");
+            if (packs[i] && (i == 0 || !packs[i - 1])) W($"var __w{from = i} = Packed_{i}(world, players, __ks, forward{args}, {i});");
+            else if (packs[i]) W($"if (!__w{from} && !__ks.IsPacking(__ks.IndexOf(\"{assignment.Kinds[i - 1].Id}\"))) Packed_{from}(world, players, __ks, forward{args}, {i});");
             W($"if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[i].Id}\"))) Kind_{i}_Bound(world, players, __ks, forward{args}); else Kind_{i}(world, players, __ks, forward{args});");
         }
         Close();
@@ -314,9 +316,9 @@ internal sealed class SystemEmitter
             var fields = k.Monoid != 0 ? k.LaneFields : [new LaneField("", k.ValueTypeName)];
             W($"static void Lanes_{i}(__Store __ks, int __kid) {{ {k.ValueTypeName} __v = default; var __l = new Tl.KindLanes({(k.Monoid != 0 ? k.Monoid : 1)}, {(k.Linear ? "true" : "false")}, sizeof({k.ValueTypeName})); {string.Concat(fields.Select(static f => $"__l.Add(&__v, &{LanePath("__v", f.Path)}, {LaneType(f.Type)}); "))}__ks.AddLanes(__kid, __l, {(k.PrecombinedPulses ? "true" : "false")}); }}");
         }
-        W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic void Packed_{first}{head}\n{{");
-        foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); var __pk{i} = __ks.PackedOf(__kid{i});");
-        W($"var __size = __ks.PackRecord; if (__size == 0) return; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
+        W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
+        foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64);");
+        W($"var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
         W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[__size + 64]; __room += -(long)__room & 63;");
         foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
         var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
@@ -344,7 +346,7 @@ internal sealed class SystemEmitter
             EmitTotal(k, tail);
             W("}\nif (__len != 0) __kt->Clear(__row);\n}\n}");
         }
-        W("}\n}");
+        W("}\nreturn __open || !__any;\n}");
     }
 
     static LaneCode? Vectors(KernelShape shape, KindDecl k)

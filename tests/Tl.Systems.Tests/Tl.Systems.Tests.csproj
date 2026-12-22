@@ -47,6 +47,8 @@
     <EmbeddedResource Include="Precombine\*.cs" />
     <Compile Remove="Dense\**" />
     <EmbeddedResource Include="Dense\*.cs" />
+    <Compile Remove="Pack\PackGame.cs;Pack\PackStressHost.cs" />
+    <EmbeddedResource Include="Pack\PackGame.cs;Pack\PackStressHost.cs" />
     <Compile Remove="PureControls\**" />
     <EmbeddedResource Include="PureControls\*.cs" />
     <EmbeddedResource Include="Generated\TlSystemsKinds.g.cs" />
