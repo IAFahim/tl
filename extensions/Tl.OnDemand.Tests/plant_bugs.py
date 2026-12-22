@@ -12,15 +12,14 @@ BUGS = [
     ("Motion.cs", "left -= laps * f.Duration + 1;", "left -= laps * f.Duration;"),
     ("Motion.cs", "s.Flags |= back ? PlaybackRules.Parked : Ended;", "s.Flags |= Ended;"),
     ("Elapsed.cs", "back = p.To + duration - quiet;", "back = p.To + duration - quiet - 1;"),
-    ("Elapsed.cs", "if (p.Laps != 0) code.Add(ref sum, in runs[plan->Blocks[p.Row].First].Prefix, p.Laps);", ""),
-    ("Elapsed.cs", "legs[plan->FirstWins ? n : count - 1 - n]", "legs[plan->FirstWins ? count - 1 - n : n]"),
+    ("Elapsed.cs", "if (p.Laps != 0) Code.Add(ref sum, in runs[Plan->Blocks[p.Row].First].Prefix, p.Laps);", ""),
+    ("Elapsed.cs", "legs[Plan->FirstWins ? n : count - 1 - n]", "legs[Plan->FirstWins ? count - 1 - n : n]"),
     ("Elapsed.cs", "clean && known.Ticks <= until", "clean"),
-    ("Elapsed.cs", "for (var step = Depth(tick) - 1; step >= 0; step--)", "for (var step = 0L; step >= 0; step--)"),
+    ("Elapsed.cs", "for (var step = In->Depth(tick) - 1; step >= 0; step--)", "for (var step = 0L; step >= 0; step--)"),
     ("Elapsed.cs", "bits = bits << leg.Late & leg.Mask & open;", "bits = bits & leg.Mask & open;"),
-    ("History.cs", "_until = at == 0 ? History.Ticks : at - 1;", "_until = at == 0 ? History.Ticks : at;"),
-    ("History.cs", "&& History.Rests<TKind, TValue, TDelta, TSum>(kind, code)) code.Idle(Row);", ") code.Idle(Row);"),
+    ("History.cs", "_until = at == 0 ? History->Ticks : at - 1;", "_until = at == 0 ? History->Ticks : at;"),
+    ("Elapsed.cs", "(Code.Traits & OnDemandTraits.Idle) != 0 && In->Rests(Plan);", "(Code.Traits & OnDemandTraits.Idle) != 0;"),
     ("Live.cs", "if ((s.Flags & Paused) != 0) continue;", ""),
-    ("Live.cs", "|| (s.Flags & Paused) != 0 ||", "||"),
     ("Live.cs", "synthetic ? FrameFlags.Synthetic : FrameFlags.None", "FrameFlags.None"),
     ("Live.cs", "FrameFlags.Interrupted : FrameFlags.None);", "FrameFlags.None : FrameFlags.None);"),
     ("OnDemandTable.cs", "_due.Push(head->Anchor + due - 1, entity);", "_due.Push(head->Anchor + due, entity);"),
@@ -31,14 +30,13 @@ BUGS = [
     ("OnDemandTable.cs", "PlaybackRules.Rebind(ref slots[i], plan.Rules.Timelines, plan.Motion.Timelines);", ""),
     ("Agenda.cs", "if (child + 1 < Count && Items[child + 1] < Items[child]) child++;", ""),
     ("Plan.cs", "2 * level[value] + (plan->FirstWins ? 1 - kind : kind)", "2 * level[value] + (plan->FirstWins ? kind : 1 - kind)"),
-    ("Plan.cs", "code.Add(ref prefix, in slope, until - 1 - run.Start);", "code.Add(ref prefix, in slope, until - run.Start);"),
+    ("Plan.cs", "(n + 1 < end ? _runs[n + 1].Start : duration) - 1 - run.Start", "(n + 1 < end ? _runs[n + 1].Start : duration) - run.Start"),
     ("Elapsed.cs", "var whole = until & ~63L;", "var whole = until;"),
     ("Elapsed.cs", "var any = false;\n        if (known.Ticks < whole)", "var any = true;\n        if (known.Ticks < whole)"),
     ("OnDemandTable.cs", " && DueOf(entity, At(entity)) is not 0 and var due && At(entity)->Anchor + due - 1 <= Now", ""),
     ("OnDemandTable.cs", "            Undo(ref frame, used);\n", ""),
     ("OnDemandTable.cs", "        head->Written = false;\n        Trim(head);", "        Trim(head);"),
-    ("OnDemandTable.cs", "            head->Written = false;\n            var slots", "            var slots"),
-    ("../Tl.OnDemand.Gen/Proof.cs", " && Now != Often.ByTotal && Keeps(amount.Type, field);", " && Now != Often.ByTotal;"),
+    ("OnDemandTable.cs", "                At(entity)->Written = false;\n", ""),
     ("../Tl.OnDemand.Gen/Proof.cs", "from == Reads.Scaled && !Keeps(cast.Operand.Type, cast.Type) ? Reads.Total : from;", "from;"),
     ("../Tl.OnDemand.Gen/Proof.cs", "                _body.Guard = Now;\n", ""),
     ("../Tl.OnDemand.Gen/Proof.cs", "        inner.Guard = Now;\n", ""),
@@ -49,17 +47,33 @@ BUGS = [
     ("../Tl.OnDemand.Gen/Proof.cs", "\n            && Bytes(cast.Type!) >= Bytes(field!) && Bytes(cast.Operand.Type!) >= Bytes(field!))", ")"),
     ("../Tl.OnDemand.Gen/Proof.cs", "(field.IsStatic || field.ContainingType.IsReferenceType)", "field.IsStatic"),
     ("../Tl.OnDemand.Gen/Proof.cs", " && Integral(to) && Bytes(to!) <= Bytes(from!);", " && Integral(to);"),
+    ("../Tl.OnDemand.Gen/Proof.cs", "                if (Changes(whole)) Write(whole.Syntax, place, Change.Put);\n", ""),
+    ("../Tl.OnDemand.Gen/Proof.cs", "inner is IInvocationOperation { TargetMethod: { MethodKind: MethodKind.LocalFunction, IsStatic: false } }", "false"),
+    ("../Tl.OnDemand.Gen/Proof.cs", "            if (Self(target)) _body.Own = Reads.Total;\n", ""),
+    ("../Tl.OnDemand.Gen/OnDemandReader.cs", "lanes.Except(sums).ToList()", "lanes"),
+    ("../Tl.OnDemand.Gen/OnDemandReader.cs", "mine.Change == Change.Or && other.Change == Change.Add || ", ""),
+    ("Motion.cs", "if (!back) ((ulong*)past)[1]", "((ulong*)past)[1]"),
+    ("Elapsed.cs", "(Plan->Rough || In->Shared(Plan))", "In->Shared(Plan)"),
+    ("Elapsed.cs", " && In->LastBefore(Plan, until) <= after) return;", " && false) return;"),
+    ("OnDemandTable.cs", "ulong.MaxValue, &row, MemoOf(entity), false);\n            *RowOf(head) = row;", "ulong.MaxValue, RowOf(head), MemoOf(entity), false);"),
+    ("OnDemandTable.cs", "if (other->Anchor < 0 || ", "if ("),
+    ("Plan.cs", "for (var n = 0; count > 1 && n < count; n++) Known(_values[first + n]);", ""),
+    ("Plan.cs", "            Recognize();\n", ""),
     ("../Tl.OnDemand.Gen/OnDemandReader.cs", "p.Kind == ConsumerParamKind.Column && Overlap(", "p.Kind == ConsumerParamKind.Column && false && Overlap("),
     ("../Tl.OnDemand.Gen/OnDemandEmitter.cs", " && !on.Proof.SumsUp) traits.Add", " && false) traits.Add"),
 ]
 
 
-def noticed():
+def noticed(name=""):
     project = str(TESTS / "Tl.OnDemand.Tests.csproj")
     build = subprocess.run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], capture_output=True, text=True)
     if build.returncode != 0:
         sys.exit("planted source does not build\n" + build.stdout[-2000:])
-    return subprocess.run(["timeout", "120", "dotnet", "test", project, "-c", "Release", "--no-build"], capture_output=True, text=True).returncode != 0
+    parts = ["FullyQualifiedName~ProofTests", "FullyQualifiedName!~ProofTests"]
+    for part in parts if "Gen/" in name else reversed(parts):
+        if subprocess.run(["timeout", "300", "dotnet", "test", project, "-c", "Release", "--no-build", "--filter", part, "--", "xUnit.StopOnFail=true"], capture_output=True, text=True).returncode != 0:
+            return True
+    return False
 
 
 def main():
@@ -76,7 +90,7 @@ def main():
             sys.exit(f"{name} holds {text.count(right)} copies of: {right.strip()}")
         try:
             path.write_text(text.replace(right, wrong), encoding="utf-8")
-            found = noticed()
+            found = noticed(name)
         finally:
             path.write_text(text, encoding="utf-8")
         print(f"{number:2} {'noticed' if found else 'MISSED '} {name}: {right.strip()}", flush=True)
