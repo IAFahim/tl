@@ -302,7 +302,7 @@ namespace KindPure
                 }
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(3, playback[0].Tick);
-                Assert.AreEqual(disableAtCrossing && world == dense, world.IsDense);
+                Assert.AreEqual(world == dense, world.IsDense);
                 Assert.AreEqual(disableAtCrossing && world == dense, world.HasExactPulses);
             }
 

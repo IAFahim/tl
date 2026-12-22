@@ -27,8 +27,7 @@ namespace Tl.Unity
         [ReadOnly] public EntityTypeHandle EntityHandle;
         [NativeSetThreadIndex] internal int ThreadIndex;
         public long Clock;
-        public bool Back;
-        public bool Stay;
+        public bool Back, Stay;
         internal ulong Lanes;
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
@@ -77,7 +76,6 @@ namespace Tl.Unity
         [ReadOnly] public EntityStorageInfoLookup Storage;
         [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
         [ReadOnly] internal KindEnableHandles EnableHandles;
-        internal ulong RecoverLanes;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* Pack;
         internal int Step;
         internal uint Sequence;
@@ -115,8 +113,7 @@ namespace Tl.Unity
                     Index.HeldBufferKinds[k] = 1;
                 }
                 if (Index.DispatchesCarriedPulses(k)) Index.DispatchPulseValues[k] = Index.NativePulseValues[k];
-                if (AllowFastPulses && Index.HasPulseTable(k) && Index.HeldBufferKinds[k] == 0 &&
-                    ((uint)k >= 64u || (RecoverLanes >> k & 1) == 0))
+                if (AllowFastPulses && Index.HasPulseTable(k) && Index.HeldBufferKinds[k] == 0)
                     fast |= 1ul << k;
             }
             if (Index.TickFastPulses != null) *Index.TickFastPulses = fast;
@@ -236,8 +233,6 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal PackWorld* Pack;
         public long DenseFrom;
         public uint DenseTo;
-        internal ulong RecoverLanes;
-        internal bool RecoverBack;
         public ComponentTypeHandle<TimelineDenseChunk> DenseChunkHandle;
         [ReadOnly] public ComponentTypeHandle<TimelineParamRow> ParamRowHandle;
         [NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
@@ -353,29 +348,11 @@ namespace Tl.Unity
                     ctx.HasReach = true;
                 }
             }
-            var owed = 0ul;
-            ulong* deferKinds = null;
-            int* insertAt = null;
-            if (RecoverLanes != 0)
-            {
-                ctx.EnsureReach();
-                ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
-                owed = RecoverLanes & ctx.Reach;
-                if (owed != 0)
-                {
-                    var insertionOffsets = stackalloc int[64];
-                    insertAt = insertionOffsets;
-                    var activeKinds = stackalloc ulong[count];
-                    deferKinds = activeKinds;
-                    UnsafeUtility.MemClear(deferKinds, (long)count * sizeof(ulong));
-                    ctx.PrepareDefer(deferKinds);
-                }
-            }
-            if (deferKinds == null) ctx.Defer();
+            ctx.Defer();
             if (paramChunk) tables.FastPulseMask = 0;
             var block = hasDenseChunk && Pack != null ? Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle)) : null;
-            if (deferKinds == null && !requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0)) return;
-            if (RecoverLanes == 0) ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
+            if (!requested && playing.ULong0 == 0 && (count <= 64 || playing.ULong1 == 0) && (block == null || (block->Rows0 | block->Rows1) == 0)) return;
+            ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
             if (requested)
             {
                 var requests = chunk.GetBufferAccessor(ref RequestHandle);
@@ -386,13 +363,6 @@ namespace Tl.Unity
                     {
                         if ((Now & 63) == 0 && queue.Capacity != 0) queue.TrimExcess();
                         continue;
-                    }
-                    if (deferKinds != null)
-                    {
-                        var buffer = playbacks[row];
-                        var slotsAtRequest = (global::Tl.Playback*)buffer.GetUnsafePtr();
-                        var recovered = RecoverRow(ref ctx, owed, slotsAtRequest, buffer.Length, row, ctx.Deferred.Length != 0, insertAt);
-                        ctx.DeferRow(row, deferKinds[row] | recovered);
                     }
                     if (row < 64) requested0 |= 1ul << row;
                     else requested1 |= 1ul << (row - 64);
@@ -431,7 +401,7 @@ namespace Tl.Unity
                 playing = chunk.GetEnableableBits(ref PlayingHandle);
             }
             var hasPlaying = playing.ULong0 != 0 || count > 64 && playing.ULong1 != 0;
-            if (deferKinds != null || hasPlaying || block != null)
+            if (hasPlaying || block != null)
             {
                 var reverse = global::Tl.SlotWord.WorldReverse(StepDir > 0);
                 var hadSampled = Index.PrevSampledCount == null || *Index.PrevSampledCount != 0;
@@ -444,29 +414,7 @@ namespace Tl.Unity
                 if (settleParamRows && block != null) block->Epoch = 0;
                 if (Space != null && clocks == null && !paramChunk)
                 {
-                    TickPacked(in chunk, in tables, ref ctx, ref sink, playbacks, playing, copiesRo, anyClosed, horizons, reverse, playbackChanged, block, hasDenseChunk, requested0, requested1, owed, deferKinds, insertAt);
-                    return;
-                }
-                if (deferKinds != null)
-                {
-                    for (var row = 0; row < count; row++)
-                    {
-                        var requestedWord = row < 64 ? requested0 : requested1;
-                        var playingWord = row < 64 ? playing.ULong0 : playing.ULong1;
-                        var rowBit = 1ul << (row & 63);
-                        var buffer = playbacks[row];
-                        if ((requestedWord & rowBit) == 0)
-                        {
-                            var slots = (global::Tl.Playback*)buffer.GetUnsafePtr();
-                            var recovered = RecoverRow(ref ctx, owed, slots, buffer.Length, row, false, insertAt);
-                            ctx.DeferRow(row, deferKinds[row] | recovered);
-                        }
-                        if (settleParamRows) SettleParamRow(buffer, horizons, row);
-                        if ((playingWord & rowBit) == 0) continue;
-                        if (copiesRo != null && copiesRo[row].Copies != 0) ctx.Sampled(row, 0);
-                        sink.IsActive = !anyClosed || !ctx.IsClosed(row);
-                        StepExplicit(in tables, ref ctx, ref sink, buffer, dues, clocks, horizons, row, reverse);
-                    }
+                    TickPacked(in chunk, in tables, ref ctx, ref sink, playbacks, playing, copiesRo, anyClosed, horizons, reverse, playbackChanged, block, hasDenseChunk, requested0, requested1);
                     return;
                 }
                 if (settleParamRows)
@@ -557,10 +505,11 @@ namespace Tl.Unity
 
         bool Calm(in ArchetypeChunk chunk)
         {
-            if (RecoverLanes != 0 || TrackResets || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
+            if (!chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
             var block = Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle));
             if (block == null || block->Epoch != Pack->Epoch || (block->Exact0 | block->Exact1) != 0 || (block->Rows0 | block->Rows1) == 0) return false;
             if (block->Finite && (int)(DenseTo - block->Due) >= 0) return false;
+            if (Index.TickFastPulses == null || (block->Reach & Dense->Pulses & ~*Index.TickFastPulses) != 0) return false;
             if (block->OrderVersion != chunk.GetOrderVersion() || block->PlaybackVersion != chunk.GetChangeVersion(ref PlaybackHandle)) return false;
             if (chunk.Has(ref RequestHandle) && (Sweep || chunk.DidChange(ref RequestHandle, LastSystemVersion))) return false;
             var count = chunk.Count;
@@ -570,7 +519,7 @@ namespace Tl.Unity
             if ((playing.ULong0 & all0) != block->Rows0 || (playing.ULong1 & all1) != block->Rows1) return false;
             if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;
             var handles = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles);
-            for (var kinds = block->Reach & (~Dense->SpanKinds | Dense->Pulses); kinds != 0; kinds &= kinds - 1)
+            for (var kinds = block->Reach & ~Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
             {
                 var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
@@ -590,74 +539,6 @@ namespace Tl.Unity
         void AskFrame()
         {
             if (Pack->Gathers == 0) Pack->Gathers = 1;
-        }
-
-        ulong RecoverRow(ref KindCursor ctx, ulong owed, global::Tl.Playback* slots, int count, int row, bool deferred, int* insertAt)
-        {
-            ulong cleared = 0;
-            if (!DenseSlots.IsDense(slots, count) || DenseSlots.HasExactPulses(slots)) return cleared;
-            for (var i = 0; i < count; i++)
-            {
-                var cell = DenseSlots.PulseCell(Space, in Index, slots + i, DenseFrom, RecoverBack);
-                if (cell >= 0 && (Index.PulseMasks[cell] & owed) != 0) RecoverHit(ref ctx, Index.PulseMasks[cell] & owed, row, deferred, insertAt, ref cleared, slots + i, i, cell);
-            }
-            return cleared;
-        }
-
-        void RecoverHit(ref KindCursor ctx, ulong kinds, int row, bool deferred, int* insertAt,
-            ref ulong cleared, global::Tl.Playback* slot, int i, int cell)
-        {
-            var firing = Index.PulseProvenance(cell, slot->Timeline);
-            for (; kinds != 0; kinds &= kinds - 1)
-            {
-                var k = (int)global::Unity.Mathematics.math.tzcnt(kinds);
-                if (!ctx.IsEnabled(row, k)) continue;
-                var pv = Index.PulseValuesTable + k;
-                var starts = pv->Start;
-                if (pv->Data == null || starts == null || (uint)cell >= (uint)pv->Cells) continue;
-                var s = starts[cell];
-                var cnt = starts[cell + 1] - s;
-                if (cnt <= 0) continue;
-                Index.HeldBufferKinds[k] = 1;
-                ctx.MarkSlow(k);
-                if (deferred)
-                {
-                    var provenance = firing;
-                    provenance.Batch = (int)Generation;
-                    ctx.Deferred[row].Add(new DeferredKindPulse { Kind = (byte)k, Slot = (byte)i, Cell = cell, Timeline = slot->Timeline, Provenance = provenance });
-                    continue;
-                }
-                if ((cleared >> k & 1) == 0)
-                {
-                    insertAt[k] = 0;
-                    cleared |= 1ul << k;
-                }
-                var at = insertAt[k];
-                var acc = ctx.Buffer(k);
-                var len = acc->GetBufferLength(row);
-                acc->ResizeUninitialized(row, len + cnt);
-                var stride = Index.EntryStride[k];
-                var rowBase = (byte*)acc->GetUnsafePtr(row);
-                UnsafeUtility.MemMove(rowBase + (long)(at + cnt) * stride, rowBase + (long)at * stride, (long)(len - at) * stride);
-                var sides = ctx.SidesOf(row, k);
-                sides.Insert(at, cnt);
-                var dstBase = rowBase + (long)at * stride;
-                var vbytes = pv->Stride;
-                var src = pv->Data + (long)s * vbytes;
-                var provenance1 = firing;
-                provenance1.Batch = 1;
-                for (var p = 0; p < cnt; p++)
-                {
-                    var dst = dstBase + (long)p * stride;
-                    UnsafeUtility.MemClear(dst, stride);
-                    *(global::Tl.KindEntry*)dst = new global::Tl.KindEntry { Slot = (byte)i, Timeline = slot->Timeline,
-                        Flags = global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };
-                    sides.Set(at + p, (global::Tl.KindEntry*)dst, Index.FiringOffset(k), provenance1);
-                    UnsafeUtility.MemCpy(dst + Index.ValueOffset(k), src + (long)p * vbytes, vbytes);
-                }
-                insertAt[k] = at + cnt;
-                if (len == 0) ctx.SetActive(row, k, true);
-            }
         }
 
         struct PackRows
@@ -684,8 +565,7 @@ namespace Tl.Unity
             }
         }
 
-        void TickPacked(in ArchetypeChunk chunk, in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, BufferAccessor<Playback> playbacks, v128 playing, TimelinePlaying* copiesRo, bool anyClosed, byte* horizons, ulong reverse, bool playbackChanged, PackBlock* block, bool hasDenseChunk, ulong requested0, ulong requested1,
-            ulong owed, ulong* deferKinds, int* insertAt)
+        void TickPacked(in ArchetypeChunk chunk, in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, BufferAccessor<Playback> playbacks, v128 playing, TimelinePlaying* copiesRo, bool anyClosed, byte* horizons, ulong reverse, bool playbackChanged, PackBlock* block, bool hasDenseChunk, ulong requested0, ulong requested1)
         {
             var count = chunk.Count;
             var ready = Pack != null && hasDenseChunk;
@@ -697,11 +577,8 @@ namespace Tl.Unity
             if (!settleAll)
             {
                 ctx.EnsureReach();
-                if (TrackResets)
-                {
-                    holds = pulses & ctx.Reach;
-                    held0 = held1 = ~0ul;
-                }
+                holds = pulses & ctx.Reach & ~tables.FastPulseMask;
+                if (holds != 0) held0 = held1 = ~0ul;
                 for (var kinds = pulses & ctx.DisabledKinds; kinds != 0; kinds &= kinds - 1)
                 {
                     var enabled = ctx.EnableMasks[global::Unity.Mathematics.math.tzcnt(kinds)];
@@ -709,19 +586,11 @@ namespace Tl.Unity
                     held0 |= ~enabled.ULong0;
                     held1 |= ~enabled.ULong1;
                 }
-                for (var kinds = ctx.Reach & (~spans | pulses); kinds != 0; kinds &= kinds - 1)
+                for (var kinds = ctx.Reach & ~spans; kinds != 0; kinds &= kinds - 1)
                 {
                     var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(ctx.Handles, global::Unity.Mathematics.math.tzcnt(kinds)));
-                    if ((active.ULong0 | active.ULong1) == 0) continue;
-                    if ((spans & kinds & (0ul - kinds)) == 0)
-                    {
-                        pending0 |= active.ULong0;
-                        pending1 |= active.ULong1;
-                        continue;
-                    }
-                    holds |= kinds & (0ul - kinds);
-                    held0 |= active.ULong0;
-                    held1 |= active.ULong1;
+                    pending0 |= active.ULong0;
+                    pending1 |= active.ULong1;
                 }
             }
             var next = default(PackRows);
@@ -733,13 +602,12 @@ namespace Tl.Unity
                 var requested = ((low ? requested0 : requested1) & bit) != 0;
                 var pending = ((low ? pending0 : pending1) & bit) != 0;
                 var held = ((low ? held0 : held1) & bit) != 0;
-                var recovers = deferKinds != null && !requested;
                 var stays = known && plays && !requested && ((low ? block->Rows0 : block->Rows1) & bit) != 0;
                 var finite = stays && ((low ? block->Finite0 : block->Finite1) & bit) != 0;
                 var due = finite ? block->Dues[row] : 0u;
                 stays &= !finite || (int)(DenseTo - due) < 0;
                 var wasExact = stays && ((low ? block->Exact0 : block->Exact1) & bit) != 0;
-                if (stays && !pending && !recovers && !held && !wasExact)
+                if (stays && !pending && !held && !wasExact)
                 {
                     next.Put(row, false, false, finite, due);
                     continue;
@@ -747,17 +615,6 @@ namespace Tl.Unity
                 var buffer = playbacks[row];
                 var raw = (global::Tl.Playback*)buffer.GetUnsafePtr();
                 var n = buffer.Length;
-                if (recovers)
-                {
-                    var recovered = RecoverRow(ref ctx, owed, raw, n, row, false, insertAt);
-                    ctx.DeferRow(row, deferKinds[row] | recovered);
-                    pending |= (recovered & ~spans) != 0;
-                    if ((recovered & spans) != 0)
-                    {
-                        holds |= recovered & spans;
-                        held = true;
-                    }
-                }
                 if (DenseSlots.IsDense(raw, n))
                 {
                     if (stays && !pending && !(held && Meets(raw, n, holds, DenseFrom + StepDir)))
@@ -1522,9 +1379,7 @@ namespace Tl.Unity
             }
         }
 
-        internal void Defer() => PrepareDefer(null);
-
-        internal void PrepareDefer(ulong* activeKinds)
+        internal void Defer()
         {
             EnsureReach();
             for (var kinds = Reach; kinds != 0; kinds &= kinds - 1)
@@ -1538,7 +1393,7 @@ namespace Tl.Unity
                     Tables->FastPulseMask &= ~bit;
                     MarkSlow(kind);
                 }
-                var buffer = activeKinds == null ? Buffer(kind) : null;
+                var buffer = Buffer(kind);
                 var stride = Index->EntryStride[kind];
                 var firingAt = Index->FiringOffset(kind);
                 for (var word = 0; word < 2; word++)
@@ -1546,20 +1401,8 @@ namespace Tl.Unity
                     {
                         var row = (word << 6) + (int)global::Unity.Mathematics.math.tzcnt(bits);
                         if (row >= Chunk.Count) break;
-                        if (activeKinds != null) activeKinds[row] |= bit;
-                        else SidesOf(row, kind).Defer((byte*)buffer->GetUnsafePtr(row), buffer->GetBufferLength(row), stride, firingAt);
+                        SidesOf(row, kind).Defer((byte*)buffer->GetUnsafePtr(row), buffer->GetBufferLength(row), stride, firingAt);
                     }
-            }
-        }
-
-        internal void DeferRow(int row, ulong kinds)
-        {
-            for (; kinds != 0; kinds &= kinds - 1)
-            {
-                var kind = (int)global::Unity.Mathematics.math.tzcnt(kinds);
-                var buffer = Buffer(kind);
-                SidesOf(row, kind).Defer((byte*)buffer->GetUnsafePtr(row), buffer->GetBufferLength(row),
-                    Index->EntryStride[kind], Index->FiringOffset(kind));
             }
         }
 

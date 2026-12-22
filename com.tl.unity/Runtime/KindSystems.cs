@@ -204,19 +204,6 @@ namespace Tl.Unity
             _isBound = true;
         }
 
-        KindDenseLeaveJob Leave(in KindIndex index, in TimelineDense dense, ulong owed, bool stay) => new KindDenseLeaveJob
-        {
-            Index = index,
-            Space = dense.Space,
-            PlaybackHandle = _playbackHandle,
-            HorizonHandle = _horizonHandle,
-            EntityHandle = _entityHandle,
-            Clock = dense.Clock,
-            Back = dense.Direction < 0,
-            Stay = stay,
-            Lanes = owed,
-        };
-
         PackWorld* Pack(ref SystemState state, in KindIndex index, long clock)
         {
             var world = _denseState->World;
@@ -281,11 +268,21 @@ namespace Tl.Unity
             var dense = state.EntityManager.GetComponentData<TimelineDense>(_denseHandle);
             var same = dense.Space != null && _denseState->Index == identity && _denseState->Generation == library.Generation;
             var owed = same ? KindDense.Owed(index.Dense, dense.Sequence) : 0ul;
-            var inline = owed != 0 && !_denseState->Stale && index.Dense->BuiltEpoch == index.Dense->TableEpoch;
-            if (owed != 0 && !inline)
-                state.Dependency = Leave(in index, in dense, owed, true).ScheduleParallel(_query, state.Dependency);
+            var leave = new KindDenseLeaveJob
+            {
+                Index = index,
+                Space = dense.Space,
+                PlaybackHandle = _playbackHandle,
+                HorizonHandle = _horizonHandle,
+                EntityHandle = _entityHandle,
+                Clock = dense.Clock,
+                Back = dense.Direction < 0,
+                Lanes = owed,
+            };
             if (dense.Space != null && !_leaving.IsEmptyIgnoreFilter)
-                state.Dependency = Leave(in index, in dense, owed, false).ScheduleParallel(_leaving, state.Dependency);
+                state.Dependency = leave.ScheduleParallel(_leaving, state.Dependency);
+            leave.Stay = true;
+            if (owed != 0) state.Dependency = leave.ScheduleParallel(_query, state.Dependency);
             if (_denseState->Stale)
             {
                 state.CompleteDependency();
@@ -345,7 +342,7 @@ namespace Tl.Unity
             _requestOrderVersion = orderVer;
             dependency = new KindPulseClearJob { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage, Handles = handles,
                 Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation, EnableHandles = _enableHandles,
-                RecoverLanes = inline ? owed : 0ul, Pack = pack, Step = stepDir, Sequence = dense.Sequence + 1u, Moved = moved }.Schedule(dependency);
+                Pack = pack, Step = stepDir, Sequence = dense.Sequence + 1u, Moved = moved }.Schedule(dependency);
             var tick = new KindTickJob
             {
                 Index = index,
@@ -376,8 +373,6 @@ namespace Tl.Unity
                 Pack = pack,
                 DenseFrom = dense.Clock,
                 DenseTo = dense.Sequence + 1u,
-                RecoverLanes = inline ? owed : 0ul,
-                RecoverBack = dense.Direction < 0,
                 DenseChunkHandle = _denseChunkHandle,
                 ParamRowHandle = _paramRowHandle,
                 Params = TimelineParams.Of(_params, index),
