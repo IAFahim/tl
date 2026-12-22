@@ -161,7 +161,7 @@ internal unsafe struct Motion
                 if (f.Loop != 0)
                 {
                     var laps = (left - 1) / f.Duration;
-                    if (!past->Empty)
+                    if ((s.Flags & HasSideState) != 0)
                     {
                         PlaybackRules.Move(ref s, Rules, Timelines, true, past);
                         ((ulong*)past)[1] += (ulong)laps;
@@ -186,6 +186,7 @@ internal unsafe struct Motion
                     crossed += skipped * cycle;
                 }
                 PlaybackRules.Move(ref s, Rules, Timelines, true, past);
+                s.Flags |= HasSideState;
             }
             s.Flags &= ~(StartPending | Began);
             crossed++;
