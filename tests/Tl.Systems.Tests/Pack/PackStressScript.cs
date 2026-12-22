@@ -70,6 +70,7 @@ public sealed class PackScript
     public int Seed { get; init; }
     public string Flavor { get; init; } = "plain";
     public int Library { get; init; }
+    public PackLibrary? Own { get; init; }
     public int Rows { get; init; } = 1;
     public int Slots { get; init; } = 4;
     public int Steps { get; init; } = 1;
@@ -77,14 +78,15 @@ public sealed class PackScript
     public int Limit { get; init; } = 65536;
     public int Watch { get; init; } = 1;
     public int Reach { get; init; }
+    public int Mute { get; init; }
     public bool Slow { get; init; }
     public IReadOnlyList<PackAct> Acts { get; init; } = [];
     public IReadOnlyList<(int Timeline, int Track)> Without { get; init; } = [];
 
-    internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, bool? slow = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
+    internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, int? mute = null, bool? slow = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
     {
-        Profile = Profile, Seed = Seed, Flavor = Flavor, Library = Library, Rows = rows ?? Rows, Slots = slots ?? Slots, Steps = steps ?? Steps, Workers = workers ?? Workers,
-        Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Slow = slow ?? Slow, Acts = acts ?? Acts, Without = without ?? Without,
+        Profile = Profile, Seed = Seed, Flavor = Flavor, Library = Library, Own = Own, Rows = rows ?? Rows, Slots = slots ?? Slots, Steps = steps ?? Steps, Workers = workers ?? Workers,
+        Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Acts = acts ?? Acts, Without = without ?? Without,
     };
 
     static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
@@ -106,6 +108,7 @@ public sealed class PackScript
         if (Limit != 65536) text.Append($" Limit = {Limit},");
         if (Watch != 1) text.Append($" Watch = {Watch},");
         if (Reach != 0) text.Append($" Reach = {Reach},");
+        if (Mute != 0) text.Append($" Mute = {Mute},");
         if (Slow) text.Append(" Slow = true,");
         if (Without.Count != 0) text.Append($"\n    Without = [{string.Join(", ", Without.Select(static w => $"({w.Timeline}, {w.Track})"))}],");
         text.Append("\n    Acts =\n    [\n");
@@ -134,6 +137,7 @@ public sealed class PackScript
             Limit = random.Pick([65536, 65536, 1024, 1]),
             Watch = random.Pick([1, 1, 3, 17]),
             Reach = reach,
+            Mute = random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
             Slow = random.Chance(shape.Slow),
         };
         return script.With(acts: new PackWriter(script, shape, random).Write());
@@ -176,6 +180,8 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         new("rewinds", ["plain", "taps", "chains", "once"], 60, AnyRows, [1, 2, 4, 5, 24], 320, 20, 2, 900, 250, Every, [(PackOp.Flip, 120), (PackOp.Peek, 20), (PackOp.Snap, 10)]),
         new("events", ["chimes"], 60, AnyRows, [1, 2, 4, 8], 260, 40, 3, 800, 250, Every, [(PackOp.Flip, 20), (PackOp.Peek, 20), (PackOp.Skip, 20), (PackOp.Detour, 15), (PackOp.Apply, 60), (PackOp.Bind, 30), (PackOp.Tune, 40)]),
         new("pulses", ["taps"], 60, AnyRows, [1, 3, 4, 8, 24], 320, 20, 1, 900, 300, Every, [(PackOp.Flip, 12), (PackOp.Skip, 150), (PackOp.Twice, 40), (PackOp.Short, 60), (PackOp.Pulse, 300), (PackOp.Enable, 200), (PackOp.Snap, 60), (PackOp.Detour, 20), (PackOp.Apply, 100)]),
+        new("alone", ["alone"], 200, AnyRows, [1, 2, 4, 8, 16], 160, 30, 2, 800, 250, Every, World),
+        new("again", ["taps", "wild", "alone"], 60, AnyRows, [1, 2, 4, 8], 260, 30, 3, 900, 250, Rates, [(PackOp.Flip, 10), (PackOp.Twice, 600), (PackOp.Short, 200), (PackOp.Skip, 60), (PackOp.Pulse, 200), (PackOp.Enable, 150), (PackOp.Bind, 60), (PackOp.Tune, 40)]),
         new("returns", ["plain", "taps", "wild", "chains"], 60, AnyRows, [1, 2, 4, 5, 24], 220, 40, 3, 800, 250, Every, [(PackOp.Flip, 15), (PackOp.Detour, 220), (PackOp.Snap, 120), (PackOp.Pulse, 100), (PackOp.Enable, 60), (PackOp.Skip, 40)]),
         new("everything", ["plain", "taps", "wild", "once", "chains", "chimes"], 60, AnyRows, AnySlots, 300, 60, 3, 800, 300, Every, World),
         new("full", ["plain", "taps", "once"], 60, [1, 3, 65], [16, 200, 256], 160, 60, 4, 1100, 200, Every, World),

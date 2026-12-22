@@ -714,7 +714,7 @@ if (__len != 0) __kt->Clear(__row);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];
-__kb &= ~__pk[__kw];
+__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
 while (__kb != 0)
 {
 var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];

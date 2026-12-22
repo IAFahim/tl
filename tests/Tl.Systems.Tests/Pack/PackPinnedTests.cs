@@ -1,0 +1,75 @@
+using Xunit;
+
+namespace Tl.Systems.Tests;
+
+public sealed partial class PackStressTests
+{
+    static PackLibrary Of(params PackTimeline[] timelines)
+    {
+        var library = new PackLibrary();
+        library.Timelines.AddRange(timelines);
+        return library;
+    }
+
+    static PackTimeline Loop(int duration, params PackTrack[] tracks)
+    {
+        var timeline = new PackTimeline("t01") { Duration = duration, Loops = true };
+        timeline.Tracks.AddRange(tracks);
+        return timeline;
+    }
+
+    static PackTrack Track(string clip, params (int Start, int End, object[] Data)[] clips)
+    {
+        var track = new PackTrack(clip);
+        foreach (var (start, end, data) in clips) track.Clips.Add(new PackClip(start, end, data));
+        return track;
+    }
+
+    static int Only(params string[] systems) => (1 << PackScript.Systems) - 1 & ~systems.Sum(static name => 1 << Array.IndexOf(PackScript.SystemNames, name));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(7)]
+    public void AGamePulseReachesAPackedEntityWhoseLibraryFeedsNothingThePackHolds(int pulse) => Same(new PackScript
+    {
+        Own = Of(Loop(40, Track("Fire", (3, 9, [4, 5])))), Rows = 3, Steps = 6, Mute = Only("Pulse", "Both"),
+        Acts = [new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Pulse) { Step = 3, Entity = 1, A = pulse, B = 7 }, new(PackOp.Pulse) { Step = 3, Entity = 2, A = pulse, B = 3 }],
+    });
+
+    [Fact]
+    public void IdleRunsForAPackedEntityWhoseLibraryFeedsNothingThePackHolds() => Same(new PackScript
+    {
+        Own = Of(Loop(40, Track("Fire", (3, 9, [4, 5])))), Rows = 3, Steps = 6, Mute = Only("Tuned", "Both"),
+        Acts = [new(PackOp.Start) { Entity = 1, A = 1 }],
+    });
+
+    [Theory]
+    [InlineData("Tuned")]
+    [InlineData("Bent")]
+    public void IdleRunsForAPackedEntityWithBoundClipValues(string clip) => Same(new PackScript
+    {
+        Own = Of(Loop(20, Track(clip, (4, 9, [3, 0.5f, false])))), Rows = 3, Steps = 30,
+        Acts = [new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Start) { Entity = 2, A = 1 }, new(PackOp.Bind) { Step = 2, Entity = 1, A = 2 }],
+    });
+
+    [Theory]
+    [InlineData("Blend", 4)]
+    [InlineData("Stir", 4)]
+    [InlineData("Hit", 3)]
+    [InlineData("Combo", 3)]
+    [InlineData("Glow", 3)]
+    [InlineData("Prize", 3)]
+    public void ASecondRunInAFastStepDeliversNoPulseAgain(string clip, int system) => Same(new PackScript
+    {
+        Own = Of(Loop(5, Track(clip, (0, 1, Tapped(clip, 3)), (1, 2, Tapped(clip, 4)), (2, 4, Tapped(clip, 5))))), Rows = 3, Steps = 24,
+        Acts =
+        [
+            new(PackOp.Start) { Entity = 1, A = 1 }, new(PackOp.Start) { Entity = 2, A = 1 }, new(PackOp.Speed) { Step = 1, Entity = 1, A = 1, B = 40 },
+            .. Enumerable.Range(2, 22).Select(step => new PackAct(PackOp.Twice) { Step = step, A = system }),
+        ],
+    });
+
+    static object[] Tapped(string clip, int value) => clip == "Glow" ? [value * 0.3f, value * 0.7f] : [value, value + 1];
+}
