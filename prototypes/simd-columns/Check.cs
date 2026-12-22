@@ -36,6 +36,7 @@ public static class Check
         using var today = new Today(library, theirs, slots);
         using var tables = new Tables(library, Today.KindNames, false);
         using var columns = new Columns(tables, rows, 4) { AheadFrom = seed % 3 == 0 ? 256 : seed % 3 == 1 ? 1 : 7 };
+        using var workers = seed % 5 == 0 ? new TlWorkers(3) : null;
         var state = seed * 0x9E3779B9u | 1;
         var alike = seed % 2 == 0;
         requests = packed = 0;
@@ -43,7 +44,7 @@ public static class Check
         for (var e = 0; e < rows; e++)
             for (var k = 0; k < 6; k++)
             {
-                var timeline = (ushort)(1 + (alike ? (e / 70 * 31 + k * 57) % Shape.Timelines : Roll(Shape.Timelines)));
+                var timeline = (ushort)(1 + (alike ? (e / 64 * 31 + k * 57) % Shape.Timelines : Roll(Shape.Timelines)));
                 var tick = (ushort)Roll(60);
                 today.Players.Start(e, timeline, tick);
                 columns.Start(e, timeline, tick);
@@ -65,7 +66,7 @@ public static class Check
                     if (kind == 0)
                     {
                         if (count >= slots) continue;
-                        var timeline = (ushort)(1 + Roll(Shape.Timelines));
+                        var timeline = (ushort)(1 + (alike && Roll(4) != 0 ? (uint)(e / 64 * 31 + Roll(6) * 57) % Shape.Timelines : Roll(Shape.Timelines)));
                         var tick = (ushort)Roll(60);
                         today.Players.Start(e, timeline, tick);
                         columns.Start(e, timeline, tick);
@@ -88,7 +89,7 @@ public static class Check
                 }
             }
             today.Step(forward);
-            columns.Step(forward, in ours.Bodies, step % 5 == 0);
+            columns.Step(forward, in ours.Bodies, step % 5 == 0, workers);
             if ((theirs.Differs(ours) ?? today.Differs(columns)) is { } error) return $"DIFFERS step {step}: {error}";
         }
         return null;

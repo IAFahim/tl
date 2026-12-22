@@ -299,7 +299,7 @@ public static unsafe class Kernels
     }
 
     [MethodImpl(Hot)]
-    public static void Turn(ushort* rows, float* sums, Totals* window, float* sumWindow, int count)
+    public static void Transpose(ushort* rows, float* sums, Totals* window, float* sumWindow, int count)
     {
         if (!Simd)
         {
@@ -314,14 +314,14 @@ public static unsafe class Kernels
             {
                 var to = (ushort*)(window + j) + field * 64;
                 for (var e = 0; e < 64; e += 8)
-                    Turn(rows + e * 256 + field * 64 + j, to + e);
+                    Transpose(rows + e * 256 + field * 64 + j, to + e);
             }
         for (var j = 0; sums != null && j < count; j++)
             for (var e = 0; e < 64; e++) sumWindow[j * 64 + e] = sums[e * 64 + j];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    static void Turn(ushort* from, ushort* to)
+    static void Transpose(ushort* from, ushort* to)
     {
         const int Lane = 256, Tick = 256;
         var a = Vector256.Create(Vector128.Load(from), Vector128.Load(from + 4 * Lane));

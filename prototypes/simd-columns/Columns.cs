@@ -38,14 +38,14 @@ public sealed unsafe class Columns : IDisposable
     readonly Dictionary<long, (ushort Timeline, ushort Tick)> _paused = new();
     List<(int Row, int Slot)> _closing = new(), _closed = new();
     bool _user;
-
     int _step;
     int _turned = int.MinValue;
     bool _forward = true;
+    long _bytes;
 
     public int AheadFrom = 16;
     public readonly int Entities;
-    public long Bytes { get; private set; }
+    public long Bytes => _bytes;
     public long PlaybackBytes { get; private set; }
 
     public Columns(Tables tables, int entities, int slots)
@@ -62,7 +62,7 @@ public sealed unsafe class Columns : IDisposable
         var size = (nuint)(bytes + 63) & ~(nuint)63;
         var at = NativeMemory.AlignedAlloc(size, 64);
         NativeMemory.Clear(at, size);
-        Bytes += (long)size;
+        Interlocked.Add(ref _bytes, (long)size);
         return at;
     }
 
@@ -84,14 +84,14 @@ public sealed unsafe class Columns : IDisposable
 
     void Release(Chunk* c)
     {
-        Bytes -= ((c->Capacity * 2 + 64 + 63) & ~63) + c->Bytes;
+        _bytes -= ((c->Capacity * 2 + 64 + 63) & ~63) + c->Bytes;
         PlaybackBytes -= c->Bytes;
         NativeMemory.AlignedFree(c->Free);
     }
 
     void Forget(Chunk* c)
     {
-        if (c->Window != null) Bytes -= (long)(Tables.Ahead + 8) * sizeof(Totals) + (c->Sums == null ? 0 : Tables.Ahead * 256);
+        if (c->Window != null) _bytes -= (long)(Tables.Ahead + 8) * sizeof(Totals) + (c->Sums == null ? 0 : Tables.Ahead * 256);
         NativeMemory.AlignedFree(c->Window);
         NativeMemory.AlignedFree(c->Sums);
         c->Window = null;
@@ -255,7 +255,7 @@ public sealed unsafe class Columns : IDisposable
                 }
             }
         }
-        _requests.Clear();
+        Empty(_requests);
         foreach (var f in _fresh)
         {
             var cell = Get(_chunks + (f.Row >> 6), f.Slot, f.Row & 63);
@@ -265,8 +265,15 @@ public sealed unsafe class Columns : IDisposable
             var extra = new Extra(f.Row, (begin >> 16) - _tables.Damage.Of(word), (begin & 0xFFFF) - _tables.Stat.Of(word));
             if ((extra.Damage | extra.Stat) != 0) _extras.Add(extra);
         }
-        _fresh.Clear();
+        Empty(_fresh);
         if (_extras.Count > 1) _extras.Sort(static (a, b) => a.Row.CompareTo(b.Row));
+    }
+
+    static void Empty<T>(List<T> list)
+    {
+        var burst = list.Capacity > 4096 && list.Count < list.Capacity / 16;
+        list.Clear();
+        if (burst) list.TrimExcess();
     }
 
     int FreshAt(int row, int slot) => _fresh.FindIndex(f => f.Row == row && f.Slot == slot);
@@ -280,7 +287,7 @@ public sealed unsafe class Columns : IDisposable
         if (forward != _forward) _turned = _step;
         _forward = forward;
         Split(workers, _count, &Part, in bodies);
-        _extras.Clear();
+        Empty(_extras);
         foreach (var (row, slot) in _closed) Set(_chunks + (row >> 6), slot, row & 63, Tables.Empty);
         _closed.Clear();
         (_closing, _closed) = (_closed, _closing);
@@ -406,7 +413,7 @@ public sealed unsafe class Columns : IDisposable
         }
         if (lanes == ~0ul)
         {
-            Kernels.Turn(rows, sums, c->Window + tick, c->Sums + tick * 64, count);
+            Kernels.Transpose(rows, sums, c->Window + tick, c->Sums + tick * 64, count);
             return;
         }
         for (; lanes != 0; lanes &= lanes - 1)

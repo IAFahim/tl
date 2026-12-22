@@ -30,9 +30,9 @@ public static unsafe class Bench
     static long Resident()
     {
         Trim(0);
-        GC.Collect();
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
         GC.WaitForPendingFinalizers();
-        GC.Collect();
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
         foreach (var line in File.ReadLines("/proc/self/status"))
             if (line.StartsWith("RssAnon:", StringComparison.Ordinal)) return long.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]) * 1024;
         return 0;
@@ -64,18 +64,9 @@ public static unsafe class Bench
         using var ours = new Data(plan.Rows);
         using var line = new Data(plan.Rows);
 
-        var clock = Stopwatch.StartNew();
-        using var tables = new Tables(library, Today.KindNames, plan.Floats);
-        var tableSetup = clock.Elapsed.TotalMilliseconds;
-        clock.Restart();
-        using var columns = new Columns(tables, plan.Rows, plan.Active) { AheadFrom = plan.Ahead };
-        Fill(plan, columns.Start);
-        columns.Step(true, in ours.Bodies, plan.User, workers);
-        var packed = plan.Pack ? columns.Pack() : 0;
-        var columnSetup = clock.Elapsed.TotalMilliseconds;
-
+        const int steps = Tables.Ahead;
         var before = Resident();
-        clock.Restart();
+        var clock = Stopwatch.StartNew();
         Today? today = null;
         if (!plan.Skip)
         {
@@ -84,22 +75,38 @@ public static unsafe class Bench
             today.Step(true, workers);
         }
         var todaySetup = clock.Elapsed.TotalMilliseconds;
+        for (var i = 1; i < steps; i++) today?.Step(true, workers);
+        var todayBytes = Resident() - before;
 
-        const int steps = Tables.Ahead;
+        clock.Restart();
+        using var tables = new Tables(library, Today.KindNames, plan.Floats);
+        var tableSetup = clock.Elapsed.TotalMilliseconds;
+        before = Resident();
+        clock.Restart();
+        using var columns = new Columns(tables, plan.Rows, plan.Active) { AheadFrom = plan.Ahead };
+        Fill(plan, columns.Start);
+        columns.Step(true, in ours.Bodies, plan.User, workers);
+        var packed = plan.Pack ? columns.Pack() : 0;
+        var columnSetup = clock.Elapsed.TotalMilliseconds;
+        for (var i = 1; i < steps; i++) columns.Step(true, in ours.Bodies, plan.User, workers);
+        var columnBytes = Resident() - before;
+
         var ids = plan.Churn == 0 ? [] : new ushort[(long)plan.Rows * plan.Active];
         var filled = 0;
         if (plan.Churn != 0) Fill(plan, (_, timeline, _) => ids[filled++] = timeline);
         List<double> a = new(), b = new(), c = new(), worstA = new(), worstB = new();
-        long todayBytes = 0, allocated = 0;
+        long allocated = 0;
         for (var round = -1; round < plan.Rounds; round++)
         {
             Time(a, worstA, 0x51u, (e, id) => { today!.Players.Stop(e, id); today.Players.Start(e, id); }, () => today!.Step(true, workers), today != null);
-            allocated -= GC.GetAllocatedBytesForCurrentThread();
-            Time(b, worstB, 0x51u, (e, id) => { columns.Stop(e, id); columns.Start(e, id); }, () => columns.Step(true, in ours.Bodies, plan.User, workers), true);
-            allocated += GC.GetAllocatedBytesForCurrentThread();
+            Time(b, worstB, 0x51u, (e, id) => { columns.Stop(e, id); columns.Start(e, id); }, () =>
+            {
+                var heap = GC.GetAllocatedBytesForCurrentThread();
+                columns.Step(true, in ours.Bodies, plan.User, workers);
+                allocated += GC.GetAllocatedBytesForCurrentThread() - heap;
+            }, true);
             Time(c, new(), 1, (_, _) => { }, () => Plain.Columns(in line.Bodies, plan.Rows, 1f, 2f, 1, 1), true);
             if (round >= 0) continue;
-            todayBytes = Resident() - before;
             allocated = 0;
 
             void Time(List<double> into, List<double> worst, uint seed, Action<int, ushort> restart, Action body, bool run)
@@ -128,7 +135,7 @@ public static unsafe class Bench
         double active = (double)plan.Rows * plan.Active, was = Median(a), now = Median(b), apply = Median(c);
         Console.WriteLine($"cell rows={plan.Rows} active={plan.Active} starts={plan.Starts} layout={plan.Layout} pack={plan.Pack} floats={tables.Floats} sets={plan.Sets} ahead={plan.Ahead} user={plan.User} workers={plan.Workers} churn={plan.Churn} wide={Kernels.Wide} " +
             $"todayMs={was:F3} columnsMs={now:F3} speedup={was / now:F1} todayNs={was * 1e6 / active:F2} columnsNs={now * 1e6 / active:F3} plainMs={apply:F3} abovePlainNs={(now - apply) * 1e6 / active:F3} todayWorstMs={Median(worstA):F2} columnsWorstMs={Median(worstB):F2} " +
-            $"todayBytesPerPlayback={todayBytes / active:F1} columnsStateBytes={columns.PlaybackBytes / active:F2} columnsBytesPerPlayback={columns.Bytes / active:F2} tableBytes={tables.Bytes} packedColumns={packed} " +
+            $"todayBytesPerPlayback={todayBytes / active:F1} columnsStateBytes={columns.PlaybackBytes / active:F2} columnsBytesPerPlayback={columns.Bytes / active:F2} columnsResidentPerPlayback={columnBytes / active:F1} tableBytes={tables.Bytes} bits={tables.Lift.Bits}+{tables.Damage.Bits}+{tables.Stat.Bits}@{tables.Key} packedColumns={packed} " +
             $"todaySetupMs={todaySetup:F0} tableSetupMs={tableSetup:F0} columnsSetupMs={columnSetup:F0} allocated={allocated} result={error}");
         today?.Dispose();
         return error is "equal" or "not compared" ? 0 : 1;
