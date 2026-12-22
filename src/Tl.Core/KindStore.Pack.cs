@@ -46,7 +46,6 @@ public sealed unsafe partial class KindStore
     byte* _kept;
     int _keptLanes;
     long _packBytes;
-    static long _serials;
 
     internal long PackBytes => _packBytes + (_pack == null ? 0 : _pack->Bytes);
     internal int PackedEntities { get { var n = 0; for (var w = 0; _packed != null && w < _players.PlayingWords; w++) n += Pop(_packed[w]); return n; } }
@@ -198,7 +197,6 @@ public sealed unsafe partial class KindStore
         var build = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes, Bound = bound };
         _pack = build.Build(kinds, PackLimit);
         if (_pack == null) return;
-        _pack->Serial = Interlocked.Increment(ref _serials);
         _packed = _players.EnsureDense();
         _tries = Zeroed<ulong>(words);
         _tells = Zeroed<ulong>(words);
@@ -234,46 +232,6 @@ public sealed unsafe partial class KindStore
         for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Near, _sides[w].Deep, _sides[w].Fixed, _chunks[w].Live) = (0, 0, 0, 0, 0, false);
         _packLive = _packLists = _packOwed = 0;
         Retry();
-    }
-
-    struct PackShape
-    {
-        internal ulong Packed, Finite, Near, Fixed;
-        internal ushort Columns, Load;
-    }
-
-    void ImagePack(PlaybackImage m)
-    {
-        int words = _players.PlayingWords, stride = _pack != null && _pack->Wide ? 256 : 128;
-        var serial = m.Of(_packed == null ? 0 : _pack->Serial);
-        if (serial == 0) return;
-        var bytes = 12L + words * sizeof(PackShape);
-        for (var w = 0; m.Saving && w < words; w++) bytes += _packed[w] == 0 ? 0 : 128 + _chunks[w].Columns * stride;
-        bytes = m.Of(bytes);
-        if (!m.Saving && (m.Reserving || _packed == null || _pack->Serial != serial))
-        {
-            m.Read(bytes);
-            return;
-        }
-        var clock = m.Of(_pack->Clock);
-        var back = m.Of(_pack->Backward ? 1 : 0) != 0;
-        if (m.Installing)
-        {
-            _packStep++;
-            _pack->Return(clock, back);
-        }
-        for (var w = 0; w < words; w++)
-        {
-            var c = _chunks + w;
-            var rows = m.Of(new PackShape { Packed = _packed[w], Finite = c->Finite, Near = c->Near, Fixed = _sides[w].Fixed, Columns = c->Columns, Load = c->Load });
-            if (rows.Packed == 0) continue;
-            if (m.Installing)
-            {
-                Widen(c, rows.Columns, true);
-                (c->Dirty, c->Finite, c->Near, _sides[w].Fixed, c->Load) = (_packed[w] = rows.Packed, rows.Finite, rows.Near, rows.Fixed, rows.Load);
-            }
-            m.Io(c->Due, 128 + rows.Columns * stride);
-        }
     }
 
     [MethodImpl(Inline)]
