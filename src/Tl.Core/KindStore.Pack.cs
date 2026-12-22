@@ -481,7 +481,12 @@ public sealed unsafe partial class KindStore
                 var e = (w << 6) + Tz(bits);
                 var slots = _players.SlotsOf(e);
                 for (int i = 0, n = _players.CountOf(e); i < n; i++)
-                    if (Shows(slots + i)) _pack->Mark((slots[i].Flags & Reverse) != 0 ? slots[i].Timeline - 1 + _pack->Timelines : slots[i].Timeline - 1, CellOf(e, i));
+                {
+                    if (!Shows(slots + i)) continue;
+                    var t = slots[i].Timeline - 1;
+                    if (_pack->Used[t] == 0) _pack->Set(t);
+                    _pack->Mark((slots[i].Flags & Reverse) != 0 ? t + _pack->Timelines : t, CellOf(e, i));
+                }
             }
     }
 

@@ -111,6 +111,13 @@ public sealed partial class PackStressTests
     }
 
     [Fact]
+    public void ACrowdedTimelineLeavesTheLineOfTheNextOneAlone() => Same(new PackScript
+    {
+        Own = Of([.. Enumerable.Range(0, 5).Select(static t => new PackTimeline($"t{t + 1:00}") { Duration = 9 + 2 * t, Loops = true, Tracks = { Track("Coin", (1, 4 + t, [4 + t, 5]), (5 + t, 9 + t, [9, 2 + t])) } })]), Rows = 20, Slots = 16, Steps = 40,
+        Acts = [.. Enumerable.Range(0, 300).Select(static i => new PackAct(PackOp.Start) { Step = i / 60, Entity = i % 20, A = 5 - i / 60, B = i * 7 % (17 - 2 * (i / 60)) })],
+    });
+
+    [Fact]
     public void TimelinesThatNobodyPlaysAnyMoreAreDroppedFromTheStep()
     {
         var once = Enumerable.Range(0, 40).Select(static t => new PackTimeline($"t{t + 1:00}") { Duration = 200, Tracks = { Track("Coin", (3, 190, [4, 5])) } }).ToArray();
@@ -118,8 +125,8 @@ public sealed partial class PackStressTests
         var tally = new PackTally();
         Assert.Null(Play(new PackScript
         {
-            Own = Of(once), Rows = 40, Slots = 2, Steps = 620, Watch = 20,
-            Acts = [new(PackOp.Start) { A = 40 }, .. Enumerable.Range(0, 39 * 40).Select(static i => new PackAct(PackOp.Start) { Step = i % 7, Entity = i % 40, A = i / 40 + 1, B = i * 7 % 190 })],
+            Own = Of(once), Rows = 41, Slots = 2, Steps = 620, Watch = 20,
+            Acts = [new(PackOp.Start) { A = 40 }, new(PackOp.Start) { Entity = 40, A = 40, B = 90 }, new(PackOp.Reverse) { Step = 1, Entity = 40, A = 40, B = 1 }, .. Enumerable.Range(0, 39 * 40).Select(static i => new PackAct(PackOp.Start) { Step = i % 7, Entity = i % 40, A = i / 40 + 1, B = i * 7 % 190 })],
         }, tally));
         Assert.InRange(tally.Work, 1, 200);
     }

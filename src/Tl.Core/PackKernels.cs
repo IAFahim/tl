@@ -20,7 +20,7 @@ internal static unsafe class PackKernels
             var at = Vector256<int>.Indices + Vector256.Create(now);
             var wrap = Vector256.Create(duration);
             var start = Vector256.Create(backward ? from + duration - 1 : from);
-            for (; i < duration; i += 8, at += Vector256.Create(8))
+            for (; i <= duration - 8; i += 8, at += Vector256.Create(8))
             {
                 var x = at - (Vector256.GreaterThanOrEqual(at, wrap) & wrap);
                 (backward ? start - x : start + x).Store(to + i);
