@@ -221,7 +221,7 @@ internal static unsafe class PackKernels
             for (var field = 0; field < 4; field++)
                 for (var j = 0; j < count; j += 8)
                     for (var e = 0; e < 64; e += 8)
-                        Turn(rows + e * 256 + field * 64 + j, window + (nint)j * stride + field * 128 + e * 2, stride, Math.Min(8, count - j));
+                        Block(rows + e * 256 + field * 64 + j, window + (nint)j * stride + field * 128 + e * 2, stride, Math.Min(8, count - j));
             return;
         }
 #endif
@@ -236,7 +236,7 @@ internal static unsafe class PackKernels
 
 #if NET
     [MethodImpl(Inline)]
-    static void Turn(ushort* from, byte* to, nint stride, int count)
+    static void Block(ushort* from, byte* to, nint stride, int count)
     {
         const int Lane = 256;
         var a = Vector256.Create(Vector128.Load(from), Vector128.Load(from + 4 * Lane));

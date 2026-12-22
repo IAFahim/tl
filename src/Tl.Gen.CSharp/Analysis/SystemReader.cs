@@ -361,7 +361,7 @@ internal static partial class SystemReader
         return "";
     }
 
-    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, DiagnosticList diagnostics)
+    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, DiagnosticList diagnostics, Compilation compilation)
     {
         AttributeData? attribute = null;
         foreach (var candidate in type.GetAttributes())
@@ -381,9 +381,10 @@ internal static partial class SystemReader
         }
         var value = apply.Parameters[0].Type;
         var each = NamedInt(attribute, "Mode") == 1;
+        IMethodSymbol? combine = null;
         if (!each)
         {
-            var combine = type.GetMembers("Combine").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
+            combine = type.GetMembers("Combine").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
             if (combine is null || combine.Parameters.Length != 2 || combine.Parameters[0].RefKind != RefKind.Ref || combine.Parameters[1].RefKind != RefKind.In
                 || !Symbols.Same(combine.Parameters[0].Type, value) || !Symbols.Same(combine.Parameters[1].Type, value))
             {
@@ -428,7 +429,23 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes };
+        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation) };
+    }
+
+    static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
+    {
+        if (compilation.Options is CSharpCompilationOptions { CheckOverflow: true } || value.Type.SpecialType is not (SpecialType.System_Int32 or SpecialType.System_UInt32)) return false;
+        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax) return false;
+        var body = syntax.ExpressionBody?.Expression ?? (syntax.Body is { Statements.Count: 1 } block && block.Statements[0] is ExpressionStatementSyntax only ? only.Expression : null);
+        if (body is not AssignmentExpressionSyntax set || !(set.IsKind(SyntaxKind.AddAssignmentExpression) || either && set.IsKind(SyntaxKind.SubtractAssignmentExpression))) return false;
+        var path = new Stack<string>();
+        var left = set.Left;
+        for (; left is MemberAccessExpressionSyntax access; left = access.Expression) path.Push(access.Name.Identifier.ValueText);
+        if (left is not IdentifierNameSyntax root || set.Right is not IdentifierNameSyntax added || added.Identifier.ValueText != value.Name) return false;
+        var type = method.Parameters.FirstOrDefault(p => p.Name == root.Identifier.ValueText && p.RefKind == RefKind.Ref)?.Type;
+        while (type is not null && path.Count > 0)
+            type = type.GetMembers(path.Pop()).OfType<IFieldSymbol>().FirstOrDefault(static f => !f.IsStatic && !f.IsVolatile)?.Type;
+        return type is not null && Symbols.Same(type, value.Type);
     }
 
     internal static string MonoidName(int monoid) => monoid switch { 1 => "Sum", 2 => "Max", 3 => "Min", 4 => "Or", 5 => "Pick", _ => "Custom" };

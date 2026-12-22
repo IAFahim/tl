@@ -28,7 +28,7 @@ internal static partial class SystemReader
         var kindContracts = KindContractsOf(compilation);
         if (contracts is null || kindContracts is null) return null;
         var diagnostics = new DiagnosticList(compilation);
-        var kind = ReadKind(type, node, kindContracts, contracts, diagnostics);
+        var kind = ReadKind(type, node, kindContracts, contracts, diagnostics, compilation);
         var applyPlain = new List<bool>(); var idlePlain = new List<bool>();
         if (kind is not null)
         {
