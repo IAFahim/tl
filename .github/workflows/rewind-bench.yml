@@ -19,6 +19,6 @@ jobs:
           TL_REWIND_SHAPES: 10000/4/20/10/2001,10000/4/1/100/2001,100000/4/20/100/2001,1000000/4/100/1000/2001
       - run: bash eng/pure-bench.sh
         env:
-          TL_BENCH_BASE: d1f2ea2
+          TL_BENCH_BASE: 179c0bf
           TL_BENCH_ROUNDS: 1
           TL_BENCH_SHAPES: 10000x40,50000x100,1000000x2

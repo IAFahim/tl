@@ -27,8 +27,6 @@ namespace Tl.Unity
         public BufferTypeHandle<KindEntryProvenance> ProvenanceHandle;
         public ComponentTypeHandle<TimelinePlaying> PlayingHandle;
         [ReadOnly] public ComponentTypeHandle<TimelineClock> ClockHandle;
-        public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
-        public BufferTypeHandle<PlaybackDue> DueHandle;
         [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
         public long DenseClock;
         [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
@@ -72,14 +70,28 @@ namespace Tl.Unity
                 DeferredHandle = manager.GetBufferTypeHandle<DeferredKindPulse>(false),
                 ProvenanceHandle = manager.GetBufferTypeHandle<KindEntryProvenance>(false),
                 ClockHandle = manager.GetComponentTypeHandle<TimelineClock>(true),
-                HorizonHandle = manager.GetComponentTypeHandle<TimelineHorizon>(false),
-                DueHandle = manager.GetBufferTypeHandle<PlaybackDue>(false),
                 Space = dense.Space,
                 DenseClock = dense.Clock,
                 Handles = handles,
                 Swapped = ids,
                 NextKinds = remap ? nextKinds : default,
             }.Run(targets);
+            new ForgetHorizons { HorizonHandle = manager.GetComponentTypeHandle<TimelineHorizon>(false), DueHandle = manager.GetBufferTypeHandle<PlaybackDue>(false) }.Run(targets);
+        }
+
+        [BurstCompile]
+        struct ForgetHorizons : IJobChunk
+        {
+            public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
+            public BufferTypeHandle<PlaybackDue> DueHandle;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                if (chunk.Has(ref HorizonHandle)) UnsafeUtility.MemClear(chunk.GetComponentDataPtrRW(ref HorizonHandle), chunk.Count);
+                if (!chunk.Has(ref DueHandle)) return;
+                var dues = chunk.GetBufferAccessor(ref DueHandle);
+                for (var row = 0; row < chunk.Count; row++) dues[row].Clear();
+            }
         }
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
@@ -132,10 +144,8 @@ namespace Tl.Unity
                     else if (side) cursor.SetHistory(row, i, default);
                     TimelineTicks.Encode(cells + i, clock);
                 }
-                if (!touched) continue;
-                if (chunk.Has(ref PlayingHandle)) chunk.SetComponentEnabled(ref PlayingHandle, row, true);
-                if (chunk.Has(ref HorizonHandle)) ((byte*)chunk.GetComponentDataPtrRW(ref HorizonHandle))[row] = 0;
-                if (chunk.Has(ref DueHandle)) chunk.GetBufferAccessor(ref DueHandle)[row].Clear();
+                if (touched && chunk.Has(ref PlayingHandle))
+                    chunk.SetComponentEnabled(ref PlayingHandle, row, true);
             }
         }
 

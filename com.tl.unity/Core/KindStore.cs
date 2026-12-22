@@ -1329,7 +1329,7 @@ public sealed unsafe partial class KindStore : IDisposable
         }
     }
 
-    static void CopyValue(byte* to, byte* from, int bytes)
+    internal static void CopyValue(byte* to, byte* from, int bytes)
     {
         if (bytes == 4) *(int*)to = *(int*)from;
         else if (bytes == 8) *(long*)to = *(long*)from;
