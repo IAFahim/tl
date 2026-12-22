@@ -235,22 +235,22 @@ public sealed unsafe class Match : IDisposable
     {
         switch (kind)
         {
-            case 1: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].Edges &= ~(plan->Blocks[row].Edges - 1) | 1); break;
-            case 2: Damage(_pure.Table, KindClass.Sum, static (plan, row) => plan->Blocks[row].First++); break;
-            case 3: Damage(_arena.Table, KindClass.Fold, static (plan, row) => { for (var i = 0; i < plan->Levels * plan->Tracks[row].Words; i++) plan->Bits[plan->Tracks[row].At + i] ^= 0xff; }); break;
-            case 4: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Lasts[plan->Blocks[row].First + 2].Values++); break;
-            case 5: Damage(_arena.Table, KindClass.Last, static (plan, row) => plan->Quiet[plan->Blocks[row].First + 2]--); break;
-            case 6: Damage(_pack.Table, KindClass.Sum, static (plan, row) => ((int*)plan->Items)[3 * (plan->Blocks[row].First + 1) + 1]++); break;
+            case 1: Damage(_pure.Table, "sum", static (plan, row) => plan->Blocks[row].Edges &= ~(plan->Blocks[row].Edges - 1) | 1); break;
+            case 2: Damage(_pure.Table, "sum", static (plan, row) => plan->Blocks[row].First++); break;
+            case 3: Damage(_arena.Table, "fold", static (plan, row) => { for (var i = 0; i < plan->Levels * plan->Tracks[row].Words; i++) plan->Bits[plan->Tracks[row].At + i] ^= 0xff; }); break;
+            case 4: Damage(_arena.Table, "last", static (plan, row) => plan->Lasts[plan->Blocks[row].First + 2].Values++); break;
+            case 5: Damage(_arena.Table, "last", static (plan, row) => plan->Lasts[plan->Blocks[row].First + 2].Quiet--); break;
+            case 6: Damage(_pack.Table, "sum", static (plan, row) => ((int*)plan->Items)[3 * (plan->Blocks[row].First + 1) + 1]++); break;
             default: for (var t = 0; t < _shape.Timelines; t++) if (_pose.Table.Plan.Motion.Facts[t].Duration > 2) _pose.Table.Plan.Motion.Facts[t].Duration--; break;
         }
     }
 
     unsafe delegate void Harm(KindPlan* plan, int row);
 
-    static unsafe void Damage<TRow>(OnDemandTable<TRow> table, KindClass kind, Harm harm) where TRow : unmanaged, IOnDemandRow
+    static unsafe void Damage<TRow>(OnDemandTable<TRow> table, string kind, Harm harm) where TRow : unmanaged, IOnDemandRow
     {
         for (var k = 0; k < table.Plan.KindCount; k++)
-            for (var row = 0; table.Plan.Kinds[k].Class == kind && row < 2 * table.Plan.Motion.Timelines; row++)
+            for (var row = 0; (table.Plan.Kinds[k].Folds ? "fold" : table.Plan.Kinds[k].Adds ? "sum" : "last") == kind && row < 2 * table.Plan.Motion.Timelines; row++)
                 if (table.Plan.Kinds[k].Blocks != null && table.Plan.Kinds[k].Has(row)) harm(table.Plan.Kinds + k, row);
     }
 

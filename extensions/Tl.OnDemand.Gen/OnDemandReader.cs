@@ -20,6 +20,9 @@ internal static partial class SystemReader
     {
         if (Contracts(compilation) is null || KindContractsOf(compilation) is not { } contracts) return null;
         var errors = new DiagnosticList(compilation);
+        var core = contracts.Feeds.ContainingAssembly;
+        SyntaxNode? Source(ISymbol part) => Purity.SourceOf(part, compilation);
+        IEnumerable<INamedTypeSymbol> Faces(ITypeSymbol part) => part.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, core));
         void Error(string code, string message) => Symbols.Error(errors, node, code, message);
         var name = Symbols.Name(type).Replace("global::", "");
         var columns = new List<OnDemandColumn>();
@@ -46,7 +49,7 @@ internal static partial class SystemReader
         if (errors.Items.Count != 0) return Row([], []);
         var kinds = new Dictionary<string, (KindDecl Kind, INamedTypeSymbol? Type)>(StringComparer.Ordinal);
         var consumers = new List<(SystemConsumer Consumer, INamedTypeSymbol Type)>();
-        foreach (var candidate in TimelineTypes(compilation, contracts.Feeds.ContainingAssembly))
+        foreach (var candidate in TimelineTypes(compilation, core))
         {
             if (candidate.TypeKind == TypeKind.Struct && candidate.GetAttributes().Any(a => IsKindContract(contracts, a.AttributeClass))
                 && KindOf(compilation, candidate, node)?.KindDecl is { } kind)
@@ -67,6 +70,7 @@ internal static partial class SystemReader
             => reads.ApplyParams.Concat(reads.IdleParams ?? []).FirstOrDefault(p => p.Kind != ConsumerParamKind.Column && changes.ApplyParams.Concat(changes.IdleParams ?? []).Any(c => c.Kind == ConsumerParamKind.Column && c.TypeName == p.TypeName))?.TypeName.Replace("global::", "");
         foreach (var (kind, symbol) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, StringComparer.Ordinal).ThenBy(static k => k.Kind.Id, StringComparer.Ordinal))
         {
+            var apply = symbol is null ? null : ApplyLike(symbol, "Apply");
             var used = kind.ApplyParams.Concat(kind.IdleParams ?? []).ToList();
             int At(ConsumerParam p) => columns.FindIndex(c => c.TypeName == p.TypeName);
             if (!used.Any(p => p.Kind == ConsumerParamKind.Column && At(p) >= 0)) continue;
@@ -87,16 +91,16 @@ internal static partial class SystemReader
                         Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' from '{entity.TypeName.Replace("global::", "")}', which can change between ticks, so its value can't be worked out from time alone. Read that component in the kind's Apply instead, or play its timelines on a PlaybackTable.");
                     if (!owner.GetMembers(feeder.MethodName).Any(m => compilation.IsSymbolAccessibleWithin(m, compilation.Assembly)))
                         Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' but isn't visible here; make it public.");
-                    if (Purity.SourceOf(owner, compilation) is null)
+                    if (Source(owner) is null)
                     {
                         if (!KindProof.Shipped(owner.ContainingAssembly)) Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' from '{owner.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
                         continue;
                     }
                     var time = new Purity(compilation);
-                    var parts = owner.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().Append(owner)
-                        .Where(part => Purity.SourceOf(part, compilation) is not null).SelectMany(part => part.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.GetMembers()).Select(part.FindImplementationForInterfaceMember))
-                        .Concat(owner.GetMembers("Fold")).OfType<IMethodSymbol>().Where(part => Purity.SourceOf(part, compilation) is not null);
-                    if (owner.AllInterfaces.Where(face => Symbols.Same(face.ContainingAssembly, contracts.Feeds.ContainingAssembly)).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().FirstOrDefault(part => Purity.SourceOf(part, compilation) is null && !KindProof.Shipped(part.ContainingAssembly) && part.AllInterfaces.Any(static face => face.Name == "IBlend")) is { } blends)
+                    var parts = Faces(owner).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().Append(owner)
+                        .Where(part => Source(part) is not null).SelectMany(part => Faces(part).SelectMany(static face => face.GetMembers()).Select(part.FindImplementationForInterfaceMember))
+                        .Concat(owner.GetMembers("Fold")).OfType<IMethodSymbol>().Where(part => Source(part) is not null);
+                    if (Faces(owner).SelectMany(static face => face.TypeArguments).OfType<INamedTypeSymbol>().FirstOrDefault(part => Source(part) is null && !KindProof.Shipped(part.ContainingAssembly) && part.AllInterfaces.Any(static face => face.Name == "IBlend")) is { } blends)
                     {
                         Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' and blends with '{blends.Name}' from '{blends.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
                         continue;
@@ -104,8 +108,8 @@ internal static partial class SystemReader
                     if (!owner.GetMembers(feeder.MethodName).OfType<IMethodSymbol>().Concat(parts).All(time.Check))
                         Symbols.Error(errors, time.Where!, "TLGEN204", $"'{method}' feeds kind '{kind.Id}', but its value can't be worked out from time alone: {time.Why}. Change that, or play its timelines on a PlaybackTable.");
                 }
-            var proof = symbol is null ? KindProof.Derived(kind.Derived == DerivedKind.Sum) : Purity.SourceOf(symbol, compilation) is null && KindProof.Shipped(symbol.ContainingAssembly) ? KindProof.ShippedKind(kind.Id) : null;
-            if (proof is null && Purity.SourceOf(symbol!, compilation) is null)
+            var proof = symbol is null ? KindProof.Derived(kind.Derived == DerivedKind.Sum) : Source(symbol) is null && KindProof.Shipped(symbol.ContainingAssembly) ? KindProof.ShippedKind(kind.Id) : null;
+            if (proof is null && Source(symbol!) is null)
                 Error("TLGEN206", $"Kind '{kind.Id}' is in '{symbol!.ContainingAssembly.Name}', whose code can't be checked from here. {Move()}");
             else if (proof is null)
             {
@@ -113,7 +117,7 @@ internal static partial class SystemReader
                 proof = prover.Kind(symbol!, kind.Each);
                 if (proof is null) Refuse(prover.Where!, prover.Why!);
             }
-            if (symbol is not null && ApplyLike(symbol, "Apply")!.Parameters[0].Type is var payload && (Overlap(payload) || payload.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)) Refuse(node, $"its value '{payload.Name}' is nullable or has fields that overlap");
+            if (apply?.Parameters[0].Type is { } payload && (Overlap(payload) || payload.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)) Refuse(node, $"its value '{payload.Name}' is nullable or has fields that overlap");
             foreach (var p in used)
                 if (p.Kind == ConsumerParamKind.Column && Overlap(type.GetMembers(columns[At(p)].Name).OfType<IFieldSymbol>().First().Type)) Refuse(node, $"it changes '{p.TypeName.Replace("global::", "").Split('.').Last()}', whose fields overlap");
             if (errors.Items.Count != before) continue;
@@ -133,10 +137,10 @@ internal static partial class SystemReader
             if (!onRow && proof.Adds)
             {
                 sums.Clear();
-                Spread(ApplyLike(symbol!, "Apply")!.Parameters[0].Type, "", true, compilation, sums);
+                Spread(apply!.Parameters[0].Type, "", true, compilation, sums);
                 sums.RemoveAll(l => !proof.Reads.Any(r => Prover.Covers(r, l.Path.Length == 0 ? "" : "." + l.Path)));
-                if (sums.Count == 0 || sums.Any(static l => l.Shape != LaneShape.Number || !l.Writable)) Refuse(Purity.SourceOf(ApplyLike(symbol!, "Apply")!, compilation)!, "it also reads another component, and its value holds something other than public number fields, so many ticks can't be added up first");
-                else if (!proof.Linear) Refuse(Purity.SourceOf(ApplyLike(symbol!, "Apply")!, compilation)!, "it also reads another component, and what it adds isn't its total, in the same number type, times something, so many ticks can't be added up first");
+                if (sums.Count == 0 || sums.Any(static l => l.Shape != LaneShape.Number || !l.Writable)) Refuse(Source(apply!)!, "it also reads another component, and its value holds something other than public number fields, so many ticks can't be added up first");
+                else if (!proof.Linear) Refuse(Source(apply!)!, "it also reads another component, and what it adds isn't its total, in the same number type, times something, so many ticks can't be added up first");
             }
             foreach (var earlier in chosen)
             {

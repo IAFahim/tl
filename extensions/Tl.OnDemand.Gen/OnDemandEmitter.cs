@@ -65,7 +65,8 @@ internal sealed partial class SystemEmitter
         if (kind.IdleParams is not null) traits.Add("Tl.OnDemandTraits.Idle");
         if (on.Proof.Adds) traits.Add("Tl.OnDemandTraits.Adds");
         if (on.Proof.Adds && !kind.Each && !on.Proof.SumsUp) traits.Add("Tl.OnDemandTraits.Folds");
-        if (on.Proof.Marks || on.Proof.Adds && !on.OnRow) traits.Add("Tl.OnDemandTraits.Marks");
+        if (on.Proof.Marks) traits.Add("Tl.OnDemandTraits.Marks");
+        if (on.Proof.Adds && !on.OnRow) traits.Add("Tl.OnDemandTraits.Reads");
         W($"public Tl.OnDemandTraits Traits => {(traits.Count == 0 ? "Tl.OnDemandTraits.None" : string.Join(" | ", traits))};");
         foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c);
         EmitOnDemandEvaluate(assignment, value, feeders);

@@ -37,9 +37,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
     {
         var plan = Plan.Kinds + kind;
         if (plan->Section < 0) return;
-        var step = new Step<TRow, TKind, TValue, TDelta, TSum> { In = this, Mine = plan, Kind = kind, Code = code };
-        if (plan->Class == KindClass.Sum) step.Gather();
-        else step.Combine();
+        new Step<TRow, TKind, TValue, TDelta, TSum> { In = this, Mine = plan, Kind = kind, Code = code }.Combine();
     }
 }
 
@@ -52,44 +50,6 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
     public TKind Code;
     TValue _total;
     bool _has;
-
-    public void Gather()
-    {
-        var samples = (int)In.Tape->Samples;
-        TSum sum = default;
-        var any = false;
-        for (var q = 0; q < samples + In.Count; q++)
-        {
-            var s = q < samples ? In.Tape->Crossings[q].AsPlayback() : In.Slots[q - samples];
-            if (s.Timeline == 0 || !KindScore.Listed(s.Flags) || (s.Flags & Paused) != 0 || q >= samples && s.Rate != 0) continue;
-            var row = In.Plan.Motion.RowOf(in s);
-            if (!Mine->Has(row)) continue;
-            if ((s.Flags & Began) != 0)
-            {
-                for (var k = In.Plan.Rules.PairStart[s.Timeline - 1]; k < In.Plan.Rules.PairStart[s.Timeline]; k++)
-                {
-                    if (!Span(in s, k, out var value)) continue;
-                    any = true;
-                    Code.Delta(in value, out var delta);
-                    Code.Add(ref sum, in delta, 1);
-                }
-                continue;
-            }
-            var run = Mine->Find(row, In.Plan.Motion.PlaceOf(in s));
-            any |= Mine->Marks && Mine->Quiet[run] == KindPlan.Always;
-            Code.Add(ref sum, in ((SumRun<TDelta, TSum>*)Mine->Items)[run].Slope, 1);
-        }
-        for (var i = 0; i < In.Tape->Count; i++)
-        {
-            if (!Pulse(in In.Tape->Entries[i], out var value)) continue;
-            any = true;
-            Code.Delta(in value, out var delta);
-            Code.Add(ref sum, in delta, 1);
-        }
-        if (Mine->Marks && !any) return;
-        var total = Code.Total(in sum);
-        Code.Merge(in total, Mine->Sample, In.Row);
-    }
 
     public void Combine()
     {

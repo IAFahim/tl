@@ -14,7 +14,7 @@ internal unsafe struct Straight : IOnDemandVisitor
         var plan = History->Plans + kind;
         if (plan->Section < 0) return;
         var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
-        if (plan->Class >= KindClass.Sum)
+        if (plan->Adds)
         {
             reading.Merge(0, History->Ticks, Row);
             return;
@@ -66,7 +66,7 @@ internal unsafe struct Woven : IOnDemandVisitor
         if (_phase == Phase.Find) _last[kind] = 0;
         if (plan->Section < 0) return;
         var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
-        if (plan->Class >= KindClass.Sum)
+        if (plan->Adds)
         {
             if (_phase != Phase.Find) reading.Merge(_after, _until, Row);
         }

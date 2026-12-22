@@ -42,7 +42,7 @@ internal unsafe struct Elapsed
 
     public readonly bool Rests(KindPlan* plan)
     {
-        for (var i = 0; i < Count && plan->Class == KindClass.Last; i++)
+        for (var i = 0; i < Count && !plan->Adds; i++)
         {
             ref readonly var s = ref Slots[i];
             if (s.Timeline == 0 || !KindScore.Listed(s.Flags)) continue;
@@ -180,7 +180,8 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     public void Merge(long after, long until, void* row)
     {
         if (!Sum(after, until, out var sum)) return;
-        var delta = Code.Total(in sum);
+        TDelta delta = Code.Total(in sum), none = default;
+        if ((Code.Traits & OnDemandTraits.Reads) != 0 && new ReadOnlySpan<byte>(&delta, sizeof(TDelta)).SequenceEqual(new ReadOnlySpan<byte>(&none, sizeof(TDelta))) && In->LastBefore(Plan, until) <= after) return;
         Code.Merge(in delta, Plan->Sample, row);
     }
 
@@ -230,7 +231,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
             if (has && !Each) Code.Combine(ref total, in *value);
             else total = *value;
             has = true;
-            if (!Each || Plan->Class != KindClass.Fold) continue;
+            if (!Each || !Plan->Folds) continue;
             Code.Delta(in *value, out var delta);
             Code.Add(ref _each, in delta, 1);
         }
@@ -241,7 +242,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
     bool Sum(long after, long until, out TSum sum)
     {
         sum = default;
-        if (Plan->Class == KindClass.Fold && (Plan->Rough || In->Shared(Plan))) return after == 0 && In->Memos != null ? Resume(until, ref sum) : Compete(after, until, ref sum);
+        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return after == 0 && In->Memos != null ? Resume(until, ref sum) : Compete(after, until, ref sum);
         if (after == 0 && until == In->Ticks)
         {
             if (Plan->Marks && Last() == 0) return false;

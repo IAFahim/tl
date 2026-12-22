@@ -2,8 +2,6 @@ using static Tl.KindStore;
 
 namespace Tl;
 
-internal enum KindClass : byte { Unused, Last, Sum, Fold }
-
 [StructLayout(LayoutKind.Sequential, Size = 16)]
 internal struct Block
 {
@@ -13,8 +11,9 @@ internal struct Block
 
 internal struct LastRun
 {
-    public int Start, Values;
+    public int Start, Values, Quiet;
     public ushort Spans, Pulses;
+    public const int Always = int.MaxValue;
 }
 
 internal struct SumRun<TDelta, TSum> where TDelta : unmanaged where TSum : unmanaged
@@ -37,23 +36,20 @@ internal struct Memo<TSum> where TSum : unmanaged
 
 internal unsafe struct KindPlan
 {
-    public KindClass Class;
-    public bool Marks, Rough;
-    public int Section, Runs;
+    public bool Adds, Folds, Marks, Rough;
+    public int Section;
     public ulong Columns;
     public Block* Blocks;
     public void* Items;
     public LastRun* Lasts;
     public void* Values;
     public void* Sample;
-    public int* Quiet;
     public Track* Tracks;
     public ulong* Bits;
     public void* SpanDeltas;
     public void* PulseDeltas;
     public int Levels, Memo;
     public bool FirstWins, Pulsed;
-    public const int Always = int.MaxValue;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool Has(int row) => Blocks[row].Edges != 0;
@@ -69,8 +65,8 @@ internal unsafe struct KindPlan
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly int QuietAt(int row, int at)
     {
-        var quiet = Quiet[Find(row, at)];
-        return quiet == Always ? at : quiet;
+        var quiet = Lasts[Find(row, at)].Quiet;
+        return quiet == LastRun.Always ? at : quiet;
     }
 }
 
@@ -120,7 +116,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             default(TRow).Kinds(ref build);
             for (var a = 0; a < KindCount; a++)
                 for (var b = 0; b < KindCount; b++)
-                    Tangled |= a != b && Kinds[a].Class == KindClass.Last && Kinds[b].Class != KindClass.Unused && (Kinds[a].Columns & Kinds[b].Columns) != 0;
+                    Tangled |= a != b && !Kinds[a].Adds && Kinds[a].Section >= 0 && Kinds[b].Section >= 0 && (Kinds[a].Columns & Kinds[b].Columns) != 0;
         }
         catch
         {
@@ -244,7 +240,8 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         {
             var plan = Plan.Kinds + kind;
             if (plan->Section < 0) return;
-            plan->Class = (code.Traits & OnDemandTraits.Adds) == 0 ? KindClass.Last : (code.Traits & OnDemandTraits.Folds) == 0 ? KindClass.Sum : KindClass.Fold;
+            plan->Adds = (code.Traits & OnDemandTraits.Adds) != 0;
+            plan->Folds = (code.Traits & OnDemandTraits.Folds) != 0;
             plan->Marks = (code.Traits & OnDemandTraits.Marks) != 0;
             new Maker<TRow, TKind, TValue, TDelta, TSum>(Plan, plan, kind, code).Make();
         }
@@ -256,8 +253,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
 {
     readonly List<TValue> _values = new();
     readonly List<LastRun> _runs = new();
-    readonly List<int> _quiet = new();
-    readonly List<(int Row, int End)> _rows = new();
+    readonly List<(int Row, int First, int End)> _rows = new();
     readonly int _lines = all.Motion.Timelines;
     int _row, _at;
 
@@ -268,9 +264,8 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
             Record();
             if (plan->Marks && _values.Count != 0) plan->Sample = all.Own(_values.GetRange(0, 1));
             Store();
-            if (!plan->Rough || plan->Class != KindClass.Sum) return;
-            plan->Class = KindClass.Fold;
-            Store();
+            plan->Folds |= plan->Rough;
+            if (plan->Folds) Rank();
         }
         catch (Exception e)
         {
@@ -285,6 +280,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         var section = all.Rules.Sec;
         var bit = 1ul << plan->Section;
         var mine = new List<(int Window, int Feeder, LibraryWindow Range)>();
+        var before = 0;
         for (var row = 0; row < 2 * _lines; row++)
         {
             var t = row % _lines;
@@ -301,6 +297,9 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
             }
             var events = section.Events(kinds);
             var quiet = -1;
+            _runs.Add(new() { Start = before });
+            before = duration;
+            var first = _runs.Count;
             for (var at = 0; at < duration; at++)
             {
                 Locate(row, at);
@@ -328,11 +327,12 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
                     continue;
                 }
                 if (run.Spans + run.Pulses != 0) quiet = at;
+                run.Quiet = run.Spans != 0 ? LastRun.Always : quiet;
                 _runs.Add(run);
-                _quiet.Add(run.Spans != 0 ? KindPlan.Always : quiet);
             }
-            _rows.Add((row, _runs.Count));
+            _rows.Add((row, first, _runs.Count));
         }
+        _runs.Add(new() { Start = before });
     }
 
     bool Same(LastRun was, LastRun now)
@@ -348,66 +348,38 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
 
     void Store()
     {
-        var last = plan->Class == KindClass.Last;
-        var fold = plan->Class == KindClass.Fold;
+        var each = (code.Traits & OnDemandTraits.Each) != 0;
         var blocks = new List<Block>(new Block[2 * _lines]);
-        var sums = new List<SumRun<TDelta, TSum>>();
-        var lasts = new List<LastRun>();
-        var quiets = new List<int>();
-        if (last || fold) plan->Values = all.Own(_values);
-        void Edge(int start, TSum total)
+        var sums = all.Own<SumRun<TDelta, TSum>>(_runs.Count);
+        foreach (var (row, first, end) in _rows)
         {
-            if (!last) sums.Add(new() { Start = start, Prefix = total });
-            if (last || fold) lasts.Add(new() { Start = start });
-            quiets.Add(0);
-        }
-        var next = 0;
-        var before = 0;
-        foreach (var (row, end) in _rows)
-        {
-            var duration = all.Motion.Facts[row % _lines].Duration;
+            var duration = all.Motion.FactsOf(row).Duration;
             var edges = new ulong[(duration + 63) >> 6];
-            var front = quiets.Count;
-            Edge(before, default);
-            before = duration;
             TSum prefix = default;
-            for (; next < end; next++)
+            for (var n = first; n < end; n++)
             {
-                var run = _runs[next];
+                var run = _runs[n];
                 Locate(row, run.Start);
-                var until = next + 1 < end ? _runs[next + 1].Start : duration;
-                if (!last)
+                TSum tick = default;
+                TValue total = default;
+                for (var i = 0; i < run.Spans + run.Pulses; i++)
                 {
-                    TSum span = default, pulse = default;
-                    TValue folded = default;
-                    for (var i = 0; i < run.Spans + run.Pulses; i++)
-                    {
-                        var value = _values[run.Values + i];
-                        if (fold)
-                        {
-                            if (i == 0) folded = value;
-                            else code.Combine(ref folded, in value);
-                            if (i + 1 < run.Spans + run.Pulses) continue;
-                            value = folded;
-                        }
-                        code.Delta(in value, out var delta);
-                        if (i < run.Spans) code.Add(ref span, in delta, 1);
-                        else code.Add(ref pulse, in delta, 1);
-                    }
-                    var slope = code.Total(in span);
-                    code.Add(ref prefix, in slope, 1);
-                    code.Add(ref prefix, in pulse, 1);
-                    var first = prefix;
-                    code.Add(ref prefix, in slope, until - 1 - run.Start);
-                    plan->Rough |= code.Rough(in first) || code.Rough(in prefix);
-                    if (!fold && !plan->Marks && run.Pulses == 0 && run.Start != 0 && new ReadOnlySpan<byte>(&slope, sizeof(TDelta)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<TDelta>([sums[^1].Slope])))) continue;
-                    sums.Add(new() { Start = run.Start, Slope = slope, Prefix = first });
+                    if (i == 0 || each) total = _values[run.Values + i];
+                    else code.Combine(ref total, _values[run.Values + i]);
+                    if (!each && i + 1 < run.Spans + run.Pulses) continue;
+                    code.Delta(in total, out var delta);
+                    code.Add(ref tick, in delta, 1);
                 }
-                if (last || fold) lasts.Add(run);
-                quiets.Add(_quiet[next]);
+                var slope = code.Total(in tick);
+                code.Add(ref prefix, in tick, 1);
+                sums[n] = new() { Start = run.Start, Slope = slope, Prefix = prefix };
+                plan->Rough |= code.Rough(in prefix);
+                code.Add(ref prefix, in slope, (n + 1 < end ? _runs[n + 1].Start : duration) - 1 - run.Start);
+                plan->Rough |= code.Rough(in prefix);
                 edges[run.Start >> 6] |= 1ul << run.Start;
             }
-            if (!last) sums[front] = sums[front] with { Prefix = prefix };
+            var front = first - 1;
+            sums[front].Prefix = prefix;
             blocks[row] = new() { Edges = edges[0], First = front, More = blocks.Count - row - 1 };
             front += Pop(edges[0]);
             for (var word = 1; word < edges.Length; word++)
@@ -416,13 +388,10 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
                 front += Pop(edges[word]);
             }
         }
-        Edge(before, default);
         plan->Blocks = all.Own(blocks);
-        if (last || fold) plan->Lasts = all.Own(lasts);
-        if (!last) plan->Items = all.Own(sums);
-        plan->Runs = quiets.Count;
-        if (fold) Rank();
-        if (last || plan->Marks) plan->Quiet = all.Own(quiets);
+        plan->Lasts = all.Own(_runs);
+        plan->Values = all.Own(_values);
+        plan->Items = sums;
     }
 
     void Rank()
@@ -432,27 +401,26 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         if ((code.Traits & OnDemandTraits.Each) != 0) return;
         var seen = new Dictionary<string, int>(StringComparer.Ordinal);
         var values = new List<TValue>();
-        var at = new int[2 * plan->Runs];
-        var spans = all.Own<TDelta>(plan->Runs);
-        var pulses = all.Own<TDelta>(plan->Runs);
+        var at = new int[2 * _runs.Count];
+        Array.Fill(at, -1);
+        var spans = all.Own<TDelta>(_runs.Count);
+        var pulses = all.Own<TDelta>(_runs.Count);
         var pulsed = false;
-        var line = -2;
-        for (var i = 0; i < at.Length; i++)
-        {
-            var run = plan->Lasts[i >> 1];
-            if ((i & 1) == 0 && run.Start == 0) line++;
-            if (line >= 0) Locate(_rows[line].Row, run.Start);
-            var first = run.Values + (i & 1) * run.Spans;
-            var count = (i & 1) == 0 ? run.Spans : run.Pulses;
-            at[i] = -1;
-            if (count == 0) continue;
-            pulsed |= (i & 1) != 0;
-            var total = _values[first];
-            for (var n = 1; n < count; n++) code.Combine(ref total, _values[first + n]);
-            code.Delta(in total, out ((i & 1) == 0 ? spans : pulses)[i >> 1]);
-            at[i] = Known(total);
-            for (var n = 0; count > 1 && n < count; n++) Known(_values[first + n]);
-        }
+        foreach (var (row, from, end) in _rows)
+            for (var i = 2 * from; i < 2 * end; i++)
+            {
+                var run = _runs[i >> 1];
+                Locate(row, run.Start);
+                var first = run.Values + (i & 1) * run.Spans;
+                var count = (i & 1) == 0 ? run.Spans : run.Pulses;
+                if (count == 0) continue;
+                pulsed |= (i & 1) != 0;
+                var total = _values[first];
+                for (var n = 1; n < count; n++) code.Combine(ref total, _values[first + n]);
+                code.Delta(in total, out ((i & 1) == 0 ? spans : pulses)[i >> 1]);
+                at[i] = Known(total);
+                for (var n = 0; count > 1 && n < count; n++) Known(_values[first + n]);
+            }
         int Known(TValue value)
         {
             var key = Convert.ToBase64String(new ReadOnlySpan<byte>(&value, sizeof(TValue)));
