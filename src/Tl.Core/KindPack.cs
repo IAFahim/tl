@@ -89,8 +89,8 @@ internal unsafe struct PackField
 {
     internal const int Refs = 9;
     internal PackOp Op;
-    internal int At, Size, Count, Lane, Back;
-    internal uint Minus;
+    internal int At, Size, Count, Lane, Back, Direct;
+    internal uint Minus, Mask;
     internal bool Flip;
     internal float Scale;
     internal byte* Table;
@@ -98,7 +98,7 @@ internal unsafe struct PackField
     internal fixed byte Up[Refs];
 }
 
-internal enum PackOp : byte { Int, Scaled, Float, Table }
+internal enum PackOp : byte { Int, Float, Table }
 
 internal unsafe struct PackKind
 {
@@ -170,6 +170,7 @@ internal unsafe struct KindPack
 
     internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
 
+    [MethodImpl(Optimized)]
     internal void Turn(int step)
     {
         Clock += step;
@@ -182,6 +183,7 @@ internal unsafe struct KindPack
         }
     }
 
+    [MethodImpl(Optimized)]
     internal void Spread()
     {
         for (var v = 0; v < 2 * Timelines; v++)
@@ -207,6 +209,7 @@ internal unsafe struct KindPack
         Free4(p->Word, p->Fields, p->Kind, p);
     }
 
+    [MethodImpl(Inline)]
     internal readonly ulong Has(int kind, byte* record, ulong rows)
     {
         ref readonly var k = ref Kind[kind];
@@ -215,32 +218,40 @@ internal unsafe struct KindPack
         return has & rows;
     }
 
-    readonly int* Sum(PackField* f, byte* record, int* room)
+    [MethodImpl(Inline)]
+    readonly int* Sum(PackField* f, byte* record, ulong rows, int* room)
     {
         if (f->Op == PackOp.Float) return (int*)(record + Words * 512 + f->Lane * 256);
-        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, room);
+        PackKernels.Sum((ushort*)record, f, _back && !Mixed && f->Flip ? ~f->Minus : f->Minus, rows, room);
         return room;
     }
 
+    [MethodImpl(Inline)]
     internal readonly int* Lane(int kind, byte* record, int at, int* room)
     {
         var f = Fields + Kind[kind].First;
         while (at < f->At || at >= f->At + f->Size) f++;
-        if (f->Op != PackOp.Table) return Sum(f, record, room);
+        if (f->Op != PackOp.Table || f->Mask != 0 && at == f->Direct) return Sum(f, record, ~0ul, room);
         PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
         return room;
     }
 
+    [MethodImpl(Inline)]
     internal readonly void Read(int kind, byte* record, ulong rows, void* into)
     {
         ref readonly var k = ref Kind[kind];
+        if (k.Bytes == 4 && Fields[k.First] is { Op: PackOp.Int, Size: 4 })
+        {
+            Sum(Fields + k.First, record, rows, (int*)into);
+            return;
+        }
         var room = stackalloc int[64];
         for (var i = 0; i < k.Count; i++)
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
             if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
-            else PackKernels.Put((byte*)Sum(f, record, room), f->Size, rows, to, k.Bytes);
+            else PackKernels.Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
         }
     }
 }
