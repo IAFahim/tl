@@ -234,6 +234,7 @@ namespace Tl.Unity
             {
                 Frame = (ushort*)KindDense.Zeroed(2L * Tables->Words * Tables->Cells + 4 * PackTables.Pad) + PackTables.Pad;
                 if (Tables->Floats != 0) Rise = (float*)KindDense.Zeroed(4L * Tables->Floats * Tables->Cells + 128);
+                for (var i = 0; i < Tables->Floats * Tables->Cells; i++) Rise[i] = -0f;
             }
             KindPackKernels.Spread(Tables, Now, Used, Back, Frame, Rise);
             for (var v = 0; v < 2 * Tables->Timelines; v++)
@@ -354,7 +355,7 @@ namespace Tl.Unity
 
         public int Settle(global::Tl.Playback* slots, int count, global::Tl.Playback* into)
         {
-            if (Space == null) return 0;
+            if (Space == null) return -1;
             count = math.min(count, KindDense.MaxSlots);
             DenseSlots.Read(Space, Clock, slots, count, into);
             return count;
