@@ -1153,6 +1153,27 @@ namespace KindPure
         }
 
         [Test]
+        public unsafe void BusyPulseListsKeepTheirRoom()
+        {
+            const int Rows = 1500;
+            using var world = new PureWorld(Rows, _first, false);
+            for (var row = 0; row < Rows; row++) world.Start(row, PureControls.Loop, 1);
+            using var libraries = world.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            var index = libraries.GetSingleton<TimelineLibrary>().Kinds;
+            var room = 0;
+            for (var step = 0; step < 200; step++)
+            {
+                world.Step(true);
+                world.Entities.CompleteAllTrackedJobs();
+                var now = 0;
+                for (var lane = 0; lane < index.KindCount * index.ThreadCount; lane++) now = Math.Max(now, index.PulseLanes[lane].Capacity);
+                if (step > 60) Assert.AreEqual(room, now, "step " + step);
+                room = now;
+            }
+            Assert.Greater(room, 1024);
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);

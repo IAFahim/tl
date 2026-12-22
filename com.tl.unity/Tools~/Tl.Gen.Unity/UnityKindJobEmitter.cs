@@ -730,7 +730,7 @@ namespace Tl.Gen.Unity
             }
             W(writer, "i = end;");
             W(writer, "}");
-            W(writer, "lane->Count = kept;");
+            W(writer, "lane->Keep(kept);");
             W(writer, "if (kept > 0) global::System.Threading.Interlocked.Increment(ref Index.SpillCount[Kind]);");
             W(writer, "}");
             W(writer, "}");
