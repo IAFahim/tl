@@ -6,7 +6,7 @@ public enum PackOp : byte
 {
     Start, Stop, StopInstance, StopChannel, StopAll, Pause, Resume, Seek, Reverse,
     PauseChannel, ResumeChannel, SeekChannel, ReverseChannel, Speed, SpeedChannel, Reset,
-    Pulse, Enable, Bind, Tune, Apply, Peek, Flip, Skip, Twice, Short, Snap, Detour, Reload,
+    Pulse, Enable, Bind, Tune, Apply, Peek, Flip, Skip, Twice, Short, Snap, Detour, Reload, Poke,
 }
 
 public readonly record struct PackAct(PackOp Op)
@@ -42,7 +42,7 @@ public sealed record PackReference(string Name, Action<KindStore> Set);
 public sealed class PackTally
 {
     public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames;
-    public readonly long[] Ops = new long[(int)PackOp.Reload + 1];
+    public readonly long[] Ops = new long[(int)PackOp.Poke + 1];
     public readonly SortedSet<string> Unwritten = new(StringComparer.Ordinal), Written = new(StringComparer.Ordinal);
 
     public void Saw(string field, bool written)
@@ -158,12 +158,12 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         (PackOp.Start, 16), (PackOp.Speed, 40), (PackOp.SpeedChannel, 10), (PackOp.Stop, 5), (PackOp.Pause, 4), (PackOp.Resume, 4), (PackOp.Seek, 5), (PackOp.Reverse, 5),
     ];
 
-    static readonly (PackOp, int)[] Few = [(PackOp.Flip, 4), (PackOp.Peek, 20)];
+    static readonly (PackOp, int)[] Few = [(PackOp.Flip, 4), (PackOp.Peek, 20), (PackOp.Poke, 20)];
 
     static readonly (PackOp, int)[] World =
     [
         (PackOp.Flip, 15), (PackOp.Peek, 30), (PackOp.Skip, 40), (PackOp.Twice, 15), (PackOp.Short, 15), (PackOp.Pulse, 120), (PackOp.Enable, 60),
-        (PackOp.Snap, 25), (PackOp.Detour, 30), (PackOp.Reload, 5), (PackOp.Apply, 80), (PackOp.Bind, 25), (PackOp.Tune, 40),
+        (PackOp.Snap, 25), (PackOp.Detour, 30), (PackOp.Reload, 5), (PackOp.Apply, 80), (PackOp.Bind, 25), (PackOp.Tune, 40), (PackOp.Poke, 40),
     ];
 
     public static readonly PackProfile[] All =
@@ -318,6 +318,7 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
                 if (_frame == 0) Later(new(op), random.Chance(300) ? random.Between(40, 200) : random.Between(1, 20));
                 return;
             case PackOp.Peek: Add(new(op) { Entity = e, At = at }); return;
+            case PackOp.Poke: Add(new(op) { Entity = e, A = random.Below(script.Slots), B = random.Below(100) }); return;
             case PackOp.Skip:
                 Add(new(op) { A = system });
                 for (var n = _frame == 0 ? random.Below(6) : 0; n > 0; n--) Later(new(op) { A = system }, n);

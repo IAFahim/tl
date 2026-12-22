@@ -37,9 +37,9 @@ public sealed unsafe partial class KindStore
     ulong* _unpacked;
     ulong* _tries;
     ulong** _allowed;
-    bool _mixes, _mixing, _deep;
+    bool _mixes, _mixing, _deep, _waited;
     int _packEpoch = -1, _valuesEpoch;
-    int _packStep, _packTurned, _packLead;
+    int _packStep, _packTurned, _packLead, _packFresh;
     ulong _packLive, _packOwed;
     ulong _packFirst, _packLater, _packKeep;
     int* _packFrom;
@@ -177,6 +177,7 @@ public sealed unsafe partial class KindStore
         _shapes = null;
         _unpacked = null;
         _laneKinds = 0;
+        _waited = false;
     }
 
     void BuildPack()
@@ -209,6 +210,7 @@ public sealed unsafe partial class KindStore
 
     void Retry()
     {
+        _packFresh = _packStep + 32;
         if (_tries != null) new Span<ulong>(_tries, _players.PlayingWords).Fill(~0ul);
     }
 
@@ -220,7 +222,7 @@ public sealed unsafe partial class KindStore
 
     internal void Seal()
     {
-        if (_packOwed != 0) Owe();
+        Pay();
         for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
             for (var bits = _packed[w]; bits != 0; bits &= bits - 1) Settle((w << 6) + Tz(bits));
     }
@@ -245,7 +247,7 @@ public sealed unsafe partial class KindStore
     [MethodImpl(Optimized)]
     internal void Settle(int entity)
     {
-        if ((_sides[entity >> 6].Fixed >> entity & 1) != 0) return;
+        if (_players.Settled || (_sides[entity >> 6].Fixed >> entity & 1) != 0) return;
         var slots = _players.SlotsOf(entity);
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
         {
@@ -257,9 +259,14 @@ public sealed unsafe partial class KindStore
 
     internal void Undense(int entity)
     {
-        if (_packOwed != 0) Owe();
+        Pay();
         Settle(entity);
         Leave(entity);
+    }
+
+    internal void Pay()
+    {
+        if (_packOwed != 0) Owe();
     }
 
     void Owe()
@@ -350,6 +357,11 @@ public sealed unsafe partial class KindStore
             _packLive = _packLists = 0;
             return false;
         }
+        if (_shapes == null && !_waited)
+        {
+            _waited = true;
+            return false;
+        }
         if (_packEpoch != _valuesEpoch || _mixes != _mixing || _packBound != Bound) BuildPack();
         return _pack != null;
     }
@@ -428,6 +440,7 @@ public sealed unsafe partial class KindStore
     void Repack(int step, int first, int end)
     {
         var to = (ushort)(_players.DenseClock + step);
+        var rest = _packStep - _packFresh > 0 ? 255 : 31;
         for (var w = first; w < end; w++)
         {
             var c = _chunks + w;
@@ -444,7 +457,7 @@ public sealed unsafe partial class KindStore
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
             }
-            if ((_packStep - w & 127) == 0 && packed != 0 && packed == _players.PlayingBits[w])
+            if ((_packStep - w & rest) == 0 && packed != 0 && packed == _players.PlayingBits[w])
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;

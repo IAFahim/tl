@@ -97,6 +97,26 @@ public sealed unsafe partial class KindStore
         _tries[entity >> 6] |= 1ul << entity;
     }
 
+    void Compare()
+    {
+        for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
+            for (var bits = _packed[w] & ~_sides[w].Fixed; bits != 0; bits &= bits - 1)
+            {
+                var e = (w << 6) + Tz(bits);
+                var slots = _players.SlotsOf(e);
+                for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                    if (CellOf(e, i) != Held(slots + i)) { Touch(e); break; }
+            }
+    }
+
+    int Held(Playback* s)
+    {
+        if (!Shows(s)) return KindPack.Empty;
+        var t = s->Timeline - 1;
+        var reverse = (s->Flags & Reverse) != 0;
+        return t < _pack->Timelines && s->Tick < _pack->Duration[t] && _pack->First[reverse ? t + _pack->Timelines : t] != 0 ? _pack->CellOf(t, reverse, s->Tick, 0) : -1;
+    }
+
     static bool Shows(Playback* s) => s->Timeline != 0 && s->Rate == 0 && KindScore.Listed(s->Flags) && (s->Flags & Paused) == 0;
 
     ulong Bound => _players.Params.Bound == 0 ? 0 : _boundKinds;

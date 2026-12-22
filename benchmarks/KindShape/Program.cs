@@ -187,13 +187,14 @@ unsafe
             Array.Sort(samples);
             medians.Add(samples[measure / 2]);
             var h = TlStateHash.Begin();
+            _ = players.SystemPlaying;
             for (var e = 0; e < rows; e++)
             {
                 h.Float(pure ? pureMotion[e].X : motion[e].X);
                 h.Float(pure ? pureMotion[e].Y : motion[e].Y);
                 h.Int(pure ? pureStamina[e].Value : stamina[e].Value);
                 h.Int(pure ? pureHealth[e].Value : health[e].Value);
-                h.Slots(players.View, players, e);
+                h.Slots(players.SystemView, players, e);
             }
             if (run != 0 && h.Value != hash) throw new InvalidOperationException("The benchmark produced different state across repeated runs.");
             hash = h.Value;
@@ -220,7 +221,7 @@ unsafe
             }
             kindBytes = 0;
             for (var k = 0; k < store.KindCount; k++) kindBytes += store.GetStats(k).BytesPerRow;
-            playerBytes = players.View.SlotsPerEntity * 8L + 4;
+            playerBytes = players.SlotsPerEntity * 8L + 4;
             scoreBytes = ScoreBytes(store);
             valueBytes = ValueBytes(store);
         }
