@@ -123,11 +123,23 @@ namespace PureBench
                 turn = Math.Max(turn, Since(start));
             }
             turnBytes = GC.GetAllocatedBytesForCurrentThread() - turnBytes;
+            var busy = new double[32];
+            for (var i = 0; i < busy.Length; i++)
+            {
+                for (var row = i / 2; row < rows; row += 100)
+                    game.Request(row, i % 2 == 0 ? global::Tl.RequestOp.Start : global::Tl.RequestOp.Stop, 7, 0);
+                var start = Stopwatch.GetTimestamp();
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+                busy[i] = Since(start);
+            }
+            Array.Sort(busy);
+            var end = game.Hash();
             if (writer == null) return;
             var line = string.Format(CultureInfo.InvariantCulture,
-                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} turn={22:F2} ms turnAlloc={23} | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16}",
+                "TlPureBench: arm={0} shape={1}x{2} workers={3} step={4:F3} mean={5:F3} min={6:F3} max={7:F3} ms | tick={20:F3} kinds={21:F3} ms | world={8:F0} first={9:F0} second={10:F1} third={11:F1} warmest={12:F2} turn={22:F2} ms turnAlloc={23} busy={24:F3} ms | alloc={13} heldPerRow={14:F0} rssPerRow={15:F0} chunkRows={16} chunks={17} dense={18} hash={19:X16} end={25:X16}",
                 arm, rows, active, JobsUtility.JobWorkerCount, samples[measure / 2], mean, samples[0], samples[measure - 1], built, first - built, second - first, third - slept, warmest,
-                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, packed, hash, ticks[measure / 2], reads[measure / 2], turn, turnBytes);
+                allocated, (double)bytes / rows, grown * 1048576.0 / rows, chunks.ChunkCapacity, chunks.ChunkCount, packed, hash, ticks[measure / 2], reads[measure / 2], turn, turnBytes, busy[16], end);
             writer.WriteLine(line);
             writer.Flush();
             UnityEngine.Debug.Log(line);
