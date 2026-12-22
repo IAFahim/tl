@@ -1025,6 +1025,38 @@ namespace KindPure
         }
 
         [Test]
+        public void PackedRowsThatGainAClockGoOnAtTheirTick([Values] bool lazyFirst)
+        {
+            using var dense = new PureWorld(3, _first, null, false, lazyFirst ? PureRows.Lazy : PureRows.Eager, true);
+            using var plain = new PureWorld(3, _first, null, false, lazyFirst ? PureRows.Lazy : PureRows.Eager, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < 3; row++)
+                {
+                    if (lazyFirst) world.Entities.RemoveComponent<TimelineHorizon>(world.Rows[row]);
+                    world.Start(row, PureControls.Loop, (ushort)(5 * row));
+                }
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == 9)
+                {
+                    Assert.AreEqual(3, dense.DenseRows());
+                    foreach (var world in worlds)
+                        foreach (var row in world.Rows)
+                        {
+                            world.Entities.AddComponent<TimelineHorizon>(row);
+                            if (lazyFirst) continue;
+                            world.Entities.AddComponent<TimelineClock>(row);
+                            world.Entities.AddBuffer<PlaybackDue>(row);
+                        }
+                }
+                foreach (var world in worlds) world.Step(true);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.AreEqual(0, dense.DenseRows());
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);

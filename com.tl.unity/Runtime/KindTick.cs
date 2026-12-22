@@ -273,6 +273,7 @@ namespace Tl.Unity
                 {
                     clocks = (ushort*)chunk.GetNativeArray(ref ClockHandle).GetUnsafePtr();
                     dues = chunk.GetBufferAccessor(ref DueHandle);
+                    if (Space != null && (playbackChanged || chunk.DidOrderChange(LastSystemVersion))) Unpack(in chunk);
                 }
                 else
                     Unclock(in chunk, count);
@@ -414,7 +415,7 @@ namespace Tl.Unity
                     return;
                 }
                 if (settleParamRows)
-                    for (var row = 0; row < count; row++) SettleParamRow(playbacks[row], horizons, row);
+                    for (var row = 0; row < count; row++) Unpack(playbacks[row], horizons, row);
                 if (clocks == null && horizons == null)
                 {
                     var allPlaying = count <= 64
@@ -882,7 +883,15 @@ namespace Tl.Unity
             KindPackKernels.Look(Pack->Tables, Pack->Now, StepDir < 0, slots, counts, rows0, rows1, block->Lanes, (int)(DenseTo - block->From), block->Window);
         }
 
-        void SettleParamRow(DynamicBuffer<Playback> buffer, byte* horizons, int row)
+        void Unpack(in ArchetypeChunk chunk)
+        {
+            var playbacks = chunk.GetBufferAccessorRO(ref PlaybackHandle);
+            for (var row = 0; row < chunk.Count; row++)
+                if (DenseSlots.IsDense((global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr(), playbacks[row].Length))
+                    Unpack(chunk.GetBufferAccessor(ref PlaybackHandle)[row], null, row);
+        }
+
+        void Unpack(DynamicBuffer<Playback> buffer, byte* horizons, int row)
         {
             var slots = (global::Tl.Playback*)buffer.GetUnsafePtr();
             if (!DenseSlots.IsDense(slots, buffer.Length)) return;
