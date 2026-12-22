@@ -8,7 +8,7 @@ namespace Tl;
 
 internal static unsafe class PackKernels
 {
-    const int Lanes = 64;
+    const int Lanes = 64, Ticks = KindPack.Ahead;
 
     [MethodImpl(Optimized)]
     internal static void Ramp(int* to, int duration, int now, int from, bool backward)
@@ -93,40 +93,30 @@ internal static unsafe class PackKernels
         {
             var sums = Vector512.Create(word.Sums);
             var rank = Vector512.Create(word.Rank);
-            var b = Vector512.Create((ushort)second);
-            var c = Vector512.Create((ushort)third);
-            Vector512<ushort> a0 = default, a1 = default, b0 = default, b1 = default, c0 = default, c1 = default, k0 = default, k1 = default;
-            for (var k = 0; k < count; k++)
+            for (var i = 0; i < Ticks; i += 32)
             {
-                var at = spans + starts[k];
-                var x = Vector512.Load(at);
-                var y = Vector512.Load(at + 32);
-                k0 = Top<T>(k0, x, rank);
-                k1 = Top<T>(k1, y, rank);
-                x &= sums;
-                y &= sums;
-                a0 += x;
-                a1 += y;
-                b0 += Avx512BW.ShiftRightLogicalVariable(x, b);
-                b1 += Avx512BW.ShiftRightLogicalVariable(y, b);
-                c0 += Avx512BW.ShiftRightLogicalVariable(x, c);
-                c1 += Avx512BW.ShiftRightLogicalVariable(y, c);
+                Vector512<ushort> a = default, b = default, c = default, best = default;
+                for (var k = 0; k < count; k++)
+                {
+                    var x = Vector512.Load(spans + starts[k] + i);
+                    best = Top<T>(best, x, rank);
+                    x &= sums;
+                    a += x;
+                    b += x >> second;
+                    c += x >> third;
+                }
+                (a - (b << second)).Store(row + i);
+                (b - (c << third - second)).Store(row + Ticks + i);
+                c.Store(row + 2 * Ticks + i);
+                (best >> key).Store(row + 3 * Ticks + i);
             }
-            (a0 - (b0 << second)).Store(row);
-            (a1 - (b1 << second)).Store(row + 32);
-            (b0 - (c0 << third - second)).Store(row + 64);
-            (b1 - (c1 << third - second)).Store(row + 96);
-            c0.Store(row + 128);
-            c1.Store(row + 160);
-            (k0 >> key).Store(row + 192);
-            (k1 >> key).Store(row + 224);
             return;
         }
         if (Vector128.IsHardwareAccelerated)
         {
             var sums = Vector256.Create(word.Sums);
             var rank = Vector256.Create(word.Rank);
-            for (var i = 0; i < 64; i += 16)
+            for (var i = 0; i < Ticks; i += 16)
             {
                 Vector256<ushort> a = default, b = default, c = default, best = default;
                 for (var k = 0; k < count; k++)
@@ -139,14 +129,14 @@ internal static unsafe class PackKernels
                     c += x >> third;
                 }
                 (a - (b << second)).Store(row + i);
-                (b - (c << third - second)).Store(row + 64 + i);
-                c.Store(row + 128 + i);
-                (best >> key).Store(row + 192 + i);
+                (b - (c << third - second)).Store(row + Ticks + i);
+                c.Store(row + 2 * Ticks + i);
+                (best >> key).Store(row + 3 * Ticks + i);
             }
             return;
         }
 #endif
-        for (var i = 0; i < 64; i++)
+        for (var i = 0; i < Ticks; i++)
         {
             int a = 0, b = 0, c = 0;
             ushort best = 0;
@@ -160,9 +150,9 @@ internal static unsafe class PackKernels
                 c += sum >> third;
             }
             row[i] = (ushort)(a - (b << second));
-            row[64 + i] = (ushort)(b - (c << third - second));
-            row[128 + i] = (ushort)c;
-            row[192 + i] = (ushort)(best >> key);
+            row[Ticks + i] = (ushort)(b - (c << third - second));
+            row[2 * Ticks + i] = (ushort)c;
+            row[3 * Ticks + i] = (ushort)(best >> key);
         }
     }
 
@@ -170,26 +160,9 @@ internal static unsafe class PackKernels
     internal static void Ahead(int* starts, int count, float* spans, float* row)
     {
 #if NET
-        if (Vector512.IsHardwareAccelerated)
-        {
-            Vector512<float> a = Vector512.Create(-0f), b = a, c = a, d = a;
-            for (var k = 0; k < count; k++)
-            {
-                var at = spans + starts[k];
-                a += Vector512.Load(at);
-                b += Vector512.Load(at + 16);
-                c += Vector512.Load(at + 32);
-                d += Vector512.Load(at + 48);
-            }
-            a.Store(row);
-            b.Store(row + 16);
-            c.Store(row + 32);
-            d.Store(row + 48);
-            return;
-        }
         if (Vector128.IsHardwareAccelerated)
         {
-            for (var i = 0; i < 64; i += 16)
+            for (var i = 0; i < Ticks; i += 16)
             {
                 Vector256<float> a = Vector256.Create(-0f), b = a;
                 for (var k = 0; k < count; k++)
@@ -204,7 +177,7 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < 64; i++)
+        for (var i = 0; i < Ticks; i++)
         {
             var a = -0f;
             for (var k = 0; k < count; k++) a += spans[starts[k] + i];
@@ -221,24 +194,24 @@ internal static unsafe class PackKernels
             for (var field = 0; field < 4; field++)
                 for (var j = 0; j < count; j += 8)
                     for (var e = 0; e < 64; e += 8)
-                        Block(rows + e * 256 + field * 64 + j, window + (nint)j * stride + field * 128 + e * 2, stride, Math.Min(8, count - j));
+                        Block(rows + e * 4 * Ticks + field * Ticks + j, window + (nint)j * stride + field * 128 + e * 2, stride, Math.Min(8, count - j));
             return;
         }
 #endif
-        for (var e = 0; e < 64; e++) Turn(rows + e * 256, window + e * 2, stride, count);
+        for (var e = 0; e < 64; e++) Turn(rows + e * 4 * Ticks, window + e * 2, stride, count);
     }
 
     internal static void Turn(ushort* row, byte* lane, int stride, int count)
     {
         for (var j = 0; j < count; j++, lane += stride)
-            for (var field = 0; field < 4; field++) *(ushort*)(lane + field * 128) = row[field * 64 + j];
+            for (var field = 0; field < 4; field++) *(ushort*)(lane + field * 128) = row[field * Ticks + j];
     }
 
 #if NET
     [MethodImpl(Inline)]
     static void Block(ushort* from, byte* to, nint stride, int count)
     {
-        const int Lane = 256;
+        const int Lane = 4 * Ticks;
         var a = Vector256.Create(Vector128.Load(from), Vector128.Load(from + 4 * Lane));
         var b = Vector256.Create(Vector128.Load(from + Lane), Vector128.Load(from + 5 * Lane));
         var c = Vector256.Create(Vector128.Load(from + 2 * Lane), Vector128.Load(from + 6 * Lane));
