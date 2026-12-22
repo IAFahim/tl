@@ -57,8 +57,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindTable** _tables;
     PulseQueue* _queues;
     ulong* _mask;
-    int* _offset;
-    int* _rows;
+    ulong** _ranks;
     ulong* _closure;
     uint* _pairs;
     int* _pairStart;
@@ -452,9 +451,11 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal int RowOf(int entity, int kind)
     {
-        var mask = _mask[entity];
-        if ((mask & (1ul << kind)) == 0) return -1;
-        return _rows[_offset[entity] + Pop(mask & ((1ul << kind) - 1))];
+        if ((_mask[entity] >> kind & 1) == 0) return -1;
+        var rank = _ranks[kind];
+        if (rank == null) return entity;
+        rank += entity >> 6 << 1;
+        return (int)rank[1] + Pop(rank[0] & (1ul << entity) - 1);
     }
 
     internal void ValidateStart(int entity, ushort timeline)
@@ -1124,16 +1125,9 @@ public sealed unsafe partial class KindStore : IDisposable
                 for (var n = 0; n < map.Length; n++)
                     if (map[n] >= 0 && (_reach![e] & (1ul << n)) != 0) _mask[e] |= 1ul << map[n];
         }
-        _offset = Zeroed<int>(entities);
-        var refs = 0;
         _reachable = 0;
-        for (var e = 0; e < entities; e++)
-        {
-            _offset[e] = refs;
-            refs += Pop(_mask[e]);
-            _reachable |= _mask[e];
-        }
-        _rows = Zeroed<int>(Math.Max(1, refs));
+        for (var e = 0; e < entities; e++) _reachable |= _mask[e];
+        _ranks = (ulong**)Zeroed((nuint)kindCap * (nuint)sizeof(nint));
         _tables = (KindTable**)Zeroed((nuint)kindCap * (nuint)sizeof(nint));
         _queues = Zeroed<PulseQueue>(kindCap);
         for (var o = 0; o < _kindCount; o++)
@@ -1155,12 +1149,12 @@ public sealed unsafe partial class KindStore : IDisposable
             if (count == 0) continue;
             var members = Zeroed<int>(count);
             var member = 0;
+            var rank = count == entities ? null : Zeroed<ulong>(2 * _players.PlayingWords);
             for (var e = 0; e < entities; e++)
             {
-                var found = _mask[e] & bits;
-                if (found == 0) continue;
-                for (; found != 0; found &= found - 1)
-                    _rows[_offset[e] + Pop(_mask[e] & ((1ul << Tz(found)) - 1))] = member;
+                if (rank != null && (e & 63) == 0) rank[(e >> 6 << 1) + 1] = (ulong)member;
+                if ((_mask[e] & bits) == 0) continue;
+                if (rank != null) rank[e >> 6 << 1] |= 1ul << e;
                 members[member++] = e;
             }
             var grouped = row.GroupNameLength != 0;
@@ -1168,7 +1162,11 @@ public sealed unsafe partial class KindStore : IDisposable
             var stride = (grouped ? KindEntry.GroupBytes : KindEntry.Bytes) + (int)((largest + 3u) & ~3u);
             var table = KindTable.Create(o, new ReadOnlySpan<int>(members, count), (int)inline, stride, grouped);
             AlignedFree(members);
-            for (; bits != 0; bits &= bits - 1) _tables[Tz(bits)] = table;
+            for (; bits != 0; bits &= bits - 1)
+            {
+                _tables[Tz(bits)] = table;
+                _ranks[Tz(bits)] = rank;
+            }
         }
         var tlCap = Math.Max(1, _timelineCount);
         _closure = Zeroed<ulong>(tlCap);
@@ -1366,10 +1364,11 @@ public sealed unsafe partial class KindStore : IDisposable
             if (_pulseValues != null) _pulseValues[k].Free();
             if (_capturedPulses != null) AlignedFree(_capturedPulses[k].Start);
         }
-        Free4(_mask, _offset, _capturedPulses);
+        for (var k = 0; _ranks != null && k < _kindCount; k++) if (_owner[k] == k) AlignedFree(_ranks[k]);
+        Free4(_mask, _ranks, _capturedPulses);
         _capturedPulses = null;
         _capturedPulseMask = 0;
-        Free4(_rows, _closure, _pairs, _pairStart);
+        Free4(_closure, _pairs, _pairStart);
         for (var i = 0; i < _crossings.Capacity; i++) AlignedFree(_crossings.Items[i].Value.Items);
         if (_crossingPool != null)
             for (var i = 0; i < 13; i++) AlignedFree(_crossingPool[i].Items);
@@ -1383,7 +1382,8 @@ public sealed unsafe partial class KindStore : IDisposable
         Free4(_pulseMasks, _pulseHits, _pulseValues, _closedEntity);
         _pulseBits = null;
         _pulseMasks = _closedEntity = _mask = _closure = null;
-        _offset = _rows = _pairStart = _windowBase = _pulseBase = null;
+        _ranks = null;
+        _pairStart = _windowBase = _pulseBase = null;
         _pairs = _spanMeta = null;
         _listed = null;
         _tables = null;
