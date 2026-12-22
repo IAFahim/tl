@@ -7,11 +7,24 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <IsPackable>false</IsPackable>
     <Version>$(TlVersion)</Version>
+    <Authors>IAFahim</Authors>
+    <Description>Reads tl timeline values only when asked, with cheap ticks and rollback.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
+    <PackageReadmeFile>on-demand.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" />
+    <ProjectReference Include="..\Tl.OnDemand.Gen\Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+    <None Include="..\Tl.OnDemand.Gen\bin\$(Configuration)\netstandard2.0\Tl.OnDemand.Gen.dll" Pack="true" PackagePath="analyzers\dotnet\cs" Visible="false" />
+    <None Include="..\..\docs\on-demand.md" Pack="true" PackagePath="\" Visible="false" />
     <InternalsVisibleTo Include="Tl.OnDemand.Tests" />
   </ItemGroup>
+  <Target Name="PinTlCore" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
 </Project>

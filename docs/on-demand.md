@@ -97,6 +97,8 @@ Problems the compiler can see are build errors:
 </ItemGroup>
 ```
 
+That is for a game that builds tl from source. `dotnet pack extensions/Tl.OnDemand -c Release` makes a package with both parts, for a game that installs `Tl.CSharp`. Its version must match exactly.
+
 It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. It doesn't run in Burst yet.
 
 ## What it costs
