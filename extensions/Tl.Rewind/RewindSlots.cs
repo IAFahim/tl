@@ -89,7 +89,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     internal static ulong Expect(Playback s, RewindClock passed, LibraryTimeline* timelines, int count)
     {
         var flags = s.Flags;
-        if (passed.Steps == 0 || (uint)(s.Timeline - 1) >= (uint)count || (flags & (Stopping | Paused | Ended | StartPending | ReenterPending | Began)) != 0)
+        if (passed.Steps == 0 || (uint)(s.Timeline - 1) >= (uint)count || (flags & (Stopping | Paused | Ended | StartPending | ReenterPending | Began)) != 0 || (s.Phase & PlaybackRules.Owes) != 0)
             return Word(s);
         var moved = (flags & Reverse) != 0 ? -passed.Time : passed.Time;
         if (s.Rate != 0)

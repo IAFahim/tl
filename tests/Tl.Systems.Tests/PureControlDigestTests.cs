@@ -48,8 +48,8 @@ public sealed class PureControlDigestTests
     static FieldInfo StoreField(string name) => typeof(KindStore).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     [Theory]
-    [InlineData("Returned", 28)]
-    [InlineData("Parked", 20)]
+    [InlineData("Returned", 0)]
+    [InlineData("Parked", 3)]
     [InlineData("Handed", 31)]
     public void PromotionCreditsOnlyCrossingsAndTheForwardBegin(string motion, int expected)
     {
@@ -175,16 +175,16 @@ public sealed class PureControlDigestTests
     }
 
     [Theory]
-    [InlineData(0, 0xEEEDD7E633288DF3UL)]
-    [InlineData(1, 0x7761CFF143A233BEUL)]
-    [InlineData(2, 0xC716AB32D9ABDAB9UL)]
-    [InlineData(3, 0xF13FADDBE4C91692UL)]
-    [InlineData(4, 0xACFCB48118D71CEEUL)]
-    [InlineData(5, 0x349B466DE8A0CD66UL)]
-    [InlineData(6, 0xC7D9EDBF1CA8A407UL)]
-    [InlineData(7, 0x5984392BE60FF5B1UL)]
-    [InlineData(8, 0xF466A78B946CA864UL)]
-    [InlineData(9, 0xCA840499B24EF729UL)]
+    [InlineData(0, 0x46C3A144CA694A55UL)]
+    [InlineData(1, 0xF9CFD126001C22B4UL)]
+    [InlineData(2, 0xAAB1444C41377584UL)]
+    [InlineData(3, 0x208479AC0FE21F60UL)]
+    [InlineData(4, 0xFA1F0FA309C3C59FUL)]
+    [InlineData(5, 0x2F2EC7E83945565FUL)]
+    [InlineData(6, 0xA68AC080F87DA2DDUL)]
+    [InlineData(7, 0x1BC545887B96745BUL)]
+    [InlineData(8, 0xAB00EF7042E8A1E6UL)]
+    [InlineData(9, 0x17A0694E80D4247EUL)]
     public void EachUnityControlScriptHashesLikeThePinnedDotNetDigest(int control, ulong pinned)
     {
         var controls = Host.Value.GetType("KindPure.PureControls", true)!;

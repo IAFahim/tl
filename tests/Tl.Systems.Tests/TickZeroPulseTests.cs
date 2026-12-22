@@ -11,7 +11,7 @@ public sealed unsafe class TickZeroPulseTests
     [InlineData(ClipEvent.Start)]
     [InlineData(ClipEvent.End)]
     [InlineData(ClipEvent.Marker)]
-    public void FiniteBackwardExitKeepsOnlyTheDeliveredPulse(ClipEvent trigger)
+    public void FiniteBackwardExitUndoesTheDeliveredPulse(ClipEvent trigger)
     {
         using var game = new Trial(trigger);
         game.Start(Source);
@@ -21,11 +21,11 @@ public sealed unsafe class TickZeroPulseTests
 
         game.Step(false);
         game.AssertSlot(0, 0, 0);
-        game.AssertEffects(3, 1);
+        game.AssertEffects(0, 2);
     }
 
     [Fact]
-    public void BackwardWrapKeepsThePulseFromTickZero()
+    public void BackwardWrapUndoesThePulseFromTickZero()
     {
         using var game = new Trial(loops: true);
         game.Start(Source);
@@ -35,11 +35,11 @@ public sealed unsafe class TickZeroPulseTests
 
         game.Step(false);
         game.AssertSlot(0, Source, 3);
-        game.AssertEffects(3, 1);
+        game.AssertEffects(0, 2);
     }
 
     [Fact]
-    public void BackwardNextReturnKeepsTheSuccessorsTickZeroPulse()
+    public void BackwardNextReturnUndoesTheSuccessorsTickZeroPulse()
     {
         using var game = new Trial(next: true);
         game.Start(Predecessor);
@@ -54,11 +54,11 @@ public sealed unsafe class TickZeroPulseTests
 
         game.Step(false);
         game.AssertSlot(0, Predecessor, 1);
-        game.AssertEffects(3, 1);
+        game.AssertEffects(0, 2);
     }
 
     [Fact]
-    public void ReverseBeforeFirstAdvanceParksWithThePulseStillApplied()
+    public void ReverseBeforeFirstAdvanceParksWithThePulseUndone()
     {
         using var game = new Trial();
         game.Start(Source);
@@ -70,7 +70,7 @@ public sealed unsafe class TickZeroPulseTests
         game.Step();
         game.AssertSlot(0, Source, 0);
         Assert.True(PlaybackRules.IsParked(game.Slot(0).Flags));
-        game.AssertEffects(3, 1);
+        game.AssertEffects(0, 2);
     }
 
     [Fact]
@@ -91,13 +91,13 @@ public sealed unsafe class TickZeroPulseTests
         game.Step(false);
         game.AssertSlot(0, Source, 1, 42);
         game.AssertSlot(1, 0, 0);
-        game.AssertEffects(6, 2);
+        game.AssertEffects(3, 3);
 
         game.Start(Source, 9);
         game.Step();
         game.AssertSlot(0, Source, 2, 42);
         game.AssertSlot(1, Source, 0, 9);
-        game.AssertEffects(9, 3);
+        game.AssertEffects(6, 4);
     }
 
     public enum Edit { FullPublish, SwapSource, SwapWitness, ReplaceMarker, RemoveMarker, RebindParameter, RemoveSecondKind }
@@ -117,7 +117,7 @@ public sealed unsafe class TickZeroPulseTests
     [InlineData(Edit.RebindParameter, true)]
     [InlineData(Edit.RemoveSecondKind, false)]
     [InlineData(Edit.RemoveSecondKind, true)]
-    public void BackwardExitKeepsEffectsAfterSourceOrReachChanges(Edit edit, bool secondDisabled)
+    public void BackwardExitCrossesTickZeroWithTheCurrentSourceUnlessAReloadCameBetween(Edit edit, bool secondDisabled)
     {
         var trigger = edit is Edit.ReplaceMarker or Edit.RemoveMarker ? ClipEvent.Marker : ClipEvent.Start;
         var reenters = edit is Edit.FullPublish or Edit.SwapSource or Edit.SwapWitness or Edit.RemoveSecondKind;
@@ -138,6 +138,11 @@ public sealed unsafe class TickZeroPulseTests
         game.AssertSlot(0, Source, 0);
         Assert.Equal(reenters, (game.Slot(0).Flags & PlaybackFlags.ReenterPending) != 0);
 
+        if (edit == Edit.RemoveMarker)
+        {
+            Assert.Throws<InvalidOperationException>(() => game.Step(false));
+            return;
+        }
         game.Step(false);
         if (reenters)
         {
@@ -145,16 +150,19 @@ public sealed unsafe class TickZeroPulseTests
             Assert.Equal(PlaybackFlags.ReenterPending | PlaybackFlags.Began, game.Slot(0).Flags);
             game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
             game.Step(false);
+            game.AssertSlot(0, 0, 0);
+            game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
+            return;
         }
         game.AssertSlot(0, 0, 0);
-        game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
+        game.AssertEffects(3 - 5, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
 
         if (edit == Edit.RebindParameter)
         {
             game.Start(Source);
             game.Step();
             game.AssertSlot(0, Source, 0);
-            game.AssertEffects(8, 2, secondDisabled ? 3 : 6, secondDisabled ? 1 : 2);
+            game.AssertEffects(3, 3, expectedSecondary, expectedSecondaryCalls + 2);
         }
     }
 

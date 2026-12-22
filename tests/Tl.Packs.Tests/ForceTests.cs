@@ -9,7 +9,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class ForceTests
 {
-    internal const ulong Pinned = 16993713455929553462UL;
+    internal const ulong Pinned = 15566890362647659068UL;
 
     internal static string Root()
     {

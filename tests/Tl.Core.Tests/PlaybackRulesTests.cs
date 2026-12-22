@@ -605,12 +605,13 @@ public unsafe class PlaybackRulesTests
         Apply(ref slots, RequestOp.Reverse, 3, 0);
         Assert.Equal(PlaybackFlags.Ended, slots[0].Flags);
         Apply(ref slots, RequestOp.ReverseChannel, 2, 1);
-        Assert.Equal(PlaybackFlags.Reverse | PlaybackFlags.StartPending, slots[0].Flags);
-        Assert.Equal(7, slots[0].Tick);
+        Assert.Equal(PlaybackFlags.Reverse, slots[0].Flags);
+        Assert.Equal((7, 16, PlaybackRules.Owes), (slots[0].Tick, slots[0].Rate, slots[0].Phase));
         Apply(ref slots, RequestOp.Reverse, 4, 1);
         Assert.Equal(PlaybackFlags.Ended | PlaybackFlags.Reverse, slots[1].Flags);
         Apply(ref slots, RequestOp.Reverse, 4, 0);
-        Assert.Equal(PlaybackFlags.StartPending, slots[1].Flags);
+        Assert.Equal(PlaybackFlags.None, slots[1].Flags);
+        Assert.Equal((0, 16, PlaybackRules.Owes), (slots[1].Tick, slots[1].Rate, slots[1].Phase));
         Assert.Equal(0, slots.Purged);
     }
 

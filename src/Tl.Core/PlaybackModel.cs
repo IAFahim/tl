@@ -118,7 +118,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     SparseRows<MotionHistory> _history;
     SparseRows<uint> _keys;
     internal ushort Clock;
-    internal bool Forward = true, Frozen;
+    internal bool Forward = true, Frozen, Back;
     ulong* _dense;
     internal ushort DenseClock;
     internal int Time, Steps;
@@ -630,6 +630,8 @@ public sealed unsafe class PlaybackTable : IDisposable
             if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
             _kinds?.Forget();
         }
+        var back = m.Of(Back);
+        if (m.Installing) Back = back;
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
         m.Io(_counts, _entities * 4L);
         m.Io(_spilled, _spilledWords * 8L);
@@ -654,6 +656,21 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.End();
     }
 
+    internal void Face(bool forward)
+    {
+        if (Back != forward) return;
+        Thaw();
+        for (var e = 0; e < _entities; e++)
+        {
+            if (_counts[e] == 0) continue;
+            Settle(e);
+            var slots = SlotsOf(e);
+            for (var i = 0; i < _counts[e]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
+        }
+        if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
+        Back = !forward;
+    }
+
     internal void Move(int time, int steps)
     {
         DenseClock = (ushort)(DenseClock + time - Time);
@@ -664,7 +681,8 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Rest(PlaybackImage m)
     {
         var dropped = m.Of(DroppedStarts);
-        if (m.Installing) DroppedStarts = dropped;
+        var back = m.Of(Back);
+        if (m.Installing) (DroppedStarts, Back) = (dropped, back);
         RequestQueue.Image(_consumer, m);
         RequestQueue.Image(_pending, m);
         ClosingList.Image(_closing, m);

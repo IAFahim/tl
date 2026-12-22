@@ -62,6 +62,36 @@ public static unsafe class PlaybackRules
     }
 
     public const PlaybackFlags Parked = StartPending | Ended;
+    internal const byte Owes = 0x40;
+
+    internal static void Turn(ref Playback slot, bool startsPending)
+    {
+        if (slot.Timeline == 0 || (slot.Flags & Stopping) != 0 || (slot.Flags & StartPending) != 0 && (startsPending || IsParked(slot.Flags))) return;
+        slot.Phase ^= Owes;
+        if (slot.Rate == 0) slot.Rate = 16;
+        else if ((slot.Phase & Owes) == 0) Plain(ref slot);
+    }
+
+    static void Plain(ref Playback slot)
+    {
+        if (slot.Rate == 16 && (slot.Phase & 15) == 0) slot.Rate = 0;
+    }
+
+    internal static bool Turns(ref Playback slot)
+    {
+        if ((slot.Flags & (ReenterPending | Began)) == ReenterPending) slot.Phase &= 0xFF ^ Owes;
+        if ((slot.Phase & Owes) != 0) return true;
+        Plain(ref slot);
+        return false;
+    }
+
+    internal static bool Stay(ref Playback slot)
+    {
+        var landed = (slot.Flags & (ReenterPending | Began)) == (ReenterPending | Began);
+        slot.Flags &= ~(ReenterPending | Began);
+        slot.Phase &= 0xFF ^ Owes;
+        return landed;
+    }
 
     [MethodImpl(Inline)]
     public static bool IsParked(PlaybackFlags flags) => (flags & Parked) == Parked;
@@ -217,7 +247,7 @@ public static unsafe class PlaybackRules
         return -1;
     }
 
-    static ushort Clamp(ushort tick, uint duration, bool loop)
+    internal static ushort Clamp(ushort tick, uint duration, bool loop)
         => (ushort)(loop ? tick % duration : Math.Min(tick, duration - 1));
 
     public static bool Seek<TSlots>(ref TSlots slots, LibraryTimeline* timelines, int timelineCount, int index, ushort at) where TSlots : struct, IPlaybackSlots
@@ -239,6 +269,7 @@ public static unsafe class PlaybackRules
         }
         slot.Tick = tick;
         slot.Phase = 0;
+        Plain(ref slot);
         slot.Flags = (slot.Flags & (PF.Reverse | Paused | HasSideState)) | ReenterPending;
         return true;
     }
@@ -247,9 +278,10 @@ public static unsafe class PlaybackRules
     {
         if (index < 0) return false;
         ref var slot = ref slots[index];
+        if ((slot.Flags & PF.Reverse) != 0 != reverse) Turn(ref slot, slots.StartsPending);
         var flags = reverse ? slot.Flags | PF.Reverse : slot.Flags & ~PF.Reverse;
         if ((flags & Parked) == Ended && (uint)(slot.Timeline - 1) < (uint)timelineCount && slot.Tick == (reverse ? timelines[slot.Timeline - 1].Duration - 1 : 0))
-            flags = (flags & ~Ended) | StartPending;
+            flags &= ~Ended;
         slot.Flags = flags;
         return true;
     }
@@ -259,15 +291,17 @@ public static unsafe class PlaybackRules
         if (index < 0) return false;
         ref var slot = ref slots[index];
         slot.Rate = sixteenths == 16 ? (byte)0 : sixteenths > 255 ? (byte)255 : (byte)sixteenths;
-        if (slot.Rate == 0) slot.Phase = 0;
+        if (slot.Rate != 0) return true;
+        slot.Phase &= Owes;
+        if (slot.Phase != 0) slot.Rate = 16;
         return true;
     }
 
     [MethodImpl(Inline)]
-    public static int Crossings(in Playback slot) => slot.Rate == 0 ? 1 : (slot.Phase + slot.Rate) >> 4;
+    public static int Crossings(in Playback slot) => slot.Rate == 0 ? 1 : ((slot.Phase & 15) + slot.Rate) >> 4;
 
     [MethodImpl(Inline)]
-    public static int Crossed(in Playback slot) => slot.Rate == 0 ? 1 : slot.Rate <= slot.Phase ? 0 : (slot.Rate - slot.Phase + 15) >> 4;
+    public static int Crossed(in Playback slot) => slot.Rate == 0 ? 1 : slot.Rate <= (slot.Phase & 15) ? 0 : (slot.Rate - (slot.Phase & 15) + 15) >> 4;
 
     public static int Rewind(ref Playback slot, int crossed, LibraryTimeline* timelines, int timelineCount, bool forward)
     {
@@ -289,8 +323,8 @@ public static unsafe class PlaybackRules
     public static int Cross(ref Playback slot)
     {
         if (slot.Rate == 0) return 1;
-        var sum = slot.Phase + slot.Rate;
-        slot.Phase = (byte)(sum & 15);
+        var sum = (slot.Phase & 15) + slot.Rate;
+        slot.Phase = (byte)(slot.Phase & 0xF0 | sum & 15);
         return sum >> 4;
     }
 

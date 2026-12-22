@@ -1247,7 +1247,7 @@ public sealed unsafe class KindRunTests : IDisposable
     }
 
     [Fact]
-    public void AForwardPulseStaysAppliedAfterExitingTickZero()
+    public void AForwardPulseIsUndoneWhenRewindExitsTickZero()
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
         using var players = new PlaybackTable(1) { KeepHandovers = true };
@@ -1261,7 +1261,7 @@ public sealed unsafe class KindRunTests : IDisposable
 
         world.Tick(players, false);
         movement.Run(world, players, false);
-        Assert.Equal(3, stamina[0].Value);
+        Assert.Equal(0, stamina[0].Value);
     }
 
     [Fact]

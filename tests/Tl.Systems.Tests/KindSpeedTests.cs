@@ -59,7 +59,7 @@ public sealed unsafe class KindSpeedTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void BackwardExitKeepsThePulsesFromEnabledKinds(bool loop)
+    public void BackwardExitUndoesThePulsesOfTheKindsThatAreEnabled(bool loop)
     {
         var timeline = new TypedTimeline
         {
@@ -107,11 +107,9 @@ public sealed unsafe class KindSpeedTests
         for (var run = 0; run < 2; run++)
         {
             world.Tick(players, false);
-            Assert.Equal(0, damage->Length[0]);
-            Assert.Equal(0, stat->Length[0]);
             movement.Run(world, players, false);
             vitals.Run(world, players, false);
-            Assert.Equal(loop ? 9 : 0, stamina[0].Value);
+            Assert.Equal(loop ? 0 : -9, stamina[0].Value);
             Assert.Equal(-5, health[0].Value);
             if (loop)
             {
@@ -122,7 +120,7 @@ public sealed unsafe class KindSpeedTests
                 Assert.Equal(-1, stat->Provenance(0, 0).Direction);
                 movement.Run(world, players, false);
                 vitals.Run(world, players, false);
-                Assert.Equal(0, stamina[0].Value);
+                Assert.Equal(-9, stamina[0].Value);
             }
             players.Restore(image);
             stamina[0].Value = loop ? 9 : 0;
@@ -248,7 +246,7 @@ public sealed unsafe class KindSpeedTests
             Assert.Equal(slow.Players.View.SlotOf(0, 0)->Tick, fast.Players.View.SlotOf(0, 0)->Tick);
         }
         Assert.Equal(PlaybackRules.Parked | PlaybackFlags.Reverse, fast.Players.View.SlotOf(0, 0)->Flags);
-        Assert.Equal(6f, fast.Motion[0].Y);
+        Assert.Equal(0f, fast.Motion[0].Y);
     }
 
     [Fact]

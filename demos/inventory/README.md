@@ -14,12 +14,12 @@ dotnet run --project tools/Tl.Bake -- run demos/inventory/inventory.scene.json -
 ```
 
 ```
-step 900 hash=5587164737162803482
+step 900 hash=8222215225378437402
   player Bag: Wood 0, Stone 0, Plank 0, Potion 0, Sword 0, Coin 0, Key 0, Gem 0
 ...
-step 1500 hash=3685127046838425096
+step 1500 hash=10516927754258945544
   player Bag: Wood 1, Stone 3, Plank 2, Potion 1, Sword 1, Coin 10, Key 0, Gem 1
-hash=3685127046838425096 steps=1500 entities=1
+hash=10516927754258945544 steps=1500 entities=1
 ```
 
 `tl run` bakes `tl.project.json` in memory (the result is byte-identical to the Inventory pack's pinned `inventory.tlib`), loads
@@ -27,7 +27,7 @@ the pack dll, runs its generated system and prints the state hash (`docs/json-fo
 
 ## What is checked
 
-`tests/Tl.Packs.Tests/SceneRunTests.cs`: empty bag after the rewind, the final bag above, hash 3685127046838425096 on every run.
+`tests/Tl.Packs.Tests/SceneRunTests.cs`: empty bag after the rewind, the final bag above, hash 10516927754258945544 on every run.
 `packs/Inventory/Tests/InventorySceneTests.cs` runs the same scene JSON in a Unity world (Burst jobs) and expects the same hash.
 
 ## Speed
