@@ -45,9 +45,12 @@ def noticed():
 
 def main():
     missed = []
+    chosen = {int(number) for number in sys.argv[1:]} or set(range(1, len(BUGS) + 1))
     if noticed():
         sys.exit("the tests fail before any bug is planted")
     for number, (name, right, wrong) in enumerate(BUGS, 1):
+        if number not in chosen:
+            continue
         path = SOURCE / name
         text = path.read_text(encoding="utf-8")
         if text.count(right) != 1:
@@ -60,7 +63,7 @@ def main():
         print(f"{number:2} {'noticed' if found else 'MISSED '} {name}: {right.strip()}", flush=True)
         if not found:
             missed.append(number)
-    print(f"{len(BUGS) - len(missed)} of {len(BUGS)} planted bugs noticed")
+    print(f"{len(chosen) - len(missed)} of {len(chosen)} planted bugs noticed")
     return 1 if missed else 0
 
 
