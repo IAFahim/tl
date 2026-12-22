@@ -39,7 +39,8 @@ public sealed unsafe class RewindBuffer : IDisposable
         _ring = rewindTicks + 2;
         _limit = maxBytes;
         _frames = (Frame*)NativeMemory.AllocZeroed((nuint)_ring, (nuint)sizeof(Frame));
-        _slots = new(players, _ring);
+        _slots = new(players, _ring, maxBytes);
+        if (maxBytes != 0) _rests.Within(maxBytes);
         RewindTicks = rewindTicks;
         Restart();
     }
@@ -74,7 +75,7 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(column);
         Open();
-        _columns.Add(RewindColumn.Of(column, _ring));
+        _columns.Add(RewindColumn.Of(column, _ring).Within(_limit));
         return this;
     }
 
@@ -82,7 +83,7 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         if (column == null) throw new ArgumentNullException(nameof(column));
         Open();
-        _columns.Add(new(typeof(T).Name, typeof(T), (byte*)column, (long)count * sizeof(T), _ring));
+        _columns.Add(new RewindColumn(typeof(T).Name, typeof(T), (byte*)column, (long)count * sizeof(T), _ring).Within(_limit));
         return this;
     }
 
@@ -142,7 +143,7 @@ public sealed unsafe class RewindBuffer : IDisposable
             {
                 foreach (var (type, at) in kinds._columns)
                     if (!_left.Contains(type) && !_columns.Exists(column => column.Type == type))
-                        _columns.Add(new(type.Name, type, (byte*)at, (long)_players.EntityCapacity * RuntimeHelpers.SizeOf(type.TypeHandle), _ring, zero));
+                        _columns.Add(new RewindColumn(type.Name, type, (byte*)at, (long)_players.EntityCapacity * RuntimeHelpers.SizeOf(type.TypeHandle), _ring, zero).Within(_limit));
                 _store = kinds._columns.Count;
             }
             if (!_columns.Exists(column => column.Type == null))
@@ -150,8 +151,8 @@ public sealed unsafe class RewindBuffer : IDisposable
                 {
                     var table = kinds.Table(k);
                     if (table == null) continue;
-                    if (table->Kind == k) _columns.Add(new("enabled", null, (byte*)table->Enabled, table->Words * 8L, _ring));
-                    _columns.Add(new("listed", null, (byte*)kinds.ListedOf(k), table->Words * 8L, _ring));
+                    if (table->Kind == k) _columns.Add(new RewindColumn("enabled", null, (byte*)table->Enabled, table->Words * 8L, _ring).Within(_limit));
+                    _columns.Add(new RewindColumn("listed", null, (byte*)kinds.ListedOf(k), table->Words * 8L, _ring).Within(_limit));
                 }
         }
         var h = _players.Params.Header;
@@ -176,7 +177,7 @@ public sealed unsafe class RewindBuffer : IDisposable
         }
         if (length == 0) return;
         if (Latest != Oldest) Shorten(Latest);
-        _params[i] = new("params", null, live, length, _ring);
+        _params[i] = new RewindColumn("params", null, live, length, _ring).Within(_limit);
     }
 
     public void Record()
@@ -290,9 +291,9 @@ public sealed unsafe class RewindBuffer : IDisposable
         Looking = tick != Latest;
     }
 
-    public bool Back() => GoTo(Now - 1);
+    public bool Back(long ticks = 1) => GoTo(Now - ticks);
 
-    public bool Forward() => Looking && GoTo(Now + 1);
+    public bool Forward(long ticks = 1) => Looking && GoTo(Math.Min(Now + ticks, Latest));
 
     public void Return() => GoTo(Latest);
 

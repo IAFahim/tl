@@ -47,6 +47,12 @@ internal sealed unsafe class RewindColumn : IDisposable
 
     internal bool Looking { get; private set; }
 
+    internal RewindColumn Within(long limit)
+    {
+        if (limit != 0) _log.Within(limit);
+        return this;
+    }
+
     internal long Bytes => _log.Bytes + (long)_blocks * (Block + 8) + _ring * 8L;
 
     internal byte* Present => _shadow;

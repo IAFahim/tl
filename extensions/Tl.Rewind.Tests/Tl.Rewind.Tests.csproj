@@ -21,5 +21,6 @@
     <ProjectReference Include="..\..\tests\Tl.Systems.Tests\Tl.Systems.Tests.csproj" />
     <Compile Remove="RewindHost.cs" />
     <EmbeddedResource Include="RewindHost.cs" />
+    <None Update="PublicApi.approved.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

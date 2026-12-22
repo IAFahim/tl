@@ -42,8 +42,9 @@ internal sealed unsafe class RewindSlots : IDisposable
     RewindLog _log;
     long _since, _spilled;
 
-    internal RewindSlots(PlaybackTable players, int ring)
+    internal RewindSlots(PlaybackTable players, int ring, long limit)
     {
+        if (limit != 0) _log.Within(limit);
         _players = players;
         _ring = ring;
         _stride = players.SlotsPerEntity;

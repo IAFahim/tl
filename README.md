@@ -166,7 +166,7 @@ dotnet run -c Release --no-build
 dotnet run -c Release --no-build -- --verify
 ```
 
-You see the hero run, jump exactly back to the takeoff height, and hand over to `run`; the slider's mid-slide button press detonates the barrel on the action channel; `--verify` proves `Jump_lands_exactly_where_it_took_off`, exact rewind within the rising clip, and a stable state hash across two 600-step runs. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+You see the hero run, jump exactly back to the takeoff height, and hand over to `run`; the slider's mid-slide button press detonates the barrel on the action channel; `--verify` proves `Jump_lands_exactly_where_it_took_off`, exact rewind within the rising clip, and a stable state hash across two 600-step runs. When time turns around, the tick it turns on is undone first, tick zero included.
 
 No game behaviour lives in tl. The jump-arc math is `Jump.Evaluate` (toolbox, once per clip type); pressing Attack to detonate is the host setting one `InputState` cell (gameplay, your ECS); sliding into a barrel needs no slide-specific code — the designer arranged an `InputWindow` clip plus a `Cue`/`Stomp` pair the toolbox already provided.
 
@@ -257,6 +257,10 @@ Any code can send any verb to any entity: a healer's cast event starts "healing_
 ## Values on demand
 
 `OnDemandTable` is an optional package for games that read only a few values each tick, or roll back often. A value is worked out when something reads it, so a tick costs almost nothing. [On-demand values](docs/on-demand.md) has the calls, the kinds it accepts, what it costs and when not to use it.
+
+## Go back in time
+
+`RewindBuffer` is an optional package that remembers the last 1,000 ticks, or as many as you ask for. One call goes back to any of them and everything tl changed is as it was, one-shot hits and finished timelines included. Step through the past one tick at a time, return to the present, or play on from there, for example to put in a shot that arrived 40 ticks late. It stores only what changed, and a game without one pays nothing. [Go back in time](docs/rewind.md) has the calls, what it costs and what it doesn't cover.
 
 ## Generated reports
 

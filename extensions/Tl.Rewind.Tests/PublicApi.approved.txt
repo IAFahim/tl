@@ -1,0 +1,22 @@
+type Tl.RewindBuffer
+  Method Boolean Again(Int64, System.Action)
+  Method Boolean Back(Int64)
+  Method Void Dispose()
+  Method Boolean Forward(Int64)
+  Method Boolean GoTo(Int64)
+  Method Tl.RewindBuffer Keep[T](T[])
+  Method Tl.RewindBuffer Keep[T](T*, Int32)
+  Property System.Collections.Generic.IEnumerable`1[System.String] Kept
+  Property Int64 Latest
+  Method Tl.RewindBuffer Leave[T]()
+  Property Boolean Looking
+  Property Int64 NativeBytes
+  Property Int64 Now
+  Property Int64 Oldest
+  Method T Read[T](Int32, Int64)
+  Method Void Record()
+  Property Boolean Repeating
+  Method Void Resume()
+  Method Void Return()
+  Method Void Rewind(Int64)
+  Property Int32 RewindTicks

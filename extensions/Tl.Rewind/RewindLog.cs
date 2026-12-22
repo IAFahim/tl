@@ -15,10 +15,12 @@ internal unsafe struct RewindLog
 
     Page* _pages;
     Page* _spares;
-    int _slots, _spare;
+    int _slots, _spare, _largest;
     long _first, _next;
 
     internal long Bytes { get; private set; }
+
+    internal void Within(long limit) => _largest = (int)Math.Clamp(limit / 256, FirstPage, LastPage);
 
     internal readonly ulong End => _next == _first ? (ulong)_first << AtBits : (ulong)(_next - 1) << AtBits | (uint)At(_next - 1)->Used;
 
@@ -55,7 +57,7 @@ internal unsafe struct RewindLog
         if (_spare != 0 && _spares[_spare - 1].Room >= bytes) page = _spares[--_spare];
         else
         {
-            page.Room = Math.Max(bytes, _next == _first ? FirstPage : Math.Min(LastPage, At(_next - 1)->Room * 2));
+            page.Room = Math.Max(bytes, _next == _first ? FirstPage : Math.Min(_largest == 0 ? LastPage : _largest, At(_next - 1)->Room * 2));
             page.Data = (byte*)NativeMemory.AlignedAlloc((nuint)page.Room, 64);
             Bytes += page.Room;
         }
@@ -66,7 +68,7 @@ internal unsafe struct RewindLog
 
     void Free(Page page)
     {
-        if (_spare < Spares && page.Room == LastPage) { _spares[_spare++] = page; return; }
+        if (_largest == 0 && _spare < Spares && page.Room == LastPage) { _spares[_spare++] = page; return; }
         Bytes -= page.Room;
         NativeMemory.AlignedFree(page.Data);
     }

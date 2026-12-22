@@ -125,9 +125,15 @@ When an entity's kind set misses a kind the timeline (or its `next` chain) feeds
 
 ## Rewinding a handover
 
-A slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
+A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a [rewind buffer](rewind.md), which turns it on. Without it the playback parks at tick zero of the timeline it is on.
 
-A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. Backward exit itself calls neither the feeder nor `Apply` for that pulse.
+With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
+
+## Turning around
+
+When a playback or the whole world turns around, the first step in the new direction crosses the tick the playback stands on, and then moves. So the last tick that was played is undone first, tick zero included: its spans, clip starts and ends, markers and pulses run once more with `frame.Direction` at -1. Turning forward again plays it again. Going back as many steps as you went forward undoes every tick, and an effect that adds its value times `frame.Direction` ends where it began. A seek, a start or a stop between the two turns forgives the tick that was owed.
+
+Backward play calls your `Apply` with the opposite direction. A value that a kind sets, clamps or multiplies does not come back that way. The [rewind buffer](rewind.md) brings back every kind of value.
 
 The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
 

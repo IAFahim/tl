@@ -105,6 +105,7 @@ jobs:
           dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
           dotnet test tests/Tl.Params.Tests/Tl.Params.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
           dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
+          dotnet test extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
 
   fuzz:
     runs-on: ubuntu-latest
@@ -148,9 +149,11 @@ jobs:
       - run: dotnet build tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet build benchmarks/KindShape/KindShape.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet build extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
+      - run: dotnet build extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj -c Release -m:1 -p:NuGetAudit=false
       - run: dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release --no-build -p:NuGetAudit=false
       - run: dotnet test tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj -c Release --no-build -p:NuGetAudit=false
       - run: dotnet test extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj -c Release --no-build -p:NuGetAudit=false
+      - run: dotnet test extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj -c Release --no-build -p:NuGetAudit=false
       - run: dotnet run --project benchmarks/KindShape -c Release --no-build -- --domain pure --rows 1000 --active 2 --runs 2
 
   tier-env:
