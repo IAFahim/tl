@@ -60,12 +60,14 @@ public static unsafe class Bench
         using var workers = Number("--workers", 1) > 1 ? new TlWorkers(Number("--workers", 1)) : null;
         var arms = new List<(string Name, IArm Arm, List<double> All, List<double> Medians, double Setup, long Resident)>();
         EdgeArm<TSum>? edge = null;
-        foreach (var name in new[] { "today", "edge" })
+        var churn = Number("--churn", 0);
+        var room = slots + (churn == 0 ? 0 : 4);
+        foreach (var name in new[] { "today", "edge", "wheel" })
         {
-            if (only != "both" && only != name) continue;
+            if (only != "both" && !only.Split(',').Contains(name) || only == "both" && name == "wheel") continue;
             var before = Resident();
             var clock = Stopwatch.StartNew();
-            IArm arm = name == "today" ? new TodayArm(library, entities, slots, false) : edge = new EdgeArm<TSum>(tables, entities, slots, shift, false);
+            IArm arm = name == "today" ? new TodayArm(library, entities, room, false) : name == "wheel" ? new WheelArm<TSum>(tables, entities, slots) : edge = new EdgeArm<TSum>(tables, entities, room, shift, false);
             Begin(arm, shape, entities, slots, starts);
             arm.Step(workers);
             var setup = clock.Elapsed.TotalMilliseconds;
@@ -77,6 +79,7 @@ public static unsafe class Bench
         for (var round = 0; round < rounds; round++)
             foreach (var arm in arms)
             {
+                var random = new Random(round);
                 arm.Arm.Step(workers);
                 arm.Arm.Step(workers);
                 var samples = new double[measure];
@@ -84,6 +87,7 @@ public static unsafe class Bench
                 for (var i = 0; i < measure; i++)
                 {
                     var from = Stopwatch.GetTimestamp();
+                    for (var c = 0; c < churn; c++) Replace(arm.Arm, random, entities, shape);
                     arm.Arm.Step(workers);
                     samples[i] = Stopwatch.GetElapsedTime(from).TotalMilliseconds;
                 }
@@ -95,14 +99,15 @@ public static unsafe class Bench
         var differ = arms.Count == 2 ? Differences(arms[0].Arm, arms[1].Arm, entities) : "single";
         var active = (double)entities * slots;
         var text = new System.Text.StringBuilder();
-        text.Append(CultureInfo.InvariantCulture, $"cell shape={shape.Name} scale={shape.Scale} timelines={shape.Timelines} lifts={shape.Lifts} ends={shape.Ends} starts={starts} rows={entities} active={slots} workers={workers?.WorkerCount ?? 1}");
-        var typical = new double[2];
+        text.Append(CultureInfo.InvariantCulture, $"cell shape={shape.Name} scale={shape.Scale} timelines={shape.Timelines} lifts={shape.Lifts} ends={shape.Ends} starts={starts} churn={churn} rows={entities} active={slots} workers={workers?.WorkerCount ?? 1}");
+        var typical = new double[3];
         for (var a = 0; a < arms.Count; a++)
         {
             var arm = arms[a];
             arm.Medians.Sort();
             arm.All.Sort();
             typical[a] = arm.Medians[arm.Medians.Count / 2];
+            if (arm.Arm is WheelArm<TSum> wheel) text.Append(CultureInfo.InvariantCulture, $" | wheelBytes={wheel.NativeBytes / active:F2}");
             text.Append(CultureInfo.InvariantCulture, $" | {arm.Name} ms={typical[a]:F3} range={arm.Medians[0]:F3}-{arm.Medians[^1]:F3} p99={arm.All[arm.All.Count * 99 / 100]:F3} ns/active={typical[a] * 1e6 / active:F3} setupMs={arm.Setup:F0} residentPerRow={arm.Resident / entities}");
         }
         if (edge != null)
@@ -115,6 +120,15 @@ public static unsafe class Bench
         text.Append(CultureInfo.InvariantCulture, $" alloc={allocated} {differ}");
         Console.WriteLine(text.ToString());
         foreach (var arm in arms) arm.Arm.Dispose();
+    }
+
+    static void Replace(IArm arm, Random random, int entities, Shape shape)
+    {
+        var entity = random.Next(entities);
+        var (from, to) = ((ushort)(1 + random.Next(shape.Timelines)), (ushort)(1 + random.Next(shape.Timelines)));
+        var at = random.Next(Shapes.DurationOf(shape, to - 1));
+        arm.Stop(entity, from);
+        if (arm.HasRoom(entity)) arm.Start(entity, to, at);
     }
 
     static string Differences(IArm today, IArm edge, int entities)

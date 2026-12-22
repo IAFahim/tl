@@ -206,6 +206,16 @@ public unsafe struct PureHeld<TSum> : IHeld, IDisposable where TSum : unmanaged,
         else if ((held & 255) == (int)(member & 255)) Set(_dirty, entity);
     }
 
+    public readonly void CrossOne(int* edges, uint member)
+    {
+        var entity = (int)(member >> 8);
+        if (edges[0] >= 0) { if (_refold) Set(_dirty, entity); else _lift[entity] += _lifted[edges[0]]; }
+        if (edges[1] >= 0) Count(entity, _counted[edges[1]]);
+        if (edges[2] >= 0) Pick(_winner, member, _picked[edges[2]].Priority << 8, _picked[edges[2]].Value);
+        if (edges[3] >= 0) Damage.Apply(in _hurt[edges[3]], ref Columns.Health[entity]);
+        if (edges[4] >= 0) StatChange.Apply(in _changed[edges[4]], ref Columns.Stamina[entity]);
+    }
+
     public readonly void Enter(uint member, int row, bool begins)
     {
         var at = At(row);
