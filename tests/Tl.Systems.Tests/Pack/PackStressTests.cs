@@ -28,7 +28,7 @@ public sealed class PackStressTests(ITestOutputHelper output)
 
     static byte[] Compile(string name, IEnumerable<MetadataReference> references, bool generate)
     {
-        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        var parse = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: ["NET", "NET8_0_OR_GREATER", "NET9_0_OR_GREATER", "NET10_0_OR_GREATER"]);
         var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(EmissionTests.ReadResource("Tl.Systems.Tests.Pack." + name + ".cs"), parse, name + ".cs")], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release, nullableContextOptions: NullableContextOptions.Enable));
         if (generate)
         {
@@ -45,8 +45,10 @@ public sealed class PackStressTests(ITestOutputHelper output)
 
     static Built Build()
     {
+        _ = Assembly.Load("System.Runtime.Intrinsics");
         var references = EmissionTests.References().ToList();
         var domain = Compile("PackGame", references, true);
+        Assert.True(domain.AsSpan().IndexOf("KindSimd"u8) >= 0, "the game has no vector loops");
         var host = Compile("PackStressHost", references.Append(MetadataReference.CreateFromImage(domain)).Append(MetadataReference.CreateFromFile(typeof(PackScript).Assembly.Location)), false);
         var context = new AssemblyLoadContext("PackGame");
         var loaded = context.LoadFromStream(new MemoryStream(domain));

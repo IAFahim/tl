@@ -429,7 +429,7 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation) };
+        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
     }
 
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)

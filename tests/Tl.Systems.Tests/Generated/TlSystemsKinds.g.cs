@@ -2160,10 +2160,10 @@ if (__kt0 != null)
 var __rows = __on & __pk0[__kw] & __kt0->Enabled[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); var __act = __kt0->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(global::KindGame.Health)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0].@Value - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(global::KindGame.Health)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0].@Value - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<int>(__c0 + __at, __p0, sizeof(global::KindGame.Health)); var __v0 = __o0;

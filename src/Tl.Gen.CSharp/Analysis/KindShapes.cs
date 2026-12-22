@@ -23,6 +23,7 @@ internal static partial class SystemReader
     {
         var lanes = new List<LaneField>();
         if (op == Last) lanes.Add(new("", "ulong"));
+        if (op < Highest && value.GetMembers().OfType<IFieldSymbol>().Any(Placed)) return kind;
         var known = op == Last ? Flatten(value, "", lanes) : op is > 0 and < Edge && LaneFieldsOf(value, op, by.TrimStart('@'), lanes).Length == 0;
         if (!known && (op < Highest || steps![0] != "") || steps?[0].Length > 0 && lanes.Skip(op / Last).Any(lane => steps.Count(s => lane.Path == s || lane.Path.StartsWith(s + ".", StringComparison.Ordinal)) != 1)) return kind;
         var ordered = op == Sum && lanes.Any(static l => l.Type is "float" or "double");
@@ -30,11 +31,13 @@ internal static partial class SystemReader
         return kind with { Inferred = true, Ordered = ordered, Monoid = known ? Math.Min(op, Highest) : 0, LaneFields = known ? lanes : [] };
     }
 
+    static bool Placed(IFieldSymbol field) => field.GetAttributes().Any(static a => a.AttributeClass?.Name == "FieldOffsetAttribute");
+
     static string? At(IOperation op, int side) => op switch
     {
         IConversionOperation { IsImplicit: true, OperatorMethod: null } c => At(c.Operand, side),
         IParameterReferenceOperation p when p.Parameter.Ordinal == side => "",
-        IFieldReferenceOperation { Instance: { } from, Field: var f } when At(from, side) is { } root && f.GetAttributes().All(static a => a.AttributeClass?.Name != "FieldOffsetAttribute") => root + (root == "" ? "@" : ".@") + f.Name,
+        IFieldReferenceOperation { Instance: { } from, Field: var f } when At(from, side) is { } root && !Placed(f) => root + (root == "" ? "@" : ".@") + f.Name,
         _ => null,
     };
 
@@ -79,12 +82,13 @@ internal static partial class SystemReader
     static bool IsPure(ISymbol? member, Compilation compilation, HashSet<ISymbol>? seen = null)
     {
         if (member?.OriginalDefinition is not IMethodSymbol { ContainingType: var type } method) return false;
+        if (type.TypeKind == TypeKind.Interface || !type.IsValueType && (method.IsVirtual || method.IsAbstract || method.IsOverride)) return false;
         if (!(seen ??= new(SymbolEqualityComparer.Default)).Add(method)) return true;
         bool Calls(IMethodSymbol? called) => called is null || IsPure(called, compilation, seen);
         var site = Symbols.Site(method, null!);
         if (method.MethodKind == MethodKind.Constructor && (method.IsImplicitlyDeclared || type.GetMembers().Any(static m => !m.IsStatic && Symbols.Site(m, null!) is VariableDeclaratorSyntax { Initializer: { } } or PropertyDeclarationSyntax { Initializer: { } }))) return method.IsImplicitlyDeclared;
         if (site is ParameterSyntax or TypeDeclarationSyntax or AccessorDeclarationSyntax { Body: null, ExpressionBody: null }) return method is { IsStatic: false, IsExtern: false };
-        if (Body(method, compilation) is not { } body) return IsMath(method) || type is { Name: "Frame" or "TlFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
+        if (Body(method, compilation) is not { } body) return IsMath(method) || method.IsStatic && (type.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_Double || type is { Name: "BitConverter", ContainingNamespace.Name: "System" }) && method.Parameters.All(static p => p.Type.IsUnmanagedType) || type is { Name: "Frame" or "TlFrame" or "TlCurve" or "TlNoSettings", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } };
         return body.DescendantsAndSelf().All(op => op switch
         {
             IInvocationOperation o => Calls(o.TargetMethod),
