@@ -228,8 +228,7 @@ public sealed unsafe partial class KindStore
     internal void Seal()
     {
         Pay();
-        for (var w = 0; _packed != null && w < _players.PlayingWords; w++)
-            for (var bits = _packed[w]; bits != 0; bits &= bits - 1) Settle((w << 6) + Tz(bits));
+        _players.SettleAll();
     }
 
     internal void Forget()
@@ -295,12 +294,10 @@ public sealed unsafe partial class KindStore
     {
         if (_players.Settled || (_sides[entity >> 6].Fixed >> entity & 1) != 0) return;
         var slots = _players.SlotsOf(entity);
+        var p = _pack;
+        var lead = _packLead;
         for (int i = 0, n = _players.CountOf(entity); i < n; i++)
-        {
-            var s = slots + i;
-            if (!Shows(s)) continue;
-            s->Tick = (ushort)_pack->TickOf(s->Timeline - 1, (s->Flags & Reverse) != 0, CellOf(entity, i), _packLead);
-        }
+            if (Shows(slots + i)) slots[i].Tick = (ushort)p->TickOf(slots[i].Timeline - 1, (slots[i].Flags & Reverse) != 0, CellOf(entity, i), lead);
     }
 
     internal void Undense(int entity)
@@ -481,7 +478,12 @@ public sealed unsafe partial class KindStore
                 var e = (w << 6) + Tz(bits);
                 var slots = _players.SlotsOf(e);
                 for (int i = 0, n = _players.CountOf(e); i < n; i++)
-                    if (Shows(slots + i)) _pack->Mark((slots[i].Flags & Reverse) != 0 ? slots[i].Timeline - 1 + _pack->Timelines : slots[i].Timeline - 1, CellOf(e, i));
+                {
+                    if (!Shows(slots + i)) continue;
+                    var t = slots[i].Timeline - 1;
+                    if (_pack->Used[t] == 0) _pack->Set(t);
+                    _pack->Mark((slots[i].Flags & Reverse) != 0 ? t + _pack->Timelines : t, CellOf(e, i));
+                }
             }
     }
 
