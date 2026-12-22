@@ -101,7 +101,7 @@ public sealed unsafe partial class KindStore : IDisposable
     bool _disposed;
     string[] _kindNames = [];
     Dictionary<string, int> _kindIndex = new(StringComparer.Ordinal);
-    readonly Dictionary<Type, nint> _columns = new();
+    internal readonly Dictionary<Type, nint> _columns = new();
     int[] _valueBytes = [];
     byte[] _pulseModes = [];
     int[] _owner = [];
@@ -902,6 +902,8 @@ public sealed unsafe partial class KindStore : IDisposable
         else TickRows<int>(step, words);
         if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
         _players.DenseClock = (ushort)(_players.DenseClock + step);
+        _players.Time += step;
+        _players.Steps++;
         _players.Settled = false;
         if (_players.Viewed) _players.SettleAll();
         if (_hasClosed)

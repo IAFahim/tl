@@ -189,6 +189,12 @@ internal unsafe struct KindPack
 
     internal readonly bool Uses(int timeline, bool reverse) => Volatile.Read(ref Used[reverse ? timeline + Timelines : timeline]) != 0;
 
+    internal void Return(int by)
+    {
+        Clock += by;
+        for (var t = 0; t < Timelines; t++) if (Used[2 * Timelines + t] != 0) Now[t] = (int)((Clock % Duration[t] + Duration[t]) % Duration[t]);
+    }
+
     [MethodImpl(Optimized)]
     internal void Turn(int step)
     {

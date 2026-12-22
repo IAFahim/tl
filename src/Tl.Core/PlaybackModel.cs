@@ -121,6 +121,8 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal bool Forward = true, Frozen;
     ulong* _dense;
     internal ushort DenseClock;
+    internal int Time, Steps;
+    internal ulong* Stirred;
     internal bool Settled, Viewed;
     int _wait = -1, _back = 32, _seen, _total;
     internal int Landed;
@@ -219,6 +221,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void Edit(int entity)
     {
+        if (Stirred != null) Stirred[entity >> 6] |= 1ul << entity;
         _kinds?.Touch(entity);
         if (Frozen) LazyTicks.Shift(SlotsOf(entity), _counts[entity], Clock, Forward);
     }
@@ -611,6 +614,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         {
             Frozen = false;
             if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
+            if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
             _kinds?.Forget();
         }
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
@@ -637,6 +641,23 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.End();
     }
 
+    internal void Move(int time, int steps)
+    {
+        DenseClock = (ushort)(DenseClock + time - Time);
+        _kinds?.Turn(time - Time);
+        (Time, Steps, Settled) = (time, steps, false);
+    }
+
+    internal void Rest(PlaybackImage m)
+    {
+        var dropped = m.Of(DroppedStarts);
+        if (m.Installing) DroppedStarts = dropped;
+        RequestQueue.Image(_consumer, m);
+        RequestQueue.Image(_pending, m);
+        ClosingList.Image(_closing, m);
+        _kinds?.Rest(m);
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -648,6 +669,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         ClosingList.Free(_closing);
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _blocks);
+        NativeMemory.AlignedFree(Stirred);
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

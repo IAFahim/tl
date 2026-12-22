@@ -69,6 +69,8 @@ public sealed partial class TimelineWorld
         SyncPlaybacks(players);
         var timelines = _view.Timelines;
         ClosingList.Clear(players.Closing);
+        players.Time += forward ? 1 : -1;
+        players.Steps++;
         if (timelines == null) return;
         var count = _view.TimelineCount;
         if (players.Lazy(!_glideViewEscaped, forward)) { AdvanceLazy(players, timelines, count, forward); players.Judge(); }

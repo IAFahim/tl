@@ -461,6 +461,7 @@ public sealed unsafe partial class KindStore
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
+            if (_players.Stirred != null) _players.Stirred[w] |= todo;
             for (var bits = todo; bits != 0; bits &= bits - 1)
             {
                 var e = (w << 6) + Tz(bits);

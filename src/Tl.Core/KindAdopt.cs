@@ -92,6 +92,7 @@ public sealed unsafe partial class KindStore
 
     internal void Touch(int entity)
     {
+        if (_players.Stirred != null) _players.Stirred[entity >> 6] |= 1ul << entity;
         if (_packed == null) return;
         if ((_packed[entity >> 6] >> entity & 1) != 0) Undense(entity);
         _tries[entity >> 6] |= 1ul << entity;
