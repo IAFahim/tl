@@ -46,30 +46,53 @@ internal sealed class SystemEmitter
         return null;
     }
 
-    void EmitFrameHelper(SystemConsumer consumer, int index)
+    void EmitFrameHelper(SystemConsumer consumer, int index, bool cued)
     {
-        Open($"internal static void Frame_{index}(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {consumer.TrackTypeName} track, out {consumer.ClipTypeName} clip, out Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}> frame)");
-        W($"track = *({consumer.TrackTypeName}*)trackPtr;");
-        W($"clip = *({consumer.ClipTypeName}*)firstPtr;");
-        Open("if (secondPtr != null)");
-        W($"{consumer.ClipTypeName} __second = *({consumer.ClipTypeName}*)secondPtr;");
+        string track = consumer.TrackTypeName, clip = consumer.ClipTypeName, frame = $"Tl.Frame<{track}, {clip}>";
+        Open($"internal static void Frame_{index}(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {track} track, out {clip} clip, out {frame} frame)");
+        W($"track = *({track}*)trackPtr;");
+        W($"clip = *({clip}*)firstPtr;");
+        W("if (secondPtr != null)");
+        EmitBlend(consumer, "secondPtr", "blend");
+        EmitFlags("direction", "extra", "withinClip", "windowLength", "tick", "duration");
+        W($"frame = new {frame}(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
+        Close();
+        if (!cued) return;
+        Open($"static {frame} Cue_{index}(Tl.KindCue* cue, ushort tick, {clip}* room)");
+        W($"var first = ({clip}*)(cue->Row + sizeof({track})); var within = (ushort)(tick - cue->Start);");
+        Open("if (cue->Blends)");
+        W($"var track = *({track}*)cue->Row; var clip = *first;");
+        EmitBlend(consumer, "(first + 1)", "cue->Blend");
+        W("*room = clip; first = room;");
+        Close();
+        EmitFlags("cue->Direction", "__FF.None", "within", "cue->Length", "tick", "cue->Duration");
+        W($"return new {frame}(in *({track}*)cue->Row, in *first, tick, cue->Length, within, cue->Track, __flags);");
+        Close();
+    }
+
+    void EmitBlend(SystemConsumer consumer, string second, string factor)
+    {
+        W("{");
+        W($"{consumer.ClipTypeName} __second = *({consumer.ClipTypeName}*){second};");
         if (consumer.ClipBlendable)
         {
             W("static T __Blend<T>(T first, in T second, float factor) where T : unmanaged, Tl.IBlend<T> { first.Blend(in first, in second, factor, out var result); return result; }");
-            W("clip = __Blend(clip, in __second, blend);");
+            W($"clip = __Blend(clip, in __second, {factor});");
         }
         else if (consumer.TrackBlendable)
-            W("track.Blend(in clip, in __second, blend, out clip);");
+            W($"track.Blend(in clip, in __second, {factor}, out clip);");
         else
             W($"throw new System.InvalidOperationException(\"{consumer.ConsumerTypeName}: blended window without IBlend.\");");
         Close();
-        W("var __flags = (direction < 0 ? __FF.Reverse : __FF.None) | extra;");
-        W("if (withinClip == 0) __flags |= __FF.ClipStart;");
-        W("if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;");
-        W("if (tick == 0) __flags |= __FF.TimelineStart;");
-        W("if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;");
-        W($"frame = new Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
-        Close();
+    }
+
+    void EmitFlags(string direction, string extra, string within, string length, string tick, string duration)
+    {
+        W($"var __flags = ({direction} < 0 ? __FF.Reverse : __FF.None) | {extra};");
+        W($"if ({within} == 0) __flags |= __FF.ClipStart;");
+        W($"if ({within} == (ushort)({length} - 1)) __flags |= __FF.ClipEnd;");
+        W($"if ({tick} == 0) __flags |= __FF.TimelineStart;");
+        W($"if ({tick} == (ushort)({duration} - 1)) __flags |= __FF.TimelineEnd;");
     }
 
     static string Sanitize(string typeName)
@@ -155,7 +178,7 @@ internal sealed class SystemEmitter
         var consumers = assignment.Consumers;
         Open($"internal static unsafe class TlSystem_{shape.Safe}");
         for (var c = 0; c < consumers.Count; c++)
-            if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c);
+            if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c, consumers[c].Feeders.Any(static f => f.Trigger == FeederTrigger.Span));
         Open(BaseSig(shape, "Run", false));
         var hasEvents = HasEvents(assignment);
         if (hasEvents) W($"RunClose(world, players, forward{FullArgs(shape, false)}); RunEventRange(world, players, forward{FullArgs(shape, true)});");
@@ -263,7 +286,7 @@ internal sealed class SystemEmitter
         for (int i = 0, from = 0; i < assignment.Kinds.Count; i++)
         {
             if (packs[i] && (i == 0 || !packs[i - 1])) W($"var __w{from = i} = Packed_{i}(world, players, __ks, forward{args}, {i});");
-            if (packs[i] && i != from) W($"if (!__w{from} && !__ks.IsPacking(__ks.IndexOf(\"{assignment.Kinds[i - 1].Id}\"))) Packed_{from}(world, players, __ks, forward{args}, {i});");
+            if (packs[i] && i != from) W($"if (!__w{from} && __ks.Splits(__ks.IndexOf(\"{assignment.Kinds[i - 1].Id}\"))) Packed_{from}(world, players, __ks, forward{args}, {i});");
             W($"if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[i].Id}\"))) Kind_{i}_Bound(world, players, __ks, forward{args}); else Kind_{i}(world, players, __ks, forward{args});");
         }
         Close();
@@ -322,9 +345,9 @@ internal sealed class SystemEmitter
     {
         var kinds = Enumerable.Range(first, end - first).ToList();
         W($"[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
-        foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64);");
+        foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64); __open &= {i} < __go || !__ks.Splits(__kid{i});");
         W($"var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
-        W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 64]; __room += -(long)__room & 63;");
+        W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1;");
         foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
         var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
         var most = lanes.Max(static l => l?.Reads.Count(static r => r.Param == 0) ?? 0);
@@ -339,7 +362,7 @@ internal sealed class SystemEmitter
             var tail = ApplyTail(shape, k);
             W($"if (__kt{i} != null)\n{{\nvar __rows = __on & __pk{i}[__kw] & __kt{i}->Enabled[__kw];");
             if (k.Precombined) W($"if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid{i})) __rows &= ~__ph->Words[__kw];");
-            W($"var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __totals, __rows); var __act = __kt{i}->Active[__kw] & __rows; {(k.ListedPulses ? $"var __g1 = __ks.ListRows(__kid{i}, true, __kw, __totals) & __rows; __act |= __g1; " : "")}var __calm = __hit & ~__act;");
+            W($"var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __totals, __rows); var __act = __kt{i}->Active[__kw] & __rows; {(k.ListedPulses ? $"var __g1 = __ks.ListRows(__kid{i}, 1, __kw, __totals) & __rows; __act |= __g1; " : "")}var __calm = __hit & ~__act;");
             if (k.IdleParams is not null) W($"var __none = __rows & ~__hit & ~__act; var __lw = __ks.ListedOf(__kid{i}) + __kw; *__lw = *__lw & ~__rows | __hit{(k.ListedPulses ? " | __act" : "")};");
             if (lanes[i - first] is { } code) EmitVector(shape, k, code, i);
             W($"if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid{i}, __totals, __calm | __hit & __act, __dt{i});");
@@ -352,23 +375,23 @@ internal sealed class SystemEmitter
             if (k.ListedPulses)
             {
                 Open("if (__batch.Substep == 0 && (__g1 >> __bit & 1) != 0)");
-                W($"var __l1 = __ks.ListsOf(__kid{i}, true, __kw); var __cnt = players.CountOf(__e);");
-                EmitList(assignment, shape, k, true, tail, false);
+                W($"var __l1 = __ks.ListsOf(__kid{i}, 1, __kw); var __cnt = players.CountOf(__e);");
+                EmitList(assignment, shape, k, 1, tail);
                 Close();
             }
             EmitEntries(assignment, shape, k, FeedersOf(assignment, k), 8, tail, false);
             EmitTotal(k, tail);
             W("}\nif (__len != 0) __kt->Clear(__row);\n}");
             W("for (var __level = 1; __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)\n{");
-            W($"var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __deep, __rows); var __side = {(k.ListedPulses ? $"__ks.ListRows(__kid{i}, true, __kw, __deep) & __rows" : "0ul")};");
+            W($"var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __deep, __rows); var __side = {(k.ListedPulses ? $"__ks.ListRows(__kid{i}, 1, __kw, __deep) & __rows" : "0ul")};");
             W($"if (__more != 0) __ks.PackRead(__kid{i}, __deep, __more, __dt{i});");
             W("for (var __b = __more | __side; __b != 0; __b &= __b - 1)\n{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;");
             if (!k.ListedPulses) W($"{k.TypeName}.Apply(in __dt{i}[__bit]{tail});");
             else
             {
-                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, true, __kw, __level); var __cnt = players.CountOf(__e);");
+                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.CountOf(__e);");
                 W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
-                EmitList(assignment, shape, k, true, tail, false);
+                EmitList(assignment, shape, k, 1, tail);
                 EmitTotal(k, tail);
             }
             W("}\n}");
@@ -568,7 +591,7 @@ internal sealed class SystemEmitter
             if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
             if (kind.ListedPulses) W($"var __lp = default(KindPulses_{index}); __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
             W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
-            W("var __ls = __ks.HasLists(__kid); var __need = __ls ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls ? 2 * __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
+            W($"var __ls = __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "__ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
         }
         if (packs) W("var __pk = __ks.PackedOf(__kid);");
         if (bound) W("var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
@@ -605,12 +628,15 @@ internal sealed class SystemEmitter
         if (packs) W(bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];");
         if (lists)
         {
-            W("var __gp = __ls ? __pa[__kw] : 0ul; ulong __g0 = 0, __g1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;");
-            Open("if (__gp != 0)");
+            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
+            if (bound) W("if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }");
+            Open("if ((__gp | __bw) != 0)");
             W("var __totals = __ks.PackTotals(__kw, __need, __room);");
-            W("__g0 = __ks.ListRows(__kid, false, __kw, __totals); __g1 = __ks.ListRows(__kid, true, __kw, __totals); __l0 = __ks.ListsOf(__kid, false, __kw); __l1 = __ks.ListsOf(__kid, true, __kw);");
-            if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__gp & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
-            W("__kb = __kb & (~__gp | __kt->Active[__kw]) | (__g0 | __g1 | __ks.DeepRows(__kw)) & __kt->Enabled[__kw];");
+            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
+            if (bound && !spanless) W("if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }");
+            W("var __whose = __gp | __bw;");
+            if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__whose & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
+            W("__kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];");
             Close();
         }
         Open("while (__kb != 0)");
@@ -618,7 +644,7 @@ internal sealed class SystemEmitter
         W("__kb &= __kb - 1;");
         W("var __e = __kt->Entity[__row];");
         W("if (__e >= __n) continue;");
-        if (lists) W("var __own = (__gp >> __bit & 1) != 0;");
+        if (lists) W("var __own = ((__gp | __bw) >> __bit & 1) != 0;");
         W("var __len = (int)__kt->Length[__row];");
         W("byte* __data = __kt->Data(__row);");
         if (!spanless) W($"if ({(lists ? "!__own && " : "")}__pview.IsDense(__e)) players.Settle(__e);");
@@ -628,7 +654,7 @@ internal sealed class SystemEmitter
         if (!feed)
         {
             W("var __pulses = 0;");
-            if (!spanless) W(lists ? $"var __listed = __own && (({(kind.Accepts == 2 ? "__g0 | __g1" : "__g0")}) >> __bit & 1) != 0;" : "var __listed = false;");
+            if (!spanless) W(lists ? $"var __listed = __own && (({(kind.Accepts == 2 ? "__g0 | __g1 | __g2" : "__g0 | __g2")}) >> __bit & 1) != 0;" : "var __listed = false;");
             W("var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
             W("var __deferred = __kt->Deferred[__row];");
             Open(BatchLoop);
@@ -649,13 +675,12 @@ internal sealed class SystemEmitter
             Open("if (__own)");
             Open("if (__batch.Substep >= 0)");
             W("var __level = __batch.Substep;");
-            foreach (var pulses in new[] { false, true })
+            for (var side = 0; side < (bound ? 3 : 2); side++)
             {
-                if (pulses ? !kind.Pulsed : spanless) continue;
-                var at = pulses ? 1 : 0;
-                Open($"if (__level != 0 || (__g{at} >> __bit & 1) != 0)");
-                W($"if (__level != 0) __l{at} = __ks.ListsOf(__kid, {(pulses ? "true" : "false")}, __kw, __level); else if (__deepened) __l{at} = __ks.ListsOf(__kid, {(pulses ? "true" : "false")}, __kw);");
-                EmitList(assignment, shape, kind, pulses, tail, bound);
+                if (side == 1 ? !kind.Pulsed : spanless) continue;
+                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}(__level != 0 || (__g{side} >> __bit & 1) != 0))");
+                W($"if (__level != 0) __l{side} = __ks.ListsOf(__kid, {side}, __kw, __level); else if (__deepened) __l{side} = __ks.ListsOf(__kid, {side}, __kw);");
+                EmitList(assignment, shape, kind, side, tail);
                 Close();
             }
             W("__deepened |= __level != 0;");
@@ -759,17 +784,17 @@ internal sealed class SystemEmitter
         Close(2);
     }
 
-    void EmitList(SystemAssignment assignment, KernelShape shape, KindDecl kind, bool pulses, string tail, bool bound)
+    void EmitList(SystemAssignment assignment, KernelShape shape, KindDecl kind, int side, string tail)
     {
         Open("for (var __i = 0; __i < __cnt; __i++)");
-        W($"var __at = __l{(pulses ? 1 : 0)}.Of(__bit, __i, out var __c);");
-        if (pulses || !kind.Cued) W($"for (var __x = ({kind.ValueTypeName}*)__at; __c > 0; __c--, __x++) {{ {ApplyOrAccumulate(kind, "__x[0]", tail, " ")} }}");
+        W($"var __at = __l{side}.Of(__bit, __i, out var __c);");
+        if (side == 1 || side == 0 && !kind.Cued) W($"for (var __x = ({kind.ValueTypeName}*)__at; __c > 0; __c--, __x++) {{ {ApplyOrAccumulate(kind, "__x[0]", tail, " ")} }}");
         else
         {
-            W("if (__c == 0) continue; var __tick = __l0.TickOf(__bit, __i);");
+            W($"if (__c == 0) continue; var __tick = __l{side}.TickOf(__bit, __i);");
             Open("for (var __cue = (Tl.KindCue*)__at; __c > 0; __c--, __cue++)");
             W($"{kind.ValueTypeName} __v = default; var __r = (int)__cue->Case; var __ok = false;");
-            EmitCases(assignment, shape, FeedersOf(assignment, kind), true, false, cue: true);
+            EmitCases(assignment, shape, FeedersOf(assignment, kind), true, side == 2, cue: true);
             W(ApplyOrAccumulate(kind, "__v", tail));
             Close();
         }
@@ -836,7 +861,7 @@ internal sealed class SystemEmitter
                     W("var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);");
                     W("if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;");
                 }
-                if (cue) EmitCue(consumer, c);
+                if (cue) EmitCue(consumer, c, bound);
                 else EmitMaterialize(consumer, c, "__kflags", bound);
                 if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
                 var frameVar = $"__f{c}";
@@ -980,10 +1005,21 @@ internal sealed class SystemEmitter
         W($"Frame_{index}(__row{index}, __first{index}, __second{index}, __blend{index}, __tick, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir{index}, {flags}, out var __t{index}, out var __cc{index}, out var __f{index});");
     }
 
-    void EmitCue(SystemConsumer consumer, int index)
+    void EmitCue(SystemConsumer consumer, int index, bool bound)
     {
-        W($"var __first{index} = __cue->Row + sizeof({consumer.TrackTypeName});");
-        W($"Frame_{index}(__cue->Row, __first{index}, __cue->Blends ? __first{index} + sizeof({consumer.ClipTypeName}) : null, __cue->Blend, __tick, __cue->Length, (ushort)(__tick - __cue->Start), __cue->Track, __cue->Duration, __cue->Direction, __FF.None, out var __t{index}, out var __cc{index}, out var __f{index});");
+        string clip = consumer.ClipTypeName, track = consumer.TrackTypeName;
+        W($"{clip} __cc{index};");
+        if (!bound)
+        {
+            W($"var __f{index} = Cue_{index}(__cue, __tick, &__cc{index});");
+            return;
+        }
+        W($"{track} __t{index}; {clip} __pf{index}, __ps{index}; Tl.Frame<{track}, {clip}> __f{index};");
+        W($"if ((__cue->First | __cue->Second) == 0) __f{index} = Cue_{index}(__cue, __tick, &__cc{index});");
+        Open("else");
+        W($"var __first = players.Params.Copy(__cue->Row + sizeof({track}), (byte*)&__pf{index}, sizeof({clip}), __cue->Binds, __cue->First, __e); var __second = __cue->Blends ? players.Params.Copy(__cue->Row + sizeof({track}) + sizeof({clip}), (byte*)&__ps{index}, sizeof({clip}), __cue->Binds, __cue->Second, __e) : null;");
+        W($"Frame_{index}(__cue->Row, __first, __second, __cue->Blend, __tick, __cue->Length, (ushort)(__tick - __cue->Start), __cue->Track, __cue->Duration, __cue->Direction, __FF.None, out __t{index}, out __cc{index}, out __f{index});");
+        Close();
     }
 
     void EmitFeeds(SystemConsumer consumer, int index)

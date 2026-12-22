@@ -87,7 +87,13 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
     static int Row(int half, int at, int duration, int tick, int d) => d * half + at + (d == 0 ? tick : duration - 1 - tick);
 
     bool Encode(int kind, bool listed)
-        => (listed ? lanes[kind].Pulses || lanes[kind].Alone || List(kind, false) : Encode(kind)) && ((!listed && lanes[kind].Pulses) || !Side(kind) || List(kind, true));
+        => (listed ? lanes[kind].Pulses || lanes[kind].Alone || List(kind, 0) : Encode(kind)) && ((!listed && lanes[kind].Pulses) || !Side(kind) || List(kind, 1)) && Cue(kind);
+
+    bool Cue(int kind)
+    {
+        if ((Bound >> kind & 1) != 0 && !lanes[kind].Pulses && !lanes[kind].Alone) List(kind, 2);
+        return true;
+    }
 
     bool Encode(int kind)
     {
@@ -489,7 +495,7 @@ internal sealed unsafe partial class KindPackBuild(KindTables tables, KindScore 
                 foreach (var plan in _plans)
                     if (plan.Codes.Length != 0) p->Spans[plan.Word * p->SpanCells + to] |= (ushort)(plan.Codes[row] << plan.At);
                 for (var f = 0; f < p->Floats; f++) p->Lifts[f * p->SpanCells + to] = _floats[f][row];
-                foreach (var list in _lists) p->Lists[2 * list.Kind + (list.Pulses ? 1 : 0)].At[to] = list.At[row];
+                foreach (var list in _lists) p->Lists[list.To].At[to] = list.At[row];
             }
         }
         Bind(p);

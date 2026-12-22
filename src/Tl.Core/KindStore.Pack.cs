@@ -64,6 +64,9 @@ public sealed unsafe partial class KindStore
     public bool IsPacking(int kind) => (uint)kind < 64 && (_packLive >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
+    public bool Splits(int kind) => !IsPacking(kind) || (Bound >> kind & 1) != 0;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public ulong* PackedOf(int kind)
     {
         if (kind < 0 ? _packed != null : IsPacking(kind)) return _packed;
@@ -166,17 +169,18 @@ public sealed unsafe partial class KindStore
     {
         Unpack();
         ReleasePack();
-        var kinds = 0ul;
+        ulong kinds = 0, bound = Bound;
         for (var k = 0; k < _kindCount; k++)
         {
-            if ((_laneKinds & PackKinds & 1ul << k) == 0 || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
+            if ((_laneKinds & PackKinds & 1ul << k) == 0 || (bound >> k & 1) != 0 && (_shapes[k].Pulses || _shapes[k].Alone) || !RowsAreEntities(k) || _feeding.Contains(_kindNames[k])) continue;
             if (_shapes[k].Pulses ? (_tablePulses >> k & 1) != 0 && _pulseValues[k].Data != null
                 : (_shapes[k].Lists & KindLists.Cues) != 0 || (_lists != null ? _lists + 2 * k + (_shapes[k].Alone ? 1 : 0) : null) is var list && list != null && list->Data != null || _values[k].Data != null && _values[k].Part >= 0) kinds |= 1ul << k;
         }
         var words = _players.PlayingWords;
+        _packBound = bound;
         _packEpoch = _valuesEpoch;
         _mixing = _mixes;
-        _pack = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes }.Build(kinds, PackLimit);
+        _pack = new KindPackBuild(_t, _score, _shapes, _values, _pulseValues, _lists, _spanMeta, _mixing) { Ears = _ears, EarCount = _earCount, Routes = _routes, Bound = bound }.Build(kinds, PackLimit);
         if (_pack == null) return;
         _packed = _players.EnsureDense();
         _tries = Zeroed<ulong>(words);
@@ -328,7 +332,7 @@ public sealed unsafe partial class KindStore
             _packLive = _packLists = 0;
             return false;
         }
-        if (_packEpoch != _valuesEpoch || _mixes != _mixing) BuildPack();
+        if (_packEpoch != _valuesEpoch || _mixes != _mixing || _packBound != Bound) BuildPack();
         return _pack != null;
     }
 
@@ -404,7 +408,6 @@ public sealed unsafe partial class KindStore
     void Repack(int step, int first, int end)
     {
         var to = (ushort)(_players.DenseClock + step);
-        var closed = _hasClosed ? _closedEntity : null;
         for (var w = first; w < end; w++)
         {
             var c = _chunks + w;
@@ -420,7 +423,6 @@ public sealed unsafe partial class KindStore
                         if (Redue((w << 6) + Tz(bits), step)) todo |= bits & 0ul - bits;
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
-                for (var bits = closed == null ? 0 : closed[w] & packed; bits != 0; bits &= bits - 1) Undense((w << 6) + Tz(bits));
             }
             if ((_packStep - w & 63) == 0 && _packed[w] != 0 && _packed[w] == _players.PlayingBits[w])
                 for (var k = 0; k < _kindCount; k++)
@@ -484,7 +486,7 @@ public sealed unsafe partial class KindStore
             }
             var near = c->Near & packed;
             if (dirty != 0) Look(c, w, dirty, tick, dirty == packed);
-            if (near != 0) Now(c, near);
+            if (near != 0) Now(c->Cells, c->Columns, c->Window + (nint)(_packStep - c->From) * p->Record, near);
         }
     }
 

@@ -110,7 +110,7 @@ internal unsafe struct PackKind
     internal int First, Count, Bytes, Marks;
     internal ulong Lanes;
     internal fixed ushort Mark[Refs];
-    internal fixed ushort Side[2];
+    internal fixed ushort Side[3];
 }
 
 internal unsafe struct KindPack
@@ -222,7 +222,7 @@ internal unsafe struct KindPack
         Free4(p->Lifts, p->Frame, p->Rise, p->Where);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
-        for (var i = 0; p->Lists != null && i < 128; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
+        for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
         NativeMemory.AlignedFree(p->Ticks);
         Free4(p->Edges, p->Ear, p->EarBit, p);

@@ -11,6 +11,7 @@ public sealed unsafe partial class KindStore
 {
     const int Near = 4, Histories = 16, Never = 1 << 20;
     KindTables _still;
+    ulong _packBound;
     ulong* _tells;
     bool _shared;
 
@@ -104,6 +105,14 @@ public sealed unsafe partial class KindStore
     }
 
     static bool Shows(Playback* s) => s->Timeline != 0 && s->Rate == 0 && KindScore.Listed(s->Flags) && (s->Flags & Paused) == 0;
+
+    ulong Bound => _players.Params.Bound == 0 ? 0 : _boundKinds;
+
+    bool Bounds(int entity)
+    {
+        var h = _players.Params.Header;
+        return _boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0;
+    }
 
     bool Speaks(int entity)
     {
@@ -215,8 +224,6 @@ public sealed unsafe partial class KindStore
     {
         var w = entity >> 6;
         var bit = 1ul << entity;
-        var h = _players.Params.Header;
-        if (_boundKinds != 0 && h != null && (uint)entity < (uint)h->Count && h->Layouts[entity] != 0) return false;
         var packed = (_packed[w] & bit) != 0;
         if (packed) Settle(entity);
         else if (_hasClosed && (_closedEntity[w] & bit) != 0 && Speaks(entity)) return false;
@@ -294,7 +301,7 @@ public sealed unsafe partial class KindStore
         var slots = _players.SlotsOf(entity);
         int n = _players.CountOf(entity), samples = SamplesOf(entity), from = n, count = 0, depth = 1;
         var copies = samples == 0 ? null : CrossingsOf(entity);
-        cold = samples != 0;
+        cold = samples != 0 || Bounds(entity);
         for (var i = 0; i < n; i++)
         {
             if (slots[i].Timeline == 0) continue;
@@ -387,28 +394,40 @@ public sealed unsafe partial class KindStore
     public byte* PackDeep(int word, int level, byte* scratch)
     {
         var c = _chunks + word;
-        if ((c->Deep & _packed[word]) == 0 || level > c->Depth) return null;
-        scratch += _pack->Record;
-        var cells = c->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
-        if (_pack->Wide) Gather((int*)cells, c->Columns, scratch);
-        else Gather((ushort*)cells, c->Columns, scratch);
+        var rows = c->Deep & _packed[word];
+        if (rows == 0 || level > c->Depth) return null;
+        var p = _pack;
+        scratch += p->Record;
+        var mark = (long*)(scratch + p->Record);
+        var here = (long)word << 5 | (uint)level;
+        if (*mark == here) return scratch;
+        *mark = here;
+        var cells = c->Below + (nint)(level - 1) * c->Columns * (p->Wide ? 256 : 128);
+        if (Pop(rows) > 15)
+        {
+            if (p->Wide) Gather((int*)cells, c->Columns, scratch);
+            else Gather((ushort*)cells, c->Columns, scratch);
+            return scratch;
+        }
+        NativeMemory.Clear(scratch, (nuint)p->Words * 512);
+        new Span<float>(scratch + p->Words * 512, 64 * p->Floats).Fill(-0f);
+        Now(cells, c->Columns, scratch, rows);
         return scratch;
     }
 
-    void Now(PackChunk* c, ulong rows)
+    void Now(byte* cells, int columns, byte* into, ulong rows)
     {
         var p = _pack;
-        var into = c->Window + (nint)(_packStep - c->From) * p->Record;
         for (; rows != 0; rows &= rows - 1)
         {
             var e = Tz(rows);
             for (var w = 0; w < p->Words; w++)
-                if (p->Wide) PackKernels.One((int*)c->Cells + e, c->Columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
-                else PackKernels.One((ushort*)c->Cells + e, c->Columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
+                if (p->Wide) PackKernels.One((int*)cells + e, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
+                else PackKernels.One((ushort*)cells + e, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
             for (var f = 0; f < p->Floats; f++)
             {
                 var sum = -0f;
-                for (var i = 0; i < c->Columns; i++) sum += p->Rise[(nint)f * p->Cells + (p->Wide ? ((int*)c->Cells)[i * 64 + e] : ((ushort*)c->Cells)[i * 64 + e])];
+                for (var i = 0; i < columns; i++) sum += p->Rise[(nint)f * p->Cells + (p->Wide ? ((int*)cells)[i * 64 + e] : ((ushort*)cells)[i * 64 + e])];
                 ((float*)(into + p->Words * 512))[f * 64 + e] = sum;
             }
         }

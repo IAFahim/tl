@@ -35,8 +35,9 @@ public unsafe struct KindLists
 public unsafe struct KindCue
 {
     public byte* Row;
+    public ushort* Binds;
     public float Blend;
-    public ushort Start, Length, Track, Duration;
+    public ushort Start, Length, Track, Duration, First, Second;
     public sbyte Direction;
     public byte Case;
     public bool Blends;
@@ -70,19 +71,24 @@ public sealed unsafe partial class KindStore
     public bool HasLists(int kind) => (_packLists >> kind & 1) != 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public ulong ListRows(int kind, bool pulses, int word, byte* totals)
+    public bool HasCues(int kind) => (_packLive | _packLists) != 0 && _pack->Kind[kind].Side[2] != 0;
+
+    internal static int Listing(int kind, int side) => side == 2 ? 128 + kind : 2 * kind + side;
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ulong ListRows(int kind, int side, int word, byte* totals)
     {
-        var mark = _pack->Kind[kind].Side[pulses ? 1 : 0];
+        var mark = _pack->Kind[kind].Side[side];
         if (mark == 0) return 0;
         var rows = _packed[word];
-        if (pulses) rows = PulseRows(kind, word, rows);
+        if (side == 1) rows = PulseRows(kind, word, rows);
         return rows == 0 ? 0 : rows & PackKernels.Marks((ushort*)totals + mark - 1);
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public KindLists ListsOf(int kind, bool pulses, int word, int level = 0)
+    public KindLists ListsOf(int kind, int side, int word, int level = 0)
     {
-        var list = _pack->Lists[2 * kind + (pulses ? 1 : 0)];
+        var list = _pack->Lists[Listing(kind, side)];
         var c = _chunks + word;
         list.Cells = level == 0 ? c->Cells : (c->Deep & _packed[word]) == 0 || level > c->Depth ? null : c->Below + (nint)(level - 1) * c->Columns * (_pack->Wide ? 256 : 128);
         list.Where = _pack->Where;
@@ -108,10 +114,9 @@ public sealed unsafe partial class KindStore
 
 internal sealed unsafe partial class KindPackBuild
 {
-    sealed class Listing(int kind, bool pulses, int[] at, byte[] data, int length)
+    sealed class Listing(int kind, int side, int[] at, byte[] data, int length)
     {
-        internal readonly int Kind = kind, Length = length;
-        internal readonly bool Pulses = pulses;
+        internal readonly int To = KindStore.Listing(kind, side), Length = length;
         internal readonly int[] At = at;
         internal readonly byte[] Data = data;
     }
@@ -123,15 +128,17 @@ internal sealed unsafe partial class KindPackBuild
     ulong _listed;
     bool _cues;
     internal ushort*[] Routes = [];
+    internal ulong Bound;
 
-    bool Side(int kind) => lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null;
+    bool Side(int kind) => (Bound >> kind & 1) == 0 && (lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null);
 
-    bool List(int kind, bool pulses)
+    bool List(int kind, int side)
     {
+        var pulses = side == 1;
         var values = spans + kind;
         var from = lanes[kind].Pulses ? table + kind : sides == null ? null : sides + 2 * kind + (pulses ? 1 : 0);
         if (from != null && from->Data == null) from = null;
-        var cues = !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
+        var cues = side == 2 || !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
         var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
         var at = new int[2 * _half];
         var mark = new int[2 * _half];
@@ -173,7 +180,7 @@ internal sealed unsafe partial class KindPackBuild
                                 Row = (byte*)step->FrameRow, Case = (byte)route, Blends = step->FactorSpan != 0,
                                 Blend = step->FactorSpan == 0 ? 0f : step->FactorSpan <= 1 ? 0.5f : at0 / (float)(step->FactorSpan - 1),
                                 Start = (ushort)step->WindowStart, Length = (ushort)(step->WindowEnd - step->WindowStart), Track = (ushort)step->TrackIndex,
-                                Duration = (ushort)duration, Direction = (sbyte)(1 - 2 * d),
+                                Duration = (ushort)duration, Direction = (sbyte)(1 - 2 * d), First = step->FirstBind, Second = step->SecondBind, Binds = tables.Timelines[t].Binds,
                             };
                         }
                         if (cues && count == 0) continue;
@@ -193,8 +200,8 @@ internal sealed unsafe partial class KindPackBuild
                     mark[row] = 1;
                 }
         }
-        _lists.Add(new Listing(kind, pulses, at, _heap, _used));
-        _plans.Add(new Plan(kind, mark, 1, null, 0) { Side = pulses ? 1 : 0 });
+        _lists.Add(new Listing(kind, side, at, _heap, _used));
+        _plans.Add(new Plan(kind, mark, 1, null, 0) { Side = side });
         return true;
     }
 
@@ -215,10 +222,10 @@ internal sealed unsafe partial class KindPackBuild
 
     void Lists(KindPack* p)
     {
-        p->Lists = Zeroed<KindLists>(128);
+        p->Lists = Zeroed<KindLists>(192);
         foreach (var list in _lists)
         {
-            var to = p->Lists + 2 * list.Kind + (list.Pulses ? 1 : 0);
+            var to = p->Lists + list.To;
             to->At = Zeroed<int>(p->SpanCells);
             to->Data = Zeroed<byte>(list.Length);
             list.Data.AsSpan(0, list.Length).CopyTo(new Span<byte>(to->Data, list.Length));
