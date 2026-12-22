@@ -493,14 +493,15 @@ A kind fed by such a step is "fed by params" (`KindStore.FedByParams`). It
 keeps its span and pulse tables, so an entity without params runs every fast
 path as before. An entity with params stays exact:
 
-- `Tick` sends its pulses as entries (through the entry-pulse mask), so the
-  bound copy patches each clip.
-- An entity with a layout is never packed, so a packed run leaves it alone and
-  each kind of the run walks it, in kind order, so `Apply` order per entity does
-  not change.
+- While any entity has params, `Tick` sends the pulses of fed kinds as entries
+  (through the entry-pulse mask), so the bound copy patches each clip.
+- An entity with a layout stays packed. A packed run applies the kinds that read
+  no bound clip from the shared words, stops after each fed kind
+  (`KindStore.Splits`), and that kind reads the entity's own clips from a list of
+  ready frames, so `Apply` order per entity does not change.
 - The bound copy reads the tables for every other row.
-- An entity that is packed when it gets a layout goes back to the exact rules at
-  its next tick; its values stay exact.
+- An entity whose layout changes is packed again at its next tick; its values stay
+  exact.
 
 A layout set between `Tick` and the systems' `Run` applies to pulses from the
 next tick: that tick's pulses for the entity were already taken from the

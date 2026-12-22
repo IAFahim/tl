@@ -54,9 +54,9 @@ public sealed class PackTimeline(string name)
 
 public sealed class PackLibrary
 {
-    static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix"];
+    static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix", "Blend"];
     static readonly string[] Taps = ["Hit", "Combo", "Glow", "Prize", "Chime", "Gong", "Bell"];
-    static readonly string[] Wild = ["Blend", "Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Stray", "Purse", "Turn"];
+    static readonly string[] Wild = ["Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Stray", "Purse", "Turn"];
     static readonly int[] Short = [1, 2, 3, 5, 7, 9, 13, 20, 31];
     static readonly int[] Usual = [3, 9, 20, 40, 63, 64, 65, 90, 127, 128, 129, 300, 420, 700];
     static readonly float[] Coarse = [0.1f, 0.2f, 0.3f, 0.7f, -0.1f, -0.7f, 1.1f, 3.3f, -0f, 0f, 1e8f, -1e8f, 1e-7f, 0.333f];
@@ -146,7 +146,7 @@ public sealed class PackLibrary
         "Flag" => [size == 3 ? unchecked((int)random.Next()) : random.Below(32), random.Below(4)],
         "Choice" => [Number(ref random, Math.Min(size, 1)), random.Between(-1, 2), Any(ref random)],
         "Wind" => [Fine(ref random), 0f],
-        "Gust" => [Any(ref random)],
+        "Gust" => [size != 0 ? Any(ref random) : random.Chance(200) ? 1e8f : Fine(ref random)],
         "Drift" => [Fine(ref random), Any(ref random), Number(ref random, size)],
         "Glow" => [Any(ref random), Any(ref random)],
         "Prize" => [Number(ref random, size), random.Between(-1, 2)],

@@ -33,7 +33,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         internal int* Codes;
         internal int Kind, Bits, Field, Index, Side, At, Word;
         internal PackTop Top;
-        internal bool Tops;
+        internal bool Tops, Marks;
         internal ushort Rank, Ref;
     }
 
@@ -87,19 +87,12 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 EarCount = 0;
                 continue;
             }
-            if (failed == 0) failed = 1ul << 63 - Leading((_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds);
+            if (failed == 0) failed = Heaviest();
             _kinds &= ~(failed & _listed);
             _listed |= failed;
         }
         Drop();
         return built;
-    }
-
-    static int Leading(ulong value)
-    {
-        var n = 0;
-        while ((value >> 63) == 0) { value <<= 1; n++; }
-        return n;
     }
 
     void Drop()
@@ -220,7 +213,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             new Span<long>(codes, Rows).Clear();
             if (!whole)
             {
-                whole = Whole(l, values, at, codes, out shift);
+                whole = Whole(l, kind, many || !l.Pulses && spans[kind].Mixed, values, at, codes, out shift);
                 if (whole) field.Scale = 1f / (1 << shift);
                 else field.Op = PackOp.Float;
             }
@@ -273,7 +266,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             if (mark == null) mark = Zeroed<int>(Rows);
             mark[r] = 1;
         }
-        if (mark != null) Add(kind, mark, 1);
+        if (mark != null) Add(kind, mark, 1).Marks = true;
         return true;
     }
 
@@ -295,17 +288,13 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         return (Width(low) + 7) / 8 + (Width(high) + 7) / 8;
     }
 
-    readonly bool Whole(in KindLanes l, byte* values, int at, long* codes, out int shift)
+    readonly bool Whole(in KindLanes l, int kind, bool parted, byte* values, int at, long* codes, out int shift)
     {
         shift = 0;
         for (var r = 0; r < Rows; r++)
-        {
-            if (!_has[r]) continue;
-            var value = *(float*)(values + (long)r * l.Bytes + at);
-            if (float.IsNaN(value) || float.IsInfinity(value) || value == 0 && 1 / value < 0) return false;
-            while (shift < 16 && value * (1 << shift) != (float)Math.Truncate(value * (1 << shift))) shift++;
-            if (shift == 16) return false;
-        }
+            if (_has[r] && !Fits(*(float*)(values + (long)r * l.Bytes + at), ref shift)) return false;
+        for (var pass = 0; parted && pass < 2; pass++)
+            if (!Apart(l, kind, at, pass == 1, ref shift)) return false;
         for (var r = 0; r < Rows; r++)
         {
             if (!_has[r]) continue;
@@ -313,6 +302,33 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             if (Math.Abs(value) > ushort.MaxValue) return false;
             codes[r] = (long)value;
         }
+        return true;
+    }
+
+    static bool Fits(float value, ref int shift)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value) || value == 0 && 1 / value < 0) return false;
+        while (shift < 16 && value * (1 << shift) != (float)Math.Truncate(value * (1 << shift))) shift++;
+        return shift < 16;
+    }
+
+    readonly bool Apart(in KindLanes l, int kind, int at, bool sums, ref int shift)
+    {
+        var from = l.Pulses ? table + kind : sides == null ? null : sides + 2 * kind;
+        if (from == null || from->Data == null) return false;
+        for (var t = 0; t < tables.TimelineCount; t++)
+            for (int cell = 0, n = 0; _fits[t] && n < 2 * (int)tables.Timelines[t].Duration; n++)
+            {
+                cell = l.Pulses ? tables.PulseCell(t, n >> 1, n & 1) : 2 * score.CellOf((ushort)(t + 1), n >> 1, kind) + (n & 1);
+                var sum = 0f;
+                for (var i = cell < 0 ? 0 : from->Start[cell]; cell >= 0 && i < from->Start[cell + 1]; i++)
+                {
+                    var part = *(float*)(from->Data + (nint)i * from->Stride + at);
+                    if (!Fits(part, ref shift)) return false;
+                    sum += Math.Abs(part * (1 << shift));
+                }
+                if (sums && sum > ushort.MaxValue) return false;
+            }
         return true;
     }
 
@@ -434,7 +450,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         while (only < l.Count && l.List.Type[only] != KindLanes.Float) only++;
         var plain = only < l.Count;
         for (var i = 0; plain && i < l.Count; i++) plain = l.List.At[i] == l.List.At[0] || l.List.At[i] == l.List.At[only];
-        if (plain && Whole(l, values, l.List.At[only], direct, out var shift)) (to.At, to.Scale) = (l.List.At[only], 1f / (1 << shift));
+        if (plain && Whole(l, kind, false, values, l.List.At[only], direct, out var shift)) (to.At, to.Scale) = (l.List.At[only], 1f / (1 << shift));
         else direct = null;
         for (var r = 0; direct != null && !mixed && r < Rows; r++) to.Flip |= direct[r] < 0;
         for (var r = 0; direct != null && r < Rows; r++)
@@ -484,7 +500,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             mark[r] = 1;
         }
         Top(kind, codes, bits, PackTop.Any, 0, new PackField { Op = PackOp.Table, Size = l.Bytes, Count = 1, Table = data });
-        if (mark != null) Add(kind, mark, 1);
+        if (mark != null) Add(kind, mark, 1).Marks = true;
         return true;
     }
 
@@ -504,13 +520,13 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             plan.Word = _words.Count;
             plan.At = 16 - plan.Bits;
             plan.Ref = (ushort)(plan.Word * 256 + 192);
-            _words.Add(new PackWord { Key = (byte)plan.At, Top = plan.Top, Rank = plan.Rank });
+            _words.Add(new PackWord { Key = (byte)plan.At, Top = plan.Top, Rank = plan.Rank, Marks = byte.MaxValue });
         }
         for (var bits = 8; bits > 0; bits--)
             for (var i = 0; i < _plans.Count; i++)
             {
                 ref var plan = ref _plans[i];
-                if (plan.Tops || plan.Codes == null || plan.Bits != bits) continue;
+                if (plan.Tops || plan.Marks || plan.Codes == null || plan.Bits != bits) continue;
                 var w = 0;
                 while (w < _words.Count && !(_words[w].Slots < 3 && _words[w].Bits + bits <= _words[w].Key)) w++;
                 if (w == _words.Count) _words.Add(new PackWord { Key = 15 });
@@ -526,7 +542,33 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 if (word.Slots < 3) word.Third = word.Bits;
                 word.Sums = (ushort)((1 << word.Bits) - 1);
             }
+        for (var i = 0; i < _plans.Count; i++)
+        {
+            ref var plan = ref _plans[i];
+            if (!plan.Marks) continue;
+            var w = 0;
+            while (w < _words.Count && !(_words[w].Marks < 16 && _words[w].Bits + _words[w].Marks < 16)) w++;
+            if (w == _words.Count) _words.Add(default);
+            ref var word = ref _words[w];
+            word.Top = PackTop.Any;
+            plan.At = word.Key = (byte)(15 - word.Marks++);
+            (plan.Word, plan.Ref) = (w, (ushort)(w * 256 + 192));
+        }
         return _words.Count <= Widest;
+    }
+
+    readonly uint Sign(in Plan plan) => (plan.Marks ? 0x10000u << plan.At - _words[plan.Word].Key : 0xFFFF0000u) | plan.Ref;
+
+    ulong Heaviest()
+    {
+        var kinds = (_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds;
+        var cost = stackalloc int[64];
+        for (var i = 0; i < _plans.Count; i++)
+            if (_plans[i].Kind >= 0) cost[_plans[i].Kind] += _plans[i].Tops ? 16 : _plans[i].Bits;
+        var most = Tz(kinds);
+        for (; kinds != 0; kinds &= kinds - 1)
+            if (cost[Tz(kinds)] >= cost[most]) most = Tz(kinds);
+        return 1ul << most;
     }
 
     KindPack* Fill(int limit)
@@ -625,11 +667,11 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 if (plan.Kind != k) continue;
                 if (plan.Side >= 0)
                 {
-                    kind->Side[plan.Side] = (ushort)(plan.Ref + 1);
+                    kind->Side[plan.Side] = Sign(plan);
                     kind->Lanes |= 1ul << plan.Ref / 64;
                     continue;
                 }
-                if (plan.Codes != null && (!plan.Tops || kind->Marks == 0)) kind->Mark[kind->Marks++] = plan.Ref;
+                if (plan.Codes != null && (!plan.Tops || kind->Marks == 0)) kind->Mark[kind->Marks++] = Sign(plan);
                 if (plan.Field < 0) continue;
                 if (plan.Field != last)
                 {
@@ -639,7 +681,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 }
                 if (plan.Index >= 0) p->Fields[at - 1].Ref[plan.Index] = plan.Ref;
             }
-            for (var i = 0; i < kind->Marks; i++) kind->Lanes |= 1ul << kind->Mark[i] / 64;
+            for (var i = 0; i < kind->Marks; i++) kind->Lanes |= 1ul << (ushort)kind->Mark[i] / 64;
             for (var i = kind->First; i < at; i++)
                 if (p->Fields[i].Op == PackOp.Float) kind->Lanes |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
                 else for (var r = 0; r < p->Fields[i].Count; r++) kind->Lanes |= 1ul << p->Fields[i].Ref[r] / 64;

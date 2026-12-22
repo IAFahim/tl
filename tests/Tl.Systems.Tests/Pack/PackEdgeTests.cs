@@ -1,0 +1,266 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Tl.Gen.Tlb;
+using Xunit;
+
+namespace Tl.Systems.Tests.Edges;
+
+public struct Rises
+{
+    public float Total;
+}
+
+public struct RiseClip
+{
+    public float Height;
+}
+
+[TimelineSystemMember(typeof(RiseSystem))]
+public struct RiseTrack : ITlTrack<RiseClip>
+{
+    [Feeds(typeof(Rise))]
+    public static float Lift(in TlFrame<RiseClip> f) => f.Clip.Height;
+}
+
+[TimelineKind]
+public struct Rise
+{
+    public static void Combine(ref float total, in float next) => total += next;
+    public static void Apply(in float total, ref Rises rises) => rises.Total = total;
+}
+
+[TimelineSystem]
+public ref partial struct RiseSystem
+{
+    public Span<Rises> Rises;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+public struct Tight
+{
+    public byte Before;
+    public int Sum;
+    public byte A, B, C;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+public struct Shared
+{
+    [FieldOffset(0)] public float X;
+    [FieldOffset(0)] public int Bits;
+    [FieldOffset(4)] public float Seen;
+}
+
+public struct GrainClip
+{
+    public int Amount;
+}
+
+[TimelineSystemMember(typeof(GrainSystem))]
+public struct GrainTrack : ITlTrack<GrainClip>
+{
+    [Feeds(typeof(Grain))]
+    public static int Add(in TlFrame<GrainClip> f) => f.Clip.Amount + (f.Tick & 1);
+
+    [Feeds(typeof(Mirror))]
+    public static float Show(in TlFrame<GrainClip> f) => f.Clip.Amount * 0.3f + f.Tick;
+}
+
+[TimelineKind(Combine = KindCombine.Sum)]
+public struct Grain
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Tight tight) => tight.Sum += total;
+}
+
+[TimelineKind]
+public struct Mirror
+{
+    public static void Combine(ref float total, in float next) => total = next;
+    public static void Apply(in float total, ref Shared shared)
+    {
+        shared.X = total;
+        shared.Seen = shared.Bits;
+    }
+}
+
+[TimelineSystem]
+public ref partial struct GrainSystem
+{
+    public Span<Tight> Tight;
+    public Span<Shared> Shared;
+}
+
+[StructLayout(LayoutKind.Explicit)]
+public struct Twice
+{
+    [FieldOffset(0)] public int A;
+    [FieldOffset(0)] public int B;
+}
+
+public struct TwiceClip
+{
+    public int A;
+}
+
+public struct TwiceTrack : ITlTrack<TwiceClip>
+{
+    [Feeds(typeof(Sum<Twice>))]
+    public static Twice Add(in TlFrame<TwiceClip> f) => new Twice { A = f.Clip.A };
+}
+
+public struct Turns
+{
+    public int Applied, Idled, Declared;
+}
+
+public struct TurnClip
+{
+    public int V;
+}
+
+public static class Tally
+{
+    [ThreadStatic] static int _next;
+    public static int Next() => ++_next;
+    public static void Reset() => _next = 0;
+}
+
+[TimelineSystemMember(typeof(TurnSystem))]
+public struct TurnTrack : ITlTrack<TurnClip>
+{
+    [Feeds(typeof(Resting))]
+    public static int Last(in TlFrame<TurnClip> f) => f.Clip.V;
+
+    [Feeds(typeof(Counted))]
+    public static int Count(in TlFrame<TurnClip> f) => f.Clip.V;
+}
+
+[TimelineKind]
+public struct Resting
+{
+    public static void Combine(ref int total, in int next) => total = next;
+    public static void Apply(in int total, ref Turns turns) => turns.Applied = total;
+    public static void Idle(ref Turns turns) => turns.Idled = Tally.Next();
+}
+
+[TimelineKind(Combine = KindCombine.Sum)]
+public struct Counted
+{
+    public static void Combine(ref int total, in int next) => total += next;
+    public static void Apply(in int total, ref Turns turns) => turns.Declared = total * 1000 + Tally.Next();
+}
+
+[TimelineSystem]
+public ref partial struct TurnSystem
+{
+    public Span<Turns> Turns;
+}
+
+public sealed class PackEdgeTests
+{
+    const int Rows = 72;
+
+    delegate void Systems(TimelineWorld world, PlaybackTable players);
+
+    static byte[] Bytes<T>(T value) where T : unmanaged => MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)).ToArray();
+
+    static TypedTrack Track<T>(params (int From, int To, T Clip)[] clips) where T : unmanaged
+    {
+        var track = new TypedTrack { Type = typeof(TlNoSettings<T>) };
+        foreach (var (from, to, clip) in clips) track.Clips.Add(new TypedClip { Type = typeof(T), Start = (uint)from, End = (uint)to, Data = Bytes(clip) });
+        return track;
+    }
+
+    static TypedTimeline Loop(params TypedTrack[] tracks)
+    {
+        var timeline = new TypedTimeline { Duration = 20, Loops = true };
+        timeline.Tracks.AddRange(tracks);
+        return timeline;
+    }
+
+    static byte[] Bake(params TypedTimeline[] timelines)
+    {
+        for (var i = 0; i < timelines.Length; i++) timelines[i].Name = "t" + (i + 1);
+        var kinds = LibraryBake.Kinds([typeof(PackEdgeTests).Assembly]);
+        var manifest = LibraryBake.Manifest(timelines.Select(static t => t.Name!).ToList(), [], 60);
+        var parts = new List<LibraryPart>();
+        foreach (var timeline in timelines)
+        {
+            var tlb = LibraryBake.BakeTyped(timeline, manifest);
+            parts.Add(new LibraryPart { Name = timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(timeline.Name!, tlb, kinds), Next = (ushort)LibraryAssembler.NextOf(tlb) });
+        }
+        return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
+    }
+
+    static string Play<T>(byte[] library, bool packs, Action<PlaybackTable> start, Func<T[], Systems> run) where T : unmanaged
+    {
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(Rows, 4);
+        using var kinds = new KindStore(world, players) { DenseEnabled = packs };
+        var column = new T[Rows];
+        var systems = run(column);
+        var text = new StringBuilder();
+        Tally.Reset();
+        start(players);
+        for (var step = 0; step < 24; step++)
+        {
+            world.Tick(players);
+            systems(world, players);
+            for (var e = 0; e < Rows; e++) text.Append(step).Append(' ').Append(e).Append(' ').AppendLine(Convert.ToHexString(Bytes(column[e])));
+        }
+        Assert.Equal(packs, kinds.PackedEntities > 0);
+        return text.ToString();
+    }
+
+    static void Same<T>(byte[] library, Action<PlaybackTable> start, Func<T[], Systems> run) where T : unmanaged
+        => Assert.Equal(Play(library, false, start, run), Play(library, true, start, run));
+
+    [Fact]
+    public void PartsOfAFloatSumThatCancelAreStillAddedOneByOne()
+    {
+        var library = Bake(
+            Loop(Track((0, 20, new RiseClip { Height = 1e8f })), Track((0, 20, new RiseClip { Height = -1e8f }))),
+            Loop(Track((0, 20, new RiseClip { Height = 1.5f }))),
+            Loop(Track((0, 20, new RiseClip { Height = 0.3f })), Track((0, 20, new RiseClip { Height = -0.2f })), Track((0, 20, new RiseClip { Height = 0.4f }))));
+        Same<Rises>(library, static players =>
+        {
+            for (var e = 0; e < Rows; e++)
+            {
+                players.Start(e, 2);
+                players.Start(e, e % 2 == 0 ? (ushort)1 : (ushort)3);
+                if (e % 3 == 0) players.Start(e, 3);
+            }
+        }, static rises => (world, players) => new RiseSystem { Rises = rises }.Run(world, players));
+    }
+
+    static byte[] Grains() => Bake(Loop(Track((0, 14, new GrainClip { Amount = 1 }))), Loop(Track((3, 20, new GrainClip { Amount = 5 }))));
+
+    static void Pair(PlaybackTable players)
+    {
+        for (var e = 0; e < Rows; e++) players.Start(e, (ushort)(1 + (e & 1)), (ushort)(e % 9));
+    }
+
+    [Fact]
+    public void AColumnThatIsPackedByTheByteKeepsItsNeighbours()
+        => Same<Tight>(Grains(), Pair, static tight => (world, players) => new GrainSystem { Tight = tight, Shared = new Shared[Rows] }.Run(world, players));
+
+    [Fact]
+    public void AColumnWhoseFieldsShareBytesIsReadAfterEachWrite()
+        => Same<Shared>(Grains(), Pair, static shared => (world, players) => new GrainSystem { Tight = new Tight[Rows], Shared = shared }.Run(world, players));
+
+    [Fact]
+    public void ASumWhoseFieldsShareBytesAddsThemInTurn()
+        => Same<Twice>(Bake(Loop(Track((0, 14, new TwiceClip { A = 1 }))), Loop(Track((3, 20, new TwiceClip { A = 5 })))), static players =>
+        {
+            Pair(players);
+            Pair(players);
+        }, static twice => (world, players) => new Tl.Generated.TlAuto_Tl_Systems_Tests { C0_Twice = twice }.Run(world, players));
+
+    [Fact]
+    public void AnApplyOrAnIdleThatCountsRunsInEntityOrder()
+        => Same<Turns>(Bake(Loop(Track((0, 14, new TurnClip { V = 1 }))), Loop(Track((3, 20, new TurnClip { V = 5 })))), static players =>
+        {
+            for (var e = 0; e < Rows; e += 3) players.Start(e, (ushort)(1 + (e & 1)), (ushort)(e % 9));
+        }, static turns => (world, players) => new TurnSystem { Turns = turns }.Run(world, players));
+}

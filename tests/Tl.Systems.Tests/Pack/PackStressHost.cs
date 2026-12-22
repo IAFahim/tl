@@ -538,11 +538,13 @@ public static unsafe partial class PackStressHost
         static (string Name, string Left, string Right) Field(Type type, byte* left, byte* right, int at)
         {
             var offset = 0;
+            var pack = type.StructLayoutAttribute is { Pack: > 0 } layout ? layout.Pack : 8;
             foreach (var field in type.GetFields())
             {
                 var kind = field.FieldType;
                 var size = Size(kind);
-                offset = (offset + size - 1) / size * size;
+                var align = Math.Min(size, pack);
+                offset = (offset + align - 1) / align * align;
                 if (at < offset + size)
                     return (field.Name, Value(kind, left + offset), Value(kind, right + offset));
                 offset += size;

@@ -2319,10 +2319,10 @@ if (__kt0 != null)
 var __rows = __on & __pk0[__kw] & __kt0->Enabled[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid0, __kw, __totals, __rows); var __act = __kt0->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(int)) % 4 == 0)
+var __p0 = (int)((byte*)&__c1[0] - (byte*)__c1);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(int)) % 4 == 0)
 {
 var __t1 = (int*)__ks.PackLane(__kid0, __totals, (int)((byte*)&__dt0[0] - (byte*)__dt0), __lanes + 0);
-var __p0 = (int)((byte*)&__c1[0] - (byte*)__c1);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<int>(__c1 + __at, __p0, sizeof(int)); var __v0 = __o0;
@@ -2421,10 +2421,10 @@ var __rows = __on & __pk1[__kw] & __kt1->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid1)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid1, __kw, __totals, __rows); var __act = __kt1->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid1, __totals, (int)((byte*)&__dt1[0] - (byte*)__dt1), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2504,10 +2504,10 @@ var __rows = __on & __pk2[__kw] & __kt2->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid2)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid2, __kw, __totals, __rows); var __act = __kt2->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid2, __totals, (int)((byte*)&__dt2[0] - (byte*)__dt2), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2587,10 +2587,10 @@ var __rows = __on & __pk3[__kw] & __kt3->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid3)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid3, __kw, __totals, __rows); var __act = __kt3->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid3, __totals, (int)((byte*)&__dt3[0] - (byte*)__dt3), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2670,10 +2670,10 @@ var __rows = __on & __pk4[__kw] & __kt4->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid4)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid4, __kw, __totals, __rows); var __act = __kt4->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid4, __totals, (int)((byte*)&__dt4[0] - (byte*)__dt4), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2753,10 +2753,10 @@ var __rows = __on & __pk5[__kw] & __kt5->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid5)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid5, __kw, __totals, __rows); var __act = __kt5->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid5, __totals, (int)((byte*)&__dt5[0] - (byte*)__dt5), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2836,10 +2836,10 @@ var __rows = __on & __pk6[__kw] & __kt6->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid6)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid6, __kw, __totals, __rows); var __act = __kt6->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid6, __totals, (int)((byte*)&__dt6[0] - (byte*)__dt6), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -2919,10 +2919,10 @@ var __rows = __on & __pk7[__kw] & __kt7->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid7)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid7, __kw, __totals, __rows); var __act = __kt7->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid7, __totals, (int)((byte*)&__dt7[0] - (byte*)__dt7), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -3002,10 +3002,10 @@ var __rows = __on & __pk8[__kw] & __kt8->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid8)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid8, __kw, __totals, __rows); var __act = __kt8->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid8, __totals, (int)((byte*)&__dt8[0] - (byte*)__dt8), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -3085,10 +3085,10 @@ var __rows = __on & __pk9[__kw] & __kt9->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid9)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid9, __kw, __totals, __rows); var __act = __kt9->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid9, __totals, (int)((byte*)&__dt9[0] - (byte*)__dt9), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -3168,10 +3168,10 @@ var __rows = __on & __pk10[__kw] & __kt10->Enabled[__kw];
 if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid10)) __rows &= ~__ph->Words[__kw];
 var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid10, __kw, __totals, __rows); var __act = __kt10->Active[__kw] & __rows; var __calm = __hit & ~__act;
 #if NET10_0_OR_GREATER
-if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (sizeof(float)) % 4 == 0)
+var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
+if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && (__p0 | sizeof(float)) % 4 == 0)
 {
 var __t1 = (float*)__ks.PackLane(__kid10, __totals, (int)((byte*)&__dt10[0] - (byte*)__dt10), __lanes + 0);
-var __p0 = (int)((byte*)&__c0[0] - (byte*)__c0);
 for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)
 {
 var __o0 = Tl.KindSimd.Load<float>(__c0 + __at, __p0, sizeof(float)); var __v0 = __o0;
@@ -3367,11 +3367,11 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -3399,7 +3399,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g1 >> __bit & 1) != 0))
+if (((__level != 0 ? __d1 : __g1) >> __bit & 1) != 0)
 {
 if (__level != 0) __l1 = __ks.ListsOf(__kid, 1, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, 1, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -3595,12 +3595,12 @@ if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;
 }
 var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -3628,7 +3628,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g1 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? __d1 : __g1) >> __bit & 1) != 0)
 {
 if (__level != 0) __l1 = __ks.ListsOf(__kid, 1, __kw, __level); else if (__deepened) __l1 = __ks.ListsOf(__kid, 1, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -3785,11 +3785,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -3820,7 +3820,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -3980,12 +3980,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -4017,7 +4017,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4026,7 +4026,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K0.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4263,11 +4263,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -4298,7 +4298,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4458,12 +4458,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -4495,7 +4495,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4504,7 +4504,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K1.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4741,11 +4741,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -4776,7 +4776,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4936,12 +4936,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -4973,7 +4973,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -4982,7 +4982,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K10.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5219,11 +5219,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -5254,7 +5254,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5414,12 +5414,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -5451,7 +5451,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5460,7 +5460,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K11.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5697,11 +5697,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -5732,7 +5732,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5892,12 +5892,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -5929,7 +5929,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -5938,7 +5938,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K12.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6175,11 +6175,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -6210,7 +6210,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6370,12 +6370,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -6407,7 +6407,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6416,7 +6416,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K13.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6653,11 +6653,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -6688,7 +6688,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6848,12 +6848,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -6885,7 +6885,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -6894,7 +6894,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K14.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7131,11 +7131,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -7166,7 +7166,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7326,12 +7326,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -7363,7 +7363,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7372,7 +7372,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K15.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7609,11 +7609,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -7644,7 +7644,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7804,12 +7804,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -7841,7 +7841,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -7850,7 +7850,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K16.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8087,11 +8087,11 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~__pk[__kw];
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -8122,7 +8122,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8282,12 +8282,12 @@ for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
 __kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -8319,7 +8319,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8328,7 +8328,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K17.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8562,11 +8562,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -8597,7 +8597,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8730,12 +8730,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -8767,7 +8767,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8776,7 +8776,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K18.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -8967,11 +8967,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -9002,7 +9002,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9135,12 +9135,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -9172,7 +9172,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9181,7 +9181,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K19.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9372,11 +9372,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -9407,7 +9407,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9540,12 +9540,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -9577,7 +9577,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9586,7 +9586,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K2.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9777,11 +9777,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -9812,7 +9812,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9945,12 +9945,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -9982,7 +9982,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -9991,7 +9991,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K20.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10182,11 +10182,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -10217,7 +10217,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10350,12 +10350,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -10387,7 +10387,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10396,7 +10396,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K21.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10587,11 +10587,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -10622,7 +10622,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10755,12 +10755,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -10792,7 +10792,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10801,7 +10801,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K22.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -10992,11 +10992,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -11027,7 +11027,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11160,12 +11160,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -11197,7 +11197,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11206,7 +11206,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K23.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11397,11 +11397,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -11432,7 +11432,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11565,12 +11565,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -11602,7 +11602,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11611,7 +11611,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K24.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11802,11 +11802,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -11837,7 +11837,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -11970,12 +11970,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -12007,7 +12007,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12016,7 +12016,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K25.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12207,11 +12207,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -12242,7 +12242,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12375,12 +12375,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -12412,7 +12412,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12421,7 +12421,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K26.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12612,11 +12612,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -12647,7 +12647,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12780,12 +12780,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -12817,7 +12817,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -12826,7 +12826,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K27.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13017,11 +13017,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -13052,7 +13052,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13185,12 +13185,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -13222,7 +13222,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13231,7 +13231,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K28.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13422,11 +13422,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -13457,7 +13457,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13590,12 +13590,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -13627,7 +13627,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13636,7 +13636,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K29.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13827,11 +13827,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -13862,7 +13862,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -13995,12 +13995,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -14032,7 +14032,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14041,7 +14041,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K3.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14232,11 +14232,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -14267,7 +14267,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14400,12 +14400,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -14437,7 +14437,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14446,7 +14446,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K30.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14637,11 +14637,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -14672,7 +14672,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14805,12 +14805,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -14842,7 +14842,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -14851,7 +14851,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K31.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15042,11 +15042,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -15077,7 +15077,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15210,12 +15210,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -15247,7 +15247,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15256,7 +15256,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K32.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15447,11 +15447,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -15482,7 +15482,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15615,12 +15615,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -15652,7 +15652,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15661,7 +15661,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K33.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -15852,11 +15852,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -15887,7 +15887,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16020,12 +16020,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -16057,7 +16057,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16066,7 +16066,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K34.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16257,11 +16257,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -16292,7 +16292,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16425,12 +16425,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -16462,7 +16462,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16471,7 +16471,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K35.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16662,11 +16662,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -16697,7 +16697,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16830,12 +16830,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -16867,7 +16867,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -16876,7 +16876,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K36.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17067,11 +17067,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -17102,7 +17102,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17235,12 +17235,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -17272,7 +17272,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17281,7 +17281,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K37.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17472,11 +17472,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -17507,7 +17507,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17640,12 +17640,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -17677,7 +17677,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17686,7 +17686,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K38.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -17877,11 +17877,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -17912,7 +17912,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18045,12 +18045,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -18082,7 +18082,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18091,7 +18091,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K39.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18282,11 +18282,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -18317,7 +18317,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18450,12 +18450,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -18487,7 +18487,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18496,7 +18496,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K4.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18687,11 +18687,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -18722,7 +18722,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18855,12 +18855,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -18892,7 +18892,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -18901,7 +18901,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K40.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19092,11 +19092,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -19127,7 +19127,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19260,12 +19260,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -19297,7 +19297,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19306,7 +19306,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K41.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19497,11 +19497,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -19532,7 +19532,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19665,12 +19665,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -19702,7 +19702,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19711,7 +19711,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K42.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -19902,11 +19902,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -19937,7 +19937,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20070,12 +20070,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -20107,7 +20107,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20116,7 +20116,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K43.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20307,11 +20307,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -20342,7 +20342,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20475,12 +20475,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -20512,7 +20512,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20521,7 +20521,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K44.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20712,11 +20712,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -20747,7 +20747,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20880,12 +20880,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -20917,7 +20917,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -20926,7 +20926,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K45.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21117,11 +21117,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -21152,7 +21152,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21285,12 +21285,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -21322,7 +21322,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21331,7 +21331,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K46.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21522,11 +21522,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -21557,7 +21557,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21690,12 +21690,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -21727,7 +21727,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21736,7 +21736,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K47.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -21927,11 +21927,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -21962,7 +21962,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22095,12 +22095,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -22132,7 +22132,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22141,7 +22141,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K48.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22332,11 +22332,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -22367,7 +22367,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22500,12 +22500,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -22537,7 +22537,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22546,7 +22546,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K49.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22737,11 +22737,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -22772,7 +22772,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22905,12 +22905,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -22942,7 +22942,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -22951,7 +22951,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K5.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23142,11 +23142,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -23177,7 +23177,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23310,12 +23310,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -23347,7 +23347,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23356,7 +23356,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K50.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23547,11 +23547,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -23582,7 +23582,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23715,12 +23715,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -23752,7 +23752,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23761,7 +23761,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K51.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -23952,11 +23952,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -23987,7 +23987,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24120,12 +24120,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -24157,7 +24157,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24166,7 +24166,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K52.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24357,11 +24357,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -24392,7 +24392,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24525,12 +24525,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -24562,7 +24562,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24571,7 +24571,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K53.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24762,11 +24762,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -24797,7 +24797,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24930,12 +24930,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -24967,7 +24967,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -24976,7 +24976,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K54.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25167,11 +25167,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -25202,7 +25202,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25335,12 +25335,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -25372,7 +25372,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25381,7 +25381,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K55.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25572,11 +25572,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -25607,7 +25607,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25740,12 +25740,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -25777,7 +25777,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25786,7 +25786,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K56.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -25977,11 +25977,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -26012,7 +26012,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26145,12 +26145,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -26182,7 +26182,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26191,7 +26191,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K57.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26382,11 +26382,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -26417,7 +26417,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26550,12 +26550,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -26587,7 +26587,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26596,7 +26596,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K58.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26787,11 +26787,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -26822,7 +26822,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -26955,12 +26955,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -26992,7 +26992,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27001,7 +27001,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K59.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27192,11 +27192,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -27227,7 +27227,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27360,12 +27360,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -27397,7 +27397,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27406,7 +27406,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K6.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27597,11 +27597,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -27632,7 +27632,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27765,12 +27765,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -27802,7 +27802,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -27811,7 +27811,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K60.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28002,11 +28002,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -28037,7 +28037,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28170,12 +28170,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -28207,7 +28207,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28216,7 +28216,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K61.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28407,11 +28407,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -28442,7 +28442,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28575,12 +28575,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -28612,7 +28612,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28621,7 +28621,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K7.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28812,11 +28812,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -28847,7 +28847,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -28980,12 +28980,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -29017,7 +29017,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -29026,7 +29026,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K8.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -29217,11 +29217,11 @@ var __ls = __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? _
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default; var __deepened = false;
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
 }
@@ -29252,7 +29252,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__level != 0 || (__g0 >> __bit & 1) != 0))
+if (((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -29385,12 +29385,12 @@ var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
 {
 var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);
-var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
+var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default, __l2 = default; var __deepened = false;
 if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }
 if ((__gp | __bw) != 0)
 {
 var __totals = __ks.PackTotals(__kw, __need, __room);
-if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
+if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }
 if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }
 var __whose = __gp | __bw;
 __kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];
@@ -29422,7 +29422,7 @@ if (__own)
 if (__batch.Substep >= 0)
 {
 var __level = __batch.Substep;
-if ((__bw >> __bit & 1) == 0 && (__level != 0 || (__g0 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) == 0 && ((__level != 0 ? ~0ul : __g0) >> __bit & 1) != 0)
 {
 if (__level != 0) __l0 = __ks.ListsOf(__kid, 0, __kw, __level); else if (__deepened) __l0 = __ks.ListsOf(__kid, 0, __kw);
 for (var __i = 0; __i < __cnt; __i++)
@@ -29431,7 +29431,7 @@ var __at = __l0.Of(__bit, __i, out var __c);
 for (var __x = (float*)__at; __c > 0; __c--, __x++) { if (__has) global::KindBench.K9.Combine(ref __total, in __x[0]); else { __total = __x[0]; __has = true; } }
 }
 }
-if ((__bw >> __bit & 1) != 0 && (__level != 0 || (__g2 >> __bit & 1) != 0))
+if ((__bw >> __bit & 1) != 0 && ((__level != 0 ? ~0ul : __g2) >> __bit & 1) != 0)
 {
 if (__level != 0) __l2 = __ks.ListsOf(__kid, 2, __kw, __level); else if (__deepened) __l2 = __ks.ListsOf(__kid, 2, __kw);
 for (var __i = 0; __i < __cnt; __i++)

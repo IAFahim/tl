@@ -27,31 +27,31 @@ public sealed unsafe class RewindBuffer : IDisposable
     readonly bool _handovers;
     bool _disposed;
 
-    public RewindBuffer(PlaybackTable players, int ticks, long maxBytes = 0)
+    public RewindBuffer(PlaybackTable players, int rewindTicks, long maxBytes = 0)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
-        if (ticks < 1) throw new ArgumentOutOfRangeException(nameof(ticks), "Keep at least one tick.");
+        if (rewindTicks < 1) throw new ArgumentOutOfRangeException(nameof(rewindTicks), "Keep at least one tick.");
         if (maxBytes < 0) throw new ArgumentOutOfRangeException(nameof(maxBytes));
         if (players.Stirred != null) throw new InvalidOperationException("This PlaybackTable already has a rewind buffer.");
         players.Stirred = KindStore.Zeroed<ulong>(players.PlayingWords);
         _handovers = players.KeepHandovers;
         players.KeepHandovers = true;
-        _ring = ticks + 2;
+        _ring = rewindTicks + 2;
         _limit = maxBytes;
         _frames = (Frame*)NativeMemory.AllocZeroed((nuint)_ring, (nuint)sizeof(Frame));
         _slots = new(players, _ring);
-        Ticks = ticks;
+        RewindTicks = rewindTicks;
         Restart();
     }
 
-    public int Ticks { get; }
+    public int RewindTicks { get; }
     public long Now { get; private set; }
     public long Latest { get; private set; }
     public long Oldest { get; private set; }
     public bool Looking { get; private set; }
     public bool Repeating { get; private set; }
 
-    public long Bytes
+    public long NativeBytes
     {
         get
         {
@@ -196,8 +196,8 @@ public sealed unsafe class RewindBuffer : IDisposable
         foreach (var column in _columns) column.Mark(Latest);
         foreach (var column in _params) column?.Mark(Latest);
         Compare(true);
-        if (Latest - Oldest > Ticks) Shorten(Latest - Ticks);
-        while (_limit != 0 && Oldest < Latest && Bytes > _limit) Shorten(Oldest + Math.Max(1, (Latest - Oldest) / 16));
+        if (Latest - Oldest > RewindTicks) Shorten(Latest - RewindTicks);
+        while (_limit != 0 && Oldest < Latest && NativeBytes > _limit) Shorten(Oldest + Math.Max(1, (Latest - Oldest) / 16));
     }
 
     void Compare(bool keep)
@@ -306,6 +306,12 @@ public sealed unsafe class RewindBuffer : IDisposable
         Latest = Now;
         Looking = false;
         Compare(Latest != Oldest);
+    }
+
+    public void Rewind(long tick)
+    {
+        if (!GoTo(tick)) throw new ArgumentOutOfRangeException(nameof(tick), $"Tick {tick} can't be reached from tick {Latest}: this buffer can go back {Latest - Oldest} ticks now and keeps up to {RewindTicks}. Pass a larger rewindTicks to keep more.");
+        Resume();
     }
 
     public bool Again(long tick, Action step)

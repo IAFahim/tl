@@ -147,6 +147,11 @@ public unsafe struct KindTable
             NativeMemory.AlignedFree(HeapOf(row));
             if (Inline == 0) _heap[row] = null;
         }
+        for (var row = word << 6; _provenance != null && row < Math.Min(Rows, (word + 1) << 6); row++)
+        {
+            NativeMemory.AlignedFree(_provenance[row]);
+            _provenance[row] = null;
+        }
         NativeMemory.AlignedFree(_pages[word]);
         _pages[word] = null;
     }

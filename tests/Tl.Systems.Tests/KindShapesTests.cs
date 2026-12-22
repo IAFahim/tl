@@ -182,6 +182,8 @@ public sealed class KindShapesTests
 
     const string Clock = "public static class H { public static float Now; public static readonly float[] Table = { 1f }; public static readonly float One = 1; public static float Read() => Now; public static float Bump() => Now++; [System.Runtime.InteropServices.DllImport(\"x\")] public static extern float Native(); }";
 
+    const string Source = "public interface ISrc { float Get() => 1f; } public struct Src : ISrc { public float A; public float Get() => A * H.Scale; public float Read() => H.Call(this); } public static class H { public static float Scale; public static float Call<T>(T s) where T : struct, ISrc => s.Get(); public static float Of(ISrc s) => s.Get(); }";
+
     [Theory]
     [InlineData("=> H.Now;", Clock)]
     [InlineData("=> H.Read() * f.Clip.V;", Clock)]
@@ -206,6 +208,9 @@ public sealed class KindShapesTests
     [InlineData("static float _n; public static void Fold(in Frame<Tr, Cl> f, out float v) => v = _n; [Feeds(typeof(K))] public static float W(in float v) => v;", "")]
     [InlineData("=> f.Clip.V;", "public struct Tr2 : IBlend<Cl> { static int _n; public void Blend(in Cl a, in Cl b, float t, out Cl r) => r = _n++ == 0 ? a : b; }", "Tr2")]
     [InlineData("=> Generated.Value(f.Clip.V);", "")]
+    [InlineData("=> H.Call(new Src { A = f.Clip.V });", Source)]
+    [InlineData("=> new Src { A = f.Clip.V }.Read();", Source)]
+    [InlineData("=> H.Of(new Src { A = f.Clip.V });", Source)]
     public void AFeederThatCouldSeeAnythingElseKeepsItsPath(string method, string more, string track = "Tr") => Assert.Equal("Custom", Feeder(method, more, track: track));
 
     [Fact]
@@ -214,6 +219,19 @@ public sealed class KindShapesTests
         Assert.Equal("", Feeder("=> f.Clip.V;", "public static class H { public static float Sum; }", "{ H.Sum += total; m.X = H.Sum; }"));
         Assert.Equal("", Feeder("=> f.Clip.V;", "", "{ GC.Collect(); m.X = total; }"));
     }
+
+    [Theory]
+    [InlineData("=> m.X = total;", "", false)]
+    [InlineData("=> m.X = BitConverter.SingleToInt32Bits(total) + (float.IsNaN(total) ? 1 : 0);", "", false)]
+    [InlineData("=> m.X = total;", "public static void Idle(ref M m) => m.X = 0;", false)]
+    [InlineData("=> m.X = H.Read();", "", true)]
+    [InlineData("=> m.X = total;", "public static void Idle(ref M m) => m.X = H.Read();", true)]
+    public void AKindWhoseCallsCouldSeeEachOtherRunsThemInTurn(string apply, string idle, bool turns)
+        => Assert.Equal(turns, Assert.Single(Kinds(Compile($$"""
+            [TimelineKind(Combine = KindCombine.Sum)] public struct K { public static void Combine(ref float total, in float next) => total += next; public static void Apply(in float total, ref M m) {{apply}} {{idle}} }
+            public static class H { static int _n; public static int Read() => _n++; }
+            public struct C : ITrack<Tr, Cl> { [Feeds(typeof(K))] public static float E(in Frame<Tr, Cl> f) => f.Clip.V; }
+            """))).InTurn);
 
     [Fact]
     public void DeclaredKindsKeepTheirTenPlaces()

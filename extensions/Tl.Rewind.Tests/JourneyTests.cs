@@ -17,7 +17,7 @@ public sealed class JourneyTests(ITestOutputHelper output)
     {
         public Assembly Domain = null!;
         public BakeKinds Kinds = null!;
-        public Func<Journey, byte[][], JourneyTally, PackFault?> Run = null!;
+        public Func<Journey, byte[][], JourneyTally, PackFault?> Run = null!, Late = null!;
         public readonly Dictionary<string, byte[]> Baked = new();
     }
 
@@ -35,8 +35,13 @@ public sealed class JourneyTests(ITestOutputHelper output)
         var game = PackStressTests.Compile("PackStressHost", references.Append(MetadataReference.CreateFromImage(domain)), false, host);
         var context = new AssemblyLoadContext("PackGame");
         var loaded = context.LoadFromStream(new MemoryStream(domain));
-        var run = context.LoadFromStream(new MemoryStream(game)).GetType("PackStressHost", true)!.GetMethod("Rewind")!;
-        return new Built { Domain = loaded, Kinds = LibraryBake.Kinds([loaded]), Run = run.CreateDelegate<Func<Journey, byte[][], JourneyTally, PackFault?>>() };
+        var stress = context.LoadFromStream(new MemoryStream(game)).GetType("PackStressHost", true)!;
+        return new Built
+        {
+            Domain = loaded, Kinds = LibraryBake.Kinds([loaded]),
+            Run = stress.GetMethod("Rewind")!.CreateDelegate<Func<Journey, byte[][], JourneyTally, PackFault?>>(),
+            Late = stress.GetMethod("Rollback")!.CreateDelegate<Func<Journey, byte[][], JourneyTally, PackFault?>>(),
+        };
     }
 
     static byte[] Library(PackScript script, int variant)
@@ -48,11 +53,11 @@ public sealed class JourneyTests(ITestOutputHelper output)
         return game.Baked[key] = PackLibrary.Make(script.Flavor, script.Library, variant, script.Without).Bake(game.Domain, game.Kinds);
     }
 
-    static PackFault? Play(Journey journey, JourneyTally tally)
+    static PackFault? Play(Journey journey, JourneyTally tally, bool late = false)
     {
         var script = journey.Script;
         var first = Library(script, 0);
-        return Game.Value.Run(journey, [first, script.Acts.Any(static a => a.Op == PackOp.Reload && a.A == 1) ? Library(script, 1) : first], tally);
+        return (late ? Game.Value.Late : Game.Value.Run)(journey, [first, script.Acts.Any(static a => a.Op == PackOp.Reload && a.A == 1) ? Library(script, 1) : first], tally);
     }
 
     internal static void Same(Journey journey)
@@ -104,6 +109,19 @@ public sealed class JourneyTests(ITestOutputHelper output)
         for (var seed = 0; seed < 2; seed++)
             if (Check(Journey.Make(profile, seed, ticks, ticks + 300), tally, 20) is { } report) Assert.Fail($"seed {seed} profile {profile}\n{report}");
         output.WriteLine($"{profile}: {tally}");
+    }
+
+    [Theory]
+    [MemberData(nameof(Profiles))]
+    public void ALateInputPlayedAgainFromItsOwnTickMatchesOneThatArrivedOnTime(string profile)
+    {
+        var tally = new JourneyTally();
+        for (var seed = 0; seed < 6; seed++)
+        {
+            var journey = Journey.Make(profile, seed, 41, 0) with { MaxBytes = 0 };
+            if (Play(journey, tally, true) is { } fault) Assert.Fail($"seed {seed} profile {profile}\n{fault.Where}: {fault.New}\n{fault.Old}");
+        }
+        output.WriteLine($"{profile}: rollbacks {tally.Landings}, ticks played again {tally.Wrong}, farthest back {tally.Farthest}, compared {tally.Looks}, packed {100.0 * tally.Packed / Math.Max(1, tally.Entities):0.0}%");
     }
 
     [Fact]

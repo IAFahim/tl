@@ -337,7 +337,7 @@ internal sealed class SystemEmitter
     }
 
     static bool Packs(KernelShape shape, KindDecl k)
-        => (k.Precombined || k.PrecombinedPulses) && k.Group.Length == 0 && !k.TakesRef && (k.Monoid != 0 || k.Adds || k.Each && k.Linear);
+        => (k.Precombined && !k.InTurn || k.PrecombinedPulses) && k.Group.Length == 0 && !k.TakesRef && (k.Monoid != 0 || k.Adds || k.Each && k.Linear);
 
     static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };
 
@@ -391,7 +391,9 @@ internal sealed class SystemEmitter
             {
                 W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.CountOf(__e);");
                 W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
+                Open("if ((__side >> __bit & 1) != 0)");
                 EmitList(assignment, shape, k, 1, tail);
+                Close();
                 EmitTotal(k, tail);
             }
             W("}\n}");
@@ -411,12 +413,20 @@ internal sealed class SystemEmitter
     void EmitVector(KernelShape shape, KindDecl k, LaneCode code, int i)
     {
         const string V = "System.Runtime.Intrinsics.Vector256";
-        W($"#if NET10_0_OR_GREATER\nif (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", code.Reads.Where(static r => r.Param != 0).Select(r => $"sizeof({k.ApplyParams[r.Param - 1].TypeName})").Distinct())}) % 4 == 0)\n{{");
+        W("#if NET10_0_OR_GREATER");
+        var guards = new List<string>();
+        var apart = "";
+        for (var r = 0; r < code.Reads.Count; r++)
+        {
+            if (code.Reads[r].Param == 0) continue;
+            for (var q = 0; q < r; q++) if (code.Reads[q].Param == code.Reads[r].Param) apart += $" && __p{q} != __p{r}";
+            W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
+            guards.Add($"__p{r} | sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})");
+        }
+        W($"if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", guards)}) % 4 == 0{apart})\n{{");
         var totals = 0;
         for (var r = 0; r < code.Reads.Count; r++)
             if (code.Reads[r].Param == 0) W($"var __t{r} = ({code.Reads[r].Type}*)__ks.PackLane(__kid{i}, __totals, (int)((byte*)&{LanePath($"__dt{i}[0]", code.Reads[r].Path)} - (byte*)__dt{i}), __lanes + {64 * totals++});");
-        for (var r = 0; r < code.Reads.Count; r++)
-            if (code.Reads[r].Param != 0) W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
         W("for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)\n{");
         for (var r = 0; r < code.Reads.Count; r++)
         {
@@ -628,11 +638,11 @@ internal sealed class SystemEmitter
         if (packs) W(bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];");
         if (lists)
         {
-            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
+            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
             if (bound) W("if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }");
             Open("if ((__gp | __bw) != 0)");
             W("var __totals = __ks.PackTotals(__kw, __need, __room);");
-            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
+            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
             if (bound && !spanless) W("if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }");
             W("var __whose = __gp | __bw;");
             if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__whose & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
@@ -678,7 +688,7 @@ internal sealed class SystemEmitter
             for (var side = 0; side < (bound ? 3 : 2); side++)
             {
                 if (side == 1 ? !kind.Pulsed : spanless) continue;
-                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}(__level != 0 || (__g{side} >> __bit & 1) != 0))");
+                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}((__level != 0 ? {(side == 1 ? "__d1" : "~0ul")} : __g{side}) >> __bit & 1) != 0)");
                 W($"if (__level != 0) __l{side} = __ks.ListsOf(__kid, {side}, __kw, __level); else if (__deepened) __l{side} = __ks.ListsOf(__kid, {side}, __kw);");
                 EmitList(assignment, shape, kind, side, tail);
                 Close();

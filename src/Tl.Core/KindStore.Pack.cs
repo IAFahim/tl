@@ -107,8 +107,8 @@ public sealed unsafe partial class KindStore
                 if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
             return scratch;
         }
-        if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch);
-        else Gather((ushort*)c->Cells, c->Columns, scratch);
+        if (_pack->Wide) Gather((int*)c->Cells, c->Columns, scratch, lanes | _packKeep);
+        else Gather((ushort*)c->Cells, c->Columns, scratch, lanes | _packKeep);
         if ((_packKeep & ~lanes) == 0) return scratch;
         for (var m = _packKeep; m != 0; m &= m - 1, kept += 16) PackKernels.Line((ulong*)(scratch + Tz(m) * 128), kept);
         c->Kept = _packStep;
@@ -132,11 +132,13 @@ public sealed unsafe partial class KindStore
     public int* PackLane(int kind, byte* totals, int at, int* room) => _pack->Lane(kind, totals, at, room);
 
     [MethodImpl(Inline)]
-    void Gather<TCell>(TCell* cells, int columns, byte* record) where TCell : unmanaged
+    void Gather<TCell>(TCell* cells, int columns, byte* record, ulong lanes = ~0ul) where TCell : unmanaged
     {
         var p = _pack;
-        for (var w = 0; w < p->Words; w++) PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256);
-        for (var f = 0; f < p->Floats; f++) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64);
+        for (var w = 0; w < p->Words; w++)
+            if ((lanes >> 4 * w & 15) != 0) PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256);
+        for (var f = 0; f < p->Floats; f++)
+            if ((lanes >> 4 * p->Words + 2 * f & 3) != 0) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64);
     }
 
     void ReleasePack()
@@ -519,7 +521,7 @@ public sealed unsafe partial class KindStore
                 c->Live = true;
                 if (c->Window == null)
                 {
-                    c->Window = (byte*)NativeMemory.AlignedAlloc((nuint)(KindPack.Ahead * p->Record), 64);
+                    c->Window = Zeroed<byte>(KindPack.Ahead * p->Record);
                     Interlocked.Add(ref _packBytes, KindPack.Ahead * (long)p->Record);
                 }
             }
@@ -548,6 +550,7 @@ public sealed unsafe partial class KindStore
         }
         var memory = stackalloc byte[64 * 8 * KindPack.Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);
+        if (whole && ~rows != 0) NativeMemory.Clear(lines, 64 * 8 * KindPack.Ahead);
         for (var w = 0; w < p->Words; w++)
         {
             var into = c->Window + (nint)tick * record + w * 512;

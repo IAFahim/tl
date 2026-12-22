@@ -83,7 +83,7 @@ internal unsafe struct LaneList
 internal struct PackWord
 {
     internal ushort Sums, Rank;
-    internal byte Second, Third, Key, Slots, Bits;
+    internal byte Second, Third, Key, Slots, Bits, Marks;
     internal PackTop Top;
 }
 
@@ -109,8 +109,8 @@ internal unsafe struct PackKind
     internal const int Refs = 24;
     internal int First, Count, Bytes, Marks;
     internal ulong Lanes;
-    internal fixed ushort Mark[Refs];
-    internal fixed ushort Side[3];
+    internal fixed uint Mark[Refs];
+    internal fixed uint Side[3];
 }
 
 internal unsafe struct KindPack
@@ -136,7 +136,7 @@ internal unsafe struct KindPack
     internal PackField* Fields;
     internal PackKind* Kind;
     internal KindLists* Lists;
-    internal ushort* Ear;
+    internal uint* Ear;
     internal ushort* EarBit;
     internal ushort* Ticks;
     internal int Hears;
@@ -242,7 +242,7 @@ internal unsafe struct KindPack
     {
         ref readonly var k = ref Kind[kind];
         var has = 0ul;
-        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks((ushort*)record + k.Mark[i]);
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i]);
         return has & rows;
     }
 

@@ -218,7 +218,7 @@ public static unsafe partial class PackStressHost
                 if (buffer.Oldest == buffer.Latest) tally.Restarts++;
                 over[buffer.Latest] = null;
                 tally.Steps++;
-                tally.Bytes = Math.Max(tally.Bytes, buffer.Bytes);
+                tally.Bytes = Math.Max(tally.Bytes, buffer.NativeBytes);
                 tally.Packed += script.Packed(arm.Kinds);
                 tally.Entities += script.Rows;
             }
@@ -314,6 +314,88 @@ public static unsafe partial class PackStressHost
         catch (Exception error)
         {
             return new PackFault(now, -1, "exception during " + doing, error.GetType().Name + ": " + error.Message, error.StackTrace ?? "");
+        }
+    }
+
+    public static PackFault? Rollback(Journey journey, byte[][] libraries, JourneyTally tally)
+    {
+        const int Sync = 64;
+        var script = journey.Script;
+        var right = script.Sorted().Where(static act => act.Op != PackOp.Reload).ToArray();
+        var random = new Random(script.Seed * 31 + journey.Ticks);
+        var often = new[] { 5, 30, 100 }[random.Next(3)];
+        var arrives = new int[right.Length];
+        for (var a = 0; a < right.Length; a++)
+        {
+            var at = right[a].Step;
+            arrives[a] = random.Next(100) >= often ? at : Math.Min(at + random.Next(1, journey.Ticks), (at / Sync + 1) * Sync);
+        }
+        var seen = new ulong[script.Steps + 1][];
+        using (var straight = Straight(script, libraries))
+        {
+            var game = Playing(script, libraries, right, straight);
+            var forward = true;
+            for (var t = 0; t < script.Steps; t++)
+            {
+                game.Step = t;
+                forward = game.Tick(straight, forward, false, null);
+                seen[t + 1] = game.Seen(straight);
+            }
+        }
+        using var arm = new Arm("client", libraries[0], script, script.Workers, script.New);
+        var now = 0;
+        try
+        {
+            using var buffer = journey.Open(arm.Players);
+            foreach (var column in arm.Columns)
+                typeof(RewindBuffer).GetMethods().Single(static m => m.Name == "Keep" && m.GetParameters().Length == 1).MakeGenericMethod(column.Type).Invoke(buffer, [column.Values]);
+            var ways = new bool[script.Steps + 1];
+            ways[0] = true;
+            Game game = null!;
+
+            void Play()
+            {
+                var t = game.Step = (int)buffer.Latest;
+                arm.Discard();
+                ways[t + 1] = game.Tick(arm, ways[t], false, null);
+                buffer.Record();
+                tally.Steps++;
+                tally.Packed += script.Packed(arm.Kinds);
+                tally.Entities += script.Rows;
+            }
+
+            for (now = 0; now <= script.Steps; now++)
+            {
+                game = Playing(script, libraries, right.Where((_, a) => arrives[a] <= now || now == script.Steps).ToArray(), arm);
+                var from = now;
+                var waiting = 0;
+                for (var a = 0; a < right.Length; a++)
+                {
+                    if (right[a].Step >= now) continue;
+                    if (arrives[a] == now || now == script.Steps && arrives[a] > now) from = Math.Min(from, right[a].Step);
+                    if (arrives[a] > now && now < script.Steps) waiting++;
+                }
+                if (from < now)
+                {
+                    if (!buffer.Again(from, Play)) throw new InvalidOperationException($"Can't go back {now - from} ticks.");
+                    tally.Landings++;
+                    tally.Wrong += now - from;
+                    tally.Farthest = Math.Max(tally.Farthest, now - from);
+                }
+                if (now != 0 && waiting == 0)
+                {
+                    var mine = game.Seen(arm);
+                    tally.Looks++;
+                    for (var p = 0; p < mine.Length; p++)
+                        if (mine[p] != seen[now][p]) return new PackFault(now, -1, $"after going back {now - from} at tick {now}: part {p} of {mine.Length}", "", "");
+                }
+                if (now < script.Steps) Play();
+            }
+            return null;
+        }
+        catch (Exception error)
+        {
+            return new PackFault(now, -1, "exception", error.GetType().Name + ": " + error.Message, error.StackTrace ?? "");
         }
     }
 
