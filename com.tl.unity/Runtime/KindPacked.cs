@@ -429,24 +429,17 @@ namespace Tl.Unity
 
         public static void Spread(v128 hits, int count, int* on) => KindPackKernels.Mask(hits, count, on);
 
-        public void Owe(int kind, v128 hits, ref KindIndex index, int thread, in ArchetypeChunk chunk, EntityTypeHandle entities, ref BufferTypeHandle<Playback> playbacks)
+        public void Owe(int kind, v128 rows, ref KindIndex index, int thread, in ArchetypeChunk chunk, EntityTypeHandle entities, ref BufferTypeHandle<Playback> playbacks)
         {
-            if ((hits.ULong0 | hits.ULong1) == 0) return;
             var ids = chunk.GetNativeArray(entities);
             var buffers = chunk.GetBufferAccessorRO(ref playbacks);
             for (var word = 0; word < 2; word++)
-                for (var bits = word == 0 ? hits.ULong0 : hits.ULong1; bits != 0; bits &= bits - 1)
+                for (var bits = word == 0 ? rows.ULong0 & Rows0 & ~Exact0 : rows.ULong1 & Rows1 & ~Exact1; bits != 0; bits &= bits - 1)
                 {
                     var row = (word << 6) + math.tzcnt(bits);
                     var buffer = buffers[row];
-                    var slots = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
-                    for (var i = 0; i < buffer.Length; i++)
-                    {
-                        var cell = DenseSlots.PulseCell(Space, in index, slots + i, Clock, Back);
-                        if (cell >= 0 && (index.PulseMasks[cell] >> kind & 1) != 0) index.PushDensePulse(kind, thread, in chunk, ids[row], row, cell, slots[i].Timeline, (byte)i);
-                    }
+                    DenseSlots.Push(Space, ref index, 1ul << kind, thread, in chunk, ids[row], row, (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr(), buffer.Length, Clock, Back);
                 }
-            if ((*index.TickFastPulses >> kind & 1) == 0) global::System.Threading.Interlocked.Increment(ref index.SpillCount[kind]);
         }
     }
 }

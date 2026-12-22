@@ -103,6 +103,18 @@ namespace Tl.Unity
             return (index.PulseBits[at] >> d & 1) != 0 ? (at << 1) + d : -1;
         }
 
+        internal static void Push(DenseSpace* space, ref KindIndex index, ulong lanes, int thread, in ArchetypeChunk chunk, Entity entity, int row, global::Tl.Playback* slots, int count, long clock, bool back)
+        {
+            if (lanes == 0 || HasExactPulses(slots)) return;
+            for (var i = 0; i < count; i++)
+            {
+                var cell = PulseCell(space, in index, slots + i, clock, back);
+                if (cell < 0) continue;
+                for (var kinds = lanes & index.PulseMasks[cell]; kinds != 0; kinds &= kinds - 1)
+                    index.PushDensePulse(global::Unity.Mathematics.math.tzcnt(kinds), thread, in chunk, entity, row, cell, slots[i].Timeline, (byte)i);
+            }
+        }
+
         internal static void Restore(DenseSpace* space, global::Tl.Playback* slots, int count, ushort clock, bool exactTicks)
         {
             var phase = (byte)(Marker | slots->Phase & ExactPulses);

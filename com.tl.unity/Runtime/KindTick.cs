@@ -48,14 +48,7 @@ namespace Tl.Unity
                 var buffer = playbacks[row];
                 var slots = (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
                 if (!DenseSlots.IsDense(slots, buffer.Length)) continue;
-                if (Lanes != 0 && !DenseSlots.HasExactPulses(slots))
-                    for (var i = 0; i < buffer.Length; i++)
-                    {
-                        var cell = DenseSlots.PulseCell(Space, in Index, slots + i, Clock, Back);
-                        if (cell < 0) continue;
-                        for (var kinds = Lanes & Index.PulseMasks[cell]; kinds != 0; kinds &= kinds - 1)
-                            Index.PushDensePulse(global::Unity.Mathematics.math.tzcnt(kinds), ThreadIndex, in chunk, entities[row], row, cell, slots[i].Timeline, (byte)i);
-                    }
+                DenseSlots.Push(Space, ref Index, Lanes, ThreadIndex, in chunk, entities[row], row, slots, buffer.Length, Clock, Back);
                 if (Stay) continue;
                 DenseSlots.Settle(Space, slots, buffer.Length, Clock);
                 if (horizons != null) horizons[row] = 0;
