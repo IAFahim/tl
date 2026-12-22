@@ -275,6 +275,40 @@ public unsafe struct KindTable
         }
     }
 
+    internal void Rest(PlaybackImage m)
+    {
+        var row = -1;
+        if (m.Saving)
+        {
+            for (var w = 0; w < Words; w++)
+                for (var bits = Active[w]; bits != 0; bits &= bits - 1) Rest(m, (w << 6) + Tz(bits));
+            m.Io(ref row);
+            return;
+        }
+        for (var w = 0; m.Installing && w < Words; w++)
+            for (; Active[w] != 0;) Clear((w << 6) + Tz(Active[w]));
+        while ((row = m.Of(0)) >= 0) Rest(m, row);
+    }
+
+    void Rest(PlaybackImage m, int row)
+    {
+        if (m.Saving) m.Io(ref row);
+        var n = m.Of(Length[row]);
+        var deferred = m.Of(Deferred[row]);
+        if (!m.Saving) Grow(row, n);
+        if (m.Installing)
+        {
+            Length[row] = n;
+            Deferred[row] = deferred;
+            SetBit(Active, row, true);
+        }
+        m.Io(Data(row), (long)n * Stride);
+        m.Io(Firing(row), n * 4L);
+        if (deferred == 0) return;
+        var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[row]) : 0);
+        m.Io(ReserveProvenance(row, count, m) + 1, (long)count * sizeof(KindProvenance));
+    }
+
     internal KindStats Stats()
     {
         int max = 0, spilled = 0;

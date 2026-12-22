@@ -106,6 +106,8 @@ namespace Tl.Unity
         ulong _glideIndex;
         SystemHandle _denseHandle;
         TimelineDenseStateSystem* _denseState;
+        EntityQuery _turning, _keeps, _sides;
+        bool _kept;
         EntityQuery _leaving, _bare, _noSide, _noCrossings, _noDeferred, _noProvenance;
         ComponentTypeHandle<TimelineDenseChunk> _denseChunkHandle;
         ComponentTypeHandle<TimelineParamRow> _paramRowHandle;
@@ -144,6 +146,15 @@ namespace Tl.Unity
                 .Build(ref state);
             _leaving.SetChangedVersionFilter(ComponentType.ReadOnly<Playback>());
             _leaving.AddOrderVersionFilter();
+            _turning = new EntityQueryBuilder(Allocator.Temp)
+                .WithAllRW<Playback>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IgnoreComponentEnabledState)
+                .Build(ref state);
+            _sides = new EntityQueryBuilder(Allocator.Temp)
+                .WithAllRW<Playback, PlaybackSideState>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IgnoreComponentEnabledState)
+                .Build(ref state);
+            _keeps = state.GetEntityQuery(ComponentType.ReadOnly<TlKeepHandovers>());
             _bare = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<Playback, TimelineRequest, TimelinePlaying>()
                 .WithNoneChunkComponent<TimelineDenseChunk>()
@@ -314,6 +325,21 @@ namespace Tl.Unity
             }
             var pack = Pack(ref state, in index, dense.Clock);
             var stepDir = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
+            _sideHandle.Update(ref state);
+            var keeps = !_keeps.IsEmptyIgnoreFilter;
+            if (_kept && !keeps) state.Dependency = new KindForgetJob { PlaybackHandle = _playbackHandle, SideHandle = _sideHandle }.ScheduleParallel(_sides, state.Dependency);
+            _kept = keeps;
+            if (stepDir < 0 != dense.Direction < 0)
+                state.Dependency = new KindTurnJob
+                {
+                    Space = _denseState->Space,
+                    PlaybackHandle = _playbackHandle,
+                    HorizonHandle = _horizonHandle,
+                    ClockHandle = _clockHandle,
+                    DueHandle = _dueHandle,
+                    Clock = dense.Clock,
+                    Now = now,
+                }.ScheduleParallel(_turning, state.Dependency);
             var limit = (int)state.EntityManager.GetComponentData<TimelineGlide>(state.SystemHandle).Limit;
             var forget = _glideIndex != identity || _glideGeneration != library.Generation || clock.GlideStepDir != stepDir || clock.GlideLimit != limit;
             _glideIndex = identity;
@@ -327,7 +353,6 @@ namespace Tl.Unity
                 dependency = JobHandle.CombineDependencies(dependency, (*writers)[i]);
             writers->Clear();
             var senders = _tick.Senders;
-            _sideHandle.Update(ref state);
             _crossingHandle.Update(ref state);
             _deferredHandle.Update(ref state);
             _provenanceHandle.Update(ref state);
@@ -378,6 +403,7 @@ namespace Tl.Unity
                 Generation = library.Generation,
                 Resets = _resets.AsParallelWriter(),
                 TrackResets = senders->Length != 0,
+                Handovers = keeps,
             };
             dependency = tick.ScheduleParallel(_query, dependency);
             if (senders->Length != 0)

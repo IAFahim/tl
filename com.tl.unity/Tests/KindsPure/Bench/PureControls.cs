@@ -35,7 +35,7 @@ namespace KindPure
     {
         public const ushort Arc = 1, End = 2, Hold = 3, Loop = 4, Walk = 5;
         public const int Rows = 24;
-        public const int MixedDenseRowSteps = 5125;
+        public const int MixedDenseRowSteps = 5102;
         public const uint Seed = 0x2545F491u;
 
         public static int StepsOf(PureControl control) => control == PureControl.Mixed ? 240 : 160;
@@ -337,7 +337,7 @@ namespace KindPure
         public static byte[] TickZeroLibrary() => BakeLibrary(false, true);
 
         public const int CertifiedSteps = 240;
-        public const ulong CertifiedDigest = 0x014CC1CEA0544D7BUL;
+        public const ulong CertifiedDigest = 0x09604D8529CF7642UL;
 
         public static bool CertifiedForward(int step) => step < 109 || step >= 207;
 
@@ -430,7 +430,7 @@ namespace KindPure
         public static int[] FilteredPromotion()
         {
             using var world = new TimelineWorld(PromotionLibrary());
-            using var players = new PlaybackTable(1);
+            using var players = new PlaybackTable(1) { KeepHandovers = true };
             using var store = new KindStore(world, players);
             var tables = (KindTables)(typeof(KindStore).GetField("_t", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
                 ?.GetValue(store) ?? throw new InvalidOperationException());

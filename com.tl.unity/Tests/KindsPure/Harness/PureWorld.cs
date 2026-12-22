@@ -288,6 +288,7 @@ namespace KindPure
         {
             World = world ?? new World("TlKindsPure");
             Entities = World.EntityManager;
+            Entities.CreateEntity(typeof(TlKeepHandovers));
             _library = TlLibrary.FromBytes(library);
             _library.Publish(Entities);
             if (second != null)

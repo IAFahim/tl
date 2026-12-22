@@ -14,7 +14,7 @@ public sealed class ScenePlayerSample : MonoBehaviour
 
     static readonly (string Library, string Scene, int Steps, ulong Expected)[] Cases =
     {
-        ("inventory.tlib", "inventory.scene.bin", 1500, 3685127046838425096UL),
+        ("inventory.tlib", "inventory.scene.bin", 1500, 10516927754258945544UL),
         ("inventory.tlib", "inventory-fast.scene.bin", 300, 12868531973391114407UL),
         ("inventory.tlib", "inventory-mixed.scene.bin", 700, 3868938547492460125UL),
         ("stats.tlib", "stats.scene.bin", 600, 17066186686448159530UL),

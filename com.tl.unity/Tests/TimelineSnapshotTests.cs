@@ -37,6 +37,7 @@ namespace Tl.Unity.Tests
             _library = _entities.CreateEntity();
             _entities.AddComponentData(_library, new TimelineLibrary { View = view });
             _entities.AddComponentData(_library, new TimelineStep { Forward = true });
+            _entities.AddComponentData(_library, new TlKeepHandovers());
             _row = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest));
             _requests = _world.CreateSystem<TimelineRequestSystem>();
             _advance = _world.CreateSystem<TimelineAdvanceSystem>();
@@ -264,6 +265,7 @@ namespace Tl.Unity.Tests
                     SideHandle = _entities.GetBufferTypeHandle<PlaybackSideState>(false),
                     Generation = library.Generation,
                     Backward = backward,
+                    Handovers = true,
                 }.Run(query);
                 var playback = _entities.GetBuffer<Playback>(direct, true)[0];
                 Assert.AreEqual(_entities.GetBuffer<Playback>(_row, true)[0], playback);

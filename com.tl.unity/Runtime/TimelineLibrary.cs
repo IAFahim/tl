@@ -24,6 +24,10 @@ namespace Tl.Unity
         public bool Forward;
     }
 
+    public struct TlKeepHandovers : IComponentData
+    {
+    }
+
 #if UNITY_7000_0_OR_NEWER
     [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 #endif

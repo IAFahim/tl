@@ -38,7 +38,7 @@ namespace KindPure
     [TestFixture]
     public class DenseOracleTests
     {
-        const int MixedDenseRowStepFloor = 839;
+        const int MixedDenseRowStepFloor = 832;
         byte[] _first;
         byte[] _second;
         byte[] _shapeFirst;
@@ -109,8 +109,8 @@ namespace KindPure
             return "";
         }
 
-        [TestCase(PromotionMotion.Returned, 28)]
-        [TestCase(PromotionMotion.Parked, 20)]
+        [TestCase(PromotionMotion.Returned, 0)]
+        [TestCase(PromotionMotion.Parked, 3)]
         [TestCase(PromotionMotion.Handed, 31)]
         public void PromotionCreditsOnlyCrossingsAndTheForwardBegin(PromotionMotion motion, int expected)
         {
@@ -353,8 +353,9 @@ namespace KindPure
                 for (var i = 0; i < 4; i++) world.Step(true);
                 var requests = world.Entities.GetBuffer<TimelineRequest>(world.Row);
                 requests.Add(TimelineRequest.Start(0, 1, 4, 1));
-                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 5, key));
-                for (var i = 0; i < 3; i++) world.Step(false);
+                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 2, key));
+                for (var i = 0; i < 5; i++) world.Step(false);
+                for (var i = 0; i < 2; i++) world.Step(true);
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(2, playback[0].Tick);
                 Assert.AreEqual(world == dense, world.IsDense);
@@ -473,9 +474,10 @@ namespace KindPure
                 for (var i = 0; i < 4; i++) world.Step(true);
                 var requests = world.Entities.GetBuffer<TimelineRequest>(world.Row);
                 requests.Add(TimelineRequest.Start(0, 1, 4, 1));
-                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 5, key));
+                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 2, key));
                 world.Entities.GetBuffer<TimelineRequest>(warmRow).Add(TimelineRequest.Start(0, 1, 0, 10));
-                for (var i = 0; i < 3; i++) world.Step(false);
+                for (var i = 0; i < 5; i++) world.Step(false);
+                for (var i = 0; i < 2; i++) world.Step(true);
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(2, playback[0].Tick);
                 Assert.AreEqual(world == dense, world.IsDense);

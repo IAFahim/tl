@@ -80,6 +80,7 @@ public unsafe struct KindTables
     internal ulong* EntryPulse;
     internal ulong DisabledPulses;
     public ulong FastPulseMask;
+    public bool Handovers;
     internal bool HasPulseLookup => PulseBase != null && PulseBits != null && PulseMasks != null;
 
     [MethodImpl(Inline)]
@@ -153,6 +154,7 @@ public static unsafe class KindRules
             Boundary(in t, ref rows, row, slot, ref s, Direction(s.Flags, stepDir), 0, true);
         if ((s.Flags & HasSideState) != 0) rows.ClearSlot(row, slot);
         s.Flags = (s.Flags & (Reverse | Paused | Ended | StartPending)) | Stopping;
+        PlaybackRules.Forgive(ref s);
     }
 
     static int Direction(PlaybackFlags flags, int step) => (flags & Reverse) == 0 ? step : -step;
@@ -230,6 +232,7 @@ public static unsafe class KindRules
         var limits = stackalloc byte[PlaybackTable.MaxSlots];
         var used = stackalloc byte[PlaybackTable.MaxSlots];
         var starts = stackalloc ushort[PlaybackTable.MaxSlots];
+        var turns = stackalloc bool[PlaybackTable.MaxSlots];
         ushort capacity = 0;
         var depth = 1;
         for (var i = from; i < count; i++)
@@ -238,7 +241,11 @@ public static unsafe class KindRules
             used[i] = 0;
             starts[i] = capacity;
             var rated = s->Timeline != 0 && s->Rate != 0 && PlaybackRules.Moves(s->Flags, stepDir > 0);
+            turns[i] = rated && PlaybackRules.Turns(ref *s);
+            rated &= s->Rate != 0;
             var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
+            if (crossings == 0) turns[i] = false;
+            else if (turns[i]) crossings++;
             capacity += (ushort)crossings;
             limits[i] = rated ? (byte)crossings : byte.MaxValue;
             depth = Math.Max(depth, crossings);
@@ -257,8 +264,12 @@ public static unsafe class KindRules
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
-                var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
+                PlaybackFlags landed = 0;
+                var moving = true;
+                if (j != 0 || !turns[i]) moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
+                else if (PlaybackRules.Stay(ref *s)) landed = Began | ReenterPending;
+                else Cross(in t, ref rows, row, i, s, Direction(s->Flags, stepDir));
+                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags | landed, Slot = (byte)i, Substep = j };
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -268,6 +279,13 @@ public static unsafe class KindRules
                 copies[samples++] = copies[starts[i] + j];
         rows.Sampled(row, samples);
         return live || samples != 0;
+    }
+
+    static void Cross<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int dir) where TRows : struct, IKindRows
+    {
+        NoPulseSink none = default;
+        FastHits hits = default;
+        QueueCrossing(in t, ref rows, row, i, s, dir, 0, 0, ref hits, ref none);
     }
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
@@ -310,20 +328,20 @@ public static unsafe class KindRules
         }
         if ((s->Flags & Paused) != 0) return false;
         if ((s->Flags & Ended) != 0) return false;
-        var motion = PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
+        var motion = t.Handovers && PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
             ? MoveWithHistory(in t, ref rows, row, i, s, stepDir)
             : PlaybackRules.Move(ref *s, t.Timelines, t.TimelineCount, stepDir > 0);
         switch (motion)
         {
             case Stepped:
             case Wrapped:
+            case Returned:
                 QueueCrossing(in t, ref rows, row, i, s, dir, substep, fastMask, ref hits, ref pulse);
                 return true;
             case Handed:
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 Begin(in t, ref rows, row, i, s, dir, substep);
                 return true;
-            case Returned:
             case Parked:
                 return true;
             case Removed:

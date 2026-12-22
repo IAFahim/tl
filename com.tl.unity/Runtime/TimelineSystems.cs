@@ -86,7 +86,7 @@ namespace Tl.Unity
     [UpdateAfter(typeof(TimelineRequestSystem))]
     public partial struct TimelineAdvanceSystem : ISystem
     {
-        EntityQuery _playbackQuery;
+        EntityQuery _playbackQuery, _keeps;
         BufferTypeHandle<Playback> _playback;
         BufferTypeHandle<PlaybackSideState> _side;
         EntityTypeHandle _entities;
@@ -98,6 +98,7 @@ namespace Tl.Unity
             _side = state.GetBufferTypeHandle<PlaybackSideState>(false);
             _entities = state.GetEntityTypeHandle();
             _playbackQuery = new EntityQueryBuilder(Allocator.Temp).WithAllRW<Playback>().Build(ref state);
+            _keeps = state.GetEntityQuery(ComponentType.ReadOnly<TlKeepHandovers>());
             state.RequireForUpdate<TimelineLibrary>();
         }
 
@@ -113,7 +114,7 @@ namespace Tl.Unity
             _playback.Update(ref state);
             _side.Update(ref state);
             _entities.Update(ref state);
-            state.Dependency = TimelineJobs.ScheduleAdvance(_playbackQuery, view, forward, state.Dependency, library.Generation, _playback, _side, _entities);
+            state.Dependency = TimelineJobs.ScheduleAdvance(_playbackQuery, view, forward, state.Dependency, library.Generation, _playback, _side, _entities, !_keeps.IsEmptyIgnoreFilter);
         }
     }
 

@@ -32,6 +32,7 @@ namespace Tl.Unity.Tests
             _library = _entities.CreateEntity();
             _entities.AddComponentData(_library, new TimelineLibrary { View = view });
             _entities.AddComponentData(_library, new TimelineStep { Forward = true });
+            _entities.AddComponentData(_library, new TlKeepHandovers());
             _row = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest));
             _requests = _world.CreateSystem<TimelineRequestSystem>();
             _advance = _world.CreateSystem<TimelineAdvanceSystem>();

@@ -351,6 +351,7 @@ namespace Tl.Unity.Library.Tests
                 new LibraryPart { Name = names[1], Tlb = global::Tl.Gen.Tlb.LibraryBake.BakeTyped(second, manifest) },
             }, 60, LibrarySettings.Default));
             using var world = new World("kind-free return point");
+            world.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             using var parameters = new ParamTable(1, 1, 1);
             var manager = world.EntityManager;
             var holder = library.Publish(manager);
@@ -566,6 +567,8 @@ namespace Tl.Unity.Library.Tests
             using var changed = new KindGameBlobs(vaultDuration: 5, omitAllKinds: true);
             using var source = new World("source");
             using var destination = new World("destination");
+            source.EntityManager.CreateEntity(typeof(TlKeepHandovers));
+            destination.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             using var sourceLibrary = TlLibrary.FromBytes(first.GameTlib);
             using var library = new TlLibrary(changed.Settings);
             var errors = new List<string>();
@@ -642,6 +645,8 @@ namespace Tl.Unity.Library.Tests
             using var sourceLibrary = TlLibrary.FromBytes(blobs.GameTlib);
             using var source = new World("source");
             using var destination = new World("destination");
+            source.EntityManager.CreateEntity(typeof(TlKeepHandovers));
+            destination.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             var from = source.EntityManager;
             var into = destination.EntityManager;
             var scheduling = source.CreateSystem<TimelineAdvanceSystem>();
@@ -1411,7 +1416,7 @@ namespace Tl.Unity.Library.Tests
         }
 
         [Test]
-        public void AForwardMarkerPulseStaysAppliedAfterExitingTickZero()
+        public void AMarkerPulseAtTickZeroIsCrossedBackwardWhenTheWorldTurns()
         {
             using var blobs = new KindGameBlobs(vaultMarker: 3);
             using var game = new KindWorld(1, false, world => FromBlobs(world, blobs));
@@ -1420,7 +1425,7 @@ namespace Tl.Unity.Library.Tests
             Assert.AreEqual(3, game.Stamina(0));
 
             game.Step(false);
-            Assert.AreEqual(3, game.Stamina(0));
+            Assert.AreEqual(6, game.Stamina(0));
         }
 
         [TestCase(false, false)]
@@ -1516,6 +1521,7 @@ namespace Tl.Unity.Library.Tests
             var library = world.CreateSystem<TlLibrarySystem>();
             var register = world.CreateSystem<TlTimelineRegisterSystem>();
             var manager = world.EntityManager;
+            manager.CreateEntity(typeof(TlKeepHandovers));
             var holders = new Entity[3];
             for (var h = 0; h < holders.Length; h++)
             {

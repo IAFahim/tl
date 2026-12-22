@@ -57,6 +57,68 @@ namespace Tl.Unity
     }
 
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+    internal unsafe struct KindTurnJob : IJobChunk
+    {
+        [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
+        public BufferTypeHandle<Playback> PlaybackHandle;
+        public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
+        public ComponentTypeHandle<TimelineClock> ClockHandle;
+        public BufferTypeHandle<PlaybackDue> DueHandle;
+        public long Clock;
+        public ushort Now;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+        {
+            var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
+            var horizons = chunk.Has(ref HorizonHandle) ? (byte*)chunk.GetComponentDataPtrRW(ref HorizonHandle) : null;
+            var clocks = chunk.Has(ref ClockHandle) ? (ushort*)chunk.GetComponentDataPtrRW(ref ClockHandle) : null;
+            var dues = clocks != null && chunk.Has(ref DueHandle) ? chunk.GetBufferAccessor(ref DueHandle) : default;
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                var n = playbacks[row].Length;
+                if (n == 0) continue;
+                var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
+                if (DenseSlots.IsDense(slots, n)) DenseSlots.Settle(Space, slots, n, Clock);
+                else if (clocks != null) TimelineTicks.Decode(slots, n, clocks[row]);
+                if (clocks != null) clocks[row] = 0;
+                if (dues.Length != 0)
+                {
+                    dues[row].ResizeUninitialized(n);
+                    var due = (ushort*)dues[row].GetUnsafePtr();
+                    for (var i = 0; i < n; i++) due[i] = (ushort)(Now & TimelineTicks.Mask);
+                }
+                if (horizons != null) horizons[row] = 0;
+                for (var i = 0; i < n; i++) global::Tl.PlaybackRules.Turn(ref slots[i], true);
+            }
+        }
+    }
+
+    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+    internal struct KindForgetJob : IJobChunk
+    {
+        public BufferTypeHandle<Playback> PlaybackHandle;
+        public BufferTypeHandle<PlaybackSideState> SideHandle;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+        {
+            var sides = chunk.GetBufferAccessor(ref SideHandle);
+            var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
+            for (var row = 0; row < chunk.Count; row++)
+            {
+                var side = new PlaybackSideRows { Buffer = sides[row] };
+                var slots = playbacks[row].Reinterpret<global::Tl.Playback>();
+                for (var i = sides[row].Length - 1; i >= 0; i--)
+                {
+                    var slot = sides[row][i].Slot;
+                    if (sides[row][i].History.Empty) continue;
+                    if (slot < slots.Length) side.SetHistory(slot, ref slots.ElementAt(slot), default);
+                    else side.Clear(slot);
+                }
+            }
+        }
+    }
+
+    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
     public unsafe struct KindPulseClearJob : IJob
     {
         [NativeDisableUnsafePtrRestriction] public KindIndex Index;
@@ -233,6 +295,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
         public NativeQueue<Entity>.ParallelWriter Resets;
         public bool TrackResets;
+        internal bool Handovers;
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
         {
@@ -315,6 +378,7 @@ namespace Tl.Unity
             var masks = Index.WorkerMasks != null && (uint)ThreadIndex < (uint)Index.ThreadCount && Index.KindCount > 0 ? Index.WorkerMasks + ThreadIndex * Index.KindCount : null;
             var tables = Tables.Timelines != null || Tables.Closure != null ? Tables : Index.Tables;
             tables.FastPulseMask = Index.TickFastPulses != null ? *Index.TickFastPulses : 0ul;
+            tables.Handovers = Handovers;
             var paramChunk = Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle);
             var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
             var hasDenseChunk = Space != null && clocks == null && chunk.HasChunkComponent(ref DenseChunkHandle);

@@ -517,6 +517,7 @@ namespace KindGame
                 View = new global::Tl.LibraryView { NoNext = true, Timelines = &loop, TimelineCount = 1 },
                 PlaybackHandle = entities.GetBufferTypeHandle<Playback>(false),
                 SideHandle = entities.GetBufferTypeHandle<PlaybackSideState>(false),
+                Handovers = true,
             };
             job.Run(targets);
             var side = entities.GetBuffer<PlaybackSideState>(row)[0];
@@ -570,7 +571,7 @@ namespace KindGame
             for (var i = 0; i < 4; i++)
                 _game.Step(false);
             Assert.AreEqual(0, _game.Slots(0)[0].Tick);
-            Assert.AreEqual(6f, _game.Motion(0).Y);
+            Assert.AreEqual(0f, _game.Motion(0).Y);
         }
 
         [Test]

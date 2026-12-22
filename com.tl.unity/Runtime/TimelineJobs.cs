@@ -13,6 +13,7 @@ namespace Tl.Unity
         public BufferTypeHandle<Playback> PlaybackHandle;
         public BufferTypeHandle<PlaybackSideState> SideHandle;
         public bool Backward;
+        public bool Handovers;
         internal bool OwnsHistory;
         public uint Generation;
         [NativeDisableContainerSafetyRestriction] internal EntityTypeHandle EntityHandle;
@@ -48,7 +49,7 @@ namespace Tl.Unity
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         global::Tl.AdvanceResult AdvanceBoundary(ref global::Tl.Playback slot, int index, ref PlaybackSideRows side, in ArchetypeChunk chunk, int row)
         {
-            if ((slot.Flags & global::Tl.PlaybackFlags.HasSideState) == 0 && (View.NoNext || (uint)(slot.Timeline - 1) >= (uint)View.TimelineCount || View.Timelines[slot.Timeline - 1].Next == 0))
+            if (!Handovers || (slot.Flags & global::Tl.PlaybackFlags.HasSideState) == 0 && (View.NoNext || (uint)(slot.Timeline - 1) >= (uint)View.TimelineCount || View.Timelines[slot.Timeline - 1].Next == 0))
                 return global::Tl.PlaybackRules.Step(ref slot, View.Timelines, View.TimelineCount, !Backward);
             var history = side.HistoryOf(index, Generation, in chunk, EntityHandle, row, OwnsHistory);
             var result = global::Tl.PlaybackRules.Step(ref slot, View.Timelines, View.TimelineCount, !Backward, ref history);
@@ -70,11 +71,12 @@ namespace Tl.Unity
                 generation = library.Generation;
             }
             return ScheduleAdvance(query, view, forward, dependsOn, generation,
-                state.GetBufferTypeHandle<Playback>(false), state.GetBufferTypeHandle<PlaybackSideState>(false), state.GetEntityTypeHandle());
+                state.GetBufferTypeHandle<Playback>(false), state.GetBufferTypeHandle<PlaybackSideState>(false), state.GetEntityTypeHandle(),
+                !state.GetEntityQuery(ComponentType.ReadOnly<TlKeepHandovers>()).IsEmptyIgnoreFilter);
         }
 
         internal static JobHandle ScheduleAdvance(EntityQuery query, global::Tl.LibraryView view, bool forward, JobHandle dependsOn,
-            uint generation, BufferTypeHandle<Playback> playback, BufferTypeHandle<PlaybackSideState> side, EntityTypeHandle entities)
+            uint generation, BufferTypeHandle<Playback> playback, BufferTypeHandle<PlaybackSideState> side, EntityTypeHandle entities, bool handovers)
         {
             var job = new TimelineAdvanceJob
             {
@@ -83,6 +85,7 @@ namespace Tl.Unity
                 SideHandle = side,
                 EntityHandle = entities,
                 OwnsHistory = true,
+                Handovers = handovers,
                 Backward = !forward,
                 Generation = generation,
             };
