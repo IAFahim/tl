@@ -15,7 +15,7 @@ Code: `prototypes/shared-playbacks` on branch `claude/project-thread-jtm9id` of 
 
 ## Method
 
-Intel Xeon (Emerald Rapids) 2.1 GHz cloud VM, .NET 10.0.16 runtime, `taskset` to one core unless stated. KindShape's 500 timelines x 16 tracks (30 to 60 ticks), pure domain. Both engines run in one process, in alternating rounds of 16 steps, on their own columns. Values are median ms per step over 48 to 96 steps after 96 warmup steps. Random-start cells at 10k x 40, 50k x 100, 1M x 2 and 1M x 4 are the median of 3 processes; every other cell is 1 process. The VM is noisy: repeats of the same cell differ by up to 40 percent. Unity and Burst are unmeasured.
+Intel Xeon (Emerald Rapids) 2.1 GHz cloud VM, .NET 10.0.16 runtime, `taskset` to one core unless stated. KindShape's 500 timelines x 16 tracks (30 to 60 ticks), pure domain. Both engines run in one process, in alternating rounds of 16 steps, on their own columns. Values are median ms per step over 32 to 96 steps after 64 or 96 warmup steps. Random-start cells at 10k x 40, 50k x 100, 1M x 2 and 1M x 4 are the median of 3 processes; every other cell is 1 process. The VM is noisy: repeats of the same cell differ by up to 40 percent. Unity and Burst are unmeasured.
 
 ## Speed, random starts (the honest case)
 
