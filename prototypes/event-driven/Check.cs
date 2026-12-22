@@ -9,6 +9,7 @@ public static unsafe class Check
     {
         var steps = 1500;
         var failures = 0;
+        var seeds = args.Length > 2 ? int.Parse(args[2], CultureInfo.InvariantCulture) : 3;
         foreach (var ends in args.Length > 1 ? [args[1]] : new[] { "loop", "finite", "chain" })
             foreach (var lifts in new[] { "whole", "fraction", "curve" })
                 foreach (var ops in new[] { false, true })
@@ -21,13 +22,14 @@ public static unsafe class Check
                         foreach (var mode in new[] { SumMode.Float, SumMode.Double, SumMode.Refold })
                         {
                             if (mode == SumMode.Float && certified != SumMode.Float) continue;
-                            for (var seed = 1; seed <= 3; seed++)
+                            for (var seed = 1; seed <= seeds; seed++)
                             {
+                                using var workers = seed % 3 == 0 ? new Tl.TlWorkers(3) : null;
                                 using var today = new TodayArm(library, 200, slots, true);
                                 using IArm edge = mode == SumMode.Double
                                     ? new EdgeArm<double>(new PureTables<double>(timelines, mode), 200, slots, 6 + seed, true)
                                     : new EdgeArm<float>(new PureTables<float>(timelines, mode), 200, slots, 6 + seed, true);
-                                var line = Compare(today, edge, 200, slots, shape.Timelines, steps, ops, seed, mode == SumMode.Double && lifts == "fraction", ends != "chain");
+                                var line = Compare(today, edge, 200, slots, shape.Timelines, steps, ops, seed, mode == SumMode.Double && lifts == "fraction", ends != "chain", workers);
                                 if (line.StartsWith("FAIL", StringComparison.Ordinal)) failures++;
                                 Console.WriteLine($"ends={ends} lifts={lifts} ops={ops} slots={slots} sum={mode} certified={certified} seed={seed} {line}");
                             }
@@ -37,7 +39,7 @@ public static unsafe class Check
         return failures == 0 ? 0 : 1;
     }
 
-    static string Compare(IArm today, IArm edge, int entities, int slots, int timelines, int steps, bool ops, int seed, bool rounds, bool reverses)
+    static string Compare(IArm today, IArm edge, int entities, int slots, int timelines, int steps, bool ops, int seed, bool rounds, bool reverses, Tl.TlWorkers? workers)
     {
         var random = new Random(seed * 7919);
         for (var e = 0; e < entities; e++)
@@ -75,7 +77,7 @@ public static unsafe class Check
                         }
                 }
             today.Step(null);
-            edge.Step(null);
+            edge.Step(workers);
             var a = today.Columns;
             var b = edge.Columns;
             for (var e = 0; e < entities; e++)

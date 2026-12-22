@@ -26,8 +26,8 @@ public sealed unsafe class Columns : IDisposable
     {
         View = new PureColumns
         {
-            Motion = Native.Zeroed<Motion>(entities), WalkStat = Native.Zeroed<WalkStat>(entities), JumpPower = Native.Zeroed<JumpPower>(entities),
-            Stamina = Native.Zeroed<Stamina>(entities), Health = Native.Zeroed<Health>(entities),
+            Motion = Native.Zeroed<Motion>(entities + 63), WalkStat = Native.Zeroed<WalkStat>(entities + 63), JumpPower = Native.Zeroed<JumpPower>(entities + 63),
+            Stamina = Native.Zeroed<Stamina>(entities + 63), Health = Native.Zeroed<Health>(entities + 63),
         };
         for (var e = 0; e < entities; e++)
         {
@@ -118,7 +118,7 @@ public sealed class EdgeArm<TSum> : IArm where TSum : unmanaged, System.Numerics
     public EdgeArm(PureTables<TSum> tables, int entities, int slots, int tileShift, bool varied)
     {
         _columns = new Columns(entities, varied);
-        Schedule = new EdgeSchedule<PureHeld<TSum>>(entities, slots, tileShift, tables.Lanes, tables.EdgeTicks, new PureHeld<TSum>(entities, tables, _columns.View));
+        Schedule = new EdgeSchedule<PureHeld<TSum>>(entities, slots, tileShift, tables.Lanes, tables.EdgeSets, new PureHeld<TSum>(entities, tables, _columns.View));
     }
 
     public PureColumns Columns => _columns.View;

@@ -10,8 +10,11 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
 {
     public readonly SumMode Mode;
     public readonly Lane[] Lanes;
-    public readonly ushort[] EdgeTicks;
-    public readonly Edge<TSum>[] Edges;
+    public readonly (ushort[] Ticks, int[] First)[] EdgeSets;
+    public readonly TSum[] Lifts;
+    public readonly sbyte[] LiftCounts;
+    public readonly Speed[] Picks;
+    public readonly int[] Hurts, Stats;
     public readonly Segment<TSum>[] Segments;
     public readonly int[] SegmentBase;
     public readonly byte[] SegmentAt;
@@ -31,8 +34,9 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
             Rows += (int)timelines[t].Duration;
         }
         var rows = 0;
-        var ticks = new List<ushort>();
-        var edges = new List<Edge<TSum>>();
+        var ticks = Array.ConvertAll(new int[PureHeld<TSum>.Kinds], static _ => new List<ushort>());
+        var first = Array.ConvertAll(new int[PureHeld<TSum>.Kinds], _ => new int[n * 2 + 1]);
+        var (lifts, counts, picks, hurts, stats) = (new List<TSum>(), new List<sbyte>(), new List<Speed>(), new List<int>(), new List<int>());
         var segments = new List<Segment<TSum>>();
         SegmentAt = new byte[Rows * 2];
         SegmentBase = new int[(Rows * 2 >> 6) + 1];
@@ -45,7 +49,7 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
             if (timeline.Channel is { } named && !channels.TryGetValue(named, out channel)) channels[named] = channel = (byte)(channels.Count + 1);
             Lanes[l] = new Lane
             {
-                Rows = rows, Duration = duration, FirstEdge = edges.Count, Mirror = (ushort)(mirrored ? l - n : l + n),
+                Rows = rows, Duration = duration, Mirror = (ushort)(mirrored ? l - n : l + n),
                 Next = (ushort)(timeline.Next is { } next ? names[next] + 1 : 0), Loops = timeline.Loops ? (byte)1 : (byte)0,
                 Holds = timeline.Hold ? (byte)1 : (byte)0, Channel = channel, Mirrored = mirrored ? (byte)1 : (byte)0,
             };
@@ -59,31 +63,30 @@ public sealed class PureTables<TSum> where TSum : unmanaged, INumber<TSum>
                 SegmentAt[rows] = checked((byte)(segments.Count - 1 - SegmentBase[rows++ >> 6]));
                 TopPriority = Math.Max(TopPriority, values[tick].Priority);
                 if (tick == 0 && !timeline.Loops) continue;
-                var edge = Between(values[tick == 0 ? duration - 1 : tick - 1], values[tick], pulses[tick]);
-                if (edge.Parts == 0) continue;
-                ticks.Add((ushort)tick);
-                edges.Add(edge);
+                var from = values[tick == 0 ? duration - 1 : tick - 1];
+                var to = values[tick];
+                Mark(to.Lift != from.Lift, 0, lifts, to.Lift - from.Lift);
+                Mark(to.Lifts != from.Lifts, 1, counts, (sbyte)(to.Lifts - from.Lifts));
+                Mark(to.Priority != from.Priority || to.Speed != from.Speed, 2, picks, new Speed { Value = to.Speed, Priority = to.Priority });
+                Mark(pulses[tick].Damage != 0, 3, hurts, pulses[tick].Damage);
+                Mark(pulses[tick].Stat != 0, 4, stats, pulses[tick].Stat);
+
+                void Mark<T>(bool changes, int kind, List<T> values, T value)
+                {
+                    if (!changes) return;
+                    ticks[kind].Add((ushort)tick);
+                    values.Add(value);
+                }
             }
-            Lanes[l].LastEdge = edges.Count;
+            for (var k = 0; k < ticks.Length; k++) first[k][l + 1] = ticks[k].Count;
         }
-        EdgeTicks = ticks.ToArray();
-        Edges = edges.ToArray();
+        EdgeSets = ticks.Select((t, k) => (t.ToArray(), first[k])).ToArray();
+        (Lifts, LiftCounts, Picks, Hurts, Stats) = (lifts.ToArray(), counts.ToArray(), picks.ToArray(), hurts.ToArray(), stats.ToArray());
         Segments = segments.ToArray();
     }
 
     static bool Same(in Segment<TSum> a, in Segment<TSum> b)
         => MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in a, 1)).SequenceEqual(MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in b, 1)));
-
-    static Edge<TSum> Between(in Segment<TSum> from, in Segment<TSum> to, (int Damage, int Stat) pulse)
-    {
-        var edge = new Edge<TSum> { Lift = to.Lift - from.Lift, Speed = to.Speed, Priority = to.Priority, Damage = pulse.Damage, Stat = pulse.Stat, Lifts = (sbyte)(to.Lifts - from.Lifts) };
-        if (edge.Lift != TSum.Zero || BitConverter.SingleToInt32Bits(float.CreateTruncating(to.Lift)) != BitConverter.SingleToInt32Bits(float.CreateTruncating(from.Lift))) edge.Parts |= PureHeld<TSum>.Lifts;
-        if (edge.Lifts != 0) edge.Parts |= PureHeld<TSum>.LiftCounts;
-        if (to.Priority != from.Priority || to.Speed != from.Speed) edge.Parts |= PureHeld<TSum>.Picks;
-        if (pulse.Damage != 0) edge.Parts |= PureHeld<TSum>.Hurts;
-        if (pulse.Stat != 0) edge.Parts |= PureHeld<TSum>.Stats;
-        return edge;
-    }
 
     static Segment<TSum> Evaluate(TypedTimeline timeline, int tick, bool backward, out (int Damage, int Stat) pulse)
     {

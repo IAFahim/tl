@@ -7,14 +7,36 @@ namespace EventDriven;
 
 public struct Lane
 {
-    public int Rows, Duration, Clock, FirstEdge, LastEdge, Members;
+    public int Rows, Duration, Clock, Members;
     public ushort Mirror, Next;
     public byte Loops, Holds, Channel, Mirrored;
 }
 
+public struct Due
+{
+    public int Row, Edge;
+}
+
+public unsafe struct EdgeSet
+{
+    public ushort* Ticks;
+    public int* First;
+    public Due* Hits;
+    public int Count;
+}
+
+public struct Members
+{
+    public int At;
+    public int Size;
+    public readonly int Count => Size >> 8;
+    public readonly int Class => (byte)Size;
+}
+
 public unsafe interface IHeld
 {
-    void Cross(int edge, uint* members, int count);
+    static abstract int Kinds { get; }
+    void Cross(int kind, Due* hits, int count, Members* lists, uint* arena);
     void Enter(uint member, int row, bool begins);
     void Leave(uint member, int row);
     void Settle(EdgeSlots slots, int first, int end);
@@ -26,6 +48,9 @@ public readonly unsafe struct EdgeSlots(Lane* lanes, uint* slots, ushort* tops, 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int TopOf(int entity) => tops[entity];
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Prefetch(int entity) => Sse.Prefetch0(slots + (nint)entity * stride);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int RowOf(int entity, int slot)
@@ -51,39 +76,30 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         public bool Paused;
     }
 
-    struct List
-    {
-        public int At, Count;
-    }
-
-    struct Hit
-    {
-        public int Row, Edge;
-    }
+    const int Classes = 96;
 
     struct Tile
     {
-        public List* Lists;
+        public Members* Lists;
         public uint* Arena;
-        public int Used, Capacity;
-        public fixed int Free[28];
+        public int Used, Capacity, Live;
+        public fixed int Free[Classes];
     }
 
     readonly int _entities, _stride, _shift, _tileCount, _timelines, _rows;
     readonly Lane* _lanes;
-    readonly ushort* _edgeTicks;
+    readonly EdgeSet* _edges;
     readonly Tile* _tiles;
     readonly uint* _slots;
     readonly ushort* _tops;
-    readonly Hit* _hits;
     bool _mirrors;
-    int _hitCount, _sideCount, _sideCapacity, _sideFree = -1, _pendingCount, _pendingCapacity;
+    int _sideCount, _sideCapacity, _sideFree = -1, _pendingCount, _pendingCapacity;
     Side* _sides;
     int* _pending;
     public THeld Held;
     public long Visits, Crossed;
 
-    public EdgeSchedule(int entities, int slotsPerEntity, int tileShift, Lane[] lanes, ushort[] edgeTicks, THeld held)
+    public EdgeSchedule(int entities, int slotsPerEntity, int tileShift, Lane[] lanes, (ushort[] Ticks, int[] First)[] edges, THeld held)
     {
         _entities = entities;
         _stride = slotsPerEntity;
@@ -93,17 +109,18 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         _rows = lanes[_timelines].Rows;
         Held = held;
         _lanes = Native.Copy(lanes);
-        _edgeTicks = Native.Copy(edgeTicks);
+        _edges = Native.Zeroed<EdgeSet>(edges.Length);
+        for (var k = 0; k < edges.Length; k++)
+            _edges[k] = new EdgeSet { Ticks = Native.Copy(edges[k].Ticks), First = Native.Copy(edges[k].First), Hits = Native.Zeroed<Due>(edges[k].Ticks.Length) };
         _tiles = Native.Zeroed<Tile>(_tileCount);
         for (var t = 0; t < _tileCount; t++)
         {
-            _tiles[t].Lists = Native.Zeroed<List>(_rows);
-            for (var c = 0; c < 28; c++) _tiles[t].Free[c] = -1;
+            _tiles[t].Lists = Native.Zeroed<Members>(_rows);
+            for (var c = 0; c < Classes; c++) _tiles[t].Free[c] = -1;
         }
         _slots = Native.Zeroed<uint>((long)entities * slotsPerEntity);
         new Span<byte>(_slots, checked(entities * slotsPerEntity * 4)).Fill(255);
         _tops = Native.Zeroed<ushort>(entities);
-        _hits = Native.Zeroed<Hit>(edgeTicks.Length + 1);
     }
 
     public EdgeSlots Slots => new(_lanes, _slots, _tops, _stride);
@@ -114,7 +131,7 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         get
         {
             var bytes = (long)_entities * (_stride * 4L + 2) + _sideCapacity * (long)sizeof(Side) + _pendingCapacity * 4L;
-            for (var t = 0; t < _tileCount; t++) bytes += _rows * (_mirrors ? 2L : 1L) * sizeof(List) + _tiles[t].Used * 4L;
+            for (var t = 0; t < _tileCount; t++) bytes += _rows * (_mirrors ? 2L : 1L) * sizeof(Members) + _tiles[t].Used * 4L;
             return bytes;
         }
     }
@@ -204,8 +221,8 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
 
     void Schedule()
     {
-        var count = 0;
         var lanes = _mirrors ? _timelines * 2 : _timelines;
+        for (var k = 0; k < THeld.Kinds; k++) _edges[k].Count = 0;
         for (var l = 0; l < lanes; l++)
         {
             var lane = _lanes + l;
@@ -213,15 +230,22 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
             if (clock == lane->Duration) clock = 0;
             lane->Clock = clock;
             if (lane->Members == 0) continue;
-            for (var e = lane->FirstEdge; e < lane->LastEdge; e++)
+            for (var k = 0; k < THeld.Kinds; k++)
             {
-                var phase = _edgeTicks[e] - clock;
-                _hits[count].Row = lane->Rows + phase + (phase >> 31 & lane->Duration);
-                _hits[count++].Edge = e;
+                var set = _edges + k;
+                var hit = set->Hits + set->Count;
+                var ticks = set->Ticks;
+                var last = set->First[l + 1];
+                for (var e = set->First[l]; e < last; e++, hit++)
+                {
+                    var phase = ticks[e] - clock;
+                    hit->Row = lane->Rows + phase + (phase >> 31 & lane->Duration);
+                    hit->Edge = e;
+                }
+                set->Count = (int)(hit - set->Hits);
             }
             if (lane->Loops == 0) Finish((ushort)l, clock == 0 ? 0 : lane->Duration - clock);
         }
-        _hitCount = count;
     }
 
     void Finish(ushort l, int phase)
@@ -243,13 +267,15 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
                 else if (lane->Holds != 0) Put(entity, slot, l, lane->Duration - 1, Wait.Ended);
                 else _slots[(nint)entity * _stride + slot] = EdgeSlots.Empty;
             }
-            Release(_tiles + t, list->At, list->Count);
+            _tiles[t].Live -= list->Count;
+            Release(_tiles + t, list->At, list->Class);
             *list = default;
         }
     }
 
     void Admit()
     {
+        if (_pendingCount > 4096) Widen();
         var kept = 0;
         for (var i = 0; i < _pendingCount; i++)
         {
@@ -324,25 +350,57 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
 
     void CrossTile(Tile* tile)
     {
-        const int Ahead = 8;
-        var lists = tile->Lists;
-        var arena = tile->Arena;
-        var hits = _hits;
-        var count = _hitCount;
-        for (var i = 0; i < count; i++)
-        {
-            if (i + Ahead * 2 < count) Sse.Prefetch0(lists + hits[i + Ahead * 2].Row);
-            if (i + Ahead < count) Sse.Prefetch0(arena + lists[hits[i + Ahead].Row].At);
-            var list = lists[hits[i].Row];
-            if (list.Count != 0) Held.Cross(hits[i].Edge, arena + list.At, list.Count);
-        }
+        for (var k = 0; k < THeld.Kinds; k++)
+            if (_edges[k].Count != 0) Held.Cross(k, _edges[k].Hits, _edges[k].Count, tile->Lists, tile->Arena);
     }
 
     public void Measure()
     {
-        for (var i = 0; i < _hitCount; i++)
-            for (var t = 0; t < _tileCount; t++) Visits += _tiles[t].Lists[_hits[i].Row].Count;
-        Crossed += _hitCount;
+        for (var k = 0; k < THeld.Kinds; k++)
+        {
+            for (var i = 0; i < _edges[k].Count; i++)
+                for (var t = 0; t < _tileCount; t++) Visits += _tiles[t].Lists[_edges[k].Hits[i].Row].Count;
+            Crossed += _edges[k].Count;
+        }
+    }
+
+    void Widen()
+    {
+        var rows = _mirrors ? _rows * 2 : _rows;
+        var extra = Native.Zeroed<int>((long)rows * _tileCount);
+        for (var i = 0; i < _pendingCount; i++)
+        {
+            ref var side = ref _sides[_pending[i]];
+            if (side.Wait is not (Wait.Starting or Wait.Seeking) || side.Paused) continue;
+            var phase = side.Tick - _lanes[side.Lane].Clock;
+            extra[(long)rows * (side.Entity >> _shift) + _lanes[side.Lane].Rows + phase + (phase >> 31 & _lanes[side.Lane].Duration)]++;
+        }
+        for (var t = 0; t < _tileCount; t++) Relay(_tiles + t, rows, extra + (long)rows * t);
+        NativeMemory.Free(extra);
+    }
+
+    static void Relay(Tile* tile, int rows, int* extra)
+    {
+        long total = 0;
+        for (var r = 0; r < rows; r++) total += SizeOf(ClassOf(tile->Lists[r].Count + extra[r]));
+        var capacity = checked((int)(total + total / 16));
+        var arena = Native.Zeroed<uint>(capacity);
+        var used = 0;
+        for (var r = 0; r < rows; r++)
+        {
+            var list = tile->Lists + r;
+            var count = list->Count;
+            if (count + extra[r] == 0) { *list = default; continue; }
+            var size = ClassOf(count + extra[r]);
+            NativeMemory.Copy(tile->Arena + list->At, arena + used, (nuint)count * 4);
+            *list = new Members { At = used, Size = count << 8 | size };
+            used += SizeOf(size);
+        }
+        NativeMemory.Free(tile->Arena);
+        tile->Arena = arena;
+        tile->Used = used;
+        tile->Capacity = capacity;
+        for (var c = 0; c < Classes; c++) tile->Free[c] = -1;
     }
 
     static uint Member(int entity, int slot) => (uint)entity << 8 | (uint)slot;
@@ -456,66 +514,62 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
         _mirrors = true;
         for (var t = 0; t < _tileCount; t++)
         {
-            var lists = Native.Zeroed<List>(_rows * 2L);
-            NativeMemory.Copy(_tiles[t].Lists, lists, (nuint)_rows * (nuint)sizeof(List));
+            var lists = Native.Zeroed<Members>(_rows * 2L);
+            NativeMemory.Copy(_tiles[t].Lists, lists, (nuint)_rows * (nuint)sizeof(Members));
             NativeMemory.Free(_tiles[t].Lists);
             _tiles[t].Lists = lists;
         }
     }
 
-    static int ClassOf(int count) => 32 - BitOperations.LeadingZeroCount((uint)(count - 1));
+    static int SizeOf(int size) => size == 0 ? 0 : 4 + (size & 3) << (size >> 2) >> 2;
 
-    static void Link(Tile* tile, List* list, uint member)
+    static int ClassOf(int count)
     {
-        var count = list->Count;
-        if ((count & (count - 1)) == 0)
-        {
-            var at = Reserve(tile, count + 1);
-            if (count != 0)
-            {
-                NativeMemory.Copy(tile->Arena + list->At, tile->Arena + at, (nuint)count * 4);
-                Release(tile, list->At, count);
-            }
-            list->At = at;
-        }
-        tile->Arena[list->At + count] = member;
-        list->Count = count + 1;
+        if (count == 0) return 0;
+        var size = Math.Max(1, (BitOperations.Log2((uint)count) << 2) - 1);
+        while (SizeOf(size) < count) size++;
+        return size;
     }
 
-    static void Unlink(Tile* tile, List* list, uint member)
+    static void Link(Tile* tile, Members* list, uint member)
+    {
+        var count = list->Count;
+        if (count == SizeOf(list->Class)) Move(tile, list, ClassOf(count + 1));
+        tile->Arena[list->At + count] = member;
+        list->Size += 256;
+        tile->Live++;
+    }
+
+    static void Unlink(Tile* tile, Members* list, uint member)
     {
         var count = list->Count - 1;
         var members = new Span<uint>(tile->Arena + list->At, count + 1);
         members[members.IndexOf(member)] = members[count];
-        list->Count = count;
-        if ((count & (count - 1)) != 0) return;
-        var from = list->At;
-        if (count != 0)
-        {
-            list->At = Reserve(tile, count);
-            NativeMemory.Copy(tile->Arena + from, tile->Arena + list->At, (nuint)count * 4);
-        }
-        Release(tile, from, count + 1);
+        list->Size -= 256;
+        tile->Live--;
+        if (count == 0) { Release(tile, list->At, list->Class); *list = default; }
+        else if (count * 2 < SizeOf(list->Class)) Move(tile, list, ClassOf(count + 1));
     }
 
-    static int Reserve(Tile* tile, int count)
+    static void Move(Tile* tile, Members* list, int size)
     {
-        var size = ClassOf(count);
+        var from = *list;
+        var length = SizeOf(size);
         var at = tile->Free[size];
-        if (at >= 0)
+        if (at >= 0) tile->Free[size] = (int)tile->Arena[at];
+        else
         {
-            tile->Free[size] = (int)tile->Arena[at];
-            return at;
+            at = tile->Used;
+            while (tile->Capacity < at + length) tile->Arena = Native.Grow(tile->Arena, ref tile->Capacity, at);
+            tile->Used += length;
         }
-        at = tile->Used;
-        while (tile->Capacity < at + (1 << size)) tile->Arena = Native.Grow(tile->Arena, ref tile->Capacity, at);
-        tile->Used += 1 << size;
-        return at;
+        NativeMemory.Copy(tile->Arena + from.At, tile->Arena + at, (nuint)from.Count * 4);
+        if (from.Class != 0) Release(tile, from.At, from.Class);
+        *list = new Members { At = at, Size = from.Count << 8 | size };
     }
 
-    static void Release(Tile* tile, int at, int count)
+    static void Release(Tile* tile, int at, int size)
     {
-        var size = ClassOf(count);
         tile->Arena[at] = (uint)tile->Free[size];
         tile->Free[size] = at;
     }
@@ -528,11 +582,16 @@ public sealed unsafe class EdgeSchedule<THeld> : IDisposable where THeld : struc
             NativeMemory.Free(_tiles[t].Arena);
         }
         NativeMemory.Free(_lanes);
-        NativeMemory.Free(_edgeTicks);
+        for (var k = 0; k < THeld.Kinds; k++)
+        {
+            NativeMemory.Free(_edges[k].Ticks);
+            NativeMemory.Free(_edges[k].First);
+            NativeMemory.Free(_edges[k].Hits);
+        }
+        NativeMemory.Free(_edges);
         NativeMemory.Free(_tiles);
         NativeMemory.Free(_slots);
         NativeMemory.Free(_tops);
-        NativeMemory.Free(_hits);
         NativeMemory.Free(_sides);
         NativeMemory.Free(_pending);
     }
