@@ -386,7 +386,7 @@ namespace Tl.Unity
         {
             if (Record != null) return;
             Record = (byte*)((ulong)(room + 63) & ~63ul);
-            if (Block != null && World->Spread == Sequence && (int)(Sequence - Block->GatherFrom) >= 0)
+            if (Block != null && Block->Columns != 0 && World->Spread == Sequence && (int)(Sequence - Block->GatherFrom) >= 0)
             {
                 KindPackKernels.Gather(Tables, World->Frame, World->Rise, Block->Cells, Block->Columns, Lanes, Record);
                 return;

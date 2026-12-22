@@ -523,10 +523,14 @@ namespace Tl.Unity
                 if (((block->Rows0 & ~enabled.ULong0) | (block->Rows1 & ~enabled.ULong1)) != 0) return false;
             }
             if (Pack->Sweep) block->Seen = DenseTo;
-            if (!block->Live) AskFrame();
-            else if (DenseTo - block->From >= PackTables.Ahead)
-                Advance(in chunk, block, chunk.GetBufferAccessorRO(ref PlaybackHandle));
+            Keep(in chunk, block, chunk.GetBufferAccessorRO(ref PlaybackHandle));
             return true;
+        }
+
+        void Keep(in ArchetypeChunk chunk, PackBlock* block, BufferAccessor<Playback> buffers)
+        {
+            if (block->Live ? DenseTo - block->From >= PackTables.Ahead : block->Columns == 0) Advance(in chunk, block, buffers);
+            else if (!block->Live) AskFrame();
         }
 
         void AskFrame()
@@ -773,20 +777,19 @@ namespace Tl.Unity
                 var rows = global::Unity.Mathematics.math.countbits(next.Rows0) + global::Unity.Mathematics.math.countbits(next.Rows1);
                 if (load < (known && block->Live ? PackTables.AheadStay : PackTables.AheadLoad) * rows)
                 {
-                    Column(in chunk, block, known && !block->Live && block->Cells != null, widest, ref next, buffers);
+                    Column(in chunk, block, known && !block->Live && block->Columns != 0, widest, ref next, buffers);
                     AskFrame();
                     return;
                 }
-                if (known && block->Live && DenseTo - block->From < PackTables.Ahead)
+                if (!known || !block->Live) block->Columns = 0;
+                if (!known)
                 {
-                    Look(in chunk, block, next.Dirty0, next.Dirty1, buffers);
+                    block->Live = false;
                     return;
                 }
-                Advance(in chunk, block, buffers);
-                return;
+                if (block->Live && DenseTo - block->From < PackTables.Ahead) Look(in chunk, block, next.Dirty0, next.Dirty1, buffers);
             }
-            if (!block->Live) AskFrame();
-            else if (DenseTo - block->From >= PackTables.Ahead) Advance(in chunk, block, buffers);
+            Keep(in chunk, block, buffers);
         }
 
         void Column(in ArchetypeChunk chunk, PackBlock* block, bool keep, int widest, ref PackRows next, BufferAccessor<Playback> buffers)
