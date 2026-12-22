@@ -83,6 +83,9 @@ namespace Tl.Unity
             Drop(ref p->Rise);
             Drop(ref p->Where);
             Drop(ref p->Now);
+            Drop(ref p->Cast);
+            Drop(ref p->Marked);
+            p->Few.Free();
             for (var i = 0; i < 192; i++)
             {
                 Drop(ref p->Lists[i].At);
