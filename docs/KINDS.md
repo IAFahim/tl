@@ -198,6 +198,10 @@ whole chunk with a few vector loads instead of walking each row's playbacks. The
 - **When there is no `Fused`.** One system in the assembly with a context, event methods, a kind with `Idle`, a group, a derived kind, values
   that depend on the entity, or more than 10 span kinds, and the generator makes no `TimelineJobs.Fused`. Code that names it then gets
   warning `TLUNITY9110`, which says which system and why.
+- Measured (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
+  before against packed, 11 workers: 10,000 x 40 0.603 -> 0.080, 50,000 x 100 6.30 -> 0.22, 1,000,000 x 2 6.96 -> 2.05, 1,000,000 x 4 9.83 -> 2.21, 20,000 x 4 0.225 -> 0.093. Main
+  thread only: 2.92 -> 0.12, 34.5 -> 0.78, 39.9 -> 10.6, 56.7 -> 11.5, 0.93 -> 0.17. At a million rows most of what remains is reading and writing the game's own components.
+  With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
 
