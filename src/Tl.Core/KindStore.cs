@@ -326,7 +326,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return PendingHits(kind);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
@@ -352,7 +352,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public int SamplesOf(int entity) => _sampled ? Row(entity).Count : 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => Row(entity).Items;
 
     public ulong* ListedOf(int kind) => _listed[kind];
@@ -406,7 +406,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part) => Join(kind, valueBytes, signature, key, out part, false);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part, bool packs)
     {
         lock (_joinGate)

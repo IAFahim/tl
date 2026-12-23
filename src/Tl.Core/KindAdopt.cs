@@ -36,9 +36,8 @@ public sealed unsafe partial class KindStore
 
         public MotionHistory HistoryOf(int row, int slot)
         {
-            var held = Store.Hold();
-            try { return Store._kindRows.HistoryOf(row, At[slot]); }
-            finally { Store.Release(held); }
+            using var held = Store.Hold();
+            return Store._kindRows.HistoryOf(row, At[slot]);
         }
 
         void Push(int slot, in MotionHistory history, bool clears)
@@ -52,60 +51,55 @@ public sealed unsafe partial class KindStore
 
         public KindCrossing* ReserveCrossings(int row, ushort length)
         {
-            var held = Store.Hold();
-            try { return Copies = Store.ReserveCrossings(row, length); }
-            finally { Store.Release(held); }
+            using var held = Store.Hold();
+            return Copies = Store.ReserveCrossings(row, length);
         }
 
         public void Sampled(int row, ushort samples)
         {
             Samples = samples;
             for (var i = 0; i < samples; i++) Copies[i].Slot = At[Copies[i].Slot];
-            var held = Store.Hold();
-            try { Store._kindRows.Sampled(row, samples); }
-            finally { Store.Release(held); }
+            using var held = Store.Hold();
+            Store._kindRows.Sampled(row, samples);
         }
 
         internal readonly void Commit(int row)
         {
             if (Count == 0) return;
-            var held = Store.Hold();
-            try
+            using var held = Store.Hold();
+            for (var i = 0; i < Count; i++)
             {
-                for (var i = 0; i < Count; i++)
-                {
-                    if (Items[i].Clears) Store._players.ClearSlot(row, Items[i].Slot);
-                    else Store._players.SetHistory(row, Items[i].Slot, Items[i].History);
-                    var slot = Store._players.SlotsOf(row) + Items[i].Slot;
-                    if (slot->Timeline == 0) *slot = default;
-                }
+                if (Items[i].Clears) Store._players.ClearSlot(row, Items[i].Slot);
+                else Store._players.SetHistory(row, Items[i].Slot, Items[i].History);
+                var slot = Store._players.SlotsOf(row) + Items[i].Slot;
+                if (slot->Timeline == 0) *slot = default;
             }
-            finally { Store.Release(held); }
         }
     }
 
-    bool Hold()
+    readonly ref struct Gate
     {
-        if (_shared) Monitor.Enter(_joinGate);
-        return _shared;
+        readonly object _on;
+
+        internal Gate(object on)
+        {
+            _on = on;
+            if (on != null) Monitor.Enter(on);
+        }
+
+        public void Dispose()
+        {
+            if (_on != null) Monitor.Exit(_on);
+        }
     }
 
-    void Release(bool held)
-    {
-        if (held) Monitor.Exit(_joinGate);
-    }
+    Gate Hold() => new(_shared ? _joinGate : null!);
 
     KindCrossing* Copies(int entity, out int samples)
     {
-        samples = 0;
-        if (!_sampled) return null;
-        var held = Hold();
-        try
-        {
-            samples = SamplesOf(entity);
-            return samples == 0 ? null : CrossingsOf(entity);
-        }
-        finally { Release(held); }
+        var row = _sampled ? Row(entity) : default;
+        samples = row.Count;
+        return samples == 0 ? null : row.Items;
     }
 
     internal void Touch(int entity)
@@ -360,7 +354,7 @@ public sealed unsafe partial class KindStore
 
     KindCrossingRow Row(int entity)
     {
-        if (!_hides) return _crossings.Get((uint)entity + 1);
+        if (!_hides && !_shared) return _crossings.Get((uint)entity + 1);
         lock (_joinGate)
         {
             Spill(entity);
@@ -399,8 +393,7 @@ public sealed unsafe partial class KindStore
                 int calm = _pack->CalmOf(t, reverse, s->Tick, back);
                 if (calm > 1 && _pack->First[reverse ? t + _pack->Timelines : t] != 0)
                 {
-                    int tick = s->Tick + (reverse != back ? -1 : 1), duration = _pack->Duration[t];
-                    s->Tick = (ushort)(tick < 0 ? duration - 1 : tick == duration ? 0 : tick);
+                    s->Tick = Beside(s, back);
                     cells[i] = cell != Empty ? cell : Take(_pack, t, reverse, s->Tick);
                     if (calm != ushort.MaxValue) due = Math.Min(due, calm - 1);
                     live = true;
@@ -530,9 +523,8 @@ public sealed unsafe partial class KindStore
         d->Depth = d->Flips == 0 ? 0 : 1;
         d->Deep |= d->Flips;
         var rows = stackalloc KindCrossingRow[64];
-        var held = Hold();
-        for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1) rows[Tz(bits)] = _crossings.Get((uint)((word << 6) + Tz(bits)) + 1);
-        Release(held);
+        using (Hold())
+            for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1) rows[Tz(bits)] = _crossings.Get((uint)((word << 6) + Tz(bits)) + 1);
         for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1) d->Depth = Math.Max(d->Depth, KindRules.Depth(rows[Tz(bits)].Items, rows[Tz(bits)].Count) - 1);
         if (d->Depth == 0) return;
         var wide = _pack->Wide;
@@ -566,13 +558,13 @@ public sealed unsafe partial class KindStore
         }
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool Deepens => _deep;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong DeepRows(int word) => _sides[word].Deep & _packed[word];
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public byte* PackDeep(int word, int level, byte* scratch)
     {
         var c = _chunks + word;

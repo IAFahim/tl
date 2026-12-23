@@ -49,7 +49,7 @@ public sealed unsafe partial class KindStore
     ulong _packLists;
     int _markers;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public void List<T, TEval>(int kind, int part, bool pulses, ref TEval eval) where T : unmanaged where TEval : struct, IKindSpanValues<T>
     {
         var at = 2 * kind + (pulses ? 1 : 0);
@@ -68,18 +68,18 @@ public sealed unsafe partial class KindStore
         }
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool HasListed => _pack != null && _pack->HasLists;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool HasLists(int kind) => (_packLists >> kind & 1) != 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool HasCues(int kind) => (_packLive | _packLists) != 0 && _pack->Kind[kind].Side[2] != 0;
 
     internal static int Listing(int kind, int side) => side == 2 ? 128 + kind : 2 * kind + side;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong ListRows(int kind, int side, int word, byte* totals)
     {
         var mark = _pack->Kind[kind].Side[side];
@@ -89,7 +89,7 @@ public sealed unsafe partial class KindStore
         return rows == 0 ? 0 : rows & PackKernels.Marks(totals, mark);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindLists ListsOf(int kind, int side, int word, int level = 0)
     {
         var list = _pack->Lists[Listing(kind, side)];
@@ -102,7 +102,7 @@ public sealed unsafe partial class KindStore
         return list;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong PulseRows(int kind, int word, ulong rows)
     {
         var from = _packFrom[kind] - (word << 6);

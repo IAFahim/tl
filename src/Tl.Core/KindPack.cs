@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using static Tl.KindStore;
+using static Tl.PackKernels;
 
 namespace Tl;
 
@@ -237,9 +238,9 @@ internal unsafe struct KindPack
         {
             int v = Whole[i], t = v < Timelines ? v : v - Timelines, duration = Duration[t], first = First[v], from = From(v, t);
             Work += duration;
-            PackKernels.Ramp(Where + first, duration, Now[t], from, _back);
-            for (var w = 0; w < Words; w++) PackKernels.Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
-            for (var f = 0; f < Floats; f++) PackKernels.Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
+            Ramp(Where + first, duration, Now[t], from, _back);
+            for (var w = 0; w < Words; w++) Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
+            for (var f = 0; f < Floats; f++) Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
         }
         var kept = 0;
         for (var i = 0; i < Few.Count; i++)
@@ -300,7 +301,7 @@ internal unsafe struct KindPack
         var f = Fields + Kind[kind].First;
         while (at < f->At || at >= f->At + f->Size) f++;
         if (f->Op != PackOp.Table || f->Mask != 0 && at == f->Direct) return Sum(f, record, ~0ul, room);
-        PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
+        Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
         return room;
     }
 
@@ -318,8 +319,8 @@ internal unsafe struct KindPack
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
-            if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
-            else PackKernels.Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
+            if (f->Op == PackOp.Table) Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
+            else Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
         }
     }
 }

@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Analysis.NewStyle;
 using static Tl.Gen.CSharp.Model.SystemFieldKind;
+using static Tl.Gen.CSharp.Analysis.SystemModelKind;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -39,13 +40,13 @@ internal static partial class SystemReader
             if (apply is not null) for (var i = 1; i < apply.Parameters.Length; i++) applyPlain.Add(IsPlainState(apply.Parameters[i].Type));
             if (idle is not null) foreach (var p in idle.Parameters) idlePlain.Add(IsPlainState(p.Type));
         }
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
+        return Stamp(Mk(type, node, compilation, Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
     }
 
     internal static SystemTypeModel? SystemOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
         => TypeOf(context, cancellation, SystemModelKind.System, state: false);
     internal static SystemTypeModel? StateOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
-        => TypeOf(context, cancellation, SystemModelKind.State, state: true);
+        => TypeOf(context, cancellation, State, state: true);
     static SystemTypeModel? TypeOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation, SystemModelKind kind, bool state)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -107,7 +108,7 @@ internal static partial class SystemReader
             }
         facts.Insert(0, kindType + "\0" + (kindForeign ? "1" : "0"));
         var ordinal = Array.IndexOf(type.GetMembers().ToArray(), method);
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Feeder) with { Ordinal = ordinal, Diagnostics = diagnostics.Items, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts });
+        return Stamp(Mk(type, node, compilation, Feeder) with { Ordinal = ordinal, Diagnostics = diagnostics.Items, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts });
     }
 
     internal static SystemTypeModel? TrackOf(GeneratorSyntaxContext context, CancellationToken cancellation)
@@ -120,12 +121,12 @@ internal static partial class SystemReader
     internal static SystemTypeModel? TrackOf(CSharpCompilation compilation, INamedTypeSymbol type, SyntaxNode node)
     {
         if (type.Name.StartsWith("TlCompiled_", StringComparison.Ordinal) && type.ContainingNamespace.ToDisplayString() == "TlSystems")
-            return Stamp(Mk(type, node, compilation, SystemModelKind.Module));
+            return Stamp(Mk(type, node, compilation, Module));
         if (Contracts(compilation) is not { } contracts) return null;
         var consumer = TypeAnalyzer.IsNewStyle(type) ? ReadConsumer(type, node, contracts, compilation) : null;
         var events = EventElements(type, contracts.Events);
         if (consumer is null && events.Count == 0) return null;
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
+        return Stamp(Mk(type, node, compilation, Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
     }
 
     internal static ImmutableArray<SystemTypeModel?> CollectModels(CSharpCompilation compilation)
@@ -230,18 +231,18 @@ internal static partial class SystemReader
         var derivedKinds = new List<(KindDecl Kind, DeclarationDiagnostic Site)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Feeder || !feeders.ContainsKey(model.TypeName)) diagnostics.AddRange(model.Diagnostics ?? []);
+            if (model.Kind != Feeder || !feeders.ContainsKey(model.TypeName)) diagnostics.AddRange(model.Diagnostics ?? []);
             switch (model.Kind)
             {
                 case SystemModelKind.System when model.System is not null: systems.Add(model.System); break;
-                case SystemModelKind.Kind when model.KindDecl is not null:
+                case Kind when model.KindDecl is not null:
                     kinds.Add(model.KindDecl); kindSites[model.KindDecl.TypeName] = model.Site; break;
-                case SystemModelKind.Feeder when model.Feeders is not null && !feeders.ContainsKey(model.TypeName):
+                case Feeder when model.Feeders is not null && !feeders.ContainsKey(model.TypeName):
                     feeders[model.TypeName] = [.. model.Feeders];
                     if (model.Derived is not null) derivedKinds.AddRange(model.Derived);
                     if (model.Foreign is not null) foreach (var known in model.Foreign) if (foreign.Add(known.TypeName)) { kinds.Add(known); kindSites[known.TypeName] = model.Site; }
                     break;
-                case SystemModelKind.Consumer when model.Consumer is not null:
+                case Consumer when model.Consumer is not null:
                     var consumer = model.Consumer;
                     if (auto is not null && members.Contains(consumer.ConsumerTypeName)) consumer = consumer with { MemberSystems = [auto.TypeName] };
                     consumers.Add(consumer); sites[consumer.ConsumerTypeName] = model.Site; break;
@@ -285,7 +286,7 @@ internal static partial class SystemReader
         var autoKinds = new HashSet<string>(StringComparer.Ordinal); var columns = new List<(string type, bool writable)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Kind || model.KindDecl is null) continue;
+            if (model.Kind != Kind || model.KindDecl is null) continue;
             var apply = model.KindDecl.ApplyParams;
             if (apply.Count == 0) continue;
             var ok = true;
@@ -302,7 +303,7 @@ internal static partial class SystemReader
         var feedsForeign = false; var members = new HashSet<string>(StringComparer.Ordinal);
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Feeder || model.Facts is not { Count: > 0 }) continue;
+            if (model.Kind != Feeder || model.Facts is not { Count: > 0 }) continue;
             if (model.DerivedColumn is not null)
             {
                 if (systemColumns.Contains(model.DerivedColumn)) continue;
@@ -320,7 +321,7 @@ internal static partial class SystemReader
         var autoEvents = new List<string>(); var eventFields = new List<(string Name, string TypeName, bool Writable)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Consumer || model.Events is not { Count: > 0 }) continue;
+            if (model.Kind != Consumer || model.Events is not { Count: > 0 }) continue;
             if (!members.Contains(model.TypeName) && model.Consumer is { MemberSystems.Count: > 0 } || model.Events.Any(systemEvents.Contains)) continue;
             members.Add(model.TypeName);
             foreach (var e in model.Events) if (!autoEvents.Contains(e)) autoEvents.Add(e);

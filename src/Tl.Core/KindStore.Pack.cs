@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using static Tl.PlaybackFlags;
+using static Tl.KindPack;
 
 namespace Tl;
 
@@ -24,6 +25,7 @@ public sealed unsafe partial class KindStore
     }
 
     internal const MethodImplOptions Optimized = (MethodImplOptions)512, Inline = MethodImplOptions.AggressiveInlining;
+    const EditorBrowsableState Hide = EditorBrowsableState.Never;
     const int AheadLoad = 12, Burst = 16;
     internal bool DenseEnabled = true, PulseHitsEnabled = true, SpanValuesEnabled = true;
     internal int PackLimit = ushort.MaxValue + 1;
@@ -52,7 +54,7 @@ public sealed unsafe partial class KindStore
     internal long PackWork => _pack == null ? 0 : _pack->Work;
     internal int PackedEntities { get { var n = 0; for (var w = 0; _packed != null && w < _players.PlayingWords; w++) n += Pop(_packed[w]); return n; } }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public void AddLanes(int kind, KindLanes lanes, bool pulses)
     {
         if ((uint)kind >= (uint)_kindCount || (_laneKinds >> kind & 1) != 0) return;
@@ -67,16 +69,16 @@ public sealed unsafe partial class KindStore
         }
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool HasLanes(int kind) => (uint)kind >= 64 || (Volatile.Read(ref _laneKinds) >> kind & 1) != 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool IsPacking(int kind) => (uint)kind < 64 && (_packLive >> kind & 1) != 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool Splits(int kind) => !IsPacking(kind) || (Bound >> kind & 1) != 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong* PackedOf(int kind)
     {
         if (kind < 0 ? _packed != null : IsPacking(kind)) return _packed;
@@ -85,10 +87,10 @@ public sealed unsafe partial class KindStore
         return _unpacked;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public int PackRecord => (_packLive | _packLists) == 0 ? 0 : Math.Max(64, _pack->Record);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong PackLanes(ulong kinds)
     {
         var lanes = 0ul;
@@ -96,7 +98,7 @@ public sealed unsafe partial class KindStore
         return lanes == 0 ? 0 : Share(lanes);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     [MethodImpl(Optimized)]
     public byte* PackTotals(int word, ulong lanes, byte* scratch)
     {
@@ -117,7 +119,7 @@ public sealed unsafe partial class KindStore
         return scratch;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     [MethodImpl(Optimized)]
     public ulong PackRows(int kind, int word, byte* totals, ulong rows)
     {
@@ -125,11 +127,11 @@ public sealed unsafe partial class KindStore
         return rows == 0 ? 0 : _pack->Has(kind, totals, rows);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     [MethodImpl(Optimized)]
     public void PackRead<T>(int kind, byte* totals, ulong rows, T* into) where T : unmanaged => _pack->Read(kind, totals, rows, into);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     [MethodImpl(Optimized)]
     public int* PackLane(int kind, byte* totals, int at, int* room) => _pack->Lane(kind, totals, at, room);
 
@@ -159,7 +161,7 @@ public sealed unsafe partial class KindStore
         _kept = null;
         _packLater = _packKeep = 0;
         _keptLanes = 0;
-        KindPack.Free(_pack);
+        Free(_pack);
         _pack = null;
         _chunks = null;
         _sides = null;
@@ -583,8 +585,8 @@ public sealed unsafe partial class KindStore
             d->Capacity = capacity;
         }
         int from = c->Columns * 64, count = (columns - c->Columns) * 64;
-        if (_pack->Wide) new Span<int>((int*)c->Cells + from, count).Fill(KindPack.Empty);
-        else new Span<ushort>((ushort*)c->Cells + from, count).Fill(KindPack.Empty);
+        if (_pack->Wide) new Span<int>((int*)c->Cells + from, count).Fill(Empty);
+        else new Span<ushort>((ushort*)c->Cells + from, count).Fill(Empty);
         c->Columns = (ushort)columns;
     }
 
@@ -603,8 +605,8 @@ public sealed unsafe partial class KindStore
                 if (c->Live) c->Live = false;
                 continue;
             }
-            var tick = _packStep - w & KindPack.Ahead - 1;
-            var ready = c->Live && _packStep - c->From < KindPack.Ahead;
+            var tick = _packStep - w & Ahead - 1;
+            var ready = c->Live && _packStep - c->From < Ahead;
             if (tick != 0 && !ready && Pop(dirty) < Burst) { c->Live = false; continue; }
             if (tick == 0 || !ready)
             {
@@ -613,8 +615,8 @@ public sealed unsafe partial class KindStore
                 c->Live = true;
                 if (c->Window == null)
                 {
-                    c->Window = Zeroed<byte>(KindPack.Ahead * p->Record);
-                    Interlocked.Add(ref _packBytes, KindPack.Ahead * (long)p->Record);
+                    c->Window = Zeroed<byte>(Ahead * p->Record);
+                    Interlocked.Add(ref _packBytes, Ahead * (long)p->Record);
                 }
             }
             var near = c->Near & packed;
@@ -640,20 +642,20 @@ public sealed unsafe partial class KindStore
             else
                 for (var i = 0; i < n; i++) to[i] = p->Where[((ushort*)c->Cells)[i * 64 + e]];
         }
-        var memory = stackalloc byte[64 * 8 * KindPack.Ahead + 64];
+        var memory = stackalloc byte[64 * 8 * Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);
-        if (whole && ~rows != 0) NativeMemory.Clear(lines, 64 * 8 * KindPack.Ahead);
+        if (whole && ~rows != 0) NativeMemory.Clear(lines, 64 * 8 * Ahead);
         for (var w = 0; w < p->Words; w++)
         {
             var into = c->Window + (nint)tick * record + w * 512;
             for (var bits = rows; bits != 0; bits &= bits - 1)
             {
                 var e = Tz(bits);
-                var row = (ushort*)lines + e * 4 * KindPack.Ahead;
+                var row = (ushort*)lines + e * 4 * Ahead;
                 PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], in p->Word[w], p->Spans + (nint)w * p->SpanCells, row);
-                if (!whole) PackKernels.Turn(row, into + e * 2, record, KindPack.Ahead - tick);
+                if (!whole) PackKernels.Turn(row, into + e * 2, record, Ahead - tick);
             }
-            if (whole) PackKernels.TurnAll((ushort*)lines, into, record, KindPack.Ahead - tick);
+            if (whole) PackKernels.TurnAll((ushort*)lines, into, record, Ahead - tick);
         }
         for (var f = 0; f < p->Floats; f++)
         {
@@ -663,7 +665,7 @@ public sealed unsafe partial class KindStore
             {
                 var e = Tz(bits);
                 PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], p->Lifts + (nint)f * p->SpanCells, row);
-                for (var j = 0; j < KindPack.Ahead - tick; j++) *(float*)(into + (nint)j * record + e * 4) = row[j];
+                for (var j = 0; j < Ahead - tick; j++) *(float*)(into + (nint)j * record + e * 4) = row[j];
             }
         }
     }

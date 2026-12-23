@@ -53,7 +53,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     ulong* _chained;
     int _chainedCount;
 
-    static uint U32(ReadOnlySpan<byte> s, int o = 0) => U32(s, o);
+    static uint U32(ReadOnlySpan<byte> s, int o = 0) => LibraryLayout.U32(s, o);
     static uint U32(byte* p, int o = 0) => U32(new ReadOnlySpan<byte>(p + o, 4));
     static ushort U16(ReadOnlySpan<byte> s, int o) => BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(o));
 
