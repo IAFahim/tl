@@ -40,6 +40,6 @@ These measured code that is gone. Their folders keep the results. Nothing here s
 | `LiveBatch` | The 3.x batch path | No |
 | `ConsumerFusion` | Fused consumers of 0.5 | No |
 | `ValuePooling` | A dropped design with a value pool per field, as a model that doesn't use `Tl.Core` | Yes, with the commands in its README |
-| `ValueUniqueness` | The survey behind that design | No, `survey.py` names samples that are gone |
+| `ValueUniqueness` | The survey behind that design | No, its script was removed because it read samples that are gone |
 
 `Systems21` and the harnesses removed before it (issues #207 and #541) have no folder any more. `git log` keeps their results.

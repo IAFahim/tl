@@ -192,7 +192,7 @@ Only what still differs, and why:
 
 ## Migration: newer than `4.0.0-preview.3`
 
-Not in a package yet. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs no other change. A host with its own storage does:
+Not in a package yet. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs no other code change to compile. A host with its own storage does:
 
 - `IKindRows`: `Append` takes a `KindProvenance`, `Purge(row, slot)` has no timeline argument, `Sampled` takes a `ushort`, and `HistoryOf`, `SetHistory`, `ReserveCrossings` and `ClearSlot` are new. `Reserve` is gone.
 - `IPlaybackSlots`: `HistoryOf` and `SetHistory` are new.

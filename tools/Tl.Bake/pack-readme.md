@@ -24,7 +24,7 @@ tl --report boss.tlb
   directory for one defining every `(namespace, type)` pair the JSON
   references; bare `tl` requires exactly one `*.json` in the directory.
   For a track without settings, `TlNoSettings<Game.HitClip>`, it looks for the
-  clip. `tl.db` in the launch directory caches the last resolution per JSON; it
+  clip. A type outside any namespace needs `--assembly`. `tl.db` in the launch directory caches the last resolution per JSON; it
   holds local paths, so do not commit it.
 - `--json` prints the authorable `(track, clip)` pairs the assemblies expose,
   with their number and bool members, for authoring tools. It leaves out enum,
