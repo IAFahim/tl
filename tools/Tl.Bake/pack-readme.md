@@ -1,6 +1,6 @@
 # Tl.Bake
 
-The `tl` command (package `Tl.Bake`) compiles designer-authored timeline JSON into a `game.tlib` library for the [tl](https://github.com/IAFahim/tl) runtime. `tl --help` lists the commands.
+The `tl` command (package `Tl.Bake`) compiles designer-authored timeline JSON into a `game.tlib` library for the [tl](https://github.com/IAFahim/tl) runtime. `tl --help` lists the commands. [Portable JSON](https://github.com/IAFahim/tl/blob/main/docs/json-format.md) describes the JSON files and the `bake`, `decode`, `run` and `inspect` commands.
 
 ```sh
 dotnet tool install --global Tl.Bake --prerelease
@@ -24,11 +24,16 @@ tl --report boss.tlb
   input and discovers the assembly by sweeping DLLs under the launch
   directory for one defining every `(namespace, type)` pair the JSON
   references; bare `tl` requires exactly one `*.json` in the directory.
-  `tl.db` in the launch directory caches the last resolution per JSON,
-  is machine-local (gitignored), and is rewritten whenever it goes stale.
+  Discovery does not find a generic track type such as
+  `TlNoSettings<Game.HitClip>`, so pass `--assembly` for such a timeline.
+  `tl.db` in the launch directory caches the last resolution per JSON and is
+  rewritten whenever it goes stale. It holds local paths, so add it to your
+  `.gitignore`.
 - `--json` prints the authorable `(track, clip)` pairs the assemblies expose,
-  with member names, so authoring tools can fill type lists automatically.
-- TLB1 v3 stores each pair's unique track and clip values once in per-pair
+  with the names of their number and bool members, so authoring tools can fill
+  type lists automatically. It leaves out enum, nested struct and `TlCurve`
+  members, and prints `TlNoSettings` without its clip type.
+- A `.tlb` (TLB1 version 6) stores each pair's unique track and clip values once in per-pair
   value pools and references them from frame slots by fixed-width `ushort`
   index in 24 B, 8-aligned slot rows (at most 65,535 unique values per pool).
   `--report` audits the split, including `pool/<pair>/track-unique-count`,
@@ -41,5 +46,5 @@ tl --report boss.tlb
 - `--cache <dir>`: content-keyed cache; hits preserve timestamps, failures are
   never cached.
 - Install the matching `Tl.CSharp` package for the runtime and the build-time
-  consumer binding. Unity consumes the `com.iafahim.tl` UPM package from the
-  tl.unity repository.
+  consumer binding. Unity uses the `com.tl.unity` package from the
+  [tl.unity](https://github.com/IAFahim/tl.unity) repository.

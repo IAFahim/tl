@@ -7,7 +7,7 @@
     <RootNamespace>Tl</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Tl.Runtime</PackageId>
-    <Description>Heterogeneous timelines compiled into direct C# kernels with borrowed typed contexts.</Description>
+    <Description>Runtime for tl timelines: loads a baked game.tlib library and plays it on a fixed tick.</Description>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
