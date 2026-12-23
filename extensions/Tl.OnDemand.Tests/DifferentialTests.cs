@@ -264,7 +264,7 @@ public sealed unsafe class Match : IDisposable
         _pose.Reload(library);
         _ore.Reload(library);
         _mix.Reload(library);
-        _floor = Math.Max(1, _tick);
+        _floor = Math.Max(1, _tick + 1);
     }
 
     public static string Slots(PlaybackTable table, int e)

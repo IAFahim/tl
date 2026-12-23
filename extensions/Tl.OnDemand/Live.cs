@@ -1,3 +1,4 @@
+using static Tl.OnDemandTraits;
 using static Tl.PlaybackFlags;
 
 namespace Tl;
@@ -18,8 +19,8 @@ internal unsafe struct Tape
 
     public void Free()
     {
-        NativeMemory.AlignedFree(Entries);
-        NativeMemory.AlignedFree(Crossings);
+        AlignedFree(Entries);
+        AlignedFree(Crossings);
         this = default;
     }
 }
@@ -32,8 +33,7 @@ internal unsafe struct Live<TRow> : IOnDemandVisitor where TRow : unmanaged, IOn
     public int Count;
     public void* Row;
 
-    public readonly void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
     {
         var plan = Plan.Kinds + kind;
         if (plan->Section < 0) return;
@@ -87,12 +87,12 @@ internal unsafe struct Step<TRow, TKind, TValue, TDelta, TSum>
             }
             if (_has) Code.Apply(in _total, In.Row);
         }
-        if (!listed && (Code.Traits & OnDemandTraits.Idle) != 0) Code.Idle(In.Row);
+        if (!listed && (Code.Traits & Idle) != 0) Code.Idle(In.Row);
     }
 
     void Take(in TValue value)
     {
-        if ((Code.Traits & OnDemandTraits.Each) != 0) Code.Apply(in value, In.Row);
+        if ((Code.Traits & Each) != 0) Code.Apply(in value, In.Row);
         else if (_has) Code.Combine(ref _total, in value);
         else (_total, _has) = (value, true);
     }

@@ -65,7 +65,7 @@ If a track's code throws during a `Tick`, that tick didn't happen: every value a
 
 A table counts up to 2,147,483,647 ticks, more than a year at 60 a second. The `Tick` after that throws.
 
-A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. It also forgets the ticks you could rewind to.
+A replaced library is picked up at the next `Tick`, like on a `PlaybackTable`. That tick is then the earliest one you can go back to: `Rewind` to a tick before it throws. A table throws `ObjectDisposedException` after `Dispose`.
 
 ## Which kinds work
 
@@ -75,7 +75,7 @@ A value can be worked out later only if the code behind it doesn't depend on the
 - **It adds a share of the total.** Damage, healing, bonuses, items, `Sum<T>`: `Combine` adds the numbers up, and `Apply` adds that total, or the total times a number. The number can come from another listed component when both have the same type. Fractions that add up to more than about 16 million along one timeline are added tick by tick, so a read costs more the longer nobody read.
 - **It adds something else worked out from the total.** The strongest boost, a capped total, `if (total > 4) ore.Hits++`, or a total in a smaller number type than the component. With one such timeline on an entity a read costs the same as above. With more, a read looks through the ticks since that entity's last read.
 
-Setting a flag beside any of these works, like `pose.Has |= 1`. So do local variables, `if`, `switch`, early returns and your own helper methods. Whatever the check can't follow is a build error at that line, never a wrong value: a component changed inside a loop, a component handed to a generic or virtual method, a changing static field, a call into code whose source isn't in the project.
+Setting a flag beside any of these works, like `pose.Has |= 1`. So do local variables, `if`, `switch`, early returns and your own helper methods. Whatever the check can't follow is a build error at that line, never a wrong value: a component changed inside a loop, a component handed to a generic or virtual method, a changing static field, a call into code whose source isn't in the project, a method that changes the shared state it is called on, like the next number of a shared random generator.
 
 This is what it looks like:
 
@@ -102,7 +102,7 @@ A kind that divides by its total, or throws for some other reason while the tabl
 
 ## What differs from the every-tick engine
 
-- Whole numbers are identical. Fractions can differ in their last digits, because the every-tick engine rounds after every addition and this one rounds once. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that, and so can a `double` field fed by a `float` total. Dividing by a component that is zero gives infinity or NaN, but not always the same one.
+- Whole numbers are identical. Fractions differ, and the gap grows with time: the every-tick engine rounds after every addition and this one rounds once. A `float` that gains 0.1 on each of 216,000 ticks, an hour at 60 a second, ends at 21553.2 on a `PlaybackTable` and at 21600 here. Don't mix the two engines where two machines have to agree on a fraction. In the tests a `float` stays within one rounding of its largest value for each tick that passed, and a `double` within two. Adding numbers far larger than the value itself can widen that, and so can a `double` field fed by a `float` total. Dividing by a component that is zero gives infinity or NaN, but not always the same one.
 - `Tick` only goes forward. Use `Rewind`, or `Reverse` on a timeline.
 - `Events<T>` consumers don't run, parameters keep their authored defaults, and there is no `Pulses<T>(kind).To(entity, value)` for values your game sends itself. Use `Write` for those.
 - An `Apply` that throws can do so from a `Read`, because that's where it runs. An overflow in `checked` code can wrap instead of throwing.
@@ -156,4 +156,4 @@ Going back further costs memory only for the entities that changed. With 10,000 
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 56 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 72 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.

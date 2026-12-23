@@ -18,7 +18,7 @@ internal unsafe struct Agenda
             Items = KindStore.Zeroed<ulong>(Capacity);
         }
         for (var i = 0; i < kept; i++) Push((int)(items[i] >> 32), (int)(uint)items[i]);
-        if (items != Items) NativeMemory.AlignedFree(items);
+        if (items != Items) AlignedFree(items);
     }
 
     public void Push(int tick, int entity)
@@ -48,7 +48,7 @@ internal unsafe struct Agenda
 
     public void Free()
     {
-        NativeMemory.AlignedFree(Items);
+        AlignedFree(Items);
         this = default;
     }
 }

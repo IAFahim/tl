@@ -6,13 +6,12 @@ internal unsafe struct Straight : IOnDemandVisitor
     public ulong Columns;
     public void* Row;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    [MethodImpl(AggressiveInlining)]
+    void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
     {
         if ((columns & Columns) == 0) return;
         var plan = History->Plans + kind;
-        if (plan->Section < 0) return;
+        if (plan->Section < 0 || plan->Group != 0) return;
         var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
         if (plan->Adds)
         {
@@ -30,6 +29,7 @@ internal unsafe struct Woven : IOnDemandVisitor
     enum Phase { Find, Between, At }
 
     public Elapsed* History;
+    public ulong Group;
     public void* Row;
     long* _last;
     long _after, _until;
@@ -41,7 +41,7 @@ internal unsafe struct Woven : IOnDemandVisitor
         _last = last;
         _phase = Phase.Find;
         default(TRow).Kinds(ref this);
-        _after = 0;
+        _after = History->Segment = 0;
         for (; ; )
         {
             var at = 0L;
@@ -56,15 +56,15 @@ internal unsafe struct Woven : IOnDemandVisitor
             _phase = Phase.At;
             default(TRow).Kinds(ref this);
             _after = at;
+            History->Segment++;
         }
     }
 
-    public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
-        where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+    void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
     {
         var plan = History->Plans + kind;
         if (_phase == Phase.Find) _last[kind] = 0;
-        if (plan->Section < 0) return;
+        if (plan->Section < 0 || plan->Group != Group) return;
         var reading = new Reading<TKind, TValue, TDelta, TSum> { In = History, Plan = plan, Code = code };
         if (plan->Adds)
         {

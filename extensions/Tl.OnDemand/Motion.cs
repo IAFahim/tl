@@ -20,7 +20,7 @@ internal unsafe struct Pieces
     public Piece* Items;
     public int Room, Count;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public void Add(int row, int from, int to, int slot, long laps, long crossed)
     {
         if (Count < Room || Room == 1) Items[Room == 1 ? 0 : Count] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
@@ -35,21 +35,21 @@ internal unsafe struct Motion
     public LibraryTimeline* Rules;
     public int Timelines;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : s.Phase + (long)s.Rate * ticks >> 4;
 
     internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - s.Phase + s.Rate - 1) / s.Rate;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal readonly ref Facts FactsOf(int row) => ref Facts[row < Timelines ? row : row - Timelines];
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal readonly int RowOf(in Playback s) => (s.Flags & Reverse) != 0 ? s.Timeline - 1 + Timelines : s.Timeline - 1;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
     internal readonly void Decode(Playback* slots, int count, int ticks, ref Pieces pieces)
@@ -69,7 +69,7 @@ internal unsafe struct Motion
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     readonly void Path(in Playback s, int slot, long left, ref Pieces pieces)
     {
         if (left == 0) return;
