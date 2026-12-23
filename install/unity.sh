@@ -115,11 +115,11 @@ resolve_unity() {
     return 0
   fi
   if UNITY="$(find_unity7)"; then return 0; fi
-  say "no Unity 7 editor at 7000.0.0a22 or newer installed, installing the newest one with the Unity CLI"
+  say "no Unity 7 editor new enough for $PKG_NAME installed, installing the newest one with the Unity CLI"
   local cli
-  cli="$(find_unity_cli)" || die "no Unity 7 editor at 7000.0.0a22 or newer and no Unity CLI. Install the CLI (Windows: irm https://unity.com/install.ps1 | iex ; Linux/macOS: curl -fsSL https://unity.com/install.sh | bash), open a new shell, then run this again. Or set UNITY to an editor binary."
+  cli="$(find_unity_cli)" || die "no Unity 7 editor new enough for $PKG_NAME and no Unity CLI. Install the CLI (Windows: irm https://unity.com/install.ps1 | iex ; Linux/macOS: curl -fsSL https://unity.com/install.sh | bash), open a new shell, then run this again. Or set UNITY to an editor binary."
   "$cli" --no-banner install 7 --yes --accept-eula </dev/null
-  UNITY="$(find_unity7)" || die "Unity 7 install finished but no 7000.0.0a22 or newer editor was found under $(editor_roots)"
+  UNITY="$(find_unity7)" || die "Unity 7 install finished but no editor new enough for $PKG_NAME was found under $(editor_roots)"
 }
 
 editor_holders() {
@@ -628,6 +628,12 @@ else
     S="$(field "$EVENTS" strikes)"; H="$(field "$EVENTS" health)"; U="$(field "$EVENTS" hurt)"; K="$(field "$EVENTS" sparks)"
     v=bad; { [ "$S" = 15 ] && [ "$H" = 10 ] && [ "$U" = 15 ] && [ "$K" = 15 ]; } && v=ok
     report Events "$v" "strikes $S (expected 15), dummy health $H (expected 10), hurt $U, sparks $K (expected 15)"
+  fi
+  MANY="$(last 'TL-DEMO many-at-once .*')"
+  if [ -n "$MANY" ] || printf '%s' "$IMPORTED" | grep -q 'Many At Once'; then
+    P="$(field "$MANY" mostPlaying)"; E="$(field "$MANY" final)"; M="$(field "$MANY" mismatches)"
+    v=bad; { [ "$P" = 2 ] && [ "$E" = 5 ] && [ "$M" = 0 ]; } && v=ok
+    report Many "$v" "$P timelines at once (expected 2), platform ends at $E m (expected 5), $M heights off (expected 0)"
   fi
   MOTION="$(last 'TL-DEMO motion .*')"
   if [ -n "$MOTION" ] || printf '%s' "$IMPORTED" | grep -q 'Motion demo'; then
