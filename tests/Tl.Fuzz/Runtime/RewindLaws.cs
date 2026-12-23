@@ -271,14 +271,14 @@ public sealed unsafe class RewindLaws
                 for (var s = 0; s < totalSteps; s++)
                 {
                     pWorld.ApplyRequests(pPlayers);
-                    new PlainFuzzSystem { Motion = motion, Stats = stats, Input = input, Requests = pWorld.Requests(pPlayers), Cues = cues.Writer }.Run(pWorld, pPlayers, false);
                     pWorld.Advance(pPlayers, false);
+                    new PlainFuzzSystem { Motion = motion, Stats = stats, Input = input, Requests = pWorld.Requests(pPlayers), Cues = cues.Writer }.Run(pWorld, pPlayers, false);
                     cues.Drain();
                 }
 
                 for (var e = 0; e < entities; e++)
                 {
-                    if (motion[e].X != 0 || pPlayers.SettledSlots(e)[0].Tick != pStartTicks[e])
+                    if (motion[e].X != 0 || pPlayers.SettledSlots(e)[0].Tick != pStartTicks[e] + 1)
                         throw new InvalidOperationException($"Plain symmetric rewind mismatch entity={e} start={pStartTicks[e]} end={pPlayers.SettledSlots(e)[0].Tick} motion={motion[e].X}");
                 }
             }

@@ -282,6 +282,27 @@ public unsafe class PlaybackRulesTests
     }
 
     [Theory]
+    [InlineData(0, 1)]
+    [InlineData(16, 1)]
+    [InlineData(48, 3)]
+    public void RewindStandsWhereTheNextStepsCrossTheSameTicksAgain(int rate, int crossed)
+    {
+        var timeline = new LibraryTimeline { Id = 1, Duration = 9 };
+        foreach (var forward in new[] { true, false })
+        {
+            var end = new Playback { Timeline = 1, Tick = (ushort)(forward ? 8 : 0), Rate = (byte)rate };
+            var slot = end;
+            Assert.Equal(crossed, PlaybackRules.Rewind(ref slot, crossed, &timeline, 1, forward));
+            for (var i = 0; i < crossed; i++)
+            {
+                Assert.Equal(AdvanceResult.Kept, PlaybackRules.Advance(ref slot, &timeline, 1, forward));
+                Assert.Equal(forward ? 9 - crossed + i : crossed - 1 - i, slot.Tick);
+            }
+            Assert.Equal((end.Timeline, end.Tick, end.Flags), (slot.Timeline, slot.Tick, slot.Flags));
+        }
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(255)]
     public void StatelessWrapsKeepTheSlotFreeOfHistory(int horizon)
