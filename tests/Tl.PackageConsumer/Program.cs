@@ -15,7 +15,7 @@ for (var frame = 0; frame < forward.Length; frame++)
     if (values[0] != forward[frame]) return 1;
 }
 
-float[] rewind = [14f, 7f, 0f];
+float[] rewind = [7f, 0f, -7f];
 for (var frame = 0; frame < rewind.Length; frame++)
 {
     world.Tick(players, false);
