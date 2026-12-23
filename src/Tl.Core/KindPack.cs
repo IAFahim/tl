@@ -165,18 +165,15 @@ internal unsafe struct KindPack
         return reverse ? duration - 1 - at : at;
     }
 
-    internal readonly int CalmOf(int timeline, bool reverse, int tick, bool backward)
-    {
-        var half = reverse != backward ? 1 : 0;
-        return Calm[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
-    }
+    [MethodImpl(Inline)]
+    internal readonly int At(int timeline, bool reverse, int tick, bool backward)
+        => reverse != backward ? CalmAt[Timelines + timeline] + Duration[timeline] - 1 - tick : CalmAt[timeline] + tick;
 
     [MethodImpl(Inline)]
-    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward)
-    {
-        var half = reverse != backward ? 1 : 0;
-        return (PackEdge)Edges[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
-    }
+    internal readonly int CalmOf(int timeline, bool reverse, int tick, bool backward) => Calm[At(timeline, reverse, tick, backward)];
+
+    [MethodImpl(Inline)]
+    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward) => (PackEdge)Edges[At(timeline, reverse, tick, backward)];
 
     internal void Set(int timeline)
     {
