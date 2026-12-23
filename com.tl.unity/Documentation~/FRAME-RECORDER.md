@@ -1,6 +1,6 @@
 # Deterministic frame recorder
 
-`TlFrameRecorder` (`Tl.Unity.Editor`) records a timeline-driven scene deterministically by locking `Time.captureFramerate` to `TlProjectSettings.instance.TicksPerSecond` (60 by default), so every rendered frame advances by one Tl tick.
+`TlFrameRecorder` (`Tl.Unity.Editor`) records a timeline-driven scene deterministically by locking `Time.captureFramerate` to `TlProjectSettings.instance.TicksPerSecond` (60), so every rendered frame advances by one Tl tick.
 
 ## Menu entry
 
@@ -31,7 +31,7 @@ Unity -batchmode -projectPath <project> -executeMethod Tl.Unity.Editor.TlFrameRe
 | `Every` | `2` | Write output every Nth frame |
 | `Width` | `1280` | RenderTexture width in pixels |
 | `Height` | `720` | RenderTexture height in pixels |
-| `OutputFolder` | `Logs/TlFrames/<scene name>` | Existing files in this folder are cleared before writing |
+| `OutputFolder` | `Logs/TlFrames/<scene name>` | Existing files in this folder are cleared before writing. The menu entry asks first |
 | `Camera` | `Camera.main` | Camera rendered for PNG frames |
 | `TimeoutSeconds` | `150` | Wall-clock deadline waiting for the first active playback and remaining frames |
 

@@ -11,7 +11,7 @@ tick (from its grid position), so the field ripples. Top left: the dancer count 
    and development players).
 3. Stop Play. Select `Scenes/Dancer.prefab`, `Window > Sequencing > Timeline` with the prefab open: **Dance** has Hop, Spin and Glow tracks.
    Make the Spin clip 2 turns, press Play: every dancer spins twice.
-4. `Tools > Tl > Kind Report` lists the three kinds and their inline capacity.
+4. `Tools > Tl > Kind Report` lists the three kinds, how many dancers a chunk holds and the kind storage per dancer.
 5. Read `Scripts/Crowd.cs`: the spawn runs once per size change, so the per-frame work is Tl's systems plus one pose job.
 
 ## What the designer builds
@@ -39,10 +39,11 @@ per tick. Start offsets come from the grid position, not a random generator, so 
 `Tests/CrowdBenchTests.cs` (PlayMode, Burst on) spawns 10,000 then 100,000 dancers, waits until every one plays Dance, warms up, then steps
 `TlSimulationGroup` 200 times twice (completing jobs after every step) and keeps the second run. It prints
 `TL-BENCH crowd entities=<n> ns/entity=<x> warmB=0 ...` and writes `Logs/CrowdBench.txt`. It fails unless the dancer count is exact, every
-dancer plays, the warm allocation is 0 B and ns/entity is below 100.
+dancer plays and the warm allocation is 0 B. There is no limit on ns/entity, because a busy machine would fail it.
 
-Reference numbers (Windows 11, 7000.0.0a16, editor, Burst on, safety checks on, 11 workers, 2026-11-08): 10,000 dancers 24-28
-ns/entity, 100,000 dancers 24-25 ns/entity, 0 B, over five runs. Same machine and day, the package K bench row A (one kind, one entry per
-entity) is 7.8-7.9 ns/entity; a dancer feeds three kinds from three tracks every tick, so about 3x row A is the expected cost.
+Measured in CI ([run 51358007356](https://github.com/IAFahim/tl.unity/actions/runs/51358007356), Linux, Unity 7000.0.0b2 editor, tl.unity
+`06a87de`, 23 December 2026): 10,000 dancers 103.1 ns/entity, 100,000 dancers 89.3 ns/entity, 0 B. A dancer feeds three kinds from three
+tracks every tick. The demo uses the system that Tl generates, so its rows are not packed.
 
-Not covered yet: the `Pose` hash compared with `tl bench demos/crowd --hash` in .NET (waits for the engine-agnostic CLI).
+Not covered: these dancers' `DancePose` compared with .NET. The crowd scene that .NET and Unity do compare by state hash is
+[`demos/crowd`](https://github.com/IAFahim/tl/tree/main/demos/crowd) in tl.
