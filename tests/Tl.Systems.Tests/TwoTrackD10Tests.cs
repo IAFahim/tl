@@ -28,7 +28,7 @@ public sealed unsafe class TwoTrackD10Tests
         players.Start(0, 1);
         if (!forward)
         {
-            for (var i = 0; i <= samples.Length; i++)
+            for (var i = 0; i < samples.Length; i++)
             {
                 world.Tick(players, true);
                 system.Run(world, players, true);
@@ -62,8 +62,8 @@ public sealed unsafe class TwoTrackD10Tests
     [Fact]
     public void ComposeRunsOncePerActiveStepWithItsOwnTrackValuesBackward()
     {
-        float[] effects = [-6, -6, -56, -56, -56, -56, -50, -50 - 6];
-        int[] runs = [1, 1, 2, 2, 2, 2, 1, 1 + 1];
+        float[] effects = [-6, -6, -56, -56, -56, -56, -50, -50];
+        int[] runs = [1, 1, 2, 2, 2, 2, 1, 1];
         var samples = SampleLoop(false);
         Assert.Equal(effects, samples.Select(static sample => sample.Effect).ToArray());
         Assert.Equal(runs, samples.Select(static sample => sample.Runs).ToArray());

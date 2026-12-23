@@ -115,7 +115,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     }
 
     static bool StandsWhereThePackMoves(Playback s)
-        => s.Timeline != 0 && (s.Flags & Paused) == 0 && KindScore.Listed(s.Flags) && ((s.Phase & PlaybackRules.Owes) != 0 || (s.Flags & Began) != 0);
+        => s.Timeline != 0 && (s.Flags & (Paused | Began)) == Began && KindScore.Listed(s.Flags);
 
     static ulong Word(Playback s) => *(ulong*)&s;
 

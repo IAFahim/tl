@@ -115,9 +115,9 @@ public sealed unsafe class ControlRunTests : IDisposable
         Expect(6, 7f, 42f, 9);
         _players.Reverse(0, Jump, true);
         Step();
-        Expect(5, 5f, 30f, 19);
+        Expect(6, 6f, 36f, 19);
         Assert.Equal(7, _players.View.SlotOf(1, 0)->Tick);
-        for (var s = 0; s < 5; s++) Step();
+        for (var s = 0; s < 6; s++) Step();
         Expect(0, 0f, 0f, 20);
         _players.StopAll(1);
         for (var s = 0; s < 3; s++) Step();
@@ -161,7 +161,7 @@ public sealed unsafe class ControlRunTests : IDisposable
         Expect(8, 6f, 36f, -1);
         _players.ReverseChannel(0, Locomotion, true);
         Step();
-        Expect(7, 4f, 24f, -1);
+        Expect(8, 5f, 30f, -1);
         _players.Start(0, Run);
         _players.SeekChannel(0, Locomotion, 39);
         Step();

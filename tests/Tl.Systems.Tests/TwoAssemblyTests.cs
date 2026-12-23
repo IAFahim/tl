@@ -10,7 +10,7 @@ namespace Tl.Systems.Tests;
 
 public sealed partial class TwoAssemblyTests
 {
-    internal const ulong Pinned = 14253896879584475202UL;
+    internal const ulong Pinned = 17113213892149364975UL;
     const string PackName = "Tl.Unity.PushPack";
     const string GameName = "Tl.Unity.PushGame";
 

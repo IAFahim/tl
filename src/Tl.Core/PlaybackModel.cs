@@ -657,20 +657,22 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.Close();
     }
 
-    internal void Face(bool forward)
+    internal bool Face(bool forward)
     {
-        if (Back != forward) return;
-        _kinds?.ClearSamples();
+        if (Back != forward) return false;
         Thaw();
-        for (var e = 0; e < _entities; e++)
-        {
-            if (_counts[e] == 0) continue;
-            Settle(e);
-            var slots = SlotsOf(e);
-            for (var i = 0; i < _counts[e]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
-        }
-        if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
         Back = !forward;
+        for (var w = 0; w < _playingWords; w++)
+            for (var rows = _kinds == null ? ~0ul : ~_kinds.CalmRows(w); rows != 0; rows &= rows - 1)
+            {
+                var e = (w << 6) + Tz(rows);
+                if (e >= _entities) break;
+                if (_counts[e] == 0) continue;
+                var slots = SlotsOf(e);
+                for (var i = 0; i < _counts[e]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
+                if (Stirred != null) Stirred[w] |= rows & 0ul - rows;
+            }
+        return true;
     }
 
     internal void Move(int time, int steps)

@@ -114,7 +114,7 @@ public sealed unsafe class KindTickTests : IDisposable
         }
     }
 
-    static long Compare(Run run, Playback[,] before, bool forward, bool turned, int step, bool verbose)
+    static long Compare(Run run, Playback[,] before, bool forward, int step, bool verbose)
     {
         long mismatches = 0;
         var sec = run.World.View.Kinds;
@@ -127,13 +127,8 @@ public sealed unsafe class KindTickTests : IDisposable
                 var s = p.SlotsOf(e) + i;
                 var id = s->Timeline;
                 var prior = before[e, i];
-                if (turned && prior.Timeline != 0 && ((prior.Flags | s->Flags) & PlaybackFlags.Stopping) == 0 && (prior.Flags & (PlaybackFlags.StartPending | PlaybackFlags.Paused | PlaybackFlags.Ended | PlaybackFlags.ReenterPending)) == 0)
-                    foreach (var (w, f) in run.Pairs[prior.Timeline])
-                    {
-                        var window = sec.Windows(sec.TimelineOf(prior.Timeline))[w];
-                        var trigger = sec.Feeders[f].Trigger;
-                        if (trigger != 0 && prior.Tick == (trigger == 2 ? window.End - 1 : window.Start)) Bucket(e, sec.Feeders[f].Kind).Add(new Key((byte)KindEntryFlags.Pulse, (byte)i, prior.Timeline, w, sec.Feeders[f].Ordinal, 0));
-                    }
+                var backward = forward == ((prior.Flags & PlaybackFlags.Reverse) != 0);
+                var returned = backward && prior.Timeline != 0 && prior.Timeline != id;
                 if (id == 0) continue;
                 int t = s->Tick;
                 var stopping = (s->Flags & PlaybackFlags.Stopping) != 0;
@@ -158,7 +153,7 @@ public sealed unsafe class KindTickTests : IDisposable
                             Bucket(e, feeder.Kind).Add(new Key((byte)(KindEntryFlags.Pulse | KindEntryFlags.Interrupted), (byte)i, id, w, feeder.Ordinal, 0));
                         continue;
                     }
-                    if (!began && (ended || (s->Flags & PlaybackFlags.Paused) != 0)) continue;
+                    if (!began && (returned || ended || (s->Flags & PlaybackFlags.Paused) != 0)) continue;
                     if ((s->Flags & PlaybackFlags.ReenterPending) != 0) continue;
                     if (feeder.Trigger == 1)
                     {
@@ -224,7 +219,6 @@ public sealed unsafe class KindTickTests : IDisposable
         var folding = run.Store.Pulses<int, SumFold>("KindFixture.Damage");
         var sec = run.World.View.Kinds;
         var before = new Playback[run.Players.EntityCapacity, PlaybackTable.MaxSlots];
-        var went = true;
         for (var step = 0; step < steps; step++)
         {
             if (step == reloadAt && reloadPath != null)
@@ -271,8 +265,7 @@ public sealed unsafe class KindTickTests : IDisposable
             }
             run.World.Tick(p, forward);
             _ = p.SystemPlaying;
-            if (check) mismatches += Compare(run, before, forward, forward != went, step, true);
-            went = forward;
+            if (check) mismatches += Compare(run, before, forward, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
                 for (var i = 0; i < p.CountOf(e); i++)

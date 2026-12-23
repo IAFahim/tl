@@ -556,7 +556,7 @@ public sealed class DenseOracleTests
     {
         var game = Game.Value;
         var run = game.Host.GetType("DenseHost", true)!.GetMethod("RewindAlternatingZeroPulse")!;
-        Assert.Equal(new[] { 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0 }, (int[])run.Invoke(null, [game.NoNext])!);
+        Assert.Equal(new[] { 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 }, (int[])run.Invoke(null, [game.NoNext])!);
     }
 
     [Fact]

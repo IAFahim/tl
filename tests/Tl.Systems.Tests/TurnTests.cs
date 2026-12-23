@@ -15,12 +15,13 @@ public sealed unsafe class TurnTests
     static byte[] Bake()
     {
         var kinds = LibraryBake.Kinds([typeof(TallyTrack).Assembly]);
-        string[] names = ["a-loop", "b-lap", "c-first", "d-second", "e-third", "f-once", "g-one", "h-tail"];
+        string[] names = ["a-loop", "b-lap", "c-first", "d-second", "e-third", "f-once", "g-one", "h-tail", "i-tens"];
         var manifest = LibraryBake.Manifest(names, [], 60);
         TypedTimeline[] timelines =
         [
             Timeline("a-loop", 7, true, null, (0, 1, 5), (2, 6, 3)), Timeline("b-lap", 1, true, null, (0, 1, 2)), Timeline("c-first", 3, false, "d-second", (0, 2, 4)), Timeline("d-second", 1, false, "e-third", (0, 1, 9)),
             Timeline("e-third", 5, true, null, (0, 5, 1), (4, 5, 6)), Timeline("f-once", 6, false, null, (0, 1, 8), (3, 6, 2)), Timeline("g-one", 1, false, null, (0, 1, 7)), Timeline("h-tail", 4, false, null, (3, 4, 5)),
+            Timeline("i-tens", 8, false, null, Enumerable.Range(0, 8).Select(i => ((uint)i, (uint)i + 1, (int)Math.Pow(10, i))).ToArray()),
         ];
         var parts = timelines.Select(timeline =>
         {
@@ -101,23 +102,31 @@ public sealed unsafe class TurnTests
 
     sealed class Walker
     {
-        public int At = -1, Phase, Rate = 16;
-        public bool Back, Crossed = true, Paused;
+        public int Count, Phase, Rate = 16;
+        public bool Back, Paused;
+        bool _forward = true, _crossed = true;
 
-        public void Step(bool world)
+        public void Turn()
         {
-            if (Paused) return;
-            var sum = Phase + Rate;
-            Phase = sum & 15;
-            var forward = world != Back;
-            for (var n = sum >> 4; n > 0; n--)
-            {
-                if (forward != Crossed) Crossed = forward;
-                At += forward ? 1 : -1;
-            }
+            _forward = !_forward;
+            if (Rate != 16) Phase = 15 - Phase;
         }
 
-        public int Sum => Crossed ? At + 1 : At;
+        public void Speed(int rate)
+        {
+            if (rate == 16) Phase = 0;
+            else if (Rate == 16) Phase = _forward == _crossed ? 0 : 15;
+            Rate = rate;
+        }
+
+        public int Next => Paused ? Count : Count + (_forward ? Phase + Rate >> 4 : -(Phase + Rate >> 4));
+
+        public void Step()
+        {
+            if (Paused) return;
+            if (Next != Count) _crossed = _forward;
+            (Count, Phase) = (Next, Phase + Rate & 15);
+        }
     }
 
     [Theory]
@@ -144,38 +153,210 @@ public sealed unsafe class TurnTests
                 game.Players.Start(e, timeline);
             }
             var world = true;
-            var own = seed % (arm == Arm.Bare ? 3 : 4);
+            var own = seed % 4;
             for (var step = 0; step < 120; step++)
             {
-                if (step > 0 && random.Next(own == 1 ? 1000 : 6) == 0) world = !world;
+                if (step > 0 && random.Next(own == 1 ? 1000 : 6) == 0)
+                {
+                    world = !world;
+                    foreach (var walker in walkers) walker.Turn();
+                }
                 for (var e = 0; e < Rows; e++)
                 {
                     var walker = walkers[e];
-                    if (step > 0 && own != 0 && random.Next(9) == 0) game.Players.Reverse(e, Playing(game, e), walker.Back = !walker.Back);
+                    if (step > 0 && own != 0 && random.Next(9) == 0) Reverse(e);
                     if (step > 0 && own == 2 && random.Next(9) == 0)
                     {
                         if (walker.Paused = !walker.Paused) game.Players.Pause(e, Playing(game, e));
                         else game.Players.Resume(e, Playing(game, e));
                     }
-                    if (step > 0 && own == 3 && random.Next(9) == 0)
-                    {
-                        walker.Rate = random.Next(4) switch { 0 => 16, 1 => 8, 2 => 48, _ => random.Next(1, 60) };
-                        if (walker.Rate == 16) walker.Phase = 0;
-                        game.Players.SetSpeed(e, Playing(game, e), (ushort)walker.Rate);
-                    }
-                    var ahead = new Walker { At = walker.At, Phase = walker.Phase, Rate = walker.Rate, Back = walker.Back, Paused = walker.Paused };
-                    ahead.Step(world);
-                    if (ahead.At < 0 || ahead.At >= Laps - 1) game.Players.Reverse(e, Playing(game, e), walker.Back = !walker.Back);
-                    ahead = new Walker { At = walker.At, Phase = walker.Phase, Rate = walker.Rate, Back = walker.Back, Paused = walker.Paused };
-                    ahead.Step(world);
-                    if (ahead.At < 0 || ahead.At >= Laps - 1) { walker.Rate = 16; walker.Phase = 0; game.Players.SetSpeed(e, Playing(game, e), 16); }
-                    walker.Step(world);
+                    if (step > 0 && own == 3 && random.Next(9) == 0) Speed(e, random.Next(4) switch { 0 => 16, 1 => 8, 2 when arm != Arm.Bare => 48, _ => random.Next(1, arm == Arm.Bare ? 16 : 60) });
+                    if (walker.Next is < 0 or > Laps) Reverse(e);
+                    if (walker.Next is < 0 or > Laps) Speed(e, 16);
+                    if (walker.Next is < 0 or > Laps) Reverse(e);
+                    walker.Step();
                 }
                 game.Step(world);
                 for (var e = 0; e < Rows; e++)
-                    if (expected[walkers[e].Sum] != game[e]) Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} at {walkers[e].At} crossed {(walkers[e].Crossed ? "forward" : "backward")}, world {(world ? "forward" : "backward")}: {game[e]}, expected {expected[walkers[e].Sum]}, slot {Show(game, e)}");
+                    if (expected[walkers[e].Count] != game[e]) Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} after {walkers[e].Count} ticks, world {(world ? "forward" : "backward")}: {game[e]}, expected {expected[walkers[e].Count]}, slot {Show(game, e)}");
+            }
+
+            void Reverse(int e)
+            {
+                game.Players.Reverse(e, Playing(game, e), walkers[e].Back = !walkers[e].Back);
+                walkers[e].Turn();
+            }
+
+            void Speed(int e, int rate)
+            {
+                game.Players.SetSpeed(e, Playing(game, e), (ushort)rate);
+                walkers[e].Speed(rate);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed, false)]
+    [InlineData(Arm.Packed, true)]
+    [InlineData(Arm.Plain, false)]
+    [InlineData(Arm.Plain, true)]
+    [InlineData(Arm.Bare, false)]
+    [InlineData(Arm.Bare, true)]
+    public void PlayingBackShowsEveryRecordedStepAgainAndSoDoesPlayingForwardAfterThat(Arm arm, bool verb)
+    {
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed);
+            using var game = new Game(arm);
+            for (var e = 0; e < Rows; e++)
+            {
+                var timeline = (ushort)(1 + random.Next(4));
+                game.Players.Start(e, timeline == 4 ? (ushort)6 : timeline);
+                var rate = timeline == 4 ? random.Next(1, 3) : seed % 3 == 0 ? 16 : random.Next(6) switch { 0 => 8, 1 => 16, 2 => arm == Arm.Bare ? 4 : 32, 3 => arm == Arm.Bare ? 15 : 255, _ => random.Next(1, arm == Arm.Bare ? 17 : 80) };
+                if (rate != 16) game.Players.SetSpeed(e, timeline == 4 ? (ushort)6 : timeline, (ushort)rate);
+            }
+            int laps = random.Next(1, 41), at = 0;
+            var history = new (Tally, int)[laps + 1][];
+            history[0] = Now();
+            for (; at < laps; history[at] = Now())
+            {
+                game.Step(true);
+                at++;
+            }
+            var world = true;
+            for (var turn = 0; turn < 4; turn++)
+            {
+                if (!verb) world = !world;
+                for (var e = 0; verb && e < Rows; e++) game.Players.Reverse(e, Playing(game, e), turn % 2 == 0);
+                var to = turn % 2 == 0 ? turn == 0 ? 0 : random.Next(at) : laps;
+                while (at != to)
+                {
+                    game.Step(world);
+                    at += Math.Sign(to - at);
+                    for (var e = 0; e < Rows; e++)
+                        if (history[at][e] != game[e]) Assert.Fail($"{arm} seed {seed} turn {turn} entity {e} at step {at} of {laps}: {game[e]}, recorded {history[at][e]}, slot {Show(game, e)}");
+                }
+            }
+
+            (Tally, int)[] Now() => [.. Enumerable.Range(0, Rows).Select(e => game[e])];
+        }
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    [InlineData(Arm.Bare)]
+    public void ThreeStepsForwardAndThreeBackReadOneElevenAHundredElevenElevenOneNothing(Arm arm)
+    {
+        using var game = new Game(arm);
+        for (var e = 0; e < Rows; e++) game.Players.Start(e, 9);
+        int[] heard = [5, 65, 765, 65, 5, 0], starts = [1, 11, 111, 11, 1, 0];
+        for (var step = 0; step < 6; step++)
+        {
+            game.Step(step < 3);
+            for (var e = 0; e < Rows; e++) Assert.Equal((arm == Arm.Bare ? 0 : starts[step], heard[step]), (game[e].Item1.Starts, game[e].Item2));
+            Assert.Equal(arm == Arm.Bare ? (new[] { 0, 1, 2, 2, 1, 0 })[step] : (new[] { 1, 2, 3, 3, 2, 1 })[step], game.Players.Time);
+            var slot = game.Players.SystemView.SlotOf(0, 0);
+            Assert.Equal((0, 0), (slot->Rate, slot->Phase));
+        }
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed, false)]
+    [InlineData(Arm.Packed, true)]
+    [InlineData(Arm.Plain, false)]
+    [InlineData(Arm.Plain, true)]
+    public void ASlowPlaybackThatTurnsBeforeItsFirstTickUndoesNothing(Arm arm, bool verb)
+    {
+        for (var waits = 1; waits <= 3; waits++)
+        {
+            using var game = new Game(arm);
+            for (var e = 0; e < Rows; e++)
+            {
+                game.Players.Start(e, 9);
+                game.Players.SetSpeed(e, 9, 4);
+            }
+            for (var step = 0; step < waits; step++) Step(false);
+            for (var step = 0; step < 10; step++) Step(true);
+            for (var step = 0; step < 10; step++) Assert.Equal(0, Step(true));
+            Assert.Equal(verb, game.Players.IsPlaying(0, 9));
+            if (!verb) continue;
+            var heard = new List<int> { 0 };
+            for (var step = 0; step < 40; step++)
+                if (Step(false) is var now && now != heard[^1]) heard.Add(now);
+            Assert.Equal(new[] { 0, 5, 65, 765, 8765, 98765, 1098765, 12098765, 132098765 }, heard);
+
+            int Step(bool back)
+            {
+                for (var e = 0; verb && e < Rows; e++) game.Players.Reverse(e, 9, back);
+                game.Step(verb || !back);
+                for (var e = 1; e < Rows; e++) Assert.Equal(game[0], game[e]);
+                return game[0].Item2;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    public void TurningTwiceBeforeTheFirstTickPutsASlowPlaybackBackWhereItWas(Arm arm)
+    {
+        using var game = new Game(arm);
+        using var straight = new Game(arm);
+        foreach (var each in new[] { game, straight })
+        {
+            each.Players.Start(0, 9, 3);
+            each.Players.SetSpeed(0, 9, 3);
+        }
+        game.Step(true);
+        game.Step(true);
+        game.Step(false);
+        game.Step(false);
+        straight.Step(true);
+        for (var step = 0; step < 30; step++)
+        {
+            if (step != 0) straight.Step(true);
+            game.Step(true);
+            if (step > 0) Assert.Equal(straight[0], game[0]);
+        }
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    public void APlaybackThatFacesBackwardFromTheStartPlaysItsFirstTickBackward(Arm arm)
+    {
+        using var game = new Game(arm);
+        game.Players.Start(0, 9, 2);
+        game.Players.SetSpeed(0, 9, 8);
+        game.Players.Reverse(0, 9, true);
+        var heard = new List<int> { 0 };
+        for (var step = 0; step < 12; step++)
+        {
+            game.Step(true);
+            if (game[0].Item2 != heard[^1]) heard.Add(game[0].Item2);
+        }
+        Assert.Equal(3, heard.Count - 1);
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    [InlineData(Arm.Bare)]
+    public void AFastPlaybackTurnedOnItsLastTickCrossesThatTickFirst(Arm arm)
+    {
+        using var game = new Game(arm);
+        for (var e = 0; e < Rows; e++) game.Players.Start(e, 9);
+        var heard = new List<int>();
+        for (var step = 0; step < 8; step++)
+        {
+            if (step == 2) for (var e = 0; e < Rows; e++) game.Players.SetSpeed(e, 9, 48);
+            game.Step(step < 4);
+            heard.Add(game[Rows - 1].Item2);
+        }
+        Assert.Equal(heard[1], heard[5]);
+        Assert.Equal(heard[2], heard[4]);
+        Assert.Equal(65, heard[1]);
     }
 
     static string Show(Game game, int entity)

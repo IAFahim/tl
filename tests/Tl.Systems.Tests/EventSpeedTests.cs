@@ -306,7 +306,7 @@ public sealed class EventSpeedTests
             : Chimes((3, [(0, 1, 5)]));
         var host = built.Host.GetType("SpeedyHost", true)!;
         var actual = (int[])host.GetMethod("RewindPulse")!.Invoke(null, [library, mode])!;
-        int[] expected = mode switch { 0 => [0, 0, 0], 1 => [5, 5, 0, 0, 0], _ => [8, 5, 0, 0] };
+        int[] expected = mode switch { 0 => [5, 0, 0], 1 => [5, 0, 0, 0, 0], _ => [11, 8, 5, 0] };
         Assert.Equal(expected, actual);
     }
 
