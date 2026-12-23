@@ -1573,6 +1573,36 @@ namespace KindPure
             }
         }
 
+        [Test]
+        public void ALibraryPublishedRightAfterATurnMatchesExplicitRows([Values] PureRows rows, [Values] bool readsBefore, [Values(0, 1, 2)] int gap)
+        {
+            const int Rows = 24;
+            using var dense = new PureWorld(Rows, _first, _second, false, rows, true);
+            using var plain = new PureWorld(Rows, _first, _second, false, rows, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var second = false;
+            for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + r % 5), (ushort)(r % 11));
+            for (var step = 0; step < 240; step++)
+            {
+                if (step % 20 == 5)
+                    for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Reverse, (ushort)(1 + r % 5), (ushort)(step / 20 + r & 1));
+                if (step % 20 == 12)
+                    for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + (r + step) % 5), (ushort)(r % 11));
+                if (step % 20 == 5 + gap)
+                {
+                    foreach (var world in worlds) world.Step(step / 20 % 3 != 2, true, runKinds: readsBefore);
+                    second = !second;
+                    foreach (var world in worlds) world.HotSwapLibrary(second);
+                    if (readsBefore) continue;
+                    foreach (var world in worlds) world.MovementHandle.Update(world.World.Unmanaged);
+                }
+                else
+                    foreach (var world in worlds) world.Step(step / 20 % 3 != 2);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
         static unsafe ushort TickOf(PureWorld world, Entity row)
         {
             world.Entities.CompleteAllTrackedJobs();
