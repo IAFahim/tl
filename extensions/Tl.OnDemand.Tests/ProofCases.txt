@@ -1337,3 +1337,184 @@ public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public stat
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { if (armor.Value > 3) shine.Peak = total; else shine.Value = 0; shine.Value += total; } }
 ### put in the default of a switch only, then added to | refused: 
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, in Armor armor, ref Shine shine) { switch (armor.Value) { case 3: break; default: shine.Value = 0; break; } shine.Value += total; } }
+### a feeder rolls shared dice | refused: it changes 'Dice.Each[0]'
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Next(6); }
+### an Apply rolls shared dice | refused: it changes 'Dice.Each[0]'
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Dice.Each[0].Next(6); }
+### a getter rolls shared dice | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Roll; }
+### a changing method on a returned ref | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Pick().Next(6); }
+### a changing method on a swapped ref | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { static int Roll() { var mine = new Rng(); return Dice.Swap(ref mine).Next(6); } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Roll(); }
+### a field of a swapped ref | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { static int Roll() { var mine = new Rng(); return (int)(++Dice.Swap(ref mine).State % 6); } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Roll(); }
+### a field of a returned ref | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { static int Roll() { var mine = new Rng(); return (int)(++Dice.Pick().State % 6); } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Roll(); }
+### a changing method on a ref local moved later | refused: 
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { static int Roll() { var mine = new Rng(); ref var at = ref mine; at = ref Dice.Each[0]; return at.Next(6); } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Roll(); }
+### a changing method on a field of shared state | refused: 
+public struct Cup { public Rng Inner; }
+public static class Cups { public static readonly Cup[] Each = new Cup[2]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[1].Inner.Next(6); }
+### a changing extension on shared state | refused: 
+public static class More { public static int Jump(this ref Rng rng) => rng.Next(6); }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Jump(); }
+### a changing extension property on shared state | refused: 
+public static class More { extension(ref Rng rng) { public int Jump { get { rng.State += 3; return (int)rng.State % 6; } } } }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Jump; }
+### a changing method in an extension property | refused: 
+public static class More { extension(ref Rng rng) { public int Jump { get { return rng.Next(6); } } } }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Jump; }
+### a changing method in an extension block | refused: 
+public static class More { extension(ref Rng rng) { public int Jump() { return rng.Next(6); } } }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Jump(); }
+### a shared method that is not readonly | same as today
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Peek(6); }
+### a readonly method on shared state | same as today
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.Each[0].Look(6); }
+### a changing method on a readonly field | same as today
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Dice.One.Next(6); }
+### a changing method on a local, a copy and a new value | same as today
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { static Rng Make(int seed) => new Rng { State = (uint)seed }; static int Roll(int seed) { var mine = Dice.Each[0]; mine.State += (uint)seed; return mine.Next(6) + mine.Next(6) + new Rng { State = 3 }.Next(6) + Make(seed).Next(6); } public static void Combine(ref int total, in int next) => total = next; public static void Apply(in int total, ref Shine shine) => shine.Value = total + Roll(total); }
+### a getter calls a method that only reads | same as today
+public struct Hit { public int D; int Twice() => D * 2; public int Total => Twice(); }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var hit = new Hit { D = frame.Clip.Amount }; return hit.Total; } }
+### a getter calls a method of a field that only reads | same as today
+public struct Inner { public int D; public int Twice() => D * 2; }
+public struct Hit { public Inner In; public int Total => In.Twice(); }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var hit = new Hit { In = new Inner { D = frame.Clip.Amount } }; return hit.Total; } }
+### a changing method behind a method that is not readonly | refused: it changes 'Cups.Each[0]'
+public struct Cup { public int State; int Pour() { State++; return State % 5; } public int Tip() => Pour(); }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip(); }
+### a reading method behind a method that is not readonly | same as today
+public struct Cup { public int State; int Pour() { return State % 5; } public int Tip() => Pour(); }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip(); }
+### a method that changes its struct through a ref choice | refused: 
+public struct Cup { public int A, B; public int Tip() { (A > B ? ref B : ref A)++; return A * 2 + B; } }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip() % 5; }
+### a ref to its own field returned from shared state | refused: 
+public struct Cup { public int State; [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref int Inside() => ref State; }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + ++Cups.Each[0].Inside() % 5; }
+### a captured constructor parameter changed by a getter | refused: changes a value while it is read
+public struct Cup(int state) { public int Tip { get { state++; return state % 5; } } }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip; }
+### a captured constructor parameter changed by a method | refused: it changes 'Cups.Each[0]'
+public struct Cup(int state) { public int Tip() { state++; return state % 5; } }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip(); }
+### a captured constructor parameter that is only read | same as today
+public struct Cup(int state) { public int Tip() => state % 5; public int Look => state + Tip(); }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Look; }
+### a span copied over a shared array | refused: fills an array
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var was = Dice.Ints[0]; new ReadOnlySpan<int>(new int[] { was + 1 }).TryCopyTo(Dice.Ints); return frame.Clip.Amount + was % 5; } }
+### bytes written over a shared array | refused: fills an array
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var was = (int)Dice.Raw[0]; BitConverter.TryWriteBytes(Dice.Raw, was + 1); return frame.Clip.Amount + was % 5; } }
+### a vector copied over a shared array | refused: fills an array
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var was = (int)Dice.Floats[0]; new System.Numerics.Vector3(was + 1, 0, 0).CopyTo(Dice.Floats); return frame.Clip.Amount + was % 5; } }
+### bytes read from a shared array | same as today
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + BitConverter.ToInt32(Dice.Raw, 0); }
+### a vector method that changes shared state | refused: it changes 'Vecs.Each[0]'
+LIB namespace Rules { public static class None { } } namespace UnityEngine { public struct Vector2 { public float x, y; public void Set(float a, float b) { x = a; y = b; } public float Size() => x + y; } }
+public static class Vecs { public static readonly UnityEngine.Vector2[] Each = new UnityEngine.Vector2[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) { var was = (int)Vecs.Each[0].x; Vecs.Each[0].Set(was + 1, 0); return frame.Clip.Amount + was % 5; } }
+### a vector method that only reads shared state | same as today
+LIB namespace Rules { public static class None { } } namespace UnityEngine { public struct Vector2 { public float x, y; public void Set(float a, float b) { x = a; y = b; } public float Size() => x + y; } }
+public static class Vecs { public static readonly UnityEngine.Vector2[] Each = new UnityEngine.Vector2[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + (int)Vecs.Each[0].Size(); }

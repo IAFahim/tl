@@ -277,6 +277,55 @@ namespace Arena
         [Feeds(typeof(FeeKind))] public static int Ask(in TlFrame<FeeClip> frame) => frame.Clip.By;
     }
 
+    [TlState] public partial struct Tide { public int Value; }
+    [TlState] public partial struct Mast { public int Value; }
+    public struct TideClip { public int To; }
+    public struct MastClip { public int To; }
+    public struct RopeClip { public int By; }
+
+    [TlKind]
+    public struct TideKind
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Tide tide) => tide.Value = total;
+    }
+
+    [TlKind(Order = 1)]
+    public struct MastKind
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Mast mast) => mast.Value = total;
+    }
+
+    [TlKind(Order = 2)]
+    public struct RopeKind
+    {
+        public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
+        public static void Apply(in int total, ref Tide tide, ref Mast mast) { tide.Value += total; mast.Value += total; }
+    }
+
+    public struct TideTrack : ITlTrack<TideClip>
+    {
+        [Feeds(typeof(TideKind))] public static int Turn(in TlFrame<TideClip> frame) => frame.Clip.To;
+    }
+
+    public struct MastTrack : ITlTrack<MastClip>
+    {
+        [Feeds(typeof(MastKind))] public static int Raise(in TlFrame<MastClip> frame) => frame.Clip.To;
+    }
+
+    public struct RopeTrack : ITlTrack<RopeClip>
+    {
+        [Feeds(typeof(RopeKind))] public static int Pull(in TlFrame<RopeClip> frame) => frame.Clip.By;
+    }
+
+    [OnDemand]
+    public partial struct HarborView
+    {
+        public Tide Tide;
+        public Mast Mast;
+    }
+
     [OnDemand]
     public partial struct TollView
     {
