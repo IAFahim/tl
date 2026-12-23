@@ -178,7 +178,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--f
 <header>
   <div class="hero">
     <div class="wordmark"><b>tl</b><span>viewer</span></div>
-    <p class="tagline">static <code>tl --inspect</code> · live <code>tl --live</code> · structural diff — parsed in the browser, nothing uploaded</p>
+    <p class="tagline">static <code>tl --inspect</code> · recorded live snapshot · structural diff — parsed in the browser, nothing uploaded</p>
   </div>
   <nav>
     <button id="tab-static" class="active">Static</button>
@@ -204,7 +204,7 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--f
     <div class="drop" id="drop-live">
       <span>live plane JSON:</span>
       <input type="file" id="file-live" accept=".json,application/json">
-      <span class="mono-dim">tl --live --assembly game.dll [--asset a.tlb] [--resolve]</span>
+      <span class="mono-dim">a snapshot recorded by an earlier tl; the tl command no longer writes one</span>
       <div class="actions">
         <button class="load-example" id="example-live">load recorded Mixed snapshot</button>
       </div>
@@ -227,8 +227,8 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--f
   </section>
 </main>
 <footer>
-  schemaVersion 1 planes only — <a href="https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md">TLB1 layout spec</a>.
-  Pointer output (tl --live --addresses) is non-golden: this viewer never displays pointer values and refuses to diff them.
+  Static planes of schemaVersion 1 and 2, live planes of schemaVersion 1 — <a href="https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md">TLB1 layout spec</a>.
+  Pointer output in a live snapshot is non-golden: this viewer never displays pointer values and refuses to diff them.
 </footer>
 <script>
 "use strict";
@@ -251,10 +251,11 @@ function clearBanners() { $("banners").replaceChildren(); }
 function classify(obj) {
   if (obj === null || typeof obj !== "object") return { plane: "unknown", problems: ["not a JSON object"] };
   const problems = [];
-  if (obj.schemaVersion !== 1) problems.push("schemaVersion " + JSON.stringify(obj.schemaVersion) + " is not 1; this viewer renders schemaVersion 1 only");
   const isLive = obj.plane === "live";
+  const versions = isLive ? [1] : [1, 2];
+  if (!versions.includes(obj.schemaVersion)) problems.push("schemaVersion " + JSON.stringify(obj.schemaVersion) + " is not one this viewer renders (" + versions.join(", ") + ")");
   const isStatic = !isStaticIllegal(obj) && Array.isArray(obj.pairs) && Array.isArray(obj.stages) && typeof obj.header === "object";
-  if (!isLive && !isStatic) problems.push("unrecognized plane: expected a tl --inspect render (header/pairs/stages) or a tl --live snapshot (plane: \"live\")");
+  if (!isLive && !isStatic) problems.push("unrecognized plane: expected a tl --inspect render (header/pairs/stages) or a recorded live snapshot (plane: \"live\")");
   let pointers = false;
   walkJson(obj, (v, key) => { if (key === "address" && typeof v === "string") pointers = true; });
   return { plane: isLive ? "live" : isStatic ? "static" : "unknown", problems, pointers };
@@ -272,7 +273,7 @@ function guard(text, forDiff) {
   for (const p of c.problems) banner(p, "bad");
   if (c.problems.length) return null;
   if (c.pointers) {
-    banner("pointer plane detected (tl --live --addresses): explicitly non-golden — pointer values are never displayed" +
+    banner("pointer plane detected (addresses in the snapshot): explicitly non-golden — pointer values are never displayed" +
       (forDiff ? " and this input is refused for diffing" : ""), "warn");
     if (forDiff) return null;
   }
@@ -337,7 +338,7 @@ $("tab-pipeline").onclick = () => tab("pipeline");
 const align16 = (n) => (n + 15) & ~15;
 function tlb1Layout(o) {
   const stepTotal = o.stages.reduce((a, s) => a + s.steps.length, 0);
-  const pairOff = 64;
+  const pairOff = o.header.formatVersion >= 6 ? 80 : 64;
   const stageOff = pairOff + 48 * o.pairs.length;
   const stepsStart = stageOff + 16 * o.stages.length;
   const stepsEnd = stepsStart + 8 * stepTotal;
@@ -359,7 +360,7 @@ function tlb1Layout(o) {
 function memMapHtml(o) {
   const L = tlb1Layout(o);
   const segs = [
-    { name: "header (64 B)", start: 0, end: 64, color: "#6f97bf" },
+    { name: "header (" + L.pairOff + " B)", start: 0, end: L.pairOff, color: "#6f97bf" },
     { name: "pair table · " + o.pairs.length + " × 48 B", start: L.pairOff, end: L.stageOff, color: "#e2a13c" },
     { name: "stage table · " + o.stages.length + " × 16 B", start: L.stageOff, end: L.stepsStart, color: "#85b86c" },
     { name: "program steps · " + L.stepTotal + " × 8 B", start: L.stepsStart, end: L.stepsEnd, color: "#b18cf0" },
@@ -382,7 +383,7 @@ function memMapHtml(o) {
   for (const s of segs)
     html += "<tr><td>" + esc(s.name) + '</td><td class="num">' + s.start + '</td><td class="num">' + s.end +
       '</td><td class="num">' + (s.end - s.start) + "</td></tr>";
-  html += '</table><div class="mem-map-note">hot section [0, ' + L.hotLength + ") — computed from the pinned TLB1 v4 byte spec (docs/tlb1-layout.md); placement is deterministic from these fields and is cross-checked against the committed golden fixture bytes in this repository\'s tests. The cold metadata tail after " + L.hotLength + " (strings, type identities, labels) is variable-size and not emitted by --inspect — read HotLength and Bytes from the file header.</div>";
+  html += '</table><div class="mem-map-note">[0, ' + L.hotLength + ") — computed from the TLB1 byte spec (docs/tlb1-layout.md); a version 6 file can hold text and marker sections after the slot rows, which are not in this map. Placement is deterministic from these fields and is cross-checked against the committed golden fixture bytes in this repository\'s tests. The cold metadata tail after " + L.hotLength + " (strings, type identities, labels) is variable-size and not emitted by --inspect — read HotLength and Bytes from the file header.</div>";
   return html;
 }
 
@@ -487,7 +488,7 @@ function renderPipeline() {
       " · graveyard " + lv.obj.tables.intern.graveyardBlocks + " blocks / " + lv.obj.tables.intern.graveyardBytes + " B" +
       " · alloc " + lv.obj.tables.intern.allocBytes + " B · peak " + lv.obj.tables.intern.peakLiveBytes + " B"
     : "load the live plane to see the intern table",
-    "tl --live --assembly game.dll --asset asset.tlb");
+    null);
   html += arrow;
   html += stageCard(!!lv, "5 · typed fold", lv
     ? "Timeline&lt;TTrack, TClip&gt; folds each (index, pair) on first typed use — pair table " + lv.obj.tables.pair.pairs +
@@ -503,7 +504,7 @@ function renderPipeline() {
   html += stageCard(!!lv, "7 · live snapshot", lv
     ? "process tables + every folded bank as deterministic JSON — this viewer's Live tab"
     : "not loaded",
-    "tl --live --assembly game.dll --resolve > live.json");
+    null);
   body.innerHTML = html;
   for (const b of body.querySelectorAll(".copy-cmd"))
     b.onclick = () => {
@@ -652,7 +653,7 @@ function timelineSvg(o, steps, nowT) {
 function renderLive(text, sourceName) {
   const g = guard(text, false);
   if (g && g.cls.plane !== "live") {
-    banner("this is not a live plane (tl --live) render", "bad");
+    banner("this is not a live plane snapshot", "bad");
     liveDoc = null;
   } else {
     liveDoc = g ? { obj: g.obj, name: sourceName } : null;
@@ -715,7 +716,7 @@ function renderLiveDoc() {
       '<div class="slot-cell slot-live">' + (b.count - b.holes) + " live</div>" +
       (b.holes ? '<div class="slot-cell slot-hole">' + b.holes + " holes</div>" : "") +
       "</div>" +
-      '<div class="bar-label">view slots below the table extent — hole positions are not emitted by --live</div></div>';
+      '<div class="bar-label">view slots below the table extent — hole positions are not in the snapshot</div></div>';
   }
   html += "</div>";
   body.innerHTML = html;
