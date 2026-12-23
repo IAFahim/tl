@@ -232,6 +232,7 @@ namespace Tl.Unity
             }
             if (!world->Ticker.IsEmptyIgnoreFilter) frame.Counters = world->Ticker.GetSingleton<TimelineKindTick>().Counters;
             if (!world->Library.IsEmptyIgnoreFilter) frame.Index = world->Library.GetSingleton<TimelineLibrary>().Kinds;
+            if (frame.Index.Dense != null) (frame.Walked, frame.Walk) = (frame.Index.Dense->WalkedLanes, frame.Index.Dense->WalkSequence);
             var job = dependency;
             for (var i = 0; i < world->Sets.Length; i++) job = new RewindSurveyJob { World = world, EntityHandle = entities, Tick = tick }.Schedule(world->Sets[i], job);
             job = new RewindRecordJob { World = world, Handles = handles, Storage = storage, DestroyedHandle = destroyed, DisabledHandle = disabled, Tick = tick, Version = version, Keeps = keeps }.Schedule(&world->BlockCount, 4, job);

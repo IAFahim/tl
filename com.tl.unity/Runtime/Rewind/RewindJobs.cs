@@ -471,6 +471,8 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal KindIndex Index;
         [NativeDisableUnsafePtrRestriction] internal int* Counters;
         internal RewindFrame Frame;
+        internal ulong Walked;
+        internal uint Walk;
         internal int Tick;
 
         public void Execute()
@@ -481,7 +483,7 @@ namespace Tl.Unity
             for (var i = 0; Counters != null && i < KindCounter.Count; i++) frame->Counters[i] = Counters[i];
             if (Index.KindCount == 0 || Index.HeldBufferKinds == null) return;
             var bytes = new UnsafeList<byte>(256, Allocator.Temp);
-            RewindKinds.Save(in Index, ref bytes);
+            RewindKinds.Save(in Index, Walked, Walk, ref bytes);
             frame->Bytes = bytes.Length;
             frame->Kinds = (byte*)World->Take(bytes.Length);
             UnsafeUtility.MemCpy(frame->Kinds, bytes.Ptr, bytes.Length);
@@ -501,13 +503,13 @@ namespace Tl.Unity
 
         static void Add(ref UnsafeList<byte> to, void* from, int bytes) => to.AddRange(from, bytes);
 
-        internal static void Save(in KindIndex index, ref UnsafeList<byte> to)
+        internal static void Save(in KindIndex index, ulong walked, uint walk, ref UnsafeList<byte> to)
         {
             var kinds = index.KindCount;
             var head = new Head
             {
-                Walked = index.Dense != null ? index.Dense->WalkedLanes : 0,
-                Walk = index.Dense != null ? index.Dense->WalkSequence : 0,
+                Walked = walked,
+                Walk = walk,
                 Fast = index.TickFastPulses != null ? *index.TickFastPulses : 0,
                 Order = index.TickOrderVersion != null ? *index.TickOrderVersion : 0,
                 Sampled = index.SampledCount != null ? *index.SampledCount : 0,
