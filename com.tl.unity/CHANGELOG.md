@@ -15,6 +15,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 - A row that was disabled while a library was published takes up its timelines on the first tick after it wakes. Before, it could stand still for up to 255 ticks.
 - Scrubbing the Timeline window now previews the Motion pack's Scale (non-uniform too, through `PostTransformMatrix`) and Tint (a temporary property block on the tinted renderers, removed when the preview ends). Before, only position and rotation showed until Play mode. `TlPreview` gains `Result.LocalScale` and the `Previewed` / `PreviewEnded` events for packs. Studio audit 2026-12-18, gap 30.
 - Motion pack Spin turns the object on top of its rest rotation and writes the rotation only while the yaw changes; before, one Spin clip replaced the whole rotation with a yaw every frame for the rest of the object's life. Tint now also colours renderers on child objects of the director (the ones with no nearer Playable Director). The README says why the Clock pack has no Unity adapter. Studio audit 2026-12-18, gap 38.
+- Restoring a snapshot is exact when entities changed since the capture. One that got a `TimelineClock` came back ahead of its tick, and one made after the capture lost the pulse that still waited for its kinds. IAFahim/tl.unity#107.
 
 ### Changed
 - A world remembers `Next` handovers for backward play only with a `TlKeepHandovers` component on any entity, or with a rewind buffer, which adds it. Before, every world did.

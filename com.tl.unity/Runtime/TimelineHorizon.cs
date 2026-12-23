@@ -222,7 +222,7 @@ namespace Tl.Unity
             }
         }
 
-        public static ulong Settle(EntityManager manager, NativeArray<Entity> rows, in Context context)
+        public static ulong Settle(EntityManager manager, NativeArray<Entity> rows, in Context context, bool publishing = false)
         {
             ulong appended = 0;
             var cells = stackalloc int[KindDense.MaxSlots];
@@ -236,7 +236,7 @@ namespace Tl.Unity
                 playback = manager.GetBuffer<Playback>(row);
                 var slots = (global::Tl.Playback*)playback.GetUnsafePtr();
                 if (context.Lanes != 0 && !DenseSlots.HasExactPulses(slots))
-                    appended |= AppendOwed(manager, row, slots, playback.Length, cells, in context);
+                    appended |= AppendOwed(manager, row, slots, playback.Length, cells, in context, publishing: publishing);
                 DenseSlots.Settle(context.Dense.Space, slots, playback.Length, context.Dense.Clock);
                 if (manager.HasComponent<TimelineHorizon>(row)) manager.SetComponentData(row, new TimelineHorizon());
                 if (context.Dense.World == null || !manager.HasChunkComponent<TimelineDenseChunk>(row)) continue;
@@ -284,14 +284,39 @@ namespace Tl.Unity
                 var kind = (int)global::Unity.Mathematics.math.tzcnt(kinds);
                 var insertAt = 0;
                 for (var i = 0; i < n; i++)
-                    if (cells[i] >= 0 && Append(manager, row, kind, cells[i], slots[i].Timeline, (byte)i, insertAt, in context, rowInChunk, publishing, out var added))
+                    if (cells[i] >= 0 && Append(manager, row, kind, cells[i], slots[i].Timeline, (byte)i, insertAt, in context, rowInChunk, publishing, context.Index.PulseProvenance(cells[i], slots[i].Timeline), out var added))
                         insertAt += added;
                 if (insertAt != 0) appended |= 1ul << kind;
             }
             return appended;
         }
 
-        static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, out int added)
+        internal static void AppendLanes(EntityManager manager, NativeHashSet<Entity> rows, in KindIndex index)
+        {
+            var context = new Context { Index = index };
+            context.Index.PulseValuesTable = index.DispatchPulseValues;
+            var inserted = new NativeHashMap<Entity, int>(rows.Count, Allocator.Temp);
+            for (var kind = 0; kind < index.KindCount; kind++)
+            {
+                inserted.Clear();
+                for (var thread = 0; thread < index.ThreadCount; thread++)
+                {
+                    var lane = index.PulseLanes[kind * index.ThreadCount + thread];
+                    for (var i = 0; i < lane.Count; i++)
+                    {
+                        var hit = lane.Items[i];
+                        if (!rows.Contains(hit.Entity)) continue;
+                        inserted.TryGetValue(hit.Entity, out var at);
+                        var provenance = hit.Provenance;
+                        provenance.Batch = 0;
+                        if (Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, at, in context, -1, true, provenance, out var added)) inserted[hit.Entity] = at + added;
+                    }
+                }
+            }
+            inserted.Dispose();
+        }
+
+        static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, global::Tl.KindProvenance provenance, out int added)
         {
             added = 0;
             var index = context.Index;
@@ -305,7 +330,6 @@ namespace Tl.Unity
             var first = pv->Start[cell];
             var count = pv->Start[cell + 1] - first;
             if (count <= 0) return false;
-            var provenance = index.PulseProvenance(cell, timeline);
             var chunk = manager.GetChunk(row);
             if (rowInChunk < 0) rowInChunk = RowOf(chunk, manager.GetEntityTypeHandle(), row);
             var entryHandle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadWrite(entryType.TypeIndex));

@@ -403,8 +403,11 @@ namespace Tl.Unity
                  index.HeldBufferKinds == null || index.SlowCount == null || index.SpillCount == null || index.HeldSeen == null ||
                  !ReadKindState(ref reader, in index, header.Version, header.HasDense, header.DenseSequence, apply: false)))
                 return false;
-            if (!ReadEntities(manager, reader, in header, denseSpace, apply: false))
+            using var known = new NativeHashSet<Entity>(header.EntityCount, Allocator.Temp);
+            if (!ReadEntities(manager, reader, in header, denseSpace, known, apply: false))
                 return false;
+            using var newer = Newer(known);
+            if (header.HasKind != 0) KeepPulses(manager, newer, in currentDense, in index);
 
             if (header.HasKind != 0 && !ReadKindState(ref kindReader, in index, header.Version, header.HasDense, header.DenseSequence, apply: true))
                 return false;
@@ -417,7 +420,6 @@ namespace Tl.Unity
 
             if (header.HasDense != 0)
             {
-                if (denseSpace != null && _playbacks.CalculateEntityCount() != header.EntityCount) Unpack(manager, in currentDense);
                 currentDense.Clock = header.DenseClock;
                 currentDense.Direction = header.DenseDirection;
                 currentDense.Sequence = header.DenseSequence;
@@ -426,6 +428,7 @@ namespace Tl.Unity
             }
 
             ClearKindTransients(ref index);
+            if (newer.Length != 0) index.HoldEveryKind();
 
             if (!_closed.IsEmptyIgnoreFilter)
             {
@@ -434,25 +437,36 @@ namespace Tl.Unity
                     manager.GetBuffer<ClosedPlayback>(closedEntities[i]).Clear();
             }
 
-            return ReadEntities(manager, reader, in header, denseSpace, apply: true);
+            return ReadEntities(manager, reader, in header, denseSpace, known, apply: true);
         }
 
-        private void Unpack(EntityManager manager, in TimelineDense dense)
+        private NativeList<Entity> Newer(NativeHashSet<Entity> known)
         {
-            var handle = manager.GetBufferTypeHandle<Playback>(false);
-            using var chunks = _playbacks.ToArchetypeChunkArray(Allocator.Temp);
-            foreach (var chunk in chunks)
-            {
-                var playbacks = chunk.GetBufferAccessor(ref handle);
-                for (var row = 0; row < chunk.Count; row++)
-                {
-                    var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
-                    if (DenseSlots.IsDense(slots, playbacks[row].Length)) DenseSlots.Settle(dense.Space, slots, playbacks[row].Length, dense.Clock);
-                }
-            }
+            var newer = new NativeList<Entity>(Allocator.Temp);
+            if (_playbacks.CalculateEntityCount() == known.Count) return newer;
+            using var entities = _playbacks.ToEntityArray(Allocator.Temp);
+            foreach (var entity in entities)
+                if (!known.Contains(entity)) newer.Add(entity);
+            return newer;
         }
 
-        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, bool apply)
+        private static void KeepPulses(EntityManager manager, NativeList<Entity> newer, in TimelineDense dense, in KindIndex index)
+        {
+            if (newer.Length == 0) return;
+            var context = DenseTransfer.Context.Of(in dense, in index);
+            DenseTransfer.Settle(manager, newer.AsArray(), in context, publishing: true);
+            using var rows = new NativeHashSet<Entity>(newer.Length, Allocator.Temp);
+            foreach (var entity in newer)
+            {
+                rows.Add(entity);
+                if (manager.HasComponent<TimelineHorizon>(entity)) manager.SetComponentData(entity, default(TimelineHorizon));
+                if (manager.HasBuffer<PlaybackDue>(entity)) manager.GetBuffer<PlaybackDue>(entity).Clear();
+            }
+            if (index.PulseLanes == null) return;
+            DenseTransfer.AppendLanes(manager, rows, in index);
+        }
+
+        private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply)
         {
             var legacy = header.Version == LegacyFormatVersion;
             var denseChunkHandle = manager.GetComponentTypeHandle<TimelineDenseChunk>(true);
@@ -474,6 +488,7 @@ namespace Tl.Unity
             {
                 if (!reader.TryRead(out Entity entity) || entity.Index < 0 || !manager.Exists(entity))
                     return false;
+                if (!apply) known.Add(entity);
 
                 var chunk = manager.GetChunk(entity);
                 if (!chunk.Equals(cachedChunk))
@@ -549,10 +564,9 @@ namespace Tl.Unity
         {
             if (!reader.TryReadFlag(out var present))
                 return false;
-            if (!present)
-                return true;
-            if (!chunk.Has(ref handle) || !reader.TryRead(out T value))
-                return false;
+            var value = default(T);
+            if (present ? !chunk.Has(ref handle) || !reader.TryRead(out value) : !chunk.Has(ref handle))
+                return !present;
             if (apply)
             {
                 var column = chunk.GetNativeArray(ref handle);
