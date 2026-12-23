@@ -53,7 +53,8 @@ sealed unsafe class FightWorld : IDisposable
     Events<Openings> _windows;
 #endif
 
-    public int Step { get; private set; }
+    public int Step { get; set; }
+    public IReadOnlyList<nint> Blocks => _blocks;
     public ReadOnlySpan<Order> LastOrders => new(_orders.Items, _orders.Count);
     public ref readonly Tally Tally => ref _brain.Tally;
     public long Dropped => Players.DroppedStarts + Kinds.DroppedPulses;

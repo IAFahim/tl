@@ -88,7 +88,7 @@ public sealed record Rollback
             record.Add(Time(buffer.Record));
         }
         all = buffer.NativeBytes;
-        var logs = Logs(buffer);
+        var logs = Logs(buffer, game);
         var jumps = new List<Jump>();
         foreach (var back in Distances)
         {
@@ -141,7 +141,7 @@ public sealed record Rollback
         return Spread.Of(times).Median;
     }
 
-    static Dictionary<string, long> Logs(RewindBuffer buffer)
+    static Dictionary<string, long> Logs(RewindBuffer buffer, IScene game)
     {
         const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         object Get(object of, string name) => of.GetType().GetField(name, Any)?.GetValue(of) ?? of.GetType().GetProperty(name, Any)!.GetValue(of)!;
@@ -150,9 +150,10 @@ public sealed record Rollback
             ["playbacks"] = (long)Get(Get(buffer, "_slots"), "LogBytes"),
             ["queues and kind entries"] = (long)Get(Get(buffer, "_rests"), "Bytes"),
         };
+        var at = 0;
         foreach (var column in (IEnumerable)Get(buffer, "_columns"))
         {
-            var name = (string)Get(column, "Name");
+            var name = column.GetType().GetField("Type", Any)!.GetValue(column) == null ? "which kinds are on and live" : at < game.Columns.Count ? game.Columns[at++].Name : (string)Get(column, "Name");
             logs[name] = logs.GetValueOrDefault(name) + (long)Get(column, "LogBytes");
         }
         return logs;

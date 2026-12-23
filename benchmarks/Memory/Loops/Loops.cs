@@ -4,7 +4,18 @@ using Tl;
 
 namespace MemoryBench;
 
-public sealed class Loops : IScene
+static class Scenes
+{
+    public const string All = "10000x4,10000x40,50000x100,1000000x1,1000000x4", Quick = "10000x4";
+
+    public static IScene Open(string shape, double edits)
+    {
+        var parts = shape.Split('x');
+        return new Loops(int.Parse(parts[0]), int.Parse(parts[1]), edits);
+    }
+}
+
+sealed class Loops : IScene
 {
     const int Lasts = 30;
     static readonly Library Baked = Library.Of(new LibraryPlan());
@@ -33,11 +44,14 @@ public sealed class Loops : IScene
             for (var k = 0; k < active; k++) Players.Start(e, Pick(e, k), (ushort)((e * 31L + k * 17) % 30));
     }
 
-    public string Name => "loops";
+    public string Name => $"{_rows}x{_active}";
     public TimelineWorld World { get; }
     public PlaybackTable Players { get; }
     public KindStore Store { get; }
     public IReadOnlyList<Kept> Columns { get; }
+
+    public IEnumerable<nint> Blocks => [];
+    public IEnumerable<object> Events => [];
 
     static ushort Pick(int entity, int k) => (ushort)(1 + (entity * 7L + k * 13) % Baked.Timelines.Length);
 

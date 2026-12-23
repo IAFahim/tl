@@ -5,7 +5,7 @@ using Tl;
 
 namespace MemoryBench;
 
-public enum Where { Slots, Cells, Ahead, Rows, Entity, Waiting, Rare, Columns, Library, Values, Packed }
+public enum Where { Slots, Cells, Ahead, Rows, Entity, Waiting, Rare, Columns, Game, Library, Values, Packed }
 
 public readonly record struct Part(Where Where, string Name, long Bytes)
 {
@@ -52,12 +52,15 @@ public sealed unsafe class Ledger
         return 0;
     }
 
-    public static Part[] Of(TimelineWorld world, PlaybackTable players, KindStore? store)
+    public static Part[] Of(IScene scene)
     {
         var ledger = new Ledger();
-        ledger.Table(players);
-        if (store != null) ledger.Store(store, players);
-        ledger.World(world);
+        ledger.Table(scene.Players);
+        ledger.Store(scene.Store, scene.Players);
+        ledger.World(scene.World);
+        foreach (var block in scene.Blocks) ledger.Add(Where.Game, "the game's own components and orders", block);
+        foreach (var events in scene.Events) ledger.Add(Where.Waiting, "events", Item(events, "_header"), "Items");
+        foreach (var events in scene.Events) ledger.Add(Where.Waiting, "events", At(events, "_header"));
         return [.. ledger._parts.Select(static p => new Part(p.Key.Item1, p.Key.Item2, p.Value)).OrderBy(static p => p.Where).ThenByDescending(static p => p.Bytes)];
     }
 

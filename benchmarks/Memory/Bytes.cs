@@ -5,6 +5,7 @@ public sealed record Bytes
     public required string Scene { get; init; }
     public required int Entities { get; init; }
     public required int Slots { get; init; }
+    public required int Kinds { get; init; }
     public required double Playing { get; init; }
     public required int Steps { get; init; }
     public required Part[] Parts { get; init; }
@@ -19,14 +20,14 @@ public sealed record Bytes
         using (var first = open())
         {
             for (var i = 0; i < 64; i++) first.Step(i);
-            _ = Live(first) + Ledger.Of(first.World, first.Players, first.Store).Length;
+            _ = Live(first) + Ledger.Of(first).Length;
         }
         _ = Ledger.Allocated();
         var resident = Ledger.Resident();
         var scene = open();
         for (var i = 0; i < steps; i++) scene.Step(i);
         var live = Live(scene);
-        var parts = Ledger.Of(scene.World, scene.Players, scene.Store);
+        var parts = Ledger.Of(scene);
         var allocated = Ledger.Allocated();
         resident = Ledger.Resident() - resident;
         var bytes = new Bytes
@@ -34,6 +35,7 @@ public sealed record Bytes
             Scene = scene.Name,
             Entities = scene.Players.EntityCapacity,
             Slots = scene.Players.SlotsPerEntity,
+            Kinds = scene.Store.KindCount,
             Playing = live / (double)scene.Players.EntityCapacity,
             Steps = steps,
             Parts = parts,
@@ -54,13 +56,15 @@ public sealed record Bytes
         return live;
     }
 
+    public long Each => Parts.Where(static p => p.Where < Where.Game).Sum(static p => p.Bytes);
+    public long Once => Parts.Where(static p => p.Shared).Sum(static p => p.Bytes);
+
     public void Print(TextWriter to)
     {
-        to.WriteLine($"{Scene}: {Entities:N0} entities, {Slots} slots each, {Playing:0.0} playing, after {Steps} steps");
+        to.WriteLine($"{Scene}: {Entities:N0} entities, {Slots} slots each, {Playing:0.0} playing, {Kinds} kinds, after {Steps} steps");
         foreach (var part in Parts)
             if (part.Bytes > 0) to.WriteLine($"  {(part.Shared ? "once" : "each"),-5}{part.Where,-9}{part.Name,-40}{part.Bytes,14:N0} B{(part.Shared ? "" : $"{part.Bytes / (double)Entities,10:0.0} B/entity")}");
-        var each = Parts.Where(static p => !p.Shared).Sum(static p => p.Bytes);
-        to.WriteLine($"  per entity {each / (double)Entities:0.0} B, per playing timeline {each / Math.Max(1, Playing * Entities):0.0} B, shared {(Named - each) / 1048576.0:0.00} MB, game columns {GameColumns / (double)Entities:0.0} B/entity (not counted)");
+        to.WriteLine($"  per entity {Each / (double)Entities:0.0} B, per playing timeline {Each / Math.Max(1, Playing * Entities):0.0} B, shared {Once / 1048576.0:0.00} MB, game columns {GameColumns / (double)Entities:0.0} B/entity (not counted)");
         to.WriteLine($"  named {Named:N0} B, allocated {Allocated:N0} B, unnamed {Unnamed:N0} B ({100.0 * Unnamed / Math.Max(1, Allocated):0.00}%), resident {Resident:N0} B");
     }
 }
