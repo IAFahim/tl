@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using static Tl.KindStore;
 using static Tl.PlaybackFlags;
+using static Tl.KindPack;
 
 namespace Tl;
 
@@ -129,7 +130,7 @@ public sealed unsafe partial class KindStore
 
     int Held(Playback* s)
     {
-        if (!Shows(s)) return KindPack.Empty;
+        if (!Shows(s)) return Empty;
         var t = s->Timeline - 1;
         var reverse = (s->Flags & Reverse) != 0;
         return t < _pack->Timelines && s->Tick < _pack->Duration[t] && _pack->First[reverse ? t + _pack->Timelines : t] != 0 ? _pack->CellOf(t, reverse, s->Tick, 0) : -1;
@@ -207,7 +208,7 @@ public sealed unsafe partial class KindStore
         }
         else if ((f & Began) != 0 && (edge & (shown ? PackEdge.Begins : PackEdge.Fires)) != 0) return -1;
         else if (shown) seen |= (f & Began) != 0 ? edge : edge & ~PackEdge.Extra;
-        if (!shown) return KindPack.Empty;
+        if (!shown) return Empty;
         if (p->First[reverse ? t + p->Timelines : t] == 0)
         {
             _mixes = true;
@@ -232,7 +233,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; samples != 0 && _pack->Ties != 0 && i < n; i++)
         {
             var s = slots + i;
-            if (cells[i] != KindPack.Empty && (_pack->EdgeOf(s->Timeline - 1, s->Flags != 0, s->Tick, back) & PackEdge.Ties) != 0) tie = Math.Min(tie, i);
+            if (cells[i] != Empty && (_pack->EdgeOf(s->Timeline - 1, s->Flags != 0, s->Tick, back) & PackEdge.Ties) != 0) tie = Math.Min(tie, i);
         }
         for (var h = 0; h < count; h++)
         {
@@ -260,8 +261,8 @@ public sealed unsafe partial class KindStore
             seen |= edge;
         }
         for (var i = 0; i < n; i++)
-            if (cells[i] != KindPack.Empty) room[first++] = cells[i];
-        for (; last < n; last++) cells[last] = last < first ? room[last] : KindPack.Empty;
+            if (cells[i] != Empty) room[first++] = cells[i];
+        for (; last < n; last++) cells[last] = last < first ? room[last] : Empty;
         return true;
     }
 
@@ -288,7 +289,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < c->Columns; i++)
         {
             var s = slots + i;
-            var cell = KindPack.Empty;
+            var cell = Empty;
             if (i < n && s->Timeline != 0)
             {
                 cell = Take(p, s->Timeline - 1, s->Flags != 0, s->Tick);
@@ -386,7 +387,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < n; i++)
         {
             var s = slots + i;
-            var cell = KindPack.Empty;
+            var cell = Empty;
             cells[i] = cell;
             saved[i] = *s;
             if (s->Timeline == 0) continue;
@@ -400,7 +401,7 @@ public sealed unsafe partial class KindStore
                 {
                     int tick = s->Tick + (reverse != back ? -1 : 1), duration = _pack->Duration[t];
                     s->Tick = (ushort)(tick < 0 ? duration - 1 : tick == duration ? 0 : tick);
-                    cells[i] = cell != KindPack.Empty ? cell : Take(_pack, t, reverse, s->Tick);
+                    cells[i] = cell != Empty ? cell : Take(_pack, t, reverse, s->Tick);
                     if (calm != ushort.MaxValue) due = Math.Min(due, calm - 1);
                     live = true;
                     continue;
@@ -435,7 +436,7 @@ public sealed unsafe partial class KindStore
         }
         var c = _chunks + w;
         Widen(c, n, _packed[w] == 0);
-        for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : KindPack.Empty);
+        for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : Empty);
         if (rows.Samples != 0) due = 1;
         for (var h = 0; h < count; h++) due = Math.Min(due, Wait(slots + at[h], step));
         SetDue(c, entity, due + 1, step);
@@ -543,8 +544,8 @@ public sealed unsafe partial class KindStore
             d->Below = (byte*)NativeMemory.AlignedAlloc((nuint)need, 64);
             d->Room = need;
         }
-        if (wide) new Span<int>(d->Below, need / 4).Fill(KindPack.Empty);
-        else new Span<ushort>(d->Below, need / 2).Fill(KindPack.Empty);
+        if (wide) new Span<int>(d->Below, need / 4).Fill(Empty);
+        else new Span<ushort>(d->Below, need / 2).Fill(Empty);
         for (var bits = d->Flips; bits != 0; bits &= bits - 1)
         {
             var e = (word << 6) + Tz(bits);

@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.Analysis.SystemReader;
 
 namespace Tl.Gen.CSharp;
 
@@ -32,16 +33,16 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is TypeDeclarationSyntax, turn).WithTrackingName(TypeStep);
         IncrementalValuesProvider<SystemTypeModel?> MethodAttr(string name, Func<GeneratorAttributeSyntaxContext, CancellationToken, SystemTypeModel?> turn)
             => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is MethodDeclarationSyntax, turn).WithTrackingName(TypeStep);
-        var kinds = TypeAttr("Tl.TlKindAttribute", static (ctx, ct) => SystemReader.KindOf(ctx, ct));
-        var kindsLegacy = TypeAttr("Tl.TimelineKindAttribute", static (ctx, ct) => SystemReader.KindOf(ctx, ct));
-        var systems = TypeAttr("Tl.TimelineSystemAttribute", static (ctx, ct) => SystemReader.SystemOf(ctx, ct));
-        var states = TypeAttr("Tl.TlStateAttribute", static (ctx, ct) => SystemReader.StateOf(ctx, ct));
-        var feeds = MethodAttr("Tl.FeedsAttribute", static (ctx, ct) => SystemReader.FeederOf(ctx, ct));
-        var pulses = MethodAttr("Tl.PulseAttribute", static (ctx, ct) => SystemReader.FeederOf(ctx, ct));
+        var kinds = TypeAttr("Tl.TlKindAttribute", static (ctx, ct) => KindOf(ctx, ct));
+        var kindsLegacy = TypeAttr("Tl.TimelineKindAttribute", static (ctx, ct) => KindOf(ctx, ct));
+        var systems = TypeAttr("Tl.TimelineSystemAttribute", static (ctx, ct) => SystemOf(ctx, ct));
+        var states = TypeAttr("Tl.TlStateAttribute", static (ctx, ct) => StateOf(ctx, ct));
+        var feeds = MethodAttr("Tl.FeedsAttribute", static (ctx, ct) => FeederOf(ctx, ct));
+        var pulses = MethodAttr("Tl.PulseAttribute", static (ctx, ct) => FeederOf(ctx, ct));
         var tracks = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is TypeDeclarationSyntax syntax && (syntax.Identifier.ValueText.StartsWith("TlCompiled_", StringComparison.Ordinal) || syntax.BaseList is not null && syntax.BaseList.Types.Any(candidate => Base(candidate.Type) is "ITlTrack" or "ITrack" or "IMarker")),
-                static (syntax, cancellation) => SystemReader.TrackOf(syntax, cancellation))
+                static (syntax, cancellation) => TrackOf(syntax, cancellation))
             .WithTrackingName(TypeStep);
         var models = kinds.Collect().Combine(kindsLegacy.Collect()).Combine(systems.Collect()).Combine(states.Collect())
             .Combine(feeds.Collect()).Combine(pulses.Collect()).Combine(tracks.Collect())
@@ -57,7 +58,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             })
             .WithTrackingName("Tl.Models");
         var ordered = models.Combine(context.CompilationProvider)
-            .Select(static (pair, cancellation) => SystemReader.Order(pair.Left, pair.Right, cancellation))
+            .Select(static (pair, cancellation) => Order(pair.Left, pair.Right, cancellation))
             .WithComparer(ModelsComparer.Instance)
             .WithTrackingName("Tl.Ordered");
         var systemsOutput = ordered.Select(static (models, cancellation) => AnalyzeModels(models, cancellation))
@@ -93,7 +94,7 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
         var assemblyName = ordered[0].AssemblyName;
         var id = string.Concat((assemblyName.Length == 0 ? "Game" : assemblyName).Select(static c => char.IsLetterOrDigit(c) ? c : '_'));
         if (ordered.Any(model => model.Kind == SystemModelKind.Module && model.TypeName == "global::TlSystems.TlCompiled_" + id)) return Empty;
-        var read = SystemReader.AssignModels(ordered, id);
+        var read = AssignModels(ordered, id);
         var artifacts = SystemGeneration.ArtifactsFor(read.Assignments, read.Diagnostics, read.AutoSource, assemblyName, id);
         return new Analysis(read.Diagnostics, artifacts);
     }

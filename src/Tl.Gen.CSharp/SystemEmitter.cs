@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp;
 
@@ -42,7 +43,7 @@ internal sealed partial class SystemEmitter
     static ConsumerMethod? FoldOf(SystemConsumer consumer)
     {
         foreach (var method in consumer.Methods)
-            if (method.Kind == ConsumerMethodKind.Fold) return method;
+            if (method.Kind == Fold) return method;
         return null;
     }
 
@@ -171,7 +172,7 @@ internal sealed partial class SystemEmitter
     static bool HasEvents(SystemAssignment assignment)
         => assignment.Consumers.Any(static consumer => consumer.Methods.Any(IsEvent));
 
-    static bool IsEvent(ConsumerMethod method) => method.Kind is ConsumerMethodKind.ExecuteActive or ConsumerMethodKind.OnClipStart or ConsumerMethodKind.OnClipEnd;
+    static bool IsEvent(ConsumerMethod method) => method.Kind is ExecuteActive or OnClipStart or OnClipEnd;
 
     void EmitSystem(SystemAssignment assignment, KernelShape shape, int feedKey)
     {
@@ -192,7 +193,7 @@ internal sealed partial class SystemEmitter
     void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
     {
         W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
-        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"{c.PairKey}UL, {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == ConsumerMethodKind.OnClipStart ? 1 : e.Kind == ConsumerMethodKind.OnClipEnd ? 2 : 4))}UL").ToList();
+        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"{c.PairKey}UL, {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == OnClipStart ? 1 : e.Kind == OnClipEnd ? 2 : 4))}UL").ToList();
         W($"var __keys = stackalloc ulong[] {{ {string.Join(", ", keys)} }}; var __ear = __eks == null ? -1 : __eks.Listen(__keys, {keys.Count}, forward);");
         W("var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;");
         W("var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
@@ -988,7 +989,7 @@ internal sealed partial class SystemEmitter
             var consumer = assignment.Consumers[c];
             var methods = consumer.Methods.Where(IsEvent).ToArray();
             if (methods.Length == 0) continue;
-            var matches = closing && !methods.Any(m => m.Kind == ConsumerMethodKind.OnClipEnd) ? "!__interrupted && " : "";
+            var matches = closing && !methods.Any(m => m.Kind == OnClipEnd) ? "!__interrupted && " : "";
             Open($"if ({matches}__def->PairKey == {consumer.PairKey}UL)");
             EmitMaterialize(consumer, c, "__base", bound);
             foreach (var method in methods)
@@ -997,8 +998,8 @@ internal sealed partial class SystemEmitter
                 const string boundary = " && (__pb.Flags & __PF.ReenterPending) == 0";
                 var condition = method.Kind switch
                 {
-                    ConsumerMethodKind.OnClipStart => $"if ({natural}__tick == __def->WindowStart{boundary}) ",
-                    ConsumerMethodKind.OnClipEnd => $"if ({(closing ? "__interrupted || " : "")}__tick == __def->WindowEnd - 1{boundary}) ",
+                    OnClipStart => $"if ({natural}__tick == __def->WindowStart{boundary}) ",
+                    OnClipEnd => $"if ({(closing ? "__interrupted || " : "")}__tick == __def->WindowEnd - 1{boundary}) ",
                     _ => closing ? "if (!__interrupted) " : "",
                 };
                 W($"{condition}{consumer.ConsumerTypeName}.{method.Kind}({CallArgs(shape, method.Params, $"__f{c}", eventClip: consumer.ClipTypeName)});");

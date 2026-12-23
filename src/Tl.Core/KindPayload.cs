@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using static System.Buffers.Binary.BinaryPrimitives;
+using static Tl.LibraryLayout;
 
 namespace Tl;
 
@@ -23,9 +25,9 @@ public sealed class KindPayload
     internal int StringsAt;
     internal int StringsLength;
 
-    public ulong KindMask => BinaryPrimitives.ReadUInt64LittleEndian(Section.AsSpan(TimelineRow));
+    public ulong KindMask => ReadUInt64LittleEndian(Section.AsSpan(TimelineRow));
 
-    internal ReadOnlySpan<byte> Catalog => Section.AsSpan(LibraryLayout.SectionHeaderBytes, CatalogEnd - LibraryLayout.SectionHeaderBytes);
+    internal ReadOnlySpan<byte> Catalog => Section.AsSpan(SectionHeaderBytes, CatalogEnd - SectionHeaderBytes);
 
     internal ReadOnlySpan<byte> Strings => Section.AsSpan(StringsAt, StringsLength);
 
@@ -39,17 +41,17 @@ public sealed class KindPayload
         var head = HeaderBytes + KindBytes * kinds;
         var bytes = new byte[head + section.Length];
         var span = bytes.AsSpan();
-        BinaryPrimitives.WriteUInt32LittleEndian(span, Magic);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(4), Version);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(8), (uint)kinds);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(12), (uint)section.Length);
+        WriteUInt32LittleEndian(span, Magic);
+        WriteUInt32LittleEndian(span.Slice(4), Version);
+        WriteUInt32LittleEndian(span.Slice(8), (uint)kinds);
+        WriteUInt32LittleEndian(span.Slice(12), (uint)section.Length);
         for (var k = 0; k < kinds; k++)
         {
             var at = HeaderBytes + KindBytes * k;
-            BinaryPrimitives.WriteInt32LittleEndian(span.Slice(at), maxSpans[k]);
-            BinaryPrimitives.WriteInt32LittleEndian(span.Slice(at + 4), maxPulses[k]);
-            BinaryPrimitives.WriteInt32LittleEndian(span.Slice(at + 8), inline[k]);
-            BinaryPrimitives.WriteInt32LittleEndian(span.Slice(at + 12), gamePulses[k]);
+            WriteInt32LittleEndian(span.Slice(at), maxSpans[k]);
+            WriteInt32LittleEndian(span.Slice(at + 4), maxPulses[k]);
+            WriteInt32LittleEndian(span.Slice(at + 8), inline[k]);
+            WriteInt32LittleEndian(span.Slice(at + 12), gamePulses[k]);
         }
         section.CopyTo(bytes, head);
         return bytes;
@@ -65,7 +67,7 @@ public sealed class KindPayload
         var kinds = (int)U32(span, 8);
         var sectionLength = (int)U32(span, 12);
         var head = HeaderBytes + (long)KindBytes * kinds;
-        if (kinds > 64 || head + (long)sectionLength != bytes.Length || sectionLength < LibraryLayout.SectionHeaderBytes)
+        if (kinds > 64 || head + (long)sectionLength != bytes.Length || sectionLength < SectionHeaderBytes)
             throw Bad(timeline, "the kind data is truncated");
         var payload = new KindPayload
         {
@@ -79,19 +81,19 @@ public sealed class KindPayload
         for (var k = 0; k < kinds; k++)
         {
             var at = HeaderBytes + KindBytes * k;
-            payload.MaxSpans[k] = BinaryPrimitives.ReadInt32LittleEndian(span.Slice(at));
-            payload.MaxPulses[k] = BinaryPrimitives.ReadInt32LittleEndian(span.Slice(at + 4));
-            payload.Inline[k] = BinaryPrimitives.ReadInt32LittleEndian(span.Slice(at + 8));
-            payload.GamePulses[k] = BinaryPrimitives.ReadInt32LittleEndian(span.Slice(at + 12));
+            payload.MaxSpans[k] = ReadInt32LittleEndian(span.Slice(at));
+            payload.MaxPulses[k] = ReadInt32LittleEndian(span.Slice(at + 4));
+            payload.Inline[k] = ReadInt32LittleEndian(span.Slice(at + 8));
+            payload.GamePulses[k] = ReadInt32LittleEndian(span.Slice(at + 12));
         }
         var section = payload.Section.AsSpan();
         payload.FeederCount = (int)U32(section, 12);
-        payload.CatalogEnd = LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kinds + LibraryLayout.FeederRowBytes * payload.FeederCount;
+        payload.CatalogEnd = SectionHeaderBytes + KindRowBytes * kinds + FeederRowBytes * payload.FeederCount;
         payload.TimelineRow = (int)U32(section, 28);
-        payload.DataStart = payload.TimelineRow + LibraryLayout.KindTimelineRowBytes;
+        payload.DataStart = payload.TimelineRow + KindTimelineRowBytes;
         payload.StringsAt = (int)U32(section, 32);
         payload.StringsLength = (int)U32(section, 36);
-        if (U32(section, 0) != LibraryLayout.SectionMagic || U32(section, 8) != (uint)kinds || U32(section, 16) != 1u || payload.TimelineRow != payload.CatalogEnd
+        if (U32(section, 0) != SectionMagic || U32(section, 8) != (uint)kinds || U32(section, 16) != 1u || payload.TimelineRow != payload.CatalogEnd
             || payload.StringsAt < payload.DataStart || (long)payload.StringsAt + payload.StringsLength > sectionLength)
             throw Bad(timeline, "the kind section is malformed");
         return payload;
@@ -109,15 +111,15 @@ public sealed class KindPayload
         return true;
     }
 
-    internal string KindName(int kind) => Text(LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kind)!;
+    internal string KindName(int kind) => Text(SectionHeaderBytes + KindRowBytes * kind)!;
 
-    internal string? GroupOf(int kind) => Text(LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kind + 28);
+    internal string? GroupOf(int kind) => Text(SectionHeaderBytes + KindRowBytes * kind + 28);
 
-    internal int ValueBytes(int kind) => (int)U32(Section, LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kind + 8);
+    internal int ValueBytes(int kind) => (int)U32(Section, SectionHeaderBytes + KindRowBytes * kind + 8);
 
-    internal int EntryBytes(int kind) => (int)U32(Section, LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kind + 12);
+    internal int EntryBytes(int kind) => (int)U32(Section, SectionHeaderBytes + KindRowBytes * kind + 12);
 
-    internal bool AcceptsPulses(int kind) => Section[LibraryLayout.SectionHeaderBytes + LibraryLayout.KindRowBytes * kind + 20] != 0;
+    internal bool AcceptsPulses(int kind) => Section[SectionHeaderBytes + KindRowBytes * kind + 20] != 0;
 
     string? Text(int at)
     {
@@ -125,7 +127,7 @@ public sealed class KindPayload
         return length == 0 ? null : System.Text.Encoding.UTF8.GetString(Section, StringsAt + (int)U32(Section, at), length);
     }
 
-    static uint U32(ReadOnlySpan<byte> bytes, int at) => LibraryLayout.U32(bytes, at);
+    static uint U32(ReadOnlySpan<byte> bytes, int at) => U32(bytes, at);
 
     static InvalidOperationException Bad(string timeline, string what)
         => new("Tl: timeline '" + timeline + "': " + what + "; rebake it with this version of Tl.");

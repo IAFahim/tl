@@ -8,6 +8,7 @@ using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Model.ConsumerParamKind;
 using static Tl.Gen.CSharp.Model.FeederTrigger;
 using static Tl.Gen.CSharp.Analysis.Symbols;
+using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -190,7 +191,7 @@ internal static partial class SystemReader
         if (fold is not null) methods.Add(fold);
         if (track is not null)
         {
-            foreach (var kind in new[] { ConsumerMethodKind.ExecuteActive, ConsumerMethodKind.OnClipStart, ConsumerMethodKind.OnClipEnd })
+            foreach (var kind in new[] { ExecuteActive, OnClipStart, OnClipEnd })
                 if (ReadEvent(type, kind, site, contracts, track, clip!, local) is { } events)
                     methods.Add(events);
         }
@@ -328,7 +329,7 @@ internal static partial class SystemReader
                 if (!derived.ContainsKey(kindName)) derived[kindName] = (decl, diagnostics.Site(where));
             }
             else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Name(kindType))) foreign[Name(kindType)] = (kindType, site);
-            var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Name(method.ReturnType), new(ConsumerMethodKind.Feeder, parameters, [.. foldTypes], []));
+            var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Name(method.ReturnType), new(Feeder, parameters, [.. foldTypes], []));
             result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation), Pure = IsPureFeeder(type, method, contracts, compilation) });
         }
         return result;
@@ -541,8 +542,8 @@ internal static partial class SystemReader
         {
             var site = kindSites[kind.TypeName];
             var fed = assignments.Where(a => a.Consumers.Any(c => c.Feeders.Any(f => f.KindName == kind.Id))).ToList();
-            var applyMethods = new List<ConsumerMethod> { new(ConsumerMethodKind.ExecuteActive, kind.ApplyParams, [], []) };
-            if (kind.IdleParams is not null) applyMethods.Add(new(ConsumerMethodKind.ExecuteActive, kind.IdleParams, [], []));
+            var applyMethods = new List<ConsumerMethod> { new(ExecuteActive, kind.ApplyParams, [], []) };
+            if (kind.IdleParams is not null) applyMethods.Add(new(ExecuteActive, kind.IdleParams, [], []));
             var apply = new SystemConsumer(kind.TypeName, "", "", "", false, false, 0, kind.MemberSystems, applyMethods, []);
             SystemDecl? chosen = null;
             if (fed.Count > 1)
@@ -719,7 +720,7 @@ internal static partial class SystemReader
             Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold produces no result.");
             return null;
         }
-        return new(ConsumerMethodKind.Fold, parameters, [.. foldTypes], [.. foldSizes]);
+        return new(Fold, parameters, [.. foldTypes], [.. foldSizes]);
     }
 
     static void RemovedConsumer(INamedTypeSymbol type, string method, SyntaxNode site, DiagnosticList diagnostics)
@@ -749,7 +750,7 @@ internal static partial class SystemReader
             parameters.Add(bound);
         }
         if (parameters.Count > 1) return new(kind, parameters, [], []);
-        if (kind == ConsumerMethodKind.ExecuteActive) RemovedConsumer(type, name, site, diagnostics);
+        if (kind == ExecuteActive) RemovedConsumer(type, name, site, diagnostics);
         return null;
     }
 
