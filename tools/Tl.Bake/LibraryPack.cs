@@ -256,7 +256,7 @@ internal static class LibraryPack
         {
             var id = Pascal(name);
             if (!seen.Add(id)) throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to '{id}'.");
-            if (id == "LibraryDigest") throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to reserved 'LibraryDigest'.");
+            if (id is "LibraryDigest" or "TickRate") throw new BakeDiagnosticException($"timeline id collision: '{name}' maps to reserved '{id}'.");
             sb.Append("        public const ushort ").Append(id).Append(" = ").Append(names.FindIndex(n => n.Name == name) + 1).Append(";\n");
         }
         sb.Append("        public const string LibraryDigest = \"").Append(digest).Append("\";\n");

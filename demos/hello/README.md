@@ -17,7 +17,7 @@ Tick 30: clip 1 starts, jump +5 and stay. Tick 90: clip 2 starts, +8 (13). Tick 
 
 ## Add a sideways move
 
-Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. Skip one and Tl still compiles, but that part stays 0 and nothing tells you why.
+Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. Skip one of the five and the build stops with an error at the place that no longer fits. Skip the line in your system and everything builds, but the player does not move sideways.
 
 **1. Carry both numbers together.** Gives you: one move with two parts, so one kind and one write, not two of each.
 
@@ -101,13 +101,13 @@ tick  position (x, y, z)
 
 In the Hello Tl scene the cube starts at y = 0.5, so there you will see `(5, 0.5, -2)`. Only x and z are changed.
 
-**If the side stays 0,** one of these is missing: the track still returns the old `float` (step 3), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline. The complete version, with the timeline JSON and a test that checks the output above, is `demos/hello-side` (`dotnet run --project demos/hello-side -c Release`).
+**If it builds and the side stays 0,** one of these is missing: the track does not put the clip's `Side` in its `Move` (step 3, the build reports `TLGEN113`), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline or in a library baked before you set it. The complete version, with the timeline JSON and a test that checks the output above, is `demos/hello-side` (`dotnet run --project demos/hello-side -c Release`).
 
 ## Reusing a player's slot
 
 In this console host a player is a row number. `StopAll(row)` on a player that is in the middle of a clip fires that clip's End pulse (flagged `Interrupted`) during the next `Tick`, so a clip with Come Back on "comes back" as it is cut short. If a new player already sits in that row in the same step, the come-back lands on the new player. Tested with 100 players and two rounds of destroy and respawn: respawning in the same step gave 6 wrong players, respawning one step later gave 0.
 
-So stop the old player in one step, and reset the column and `Start` the new player after that step's `Tick` (it then starts a step later). In Unity a new entity is a new row, and a destroy-and-respawn in the same frame did not leak (tested). See issue #594.
+So stop the old player in one step, and reset the column and `Start` the new player after that step's `Tick` and `Run` (it then starts a step later). Between `Tick` and `Run` is too early: `Run` is what applies the old player's come-back. In Unity a new entity is a new row, and a destroy-and-respawn in the same frame did not leak (tested). See issue #594.
 
 ## An ability window: "can double jump now"
 

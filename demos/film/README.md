@@ -7,7 +7,7 @@ The release demo and the "Hello Tl in six steps" tutorial are not edited in a vi
 | `Film/Scene` | `SceneTrack` (feeds the scene number, and how far through the scene we are) | `ShowScene`, `ScenePhase` | `Scene`, `ScenePhase` |
 | `Film/Caption` | `CaptionTrack` | `ShowCaption` | `Caption` |
 | `Film/Voice` | `VoiceTrack` (a pulse when the clip starts) | `StartVoice` | `Voice` |
-| `Film/Footage` | `FootageTrack` (feeds which recorded Unity clip plays) | `ShowFootage` | `Footage` |
+| `Film/Footage` | `FootageTrack` (feeds which recorded Unity clip plays, and how many ticks it has played) | `ShowFootage`, `ShowFootageTick` | `Footage`, `FootageTick` |
 | `Film/Reveal` | `RevealTrack` (feeds a mask: which UI elements of the scene exist now) | `ShowElements` | `Reveal` |
 | `Film/Sweep` | `SweepTrack` (feeds a number gliding from `From` to `To`) | `MoveSweep` | `Sweep` |
 | `Film/Beat` | `BeatTrack` (a pulse when the clip starts) | `Flash` | `Flashes` |
@@ -16,13 +16,15 @@ The release demo and the "Hello Tl in six steps" tutorial are not edited in a vi
 
 ## How a film is made
 
+Needs Python 3, the .NET 10 SDK and `ffmpeg`.
+
 ```sh
 python demos/film/make_film.py
 ```
 
-1. **Narration.** `script/<film>.json` holds the words of each scene. HeyGen TTS (`POST /v3/models/audio/tts`, model `heygen-voice-1-turbo-free`, word timestamps on) makes `audio/<hash of voice and words>.mp3` and its timing file (so editing or inserting a scene never mixes files up). This only happens when the mp3 is missing: the committed files are used otherwise, so you do not need a HeyGen key to rebuild. To remake the voice, set `HEYGEN_API_KEY` in your shell (the script reads the environment variable and never stores it).
+1. **Narration.** `script/<film>.json` holds the words of each scene. HeyGen TTS (`POST /v3/models/audio/tts`, model `heygen-voice-1-turbo-free`, word timestamps on) makes `audio/<hash of voice and words>.mp3` and its timing file (so editing or inserting a scene never mixes files up). This only happens when the mp3 is missing. The committed files cover every scene except scene 6 (Inventory) of `release.json`, whose words changed after its mp3 was made, so the script asks for a HeyGen key there. To make a voice, set `HEYGEN_API_KEY` in your shell (the script reads the environment variable and never stores it).
 2. **Timeline.** `timelines/<film>.json` is written from the narration lengths: scene clips back to back, a caption clip per sentence starting on that sentence's first spoken word, a voice clip per scene, a footage clip while a Unity demo is shown, a beat clip at every scene and sentence start.
-3. **Run it in Tl.** The timeline is baked with `tl bake` and `FilmTl` steps it, writing `out/<film>.states.json`.
+3. **Run it in Tl.** Both timelines are baked with `tl bake` into `out/Film.tlib` and `FilmTl` steps each one, writing `out/<film>.states.json`.
 4. **HyperFrames project.** `out/<film>/index.html` is a [HyperFrames](https://github.com/heygen-com/hyperframes) composition. Its single GSAP tween only moves a frame counter; the counter's setter paints that tick from the states Tl produced. The audio start times are read back from the tick where Tl's `Voice` column changes, not from the script.
 5. **Render.** `cd demos/film/out/<film> && npx --yes hyperframes@0.9.26 render`
 
@@ -46,16 +48,18 @@ python demos/film/unity/setup_film_project.py <unity project>       # installer-
 python demos/film/unity/render_film.py <unity project> release      # -> demos/film/release-unity.mp4  (or tutorial)
 ```
 
+Set `UNITY` to the editor binary for `render_film.py` and `record_footage.py`.
+
 `render_film.py` plays the scene in Unity at a fixed 30 fps (one frame is one film tick), saves the UI RenderTexture per frame, and
-encodes the MP4 with the narration placed at the frames where Unity's own Tl run started each voice. Unity Recorder 5.1.7 compiles on
-Unity 7000.0.0a16 but in batchmode it stopped the DOTS world while recording, so the frames are saved directly.
+encodes the MP4 with the narration placed at the frames where Unity's own Tl run started each voice. Unity Recorder
+stopped the DOTS world while recording in batchmode, so the frames are saved directly.
 
 ## Files
 
 - `Film.cs`, `Program.cs`, `FilmTl.csproj`, `tl.project.json`: the Tl part.
 - `script/*.json`: the words and the scene types (`title`, `pipeline`, `code`, `numberline`, `stats`, `inventory`, `footage`, `cards`, `terminal`, `outro`).
 - `template/index.template.html`: the scene renderers (one function per scene type).
-- `timelines/*.json`, `audio/*`: generated, committed so the film can be rebuilt without the HeyGen key.
+- `timelines/*.json`, `audio/*`: generated, committed so a scene whose words did not change needs no HeyGen key.
 - `footage/*`, `unity/*`: recorded Unity footage, the recorder that makes it, and the Unity film project.
 - `release.mp4`, `tutorial.mp4`: the films rendered with HyperFrames; `release-unity.mp4`, `tutorial-unity.mp4`: the same films rendered in Unity.
 

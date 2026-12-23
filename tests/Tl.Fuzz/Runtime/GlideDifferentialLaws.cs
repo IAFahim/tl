@@ -32,18 +32,6 @@ public sealed unsafe class GlideDifferentialLaws
         };
     }
 
-    static uint[] BuildCumulative(uint[] durations)
-    {
-        var cum = new uint[durations.Length];
-        uint sum = 0;
-        for (var i = 0; i < durations.Length; i++)
-        {
-            sum += durations[i];
-            cum[i] = sum;
-        }
-        return cum;
-    }
-
     static void RemapDurations(ref FuzzRequestOp op, uint[] durations)
     {
         if (op.Timeline == 0 || durations.Length == 0) return;

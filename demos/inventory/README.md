@@ -1,6 +1,6 @@
 # Demo D: inventory over time (no engine)
 
-A bag fills from one 600-tick timeline (`loot_run.json`): Give clips add items, a Take clip removes a potion, a Craft clip turns
+A bag fills from one 600-tick timeline (`loot_run.json`): Give clips add items, one with Count -1 takes a potion, a Craft clip turns
 4 Wood into 2 Plank (consume at its start, produce at its end), and two Pickup markers add 10 Coin and 1 Gem. The scene
 (`inventory.scene.json`) plays for 450 steps, rewinds for 450, then plays forward again from step 900 for 600 more.
 This demo’s bag is empty at the end of its scripted rewind, because 450 steps back undo exactly the 450 steps before them, tick zero included.

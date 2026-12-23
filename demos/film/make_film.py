@@ -5,7 +5,7 @@
 For each film (script/<name>.json):
   1. narration: audio/<hash of the words>.mp3 and its word timings (made once with HeyGen TTS; the key is read from the
      environment variable HEYGEN_API_KEY and is never written anywhere; the committed mp3 files make the key optional)
-  2. timelines/<name>.json: Film/Scene, Film/Caption, Film/Voice and Film/Beat clips, placed from the narration timings
+  2. timelines/<name>.json: scene, caption, footage, reveal, sweep, voice and beat clips, placed from the narration timings
   3. tl bake, then FilmTl runs the timeline and records what is on screen at every tick (states)
   4. out/<name>/: a HyperFrames project (index.html + assets) whose every frame is read from those states
 Then render:  cd demos/film/out/<name> && npx --yes hyperframes@0.9.26 render
@@ -259,7 +259,7 @@ def collect_demo_data():
                                "--steps", str(steps), "--checkpoints", str(every), "--show", "--assembly", dll],
                               cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines()
 
-    for project in ("packs/Stats", "packs/Inventory", "tools/Tl.Bake", "demos/hello"):
+    for project in ("packs/Stats", "packs/Inventory", "demos/hello"):
         run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
 
     health, attack, step = {}, {}, None
@@ -298,7 +298,8 @@ def main():
         built[film] = (timeline, ticks, captions, scenes, footage_names)
 
     print("== build FilmTl and bake the library")
-    run(["dotnet", "build", "demos/film", "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
+    for project in ("demos/film", "tools/Tl.Bake"):
+        run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
     library = os.path.join(HERE, "out", "Film.tlib")
     os.makedirs(os.path.dirname(library), exist_ok=True)
     run(["dotnet", "run", "--no-build", "-c", "Release", "--project", "tools/Tl.Bake", "--", "bake", "demos/film/tl.project.json", "-o", library,

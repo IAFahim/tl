@@ -1,0 +1,138 @@
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKS = ROOT / "packs"
+HOST_PACKAGE = "com.tl.unity"
+HOST_DEFINE = "TL_PACK_UNITY"
+TEST_DEFINE = "UNITY_INCLUDE_TESTS"
+HOST_ASSEMBLIES = {
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Bake",
+    "Tl.Unity.Editor",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities",
+}
+TEST_RUNNER_ASSEMBLIES = {"UnityEngine.TestRunner", "UnityEditor.TestRunner"}
+
+
+def pack_folders():
+    return sorted(path.parent for path in PACKS.glob("*/package.json"))
+
+
+def assemblies(pack):
+    return {path: json.loads(path.read_text(encoding="utf-8")) for path in sorted(pack.rglob("*.asmdef"))}
+
+
+ASSEMBLIES = {path: data for pack in pack_folders() for path, data in assemblies(pack).items()}
+BY_NAME = {data["name"]: data for data in ASSEMBLIES.values()}
+
+
+def label(path):
+    return path.relative_to(ROOT).as_posix()
+
+
+def is_test(path):
+    return path.parent.name == "Tests"
+
+
+def needs_host(data):
+    return any(
+        needs_host(BY_NAME[reference]) if reference in BY_NAME else reference not in TEST_RUNNER_ASSEMBLIES
+        for reference in data["references"]
+    )
+
+
+def host_defines(data):
+    return [entry for entry in data.get("versionDefines", []) if entry["name"] == HOST_PACKAGE]
+
+
+def active(packages):
+    result = {}
+    for path, data in ASSEMBLIES.items():
+        defines = {TEST_DEFINE} | {entry["define"] for entry in data.get("versionDefines", []) if entry["name"] in packages}
+        if set(data.get("defineConstraints", [])) <= defines:
+            result[path] = data
+    return result
+
+
+def unresolved(compiled, supplied):
+    known = {data["name"] for data in compiled.values()} | TEST_RUNNER_ASSEMBLIES | supplied
+    return [
+        f"{label(path)} references {reference}"
+        for path, data in compiled.items()
+        for reference in data["references"]
+        if reference not in known
+    ]
+
+
+class PackAssemblyTests(unittest.TestCase):
+    def test_every_pack_has_one_assembly_and_one_test_assembly(self):
+        self.assertEqual(["Clock", "Force", "Influence", "Inventory", "Motion", "Stats"], [pack.name for pack in pack_folders()])
+        for pack in pack_folders():
+            names = {label(path): data["name"] for path, data in assemblies(pack).items()}
+            name = f"Tl.Pack.{pack.name}"
+            self.assertEqual(
+                {
+                    f"packs/{pack.name}/{name}.asmdef": name,
+                    f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
+                },
+                names,
+            )
+
+    def test_an_assembly_that_needs_the_host_compiles_only_with_the_host(self):
+        for path, data in ASSEMBLIES.items():
+            with self.subTest(assembly=label(path)):
+                if needs_host(data):
+                    self.assertIn(HOST_DEFINE, data.get("defineConstraints", []))
+                    self.assertEqual([{"name": HOST_PACKAGE, "expression": "", "define": HOST_DEFINE}], host_defines(data))
+                else:
+                    self.assertNotIn(HOST_DEFINE, data.get("defineConstraints", []))
+                    self.assertEqual([], host_defines(data))
+
+    def test_only_clock_needs_no_host(self):
+        self.assertEqual(
+            ["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"],
+            sorted(data["name"] for data in ASSEMBLIES.values() if not needs_host(data)),
+        )
+
+    def test_test_assemblies_compile_only_for_tests(self):
+        for path, data in ASSEMBLIES.items():
+            with self.subTest(assembly=label(path)):
+                self.assertEqual(is_test(path), TEST_DEFINE in data.get("defineConstraints", []))
+
+    def test_without_the_host_only_clock_compiles_and_every_reference_resolves(self):
+        compiled = active(set())
+        self.assertEqual(["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"], sorted(data["name"] for data in compiled.values()))
+        self.assertEqual([], unresolved(compiled, set()))
+
+    def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
+        compiled = active({HOST_PACKAGE})
+        self.assertEqual(set(ASSEMBLIES), set(compiled))
+        self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES))
+
+    def test_no_pack_references_another_pack(self):
+        for pack in pack_folders():
+            own = {data["name"] for data in assemblies(pack).values()}
+            for path, data in assemblies(pack).items():
+                for reference in data["references"]:
+                    if reference.startswith("Tl.Pack."):
+                        self.assertIn(reference, own, label(path))
+
+    def test_the_dotnet_side_does_not_know_unity(self):
+        for pack in pack_folders():
+            projects = sorted(pack.glob("*.csproj"))
+            self.assertEqual([f"Tl.Pack.{pack.name}.csproj"], [project.name for project in projects])
+            project = projects[0].read_text(encoding="utf-8")
+            self.assertNotIn("Unity", project, label(projects[0]))
+            self.assertIn('<Compile Remove="Tests/**" />', project, label(projects[0]))
+            for source in sorted(pack.glob("*.cs")):
+                self.assertNotIn("Unity", source.read_text(encoding="utf-8"), label(source))
+
+
+if __name__ == "__main__":
+    unittest.main()

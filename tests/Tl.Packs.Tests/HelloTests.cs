@@ -29,4 +29,30 @@ public sealed class HelloTests
         var hash = RunCommand.Scene(Demo("hello.scene.json"), null, [typeof(HelloTl.Teleported).Assembly.Location], HelloTl.Host.Steps, 0, false, new StringWriter(), out _);
         Assert.Equal(Hash, hash);
     }
+
+    [Fact]
+    public void ASystemThatASceneRunCannotCallIsNamed()
+    {
+        var before = Console.Error;
+        var errors = new StringWriter();
+        Console.SetError(errors);
+        try
+        {
+            var hash = RunCommand.Scene(Demo("hello.scene.json"), null, [typeof(HelloTl.Teleported).Assembly.Location, typeof(NeedsMoreThanSpans).Assembly.Location], HelloTl.Host.Steps, 0, false, new StringWriter(), out _);
+            Assert.Equal(Hash, hash);
+        }
+        finally
+        {
+            Console.SetError(before);
+        }
+        Assert.Contains($"system '{typeof(NeedsMoreThanSpans).FullName}' did not run", errors.ToString());
+    }
+}
+
+[TimelineSystem]
+public ref struct NeedsMoreThanSpans
+{
+    public int Steps;
+
+    public void Run(TimelineWorld world, PlaybackTable players, bool forward) => Steps++;
 }

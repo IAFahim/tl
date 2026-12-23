@@ -1,16 +1,18 @@
 # Value pooling for baked frame slots (#149 prototype)
 
-The baked timeline format stores track/clip payload floats inline in every frame slot. This prototype tests issue #149's hypothesis: storing each field's unique authored values once per asset in a tiny pool and referencing them from slots by byte index (ushort beyond 256 unique values) shrinks slots enough to improve scan throughput more than the added index-to-pool indirection costs.
+History. This design, a pool per field, was measured and dropped. The `FrameSlot` it is compared with is gone too: today the baked format stores each distinct track and clip value once and a 24-byte `SlotRow` in `src/Tl.Core/Data.cs` points at them with `ushort` indices.
+
+The baked timeline format stored track/clip payload floats inline in every frame slot. This prototype tests issue #149's hypothesis: storing each field's unique authored values once per asset in a tiny pool and referencing them from slots by byte index (ushort beyond 256 unique values) shrinks slots enough to improve scan throughput more than the added index-to-pool indirection costs.
 
 The project is a standalone model; it does not reference `Tl.Core` and is not added to `tl.slnx`.
 
 ## Model fidelity
 
-The inline slot mirrors `FrameSlot<TTrack, TClip>` from `src/Tl.Core/Data.cs` field for field with one realistic pair type, track = 2 floats (`Multiplier`, `Bias`), clip = 1 float (`Amount`):
+The inline slot mirrors the `FrameSlot<TTrack, TClip>` of that time field for field with one realistic pair type, track = 2 floats (`Multiplier`, `Bias`), clip = 1 float (`Amount`):
 
 | Slot | Fields | Bytes/slot | Full slots per 64 B line |
 |---|---|---:|---:|
-| `InlineSlot` (today) | `Track`, `First`, `Second`, 4 window uints, `TrackIndex` | 36 | 1 |
+| `InlineSlot` (then) | `Track`, `First`, `Second`, 4 window uints, `TrackIndex` | 36 | 1 |
 | `PooledByteSlot` | 4 window uints, 4 byte pool indices, `TrackIndex` | 24 | 2 |
 | `PooledUshortSlot` | 4 window uints, 4 ushort pool indices, `TrackIndex` | 28 | 2 |
 

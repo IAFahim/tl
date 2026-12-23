@@ -92,11 +92,11 @@ A project built later can add kinds that this check never saw. A library that fe
 
 | Code | Problem |
 |---|---|
-| `TLGEN201` | The struct isn't a top-level partial struct of component fields. |
+| `TLGEN201` | The struct isn't a top-level partial struct of 1 to 63 component fields. |
 | `TLGEN202` | A kind needs a component the struct doesn't list, is in a `Group`, or isn't public. |
 | `TLGEN203` | A kind adds to a field that can't be reached from the struct's project, like a private one. |
 | `TLGEN204` | A track's `[Feeds]` or `[Pulse]` method depends on more than time, or isn't public. |
-| `TLGEN205` | No kind changes any of the listed components. |
+| `TLGEN205` | No kind changes any of the listed components, or more than 64 do. |
 | `TLGEN206` | A kind can't be worked out later, or two kinds of the struct depend on each other. |
 
 A kind that divides by its total, or throws for some other reason while the table works out a library's values, stops the load with its name, the timeline and the tick.
@@ -121,7 +121,7 @@ A kind that divides by its total, or throws for some other reason while the tabl
 </PropertyGroup>
 ```
 
-That is for a game that builds tl from source. `dotnet pack extensions/Tl.OnDemand -c Release` makes a package with both parts, for a game that installs `Tl.CSharp`. Its version must match exactly.
+That is for a game that builds tl from source. `dotnet pack extensions/Tl.OnDemand -c Release` makes a package with both parts, for a game that installs `Tl.CSharp`. It isn't on NuGet, and it needs a `Tl.CSharp` packed from the same commit (`dotnet pack` on `src/Tl.Core`, `src/Tl.Gen.CSharp` and `src/Tl.CSharp`). The published `Tl.CSharp` 4.0.0-preview.3 is older than this package but has the same version number: NuGet installs the pair, and making a table then throws a `TypeLoadException`.
 
 It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. It doesn't run in Burst yet.
 
