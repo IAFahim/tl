@@ -67,11 +67,83 @@ public sealed unsafe class OnDemandTests
         table.Write(0, new Heat { Value = 90 });
         world.Reload(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
         table.Tick();
-        table.Rewind(8);
+        Assert.Contains("can go back 0 ticks", Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(8)).Message);
+        Assert.Equal(90, table.Read<Heat>(0).Value);
         table.Write(0, new Heat { Value = 100 });
         table.Tick();
-        table.Rewind(8);
+        table.Rewind(9);
         Assert.Equal(90, table.Read<Heat>(0).Value);
+    }
+
+    [Fact]
+    public void AReloadForgetsEveryEarlierTickAlsoWhenTheTickThrows()
+    {
+        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        table.Write(0, new Heat { Value = 100 });
+        for (var i = 0; i < 5; i++) table.Tick();
+        table.Write(0, new Heat { Value = 7 });
+        world.Reload(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 2 })));
+        table[0].Start(9);
+        Assert.Throws<ArgumentException>(table.Tick);
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(5));
+        table.Tick();
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.Rewind(5));
+        table.Rewind(6);
+        Assert.Equal(7, table.Read<Heat>(0).Value);
+    }
+
+    [Fact]
+    public void ADisposedTableThrows()
+    {
+        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
+        var table = new OnDemandTable<ArenaView>(world, 4, rewindTicks: 2);
+        table[1].Start(1);
+        table.Tick();
+        table.Dispose();
+        table.Dispose();
+        Action[] uses = [() => table.Read<Heat>(1), () => table.Read<Heat>(1, 3), () => table.Read([1], new Heat[1]), () => table.Write(1, new Heat()), () => table[1].Stop(1), () => table.CountOf(1), () => table.IsPlaying(1, 1),
+            table.Tick, () => table.Rewind(1), () => _ = table.NativeBytes];
+        foreach (var use in uses) Assert.Throws<ObjectDisposedException>(use);
+    }
+
+    [Fact]
+    public void KindsLinkedThroughASecondComponentKeepTheirSumsApart()
+    {
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(90, false, null, (0, 3, new TideClip { To = 5 })), Libraries.Line(300, false, null, (200, 203, new MastClip { To = 9 })),
+            Libraries.Line(20, true, null, (0, 10, new RopeClip { By = 2 })), Libraries.Line(33, true, null, (0, 30, new RopeClip { By = 1 }))));
+        using var table = new OnDemandTable<HarborView>(world, 4);
+        using var once = new OnDemandTable<HarborView>(world, 4);
+        for (var tick = 0; tick < 2000; tick++)
+        {
+            if (tick % 50 == 0 && tick < 200)
+                for (ushort n = 1; n <= 4; n++) { table[tick / 50].Start(n); once[tick / 50].Start(n); }
+            table.Tick();
+            once.Tick();
+            for (var e = 0; e < 4; e++) table.Read<HarborView>(e);
+        }
+        for (var e = 0; e < 4; e++) Assert.Equal(once.Read<HarborView>(e), table.Read<HarborView>(e));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void AReadAfterALongTimeCostsNoMoreWhenOneKindReplacesWhatAnotherAdds(int sets)
+    {
+        var lines = Enumerable.Range(0, sets).Select(n => Libraries.Line(90 + 7 * n, n % 2 == 1, null, (n, n + 3, new SetMixClip { To = 5 + n })))
+            .Append(Libraries.Line(50, false, null, (2, 4, new ClearMixClip())))
+            .Append(Libraries.Line(20, true, null, (0, 10, new BoostMixClip { By = 2 }))).Append(Libraries.Line(33, true, null, (0, 30, new BoostMixClip { By = 1 }))).ToArray();
+        using var world = new TimelineWorld(Libraries.Of(lines));
+        using var table = new OnDemandTable<MixView>(world, 1, 32);
+        using var once = new OnDemandTable<MixView>(world, 1, 32);
+        for (var n = 1; n <= lines.Length; n++) { table[0].Start((ushort)n); once[0].Start((ushort)n); }
+        for (var i = 0; i < 2_000_000; i++) { table.Tick(); once.Tick(); }
+        table.Read<Mix>(0);
+        var watch = Stopwatch.StartNew();
+        for (var i = 0; i < 2000; i++) { table.Tick(); once.Tick(); table.Read<Mix>(0); }
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 5);
+        Assert.Equal(once.Read<Mix>(0), table.Read<Mix>(0));
     }
 
     [Fact]
