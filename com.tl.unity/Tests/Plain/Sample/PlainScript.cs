@@ -2,11 +2,11 @@ namespace PlainGame
 {
     public static class PlainScript
     {
-        public const ulong Pinned = 1867969904313319101UL;
+        public const ulong Pinned = 15725445039105234513UL;
         public const int Rows = 4;
         public const int Steps = 600;
         public const ulong EventsPinned = 11390137040212972464UL;
-        public const ulong CrossPinned = 18203033662959831980UL;
+        public const ulong CrossPinned = 11056694417020996524UL;
 
         static uint Next(ref uint state)
         {

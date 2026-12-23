@@ -568,7 +568,7 @@ namespace KindGame
             Steps(5);
             var up = _game.Motion(0).Y;
             Assert.AreEqual(5 * 6f, up);
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 5; i++)
                 _game.Step(false);
             Assert.AreEqual(0, _game.Slots(0)[0].Tick);
             Assert.AreEqual(0f, _game.Motion(0).Y);

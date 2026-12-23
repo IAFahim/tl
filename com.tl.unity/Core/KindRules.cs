@@ -214,13 +214,8 @@ public static unsafe class KindRules
                 live = true;
                 continue;
             }
-            else if (s->Rate != 0)
+            else if (s->Rate != 0 && !PlaybackRules.Once(in *s))
             {
-                if (PlaybackRules.Moves(flags, stepDir > 0) && !PlaybackRules.Turns(ref *s) && s->Rate == 0)
-                {
-                    i--;
-                    continue;
-                }
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 return TickRatedFrom(in t, slots, count, ref rows, row, i, stepDir, live);
             }
@@ -236,7 +231,6 @@ public static unsafe class KindRules
         var limits = stackalloc byte[PlaybackTable.MaxSlots];
         var used = stackalloc byte[PlaybackTable.MaxSlots];
         var starts = stackalloc ushort[PlaybackTable.MaxSlots];
-        var turns = stackalloc bool[PlaybackTable.MaxSlots];
         ushort capacity = 0;
         var depth = 1;
         for (var i = from; i < count; i++)
@@ -244,12 +238,8 @@ public static unsafe class KindRules
             var s = slots + i;
             used[i] = 0;
             starts[i] = capacity;
-            var rated = s->Timeline != 0 && s->Rate != 0 && PlaybackRules.Moves(s->Flags, stepDir > 0);
-            turns[i] = rated && PlaybackRules.Turns(ref *s);
-            rated &= s->Rate != 0;
+            var rated = s->Timeline != 0 && s->Rate != 0 && !PlaybackRules.Once(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
             var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
-            if (crossings == 0) turns[i] = false;
-            else if (turns[i]) crossings++;
             capacity += (ushort)crossings;
             limits[i] = rated ? (byte)crossings : byte.MaxValue;
             depth = Math.Max(depth, crossings);
@@ -268,12 +258,8 @@ public static unsafe class KindRules
                 }
                 if (limit == 0) { live = true; continue; }
                 if (j >= limit) continue;
-                PlaybackFlags landed = 0;
-                var moving = true;
-                if (j != 0 || !turns[i]) moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
-                else if (PlaybackRules.Stay(ref *s)) landed = Began | ReenterPending;
-                else Cross(in t, ref rows, row, i, s, Direction(s->Flags, stepDir));
-                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags | landed, Slot = (byte)i, Substep = j };
+                var moving = TickSlot(in t, ref rows, row, i, s, stepDir, j);
+                copies[starts[i] + used[i]++] = new KindCrossing { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = j };
                 if (!moving || (s->Flags & (Ended | Paused)) != 0) limits[i] = (byte)(j + 1);
                 live |= moving;
             }
@@ -283,13 +269,6 @@ public static unsafe class KindRules
                 copies[samples++] = copies[starts[i] + j];
         rows.Sampled(row, samples);
         return live || samples != 0;
-    }
-
-    static void Cross<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int dir) where TRows : struct, IKindRows
-    {
-        NoPulseSink none = default;
-        FastHits hits = default;
-        QueueCrossing(in t, ref rows, row, i, s, dir, 0, 0, ref hits, ref none);
     }
 
     public static bool TickSlot<TRows>(in KindTables t, ref TRows rows, int row, int i, Playback* s, int stepDir) where TRows : struct, IKindRows
@@ -315,6 +294,19 @@ public static unsafe class KindRules
             s->Flags |= Began;
             return true;
         }
+        if (PlaybackRules.Turns(ref *s))
+        {
+            if ((s->Flags & StartPending) != 0)
+            {
+                s->Flags &= ~StartPending;
+                goto moves;
+            }
+            if ((s->Flags & ReenterPending) != 0) return true;
+            s->Flags &= ~Began;
+            QueueCrossing(in t, ref rows, row, i, s, Direction(s->Flags, stepDir), substep, fastMask, ref hits, ref pulse);
+            return true;
+        }
+    moves:
         if ((s->Flags & (Began | ReenterPending)) == (Began | ReenterPending)) s->Flags &= ~ReenterPending;
         s->Flags &= ~Began;
         if (PlaybackRules.IsParked(s->Flags) && !PlaybackRules.Unpark(ref *s, stepDir > 0)) return true;

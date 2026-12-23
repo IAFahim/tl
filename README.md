@@ -988,7 +988,7 @@ Open the SubScene (tick the checkbox next to it in the Hierarchy) and press Play
 
 Three controls: **Reverse** one timeline, **World rewind** (everything runs backward one tick per step), **Speed** per timeline or channel.
 
-When time turns around, the first step undoes the tick it turned on, tick zero included. As many steps back as you went forward undo every tick.
+When time turns around, the first step undoes the tick it turned on, tick zero included. Each step back undoes one step: seven up and six back leaves your sums and one-shots as they were after one step.
 
 To go back whatever your code does, and to bring back destroyed entities, add a [rewind buffer](com.tl.unity/Documentation~/REWIND-AND-SPEED.md#the-rewind-buffer): it remembers the last 1,000 ticks, or as many as you ask for.
 

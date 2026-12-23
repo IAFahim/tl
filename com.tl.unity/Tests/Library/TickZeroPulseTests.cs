@@ -26,6 +26,9 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step(false);
             game.AssertSlot(0, 0, 0);
             game.AssertEffects(0, 2);
         }
@@ -39,6 +42,9 @@ namespace Tl.Unity.Library.Tests
             game.AssertSlot(0, Source, 0);
             game.AssertEffects(3, 1);
 
+            game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
             game.Step(false);
             game.AssertSlot(0, Source, 3);
             game.AssertEffects(0, 2);
@@ -59,6 +65,9 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step(false);
             game.AssertSlot(0, Predecessor, 1);
             game.AssertEffects(0, 2);
         }
@@ -73,6 +82,9 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Reverse(Source);
+            game.Step();
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
             game.Step();
             game.AssertSlot(0, Source, 0);
             Assert.IsTrue(PlaybackRules.IsParked(game.Slot(0).Flags));
@@ -95,13 +107,17 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(6, 2);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 2, 42);
+            game.AssertSlot(1, Source, 0, 7);
+            game.AssertEffects(3, 3);
+            game.Step(false);
             game.AssertSlot(0, Source, 1, 42);
             game.AssertSlot(1, 0, 0);
             game.AssertEffects(3, 3);
 
             game.Start(Source, 9);
             game.Step();
-            game.AssertSlot(0, Source, 2, 42);
+            game.AssertSlot(0, Source, 1, 42);
             game.AssertSlot(1, Source, 0, 9);
             game.AssertEffects(6, 4);
         }
@@ -152,6 +168,9 @@ namespace Tl.Unity.Library.Tests
                 game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
                 return;
             }
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(edit == Edit.RebindParameter ? -2 : 0, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
+            game.Step(false);
             game.AssertSlot(0, 0, 0);
             game.AssertEffects(edit == Edit.RebindParameter ? -2 : 0, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
 

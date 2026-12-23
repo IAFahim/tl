@@ -210,12 +210,11 @@ namespace KindGame
             Assert.AreEqual(3, Steps(game, 0));
             Assert.AreEqual(8, Tick(game, 0));
             game.Step(false);
-            Assert.AreEqual(7, Tick(game, 0));
-            Assert.AreEqual(0, Steps(game, 0));
-            game.Step(false);
-            Assert.AreEqual(6, Tick(game, 0));
+            Assert.AreEqual(8, Tick(game, 0));
             Assert.AreEqual(Expected(game, 0, false, 3), Steps(game, 0));
             Assert.Greater(Steps(game, 0), 0);
+            game.Step(false);
+            Assert.AreEqual(7, Tick(game, 0));
             game.Start(0, KindWorld.Jump);
             game.Step(false);
             Assert.AreEqual(0, Steps(game, 0));

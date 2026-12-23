@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
 
 namespace Tl.Gen.Unity
@@ -28,7 +29,7 @@ namespace Tl.Gen.Unity
         {
             var index = -1;
             for (var a = 0; a < assignments.Count; a++)
-                if (assignments[a].System.TypeName == model.Namespace + "." + model.SystemTypeName || assignments[a].System.TypeName == model.SystemTypeName)
+                if (assignments[a].System.TypeName == model.Namespace + "." + model.SystemTypeName || assignments[a].System.TypeName == model.SystemTypeName || model.Namespace == UnitySystemReader.GlobalSpace && assignments[a].System.TypeName == "global::" + model.SystemTypeName)
                     index = a;
             return index;
         }
@@ -52,9 +53,19 @@ namespace Tl.Gen.Unity
         static bool FoldsPulses(ITypeSymbol kind)
         {
             foreach (var attribute in kind.GetAttributes())
-                if (attribute.AttributeClass?.ToDisplayString() == "Tl.TimelineKindAttribute")
+                if (attribute.AttributeClass?.ToDisplayString() == "Tl.TimelineKindAttribute" || NewStyle.IsKindAttribute(attribute.AttributeClass))
                     foreach (var pair in attribute.NamedArguments)
                         if (pair.Key == "FoldsPulses" && pair.Value.Value is true)
+                            return true;
+            return false;
+        }
+
+        static bool AsksForNoInline(ITypeSymbol kind)
+        {
+            foreach (var attribute in kind.GetAttributes())
+                if (NewStyle.IsKindAttribute(attribute.AttributeClass))
+                    foreach (var pair in attribute.NamedArguments)
+                        if (pair.Key == "Inline" && pair.Value.Value is int value && value <= 0)
                             return true;
             return false;
         }
@@ -72,6 +83,10 @@ namespace Tl.Gen.Unity
                         context.ReportDiagnostic(Diagnostic.Create(
                             new DiagnosticDescriptor("TLUNITY9108", "FoldsPulses not supported", "Kind '{0}' sets FoldsPulses; Unity does not fold game pulses and applies each one, so the result differs from .NET where the fold differs from the kind's combine.", "Tl.Unity", DiagnosticSeverity.Warning, true),
                             kindType.Locations.FirstOrDefault() ?? Location.None, kind.Name));
+                    if (UnityLayout.Resolve(compilation, kind.TypeName) is { } sized && AsksForNoInline(sized))
+                        context.ReportDiagnostic(Diagnostic.Create(
+                            new DiagnosticDescriptor("TLUNITY9111", "Inline needs 1 or more", "Kind '{0}' sets Inline to less than 1, which Unity ignores: the kind gets the default size. Use Inline = 1 for the smallest buffer, or remove Inline.", "Tl.Unity", DiagnosticSeverity.Warning, true),
+                            sized.Locations.FirstOrDefault() ?? Location.None, kind.Name));
                     byName[kind.TypeName] = kind;
                 }
                 foreach (var consumer in assignment.Consumers)

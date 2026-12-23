@@ -100,7 +100,7 @@ namespace Tl.Unity.Tests
             Assert.AreEqual(20, TickOf(Loop));
             _entities.GetBuffer<TimelineRequest>(_row).Reverse(Loop, true);
             Steps(1);
-            Assert.AreEqual(19, TickOf(Loop));
+            Assert.AreEqual(20, TickOf(Loop));
             _entities.GetBuffer<TimelineRequest>(_row).Reverse(Loop, false);
             _entities.GetBuffer<TimelineRequest>(_row).SetSpeed(Loop, 32);
             Steps(1);

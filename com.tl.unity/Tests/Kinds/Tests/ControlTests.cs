@@ -97,9 +97,9 @@ namespace KindGame
             Expect(6, 7f, 42f, 9);
             Send(0, TimelineRequest.Reverse(0, KindWorld.Jump, true));
             Steps(1);
-            Expect(5, 5f, 30f, 19);
+            Expect(6, 6f, 36f, 19);
             Assert.AreEqual(7, _game.Slots(1)[0].Tick);
-            Steps(5);
+            Steps(6);
             Expect(0, 0f, 0f, 20);
             _game.StopAll(1);
             Steps(3);
@@ -144,7 +144,7 @@ namespace KindGame
             Expect(8, 6f, 36f, -1);
             Send(0, TimelineRequest.ReverseChannel(0, Locomotion, true));
             Steps(1);
-            Expect(7, 4f, 24f, -1);
+            Expect(8, 5f, 30f, -1);
         }
     }
 }

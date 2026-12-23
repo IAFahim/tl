@@ -60,7 +60,6 @@ public sealed partial class TimelineWorld
         if (players is null) throw new ArgumentNullException(nameof(players));
         var kinds = players.Kinds ?? throw new InvalidOperationException("Tick needs a KindStore attached to the PlaybackTable; use Advance for kind-free playback.");
         ApplyRequests(players, forward, true);
-        players.Face(forward);
         kinds.TickPass(forward, workers);
     }
 
@@ -71,11 +70,10 @@ public sealed partial class TimelineWorld
         SyncPlaybacks(players);
         var timelines = _view.Timelines;
         ClosingList.Clear(players.Closing);
-        players.Time += forward ? 1 : -1;
+        if (!players.Face(forward)) players.Time += forward ? 1 : -1;
         players.Steps++;
         if (timelines == null) return;
         var count = _view.TimelineCount;
-        players.Face(forward);
         if (players.Lazy(!_glideViewEscaped, forward)) { AdvanceLazy(players, timelines, count, forward); players.Judge(); }
         else
             for (var w = 0; w < players.PlayingWords; w++)
@@ -177,10 +175,7 @@ public sealed partial class TimelineWorld
     static unsafe AdvanceResult AdvanceSlot(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
         if (slot->Rate != 0 && Moves(slot->Flags, forward))
-        {
-            var turns = Turns(ref *slot);
-            if (slot->Rate != 0) return AdvanceRated(players, entity, index, slot, timelines, count, forward, turns);
-        }
+            return AdvanceRated(players, entity, index, slot, timelines, count, forward);
         var result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);
         if (result == Removed) players.RemoveSlot(entity, index);
         return result;
@@ -203,17 +198,10 @@ public sealed partial class TimelineWorld
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward, bool turns)
+    static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
         var crossings = Cross(ref *slot);
         var saved = stackalloc Playback[16];
-        if (turns && crossings != 0)
-        {
-            var landed = Stay(ref *slot);
-            saved[0] = *slot;
-            if (landed) saved[0].Flags |= ReenterPending;
-            ClosingList.Add(players.Closing, entity, ~index, in saved[0]);
-        }
         for (var i = 0; i < crossings; i++)
         {
             var result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);

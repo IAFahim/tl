@@ -190,7 +190,7 @@ namespace Tl.Unity.Library.Tests
             Assert.AreEqual(kept, previous.Generation == current.Generation, "published generation");
             Assert.AreEqual(kept, game.Entities.GetBuffer<PlaybackSideState>(row, true).Length != 0, "saved history");
 
-            if (edit == "successor") game.Step(false);
+            if (edit == "successor" || kept) game.Step(false);
             game.Step(false);
             Assert.AreEqual(kept, Array.Exists(game.Slots(0), slot => slot.Timeline == KindWorld.Vault));
             for (var i = 0; i < 3; i++) game.Step(false);
@@ -310,6 +310,8 @@ namespace Tl.Unity.Library.Tests
 
             if (removeParameters) game.Entities.SetComponentData(holder, default(TimelineParams));
             else parameters.SetLayout(0, 0);
+            game.Step(false);
+            Assert.AreEqual(KindWorld.Waltz, game.Slots(0)[0].Timeline);
             game.Step(false);
             Assert.AreEqual(KindWorld.Vault, game.Slots(0)[0].Timeline);
             Assert.AreEqual(3, game.Slots(0)[0].Tick);
@@ -511,7 +513,8 @@ namespace Tl.Unity.Library.Tests
             for (var step = 0; step < 6; step++)
             {
                 game.Step(false);
-                CollectionAssert.AreEqual(game.Slots(1), game.Slots(0));
+                if (step != 0) CollectionAssert.AreEqual(game.Slots(1), game.Slots(0));
+                Assert.AreEqual(SlotHash(game.Rows[1]), SlotHash(game.Rows[0]));
                 Assert.AreEqual(game.Motion(1), game.Motion(0));
                 Assert.AreEqual(game.Stamina(1), game.Stamina(0));
                 Assert.AreEqual(KindWorld.Waltz, game.Slots(0)[0].Timeline);

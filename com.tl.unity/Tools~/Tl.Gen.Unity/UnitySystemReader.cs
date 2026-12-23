@@ -8,13 +8,15 @@ namespace Tl.Gen.Unity
 {
     internal static class UnitySystemReader
     {
+        internal const string GlobalSpace = "global::Tl.Unity.Generated";
+
         internal static UnitySystemModel? Read(SemanticModel model, StructDeclarationSyntax syntax, CancellationToken cancel)
         {
             if (model.GetDeclaredSymbol(syntax, cancel) is not INamedTypeSymbol symbol)
                 return null;
             var ns = symbol.ContainingNamespace is INamespaceSymbol space && !space.IsGlobalNamespace
                 ? space.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                : "global::Tl.Unity.Generated";
+                : GlobalSpace;
             var columns = new List<UnityColumn>();
             var contexts = new List<UnityContext>();
             var events = new List<UnityContext>();

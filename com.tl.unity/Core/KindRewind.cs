@@ -17,7 +17,7 @@ public sealed unsafe partial class KindStore
     {
         if (_pack == null) return;
         _pack->Return(_pack->Clock + by, _pack->Backward);
-        _packMoved = _packStep + 1;
+        _packTurned = _packStep + 1;
         _packLive = _packLists = _packOwed = 0;
         for (var w = 0; w < _players.PlayingWords; w++)
         {

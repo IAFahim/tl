@@ -12,11 +12,20 @@ Tl runs the timeline backward for you. Whether *your game state* comes back depe
 
 ## 1. Turning around undoes the tick you turn on
 
-When a playback or the whole world turns around, the first step in the new direction crosses the tick it stands on, and then moves. So the last tick that was played is undone first, tick zero included: its clip starts and ends, markers and per-tick values run once more with `frame.Direction` at -1. As many steps back as you went forward undo every tick. Turning forward again plays the tick again.
+When a playback or the whole world turns around, the first step in the new direction plays the tick it stands on once more, the other way, and stays there. Every step after that moves and plays the tick it lands on. So one step back undoes exactly what the last step played, tick zero included: its clip starts and ends, markers and per-tick values run once more with `frame.Direction` at -1.
+
+Go seven steps up and six back, and your sums and one-shots are what they were after one step. Turning forward again plays the same ticks again.
+
+While going back, the playback's `Tick` reads one higher than it did that many steps ago. A value that is set each tick, such as a pose, therefore holds still for one step when you turn. Steps that a finished playback waited at its end can't be counted back. The [rewind buffer](#the-rewind-buffer) is exact for those too.
 
 A game pulse sent through `KindPulses` applies once. A pulse whose kind is disabled at delivery is dropped. Re-enabling the kind does not replay it.
 
-A library without kinds has nothing to undo, so there a playback that turns around only moves.
+What happens at the start depends on what you turned:
+
+- **The whole world runs backward:** after as many steps back as the playback has played, everything it did is undone and it stands on its first tick. Going forward again plays it from there. One tick further back is before its start, so the playback is removed: it did not exist yet. Start it again as you did the first time, or use the rewind buffer.
+- **Only one timeline runs backward (`Reverse`):** time still runs on, so the playback waits at tick 0 (a looping one wraps) and plays on when you turn it forward.
+
+A slow timeline (0.25x) that turns around before it has played its first tick has nothing to undo, so it undoes nothing.
 
 ## 2. A value summed every tick goes back only if you sign it
 
