@@ -129,7 +129,7 @@ The scene has two clips on one track: ticks 30 to 60 (Distance 5, stay) and 90 t
 
 ### Add a sideways move
 
-Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. Skip one and Tl still compiles, but that part stays 0 and nothing tells you why.
+Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. They belong together: leave one out and the project does not compile, and the error names what is missing (`TLGEN104` when the track and the kind disagree about the value type).
 
 **1. Carry both numbers together.** Gives you: one move with two parts, so one kind and one write, not two of each.
 
@@ -213,7 +213,7 @@ tick  position (x, y, z)
 
 In the Hello Tl scene the cube starts at y = 0.5, so there you will see `(5, 0.5, -2)`. Only x and z are changed.
 
-**If the side stays 0,** one of these is missing: the track still returns the old `float` (step 3), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline. The complete console version, with a test that checks the output above, is [`demos/hello-side`](https://github.com/IAFahim/tl/tree/main/demos/hello-side).
+**If the side stays 0,** one of these is missing: the track does not put `frame.Clip.Side` into the `Move` (step 3, and warning `TLGEN113` says the field is never read), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline. The complete console version, with a test that checks the output above, is [`demos/hello-side`](https://github.com/IAFahim/tl/tree/main/demos/hello-side).
 
 
 
@@ -351,7 +351,7 @@ public struct TeleportClip { public float Distance; public bool ComeBack; }
 public struct TeleportTrack : ITlTrack<TeleportClip> { ... }
 ```
 
-- `ITlTrack<TeleportClip>` is the link: **this track handles that clip type**. One track type per clip type.
+- `ITlTrack<TeleportClip>` is the link: **this track handles that clip type**. One track type per clip type is the usual shape. If two track types take the same clip type, both run.
 - A track has **no data of its own**. Everything it needs is on the clip. (See 13.)
 - It contains static methods. Each carries an attribute that says where the value goes:
   - `[Feeds(typeof(SomeKind))]`: called **every tick the clip is active**, returns that tick's value.
@@ -372,7 +372,7 @@ public struct TeleportKind
 
 A kind is one rule for one thing (teleport, health, wind). Many clips and tracks can feed it. Two functions:
 
-- `Combine(ref T total, in T next)`: how two values merge (usually `total += next`). Only needed when values merge.
+- `Combine(ref T total, in T next)`: how two values merge (usually `total += next`). Every kind needs it, except with `Mode = Each`.
 - `Apply(in T total, ref YourColumn column)`: writes the result into your column. The type `T` (here `float`) is whatever your tracks return. The second parameter names the column.
 
 Tl wires track, kind and column **by types**, not by names or registration: the value type `T` must be the same in the track's return, `Combine` and `Apply`. `T` can be `int`, `float`, `float3` or any unmanaged struct.
@@ -392,7 +392,7 @@ Tl wires track, kind and column **by types**, not by names or registration: the 
 | `Combine` (default) | merge everything into one value, then `Apply` once | "the total wind right now" |
 | `Each` | `Apply` once **per pulse**, never merged | three hits on one tick must each count |
 
-**`Order`: which kind runs first** (7.4). The attribute also has `Group`, `FoldsPulses`, `Inline` and `GamePulses`; they are tuning options not needed to start.
+**`Order`: which kind runs first** (7.4). The attribute also has `Group`, `FoldsPulses`, `Inline`, `GamePulses`, `Associative`, `Combine` and `Priority`; they are tuning options not needed to start.
 
 ### 3.4 Column (`[TlState]`): "where is the result stored?"
 
@@ -416,7 +416,7 @@ public partial struct Teleported { public float Offset; }
 |---|---|
 | `frame.Clip` | **your clip struct**, with the designer's numbers |
 | `frame.Direction` | `+1` going forward, `-1` when time runs backward (use it, chapter 10) |
-| `frame.Progress` | 0 to 1 across the clip |
+| `frame.Progress` | 0 on the clip's first tick, just under 1 on its last (`WithinClip / ClipLength`) |
 | `frame.Tick`, `frame.WithinClip`, `frame.ClipLength` | the timeline tick, ticks since the clip started, the clip's length |
 | `frame.TrackIndex` | which track in the timeline (a number only) |
 
@@ -488,7 +488,7 @@ tick 49 : 140     (from tick 30 both: 2 + 3 = 5 per tick for 20 ticks => +100)
 
 **Why this helps:** two effects that overlap simply add. You wrote no code for "what if two winds overlap".
 
-The value can be a struct. Replace `float` with your own `struct Push { public float X; public float Y; }` in the track's return, `Combine` and `Apply` and nothing else changes.
+The value can be a struct. Replace `float` with your own `struct Push { public float X; public float Y; }` in the track's return, `Combine` and `Apply`, add `X` and `Y` there field by field, and give the column a field for each.
 
 ---
 
@@ -756,10 +756,10 @@ What to know about overlaps on one track:
 ```csharp
 [Feeds(typeof(HazardKind))]
 public static float HazardClipToDamageThisTick(in TlFrame<HazardClip> frame, in PlayerPush playerPush)
-    => playerPush.Total * frame.Clip.DamagePerPush;
+    => playerPush.TotalPushedSoFar * frame.Clip.DamagePerPush;
 ```
 
-Measured, a wind kind writes `PlayerPush` and a hazard kind reads it (both clips start at tick 10, 10 push per tick, 0.1 damage per push):
+Measured, a wind kind writes `PlayerPush` and a hazard kind reads it (both clips cover ticks 10 to 20, 10 push per tick, 0.1 damage per push, health starts at 100):
 
 | Tick | Wind `Order = 0`, Hazard `Order = 1` | Wind `Order = 1`, Hazard `Order = 0` |
 |---|---|---|
@@ -780,7 +780,7 @@ Use the usual `[UpdateAfter]`, `[UpdateBefore]`, or `OrderLast` in `TlSimulation
 
 Select the Timeline **asset**: the Inspector has a **Tl** section with **Channel**, **When it ends** and **Play next**. On the object's **Playable Director** the **Tl** foldout has **Also Plays** (extra timelines this object can start; tick **Play On Awake** on a row to start it with the scene, 7.1) and lists **Plays**.
 
-**Unity's own Wrap Mode on the Playable Director is ignored by Tl.** Only Tl's **When it ends** counts. (Stored in a hidden marker named **Tl Settings** at time 0 on the timeline.)
+**Unity's own Wrap Mode on the Playable Director is ignored by Tl.** Only Tl's **When it ends** counts. (Stored in a marker named **Tl Settings** at time 0 on the timeline.)
 
 ### 8.2 When it ends
 
@@ -807,7 +807,7 @@ public struct StartIt : IComponentData { public Tl.TlTimeline Timeline; }   // t
 void Execute(in StartIt startIt, DynamicBuffer<TimelineRequest> requests) => requests.Start(startIt.Timeline);
 ```
 
-`timeline` is either a `TlTimeline` (an asset a designer dragged in) or a library id (`ushort`): `library.Find("healing_hand")` on the `TlLibrary` (main thread) gives the id of a timeline by its own name; inside a Burst job use the `TlLibraryIndex` singleton: `index.IdOf("healing_hand")`, or `requests.Start(in index, "healing_hand")`, which returns false when no loaded timeline has that name. Every call takes the entity (its buffer), then the timeline or channel, then the rest, the same order as tl's .NET `PlaybackTable`:
+`timeline` is either a `TlTimeline` (an asset a designer dragged in) or a library id (`ushort`): `library.Find("healing_hand")` on the `TlLibrary` (main thread, `SystemAPI.GetSingleton<TlLibraryHandle>().Library`) gives the id of a timeline by its own name; inside a Burst job use the `TlLibraryIndex` singleton: `index.IdOf("healing_hand")`, or `requests.Start(in index, "healing_hand")`, which returns false when no loaded timeline has that name. Every call takes the entity (its buffer), then the timeline or channel, then the rest, the same order as tl's .NET `PlaybackTable`:
 
 | Call | Does | tl .NET (`PlaybackTable`) |
 |---|---|---|
@@ -841,7 +841,7 @@ public partial struct StompTheAimOnACue : IJobEntity
 }
 ```
 
-Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are refilled every tick, so a reader at frame rate misses ticks) and schedule it with `Schedule`, not `ScheduleParallel` (two casters may aim at one target), or record into an `EntityCommandBuffer` that plays back before the next tick. The request lands on the next tick and the target's kinds apply it there. Take the id once from `library.Find("healing_hand")` or bake it from a `TlTimeline` field. `global::Tl.TlRequests.Start(buffer, id)` is the extension `buffer.Start(id)` written out, for files where `using Tl;` would make `Playback` ambiguous. A start the target cannot hold (its kinds do not cover the timeline) is dropped and counted in `TimelineKindTick.DroppedStarts`; with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` throws at the end of that step and Unity logs the exception.
+Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are refilled every tick, so a reader at frame rate misses ticks) and schedule it with `Schedule`, not `ScheduleParallel` (two casters may aim at one target), or record into an `EntityCommandBuffer` that plays back before the next tick. The request lands on the next tick and the target's kinds apply it there. Take the id once from `library.Find("healing_hand")` or bake it from a `TlTimeline` field. `global::Tl.TlRequests.Start(buffer, id)` is the extension `buffer.Start(id)` written out, for files where `using Tl;` would make `Playback` ambiguous. A start the target cannot hold (no Unity system runs one of the timeline's kinds, the object already plays 256 timelines, or the id is past the library) is dropped and counted in `TimelineKindTick.DroppedStarts`; with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` throws at the end of that step and Unity logs the exception.
 
 ### 8.5 Curves, markers, baking
 
@@ -849,7 +849,7 @@ Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are 
 - A `TlText` clip or marker field is a text box in the Inspector. The clip holds an 8-byte key, and the baked library stores the string once. Read it on the main thread with `library.Text(clip.Line)`, or in Burst with `LibraryViewReader.Text(in timelineLibrary.View, clip.Line)`, which gives the UTF-8 bytes. An empty box is `TlText.None`.
 - A marker is a point (not a stretch) on the timeline. Write `struct Bell : IMarker<BellMarker>` with a `[Pulse(typeof(MyKind), On = ClipEvent.Marker)]` method taking `MarkerFrame<BellMarker>`. See the Inventory pack's `PickupMarker`.
 - Need extra components for a clip? Write `ITlBaker<TClip>` and call `baker.AddComponent<T>()`, `AddBuffer<T>()`, `AddBlob(...)`.
-- Ticks per second (default 60) are in Project Settings > **Tl**. Clip times round to whole ticks.
+- Tl runs at 60 ticks per second; Project Settings > **Tl** shows the rate and you cannot change it. Clip times round to whole ticks.
 
 ### 8.6 Look inside while you work
 
@@ -1026,7 +1026,7 @@ The first four pieces of `Teleport.cs` use only `using Tl;`, so they are plain C
 
 **The recipe** (this is how the Hello Tl example was run outside Unity):
 
-1. **Export from Unity:** menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON** also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.
+1. **Export from Unity:** select the Timeline assets in the Project window, then menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON**, with the objects selected in the Hierarchy, also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.
 2. **A console project** that references `Tl.Core` and the Tl code generator from https://github.com/IAFahim/tl (MIT), and contains your `Teleport.cs`.
 3. **Run it:**
 
@@ -1052,7 +1052,7 @@ Things to know:
 - **Timeline ids** follow the timelines' **name order** in a library baked on .NET, and the order timelines stream in on Unity (`TlLibrary.FromBytes` keeps the baked order). Adding a timeline can renumber them. Look them up by name with `world.Find(name)` (.NET) and `library.Find(name)` (Unity) rather than keeping ids.
 - You can bake without Unity: `tl bake tl.project.json -o game.tlib --assembly YourGame.dll` (the `tl` command line tool from the tl repository).
 - The exported library contains the kinds of the whole Unity project, so its size depends on what else is in that project. The behaviour for your timeline is the same.
-- **Prove two hosts agree: the state hash.** `Tl.TlStateHash` hashes every playback and every column after each step. Same scene, same hash, in `tl run`, in Unity (Burst), and in IL2CPP and CoreCLR players (tested with the Inventory, Stats and Crowd scenes). Use it in your own tests: run N steps, assert the hash.
+- **Prove two hosts agree: the state hash.** `Tl.TlStateHash` hashes every playback and every column after each step. Same scene, same hash, in `tl run`, in Unity (Burst), and in IL2CPP and CoreCLR players (tested with the Inventory and Stats scenes; the Crowd scene is tested in `tl run` and the Unity editor). Use it in your own tests: run N steps, assert the hash.
 - **Scenes without an engine:** `tl run scene.json --steps N --assembly Game.dll` plays a scene file (entities, starting columns, `play`, `requests`, world `direction`) and prints the hash. It accepts `SetSpeed`.
 
 **What still differs between the hosts, and why** (everything else, the verbs in 8.4, kinds, pulses and event order, is the same; tl's `docs/playback-control.md` has the long form):
@@ -1066,12 +1066,12 @@ Things to know:
 | Game pulse sender | `DamageKind.Pulses(kinds)`, taken once | `DamageKind.Pulses(writer)` per job | the .NET sender holds a managed handle |
 | Generated sender for a derived kind (`Sum<T>`, `Set<T>`) | none; `kinds.Pulses<T>("Tl.Derived.<Name>")` | `Tl.Derived.<Name>Kind.Pulses(writer)` | tl's source budget |
 | One entity's events | `drained.Of(entity)` after `events.Drain()` | `DynamicBuffer<TimelineEvent<T>>` | same run (slot order, then raise order); `Record.Entity` and `Record.Sequence` are host-specific |
-| Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else fits no system and warns `TLGEN117` | ECS components |
-| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | open in IAFahim/tl#665 |
+| Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else does not compile: error `TLGEN105` and warning `TLGEN117` | ECS components |
+| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | not built in Unity |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
-| `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | open: Unity has no folding sender yet |
+| `FoldsPulses` | game pulses fold | accepted, not folded; `[TimelineKind]` warns `TLUNITY9108`, `[TlKind]` says nothing | Unity has no folding sender yet |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind groups | run | skipped, TLUNITY9104 | |
+| Kind `Group` | the kinds share one table per entity | each kind keeps its own buffer; no Unity test covers it | it changes where values are stored, not which kinds run |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `DroppedStarts`, so `TL_CHECKED` throws at the end of the step | a job cannot throw; each buffer is read inside the tick job |
 | Checked builds (throw on a start the entity cannot hold) | `Debug` or `-p:TlChecked=true` | scripting define `TL_CHECKED` | |
@@ -1089,14 +1089,14 @@ Things to know:
 | Value starts at 0 though you wanted 100 | a `[TlState]` is added with `default` | add your own baker that sets it |
 | Unity's Wrap Mode does nothing | Tl ignores it | use **When it ends** on the Timeline asset (8.1) |
 | Pressing Play twice gives two copies | no channel set: playbacks stack | set a **Channel**, or Stop first |
-| `TLUNITY9107` | `[TlState]` struct not `partial`, nested, or in the global namespace | make it a `partial struct` directly in a namespace |
+| `TLUNITY9107` | `[TlState]` struct not `partial`, or nested in another type | make it a `partial struct` that is not inside another type |
 | Warning "plays a timeline that feeds X, but no Unity system runs it" | the kind's code did not compile | fix the compile errors; check the **Console** |
 | Object invisible | project is Built-in render pipeline; SubScene objects need URP/HDRP | create the project from **Universal 3D** |
 | Nothing plays | the object with the Playable Director is not inside a **SubScene** | put it in a SubScene |
 | Pulse at clip end fires "early" | `ClipEvent.End` fires on the clip's **last tick** (119 for a clip ending at 120) | account for it |
 | A kind sees last tick's value from another kind | it ran first | set `Order` (7.4) |
 | Codegen errors in your `IJobEntity` | your namespace starts with `Tl` | name your namespace something else |
-| `OnClipStart` events missed at 2x | Unity event methods run once per step | use `[Pulse]` |
+| `Playback.Tick` holds a number you do not expect | the object is packed (`TimelineJobs.Fused`) or has a `TimelineClock`, and its slots store a phase | read slots with `TimelineTicks.Read` |
 | .NET: wrong timeline plays | ids follow name order and a timeline was added | keep ids in one place |
 | Two playbacks of the same timeline after a world rewind | rewind can step back into the previous timeline in a **Next** chain | Stop all, then replay |
 | Authoring component ignored | class name differs from its file name, or it is in an Editor assembly | one class per file, runtime assembly (chapter 9.2) |
@@ -1215,9 +1215,9 @@ Track   ITlTrack<Clip>                  turns one clip into a value
           [Feeds(typeof(Kind))]           every tick the clip is active
           [Pulse(typeof(Kind), On = ClipEvent.Start | End | Marker)]   once at that point
 Kind    [TlKind(Accepts = Spans|Pulses|Both, Mode = Combine|Each, Order = n)]
-          Combine(ref T total, in T next)       merge (only if values merge)
+          Combine(ref T total, in T next)       merge (not with Mode = Each)
           Apply(in T total, ref Column col)     write the result
-Column  [TlState] partial struct in a namespace, starts at 0, added only where a kind reaches it
+Column  [TlState] partial struct, not nested, starts at 0, added only where a kind reaches it
 Order   per tick: tracks, then kinds (by Order), then your systems (OrderLast)
 Rewind  sign values with frame.Direction. Tick-zero pulses stay applied on backward exit.
 Stack   clips on different tracks or timelines: Combine adds them
