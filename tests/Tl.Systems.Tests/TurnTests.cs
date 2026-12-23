@@ -297,6 +297,40 @@ public sealed unsafe class TurnTests
     }
 
     [Theory]
+    [InlineData(Arm.Packed, 16)]
+    [InlineData(Arm.Packed, 5)]
+    [InlineData(Arm.Plain, 16)]
+    [InlineData(Arm.Plain, 5)]
+    public void AWorldThatGoesBackToAStartPlaysItAgainAndOneTickFurtherItIsGone(Arm arm, int speed)
+    {
+        foreach (var further in new[] { false, true })
+        {
+            using var game = new Game(arm);
+            game.Players.Start(0, 9);
+            game.Players.SetSpeed(0, 9, (ushort)speed);
+            var steps = speed == 16 ? 7 : 17;
+            var seen = new List<int> { 0 };
+            for (var step = 0; step < steps; step++)
+            {
+                game.Step(true);
+                seen.Add(game[0].Item2);
+            }
+            for (var step = steps - 1; step >= 0; step--)
+            {
+                game.Step(false);
+                Assert.Equal(seen[step], game[0].Item2);
+            }
+            for (var step = 0; further && step < 4; step++) game.Step(false);
+            Assert.Equal(!further, game.Players.IsPlaying(0, 9));
+            for (var step = 1; step <= steps; step++)
+            {
+                game.Step(true);
+                Assert.Equal(further ? 0 : seen[step], game[0].Item2);
+            }
+        }
+    }
+
+    [Theory]
     [InlineData(Arm.Packed)]
     [InlineData(Arm.Plain)]
     public void TurningTwiceBeforeTheFirstTickPutsASlowPlaybackBackWhereItWas(Arm arm)
@@ -337,6 +371,55 @@ public sealed unsafe class TurnTests
             if (game[0].Item2 != heard[^1]) heard.Add(game[0].Item2);
         }
         Assert.Equal(3, heard.Count - 1);
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    public void ASeekBeforeTheFirstTickPlaysTheTickItWasSentToWhicheverWayItFaces(Arm arm)
+    {
+        foreach (var turns in new[] { 0, 1, 2, 3 })
+        {
+            using var game = new Game(arm);
+            game.Players.Start(0, 9, 1);
+            game.Players.SetSpeed(0, 9, 4);
+            game.Step(true);
+            game.Step(true);
+            if ((turns & 1) != 0) game.Players.Reverse(0, 9, true);
+            game.Players.Seek(0, 9, 3);
+            if ((turns & 2) != 0) game.Players.Reverse(0, 9, (turns & 1) == 0);
+            var way = turns is 1 or 2 ? -1 : 1;
+            while (game[0].Item2 == 0) game.Step(true);
+            Assert.Equal(way * 8000, game[0].Item2);
+            while (game[0].Item2 == way * 8000) game.Step(true);
+            Assert.Equal(way > 0 ? 98000 : -8700, game[0].Item2);
+        }
+    }
+
+    [Theory]
+    [CombinatorialRequests]
+    public void RequestsOfOneStepGiveTheSameResultInEitherOrder(Arm arm, bool seeks, int from, int to, int steps)
+    {
+        using var game = new Game(arm);
+        for (var e = 0; e < 2; e++)
+        {
+            game.Players.Start(e, 9);
+            game.Players.SetSpeed(e, 9, (ushort)from);
+        }
+        for (var step = 0; step < steps; step++) game.Step(true);
+        for (var e = 0; e < 2; e++)
+        {
+            if (e == 0) game.Players.Reverse(e, 9, true);
+            if (seeks) game.Players.Seek(e, 9, 5);
+            else game.Players.SetSpeed(e, 9, (ushort)to);
+            if (e == 1) game.Players.Reverse(e, 9, true);
+        }
+        for (var step = 0; step < 30; step++)
+        {
+            game.Step(true);
+            Assert.Equal(game[0], game[1]);
+            Assert.Equal(Show(game, 0), Show(game, 1));
+        }
     }
 
     [Theory]
@@ -404,6 +487,19 @@ public sealed unsafe class TurnTests
     }
 
     static bool Ended(ushort timeline, int forth) => forth > timeline switch { 6 => 6, 7 => 1, _ => 4 };
+
+    sealed class CombinatorialRequestsAttribute : Xunit.Sdk.DataAttribute
+    {
+        public override IEnumerable<object[]> GetData(System.Reflection.MethodInfo method)
+        {
+            foreach (var arm in Enum.GetValues<Arm>())
+                foreach (var seeks in new[] { false, true })
+                    foreach (var from in new[] { 5, 8, 16 })
+                        foreach (var to in new[] { 3, 8, 16 })
+                            foreach (var steps in new[] { 1, 9 })
+                                if (seeks || steps > 1) yield return [arm, seeks, from, to, steps];
+        }
+    }
 
     sealed class CombinatorialArmsAttribute : Xunit.Sdk.DataAttribute
     {
