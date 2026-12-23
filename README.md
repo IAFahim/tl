@@ -205,7 +205,7 @@ tl library <dir> [--assembly Game.dll] --out game.tlib --ids Timelines.g.cs [--n
 
 `new TimelineWorld(ReadOnlySpan<byte> library)` is the one cold step per library: it validates (rejection contract) + digest, turns TLB structures into native frame tables and a tick-ordered index of clip and marker events. A `KindStore` builds the tables used by the generated kind systems. It publishes a `LibraryView`: an unmanaged versioned pointer struct documented in [docs/library-view-abi.md](docs/library-view-abi.md) with readers for tools.
 
-`tl --json --assembly bin/Release/net10.0/Runner.dll` lists every authorable pair in the given assemblies — the authoritative answer to "what can this JSON name?". The first of its pairs:
+`tl --json --assembly bin/Release/net10.0/Runner.dll` lists every authorable pair in the given assemblies. It is the authoritative answer to "what can this JSON name?". The first of its pairs:
 
 ```json
 {
