@@ -29,7 +29,21 @@ cat > "$stage/Directory.Build.props" <<PROPS
 PROPS
 
 cd "$stage"
-dotnet tool install Tl.Bake --version "$version" --tool-path "$stage/tools" --configfile "$stage/nuget.config"
+export DOTNET_CLI_HOME="$stage/home" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+export DOTNET_ROOT PATH="$stage/home/.dotnet/tools:$PATH"
+dotnet tool install --global Tl.Bake --prerelease
+[[ "$(dotnet tool list --global | grep -i '^tl.bake ')" == *"$version"* ]]
+
+follow() {
+    local page="$root/$1" section="$2" folder="$3"
+    mkdir "$stage/$folder-page"
+    cd "$stage/$folder-page"
+    python3 "$root/eng/doc_project.py" "$page" "$section" "$folder" "$stage/$folder.sh" "$stage/$folder.expected"
+    bash -euo pipefail "$stage/$folder.sh" | tee "$stage/$folder.output"
+    python3 -c 'import sys; shown, expected = (open(path, encoding="utf-8").read() for path in sys.argv[1:]); sys.exit(0 if expected and expected in shown else "the output differs from the page")' "$stage/$folder.output" "$stage/$folder.expected"
+    printf '%s\n' "$1 $version: runs as written"
+}
 
 check() {
     local source="$root/$1" name="${1##*/}" expected="$2"
@@ -39,7 +53,7 @@ check() {
     cd "$project"
     touch game.tlib
     dotnet build -c Release
-    DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")" "$stage/tools/tl" library timelines --assembly "bin/Release/net10.0/$name.dll" --out game.tlib
+    tl library timelines --assembly "bin/Release/net10.0/$name.dll" --out game.tlib
     cmp game.tlib "$source/game.tlib"
     dotnet build -c Release
     [[ "$(dotnet "bin/Release/net10.0/$name.dll")" == "$expected" ]]
@@ -54,3 +68,5 @@ check() {
 check tests/Tl.PackageConsumer 7
 check extensions/Tl.OnDemand.PackageConsumer "70 25 90 5"
 check extensions/Tl.Rewind.PackageConsumer "100 20 50"
+follow README.md "Get started" HelloTl
+follow docs/using-dotnet.md "" Arena

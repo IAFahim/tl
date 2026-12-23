@@ -26,6 +26,7 @@ def markdown_files(root):
         root / "SECURITY.md",
         root / "docs" / "on-demand.md",
         root / "docs" / "rewind.md",
+        root / "docs" / "using-dotnet.md",
         root / "benchmarks" / "README.md",
         *sorted((root / "benchmarks").glob("*/README.md")),
         *sorted((root / "tools").glob("*/README.md")),
