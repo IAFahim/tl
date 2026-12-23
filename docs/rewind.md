@@ -2,7 +2,14 @@
 
 `RewindBuffer` remembers the last ticks of a game and puts any of them back with one call. Everything tl changed is as it was at that tick: every playback, every value your kinds changed, one-shot hits, timelines that already ended and the ones they were handed over from. Then look around, step back and forth one tick at a time, return to the present, or play on from there.
 
-It is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](playback-control.md#turning-around) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
+This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](#backward-play) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
+
+## Two ways to go back
+
+- **The buffer** puts old values back. It needs no code in your kinds, works for every kind of value, and goes back 1,000 ticks as easily as 40.
+- **[Backward play](#backward-play)** runs the timelines backward. It needs no memory and has no limit, and your `Apply` decides what undoing means. It suits effects that add. Use it when going back is part of the game.
+
+## In .NET
 
 ```csharp
 using Tl;
@@ -27,7 +34,7 @@ buffer.Rewind(buffer.Now - 500);
 
 `GoTo` shows an earlier tick and keeps the present, so `Return` brings it back. `Rewind` goes there and plays on from there: the ticks after it are gone.
 
-## The calls
+### The calls
 
 | Call | What it does |
 |---|---|
@@ -46,7 +53,7 @@ buffer.Rewind(buffer.Now - 500);
 
 `Record` throws while you look at the past. Call `Return` or `Resume` first.
 
-## Replacing the library or the params while looking
+### Replacing the library or the params while looking
 
 Publishing a changed library or another `ParamTable` doesn't move the world. You keep seeing the tick you were looking at, and `Looking` stays `true`.
 
@@ -59,11 +66,11 @@ Publishing a changed library or another `ParamTable` doesn't move the world. You
 1. The game ticked with the new library, or got another `KindStore`, before you called `Return`.
 2. The new `ParamTable` has another size.
 
-Unity differs for the library. There, publishing one while you look at the past returns to the exact present first, `Looking` becomes `false`, and the history starts again at the next recorded tick. If params of another size came with it, the game goes on from the tick it showed. Params alone follow the same rules in both.
+Unity takes the library another way, see [the table](#where-unity-differs-from-net).
 
 Dispose the buffer and the `PlaybackTable` in any order.
 
-## A shot that arrives late
+### A shot that arrives late
 
 In a multiplayer game a shot can arrive 40 ticks after it was fired. Keep each tick's input, put the shot where it belongs, and play those ticks again:
 
@@ -75,12 +82,90 @@ buffer.Again(shot.Tick, () => Step(inputs[tick++]));
 
 `Step` applies the input, ticks the game and calls `Record`. The game ends exactly where it would be if the shot had arrived in time, bit for bit. Tests play thousands of late inputs, up to 41 ticks late, and compare every value with a game where each one was on time. For that your own code has to be repeatable: the same input gives the same result.
 
-## Two ways to go back
+## In Unity
 
-- **The buffer** puts old values back. It needs no code in your kinds, works for every kind of value, and goes back 1,000 ticks as easily as 40.
-- **[Backward play](playback-control.md#turning-around)** runs the timelines backward: `Reverse` for one playback, `world.Tick(players, forward: false)` for all of them. It needs no memory and has no limit, and your `Apply` decides what undoing means. It suits effects that add. Use it when going back is part of the game.
+Add one component and the world remembers its last ticks. There is nothing to call after a tick:
 
-## What it doesn't cover
+```csharp
+var entity = entityManager.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+entityManager.SetComponentData(entity, new TlRewind { Ticks = 1000 });
+```
+
+A world without the component runs no rewind system and uses no memory for it. Remove the component to switch it off again.
+
+Go back with a request, from any system or job. It takes effect at the start of the next fixed step:
+
+```csharp
+requests.Add(TlRewindRequest.GoTo(buffer.Now - 500));
+requests.Add(TlRewindRequest.Back());
+requests.Add(TlRewindRequest.Return());
+requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
+```
+
+`TlRewindBuffer` is on the same entity. It has `Now`, `Latest`, `Oldest`, `Looking` and `NativeBytes`, and the same calls for the main thread, which take effect at once. Your own systems keep running while the world looks at the past, so skip the ones that move the game:
+
+```csharp
+if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
+```
+
+**Your own components.** Name the ones your systems change, once: `buffer.Keep<LocalTransform>().Keep<Ammo>();`. Buffers, tags and components that you switch on and off work too. `Leave<T>` takes a type out. A component that was added or removed since goes back with the rest.
+
+**Characters that died.** Destroy with `TlDestroy`, on the `EntityManager` or a command buffer, in place of `DestroyEntity`. The entity and its `LinkedEntityGroup` disappear at once, and come back as the same `Entity` when you go to a tick where they were alive. They are destroyed for good when the buffer no longer holds such a tick. `buffer.Missing` counts entities that something destroyed another way.
+
+**A shot that arrives late.** `buffer.Again(entityManager, shot.Tick, () => Step(inputs[tick++]));`. `Step` applies that tick's input and updates your fixed-step systems and `TlRewindRecordSystem`. tl doesn't need Netcode for Entities. If you use it, its snapshots bring back the ghost components, and `buffer.Rewind` brings back tl's.
+
+### Where Unity differs from .NET
+
+| | .NET | Unity |
+|---|---|---|
+| Recording | you call `Record()` after each tick | a system does it after each fixed step |
+| Going back | takes effect at once | a request waits for the next fixed step, a call on the main thread does not |
+| Entities | rows of a table, always there | made and destroyed: use `TlDestroy`. An entity that is born again when you play ticks again is a new `Entity`, so don't keep the old one in your input |
+| Events while you look back | not raised | `TimelineEvent<T>` buffers are empty |
+| Publishing a library while you look back | you stay in the past until `Return` or `Resume` | the world returns to the exact present first, then takes the library |
+| Not covered | managed objects | managed components, shared components and `DestroyEntity` |
+
+## Backward play
+
+In .NET, `players.Reverse(entity, timeline, true)` turns one playback around and `world.Tick(players, forward: false)` the whole world. In Unity, use `requests.Reverse(timeline, true)`, or `Forward = false` on the `TimelineStep` singleton. The **Tl Panel** (`GameObject > Tl > Panel`) has both: **Reverse** for one timeline and **World: rewinding** for all.
+
+N steps back undo exactly the last N steps. When a playback or the whole world turns around, the first step in the new direction plays the tick the playback stands on once more, the other way, and stays on it. From the next step on it moves again and plays the tick it lands on.
+
+After seven steps forward, six steps back leave only what the first tick did, and a seventh leaves nothing. One-shots count like everything else, tick zero included: clip starts and ends, markers and pulses run again with `frame.Direction` at -1. Turning forward again is the mirror image, so N steps back and N forward leave the world as if it had never turned.
+
+- **Other speeds:** the step that turns plays as many ticks as the last step did, which can be none, one or several. If you also change the speed, the undo is exact when the speeds are played back in the opposite order. Where 1x meets a slower speed it can be off by part of a tick.
+- **Values that are set on each tick,** such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
+- **The world clock** stands still on the step where the world turns.
+- **A seek, a start or a stop** in between forgives that tick: it is not undone.
+- **A slow playback that turns before its first tick has played** doesn't undo that tick, because it never happened. It moves away from it.
+- **What can't be counted back:** the steps a finished playback waited at its end, and a playback that was removed.
+
+### At the start of a timeline
+
+- **The whole world runs backward.** After as many steps back as the playback has played, all it did is undone and it stands on its first tick. Forward again plays it from there. One tick further back it did not exist yet, so it is removed. Start it again as you did the first time, or use the buffer.
+- **One playback runs backward (`Reverse`).** Time still runs on, so it waits at tick 0 (a looping one wraps) and plays on when you turn it forward.
+
+### Which values come back
+
+The buffer brings back every value it keeps. Backward play brings back what your kind can undo:
+
+| Your change | Comes back? |
+|---|---|
+| Clip or marker pulse, multiplied by `frame.Direction` | yes |
+| Sum added on every tick, multiplied by `frame.Direction` | yes. Whole numbers exactly, fractions can leave a rounding error in the last digits |
+| Sum added on every tick without `frame.Direction` | no, it keeps adding |
+| Pulse sent by game code | no, it applies once |
+| `position += force * deltaTime` in your own system | close, not exact |
+| Clamp, min or max in `Apply` | no. Keep the raw sum and clamp when you draw |
+| Value set from the clip, such as a pose | follows the clip, and forgets what was there before it |
+
+### Going back through a handover
+
+A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a rewind buffer, which turns it on. Without it the playback parks at tick zero of the timeline it is on.
+
+With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
+
+## What the buffer doesn't cover
 
 - Values that tl doesn't change and you don't name with `Keep`. Take a snapshot of those yourself.
 - Events. `Events<T>` are not raised again when you look at the past. They are when you play on from there.
@@ -89,7 +174,7 @@ buffer.Again(shot.Tick, () => Step(inputs[tick++]));
 - A new `ParamTable` with another size starts it again too. The values in the table do go back.
 - Managed objects. Kept arrays hold unmanaged values.
 
-## What it costs
+## What the buffer costs
 
 Measured on one core of a cloud machine, with 4 playbacks per entity, before the last merge of the engine. Measure again before you quote them.
 
@@ -111,5 +196,3 @@ A tick stores the old value of what changed in it, and nothing else. A playback 
 ## How it is tested
 
 `extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 65 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.
-
-In Unity, add the `TlRewind` component instead. See [Rewind and speed](https://github.com/IAFahim/tl.unity/blob/main/com.tl.unity/Documentation~/REWIND-AND-SPEED.md) in com.tl.unity.
