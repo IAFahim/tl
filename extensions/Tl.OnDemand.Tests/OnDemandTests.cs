@@ -107,6 +107,25 @@ public sealed unsafe class OnDemandTests
         foreach (var use in uses) Assert.Throws<ObjectDisposedException>(use);
     }
 
+    [Fact]
+    public void KindsLinkedThroughASecondComponentKeepTheirSumsApart()
+    {
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(90, false, null, (0, 3, new TideClip { To = 5 })), Libraries.Line(300, false, null, (200, 203, new MastClip { To = 9 })),
+            Libraries.Line(20, true, null, (0, 10, new RopeClip { By = 2 })), Libraries.Line(33, true, null, (0, 30, new RopeClip { By = 1 }))));
+        using var table = new OnDemandTable<HarborView>(world, 4);
+        using var once = new OnDemandTable<HarborView>(world, 4);
+        for (var tick = 0; tick < 2000; tick++)
+        {
+            if (tick % 50 == 0 && tick < 200)
+                for (ushort n = 1; n <= 4; n++) { table[tick / 50].Start(n); once[tick / 50].Start(n); }
+            table.Tick();
+            once.Tick();
+            for (var e = 0; e < 4; e++) table.Read<HarborView>(e);
+        }
+        for (var e = 0; e < 4; e++) Assert.Equal(once.Read<HarborView>(e), table.Read<HarborView>(e));
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(5)]

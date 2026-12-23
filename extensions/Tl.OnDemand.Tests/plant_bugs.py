@@ -68,7 +68,7 @@ BUGS = [
     ("Elapsed.cs", "                if (from != null) *from = after;\n", ""),
     ("Elapsed.cs", "if (start < until) any |= Compete(start, until, ref sum);", "if (whole < until) any |= Compete(whole, until, ref sum);"),
     ("History.cs", "            History->Segment++;\n", ""),
-    ("Plan.cs", "            if (found == known) break;\n", "            break;\n"),
+    ("Plan.cs", "if (found == known) break;", "if (found > 1) break;"),
     ("../Tl.OnDemand.Gen/Proof.cs", " && !Vector(method.ContainingType)) Lend(held, method.Name);", " && false) Lend(held, method.Name);"),
     ("../Tl.OnDemand.Gen/Proof.cs", "is IMethodSymbol { ReturnsByRef: true }: Target(given); break;", "is IMethodSymbol { ReturnsByRef: true }: break;"),
     ("../Tl.OnDemand.Gen/Proof.cs", "Target(set.IsRef && set.Target is not ILocalReferenceOperation { Local.RefKind: RefKind.RefReadOnly } ? set.Value : set.Target);", "Target(set.Target);"),
