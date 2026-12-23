@@ -1,0 +1,634 @@
+{
+ "engine": "803c0c3f99bd996f63586c22f802d04c2dfce34a",
+ "date": "2026-12-23",
+ "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "cores": 4,
+ "os": "Ubuntu 24.04.5 LTS",
+ "dotnet": "10.0.16",
+ "command": "dotnet run --project benchmarks/Memory -c Release -- bytes --shapes 10000x4,10000x40,50000x100,1000000x1,1000000x4",
+ "rows": [
+  {
+   "scene": "loops",
+   "entities": 10000,
+   "slots": 4,
+   "playing": 4,
+   "steps": 300,
+   "parts": [
+    {
+     "where": "slots",
+     "name": "playback slots",
+     "bytes": 320008,
+     "shared": false
+    },
+    {
+     "where": "cells",
+     "name": "cells and due ticks",
+     "bytes": 101736,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values kept for the next system",
+     "bytes": 20104,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kind rows, fixed part",
+     "bytes": 480080,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kinds each entity can reach",
+     "bytes": 80008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "playback counts",
+     "bytes": 40008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "bits per entity",
+     "bytes": 36576,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "chunk headers",
+     "bytes": 16400,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "queued pulses",
+     "bytes": 1232,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "requests",
+     "bytes": 216,
+     "shared": false
+    },
+    {
+     "where": "library",
+     "name": "clips laid out for playing",
+     "bytes": 13926760,
+     "shared": true
+    },
+    {
+     "where": "library",
+     "name": "baked file",
+     "bytes": 5792776,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "which clips play at each tick",
+     "bytes": 6414128,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "value of each tick",
+     "bytes": 1442840,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "pulses of each tick",
+     "bytes": 393272,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values of each tick as 16-bit words",
+     "bytes": 308832,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "this tick's words",
+     "bytes": 185680,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values listed one by one",
+     "bytes": 9224,
+     "shared": true
+    }
+   ],
+   "allocated": 29682160,
+   "resident": 25989120,
+   "gameColumns": 160000,
+   "named": 29569880,
+   "unnamed": 112280
+  },
+  {
+   "scene": "loops",
+   "entities": 10000,
+   "slots": 40,
+   "playing": 40,
+   "steps": 300,
+   "parts": [
+    {
+     "where": "slots",
+     "name": "playback slots",
+     "bytes": 3200008,
+     "shared": false
+    },
+    {
+     "where": "cells",
+     "name": "cells and due ticks",
+     "bytes": 825192,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values read 32 ticks ahead",
+     "bytes": 2573544,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values kept for the next system",
+     "bytes": 20104,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kind rows, fixed part",
+     "bytes": 480080,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kinds each entity can reach",
+     "bytes": 80008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "playback counts",
+     "bytes": 40008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "bits per entity",
+     "bytes": 36576,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "chunk headers",
+     "bytes": 16400,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "queued pulses",
+     "bytes": 1232,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "requests",
+     "bytes": 216,
+     "shared": false
+    },
+    {
+     "where": "library",
+     "name": "clips laid out for playing",
+     "bytes": 13926760,
+     "shared": true
+    },
+    {
+     "where": "library",
+     "name": "baked file",
+     "bytes": 5792776,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "which clips play at each tick",
+     "bytes": 6414128,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "value of each tick",
+     "bytes": 1442840,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "pulses of each tick",
+     "bytes": 393272,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values of each tick as 16-bit words",
+     "bytes": 308832,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "this tick's words",
+     "bytes": 185680,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values listed one by one",
+     "bytes": 9224,
+     "shared": true
+    }
+   ],
+   "allocated": 35861616,
+   "resident": 32227328,
+   "gameColumns": 160000,
+   "named": 35746880,
+   "unnamed": 114736
+  },
+  {
+   "scene": "loops",
+   "entities": 50000,
+   "slots": 100,
+   "playing": 100,
+   "steps": 300,
+   "parts": [
+    {
+     "where": "slots",
+     "name": "playback slots",
+     "bytes": 40000008,
+     "shared": false
+    },
+    {
+     "where": "cells",
+     "name": "cells and due ticks",
+     "bytes": 10115952,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values read 32 ticks ahead",
+     "bytes": 12818544,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values kept for the next system",
+     "bytes": 100104,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kind rows, fixed part",
+     "bytes": 2400080,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kinds each entity can reach",
+     "bytes": 400008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "playback counts",
+     "bytes": 200008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "bits per entity",
+     "bytes": 171360,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "chunk headers",
+     "bytes": 81360,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "queued pulses",
+     "bytes": 1232,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "requests",
+     "bytes": 216,
+     "shared": false
+    },
+    {
+     "where": "library",
+     "name": "clips laid out for playing",
+     "bytes": 13926760,
+     "shared": true
+    },
+    {
+     "where": "library",
+     "name": "baked file",
+     "bytes": 5792776,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "which clips play at each tick",
+     "bytes": 6414128,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "value of each tick",
+     "bytes": 1442840,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "pulses of each tick",
+     "bytes": 393272,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values of each tick as 16-bit words",
+     "bytes": 308832,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "this tick's words",
+     "bytes": 185680,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values listed one by one",
+     "bytes": 9224,
+     "shared": true
+    }
+   ],
+   "allocated": 94880784,
+   "resident": 89894912,
+   "gameColumns": 800000,
+   "named": 94762384,
+   "unnamed": 118400
+  },
+  {
+   "scene": "loops",
+   "entities": 1000000,
+   "slots": 1,
+   "playing": 1,
+   "steps": 300,
+   "parts": [
+    {
+     "where": "slots",
+     "name": "playback slots",
+     "bytes": 8000008,
+     "shared": false
+    },
+    {
+     "where": "cells",
+     "name": "cells and due ticks",
+     "bytes": 4125000,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values kept for the next system",
+     "bytes": 2000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kind rows, fixed part",
+     "bytes": 48000080,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kinds each entity can reach",
+     "bytes": 8000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "playback counts",
+     "bytes": 4000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "bits per entity",
+     "bytes": 3378528,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "chunk headers",
+     "bytes": 1625040,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "queued pulses",
+     "bytes": 1232,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "requests",
+     "bytes": 216,
+     "shared": false
+    },
+    {
+     "where": "library",
+     "name": "clips laid out for playing",
+     "bytes": 13926760,
+     "shared": true
+    },
+    {
+     "where": "library",
+     "name": "baked file",
+     "bytes": 5792776,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "which clips play at each tick",
+     "bytes": 6414128,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "value of each tick",
+     "bytes": 1442840,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "pulses of each tick",
+     "bytes": 393272,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values of each tick as 16-bit words",
+     "bytes": 308832,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "this tick's words",
+     "bytes": 167240,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values listed one by one",
+     "bytes": 9224,
+     "shared": true
+    }
+   ],
+   "allocated": 107816224,
+   "resident": 133423104,
+   "gameColumns": 16000000,
+   "named": 107585200,
+   "unnamed": 231024
+  },
+  {
+   "scene": "loops",
+   "entities": 1000000,
+   "slots": 4,
+   "playing": 4,
+   "steps": 300,
+   "parts": [
+    {
+     "where": "slots",
+     "name": "playback slots",
+     "bytes": 32000008,
+     "shared": false
+    },
+    {
+     "where": "cells",
+     "name": "cells and due ticks",
+     "bytes": 10125000,
+     "shared": false
+    },
+    {
+     "where": "ahead",
+     "name": "values kept for the next system",
+     "bytes": 2000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kind rows, fixed part",
+     "bytes": 48000080,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "kinds each entity can reach",
+     "bytes": 8000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "playback counts",
+     "bytes": 4000008,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "bits per entity",
+     "bytes": 3378528,
+     "shared": false
+    },
+    {
+     "where": "entity",
+     "name": "chunk headers",
+     "bytes": 1625040,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "queued pulses",
+     "bytes": 1232,
+     "shared": false
+    },
+    {
+     "where": "waiting",
+     "name": "requests",
+     "bytes": 216,
+     "shared": false
+    },
+    {
+     "where": "library",
+     "name": "clips laid out for playing",
+     "bytes": 13926760,
+     "shared": true
+    },
+    {
+     "where": "library",
+     "name": "baked file",
+     "bytes": 5792776,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "which clips play at each tick",
+     "bytes": 6414128,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "value of each tick",
+     "bytes": 1442840,
+     "shared": true
+    },
+    {
+     "where": "values",
+     "name": "pulses of each tick",
+     "bytes": 393272,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values of each tick as 16-bit words",
+     "bytes": 308832,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "this tick's words",
+     "bytes": 185680,
+     "shared": true
+    },
+    {
+     "where": "packed",
+     "name": "values listed one by one",
+     "bytes": 9224,
+     "shared": true
+    }
+   ],
+   "allocated": 137835472,
+   "resident": 163741696,
+   "gameColumns": 16000000,
+   "named": 137603640,
+   "unnamed": 231832
+  }
+ ]
+}
