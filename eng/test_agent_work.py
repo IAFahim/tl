@@ -1074,6 +1074,22 @@ class AgentWorkTests(unittest.TestCase):
         self.assertEqual(0, repeated.returncode, repeated.stdout)
         self.assertEqual("Ready", self.read_state()["project"]["status"])
 
+    def test_repeated_handoff_finds_its_record_before_many_later_comments(self):
+        repo = self.clone("owner")
+        started = self.command(repo, "Alpha", "pc-a", "start", "41", "feat", "atomic", "scope")
+        self.assertEqual(0, started.returncode, started.stdout)
+        worktree = self.worktree(repo)
+        handed_off = self.command(worktree, "Alpha", "pc-a", "handoff", "41", "remaining", "next")
+        self.assertEqual(0, handed_off.returncode, handed_off.stdout)
+        state = self.read_state()
+        state["comment_bodies"] += ["later comment\n" * 20000]
+        self.state.write_text(json.dumps(state))
+
+        repeated = self.command(worktree, "Alpha", "pc-a", "handoff", "41", "remaining", "next")
+
+        self.assertEqual(0, repeated.returncode, repeated.stdout)
+        self.assertEqual("Ready", self.read_state()["project"]["status"])
+
     def test_handoff_fails_closed_when_claim_enumeration_fails(self):
         repo = self.clone("owner")
         started = self.command(repo, "Alpha", "pc-a", "start", "41", "feat", "atomic", "scope")
