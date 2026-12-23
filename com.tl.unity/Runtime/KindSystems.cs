@@ -109,7 +109,7 @@ namespace Tl.Unity
         EntityQuery _turning, _keeps, _sides;
         ComponentTypeHandle<Disabled> _disabledHandle;
         ComponentTypeHandle<Prefab> _prefabHandle;
-        bool _kept;
+        bool _kept, _ready;
         EntityQuery _leaving, _bare, _noSide, _noCrossings, _noDeferred, _noProvenance;
         ComponentTypeHandle<TimelineDenseChunk> _denseChunkHandle;
         ComponentTypeHandle<TimelineParamRow> _paramRowHandle;
@@ -334,8 +334,9 @@ namespace Tl.Unity
             if (_kept && !keeps) state.Dependency = new KindForgetJob { PlaybackHandle = _playbackHandle, SideHandle = _sideHandle }.ScheduleParallel(_sides, state.Dependency);
             _kept = keeps;
             var turns = stepDir < 0 != dense.Direction < 0;
-            if (turns)
+            if (turns || !_ready)
             {
+                _ready = true;
                 _disabledHandle.Update(ref state);
                 _prefabHandle.Update(ref state);
                 state.Dependency = new KindTurnJob
