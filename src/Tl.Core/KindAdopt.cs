@@ -161,7 +161,7 @@ public sealed unsafe partial class KindStore
         if (s->Timeline == 0) return Never;
         if ((f & (Stopping | Began | ReenterPending)) != 0) return 1;
         if (PlaybackRules.IsParked(f)) return PlaybackRules.Resumes(f, step > 0) ? 1 : Never;
-        if ((f & StartPending) != 0) return 1;
+        if ((f & (StartPending | Paused)) == StartPending) return 1;
         if ((f & (Paused | Ended)) != 0) return Never;
         if (s->Rate != 0) return 1;
         var t = s->Timeline - 1;

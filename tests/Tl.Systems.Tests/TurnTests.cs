@@ -397,6 +397,47 @@ public sealed unsafe class TurnTests
     }
 
     [Theory]
+    [InlineData(Arm.Packed, 16)]
+    [InlineData(Arm.Packed, 4)]
+    [InlineData(Arm.Packed, 40)]
+    [InlineData(Arm.Plain, 16)]
+    [InlineData(Arm.Plain, 4)]
+    [InlineData(Arm.Plain, 40)]
+    public void APauseOnlyDelaysAPlaybackWhereverItIs(Arm arm, int speed)
+    {
+        for (var turn = 0; turn <= 3; turn++)
+            for (var at = 0; at <= 9; at++)
+            {
+                using var game = new Game(arm);
+                using var straight = new Game(arm);
+                foreach (var each in new[] { game, straight })
+                {
+                    each.Players.Start(0, 9);
+                    each.Players.SetSpeed(0, 9, (ushort)speed);
+                    for (var step = 0; step < at; step++) each.Step(true);
+                }
+                if (turn == 1) game.Players.Reverse(0, 9, true);
+                game.Players.Pause(0, 9);
+                if (turn == 2) game.Players.Reverse(0, 9, true);
+                var before = game[0];
+                for (var step = 0; step < 3; step++)
+                {
+                    game.Step(true);
+                    Assert.Equal(before, game[0]);
+                }
+                if (turn == 3) game.Players.Reverse(0, 9, true);
+                game.Players.Resume(0, 9);
+                if (turn != 0) straight.Players.Reverse(0, 9, true);
+                for (var step = 0; step < 40; step++)
+                {
+                    game.Step(true);
+                    straight.Step(true);
+                    Assert.Equal(straight[0], game[0]);
+                }
+            }
+    }
+
+    [Theory]
     [CombinatorialRequests]
     public void RequestsOfOneStepGiveTheSameResultInEitherOrder(Arm arm, bool seeks, int from, int to, int steps)
     {

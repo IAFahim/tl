@@ -294,6 +294,7 @@ public static unsafe class KindRules
             s->Flags |= Began;
             return true;
         }
+        if ((s->Flags & (StartPending | Ended | Paused)) == (StartPending | Paused)) return true;
         if (PlaybackRules.Turns(ref *s))
         {
             if ((s->Flags & StartPending) != 0)
