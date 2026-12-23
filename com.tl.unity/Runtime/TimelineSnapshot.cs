@@ -401,7 +401,7 @@ namespace Tl.Unity
             var index = _library.IsEmptyIgnoreFilter ? default : _library.GetSingleton<TimelineLibrary>().Kinds;
             var kindReader = reader;
             using var known = new NativeHashSet<Entity>(math.min(header.EntityCount, reader.Left / sizeof(Entity)), Allocator.Temp);
-            using var waiting = new NativeHashSet<Entity>(16, Allocator.Temp);
+            using var waiting = new NativeHashSet<HitKey>(16, Allocator.Temp);
             if (header.HasKind != 0 &&
                 (index.KindCount <= 0 || index.KindCount != header.IndexKindCount ||
                  index.HeldBufferKinds == null || index.SlowCount == null || index.SpillCount == null || index.HeldSeen == null ||
@@ -411,10 +411,12 @@ namespace Tl.Unity
                 return false;
             using var newer = Newer(known);
             using var kept = new NativeList<WaitingHit>(Allocator.Temp);
+            var moved = false;
             if (header.HasKind != 0)
             {
                 SettleNewer(manager, newer, in currentDense, ref index);
-                KeepHits(manager, known, waiting, carried, in index, kept);
+                if (header.HasClock == 0 || _clock.GetSingleton<TimelineKindClock>().Now != header.Now || header.HasDense != 0 && currentDense.Sequence != header.DenseSequence) waiting.Clear();
+                moved = KeepHits(manager, known, waiting, carried, in index, kept);
                 if (!ReadKindState(ref kindReader, in index, header.Version, header.HasDense, header.DenseSequence, waiting, out _, apply: true))
                     return false;
                 foreach (var one in kept)
@@ -442,7 +444,7 @@ namespace Tl.Unity
             }
 
             ClearKindTransients(ref index);
-            if (newer.Length != 0 || kept.Length != 0) index.HoldEveryKind();
+            if (moved || newer.Length != 0 || kept.Length != 0) index.HoldEveryKind();
 
             if (!_closed.IsEmptyIgnoreFilter)
             {
@@ -470,6 +472,19 @@ namespace Tl.Unity
             public KindPulseHit Hit;
         }
 
+        private readonly struct HitKey : IEquatable<HitKey>
+        {
+            private readonly Entity _entity;
+            private readonly int _kind, _cell, _timeline, _tick;
+
+            public HitKey(int kind, in KindPulseHit hit, bool carried)
+                => (_entity, _kind, _cell, _timeline, _tick) = (hit.Entity, kind, carried ? ~hit.Cell : hit.Cell, hit.Timeline << 8 | hit.Slot, hit.Provenance.Tick);
+
+            public bool Equals(HitKey other) => _entity == other._entity && _kind == other._kind && _cell == other._cell && _timeline == other._timeline && _tick == other._tick;
+
+            public override int GetHashCode() => (_entity.Index * 397 ^ _cell) * 31 ^ _kind;
+        }
+
         private static void SettleNewer(EntityManager manager, NativeList<Entity> newer, in TimelineDense dense, ref KindIndex index)
         {
             var context = DenseTransfer.Context.Of(in dense, in index);
@@ -490,8 +505,9 @@ namespace Tl.Unity
             DenseTransfer.Settle(manager, newer.AsArray(), in context);
         }
 
-        private static void KeepHits(EntityManager manager, NativeHashSet<Entity> known, NativeHashSet<Entity> waiting, ulong carried, in KindIndex index, NativeList<WaitingHit> kept)
+        private static bool KeepHits(EntityManager manager, NativeHashSet<Entity> known, NativeHashSet<HitKey> waiting, ulong carried, in KindIndex index, NativeList<WaitingHit> kept)
         {
+            var moved = false;
             for (var i = 0; i < index.KindCount * index.ThreadCount; i++)
             {
                 var kind = i / index.ThreadCount;
@@ -500,11 +516,12 @@ namespace Tl.Unity
                 for (var n = 0; n < lane.Count; n++)
                 {
                     var hit = lane.Items[moves ? lane.Count - 1 - n : n];
-                    if (known.Contains(hit.Entity) || waiting.Contains(hit.Entity) || !manager.Exists(hit.Entity)) continue;
-                    if (moves) DenseTransfer.AppendHit(manager, kind, in hit, in index);
+                    if (known.Contains(hit.Entity) || waiting.Contains(new HitKey(kind, in hit, false)) || !manager.Exists(hit.Entity)) continue;
+                    if (moves) moved |= DenseTransfer.AppendHit(manager, kind, in hit, in index);
                     else kept.Add(new WaitingHit { Lane = i, Hit = hit });
                 }
             }
+            return moved;
         }
 
         private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply)
@@ -873,7 +890,7 @@ namespace Tl.Unity
             }
         }
 
-        private static bool ReadKindState(ref SnapshotReader reader, in KindIndex index, ushort version, byte hasHeaderDense, uint headerDenseSequence, NativeHashSet<Entity> waiting, out ulong carriedKinds, bool apply)
+        private static bool ReadKindState(ref SnapshotReader reader, in KindIndex index, ushort version, byte hasHeaderDense, uint headerDenseSequence, NativeHashSet<HitKey> waiting, out ulong carriedKinds, bool apply)
         {
             carriedKinds = 0;
             var kinds = index.KindCount;
@@ -898,7 +915,7 @@ namespace Tl.Unity
                 var carried = count != 0 && items[0].Cell < 0;
                 if (carried && index.CarriedPulseValues[kind].Start == null) return false;
                 if (carried) carriedKinds |= 1ul << kind;
-                for (var h = 0; !apply && h < count; h++) waiting.Add(items[h].Entity);
+                for (var h = 0; !apply && h < count; h++) waiting.Add(new HitKey(kind, in items[h], carried));
                 if (!apply) continue;
                 var lane = index.PulseLanes + i;
                 lane->Restore(bytes, count);

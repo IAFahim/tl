@@ -1794,6 +1794,65 @@ namespace KindPure
             }
         }
 
+        [Test]
+        public void ARestoreGivesTheHitItHeldAndTheOneThatWaitsNow()
+        {
+            using var world = new PureWorld(1, _first, false);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+
+            int Health() => entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+
+            void UntilAHitWaits()
+            {
+                for (var step = 0; step < 60; step++)
+                {
+                    world.Step(true, true, runKinds: false);
+                    entities.CompleteAllTrackedJobs();
+                    if (step > 4 && Waits(entities, row)) return;
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    entities.CompleteAllTrackedJobs();
+                }
+                Assert.Fail("no hit");
+            }
+
+            void Kinds()
+            {
+                world.MovementHandle.Update(world.World.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+            }
+
+            try
+            {
+                for (var step = 0; step < 4; step++) world.Step(true);
+                world.Start(0, PureControls.Loop, 1);
+                UntilAHitWaits();
+                entities.RemoveComponent<Playback>(row);
+                Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                var before = Health();
+                Kinds();
+                var hit = before - Health();
+                Assert.Greater(hit, 0);
+                entities.AddBuffer<Playback>(row);
+                world.Step(true);
+                world.Start(0, PureControls.Loop, 3);
+                UntilAHitWaits();
+                before = Health();
+                Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                Kinds();
+                Assert.AreEqual(2 * hit, before - Health());
+                Kinds();
+                Assert.AreEqual(2 * hit, before - Health());
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
         static unsafe bool Waits(EntityManager entities, Entity row)
         {
             using var libraries = entities.CreateEntityQuery(typeof(TimelineLibrary));

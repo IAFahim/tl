@@ -292,14 +292,13 @@ namespace Tl.Unity
             return appended;
         }
 
-        internal static void AppendHit(EntityManager manager, int kind, in KindPulseHit hit, in KindIndex index)
+        internal static bool AppendHit(EntityManager manager, int kind, in KindPulseHit hit, in KindIndex index)
         {
             var context = new Context { Index = index };
             context.Index.PulseValuesTable = index.DispatchPulseValues;
             var provenance = hit.Provenance;
             provenance.Batch = 0;
-            if (!manager.HasComponent(hit.Entity, index.EntryTypes[kind])) return;
-            Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, 0, in context, -1, true, provenance, out _);
+            return manager.HasComponent(hit.Entity, index.EntryTypes[kind]) && Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, 0, in context, -1, true, provenance, out _);
         }
 
         static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, global::Tl.KindProvenance provenance, out int added)
@@ -307,7 +306,7 @@ namespace Tl.Unity
             added = 0;
             var index = context.Index;
             var pv = index.PulseValuesTable + kind;
-            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0 || timeline > index.TimelineCount) return false;
+            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0) return false;
             var entryType = index.EntryTypes[kind];
             var activeType = index.ActiveTypes[kind];
             var enabledType = index.EnabledTypes[kind];
