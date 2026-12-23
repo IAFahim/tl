@@ -14,19 +14,16 @@ public unsafe interface IKindSteps
 public unsafe struct KindSpan
 {
     public LibraryStep* Step;
-    public ushort Window;
-    public ushort Feeder;
+    public ushort Window, Feeder;
     public byte Ordinal;
 }
 
 public unsafe struct KindScore
 {
-    public int* CellBase;
-    public int* Start;
+    public int* CellBase, Start;
     public KindSpan* Spans;
     public LibraryKindTimeline* Masks;
-    public int Cells;
-    public int TimelineCount;
+    public int Cells, TimelineCount;
 
     [MethodImpl(Inline)]
     public int CellOf(ushort timeline, int tick, int kind)
@@ -112,12 +109,9 @@ public unsafe struct KindBuild
     internal KindValues* Views;
     public ulong Kinds;
     public int Stride;
-    internal int Align;
-    internal int Shift;
+    internal int Align, Shift;
     public int Rows;
-    internal bool ByFeeder;
-    internal bool Filling;
-    internal bool Split;
+    internal bool ByFeeder, Filling, Split;
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool Exact;
 
@@ -216,14 +210,7 @@ public unsafe struct KindValues
 {
     public int* Row;
     public byte* Data;
-    public int Stride;
-    public int Front;
-    public int Back;
-    public int Shift;
-    public int TimelineCount;
-    public int Part;
-    public int Rows;
-    public int Reversed;
+    public int Stride, Front, Back, Shift, TimelineCount, Part, Rows, Reversed;
     public long Bytes;
     internal bool Ordered;
     [EditorBrowsable(EditorBrowsableState.Never)]
@@ -314,8 +301,7 @@ public unsafe struct KindPulseValues
 {
     public int* Start;
     public byte* Data;
-    public int Stride;
-    public int Cells;
+    public int Stride, Cells;
     internal int Part;
     internal int* Origin;
     public long Bytes;

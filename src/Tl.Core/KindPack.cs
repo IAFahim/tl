@@ -120,10 +120,7 @@ internal unsafe struct KindPack
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed, HasLists;
     internal ulong Kinds, Pulses, Listed, Ties;
-    internal int* First;
-    internal int* Now;
-    internal int* Duration;
-    internal int* Span;
+    internal int* First, Now, Duration, Span;
     internal byte* Used;
     internal int* Cast;
     internal ulong* Marked;
@@ -142,8 +139,7 @@ internal unsafe struct KindPack
     internal PackKind* Kind;
     internal KindLists* Lists;
     internal uint* Ear;
-    internal ushort* EarBit;
-    internal ushort* Ticks;
+    internal ushort* EarBit, Ticks;
     internal int Hears;
     internal long Clock, Serial, Bytes, Work;
     internal bool Gathers, Joined;

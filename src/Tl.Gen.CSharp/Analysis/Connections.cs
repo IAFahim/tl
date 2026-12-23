@@ -14,8 +14,7 @@ internal static class Connections
     {
         public SyntaxNode Site = null!;
         public readonly HashSet<string> Names = new(StringComparer.Ordinal);
-        public bool Escaped;
-        public bool Seen;
+        public bool Escaped, Seen;
     }
 
     internal static void Warn(CSharpCompilation compilation, List<DeclarationDiagnostic> diagnostics)

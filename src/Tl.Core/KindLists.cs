@@ -8,8 +8,7 @@ public unsafe struct KindLists
 {
     internal const int Values = 1, Cues = 2, Pulses = 4;
     internal byte* Cells;
-    internal int* Where;
-    internal int* At;
+    internal int* Where, At;
     internal byte* Data;
     internal ushort* Ticks;
     internal bool Wide;

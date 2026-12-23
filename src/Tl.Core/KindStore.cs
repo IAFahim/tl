@@ -38,9 +38,7 @@ public readonly unsafe struct KindPulses<T, TFold> where T : unmanaged where TFo
 internal unsafe struct PulseQueue
 {
     public byte* Items;
-    public int Count;
-    public int Capacity;
-    public int Stride;
+    public int Count, Capacity, Stride;
 }
 
 public sealed unsafe partial class KindStore : IDisposable
@@ -52,16 +50,14 @@ public sealed unsafe partial class KindStore : IDisposable
     ulong _generation;
     KindSectionView _sec;
     LibraryTimeline* _tls;
-    int _timelineCount;
-    int _kindCount;
+    int _timelineCount, _kindCount;
     KindTable** _tables;
     PulseQueue* _queues;
     ulong* _mask;
     ulong** _ranks;
     ulong* _closure;
     uint* _pairs;
-    int* _pairStart;
-    int* _windowBase;
+    int* _pairStart, _windowBase;
     [StructLayout(LayoutKind.Sequential, Size = 16)]
     internal readonly unsafe struct WindowSteps(LibraryStep** steps, int firstStage, int stageCount)
     {
@@ -84,14 +80,10 @@ public sealed unsafe partial class KindStore : IDisposable
     byte* _pulseBits;
     ulong* _pulseMasks;
     KindPulseBuffer* _pulseHits;
-    KindPulseValues* _pulseValues;
-    KindPulseValues* _capturedPulses;
+    KindPulseValues* _pulseValues, _capturedPulses;
     ulong _capturedPulseMask;
     ulong* _closedEntity;
-    ulong _tablePulses;
-    ulong _boundKinds, _reachable;
-    ulong _tickTablePulses;
-    ulong _slowPulseMask;
+    ulong _tablePulses, _boundKinds, _reachable, _tickTablePulses, _slowPulseMask;
     bool _hasClosed;
     readonly Dictionary<(string, int), (nint Routes, int Part)> _joined = new();
     readonly HashSet<string> _feeding = new(StringComparer.Ordinal);

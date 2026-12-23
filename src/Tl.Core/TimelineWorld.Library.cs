@@ -77,8 +77,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     struct MarkerTable
     {
         public void* Values;
-        public int Stride;
-        public int Count;
+        public int Stride, Count;
     }
 
     MarkerTable* _markers;

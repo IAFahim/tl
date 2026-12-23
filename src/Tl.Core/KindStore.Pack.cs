@@ -35,16 +35,13 @@ public sealed unsafe partial class KindStore
     KindPack* _pack;
     PackChunk* _chunks;
     PackSide* _sides;
-    ulong* _packed;
-    ulong* _unpacked;
-    ulong* _tries;
+    ulong* _packed, _unpacked, _tries;
     ulong** _allowed;
     bool _mixes, _mixing, _deep, _hides, _waited, _plain;
     int _packEpoch = -1, _valuesEpoch;
     static long _serials;
     int _packStep, _packTurned, _packMoved, _packLead, _packFresh, _counts;
-    ulong _packLive, _packOwed;
-    ulong _packFirst, _packLater, _packKeep;
+    ulong _packLive, _packOwed, _packFirst, _packLater, _packKeep;
     int* _packFrom;
     byte* _kept;
     int _keptLanes;

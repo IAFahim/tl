@@ -38,13 +38,7 @@ struct NativeHeader
 struct NativePair
 {
     public ulong Key;
-    public uint SlotStride;
-    public uint TrackPoolOffset;
-    public uint TrackPoolCount;
-    public uint TrackValueBytes;
-    public uint ClipPoolOffset;
-    public uint ClipPoolCount;
-    public uint ClipValueBytes;
+    public uint SlotStride, TrackPoolOffset, TrackPoolCount, TrackValueBytes, ClipPoolOffset, ClipPoolCount, ClipValueBytes;
     public ulong Layout;
 }
 
@@ -56,14 +50,9 @@ struct NativeStep { public uint Slot, Pair; }
 	internal const ushort NoClipValue = 0xFFFF;
 	internal const uint RowBytes = 24u;
 
-	public ushort TrackValueIndex;
-	public ushort FirstValueIndex;
-	public ushort SecondValueIndex;
+	public ushort TrackValueIndex, FirstValueIndex, SecondValueIndex;
 	public byte TrackIndex;
-	public uint WindowStart;
-	public uint WindowEnd;
-	public uint FactorStart;
-	public uint FactorSpan;
+	public uint WindowStart, WindowEnd, FactorStart, FactorSpan;
 }
 public readonly unsafe struct TimelineRef
 {

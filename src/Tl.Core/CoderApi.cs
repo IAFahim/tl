@@ -54,10 +54,7 @@ public readonly struct TlFrame<TClip>
     }
 
     public readonly TClip Clip;
-    public readonly ushort Tick;
-    public readonly ushort ClipLength;
-    public readonly ushort WithinClip;
-    public readonly ushort TrackIndex;
+    public readonly ushort Tick, ClipLength, WithinClip, TrackIndex;
     public readonly FrameFlags Flags;
     public float Progress => ClipLength == 0 ? 0f : WithinClip / (float)ClipLength;
     public int Direction => Has(FrameFlags.Reverse) ? -1 : 1;

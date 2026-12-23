@@ -19,11 +19,7 @@ public sealed class KindPayload
     public int[] GamePulses { get; private set; } = [];
 
     internal byte[] Section = [];
-    internal int CatalogEnd;
-    internal int TimelineRow;
-    internal int DataStart;
-    internal int StringsAt;
-    internal int StringsLength;
+    internal int CatalogEnd, TimelineRow, DataStart, StringsAt, StringsLength;
 
     public ulong KindMask => ReadUInt64LittleEndian(Section.AsSpan(TimelineRow));
 

@@ -44,11 +44,8 @@ public unsafe struct LibraryView
 
 public unsafe struct LibraryTimeline
 {
-    public ushort Id;
-    public ushort Channel;
-    public ushort Next;
-    public byte Loop;
-    public byte Hold;
+    public ushort Id, Channel, Next;
+    public byte Loop, Hold;
     public uint Duration;
     public int StageCount;
     public LibraryStage* Stages;
@@ -60,8 +57,7 @@ public unsafe struct LibraryTimeline
 
 public unsafe struct LibraryStage
 {
-    public uint Start;
-    public uint End;
+    public uint Start, End;
     public int StepCount;
     public LibraryStep* Steps;
 }
@@ -71,24 +67,15 @@ public unsafe struct LibraryStep
     public uint Pair;
     public ulong PairKey;
     public int TrackIndex;
-    public uint WindowStart;
-    public uint WindowEnd;
-    public uint FactorStart;
-    public uint FactorSpan;
-    public ushort TrackValueIndex;
-    public ushort FirstValueIndex;
-    public ushort SecondValueIndex;
-    public ushort FirstBind;
-    public ushort SecondBind;
-    public void* FoldLane;
-    public void* FrameRow;
+    public uint WindowStart, WindowEnd, FactorStart, FactorSpan;
+    public ushort TrackValueIndex, FirstValueIndex, SecondValueIndex, FirstBind, SecondBind;
+    public void* FoldLane, FrameRow;
 }
 
 public struct LibraryEvent
 {
     public uint Tick;
-    public byte Kind;
-    public byte _pad0;
+    public byte Kind, _pad0;
     public ushort _pad1;
     public int StepIndex;
     public uint Marker;

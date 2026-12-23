@@ -11,8 +11,7 @@ namespace Tl;
 [StructLayout(LayoutKind.Sequential, Size = 12)]
 public struct KindPulseHit
 {
-    public int Entity;
-    public int Cell;
+    public int Entity, Cell;
     internal byte Slot, Substep;
 }
 

@@ -124,10 +124,11 @@ public sealed unsafe partial class KindStore
 
     int Held(Playback* s)
     {
-        if (!Shows(s)) return Empty;
         var t = s->Timeline - 1;
         var reverse = (s->Flags & Reverse) != 0;
-        return t < _pack->Timelines && s->Tick < _pack->Duration[t] && _pack->First[reverse ? t + _pack->Timelines : t] != 0 ? _pack->CellOf(t, reverse, s->Tick, 0) : -1;
+        var known = t >= 0 && t < _pack->Timelines && s->Tick < _pack->Duration[t];
+        if (!Shows(s)) return known && (s->Flags & Paused) != 0 && (_pack->EdgeOf(t, reverse, s->Tick, _pack->Backward) & PackEdge.Idles) != 0 ? -1 : Empty;
+        return known && _pack->First[reverse ? t + _pack->Timelines : t] != 0 ? _pack->CellOf(t, reverse, s->Tick, 0) : -1;
     }
 
     static bool Shows(Playback* s) => s->Timeline != 0 && s->Rate == 0 && KindScore.Listed(s->Flags) && (s->Flags & Paused) == 0;

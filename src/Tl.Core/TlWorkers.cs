@@ -10,9 +10,7 @@ public sealed unsafe class TlWorkers : IDisposable
     delegate*<void*, int, int, int, void> _body;
     void* _state;
     int* _ends;
-    int _chunks;
-    int _next;
-    int _d;
+    int _chunks, _next, _d;
     Exception? _error;
     bool _disposed;
     public TlWorkers(int workers)

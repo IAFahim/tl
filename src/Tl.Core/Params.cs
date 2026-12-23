@@ -23,10 +23,7 @@ public unsafe struct ParamHeader
     public ulong* Words;
     public int* Values;
     public byte* Slots;
-    public int Stride;
-    public int ParamCount;
-    public int Count;
-    public int Bound;
+    public int Stride, ParamCount, Count, Bound;
 }
 
 public unsafe struct ParamRows

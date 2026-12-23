@@ -44,9 +44,7 @@ public readonly struct KindOverride(int? inline = null, int? gamePulses = null, 
 
 public struct LibrarySettings
 {
-    public int ChannelCount;
-    public int StackDepth;
-    public int MaxInlineBytes;
+    public int ChannelCount, StackDepth, MaxInlineBytes;
     public IReadOnlyDictionary<string, KindOverride>? Kinds;
     public IReadOnlyList<LibraryParamDecl>? Params;
 
