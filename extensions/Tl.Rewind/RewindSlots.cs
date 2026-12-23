@@ -40,6 +40,8 @@ internal sealed unsafe class RewindSlots : IDisposable
     readonly ulong* _rated;
     SparseRows<RewindSide> _sides;
     RewindLog _log;
+    LibraryTimeline* _timelines;
+    int _count;
     long _since, _spilled;
 
     internal RewindSlots(PlaybackTable players, int ring, long limit)
@@ -119,11 +121,15 @@ internal sealed unsafe class RewindSlots : IDisposable
 
     internal void Mark(long frame) => _marks[frame % _ring] = _log.End;
 
-    LibraryTimeline* Timelines(out int count)
+    void Learn()
     {
-        var library = _players.Library;
-        count = library == null ? 0 : library._view.TimelineCount;
-        return library == null ? null : library._view.Timelines;
+        NativeMemory.Free(_timelines);
+        _timelines = null;
+        _count = 0;
+        if (_players.Library is not { } library || library._view.TimelineCount == 0) return;
+        _count = library._view.TimelineCount;
+        _timelines = (LibraryTimeline*)NativeMemory.Alloc((nuint)_count, (nuint)sizeof(LibraryTimeline));
+        KindStore.Copy(library._view.Timelines, _timelines, _count);
     }
 
     ulong Calm(int word) => _players.Kinds is { } kinds ? kinds.CalmRows(word) & ~_rated[word] : 0;
@@ -132,6 +138,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     {
         _log.Clear();
         _since = 0;
+        Learn();
         for (var w = 0; w < _words; w++) _players.Stirred[w] = _away[w] = 0;
         for (var entity = 0; entity < _entities; entity++)
         {
@@ -143,7 +150,6 @@ internal sealed unsafe class RewindSlots : IDisposable
     internal void Record(RewindClock now, bool keep, bool keys)
     {
         if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
-        var timelines = Timelines(out var count);
         var whole = keep && keys && _since > KeyAfter * (long)_entities * (Head + _stride * Playback.Bytes);
         if (whole)
         {
@@ -163,7 +169,7 @@ internal sealed unsafe class RewindSlots : IDisposable
                 var entity = (w << 6) + KindStore.Tz(rows);
                 if (entity >= _entities) break;
                 _players.Settle(entity);
-                if (Matches(entity, now, timelines, count)) continue;
+                if (Matches(entity, now)) continue;
                 if (keep && !whole) Write(entity);
                 Take(entity, now);
             }
@@ -174,7 +180,7 @@ internal sealed unsafe class RewindSlots : IDisposable
 
     static bool Same(in RewindSide a, in RewindSide b) => MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in a)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in b)));
 
-    bool Matches(int entity, RewindClock now, LibraryTimeline* timelines, int count)
+    bool Matches(int entity, RewindClock now)
     {
         ref var held = ref _bases[entity];
         var n = _players.CountOf(entity);
@@ -184,7 +190,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         var passed = new RewindClock { Time = now.Time - held.At.Time, Steps = now.Steps - held.At.Steps };
         var calm = passed.Time != 0 && (Calm(entity >> 6) >> entity & 1) != 0;
         for (var i = 0; i < n; i++)
-            if (Word(live[i]) != Expect(old[i], passed, timelines, count) || calm && StandsWhereThePackMoves(old[i])) return false;
+            if (Word(live[i]) != Expect(old[i], passed, _timelines, _count) || calm && StandsWhereThePackMoves(old[i])) return false;
         for (var i = 0; held.Sides != 0 && i < n; i++)
             if ((live[i].Flags & HasSideState) != 0 && !Same(SideOf(entity, i), _sides.Get(SparseRows.Key(entity, i)))) return false;
         return true;
@@ -264,9 +270,22 @@ internal sealed unsafe class RewindSlots : IDisposable
         return true;
     }
 
+    internal void Stray(RewindClock now, RewindClock shown)
+    {
+        if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
+        var all = _players.Viewed || now.Time != shown.Time || now.Steps != shown.Steps;
+        for (var w = 0; w < _words; w++)
+            for (var rows = (all ? ~0ul : _players.Stirred[w] | _players.PlayingBits[w] ^ _played[w]) & ~_away[w]; rows != 0; rows &= rows - 1)
+            {
+                var entity = (w << 6) + KindStore.Tz(rows);
+                if (entity >= _entities) break;
+                _players.Settle(entity);
+                if (!Matches(entity, now)) _away[w] |= rows & 0ul - rows;
+            }
+    }
+
     internal void Land(RewindClock at, long frame, long latest)
     {
-        var timelines = Timelines(out var count);
         var none = stackalloc byte[Head];
         new Span<byte>(none, Head).Clear();
         for (var w = 0; w < _words; w++) _done[w] = 0;
@@ -295,7 +314,7 @@ internal sealed unsafe class RewindSlots : IDisposable
             for (var rows = _away[w] & ~now[w]; rows != 0; rows &= rows - 1)
             {
                 var entity = (w << 6) + KindStore.Tz(rows);
-                Show(entity, _bases[entity], Run(entity), null, at, timelines, count);
+                Show(entity, _bases[entity], Run(entity), null, at);
             }
             for (var rows = _played[w] & ~_away[w] & ~now[w] & ~Calm(w); rows != 0; rows &= rows - 1)
             {
@@ -305,9 +324,10 @@ internal sealed unsafe class RewindSlots : IDisposable
                 var from = Run(entity);
                 var to = (ulong*)_players.SlotsOf(entity);
                 var passed = new RewindClock { Time = at.Time - held.At.Time, Steps = at.Steps - held.At.Steps };
-                for (var i = 0; i < held.Count; i++) to[i] = Expect(from[i], passed, timelines, count);
+                for (var i = 0; i < held.Count; i++) to[i] = Expect(from[i], passed, _timelines, _count);
             }
             _away[w] = now[w];
+            _players.Stirred[w] = 0;
         }
 
         void Put(int entity, byte* record)
@@ -315,11 +335,11 @@ internal sealed unsafe class RewindSlots : IDisposable
             now[entity >> 6] |= 1ul << entity;
             var held = *(RewindBase*)(record + 4);
             var slots = (Playback*)(record + Head);
-            Show(entity, held, slots, (RewindSide*)(slots + held.Count), at, timelines, count);
+            Show(entity, held, slots, (RewindSide*)(slots + held.Count), at);
         }
     }
 
-    void Show(int entity, RewindBase held, Playback* slots, RewindSide* sides, RewindClock at, LibraryTimeline* timelines, int count)
+    void Show(int entity, RewindBase held, Playback* slots, RewindSide* sides, RewindClock at)
     {
         _players.Kinds?.Yield(entity);
         var old = _players.SlotsOf(entity);
@@ -328,7 +348,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         var to = _players.Reserve(entity, held.Count);
         new Span<Playback>(to, _players.RunCapacity(entity)).Clear();
         var passed = new RewindClock { Time = at.Time - held.At.Time, Steps = at.Steps - held.At.Steps };
-        for (var i = 0; i < held.Count; i++) ((ulong*)to)[i] = Expect(slots[i], passed, timelines, count);
+        for (var i = 0; i < held.Count; i++) ((ulong*)to)[i] = Expect(slots[i], passed, _timelines, _count);
         _players.Counts[entity] = held.Count;
         for (var i = 0; held.Sides != 0 && i < held.Count; i++)
         {
@@ -386,6 +406,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         _log.Dispose();
         _sides.Dispose();
         NativeMemory.Free(_marks);
+        NativeMemory.Free(_timelines);
         KindStore.Free4(_bases, _slots, _away, _done);
         KindStore.Free4(_back, _played, _rated);
     }

@@ -47,6 +47,8 @@ internal sealed unsafe class RewindColumn : IDisposable
 
     internal bool Looking { get; private set; }
 
+    internal bool Own { get; init; }
+
     internal RewindColumn Within(long limit)
     {
         if (limit != 0) _log.Within(limit);
@@ -132,15 +134,16 @@ internal sealed unsafe class RewindColumn : IDisposable
         if (!whole) _since += added;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void Undo()
     {
         if (!Looking) return;
         for (var b = 0; b < _blocks; b++)
         {
-            if (_done[b] == 0) continue;
             _done[b] = 0;
             var at = (long)b * Block;
-            Buffer.MemoryCopy(_shadow + at, _live + at, Block, _tail != 0 && b == _blocks - 1 ? _tail : Block);
+            if (_tail != 0 && b == _blocks - 1) Buffer.MemoryCopy(_shadow + at, _live + at, _tail, _tail);
+            else if (Differs(_shadow + at, _live + at) != 0) Unsafe.CopyBlockUnaligned(_live + at, _shadow + at, Block);
         }
         Looking = false;
     }
@@ -148,7 +151,7 @@ internal sealed unsafe class RewindColumn : IDisposable
     internal void Land(long frame, long latest)
     {
         Undo();
-        if (frame == latest || _marks[(frame + 1) % _ring] == _log.End) return;
+        if (frame == latest) return;
         Walk(_live, _marks[(frame + 1) % _ring], true);
         Looking = true;
     }

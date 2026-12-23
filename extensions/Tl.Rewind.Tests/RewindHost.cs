@@ -216,7 +216,7 @@ public static unsafe partial class PackStressHost
                 var oldest = buffer.Oldest;
                 buffer.Record();
                 if (buffer.Oldest == buffer.Latest) tally.Restarts++;
-                over[buffer.Latest] = null;
+                over[buffer.Latest - 1] = over[buffer.Latest] = null;
                 tally.Steps++;
                 tally.Bytes = Math.Max(tally.Bytes, buffer.NativeBytes);
                 tally.Packed += script.Packed(arm.Kinds);

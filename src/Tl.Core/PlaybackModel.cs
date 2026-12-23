@@ -710,6 +710,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _blocks);
         NativeMemory.AlignedFree(Stirred);
+        Stirred = null;
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

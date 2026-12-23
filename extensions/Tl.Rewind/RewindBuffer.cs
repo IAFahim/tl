@@ -25,7 +25,7 @@ public sealed unsafe class RewindBuffer : IDisposable
     ulong _epoch;
     int _store;
     readonly bool _handovers;
-    bool _disposed;
+    bool _disposed, _late;
 
     public RewindBuffer(PlaybackTable players, int rewindTicks, long maxBytes = 0)
     {
@@ -111,9 +111,15 @@ public sealed unsafe class RewindBuffer : IDisposable
         return this;
     }
 
-    void Open()
+    void Alive()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ObjectDisposedException.ThrowIf(_players.Stirred == null, _players);
+    }
+
+    void Open()
+    {
+        Alive();
         if (Looking) throw new InvalidOperationException("The world is showing the past. Call Return to come back to the present, or Resume to play on from here.");
     }
 
@@ -122,12 +128,15 @@ public sealed unsafe class RewindBuffer : IDisposable
     void Restart()
     {
         _players.Thaw();
+        var swapped = _kinds != _players.Kinds;
+        if (swapped) _store = 0;
+        _late = false;
         _kinds = _players.Kinds;
         _epoch = _players.LibraryEpoch;
         Oldest = Now = Latest;
         Looking = false;
         for (var i = _columns.Count - 1; i >= 0; i--)
-            if (_columns[i].Type == null)
+            if (_columns[i].Type == null || swapped && _columns[i].Own)
             {
                 _columns[i].Dispose();
                 _columns.RemoveAt(i);
@@ -144,7 +153,11 @@ public sealed unsafe class RewindBuffer : IDisposable
         Rest();
     }
 
-    bool Stale => _epoch != _players.LibraryEpoch || _kinds != _players.Kinds || _kinds is { } kinds && kinds.IsStale;
+    bool Gone => _epoch != _players.LibraryEpoch || _kinds != _players.Kinds;
+
+    bool Stale => Gone || _kinds is { } kinds && kinds.IsStale;
+
+    long Newest => _late ? Latest + 1 : Latest;
 
     void Gather(bool zero)
     {
@@ -153,8 +166,11 @@ public sealed unsafe class RewindBuffer : IDisposable
             if (_store != kinds._columns.Count)
             {
                 foreach (var (type, at) in kinds._columns)
-                    if (!_left.Contains(type) && !_columns.Exists(column => column.Type == type))
-                        _columns.Add(new RewindColumn(type.Name, type, (byte*)at, (long)_players.EntityCapacity * RuntimeHelpers.SizeOf(type.TypeHandle), _ring, zero).Within(_limit));
+                {
+                    var bytes = (long)_players.EntityCapacity * RuntimeHelpers.SizeOf(type.TypeHandle);
+                    if (!_left.Contains(type) && !_columns.Exists(column => column.Same((byte*)at, bytes)))
+                        _columns.Add(new RewindColumn(type.Name, type, (byte*)at, bytes, _ring, zero) { Own = true }.Within(_limit));
+                }
                 _store = kinds._columns.Count;
             }
             if (!_columns.Exists(column => column.Type == null))
@@ -166,11 +182,32 @@ public sealed unsafe class RewindBuffer : IDisposable
                     _columns.Add(new RewindColumn("listed", null, (byte*)kinds.ListedOf(k), table->Words * 8L, _ring).Within(_limit));
                 }
         }
+        for (var i = 0; i < _params.Length && _players.Params.Header != null; i++)
+        {
+            var live = Param(i, out var length);
+            Param(i, live, length);
+        }
+    }
+
+    byte* Param(int i, out long length)
+    {
+        length = 0;
         var h = _players.Params.Header;
-        if (h == null) return;
-        Param(0, (byte*)h->Values, (long)h->Count * h->Stride * 4);
-        Param(1, (byte*)h->Layouts, h->Count * 4L);
-        Param(2, (byte*)h->Words, (h->Count + 63L >> 6) * 8);
+        if (h == null) return null;
+        length = i == 0 ? (long)h->Count * h->Stride * 4 : i == 1 ? h->Count * 4L : (h->Count + 63L >> 6) * 8;
+        return i == 0 ? (byte*)h->Values : i == 1 ? (byte*)h->Layouts : (byte*)h->Words;
+    }
+
+    bool Aim()
+    {
+        for (var i = 0; i < _params.Length; i++)
+        {
+            if (_params[i] is not { } kept) continue;
+            var live = Param(i, out var length);
+            if (length != kept.Length) return false;
+            kept.Move(live);
+        }
+        return true;
     }
 
     void Param(int i, byte* live, long length)
@@ -202,14 +239,22 @@ public sealed unsafe class RewindBuffer : IDisposable
             return;
         }
         Gather(true);
+        Mark();
         Latest++;
         Now = Latest;
-        _slots.Mark(Latest);
-        foreach (var column in _columns) column.Mark(Latest);
-        foreach (var column in _params) column?.Mark(Latest);
+        _late = false;
         Compare(true);
         if (Latest - Oldest > RewindTicks) Shorten(Latest - RewindTicks);
         while (_limit != 0 && Oldest < Latest && NativeBytes > _limit) Shorten(Oldest + Math.Max(1, (Latest - Oldest) / 16));
+    }
+
+    void Mark()
+    {
+        if (_late) return;
+        _late = true;
+        _slots.Mark(Newest);
+        foreach (var column in _columns) column.Mark(Newest);
+        foreach (var column in _params) column?.Mark(Newest);
     }
 
     void Compare(bool keep)
@@ -228,7 +273,7 @@ public sealed unsafe class RewindBuffer : IDisposable
         _players.Rest(_image);
         _image.End();
         var length = checked((int)_image.Length);
-        ref var frame = ref _frames[Latest % _ring];
+        ref var frame = ref _frames[Newest % _ring];
         frame.At = Clock;
         _image.Begin(false, true);
         var from = _image.Read(length);
@@ -242,35 +287,39 @@ public sealed unsafe class RewindBuffer : IDisposable
     void Shorten(long oldest)
     {
         Oldest = oldest;
-        _slots.Drop(oldest, Latest);
-        foreach (var column in _columns) column.Drop(oldest, Latest);
-        foreach (var column in _params) column?.Drop(oldest, Latest);
+        _slots.Drop(oldest, Newest);
+        foreach (var column in _columns) column.Drop(oldest, Newest);
+        foreach (var column in _params) column?.Drop(oldest, Newest);
         _rests.Drop(_frames[oldest % _ring].Rest);
     }
 
     public bool GoTo(long tick)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        Alive();
         if (tick < Oldest || tick > Latest) return false;
-        if (Stale) return tick == Latest && !Looking;
         if (!Looking)
         {
+            if (Stale) return tick == Latest;
             _players.Thaw();
             Gather(true);
-            Compare(Latest != Oldest);
+            Mark();
+            Compare(true);
         }
+        else if (Gone || !Aim() || Stale && tick != Latest) return false;
         Land(tick);
         return true;
     }
 
     void Land(long tick)
     {
-        var at = _frames[tick % _ring].At;
+        ref var frame = ref _frames[(tick == Latest ? Newest : tick) % _ring];
+        var at = frame.At;
+        if (Looking) _slots.Stray(Clock, _frames[Now % _ring].At);
         _players.Move(at.Time, at.Steps);
         _slots.Land(at, tick, Latest);
         foreach (var column in _columns) column.Land(tick, Latest);
         foreach (var column in _params) column?.Land(tick, Latest);
-        var rest = _rests.Record(_frames[tick % _ring].Rest);
+        var rest = _rests.Record(frame.Rest);
         _image.Begin(true);
         _image.Io(rest + 8, *(long*)rest);
         _image.End();
@@ -306,18 +355,27 @@ public sealed unsafe class RewindBuffer : IDisposable
 
     public bool Forward(long ticks = 1) => Looking && GoTo(Math.Min(Now + ticks, Latest));
 
-    public void Return() => GoTo(Latest);
+    public void Return()
+    {
+        if (!GoTo(Latest)) throw new InvalidOperationException("The library, the KindStore or the params were replaced and used while the world was showing the past, so the present is gone. Call Resume to play on from here.");
+    }
 
     public void Resume()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        Alive();
         if (!Looking) return;
+        if (Stale || !Aim())
+        {
+            Latest = Now;
+            Restart();
+            return;
+        }
         _slots.Resume(Now, Latest);
         foreach (var column in _columns) column.Resume(Now, Latest);
         foreach (var column in _params) column?.Resume(Now, Latest);
         _rests.Cut(_frames[Now % _ring].Rest);
         Latest = Now;
-        Looking = false;
+        Looking = _late = false;
         Compare(Latest != Oldest);
     }
 
@@ -365,11 +423,14 @@ public sealed unsafe class RewindBuffer : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        if (Looking) Return();
+        if (_players.Stirred != null)
+        {
+            if (Looking) GoTo(Latest);
+            NativeMemory.AlignedFree(_players.Stirred);
+            _players.Stirred = null;
+            _players.KeepHandovers = _handovers;
+        }
         _disposed = true;
-        NativeMemory.AlignedFree(_players.Stirred);
-        _players.Stirred = null;
-        _players.KeepHandovers = _handovers;
         foreach (var column in _columns) column.Dispose();
         foreach (var column in _params) column?.Dispose();
         _slots.Dispose();

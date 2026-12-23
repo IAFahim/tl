@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Tl.Rewind.Tests;
 
-public sealed unsafe class UseTests
+public sealed unsafe partial class UseTests
 {
     const int Rows = 90;
 
@@ -33,6 +33,7 @@ public sealed unsafe class UseTests
     {
         readonly TimelineWorld _world = new(Library);
         readonly KindStore _kinds;
+        public KindStore Kinds => _kinds;
         readonly Events<Toll> _tolls = new(64);
         readonly Random _random = new(3);
         public readonly PlaybackTable Players = new(Rows, 2);
