@@ -168,7 +168,7 @@ First measurements with 7d64fbe1 put holds at 10k x 40 at about 1.2x and keys at
 ## Local build notes
 
 - SDK 10.0.115 drops the second `ProjectReference` to Tl.Gen.CSharp in `tests/Tl.Systems.Tests` (same Include, analyzer form), so the test project does not compile. Locally the analyzer Include is spelled `..\..\src\Tl.Gen.CSharp\..\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj` and the file is marked skip-worktree. CI's newer SDK is unaffected.
-- `src` budget: 563,000 B since #695. The owner gave the budget for the weave params work on 2026-12-03 ("full access and full budget"): 562,000 for the per-entity fused-run exit, then 563,000 for the checked-build check that `Words` matches `Layouts`. Before that 560,000 B (was 525,100 on main after #681). Vex allowed the 560,000 raise; the open issues PR #680 uses the same number so the two merge cleanly.
+- `src` budget: 715,000 B since the packed engine (#747), approved by the owner on 2026-12-23. It was 563,000 B since #695. The owner gave the budget for the weave params work on 2026-12-03 ("full access and full budget"): 562,000 for the per-entity fused-run exit, then 563,000 for the checked-build check that `Words` matches `Layouts`. Before that 560,000 B (was 525,100 on main after #681). Vex allowed the 560,000 raise; the open issues PR #680 uses the same number so the two merge cleanly.
 - glibc keeps freed arenas resident, so RSS only reflects frees after `malloc_trim(0)`; KindShape calls it on Linux.
 
 ## Unity tick job (tl.unity#56)
