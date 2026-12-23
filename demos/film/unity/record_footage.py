@@ -1,6 +1,6 @@
 """Records the Unity demos as footage for the films.
 
-    python demos/film/unity/record_footage.py <unity project> [--unity <Unity.exe>] [demo ...]
+    python demos/film/unity/record_footage.py <unity project> [--unity <editor>] [demo ...]
 
 The project is one the installer made (install/unity.ps1: the package plus every demo sample imported). This copies FilmCapture.cs
 into it, runs it as an EditMode test with a real graphics device (no -nographics), and encodes what it saved:
@@ -8,24 +8,25 @@ into it, runs it as an EditMode test with a real graphics device (no -nographics
     footage/<demo>.mp4   1280x720, 30 fps, one lap of the demo (every second 60 Hz tick of Unity)
     footage/<demo>.csv   per video frame: frame, tick of the first playing timeline, x, y, z of the first entity that has a position
 
-Close any Unity Editor that has the project open first.
+Set UNITY to the editor binary or pass --unity, and close any Unity Editor that has the project open first.
 """
 import glob, os, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOOTAGE = os.path.join(os.path.dirname(HERE), "footage")
-DEFAULT_UNITY = r"C:\Program Files\Unity\Hub\Editor\7000.0.0a16\Editor\Unity.exe"
 
 
 def main():
     args = sys.argv[1:]
-    unity = DEFAULT_UNITY
+    unity = os.environ.get("UNITY")
     if "--unity" in args:
         i = args.index("--unity")
         unity = args[i + 1]
         del args[i:i + 2]
     if not args:
         sys.exit(__doc__)
+    if not unity:
+        sys.exit("set UNITY to the Unity 7 editor binary, or pass --unity <editor>")
     project, wanted = os.path.abspath(args[0]), args[1:]
 
     target = os.path.join(project, "Assets", "FilmCapture", "Editor")

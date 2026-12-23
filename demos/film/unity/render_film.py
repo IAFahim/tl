@@ -4,14 +4,14 @@
     python demos/film/unity/setup_film_project.py <unity project>    # once: the Unity side
     python demos/film/unity/render_film.py <unity project> release   # or tutorial  ->  demos/film/<film>-unity.mp4
 
-Close any Unity Editor that has the project open first. The Unity run needs a real graphics device (no -nographics).
+Set UNITY to the editor binary and close any Unity Editor that has the project open first. The Unity run needs a real
+graphics device (no -nographics).
 The narration is placed at the frames where Unity's own Tl run started each voice (cues.csv), not at times from the script.
 """
 import csv, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILM = os.path.dirname(HERE)
-DEFAULT_UNITY = r"C:\Program Files\Unity\Hub\Editor\7000.0.0a16\Editor\Unity.exe"
 FPS = 30
 
 
@@ -23,9 +23,9 @@ def main():
     package = os.path.join(FILM, "out", "unity", film)
     data = json.load(open(os.path.join(package, "film.json"), encoding="utf-8"))
     frames = os.path.join(FILM, "out", "unity", film + "-frames")
-    unity = os.environ.get("UNITY", DEFAULT_UNITY)
 
     if "--skip-unity" not in sys.argv:
+        unity = os.environ.get("UNITY") or sys.exit("set UNITY to the Unity 7 editor binary")
         env = dict(os.environ, FILM_UNITY_DIR=package, FILM_FOOTAGE_DIR=os.path.join(FILM, "out", "unity", "footage"),
                    FILM_FRAMES_DIR=frames, FILM_TICKS=str(data["ticks"]))
         log = os.path.join(frames + ".log")

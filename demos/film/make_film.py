@@ -5,7 +5,7 @@
 For each film (script/<name>.json):
   1. narration: audio/<hash of the words>.mp3 and its word timings (made once with HeyGen TTS; the key is read from the
      environment variable HEYGEN_API_KEY and is never written anywhere; the committed mp3 files make the key optional)
-  2. timelines/<name>.json: Film/Scene, Film/Caption, Film/Voice and Film/Beat clips, placed from the narration timings
+  2. timelines/<name>.json: scene, caption, footage, reveal, sweep, voice and beat clips, placed from the narration timings
   3. tl bake, then FilmTl runs the timeline and records what is on screen at every tick (states)
   4. out/<name>/: a HyperFrames project (index.html + assets) whose every frame is read from those states
 Then render:  cd demos/film/out/<name> && npx --yes hyperframes@0.9.26 render
