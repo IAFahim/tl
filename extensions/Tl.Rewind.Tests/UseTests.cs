@@ -348,6 +348,40 @@ public sealed unsafe class UseTests
     }
 
     [Fact]
+    public void PlayingTheSameTicksOverAndOverTakesNoMoreMemory()
+    {
+        using var game = new Game();
+        using var table = new ParamTable(3, 2, 300);
+        game.Players.Params = table.Rows;
+        var floats = new float[5000];
+        using var buffer = new RewindBuffer(game.Players, 1000).Keep(game.Tallies).Keep(floats);
+        void Play(int ticks)
+        {
+            for (var n = 0; n < ticks; n++)
+            {
+                var now = (int)buffer.Latest;
+                for (var i = 0; i < floats.Length; i++) floats[i] = now * 3 + i;
+                for (var i = 0; i < 300; i++) (table.ValuesOf(i)[0], table.ValuesOf(i)[1]) = (now, i + now);
+                for (var i = 0; i < Rows; i++) game.Players.Start(i, (ushort)(1 + (now + i) % 3), 0);
+                game.Step(false);
+                buffer.Record();
+            }
+        }
+        long[] Parts() => [.. buffer.LogBytes];
+        Play(60);
+        buffer.Rewind(20);
+        Play(40);
+        var once = Parts();
+        for (var n = 0; n < 30; n++)
+        {
+            buffer.Rewind(20);
+            Play(40);
+        }
+        Assert.Equal(once, Parts());
+        Assert.All(once, static bytes => Assert.NotEqual(0, bytes));
+    }
+
+    [Fact]
     public void AChangedLibraryHoldsTheWorldInThePresentUntilTheNextRecord()
     {
         using var game = new Game();
