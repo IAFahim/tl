@@ -38,7 +38,7 @@ public sealed unsafe class Match : IDisposable
         _random = new Random(shape.Seed * 31 + 7);
         _entities = entities;
         var library = Libraries.Random(shape);
-        var keeps = shape.Seed / 2 % 2 == 0;
+        var keeps = shape.Seed % 2 == 0;
         _today = new Today(library, entities, slots, keeps);
         _arena = new(library, entities, slots, rewind, keeps);
         _pure = new(library, entities, slots, rewind, keeps);

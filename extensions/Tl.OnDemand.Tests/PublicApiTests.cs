@@ -34,7 +34,7 @@ public sealed class PublicApiTests
             foreach (var member in type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
                 .OrderBy(m => m.Name, StringComparer.Ordinal))
             {
-                if (!IsAuthoringApi(member) || member is MethodBase { IsSpecialName: true })
+                if (!IsAuthoringApi(member) || member is MethodInfo { IsSpecialName: true })
                     continue;
                 sb.AppendLine($"  {member.MemberType} {member}");
             }
