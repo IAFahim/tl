@@ -96,6 +96,17 @@ public sealed partial class PackStressTests
         ],
     });
 
+    [Fact]
+    public void APausedPlaybackMovedOntoAClipThroughTheViewStopsIdle() => Same(new PackScript
+    {
+        Seed = 9100003, Flavor = "wild", Library = 40, Rows = 63, Steps = 4, Soil = 1,
+        Acts =
+        [
+            new(PackOp.Start) { Entity = 62, A = 1 }, new(PackOp.Start) { Entity = 62, A = 6 }, new(PackOp.Start) { Entity = 62, A = 1 },
+            new(PackOp.Pause) { Step = 1, Entity = 62, A = 1 }, new(PackOp.Poke) { Step = 2, Entity = 62, A = 2, B = 16 },
+        ],
+    });
+
     static object[] Tapped(string clip, int value) => clip == "Glow" ? [value * 0.3f, value * 0.7f] : [value, value + 1];
 
     [Fact]

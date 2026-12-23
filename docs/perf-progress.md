@@ -126,35 +126,68 @@ Bytes per entity at fc196805, .NET, test machine (#748); the issue gives no work
 
 ### Per feature
 
-Measured at 5ef35b4d on a shared 4-core cloud VM, one worker, each build on its own core at the same time, best of 8 to 12 rounds, one run each (#750). Medians were up to twice the best round, so read these as a first look. Memory per feature has not been measured against main.
+Measured at d0272d76 against main 3463954 on a cloud VM, one worker, both builds at the same time on a core each: `benchmarks/KindFeatures`, `--quick --solo --time 1 --rounds 8`, three pairs with the cores swapped. Speed is the median pair, with the lowest and highest in brackets. Bytes are resident memory per playback, from main to the packed engine, the mean of two processes. Warm steps allocated 0 B in both, except where the library is replaced and for 88 B on main in the 8-frame restore.
 
-| Feature | 20k x 4 | 10k x 40 |
-| --- | ---: | ---: |
-| Plain loops | 4.7x | 35x |
-| Reverse (10%) | 24x | 56x |
-| Clip start and end events (10%) | 13x | 21x |
-| Active events (10%) | 6.0x | 4.6x |
-| Markers (10%) | 5.9x | 28x |
-| Game pulses (1%) | 5.3x | 24x |
-| Kinds disabled (10%) | 7.5x | 33x |
-| Clip values per entity (1%) | 3.9x | 4.8x |
-| Speeds 0.5x, 1.5x, 2x, mixed (10%) | 2.2x to 4.3x | 1.5x to 2.0x |
-| Pause (10%), seek (10%) | 8.1x, 4.3x | 3.8x, 2.5x |
-| Ends and restarts, chains | 2.3x, 2.7x | 2.1x, 2.0x |
-| Holds, channels | 5.4x, 3.1x | **0.83x**, 1.9x |
-| A key on every playback | 1.4x | **0.91x** |
-| Clips that read the entity | 1.7x | 1.4x |
-| Restore 1 or 8 frames a step | 2.8x, 2.5x | 2.3x, 2.3x |
-| Library replaced every 64 steps | **0.89x**, 1.5x in a second run | not run |
-| All of them together | 3.8x | 1.6x |
+| Feature | Speed, 20k x 4 | Speed, 10k x 40 | Bytes, 20k x 4 | Bytes, 10k x 40 |
+| --- | ---: | ---: | ---: | ---: |
+| Plain loops | 7.0x (6.4 to 11) | 28x (13 to 28) | 519 to 353 | 89 to 84 |
+| Random timelines and starts | 8.9x (7.5 to 10) | 27x (24 to 30) | 503 to 353 | 104 to 87 |
+| Ends, started again by the game | 5.7x (3.7 to 8.5) | 2.8x (2.4 to 3.5) | 574 to 527 | 112 to 100 |
+| Chains | 3.7x (2.7 to 5.8) | 1.6x (1.5 to 1.8) | 749 to 619 | 308 to 294 |
+| Holds | 8.2x (5.4 to 10) | **0.98x (0.70 to 1.5)** | 1077 to 821 | 207 to 186 |
+| Channels | 7.7x (4.6 to 8.8) | 1.6x (1.4 to 2.2) | 497 to 481 | 98 to 93 |
+| A key on every playback | 1.2x (0.98 to 1.9) | **0.87x (0.76 to 0.88)** | 738 to 721 | 251 to 251 |
+| 1% started and stopped each step | 2.6x (2.1 to 4.9) | 2.3x (2.0 to 3.6) | 547 to 534 | 99 to 90 |
+| Pause (10%) | 11x (9.8 to 17) | 8.9x (8.4 to 9.0) | 550 to 467 | 98 to 99 |
+| Seek (10%) | 6.8x (6.7 to 8.1) | 5.0x (4.9 to 5.1) | 535 to 437 | 102 to 97 |
+| Reverse (10%) | 17x (14 to 18) | 54x (52 to 66) | 484 to 362 | 83 to 92 |
+| Speed 0.5x (10%) | 6.7x (3.5 to 7.4) | 2.6x (2.6 to 3.0) | 495 to 371 | 105 to 93 |
+| Speed 1.5x (10%) | 2.7x (2.7 to 3.1) | 2.9x (2.8 to 3.0) | 512 to 422 | 120 to 127 |
+| Speed 2x (10%) | 2.3x (1.9 to 3.6) | 3.1x (2.9 to 3.3) | 502 to 486 | 134 to 147 |
+| Speeds 0.25x to 4x (10%) | 3.4x (3.1 to 4.7) | 2.8x (2.7 to 3.2) | 501 to 471 | 131 to 133 |
+| World backwards 16 of 64 steps | 6.7x (6.6 to 10) | 14x (11 to 15) | 516 to 355 | 89 to 84 |
+| World 5 steps forward, 3 back | 4.1x (4.0 to 6.5) | 8.7x (8.5 to 9.1) | 518 to 354 | 93 to 84 |
+| Clip start and end events (10%) | 20x (19 to 43) | 28x (23 to 30) | 547 to 361 | 90 to 92 |
+| Active events (10%) | 8.9x (8.1 to 15) | 5.7x (5.0 to 6.3) | 525 to 361 | 92 to 93 |
+| Markers (10%) | 7.7x (4.2 to 13) | 30x (21 to 30) | 498 to 366 | 88 to 94 |
+| Game pulses (1%) | 12x (4.0 to 12) | 30x (27 to 33) | 519 to 364 | 90 to 84 |
+| Kinds disabled (10%) | 5.8x (5.0 to 15) | 34x (31 to 35) | 518 to 353 | 93 to 84 |
+| Clip values per entity (1%) | 2.0x (1.7 to 3.4) | 6.0x (4.8 to 9.4) | 489 to 441 | 86 to 108 |
+| Clips that read the entity | 1.3x (0.95 to 1.3) | 1.5x (1.5 to 1.6) | 458 to 479 | 81 to 108 |
+| One more Sum kind | 9.0x (8.0 to 9.3) | 36x (30 to 65) | 562 to 399 | 96 to 98 |
+| One more Max kind | 9.1x (5.2 to 9.1) | 38x (31 to 65) | 561 to 397 | 96 to 99 |
+| One more Min kind | 7.8x (6.0 to 8.3) | 29x (20 to 63) | 560 to 397 | 96 to 99 |
+| One more Or kind | 8.3x (7.9 to 8.8) | 54x (37 to 59) | 560 to 396 | 96 to 98 |
+| One more Pick kind | 7.5x (5.2 to 9.8) | 39x (38 to 62) | 570 to 402 | 97 to 99 |
+| Sum of wide values | 5.8x (4.4 to 6.5) | 28x (25 to 41) | 561 to 399 | 96 to 106 |
+| Pulses with signed values | 6.4x (5.8 to 8.7) | 24x (19 to 42) | 595 to 387 | 169 to 97 |
+| Float sum in steps of 0.1 | 6.0x (3.8 to 9.4) | 27x (17 to 40) | 559 to 402 | 99 to 103 |
+| 8-byte sum | 2.1x (1.3 to 3.4) | 1.9x (1.7 to 2.1) | 569 to 410 | 99 to 101 |
+| Each pulse kind | 4.3x (4.1 to 6.7) | 2.2x (1.9 to 2.4) | 592 to 390 | 171 to 98 |
+| Kind with spans and pulses | 13x (13 to 30) | 25x (15 to 28) | 545 to 403 | 163 to 100 |
+| Custom Combine | 8.0x (4.6 to 9.7) | 3.3x (2.8 to 3.9) | 548 to 441 | 94 to 113 |
+| Kind with Idle | 25x (16 to 30) | 43x (42 to 43) | 515 to 397 | 88 to 99 |
+| One kind that reads the entity | 4.1x (3.2 to 4.4) | 1.1x (0.94 to 2.3) | 516 to 403 | 88 to 100 |
+| Grouped kind | 4.0x (2.4 to 5.1) | 3.6x (3.3 to 6.0) | 519 to 398 | 89 to 99 |
+| Apply with context | 8.4x (5.0 to 8.6) | 19x (19 to 19) | 561 to 396 | 96 to 98 |
+| Restore 1 frame a step | 2.8x (1.9 to 3.0) | 1.3x (1.2 to 2.1) | 579 to 431 | 140 to 143 |
+| Restore 8 frames a step | 1.9x (1.5 to 3.3) | 2.9x (one run) | 770 to 614 | 263 to 266 |
+| Library replaced every 64 steps | 1.2x (1.01 to 1.4) | 1.9x (1.8 to 2.4) | 571 to 509 | 121 to 121 |
+| Loops of 300 to 599 ticks, 500 timelines | 10x (5.3 to 13) | 30x (25 to 45) | 1828 to 1770 | 351 to 366 |
+| The same with 100 timelines | 10x (6.1 to 12) | 28x (23 to 38) | 302 to 203 | 45 to 54 |
+| 1% of everything together | 3.1x (2.5 to 3.2) | 2.1x (1.7 to 2.7) | 508 to 441 | 121 to 132 |
 
-First measurements with 7d64fbe1 put holds at 10k x 40 at about 1.2x and keys at about 1.0x.
+`rollback-8` at 10k x 40 needs a long warm-up. In the quick runs it still measures the step in which all 400,000 playbacks start, so the figure here is one `--time 15` run: 74.8 to 25.8 ms.
+
+A `Save` on every step costs more than before, because the packed ticks are written into the slots first: 666 to 1,311 us at 10k x 40, while the tick went from 1,040 to 99 us (#760). Tick and save together still got faster. A game that only needs to go back should use the rewind buffer (#756) when it lands.
 
 ### Slower or bigger than main
 
 - Tiny worlds: 1 x 1 0.62x and 100 x 4 0.9x on .NET (572da881, cloud Xeon, 1 worker); 1,000 x 4 0.88x in Unity (tl.unity e2b441c, test machine, 11 workers) (#752).
 - Reading `players.View` on every step: 0.55x on .NET (13716ff0, cloud Xeon, 1 worker). `Find` has no such cost (#752, commit from `review-numbers.md`).
-- Replacing the library, and at 5ef35b4d holds and keys at 10k x 40: see the table above.
+- A key on every playback with 40 on each entity: 0.87x. Holds at 10k x 40 are about even. Both at d0272d76, see the table above.
+- A `Save` on every step: about 2x the time of main's (#760).
+- Bytes per playback in the rows above where the second number is higher, most of all clips that read the entity and custom Combine at 10k x 40.
 - Setup: one later step builds the tables, 5 ms in small worlds and 51 to 80 ms with 200 one-minute timelines (572da881, .NET, cloud Xeon, 1 worker) (#752). The first step takes up to 15% longer on one core (#748, which names no commit for it). Unity's setup is no worse, but its first reversed playback at 1M entities costs one step of 13 to 20 ms (#752).
 - Memory on .NET, cloud Xeon, 572da881: 10k x 40 +1.8%, 100 entities on one-minute timelines +6% (#752).
 

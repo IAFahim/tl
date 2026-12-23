@@ -389,6 +389,7 @@ public static unsafe class PackStressHost
                         Detour(lead[0], act.A, at, forward);
                         continue;
                     case PackOp.Snap:
+                        foreach (var arm in lead) arm.Kinds.Sync(arm.World);
                         if (act.A == 0) { lead[0].Players.Save(lead[0].Glance); continue; }
                         lead[0].Players.Save(lead[0].Glance);
                         lead[0].Players.Restore(lead[0].Glance);
