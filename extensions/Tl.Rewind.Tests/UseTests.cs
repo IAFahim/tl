@@ -32,7 +32,7 @@ public sealed unsafe partial class UseTests
     sealed class Game : IDisposable
     {
         readonly TimelineWorld _world = new(Library);
-        readonly KindStore _kinds;
+        KindStore _kinds;
         public KindStore Kinds => _kinds;
         readonly Events<Toll> _tolls = new(64);
         readonly Random _random = new(3);
@@ -63,6 +63,12 @@ public sealed unsafe partial class UseTests
             _world.Tick(Players, true);
             new TallySystem { Tallies = Tallies, Tolls = _tolls.Writer }.Run(_world, Players, true);
             _tolls.Drain();
+        }
+
+        public void Replace()
+        {
+            _kinds.Dispose();
+            _kinds = new KindStore(_world, Players);
         }
 
         public void Reload() => _world.Reload(Library);

@@ -2,7 +2,7 @@
 
 `RewindBuffer` remembers the last ticks of a game and puts any of them back with one call. Everything tl changed is as it was at that tick: every playback, every value your kinds changed, one-shot hits, timelines that already ended and the ones they were handed over from. Then look around, step back and forth one tick at a time, return to the present, or play on from there.
 
-It is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer runs exactly as before, with no extra memory.
+It is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: turning the world around now also undoes the tick a playback stands on, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
 
 ```csharp
 using Tl;
@@ -34,10 +34,10 @@ buffer.Rewind(buffer.Now - 500);
 | `new RewindBuffer(players, rewindTicks, maxBytes = 0)` | Makes the buffer and starts it at tick 0. It keeps `rewindTicks` ticks. With `maxBytes`, it drops the oldest ticks sooner to stay within that much memory. |
 | `Keep(array)`, `Keep(pointer, count)` | Also remembers your own data. |
 | `Leave<T>()` | Leaves one type out, for example one you only draw. |
-| `Record()` | Closes a tick. What you change after it belongs to the next tick. |
+| `Record()` | Closes a tick. What you change after it belongs to the next tick, also when you look back before you record again. |
 | `GoTo(tick)` | Shows that tick. Returns `false` when the buffer doesn't hold it. |
 | `Back(ticks = 1)`, `Forward(ticks = 1)` | Steps through the past. |
-| `Return()` | Shows the present again. |
+| `Return()` | Shows the present again, exactly: also what you changed or played while looking is put back. After a reload, see [below](#replacing-the-library-or-the-params-while-looking). |
 | `Resume()` | Plays on from the tick you look at, and forgets the ones after it. What you changed while looking stays. |
 | `Rewind(tick)` | `GoTo` and `Resume`. |
 | `Again(tick, step)` | Goes back and calls `step` until the game is where it was. `Repeating` is `true` meanwhile, so sounds and effects can stay quiet. |
@@ -45,6 +45,23 @@ buffer.Rewind(buffer.Now - 500);
 | `Now`, `Latest`, `Oldest`, `Looking`, `NativeBytes` | Where you are, what it holds and what it takes. |
 
 `Record` throws while you look at the past. Call `Return` or `Resume` first.
+
+## Replacing the library or the params while looking
+
+Publishing a changed library or another `ParamTable` doesn't move the world. You keep seeing the tick you were looking at, and `Looking` stays `true`.
+
+- `Return` brings the present back, exactly. Another `ParamTable` of the same size gets the present's values.
+- `Resume` plays on from the tick you see. After a new library or a table of another size the buffer starts again there.
+- `GoTo` to another past tick returns `false` after a new library, or a table of another size.
+
+`Return` can't bring the present back in two cases. It then throws an `InvalidOperationException`, changes nothing, and `Resume` still works:
+
+1. The game ticked with the new library, or got another `KindStore`, before you called `Return`.
+2. The new `ParamTable` has another size.
+
+Unity differs for the library. There, publishing one while you look at the past returns to the exact present first, `Looking` becomes `false`, and the history starts again at the next recorded tick. If params of another size came with it, the game goes on from the tick it showed. Params alone follow the same rules in both.
+
+Dispose the buffer and the `PlaybackTable` in any order.
 
 ## A shot that arrives late
 
@@ -93,6 +110,6 @@ A tick stores the old value of what changed in it, and nothing else. A playback 
 
 ## How it is tested
 
-`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 57 bugs one at a time and checks that the tests notice each one. Four of them change no result, and the script says why.
+`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 65 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.
 
 In Unity, add the `TlRewind` component instead. See [Rewind and speed](https://github.com/IAFahim/tl.unity/blob/main/com.tl.unity/Documentation~/REWIND-AND-SPEED.md) in com.tl.unity.

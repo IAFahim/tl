@@ -316,4 +316,22 @@ public sealed unsafe partial class UseTests
         Assert.True(buffer.GoTo(12));
         Assert.Equal(12, second.ValuesOf(7)[1]);
     }
+
+    [Fact]
+    public void AnotherKindStoreStartsTheHistoryAgain()
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 50).Keep(game.Tallies);
+        game.Kinds.Column<int>()[5] = 7;
+        Play(game, buffer, 10);
+        Assert.Contains("Int32", buffer.Kept);
+        Assert.True(buffer.GoTo(4));
+        game.Replace();
+        Assert.Throws<InvalidOperationException>(buffer.Return);
+        buffer.Resume();
+        var column = game.Kinds.Column<int>();
+        for (var t = 1; t <= 10; t++) { column[5] = 100 + t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(buffer.Latest - 4));
+        Assert.Equal(106, game.Kinds.Column<int>()[5]);
+    }
 }
