@@ -147,6 +147,42 @@ public sealed unsafe class OnDemandTests
     }
 
     [Fact]
+    public void TurningAroundUndoesTheTickItStandsOn()
+    {
+        using var world = new TimelineWorld(Libraries.Single(100, false, (0, 100, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 2);
+        for (var e = 0; e < 2; e++) table[e].Start(1);
+        for (var i = 0; i < 5; i++) table.Tick();
+        for (var e = 0; e < 2; e++) table[e].Reverse(1, true);
+        table[1].SetSpeed(1, 4);
+        table.Tick();
+        Assert.Equal((3, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        Assert.Equal((5, 3, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
+        for (var i = 0; i < 3; i++) table.Tick();
+        Assert.Equal((0, 3), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        for (var i = 0; i < 90; i++) table.Tick();
+        Assert.Equal((0, 0), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GoingBackThroughAHandoverNeedsKeepHandovers(bool keeps)
+    {
+        using var world = new TimelineWorld(Libraries.Of(Libraries.Line(4, false, "line2", (0, 4, new HeatClip { Rate = 1 })), Libraries.Line(100, false, null, (0, 100, new HeatClip { Rate = 1 }))));
+        using var table = new OnDemandTable<ArenaView>(world, 1, keepHandovers: keeps);
+        Assert.Equal(keeps, table.KeepHandovers);
+        table[0].Start(1);
+        for (var i = 0; i < 50; i++) table.Tick();
+        table[0].Pause(9);
+        table.Tick();
+        Assert.Equal(51, table.Read<Heat>(0).Value);
+        table[0].Reverse(2, true);
+        for (var i = 0; i < 90; i++) table.Tick();
+        Assert.Equal((keeps ? 0 : 4, keeps), (table.Read<Heat>(0).Value, table.IsPlaying(0, 1)));
+    }
+
+    [Fact]
     public void AStartBeyondTheLibraryIsRefusedAndTheTableCarriesOn()
     {
         using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
@@ -360,7 +396,7 @@ public sealed unsafe class OnDemandTests
     public void WritingEveryTickKeepsTheTableSmall()
     {
         using var world = new TimelineWorld(Libraries.Of(Libraries.Line(4, false, "line2", (0, 1, new BiteClip { Damage = 1 })), Libraries.Line(60000, false, null, (0, 1, new BiteClip { Damage = 1 }))));
-        using var table = new OnDemandTable<OreView>(world, 2, slotsPerEntity: 256, rewindTicks: 2);
+        using var table = new OnDemandTable<OreView>(world, 2, slotsPerEntity: 256, rewindTicks: 2, keepHandovers: true);
         table[0].Start(1);
         for (var i = 0; i < 59000; i++) table.Tick();
         table[0].Reverse(2, true);

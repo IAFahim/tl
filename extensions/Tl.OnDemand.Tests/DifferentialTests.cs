@@ -38,13 +38,14 @@ public sealed unsafe class Match : IDisposable
         _random = new Random(shape.Seed * 31 + 7);
         _entities = entities;
         var library = Libraries.Random(shape);
-        _today = new Today(library, entities, slots);
-        _arena = new(library, entities, slots, rewind);
-        _pure = new(library, entities, slots, rewind);
-        _pack = new(library, entities, slots, rewind);
-        _pose = new(library, entities, slots, rewind);
-        _ore = new(library, entities, slots, rewind);
-        _mix = new(library, entities, slots, rewind);
+        var keeps = shape.Seed / 2 % 2 == 0;
+        _today = new Today(library, entities, slots, keeps);
+        _arena = new(library, entities, slots, rewind, keeps);
+        _pure = new(library, entities, slots, rewind, keeps);
+        _pack = new(library, entities, slots, rewind, keeps);
+        _pose = new(library, entities, slots, rewind, keeps);
+        _ore = new(library, entities, slots, rewind, keeps);
+        _mix = new(library, entities, slots, rewind, keeps);
         _known = new List<ushort>[entities];
         for (var e = 0; e < entities; e++)
         {
