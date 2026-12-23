@@ -226,7 +226,7 @@ namespace ParamsGame
 
         public void Start(int row, ushort timeline) => Entities.GetBuffer<TimelineRequest>(Rows[row]).Add(TimelineRequest.Start(0, timeline, 0));
 
-        public void Step(bool forward)
+        public void Step(bool forward, Action between = null)
         {
             if (forward != _forward)
             {
@@ -235,6 +235,7 @@ namespace ParamsGame
             }
             _reach.Update(World.Unmanaged);
             _tick.Update(World.Unmanaged);
+            between?.Invoke();
             _weave.Update(World.Unmanaged);
             Entities.CompleteAllTrackedJobs();
         }

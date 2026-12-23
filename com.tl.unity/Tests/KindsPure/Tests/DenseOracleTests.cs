@@ -23,6 +23,18 @@ namespace KindPure
         }
     }
 
+    public struct MovedRow : IComponentData { }
+
+    [SetUpFixture]
+    public class PackTablesAreReadyAtOnce
+    {
+        [OneTimeSetUp]
+        public void Wait() => KindPackHook.Waits = true;
+
+        [OneTimeTearDown]
+        public void Run() => KindPackHook.Waits = false;
+    }
+
     [TestFixture]
     public class DenseOracleTests
     {
@@ -263,6 +275,155 @@ namespace KindPure
             }
         }
 
+        [Test]
+        public void ARowSwitchedOffBetweenTickAndKindsStillGetsItsPulse([Values] bool prefab)
+        {
+            using var dense = new PureWorld(2, PureControls.TickZeroLibrary(), true);
+            using var plain = new PureWorld(2, PureControls.TickZeroLibrary(), false);
+            foreach (var world in new[] { dense, plain })
+            {
+                world.Start(0, PureControls.Loop, 0);
+                world.Start(1, PureControls.Loop, 0);
+            }
+            var crossed = 0;
+            for (var step = 0; step < 90; step++)
+            {
+                var row = dense.Rows[0];
+                var before = dense.Entities.GetComponentData<Movement_StaminaData>(row).Value.Value;
+                foreach (var world in new[] { dense, plain })
+                {
+                    world.Step(true, true, runKinds: false);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step > 5) Off(world, true);
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step > 5) Off(world, false);
+                }
+                for (var i = 0; i < 2; i++)
+                    Assert.AreEqual(plain.Entities.GetComponentData<Movement_StaminaData>(plain.Rows[i]).Value.Value, dense.Entities.GetComponentData<Movement_StaminaData>(dense.Rows[i]).Value.Value, "step " + step + " row " + i);
+                if (step > 5 && dense.Entities.GetComponentData<Movement_StaminaData>(row).Value.Value != before) crossed++;
+            }
+            Assert.Greater(crossed, 1);
+
+            void Off(PureWorld world, bool off)
+            {
+                if (prefab && off) world.Entities.AddComponent<Prefab>(world.Rows[0]);
+                else if (prefab) world.Entities.RemoveComponent<Prefab>(world.Rows[0]);
+                else if (off) world.Entities.AddComponent<Disabled>(world.Rows[0]);
+                else world.Entities.RemoveComponent<Disabled>(world.Rows[0]);
+            }
+        }
+
+        [Test]
+        public unsafe void ALazyRowBroughtFromAnotherClockStaysInsideItsTimeline([Values] bool forward)
+        {
+            using var world = new PureWorld(1, _first, null, false, PureRows.Lazy, false);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            world.Start(0, PureControls.Loop, 0);
+            for (var i = 0; i < 5; i++) world.Step(true);
+            entities.CompleteAllTrackedJobs();
+            using var libraries = entities.CreateEntityQuery(typeof(TimelineLibrary));
+            var duration = (int)libraries.GetSingleton<TimelineLibrary>().Kinds.Timelines[PureControls.Loop - 1].Duration;
+            var slot = default(global::Tl.Playback);
+            for (var step = 0; step < 3 * duration; step++)
+            {
+                if (step % duration == 0)
+                {
+                    entities.SetComponentData(row, default(TimelineHorizon));
+                    entities.SetComponentData(row, new TimelineClock { Value = (ushort)(entities.GetComponentData<TimelineClock>(row).Value + 20000 + step) });
+                    entities.GetBuffer<PlaybackDue>(row).Clear();
+                }
+                world.Step(forward);
+                entities.CompleteAllTrackedJobs();
+                TimelineTicks.Read(entities, row, &slot, 1);
+                Assert.Less(slot.Tick, duration, $"step {step}");
+            }
+        }
+
+        [Test]
+        public unsafe void APackedRowWithATickPastItsEndIsLeftAlone()
+        {
+            using var world = new PureWorld(1, _first, true);
+            world.Start(0, PureControls.Loop, 0);
+            for (var i = 0; i < 6; i++) world.Step(true);
+            Assert.AreEqual(1, world.DenseRows());
+            world.Step(true, true, runKinds: false);
+            world.Entities.CompleteAllTrackedJobs();
+            var before = world.Entities.GetComponentData<Movement_MotionData>(world.Rows[0]).Value;
+            for (var tick = 200; tick < 600; tick++)
+            {
+                ((global::Tl.Playback*)world.Entities.GetBuffer<Playback>(world.Rows[0]).GetUnsafePtr())->Tick = (ushort)tick;
+                world.MovementHandle.Update(world.World.Unmanaged);
+                world.Entities.CompleteAllTrackedJobs();
+                var after = world.Entities.GetComponentData<Movement_MotionData>(world.Rows[0]).Value;
+                Assert.AreEqual((before.X, before.Y), (after.X, after.Y), "tick " + tick);
+            }
+        }
+
+        [Test]
+        public unsafe void ManyRowsReadTheCopiedTablesAndFewReadThemInPlace()
+        {
+            const int rows = 1200, few = 5;
+            using var dense = PureShapeBench.World(_shapeFirst, rows, 2);
+            using var plain = PureShapeBench.World(_shapeFirst, rows, 2, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            for (var step = 0; step < 560; step++)
+            {
+                if (step == 30 || step == 545)
+                    for (var row = few; row < rows; row++)
+                        both.Request(row, step == 30 ? global::Tl.RequestOp.StopAll : global::Tl.RequestOp.Start, (ushort)(step == 30 ? 0 : 1 + row % 400), 0);
+                if (step == 300) both.Request(1, global::Tl.RequestOp.Start, 77, 3);
+                dense.Step(step % 97 != 96);
+                plain.Step(step % 97 != 96);
+                if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
+                Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
+                if (step is not (29 or 256 or 320 or 528 or 559)) continue;
+                var clock = TimelineTicks.Dense(dense.Entities);
+                Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
+                Assert.AreEqual(step is 29 or 559, clock.World->Spread == clock.Sequence, "step " + step);
+            }
+        }
+
+        [Test]
+        public void PackTablesBuiltByAWorkerChangeNoValueAndStallNoStep()
+        {
+            KindPackHook.Waits = false;
+            try
+            {
+                for (var steps = 1; steps < 4; steps++)
+                {
+                    using var gone = PureShapeBench.World(_shapeFirst, 40, 3);
+                    for (var i = 0; i < steps; i++) gone.Step(true);
+                }
+                using var dense = PureShapeBench.World(_shapeFirst, 40, 3);
+                using var plain = PureShapeBench.World(_shapeFirst, 40, 3, false);
+                var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+                var step = 0;
+                for (var turned = 0; turned < 2; turned++)
+                {
+                    var until = step + 2000;
+                    for (var packed = 0; packed < 40; step++)
+                    {
+                        Assert.Less(step, until, "the tables never came: " + packed + " of 40 rows are packed");
+                        dense.Step(true);
+                        plain.Step(true);
+                        var differs = FirstDifference(dense, plain, step);
+                        if (differs.Length != 0) Assert.Fail(differs);
+                        packed = dense.DenseRows();
+                        System.Threading.Thread.Sleep(1);
+                    }
+                    if (turned == 0) both.Request(0, global::Tl.RequestOp.Reverse, 1, 1);
+                    dense.Step(true);
+                    plain.Step(true);
+                }
+            }
+            finally
+            {
+                KindPackHook.Waits = true;
+            }
+        }
+
         [TestCase(false, false)]
         [TestCase(true, false)]
         [TestCase(true, true)]
@@ -302,7 +463,7 @@ namespace KindPure
                 }
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(3, playback[0].Tick);
-                Assert.AreEqual(disableAtCrossing && world == dense, world.IsDense);
+                Assert.AreEqual(world == dense, world.IsDense);
                 Assert.AreEqual(disableAtCrossing && world == dense, world.HasExactPulses);
             }
 
@@ -563,14 +724,14 @@ namespace KindPure
                 for (var replay = 0; replay < 2; replay++)
                 {
                     world.Entities.SetComponentData(world.Row, new KindPureDispatch.Health { Value = 55 });
-                    index.Dense->Dispatch.WalkedLanes = walked ? 0ul : index.Dense->Lanes;
+                    index.Dense->WalkedLanes = walked ? 0ul : index.Dense->Pulses;
                     libraries.SetSingleton(fixtureLibrary);
                     Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot, registry), filename);
                     libraries.SetSingleton(runtimeLibrary);
                     Assert.AreEqual(expectedHealth, world.Health);
                     Assert.AreEqual(expectedHealth, world.ObservedHealth);
-                    Assert.AreNotEqual(0ul, index.Dense->Lanes);
-                    Assert.AreEqual(walked ? index.Dense->Lanes : 0ul, index.Dense->Dispatch.WalkedLanes);
+                    Assert.AreNotEqual(0ul, index.Dense->Pulses);
+                    Assert.AreEqual(walked ? index.Dense->Pulses : 0ul, index.Dense->WalkedLanes);
 
                     if (replay == 0) world.Schedule(0);
                     world.Step(true);
@@ -601,17 +762,20 @@ namespace KindPure
                 UnsafeUtility.MemCpy(data + offset, &entity, sizeof(Entity));
         }
 
-        [TestCase(6)]
-        [TestCase(7)]
-        public unsafe void SnapshotRoundTripsAndReplaysPendingPulseLanesBitExactly(int format)
+        [TestCase(6, true)]
+        [TestCase(8, true)]
+        [TestCase(6, false)]
+        [TestCase(8, false)]
+        public unsafe void SnapshotRoundTripsAndReplaysPendingPulseLanesBitExactly(int format, bool dense)
         {
             const uint key = 0x73355a61u;
-            using var world = WarmHitAtTick3(KindPureDispatch.DispatchWorld.Library(), true, key: key);
+            using var world = WarmHitAtTick3(KindPureDispatch.DispatchWorld.Library(), dense, key: key);
+            var queued = dense ? 0 : 1;
             world.Schedule(1ul);
             Assert.AreEqual(100, world.Health);
             var index = world.LibrarySingleton.Kinds;
             var damage = index.KindOf(KindPureDispatch.DamageKind.Id);
-            Assert.AreEqual(1, CountPendingHits(in index, damage));
+            Assert.AreEqual(queued, CountPendingHits(in index, damage));
 
             var snapshotter = default(TimelineSnapshotter);
             var pending = TimelineSnapshot.Create(Allocator.Persistent);
@@ -620,7 +784,7 @@ namespace KindPure
             {
                 Assert.IsTrue(snapshotter.Capture(world.Entities, ref pending));
                 var pendingBytes = pending.Data.AsArray().ToArray();
-                Assert.AreEqual(7, System.BitConverter.ToUInt16(pendingBytes, sizeof(uint)));
+                Assert.AreEqual(8, System.BitConverter.ToUInt16(pendingBytes, sizeof(uint)));
                 var sides = world.Entities.GetBuffer<PlaybackSideState>(world.Row, true);
                 Assert.AreEqual(1, sides.Length);
                 Assert.AreEqual(key, sides[0].InstanceKey);
@@ -631,7 +795,7 @@ namespace KindPure
 
                 Assert.IsTrue(snapshotter.Restore(world.Entities, in pending));
                 Assert.AreEqual(100, world.Health);
-                Assert.AreEqual(1, CountPendingHits(in index, damage));
+                Assert.AreEqual(queued, CountPendingHits(in index, damage));
                 Assert.IsTrue(snapshotter.Capture(world.Entities, ref replayed));
                 CollectionAssert.AreEqual(pendingBytes, replayed.Data.AsArray().ToArray());
 
@@ -960,6 +1124,975 @@ namespace KindPure
         }
 
         [Test]
+        public void PackedRowsMatchExplicitRowsWhileEntitiesMoveCopyAndToggle([Values(3, 7, 24)] int slots, [Values] bool betweenTickAndKinds)
+        {
+            const int Rows = 300;
+            const int Steps = 260;
+            var wideRows = slots > 16;
+            var timelines = wideRows ? 40 : 5;
+            var library = wideRows ? _shapeFirst : _first;
+            using var dense = new PureWorld(Rows, library, null, false, PureRows.Eager, true);
+            using var plain = new PureWorld(Rows, library, null, false, PureRows.Eager, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var rng = 0x5EED0011u + (uint)slots;
+            for (var r = 0; r < Rows; r++)
+                for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
+                    both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + Next(ref rng) % (uint)timelines), (ushort)(Next(ref rng) % 40));
+            var forward = true;
+            var packed = 0;
+            for (var step = 0; step < Steps; step++)
+            {
+                if (step % 71 == 40) forward = !forward;
+                var busy = step % 50 < 25;
+                if (busy)
+                    for (var r = 0; r < Rows; r++)
+                        if (Next(ref rng) % 40 == 0) RandomControl(both, r, Next(ref rng), timelines);
+                if (betweenTickAndKinds)
+                    foreach (var world in worlds) world.Step(forward, true, runKinds: false);
+                for (var n = busy ? 6 : step % 50 == 30 ? 1 : 0; n > 0; n--)
+                {
+                    var row = (int)(Next(ref rng) % Rows);
+                    var from = (int)(Next(ref rng) % Rows);
+                    var roll = Next(ref rng) % 12;
+                    foreach (var world in worlds)
+                    {
+                        var entities = world.Entities;
+                        var entity = world.Rows[row];
+                        if (roll >= 8)
+                        {
+                            if (roll < 11) entities.SetComponentEnabled<TimelinePlaying>(entity, !entities.IsComponentEnabled<TimelinePlaying>(entity));
+                            else if (row % 6 == 0 && !entities.HasComponent<TimelineClock>(entity))
+                            {
+                                entities.AddComponent<TimelineHorizon>(entity);
+                                entities.AddComponent<TimelineClock>(entity);
+                                entities.AddBuffer<PlaybackDue>(entity);
+                            }
+                            continue;
+                        }
+                        if (roll < 4)
+                        {
+                            if (entities.HasComponent<MovedRow>(entity)) entities.RemoveComponent<MovedRow>(entity);
+                            else entities.AddComponent<MovedRow>(entity);
+                        }
+                        else if (roll < 6) entities.SetComponentEnabled<DamageEnabled>(entity, !entities.IsComponentEnabled<DamageEnabled>(entity));
+                        else if (row != from && !betweenTickAndKinds)
+                        {
+                            entities.DestroyEntity(entity);
+                            world.Rows[row] = entities.Instantiate(world.Rows[from]);
+                        }
+                    }
+                }
+                foreach (var world in worlds)
+                    if (betweenTickAndKinds) world.MovementHandle.Update(world.World.Unmanaged);
+                    else world.Step(forward, true);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+                packed += dense.DenseRows();
+            }
+            UnityEngine.Debug.Log("TlDenseOracle: moving rows slots=" + slots + " packedRowSteps=" + packed + " of " + Rows * Steps);
+            Assert.AreEqual(0, plain.DenseRows());
+            Assert.Greater(packed * 10, Rows * Steps * 3);
+        }
+
+        void BothFrom(ushort at, int steps, Action<PureWorld> change, int after)
+        {
+            using var dense = new PureWorld(1, _first, true);
+            using var plain = new PureWorld(1, _first, false);
+            foreach (var world in new[] { dense, plain })
+            {
+                world.Start(0, PureControls.Loop, at);
+                for (var step = 0; step < 3; step++) world.Step(true);
+                Assert.AreEqual(world == dense ? 1 : 0, world.DenseRows());
+                change(world);
+            }
+            Assert.AreEqual("", FirstDifference(dense, plain, 0));
+            for (var step = 1; step <= steps; step++)
+            {
+                foreach (var world in new[] { dense, plain })
+                {
+                    if (step == after) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
+        public void ARowThatStopsPlayingBetweenTickAndKindsStillGetsItsPulse()
+        {
+            var stamina = 0;
+            BothFrom(9, 30, world =>
+            {
+                world.Entities.SetComponentEnabled<LocomotionEnabled>(world.Rows[0], false);
+                world.Entities.SetComponentEnabled<LiftEnabled>(world.Rows[0], false);
+                world.Step(true, true, runKinds: false);
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.MovementHandle.Update(world.World.Unmanaged);
+                stamina += world.Entities.GetComponentData<Movement_StaminaData>(world.Rows[0]).Value.Value;
+            }, 4);
+            Assert.AreEqual(6, stamina);
+        }
+
+        [Test]
+        public void ARowThatStopsPlayingAndMovesToAnotherChunkKeepsItsTick()
+            => BothFrom(5, 30, world =>
+            {
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                world.Step(true);
+            }, 4);
+
+        [Test]
+        public void ARowThatStopsPlayingWhileTheTablesAreRebuiltKeepsItsTick()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds) world.Entities.AddComponent<MovedRow>(world.Rows[1]);
+            for (var row = 0; row < 2; row++) both.Request(row, global::Tl.RequestOp.Start, PureControls.Loop, 5);
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == 4) both.Request(1, global::Tl.RequestOp.Reverse, PureControls.Loop, 1);
+                foreach (var world in worlds)
+                {
+                    if (step is 5 or 20) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], step == 20);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.AreEqual(2, dense.DenseRows());
+        }
+
+        [Test]
+        public void ARowThatMovesAndThenStopsPlayingKeepsItsTick([Values(0, 1, 2)] int gap)
+            => BothFrom(5, 30, world =>
+            {
+                world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                for (var step = 0; step < gap; step++) world.Step(true);
+                world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                world.Step(true);
+            }, 4);
+
+        [Test]
+        public void AnIdleLazyRowKeepsItsPlayingBitWhenAPackedRowJoins()
+        {
+            using var dense = new PureWorld(2, _first, true);
+            using var plain = new PureWorld(2, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+            {
+                Clocked(world, 0);
+                world.Start(1, PureControls.Loop, 5);
+            }
+            for (var step = 0; step < 30; step++)
+            {
+                foreach (var world in worlds)
+                {
+                    if (step is 4 or 6) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    if (step == 6) Clocked(world, 1);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        static void Clocked(PureWorld world, int row)
+        {
+            world.Entities.AddComponent<TimelineHorizon>(world.Rows[row]);
+            world.Entities.AddComponent<TimelineClock>(world.Rows[row]);
+            world.Entities.AddBuffer<PlaybackDue>(world.Rows[row]);
+        }
+
+        [Test]
+        public void ARowThatGainsItsOwnClockKeepsItsTick()
+            => BothFrom(5, 60, world =>
+            {
+                Clocked(world, 0);
+                world.Step(true);
+            }, 0);
+
+        [Test]
+        public void PackedRowsThatGainAClockGoOnAtTheirTick([Values] bool lazyFirst)
+        {
+            using var dense = new PureWorld(3, _first, null, false, lazyFirst ? PureRows.Lazy : PureRows.Eager, true);
+            using var plain = new PureWorld(3, _first, null, false, lazyFirst ? PureRows.Lazy : PureRows.Eager, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < 3; row++)
+                {
+                    if (lazyFirst) world.Entities.RemoveComponent<TimelineHorizon>(world.Rows[row]);
+                    world.Start(row, PureControls.Loop, (ushort)(5 * row));
+                }
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == 9)
+                {
+                    Assert.AreEqual(3, dense.DenseRows());
+                    foreach (var world in worlds)
+                        foreach (var row in world.Rows)
+                        {
+                            world.Entities.AddComponent<TimelineHorizon>(row);
+                            if (lazyFirst) continue;
+                            world.Entities.AddComponent<TimelineClock>(row);
+                            world.Entities.AddBuffer<PlaybackDue>(row);
+                        }
+                }
+                foreach (var world in worlds) world.Step(true);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.AreEqual(0, dense.DenseRows());
+        }
+
+        [Test]
+        public void RowsPausedBetweenTheTickAndTheKindsMatchExplicitRows([Values(1, 3)] int rows)
+        {
+            using var dense = new PureWorld(rows, _first, true);
+            using var plain = new PureWorld(rows, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < rows; row++) world.Start(row, row == 1 ? PureControls.Walk : PureControls.Loop, (ushort)(7 * row));
+            for (var step = 0; step < 90; step++)
+            {
+                var paused = step < 5 ? rows : step % (rows + 1);
+                foreach (var world in worlds)
+                {
+                    world.Step(true, true, runKinds: false);
+                    if (paused < rows) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[paused], false);
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+                if (step == 4) Assert.AreEqual(rows, dense.DenseRows());
+                foreach (var world in worlds)
+                    if (paused < rows) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[paused], true);
+            }
+        }
+
+        [Test]
+        public void PackedRowsThatMoveAndPauseStayAtTheirTick([Values(0, 1)] int pauseAfter)
+        {
+            using var dense = new PureWorld(1, _first, true);
+            using var plain = new PureWorld(1, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds) world.Start(0, PureControls.Loop, 1);
+            for (var step = 0; step < 60; step++)
+            {
+                if (step == 9) Assert.AreEqual(1, dense.DenseRows());
+                foreach (var world in worlds)
+                {
+                    if (step == 9) world.Entities.AddComponent<MovedRow>(world.Rows[0]);
+                    if (step == 9 + pauseAfter) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                    if (step == 20) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], true);
+                    world.Step(true);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
+        public void GlideRowsForgetTheirHorizonWhileTheyAreDisabled([Values] bool rewind)
+        {
+            using var glide = new PureWorld(20, _first, _second, false, PureRows.Glide, false);
+            using var eager = new PureWorld(20, _first, _second, false, PureRows.Eager, false);
+            var worlds = new[] { glide, eager };
+            foreach (var world in worlds)
+                for (var row = 0; row < 20; row++) world.Start(row, PureControls.Loop, (ushort)row);
+            for (var step = 0; step < 60; step++)
+            {
+                foreach (var world in worlds)
+                {
+                    if (step == 9)
+                        foreach (var row in world.Rows) world.Entities.AddComponent<Disabled>(row);
+                    if (step == 10 && !rewind) world.HotSwapLibrary(true);
+                    if (step == 14)
+                        foreach (var row in world.Rows) world.Entities.RemoveComponent<Disabled>(row);
+                    world.Step(!rewind || step < 10);
+                }
+                Assert.AreEqual("", FirstDifference(glide, eager, step));
+            }
+        }
+
+        [Test]
+        public void ARowPausedByTheGameDropsItsCrossingsOnTheNextTick([Values(10, 11)] int pauseAt, [Values] bool withCalmRow)
+        {
+            var rows = withCalmRow ? 2 : 1;
+            using var dense = new PureWorld(rows, _first, true);
+            using var plain = new PureWorld(rows, _first, false);
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            both.Request(0, global::Tl.RequestOp.Start, PureControls.Loop, 0);
+            both.Request(0, global::Tl.RequestOp.Speed, PureControls.Loop, 8);
+            if (withCalmRow) both.Request(1, global::Tl.RequestOp.Start, PureControls.Loop, 5);
+            for (var step = 0; step < 40; step++)
+            {
+                if (step == pauseAt + 6)
+                {
+                    both.Request(0, global::Tl.RequestOp.StopAll, 0, 0);
+                    both.Request(0, global::Tl.RequestOp.Start, PureControls.Walk, 6);
+                }
+                foreach (var world in new[] { dense, plain })
+                {
+                    if (step == pauseAt) world.Entities.SetComponentEnabled<TimelinePlaying>(world.Rows[0], false);
+                    world.Step(true);
+                    world.Entities.CompleteAllTrackedJobs();
+                    if (step >= pauseAt) Assert.AreEqual(0, world.Entities.GetComponentData<TimelinePlaying>(world.Rows[0]).Copies, "step " + step);
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
+        public unsafe void BusyPulseListsKeepTheirRoom()
+        {
+            const int Rows = 1500;
+            var workers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+            Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = 0;
+            try
+            {
+                using var world = new PureWorld(Rows, _first, false);
+                for (var row = 0; row < Rows; row++) world.Start(row, PureControls.Loop, 1);
+                using var libraries = world.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+                var index = libraries.GetSingleton<TimelineLibrary>().Kinds;
+                var room = 0;
+                for (var step = 0; step < 200; step++)
+                {
+                    world.Step(true);
+                    world.Entities.CompleteAllTrackedJobs();
+                    var now = 0;
+                    for (var lane = 0; lane < index.KindCount * index.ThreadCount; lane++) now = Math.Max(now, index.PulseLanes[lane].Capacity);
+                    if (step > 60) Assert.AreEqual(room, now, "step " + step);
+                    room = now;
+                }
+                if (room <= 1024) Assert.Ignore("the pulses were spread over several lists");
+            }
+            finally
+            {
+                Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = workers;
+            }
+        }
+
+        [Test]
+        public void TurningTheWorldBetweenTheTickAndTheKindsMatchesExplicitRows()
+        {
+            const int Rows = 30;
+            using var dense = new PureWorld(Rows, _first, true);
+            using var plain = new PureWorld(Rows, _first, false);
+            var worlds = new[] { dense, plain };
+            foreach (var world in worlds)
+                for (var row = 0; row < Rows; row++) world.Start(row, row % 2 == 0 ? PureControls.Loop : PureControls.Walk, (ushort)row);
+            for (var step = 0; step < 70; step++)
+            {
+                var forward = step < 40;
+                foreach (var world in worlds)
+                {
+                    using var steps = world.Entities.CreateEntityQuery(typeof(TimelineStep));
+                    world.Step(forward, true, runKinds: false);
+                    if (step % 3 == 2) steps.SetSingleton(new TimelineStep { Forward = !forward });
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    steps.SetSingleton(new TimelineStep { Forward = forward });
+                }
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+            Assert.Greater(dense.DenseRows(), 0);
+        }
+
+        [Test]
+        public unsafe void ARestoreLeavesRowsBornAfterTheCaptureAtTheirTick()
+        {
+            using var world = new PureWorld(1, _first, true);
+            world.Start(0, PureControls.Loop, 2);
+            for (var step = 0; step < 4; step++) world.Step(true);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                for (var step = 0; step < 5; step++) world.Step(true);
+                var born = world.Entities.Instantiate(world.Rows[0]);
+                world.Step(true);
+                Assert.AreEqual(1, world.DenseRows());
+                var before = default(global::Tl.Playback);
+                var after = default(global::Tl.Playback);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &before, 1));
+                Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot));
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &after, 1));
+                Assert.AreEqual(before.Tick, after.Tick);
+                world.Step(true);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, TimelineTicks.Read(world.Entities, born, &after, 1));
+                Assert.AreEqual(before.Tick + 1, after.Tick);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public void ARestoreBeforeTheSequenceWrapsReadsNoOldFrame()
+        {
+            using var dense = PureShapeBench.World(PureShapeBench.Library(PureShapeBench.LiveTracks), 40, 4);
+            using var plain = PureShapeBench.World(PureShapeBench.Library(PureShapeBench.LiveTracks), 40, 4, false);
+            var worlds = new[] { dense, plain };
+            var makers = new[] { new TimelineSnapshotter(), new TimelineSnapshotter() };
+            var shots = new[] { TimelineSnapshot.Create(Allocator.Persistent, 4096), TimelineSnapshot.Create(Allocator.Persistent, 4096) };
+            try
+            {
+                foreach (var world in worlds)
+                {
+                    using var query = world.Entities.CreateEntityQuery(new EntityQueryDesc { All = new[] { ComponentType.ReadWrite<TimelineDense>() }, Options = EntityQueryOptions.IncludeSystems });
+                    var state = query.GetSingleton<TimelineDense>();
+                    state.Sequence = uint.MaxValue - 6;
+                    query.SetSingleton(state);
+                }
+                for (var step = 0; step < 6; step++) foreach (var world in worlds) world.Step(true);
+                Assert.AreEqual(40, dense.DenseRows());
+                for (var i = 0; i < 2; i++)
+                {
+                    worlds[i].Entities.CompleteAllTrackedJobs();
+                    Assert.IsTrue(makers[i].Capture(worlds[i].Entities, ref shots[i]));
+                    for (var step = 0; step < 4; step++) worlds[i].Step(true);
+                    worlds[i].Entities.CompleteAllTrackedJobs();
+                    Assert.IsTrue(makers[i].Restore(worlds[i].Entities, in shots[i]));
+                }
+                for (var step = 0; step < 4; step++)
+                {
+                    foreach (var world in worlds) world.Step(true);
+                    Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
+                }
+            }
+            finally
+            {
+                for (var i = 0; i < 2; i++)
+                {
+                    makers[i].Dispose();
+                    shots[i].Dispose();
+                }
+            }
+        }
+
+        [Test]
+        public void ALibraryPublishedRightAfterATurnMatchesExplicitRows([Values] PureRows rows, [Values] bool readsBefore, [Values(0, 1, 2)] int gap)
+        {
+            const int Rows = 24;
+            using var dense = new PureWorld(Rows, _first, _second, false, rows, true);
+            using var plain = new PureWorld(Rows, _first, _second, false, rows, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var second = false;
+            for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + r % 5), (ushort)(r % 11));
+            for (var step = 0; step < 240; step++)
+            {
+                if (step % 20 == 5)
+                    for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Reverse, (ushort)(1 + r % 5), (ushort)(step / 20 + r & 1));
+                if (step % 20 == 12)
+                    for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + (r + step) % 5), (ushort)(r % 11));
+                if (step % 20 == 5 + gap)
+                {
+                    foreach (var world in worlds) world.Step(step / 20 % 3 != 2, true, runKinds: readsBefore);
+                    second = !second;
+                    foreach (var world in worlds) world.HotSwapLibrary(second);
+                    if (readsBefore) continue;
+                    foreach (var world in worlds) world.MovementHandle.Update(world.World.Unmanaged);
+                }
+                else
+                    foreach (var world in worlds) world.Step(step / 20 % 3 != 2);
+                Assert.AreEqual("", FirstDifference(dense, plain, step));
+            }
+        }
+
+        [Test]
+        public unsafe void HitsThatWaitNeverReadALibraryThatIsGone([Values] PureRows rows, [Values] bool publishes)
+        {
+            const int Rows = 40, Trash = 4096;
+            var seen = 0;
+            for (var wait = 0; wait < 14; wait++)
+            {
+                using var dense = new PureWorld(Rows, _first, _second, false, rows, true);
+                using var plain = new PureWorld(Rows, _first, _second, false, rows, false);
+                var worlds = new[] { dense, plain };
+                var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+                for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, r % 3 == 0 ? (ushort)(1 + r % 5) : PureControls.Loop, (ushort)(r % 11));
+                for (var step = 0; step < 6; step++) foreach (var world in worlds) world.Step(true);
+                for (var r = 0; r < Rows; r += 2) both.Request(r, global::Tl.RequestOp.Speed, PureControls.Loop, (ushort)(24 + r % 3 * 8));
+                for (var r = 1; r < Rows; r += 4) both.Request(r, global::Tl.RequestOp.Reverse, PureControls.Loop, 1);
+                foreach (var world in worlds) world.Step(true);
+                for (var r = 0; r < Rows; r += 4) both.Request(r, global::Tl.RequestOp.Speed, PureControls.Loop, 16);
+                for (var step = 0; step <= wait; step++) foreach (var world in worlds) world.Step(true, true, runKinds: false);
+                seen += dense.DenseRows();
+                if (!publishes) continue;
+                foreach (var world in worlds)
+                {
+                    world.HotSwapLibrary(true);
+                    world.DisposeFirstLibrary();
+                }
+                var trash = new void*[256];
+                for (var i = 0; i < trash.Length; i++) UnsafeUtility.MemSet(trash[i] = UnsafeUtility.Malloc(Trash << i % 6, 64, Allocator.Persistent), 0xCD, Trash << i % 6);
+                try
+                {
+                    foreach (var world in worlds) world.MovementHandle.Update(world.World.Unmanaged);
+                    Assert.AreEqual("", FirstDifference(dense, plain, -1), "after waiting " + wait);
+                    for (var step = 0; step < 20; step++)
+                    {
+                        foreach (var world in worlds) world.Step(true);
+                        Assert.AreEqual("", FirstDifference(dense, plain, step), "after waiting " + wait);
+                    }
+                }
+                finally
+                {
+                    foreach (var block in trash) UnsafeUtility.Free(block, Allocator.Persistent);
+                }
+            }
+            if (rows != PureRows.Lazy) Assert.Greater(seen, 0);
+        }
+
+        static unsafe ushort TickOf(PureWorld world, Entity row)
+        {
+            world.Entities.CompleteAllTrackedJobs();
+            var slot = default(global::Tl.Playback);
+            Assert.AreEqual(1, TimelineTicks.Read(world.Entities, row, &slot, 1));
+            return slot.Tick;
+        }
+
+        [Test]
+        public void ARestoreGivesARowThatGotItsOwnClockItsCapturedTick([Values] bool packed, [Values(1, 4)] int clockedSteps)
+        {
+            using var world = new PureWorld(1, _first, packed);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                world.Step(true);
+                world.Start(0, PureControls.Loop, 5);
+                for (var step = 0; step < 3; step++) world.Step(true);
+                var captured = TickOf(world, world.Rows[0]);
+                Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                world.Step(true);
+                Clocked(world, 0);
+                for (var step = 0; step < clockedSteps; step++) world.Step(true, true, runKinds: step + 1 < clockedSteps);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot));
+                Assert.AreEqual(captured, TickOf(world, world.Rows[0]));
+                world.MovementHandle.Update(world.World.Unmanaged);
+                world.Step(true);
+                Assert.AreEqual(captured + 1, TickOf(world, world.Rows[0]));
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public void ARestoreKeepsThePulseOfARowMadeAfterTheCapture([Values] bool packed, [Values] bool clocked)
+        {
+            var losses = new int[2];
+            for (var restores = 0; restores < 2; restores++)
+            {
+                using var world = new PureWorld(1, _first, packed);
+                var snapshotter = new TimelineSnapshotter();
+                var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+                try
+                {
+                    world.Step(true);
+                    world.Start(0, PureControls.Loop, 0);
+                    for (var step = 0; step < 3; step++) world.Step(true);
+                    world.Entities.CompleteAllTrackedJobs();
+                    Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                    var original = world.Rows[0];
+                    world.Rows[0] = world.Entities.Instantiate(original);
+                    if (clocked) Clocked(world, 0);
+                    var health = world.Entities.GetComponentData<Vitals_HealthData>(world.Rows[0]).Value.Value;
+                    for (var step = 0; step < 60; step++)
+                    {
+                        world.Step(true, true, runKinds: false);
+                        world.Entities.CompleteAllTrackedJobs();
+                        if (restores == 1)
+                        {
+                            var tick = TickOf(world, world.Rows[0]);
+                            Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot));
+                            Assert.AreEqual(tick, TickOf(world, world.Rows[0]), "step " + step);
+                        }
+                        world.MovementHandle.Update(world.World.Unmanaged);
+                    }
+                    world.Entities.CompleteAllTrackedJobs();
+                    losses[restores] = health - world.Entities.GetComponentData<Vitals_HealthData>(world.Rows[0]).Value.Value;
+                }
+                finally
+                {
+                    snapshotter.Dispose();
+                    snapshot.Dispose();
+                }
+            }
+            Assert.AreNotEqual(0, losses[0]);
+            Assert.AreEqual(losses[0], losses[1]);
+        }
+
+        public enum Later { Disables, MakesPrefab, DropsPlayback, GivesPlaybackBack, Plays }
+
+        [Test]
+        public void AHitThatWaitsAtARestoreIsGivenExactlyOnce([Values] bool packed, [Values] Later later)
+        {
+            if (packed && later is Later.DropsPlayback or Later.GivesPlaybackBack) packed = false;
+            var straight = HitOf(packed, later, false);
+            Assert.AreNotEqual(0, straight.First);
+            Assert.AreEqual(straight.First, straight.Second);
+            Assert.AreEqual(straight, HitOf(packed, later, true));
+        }
+
+        (int First, int Second) HitOf(bool packed, Later later, bool restores)
+        {
+            using var world = new PureWorld(2, _first, packed);
+            var entities = world.Entities;
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                for (var step = 0; step < 4; step++) world.Step(true);
+                var row = world.Rows[1];
+                entities.CompleteAllTrackedJobs();
+                if (later != Later.GivesPlaybackBack)
+                {
+                    Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                    row = entities.Instantiate(row);
+                }
+                entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Start(0, PureControls.Loop, 1));
+                for (var step = 0; step < 60; step++)
+                {
+                    world.Step(true, true, runKinds: false);
+                    entities.CompleteAllTrackedJobs();
+                    if (step > 4 && Waits(entities, row)) break;
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                }
+                entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(Waits(entities, row));
+                var health = entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+                if (later == Later.Disables) entities.AddComponent<Disabled>(row);
+                if (later == Later.MakesPrefab) entities.AddComponent<Prefab>(row);
+                if (later is Later.DropsPlayback or Later.GivesPlaybackBack) entities.RemoveComponent<Playback>(row);
+                if (later == Later.GivesPlaybackBack)
+                {
+                    Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                    entities.AddBuffer<Playback>(row);
+                }
+                if (restores) Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                if (later == Later.DropsPlayback) entities.AddBuffer<Playback>(row);
+                world.MovementHandle.Update(world.World.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                var first = health - entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+                world.MovementHandle.Update(world.World.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                return (first, health - entities.GetComponentData<Vitals_HealthData>(row).Value.Value);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public void ARestoreGivesTheHitItHeldAndTheOneThatWaitsNow()
+        {
+            using var world = new PureWorld(1, _first, false);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+
+            int Health() => entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+
+            void UntilAHitWaits()
+            {
+                for (var step = 0; step < 60; step++)
+                {
+                    world.Step(true, true, runKinds: false);
+                    entities.CompleteAllTrackedJobs();
+                    if (step > 4 && Waits(entities, row)) return;
+                    world.MovementHandle.Update(world.World.Unmanaged);
+                    entities.CompleteAllTrackedJobs();
+                }
+                Assert.Fail("no hit");
+            }
+
+            void Kinds()
+            {
+                world.MovementHandle.Update(world.World.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+            }
+
+            try
+            {
+                for (var step = 0; step < 4; step++) world.Step(true);
+                world.Start(0, PureControls.Loop, 1);
+                UntilAHitWaits();
+                entities.RemoveComponent<Playback>(row);
+                Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                var before = Health();
+                Kinds();
+                var hit = before - Health();
+                Assert.Greater(hit, 0);
+                entities.AddBuffer<Playback>(row);
+                world.Step(true);
+                world.Start(0, PureControls.Loop, 3);
+                UntilAHitWaits();
+                before = Health();
+                Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                Kinds();
+                Assert.AreEqual(2 * hit, before - Health());
+                Kinds();
+                Assert.AreEqual(2 * hit, before - Health());
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        static unsafe bool Waits(EntityManager entities, Entity row)
+        {
+            using var libraries = entities.CreateEntityQuery(typeof(TimelineLibrary));
+            var index = libraries.GetSingleton<TimelineLibrary>().Kinds;
+            var damage = index.KindOf(DamageKind.Id);
+            var slots = entities.GetBuffer<Playback>(row, true);
+            var raw = (global::Tl.Playback*)slots.GetUnsafeReadOnlyPtr();
+            var dense = TimelineTicks.Dense(entities);
+            for (var i = 0; DenseSlots.IsDense(raw, slots.Length) && i < slots.Length; i++)
+            {
+                var cell = DenseSlots.PulseCell(dense.Space, in index, raw + i, dense.Clock, false);
+                if (cell >= 0 && (index.PulseMasks[cell] >> damage & 1) != 0) return true;
+            }
+            if (entities.IsComponentEnabled<DamageActive>(row)) return true;
+            for (var t = 0; t < index.ThreadCount; t++)
+            {
+                var lane = index.PulseLanes[damage * index.ThreadCount + t];
+                for (var h = 0; h < lane.Count; h++)
+                    if (lane.Items[h].Entity == row) return true;
+            }
+            return false;
+        }
+
+        [Test]
+        public void ARestoreFromBeforeTheFirstTickKeepsPackedRowsMadeSince()
+        {
+            var world = new World("TlSnapshotBeforeTicks");
+            var library = TlLibrary.FromBytes(_first);
+            library.Publish(world.EntityManager);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                Assert.IsTrue(snapshotter.Capture(world.EntityManager, ref snapshot));
+                using var game = new PureWorld(1, null, null, false, PureRows.Eager, true, world, library);
+                game.Start(0, PureControls.Loop, 5);
+                for (var step = 0; step < 4; step++) game.Step(true);
+                Assert.AreEqual(1, game.DenseRows());
+                var tick = TickOf(game, game.Rows[0]);
+                Assert.IsTrue(snapshotter.Restore(world.EntityManager, in snapshot));
+                Assert.AreEqual(tick, TickOf(game, game.Rows[0]));
+                game.Step(true);
+                Assert.AreEqual(tick + 1, TickOf(game, game.Rows[0]));
+                snapshotter.Dispose();
+            }
+            finally
+            {
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public void ANewPackedRowWithARunningClockKeepsItsTickAtARestore()
+        {
+            using var world = new PureWorld(1, _first, true);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                world.Step(true);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                world.Rows[0] = world.Entities.Instantiate(world.Rows[0]);
+                world.Start(0, PureControls.Loop, 5);
+                for (var step = 0; step < 4; step++) world.Step(true);
+                Assert.AreEqual(1, world.DenseRows());
+                Clocked(world, 0);
+                world.Entities.SetComponentData(world.Rows[0], new TimelineClock { Value = 3 });
+                var tick = TickOf(world, world.Rows[0]);
+                Assert.IsTrue(snapshotter.Restore(world.Entities, in snapshot));
+                Assert.AreEqual(tick, TickOf(world, world.Rows[0]));
+                world.Step(true);
+                Assert.AreEqual(tick + 1, TickOf(world, world.Rows[0]));
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public unsafe void ASnapshotThatClaimsTooManyEntitiesIsRefusedAndChangesNothing()
+        {
+            using var world = new PureWorld(3, _first, true);
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                for (var row = 0; row < 3; row++) world.Start(row, PureControls.Loop, (ushort)row);
+                for (var step = 0; step < 4; step++) world.Step(true);
+                world.Entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(world.Entities, ref snapshot));
+                var words = (int*)snapshot.Data.GetUnsafePtr();
+                Assert.AreEqual(3, words[4]);
+                words[4] = 100_000_000;
+                world.Step(true);
+                var before = world.Hash();
+                Assert.IsFalse(snapshotter.Restore(world.Entities, in snapshot));
+                Assert.AreEqual(before, world.Hash());
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
+        public void PackedRowsMatchExplicitRowsThroughRestoresWhileEntitiesAppearMoveAndGainClocks([Values(3, 7, 24)] int slots, [Values] bool betweenTickAndKinds, [Values(1u, 2u, 3u)] uint seed)
+        {
+            const int Rows = 40;
+            const int Steps = 400;
+            var wideRows = slots > 16;
+            var timelines = wideRows ? 40 : 5;
+            var library = wideRows ? _shapeFirst : _first;
+            using var dense = new PureWorld(Rows, library, null, false, PureRows.Eager, true);
+            using var plain = new PureWorld(Rows, library, null, false, PureRows.Eager, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var snapshotters = new TimelineSnapshotter[2];
+            var snapshots = new[] { TimelineSnapshot.Create(Allocator.Persistent, 4096), TimelineSnapshot.Create(Allocator.Persistent, 4096) };
+            var older = new Entity[2, Rows];
+            var replaced = new bool[Rows];
+            var rng = 0x5EED0011u * seed + (uint)slots;
+            for (var r = 0; r < Rows; r++)
+                for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
+                    both.Request(r, global::Tl.RequestOp.Start, (ushort)(1 + Next(ref rng) % (uint)timelines), (ushort)(Next(ref rng) % 40));
+            int packed = 0, restores = 0, made = 0, clocked = 0;
+            var held = false;
+            try
+            {
+                for (var step = 0; step < Steps; step++)
+                {
+                    if (step % 3 == 0)
+                        for (var r = 0; r < Rows; r++)
+                            if (Next(ref rng) % 40 == 0) RandomControl(both, r, Next(ref rng), timelines);
+                    var forward = step % 71 < 40;
+                    if (betweenTickAndKinds)
+                        foreach (var world in worlds) world.Step(forward, true, runKinds: false);
+                    var roll = Next(ref rng) % 10;
+                    var row = (int)(Next(ref rng) % Rows);
+                    var clones = !betweenTickAndKinds && held && !replaced[row] && roll < 3;
+                    if (clones) replaced[row] = true;
+                    for (var w = 0; w < 2; w++)
+                    {
+                        var world = worlds[w];
+                        var entities = world.Entities;
+                        entities.CompleteAllTrackedJobs();
+                        if (clones)
+                        {
+                            older[w, row] = world.Rows[row];
+                            world.Rows[row] = entities.Instantiate(world.Rows[row]);
+                        }
+                        else if (roll == 3 && !entities.HasComponent<TimelineClock>(world.Rows[row]) && step % 100 > 50)
+                        {
+                            Clocked(world, row);
+                            clocked += w;
+                        }
+                        else if (roll == 4) entities.SetComponentEnabled<DamageEnabled>(world.Rows[row], !entities.IsComponentEnabled<DamageEnabled>(world.Rows[row]));
+                        else if (roll == 5 && !entities.HasComponent<MovedRow>(world.Rows[row])) entities.AddComponent<MovedRow>(world.Rows[row]);
+                        else if (roll == 6) entities.SetComponentEnabled<TimelinePlaying>(world.Rows[row], !entities.IsComponentEnabled<TimelinePlaying>(world.Rows[row]));
+                    }
+                    if (clones) made++;
+                    if (step % 9 == 4)
+                    {
+                        for (var w = 0; w < 2; w++) Assert.IsTrue(snapshotters[w].Capture(worlds[w].Entities, ref snapshots[w]));
+                        held = true;
+                        Array.Clear(replaced, 0, Rows);
+                    }
+                    else if (held && step % 9 != 5 && Next(ref rng) % 4 == 0)
+                    {
+                        for (var w = 0; w < 2; w++) Assert.IsTrue(snapshotters[w].Restore(worlds[w].Entities, in snapshots[w]));
+                        restores++;
+                        Assert.AreEqual("", FirstDifference(dense, plain, step), "right after the restore");
+                    }
+                    foreach (var world in worlds)
+                        if (betweenTickAndKinds) world.MovementHandle.Update(world.World.Unmanaged);
+                        else world.Step(forward, true);
+                    Assert.AreEqual("", FirstDifference(dense, plain, step));
+                    for (var r = 0; r < Rows; r++)
+                        if (replaced[r])
+                            for (var w = 0; w < 2; w++) (worlds[w].Rows[r], older[w, r]) = (older[w, r], worlds[w].Rows[r]);
+                    Assert.AreEqual("", FirstDifference(dense, plain, step), "rows replaced by a copy");
+                    for (var r = 0; r < Rows; r++)
+                        if (replaced[r])
+                            for (var w = 0; w < 2; w++) (worlds[w].Rows[r], older[w, r]) = (older[w, r], worlds[w].Rows[r]);
+                    packed += dense.DenseRows();
+                }
+            }
+            finally
+            {
+                for (var w = 0; w < 2; w++)
+                {
+                    snapshotters[w].Dispose();
+                    snapshots[w].Dispose();
+                }
+            }
+            Assert.AreEqual(0, plain.DenseRows());
+            Assert.Greater(restores, 20);
+            Assert.Greater(clocked, 3);
+            if (!betweenTickAndKinds) Assert.Greater(made, 20);
+            Assert.Greater(packed * 10, Rows * Steps);
+        }
+
+        [Test]
+        public void ARestoreEmptiesTheKindsARowGotAfterTheCapture()
+        {
+            using var world = new PureWorld(1, _first, true);
+            var entities = world.Entities;
+            var row = world.Rows[0];
+            foreach (var type in DamageKind.Types) entities.RemoveComponent(row, type);
+            for (var step = 0; step < 3; step++) world.Step(true);
+            var health = entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+            var snapshotter = new TimelineSnapshotter();
+            var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+            try
+            {
+                entities.CompleteAllTrackedJobs();
+                Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                foreach (var type in DamageKind.Types) entities.AddComponent(row, type);
+                DamageKind.Init(entities, row);
+                world.Damage(0, 5);
+                world.Step(true, true, false);
+                entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(1, entities.GetBuffer<DamageEntry>(row).Length);
+                Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                Assert.AreEqual(0, entities.GetBuffer<DamageEntry>(row).Length);
+                Assert.IsFalse(entities.IsComponentEnabled<DamageActive>(row));
+                for (var step = 0; step < 3; step++) world.Step(true);
+                Assert.AreEqual(health, entities.GetComponentData<Vitals_HealthData>(row).Value.Value);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [Test]
         public unsafe void ADirectBufferPulseDrainsAlongsideTheCurrentTimelinePulse([Values] bool dense)
         {
             using var world = new PureWorld(1, _first, dense);
@@ -1184,7 +2317,7 @@ namespace KindPure
                 Assert.AreEqual("", FirstDifference(dense, plain, update));
                 Assert.AreEqual(3, dense.Entities.GetComponentData<Movement_StaminaData>(dense.Rows[0]).Value.Value);
             }
-            Assert.AreEqual(0, dense.DenseRows());
+            Assert.AreEqual(1, dense.DenseRows());
             for (var step = 0; step < 4; step++)
             {
                 dense.Step(true);

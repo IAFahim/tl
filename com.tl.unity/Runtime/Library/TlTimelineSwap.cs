@@ -28,7 +28,7 @@ namespace Tl.Unity
         public ComponentTypeHandle<TimelinePlaying> PlayingHandle;
         [ReadOnly] public ComponentTypeHandle<TimelineClock> ClockHandle;
         [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
-        public ushort DenseClock;
+        public long DenseClock;
         [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
         [ReadOnly] public NativeArray<ushort> Swapped;
         internal FixedList512Bytes<int> NextKinds;

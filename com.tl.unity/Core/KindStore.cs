@@ -57,8 +57,7 @@ public sealed unsafe partial class KindStore : IDisposable
     KindTable** _tables;
     PulseQueue* _queues;
     ulong* _mask;
-    int* _offset;
-    int* _rows;
+    ulong** _ranks;
     ulong* _closure;
     uint* _pairs;
     int* _pairStart;
@@ -272,7 +271,7 @@ public sealed unsafe partial class KindStore : IDisposable
             }
             row = null;
             data = null;
-            _denseEpoch++;
+            _valuesEpoch++;
         }
         finally { Free4(row, data); }
     }
@@ -311,6 +310,7 @@ public sealed unsafe partial class KindStore : IDisposable
                         *v = built;
                         Volatile.Write(ref *(nint*)&v->Data, (nint)data);
                         _tablePulses |= 1ul << kind;
+                        _valuesEpoch++;
                     }
                     else Volatile.Write(ref v->Cells, -1);
                 }
@@ -320,11 +320,18 @@ public sealed unsafe partial class KindStore : IDisposable
         return capture != null ? capture : ptr != default && v->Part == part && (!dispatch || (_tickTablePulses >> kind & 1) != 0) ? v : null;
     }
 
-    public KindPulseBuffer* PulseHitsOf(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
+    public KindPulseBuffer* PulseHitsOf(int kind)
+    {
+        Pay();
+        return PendingHits(kind);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
     {
-        var buf = PulseHitsOf(kind);
+        var buf = PendingHits(kind);
         if (buf == null) return;
         var first = limit < _players.EntityCapacity ? buf->LowerBound(limit) : buf->Count;
         var kept = buf->Count - first;
@@ -332,6 +339,9 @@ public sealed unsafe partial class KindStore : IDisposable
         if (kept == 0 && buf->Capacity > Math.Max(4096, buf->Count * 8)) buf->Free();
         buf->Count = kept;
         if (_capturedPulseMask != 0 && kept == 0) _capturedPulseMask &= ~(1ul << kind);
+        if ((_packOwed >> kind & 1) == 0) return;
+        _packFrom[kind] = Math.Max(_packFrom[kind], limit);
+        if (limit >= _players.EntityCapacity) _packOwed &= ~(1ul << kind);
     }
 
     public long PulseValueBytes(int kind) => (uint)kind < (uint)_kindCount && (_tablePulses >> kind & 1) != 0 && _pulseValues[kind].Data != null ? _pulseValues[kind].Bytes : 0;
@@ -378,11 +388,35 @@ public sealed unsafe partial class KindStore : IDisposable
     public uint MarkerOf(ushort timeline, int window) => HasWindow(timeline - 1, window)
         ? _sec.Windows(_sec.Timelines + timeline - 1)[window].Pair : uint.MaxValue;
 
-    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part)
+    public static bool Pick(ushort* org, nint n, ushort clk, byte* head, nuint stride, int bit, byte* f, int s, int b, out uint any, out nuint at)
+    {
+        var found = false;
+        var best = 0;
+        (any, at) = (0, 0);
+        for (nint i = 0; i < n; i++)
+        {
+            var o = (nuint)(ushort)(org[i] + clk) * stride;
+            var m = *(uint*)(head + o);
+            var w = (*(int*)(f + o) ^ b) >> s;
+            any |= m;
+            if ((m >> bit & 1) != 0 && (!found || w >= best)) (found, best, at) = (true, w, o);
+        }
+        return found;
+    }
+
+    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part) => Join(kind, valueBytes, signature, key, out part, false);
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public ushort* Join(string kind, int valueBytes, string signature, int key, out int part, bool packs)
     {
         lock (_joinGate)
         {
             part = 0;
+            if (!packs && !_plain)
+            {
+                _plain = true;
+                Unpack();
+            }
             if (_joined.TryGetValue((kind, key), out var cached))
             {
                 part = cached.Part;
@@ -426,7 +460,7 @@ public sealed unsafe partial class KindStore : IDisposable
             parts.Add(key);
             for (var i = 0; i < lines.Count; i++) routes[ordinals[at[i]]] = (ushort)((part << 8) | i);
             if (key != 0) { _feeding.Add(kind); _tablePulses &= ~(1ul << k); }
-            _denseEpoch++;
+            _valuesEpoch++;
             _joined[(kind, key)] = ((nint)routes, part);
             return routes;
         }
@@ -434,9 +468,11 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal int RowOf(int entity, int kind)
     {
-        var mask = _mask[entity];
-        if ((mask & (1ul << kind)) == 0) return -1;
-        return _rows[_offset[entity] + Pop(mask & ((1ul << kind) - 1))];
+        if ((_mask[entity] >> kind & 1) == 0) return -1;
+        var rank = _ranks[kind];
+        if (rank == null) return entity;
+        rank += entity >> 6 << 1;
+        return (int)rank[1] + Pop(rank[0] & (1ul << entity) - 1);
     }
 
     internal void ValidateStart(int entity, ushort timeline)
@@ -781,6 +817,12 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void Sync()
     {
         if (_generation != _world.PlaybackEpoch) Rebuild();
+        if (_packOwed != 0 && _packBound != Bound) Owe();
+        if (_markers == _world.MarkerEpoch) return;
+        Pay();
+        ReleaseLists();
+        _markers = _world.MarkerEpoch;
+        _valuesEpoch++;
     }
 
     static bool HasActive(KindTable* t)
@@ -844,6 +886,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Defer()
     {
+        Pay();
         for (var k = 0; k < _kindCount; k++)
             if (_owner[k] == k && HasActive(_tables[k]))
             {
@@ -855,6 +898,8 @@ public sealed unsafe partial class KindStore : IDisposable
     internal void TickPass(bool forward, TlWorkers? workers)
     {
         var words = _players.PlayingWords;
+        if (_players.Viewed && _players.Settled) Compare();
+        _players.Viewed = false;
         ClearSamples();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
@@ -883,14 +928,12 @@ public sealed unsafe partial class KindStore : IDisposable
         _t.FastPulseMask = fast;
         _t.DisabledPulses = disabled;
         var step = forward ? 1 : -1;
-        DenseBegin(step);
-        if (_denseReady && workers?.WorkerCount > 1 && words > 1) Lanes(step, words, workers);
-        else if (_denseReady) DenseRange(step, 0, words, _pulseHits);
-        else if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
+        if (PackBegin()) PackPass(step, words, workers);
+        if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
+        if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
         _players.DenseClock = (ushort)(_players.DenseClock + step);
         _players.Settled = false;
-        _denseDir = step;
         if (_hasClosed)
         {
             Clear(_closedEntity, (nuint)words * 8);
@@ -906,10 +949,20 @@ public sealed unsafe partial class KindStore : IDisposable
         var view = _players.RawView;
         var pulse = default(BufferPulseSink);
         for (var w = 0; w < words; w++)
-            for (var bits = playing[w]; bits != 0; bits &= bits - 1)
+            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w] | _tells[w]; bits != 0; bits &= bits - 1)
             {
                 var bit = Tz(bits);
                 var e = (w << 6) | bit;
+                if (_packed != null)
+                {
+                    if ((_tells[w] >> bit & 1) != 0)
+                    {
+                        _tells[w] &= ~(1ul << bit);
+                        Tell(e, step);
+                        continue;
+                    }
+                    _tries[w] |= 1ul << bit;
+                }
                 var run = view.RunOf(e);
                 var count = view.CountOf(e);
                 if (typeof(T) == typeof(byte) && count == 1 && ((byte)run->Flags | run->Rate) == 0 && run->Timeline != 0 &&
@@ -946,6 +999,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     void Rebuild()
     {
+        Pay();
         var clips = _generation >= _world.ClipEpoch;
         if (clips && _sampled)
             for (var k = 0; k < _kindCount; k++)
@@ -1095,16 +1149,9 @@ public sealed unsafe partial class KindStore : IDisposable
                 for (var n = 0; n < map.Length; n++)
                     if (map[n] >= 0 && (_reach![e] & (1ul << n)) != 0) _mask[e] |= 1ul << map[n];
         }
-        _offset = Zeroed<int>(entities);
-        var refs = 0;
         _reachable = 0;
-        for (var e = 0; e < entities; e++)
-        {
-            _offset[e] = refs;
-            refs += Pop(_mask[e]);
-            _reachable |= _mask[e];
-        }
-        _rows = Zeroed<int>(Math.Max(1, refs));
+        for (var e = 0; e < entities; e++) _reachable |= _mask[e];
+        _ranks = (ulong**)Zeroed((nuint)kindCap * (nuint)sizeof(nint));
         _tables = (KindTable**)Zeroed((nuint)kindCap * (nuint)sizeof(nint));
         _queues = Zeroed<PulseQueue>(kindCap);
         for (var o = 0; o < _kindCount; o++)
@@ -1126,12 +1173,12 @@ public sealed unsafe partial class KindStore : IDisposable
             if (count == 0) continue;
             var members = Zeroed<int>(count);
             var member = 0;
+            var rank = count == entities ? null : Zeroed<ulong>(2 * _players.PlayingWords);
             for (var e = 0; e < entities; e++)
             {
-                var found = _mask[e] & bits;
-                if (found == 0) continue;
-                for (; found != 0; found &= found - 1)
-                    _rows[_offset[e] + Pop(_mask[e] & ((1ul << Tz(found)) - 1))] = member;
+                if (rank != null && (e & 63) == 0) rank[(e >> 6 << 1) + 1] = (ulong)member;
+                if ((_mask[e] & bits) == 0) continue;
+                if (rank != null) rank[e >> 6 << 1] |= 1ul << e;
                 members[member++] = e;
             }
             var grouped = row.GroupNameLength != 0;
@@ -1139,7 +1186,11 @@ public sealed unsafe partial class KindStore : IDisposable
             var stride = (grouped ? KindEntry.GroupBytes : KindEntry.Bytes) + (int)((largest + 3u) & ~3u);
             var table = KindTable.Create(o, new ReadOnlySpan<int>(members, count), (int)inline, stride, grouped);
             AlignedFree(members);
-            for (; bits != 0; bits &= bits - 1) _tables[Tz(bits)] = table;
+            for (; bits != 0; bits &= bits - 1)
+            {
+                _tables[Tz(bits)] = table;
+                _ranks[Tz(bits)] = rank;
+            }
         }
         var tlCap = Math.Max(1, _timelineCount);
         _closure = Zeroed<ulong>(tlCap);
@@ -1200,7 +1251,6 @@ public sealed unsafe partial class KindStore : IDisposable
                     if (_pulseMasks[cell] != 0) _pulseBits[start + tick] |= (byte)(1 << d);
                 }
         }
-        BuildRows();
         _listed = (ulong**)Zeroed((nuint)kindCap * (nuint)sizeof(nint));
         for (var k = 0; k < _kindCount; k++) _listed[k] = Zeroed<ulong>(_tables[k] == null ? 1 : _tables[k]->Words);
         _values = Zeroed<KindValues>(kindCap);
@@ -1276,7 +1326,7 @@ public sealed unsafe partial class KindStore : IDisposable
         }
     }
 
-    static void CopyValue(byte* to, byte* from, int bytes)
+    internal static void CopyValue(byte* to, byte* from, int bytes)
     {
         if (bytes == 4) *(int*)to = *(int*)from;
         else if (bytes == 8) *(long*)to = *(long*)from;
@@ -1317,13 +1367,16 @@ public sealed unsafe partial class KindStore : IDisposable
 
     void Release()
     {
-        UndenseAll();
-        ReleaseRows();
+        Unpack();
+        ReleasePack();
+        ReleaseLanes();
+        ReleaseLists();
         FreeTables(_tables, _owner);
         FreeQueues(_queues, _kindCount);
         if (_windows != null)
             for (var g = 0; g < _windowTotal; g++) AlignedFree(_windows[g].Steps);
         _joined.Clear();
+        _plain = false;
         _feeding.Clear();
         for (var r = 0; r < _routes.Length; r++) AlignedFree(_routes[r]);
         _routes = [];
@@ -1337,10 +1390,11 @@ public sealed unsafe partial class KindStore : IDisposable
             if (_pulseValues != null) _pulseValues[k].Free();
             if (_capturedPulses != null) AlignedFree(_capturedPulses[k].Start);
         }
-        Free4(_mask, _offset, _capturedPulses);
+        for (var k = 0; _ranks != null && k < _kindCount; k++) if (_owner[k] == k) AlignedFree(_ranks[k]);
+        Free4(_mask, _ranks, _capturedPulses);
         _capturedPulses = null;
         _capturedPulseMask = 0;
-        Free4(_rows, _closure, _pairs, _pairStart);
+        Free4(_closure, _pairs, _pairStart);
         for (var i = 0; i < _crossings.Capacity; i++) AlignedFree(_crossings.Items[i].Value.Items);
         if (_crossingPool != null)
             for (var i = 0; i < 13; i++) AlignedFree(_crossingPool[i].Items);
@@ -1354,7 +1408,8 @@ public sealed unsafe partial class KindStore : IDisposable
         Free4(_pulseMasks, _pulseHits, _pulseValues, _closedEntity);
         _pulseBits = null;
         _pulseMasks = _closedEntity = _mask = _closure = null;
-        _offset = _rows = _pairStart = _windowBase = _pulseBase = null;
+        _ranks = null;
+        _pairStart = _windowBase = _pulseBase = null;
         _pairs = _spanMeta = null;
         _listed = null;
         _tables = null;

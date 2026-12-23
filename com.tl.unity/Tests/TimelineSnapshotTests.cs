@@ -127,6 +127,7 @@ namespace Tl.Unity.Tests
         [TestCase(5)]
         [TestCase(6)]
         [TestCase(7)]
+        [TestCase(8)]
         public void SnapshotRestoresTheKeyAndPredecessorAfterAKeyedStop(int format)
         {
             var timelines = (global::Tl.LibraryTimeline*)_memory;
@@ -141,8 +142,9 @@ namespace Tl.Unity.Tests
             Assert.AreEqual(0, _entities.GetBuffer<Playback>(_row)[0].Tick);
             Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
             var data = (byte*)_snapshot.Data.GetUnsafePtr();
-            Assert.AreEqual(7, *(ushort*)(data + sizeof(uint)));
+            Assert.AreEqual(8, *(ushort*)(data + sizeof(uint)));
             if (format < 7) WriteRawSideState(format);
+            else *(ushort*)(data + sizeof(uint)) = (ushort)format;
 
             _entities.SetComponentData(_library, new TimelineStep { Forward = false });
             var expected = RunTicks(5);

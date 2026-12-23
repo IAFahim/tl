@@ -221,7 +221,7 @@ namespace ParamsGame
         }
 
         [Test]
-        public void AnEntityThatIsDenseWhenItGetsParamsPlaysThemExactly()
+        public void AnEntityThatIsDenseWhenItGetsParamsPlaysThemExactly([Values] bool betweenTickAndKinds)
         {
             using var dense = new LateRow(true);
             using var plain = new LateRow(false);
@@ -232,12 +232,15 @@ namespace ParamsGame
                 {
                     Assert.IsTrue(dense.World.IsDense(1), "row 1 must be dense before it gets params, or the test proves nothing");
                     Assert.IsFalse(plain.World.IsDense(1));
-                    dense.GiveRowOneItsParams();
-                    plain.GiveRowOneItsParams();
+                    if (!betweenTickAndKinds)
+                    {
+                        dense.GiveRowOneItsParams();
+                        plain.GiveRowOneItsParams();
+                    }
                 }
-                dense.World.Step(forward);
-                plain.World.Step(forward);
-                if (frame >= 30) Assert.IsFalse(dense.World.IsDense(1), "frame " + frame + ": a row with params went dense");
+                dense.World.Step(forward, frame == 30 && betweenTickAndKinds ? dense.GiveRowOneItsParams : null);
+                plain.World.Step(forward, frame == 30 && betweenTickAndKinds ? plain.GiveRowOneItsParams : null);
+                if (frame >= (betweenTickAndKinds ? 31 : 30)) Assert.IsFalse(dense.World.IsDense(1), "frame " + frame + ": a row with params went dense");
                 for (var row = 0; row < 2; row++)
                 {
                     var a = dense.World.Motion(row);

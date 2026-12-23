@@ -147,6 +147,9 @@ namespace Tl.Gen.Unity
             return result.ToImmutable();
         }
 
+        static Tl.Gen.CSharp.Model.KindDecl Declared(Tl.Gen.CSharp.Model.KindDecl kind)
+            => kind.Inferred ? kind with { Inferred = false, Ordered = false, Monoid = 0, LaneFields = new List<Tl.Gen.CSharp.Model.LaneField>(), Precombined = kind.Precombined && kind.Associative } : kind;
+
         static List<UnitySystemModel?> ResolveDirectColumns(ImmutableArray<UnitySystemModel?> found, CSharpCompilation compilation)
         {
             var tlState = compilation.GetTypeByMetadataName("Tl.TlStateAttribute");
@@ -208,7 +211,7 @@ namespace Tl.Gen.Unity
                     models.Add(auto);
                 }
             }
-            var assignments = read.Assignments;
+            var assignments = read.Assignments.Select(static a => a with { Kinds = a.Kinds.Select(Declared).ToList() }).ToList();
             var failed = false;
             foreach (var diagnostic in diagnostics)
             {
@@ -271,7 +274,7 @@ namespace Tl.Gen.Unity
             if (kinds.Count != 0 || events.Count != 0)
                 context.AddSource("TlUnity.KindTypes.g.cs", SourceText.From(UnityKindEmitter.EmitKinds(assignments, kinds, new List<string>(events), id, key), System.Text.Encoding.UTF8));
             var fused = new List<UnityKindJobEmitter.FusedSystem>();
-            var fusable = true;
+            var exact = "";
             foreach (var model in models)
             {
                 if (model is null || ReferenceEquals(model, auto))
@@ -286,18 +289,16 @@ namespace Tl.Gen.Unity
                             own.Add(info);
                 if (own.Count == 0)
                     continue;
-                if ((fused.Count != 0 && model.Namespace != fused[0].Model.Namespace) || !UnityKindJobEmitter.Fusable(model, assignments[index], own))
-                    fusable = false;
-                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Assignment = assignments[index], AssignmentIndex = index, Kinds = own });
+                var why = fused.Count != 0 && model.Namespace != fused[0].Model.Namespace ? "it is in another namespace than '" + fused[0].Model.SystemTypeName + "'" : UnityKindJobEmitter.WhyExact(model, assignments[index], own);
+                if (exact.Length == 0 && why.Length != 0) exact = "system '" + model.SystemTypeName + "' can't join it: " + why;
+                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Kinds = own });
             }
-            if (fusable && fused.Count != 0)
-            {
+            if (exact.Length == 0 && fused.Count != 0)
                 context.AddSource(UnityKindJobEmitter.FusedFileName, SourceText.From(UnityKindJobEmitter.EmitFused(fused), System.Text.Encoding.UTF8));
-                using var dispatch = typeof(TlGenUnityGenerator).Assembly.GetManifestResourceStream("Tl.DenseDispatch.cs");
-                using var reader = new System.IO.StreamReader(dispatch!);
-                context.AddSource("TlUnity.DenseDispatch.g.cs", SourceText.From(
-                    reader.ReadToEnd().Replace("DenseDispatch", "TlGeneratedDenseDispatch"), System.Text.Encoding.UTF8));
-            }
+            else if (exact.Length != 0 && compilation.SyntaxTrees.Any(static tree => tree.GetText().ToString().Contains("TimelineJobs.Fused")))
+                context.ReportDiagnostic(Diagnostic.Create(
+                    new DiagnosticDescriptor("TLUNITY9110", "TimelineJobs.Fused is not generated", "TimelineJobs.Fused is not generated, so the rows of this assembly are not packed: {0}. Schedule each system's own jobs, or change that system.", "Tl.Unity", DiagnosticSeverity.Warning, true),
+                    Microsoft.CodeAnalysis.Location.None, exact));
             var pulseModels = new List<(UnitySystemModel model, SystemAssignment assignment, int index, List<UnityKindInfo> kinds)>();
             foreach (var model in models)
             {
@@ -321,7 +322,7 @@ namespace Tl.Gen.Unity
                             Microsoft.CodeAnalysis.Location.None, model.SystemTypeName));
                     var text = own.Count == 0 && !autoEvents
                         ? UnitySystemEmitter.Emit(model)
-                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id);
+                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id, !isAuto && UnityKindJobEmitter.Fusable(model, assignments[index], own));
                     context.AddSource(UnitySystemEmitter.FileName(model), SourceText.From(text, System.Text.Encoding.UTF8));
                     if (isAuto)
                         context.AddSource(UnityAutoSystemEmitter.FileName, SourceText.From(UnityAutoSystemEmitter.Emit(model), System.Text.Encoding.UTF8));

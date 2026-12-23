@@ -284,12 +284,12 @@ namespace KindPure
         {
         }
 
-        public PureWorld(int count, byte[] library, byte[] second, bool spanWalk, PureRows rows, bool dense, World world = null)
+        public PureWorld(int count, byte[] library, byte[] second, bool spanWalk, PureRows rows, bool dense, World world = null, TlLibrary published = null)
         {
             World = world ?? new World("TlKindsPure");
             Entities = World.EntityManager;
-            _library = TlLibrary.FromBytes(library);
-            _library.Publish(Entities);
+            _library = published ?? TlLibrary.FromBytes(library);
+            if (published == null) _library.Publish(Entities);
             if (second != null)
                 _second = TlLibrary.FromBytes(second);
             if (spanWalk)
@@ -385,6 +385,8 @@ namespace KindPure
             var next = second ? _second : _library;
             next.Publish(Entities, _published.GetSingletonEntity());
         }
+
+        public void DisposeFirstLibrary() => _library.Dispose();
 
         public void RequestEvery(int every)
         {

@@ -35,9 +35,30 @@ namespace Tl.Unity
     [StructLayout(LayoutKind.Sequential, Size = 64)]
     public unsafe struct KindPulseLane
     {
+        const int Kept = 1024;
         public KindPulseHit* Items;
         public int Count;
         public int Capacity;
+        int _peak;
+
+        public void Clear() => Keep(0);
+
+        public void Keep(int count)
+        {
+            _peak = Math.Max(_peak, Count);
+            Count = count;
+        }
+
+        internal void Trim()
+        {
+            if (Count == 0 && Capacity > Kept && _peak <= Capacity >> 2)
+            {
+                UnsafeUtility.Free(Items, Allocator.Persistent);
+                Items = null;
+                Capacity = 0;
+            }
+            _peak = Count;
+        }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Push(in ArchetypeChunk chunk, Entity entity, int row, int cell, ushort timeline, byte slot, global::Tl.KindProvenance provenance)
@@ -233,7 +254,15 @@ namespace Tl.Unity
 
         internal void ClearPulseLanes()
         {
-            for (var i = 0; i < KindCount * ThreadCount; i++) PulseLanes[i].Count = 0;
+            for (var i = 0; i < KindCount * ThreadCount; i++) PulseLanes[i].Clear();
+        }
+
+        internal void HoldEveryKind()
+        {
+            if (HeldBufferKinds == null || SampledCount == null || PrevSampledCount == null) return;
+            *SampledCount = 1;
+            *PrevSampledCount = 1;
+            for (var kind = 0; kind < KindCount; kind++) HeldBufferKinds[kind] = 1;
         }
 
         internal void ResetDispatch()
@@ -242,18 +271,13 @@ namespace Tl.Unity
             ReleaseCarriedPulses();
             *TickFastPulses = 0;
             *TickOrderVersion = 0;
-            *SampledCount = 1;
-            *PrevSampledCount = 1;
-            for (var kind = 0; kind < KindCount; kind++)
-            {
-                HeldBufferKinds[kind] = 1;
-                SlowCount[kind] = SpillCount[kind] = HeldSeen[kind] = 0;
-            }
+            HoldEveryKind();
+            for (var kind = 0; kind < KindCount; kind++) SlowCount[kind] = SpillCount[kind] = HeldSeen[kind] = 0;
             for (var thread = 0; thread < ThreadCount; thread++) WorkerCache[thread].Flags = 0;
             if (Dense != null)
             {
                 Dense->WalkSequence = 0;
-                Dense->Dispatch.WalkedLanes = 0;
+                Dense->WalkedLanes = 0;
             }
         }
 
@@ -881,7 +905,7 @@ namespace Tl.Unity
                 index.PrevSampledCount = Zeroed<int>(1);
                 *index.SampledCount = 1;
                 *index.PrevSampledCount = 1;
-                if (index.KindCount != 0) index.Dense = KindDense.Create(view.Timelines, count);
+                if (index.KindCount != 0) index.Dense = KindDense.Create();
                 index.ParamCount = world == null ? 0 : world.ParamCount;
                 index.ParamKeys = Zeroed<ulong>(Math.Max(1, index.ParamCount));
                 index.ParamTypes = Zeroed<byte>(Math.Max(1, index.ParamCount));
@@ -901,7 +925,7 @@ namespace Tl.Unity
             }
         }
 
-        public void SpanValues<TFill>(int kind, ref TFill fill) where TFill : struct, global::Tl.IKindFill, IKindDenseFill
+        public void SpanValues<TFill>(int kind, ref TFill fill) where TFill : struct, global::Tl.IKindFill
         {
             if ((uint)kind >= (uint)KindCount || Values[kind].Data != null) return;
             var views = Zeroed<global::Tl.KindValues>(64);
@@ -910,44 +934,16 @@ namespace Tl.Unity
             var committed = false;
             try
             {
-                ulong kinds;
-                if (Dense != null && Dense->FitsLayout)
+                var b = global::Tl.KindBuild.Of(in Score, Timelines, views, row, true, ref fill);
+                if (b.Kinds != 0)
                 {
-                    var b = KindDenseBuild.Of(in Score, Timelines, views, row, PulseBase, PulseBits, ref fill);
-                    kinds = b.Kinds;
-                    if (kinds != 0)
-                    {
-                        var bytes = (long)b.Rows * b.Stride * 2;
-                        if (bytes > int.MaxValue)
-                            throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
-                        data = ZeroedBytes(Math.Max(1L, bytes), 64);
-                        b.Fill(data, ref fill);
-                        if (b.CellLane >= 0)
-                        {
-                            Dense->Table = data;
-                            Dense->Stride = b.Stride;
-                            Dense->CellLane = b.CellLane;
-                            for (var k = 0; k < 64; k++) Dense->KeyLanes[k] = b.KeyOf(k);
-                        }
-                    }
-                }
-                else
-                {
-                    var b = global::Tl.KindBuild.Of(in Score, Timelines, views, row, true, ref fill);
-                    kinds = b.Kinds;
-                    if (kinds != 0)
-                    {
-                        var bytes = (long)b.Rows * b.Stride;
-                        if (bytes > int.MaxValue)
-                            throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
-                        data = ZeroedBytes(Math.Max(1L, bytes), 64);
-                        b.Fill(data, ref fill);
-                    }
-                }
-                if (kinds != 0)
-                {
+                    var bytes = (long)b.Rows * b.Stride;
+                    if (bytes > int.MaxValue)
+                        throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
+                    data = ZeroedBytes(Math.Max(1L, bytes), 64);
+                    b.Fill(data, ref fill);
                     for (var k = 0; k < KindCount; k++)
-                        if ((kinds >> k & 1) != 0)
+                        if ((b.Kinds >> k & 1) != 0)
                             Values[k] = views[k];
                     if (Dense != null) Dense->TableEpoch++;
                     committed = true;
@@ -1058,6 +1054,7 @@ namespace Tl.Unity
                 if (!DispatchesCarriedPulses(kind)) DispatchPulseValues[kind] = *v;
                 *PreparedPulseTables |= 1ul << kind;
                 *TablePulses |= 1ul << kind;
+                if (Dense != null) Dense->TableEpoch++;
                 committed = true;
             }
             finally
@@ -1149,6 +1146,7 @@ namespace Tl.Unity
 
         public void Dispose()
         {
+            KindDense.Stop(Dense);
             Free(ParamKeys);
             Free(ParamTypes);
             Free(PairBloom);

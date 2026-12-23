@@ -173,22 +173,37 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 - Memory: 2 B per slot (`PlaybackDue`, 4 inline in the chunk) and 2 B per row.
 - Measured (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 128 steps), tick job in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.31 -> 0.16 (duration 120), 0.27 -> 0.06 (600), 0.27 -> 0.04 (3000); 20,000 x 100 1.28 -> 0.94, 1.17 -> 0.35, 1.27 -> 0.13; 20,000 x 200 2.46 -> 1.71, 2.42 -> 0.72, 2.60 -> 0.26. The whole timeline frame (tick plus generated kind jobs) gains 1.1x to 2.4x: the generated kind jobs are unchanged, and at duration 120 most of the tick's remaining time is the kind events themselves (span begins and ends, pulses), which both paths must do.
 
-## Dense rows
+## Packed rows
 
-Schedule one generated `TimelineJobs.Fused` job set per library to combine compatible kind systems in one chunk walk. An eager or glide row can run dense
-when its live slots play at 1x, it has no sampled copies or pending pulse entries, and its span kinds use the shared precombined
-table. The tick system adds `TimelineDenseChunk` metadata to the archetype's chunks. Rows with `TimelineClock` use the lazy path.
+Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
+whole chunk with a few vector loads instead of walking each row's playbacks. The generated `TlKindSystem` and a system's own
+`TimelineJobs.<System>` jobs keep the exact path, because packing changes what a raw `Playback.Tick` holds.
 
-- Each dense slot stores a two-byte origin and its next due clock in the existing `Playback` buffer. The table row is `origin + clock`.
-  The world clock lives on the tick system. The fused job reads spans and fast pulses in slot order and updates origins at loop wraps.
-- A non-looping end, a slow pulse, a request, a world direction change or a library change returns the row to explicit stepping.
-  A row can run dense again when it meets the eligibility rules.
-- A skipped consumer gets the lane hits on its next run. If the entire fused schedule skips a step, the next tick recovers that step's
-  hits before clearing the pulse lanes. Deferred hits precede newer entries already in the buffer.
-- Read slots with `TimelineTicks.Read`, which decodes dense and lazy playbacks. Write playback changes through `TimelineRequest` or
-  `TlRequests`.
-- `KindPure.DenseOracleTests` compares dense and explicit worlds through controls, rewinds, library swaps, wide rows and skipped
-  schedules, and checks the control digests against the .NET host.
+- **What a row stores.** A packed row's playbacks hold their phase against one world clock per timeline, so a calm row's bytes never
+  change and the tick skips its chunk. Slot 0's `Phase` byte marks the row.
+- **Where values come from.** The values of every `Precombined` kind at every tick of every timeline are encoded as bit fields in 16-bit
+  words. A job builds these tables after the first step, and again after a library swap or the first reversed playback. Rows take the
+  exact path until the tables are ready, so no step waits for them. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
+  the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
+  A handful of rows on long timelines read the tables in place instead, so the step costs what plays, not what the library holds.
+- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
+  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set. Rows with `TimelineClock` use the lazy path. A kind whose values do not fit the words is read per
+  playback as before; the rest of the row still packs.
+- **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
+  its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
+- **Skipped consumers.** A kind system that did not run gets the pulses it missed on its next run. If every kind system skips a step, the
+  next tick hands out that step's pulses first. They come before newer entries already in the buffer.
+- **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
+  `TimelineRequest` or `TlRequests`.
+- **When there is no `Fused`.** One system in the assembly with a context, event methods, a kind with `Idle`, a group, a derived kind, values
+  that depend on the entity, or more than 10 span kinds, and the generator makes no `TimelineJobs.Fused`. Code that names it then gets
+  warning `TLUNITY9110`, which says which system and why.
+- Measured (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
+  before against packed, 11 workers: 10,000 x 40 0.603 -> 0.080, 50,000 x 100 6.30 -> 0.22, 1,000,000 x 2 6.96 -> 2.05, 1,000,000 x 4 9.83 -> 2.21, 20,000 x 4 0.225 -> 0.093. Main
+  thread only: 2.92 -> 0.12, 34.5 -> 0.78, 39.9 -> 10.6, 56.7 -> 11.5, 0.93 -> 0.17. At a million rows most of what remains is reading and writing the game's own components.
+  With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
+- `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
+  and moved, copied and disabled entities, and checks the control digests against the .NET host.
 
 ## Kind Report
 
@@ -278,4 +293,6 @@ That script exercises `OnClipStart`; the `OnClipEnd` and `ExecuteActive`
 paths follow the same rules but have no Unity test yet.
 
 
-Unity snapshots now write format 7. Readers still accept released formats 4, 5, and 6. Format 7 stores both the dense lane mask and portable return-point side records. Old readers cannot restore a format 7 snapshot; update snapshot producers and consumers together.
+Unity snapshots now write format 8. Readers still accept released formats 4 to 7. Format 8 stores packed rows with their real ticks, and portable return-point side records. Old readers cannot restore a format 8 snapshot; update snapshot producers and consumers together.
+
+A restore puts back what an entity had when the snapshot was taken, also when it got a `TimelineClock` or a `TimelineHorizon` since: its playbacks return to the captured ticks. An entity that was made after the snapshot, or moved in from another world after it, is not in the snapshot. It keeps its tick, and a pulse that still waits for its kinds is still delivered. Every entity in the snapshot has to exist when you restore, or the restore returns `false` and changes nothing.

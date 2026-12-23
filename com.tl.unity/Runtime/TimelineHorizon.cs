@@ -205,7 +205,6 @@ namespace Tl.Unity
             public TimelineDense Dense;
             public KindIndex Index;
             public ulong Lanes;
-            public bool Wrap;
 
             public static Context Of(EntityManager source)
             {
@@ -218,12 +217,7 @@ namespace Tl.Unity
             internal static Context Of(in TimelineDense clock, in KindIndex index)
             {
                 var context = new Context { Dense = clock, Index = index };
-                var dense = index.Dense;
-                if (clock.Space != null && dense != null && dense->Ready && !dense->DispatchingCarriedPulses)
-                {
-                    context.Wrap = dense->WalkSequence != clock.Sequence;
-                    context.Lanes = context.Wrap ? dense->Lanes : dense->Lanes & ~dense->Dispatch.WalkedLanes;
-                }
+                if (clock.Space != null) context.Lanes = KindDense.Owed(index.Dense, clock.Sequence);
                 return context;
             }
         }
@@ -231,7 +225,7 @@ namespace Tl.Unity
         public static ulong Settle(EntityManager manager, NativeArray<Entity> rows, in Context context)
         {
             ulong appended = 0;
-            var cells = stackalloc uint[KindDense.MaxSlots];
+            var cells = stackalloc int[KindDense.MaxSlots];
             for (var i = 0; i < rows.Length; i++)
             {
                 var row = rows[i];
@@ -241,18 +235,14 @@ namespace Tl.Unity
                 if (context.Dense.Space == null) throw new global::System.InvalidOperationException("Tl: settling dense playback for transfer requires its source world's dense mapping.");
                 playback = manager.GetBuffer<Playback>(row);
                 var slots = (global::Tl.Playback*)playback.GetUnsafePtr();
-                if ((context.Wrap || context.Lanes != 0) && !DenseSlots.HasExactPulses(slots))
+                if (context.Lanes != 0 && !DenseSlots.HasExactPulses(slots))
                     appended |= AppendOwed(manager, row, slots, playback.Length, cells, in context);
                 DenseSlots.Settle(context.Dense.Space, slots, playback.Length, context.Dense.Clock);
+                if (manager.HasComponent<TimelineClock>(row)) TimelineTicks.Encode(slots, playback.Length, manager.GetComponentData<TimelineClock>(row).Value);
                 if (manager.HasComponent<TimelineHorizon>(row)) manager.SetComponentData(row, new TimelineHorizon());
-                if (manager.HasChunkComponent<TimelineDenseChunk>(row))
-                {
-                    var chunk = manager.GetChunk(row);
-                    var info = manager.GetChunkComponentData<TimelineDenseChunk>(chunk);
-                    info.Dense0 = 0;
-                    info.Dense1 = 0;
-                    manager.SetChunkComponentData(chunk, info);
-                }
+                if (context.Dense.World == null || !manager.HasChunkComponent<TimelineDenseChunk>(row)) continue;
+                var chunk = manager.GetChunk(row);
+                context.Dense.World->Drop(in chunk, manager.GetChunkComponentData<TimelineDenseChunk>(chunk));
             }
             return appended;
         }
@@ -261,8 +251,8 @@ namespace Tl.Unity
         {
             if (source.Publication == 0 || clock.Space == null) return;
             var context = Context.Of(in clock, in source);
-            if (!context.Wrap && context.Lanes == 0) return;
-            var cells = stackalloc uint[KindDense.MaxSlots];
+            if (context.Lanes == 0) return;
+            var cells = stackalloc int[KindDense.MaxSlots];
             var handle = manager.GetBufferTypeHandle<Playback>(false);
             var entities = manager.GetEntityTypeHandle();
             using var chunks = rows.ToArchetypeChunkArray(Allocator.Temp);
@@ -284,35 +274,39 @@ namespace Tl.Unity
             MarkHeld(in source, in target, appended);
         }
 
-        static ulong AppendOwed(EntityManager manager, Entity row, global::Tl.Playback* slots, int count, uint* cells, in Context context, int rowInChunk = -1, bool publishing = false)
+        static ulong AppendOwed(EntityManager manager, Entity row, global::Tl.Playback* slots, int count, int* cells, in Context context, int rowInChunk = -1, bool publishing = false)
         {
-            var dense = context.Index.Dense;
             var n = global::System.Math.Min(count, KindDense.MaxSlots);
-            var clock = context.Dense.Clock;
-            var step = (int)context.Dense.Direction;
-            DenseSlots.Recovery(dense, step, out var leave, out var table);
-            var from = (ushort)(clock - step);
             for (var i = 0; i < n; i++)
-                cells[i] = slots[i].Timeline == 0 ? 0u : DenseSlots.OwedCell(dense, slots + i, leave, table, from, clock, step, context.Lanes, context.Wrap);
+                cells[i] = DenseSlots.PulseCell(context.Dense.Space, in context.Index, slots + i, context.Dense.Clock, context.Dense.Direction < 0);
             ulong appended = 0;
             for (var kinds = context.Lanes; kinds != 0; kinds &= kinds - 1)
             {
                 var kind = (int)global::Unity.Mathematics.math.tzcnt(kinds);
                 var insertAt = 0;
                 for (var i = 0; i < n; i++)
-                    if (cells[i] != 0 && Append(manager, row, kind, (int)cells[i] - 1, slots[i].Timeline, (byte)i, insertAt, in context, rowInChunk, publishing, out var added))
+                    if (cells[i] >= 0 && Append(manager, row, kind, cells[i], slots[i].Timeline, (byte)i, insertAt, in context, rowInChunk, publishing, context.Index.PulseProvenance(cells[i], slots[i].Timeline), out var added))
                         insertAt += added;
                 if (insertAt != 0) appended |= 1ul << kind;
             }
             return appended;
         }
 
-        static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, out int added)
+        internal static bool AppendHit(EntityManager manager, int kind, in KindPulseHit hit, in KindIndex index)
+        {
+            var context = new Context { Index = index };
+            context.Index.PulseValuesTable = index.DispatchPulseValues;
+            var provenance = hit.Provenance;
+            provenance.Batch = 0;
+            return manager.HasComponent(hit.Entity, index.EntryTypes[kind]) && Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, 0, in context, -1, true, provenance, out _);
+        }
+
+        static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, global::Tl.KindProvenance provenance, out int added)
         {
             added = 0;
             var index = context.Index;
             var pv = index.PulseValuesTable + kind;
-            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0 || timeline > index.TimelineCount) return false;
+            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0) return false;
             var entryType = index.EntryTypes[kind];
             var activeType = index.ActiveTypes[kind];
             var enabledType = index.EnabledTypes[kind];
@@ -321,7 +315,6 @@ namespace Tl.Unity
             var first = pv->Start[cell];
             var count = pv->Start[cell + 1] - first;
             if (count <= 0) return false;
-            var provenance = index.PulseProvenance(cell, timeline);
             var chunk = manager.GetChunk(row);
             if (rowInChunk < 0) rowInChunk = RowOf(chunk, manager.GetEntityTypeHandle(), row);
             var entryHandle = manager.GetDynamicComponentTypeHandle(ComponentType.ReadWrite(entryType.TypeIndex));

@@ -13,7 +13,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.1" PrivateAssets="all" />
-    <EmbeddedResource Include="../../Runtime/DenseDispatch.cs" LogicalName="Tl.DenseDispatch.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -26,6 +25,8 @@
     <Compile Include="$(TlGenSource)/DerivedKindsEmitter.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/Symbols.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/TypeAnalyzer.cs" LinkBase="Linked" />
+    <Compile Include="$(TlGenSource)/Analysis/LaneBody.cs" LinkBase="Linked" />
+    <Compile Include="$(TlGenSource)/Analysis/KindShapes.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/PairLayout.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/DeclarationDiagnostic.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Model/*.cs" LinkBase="Linked" />
