@@ -70,7 +70,10 @@ def noticed():
     if build.returncode != 0:
         sys.exit("planted source does not build\n" + build.stdout[-2000:])
     for part in ["FullyQualifiedName~UseTests", "FullyQualifiedName~JourneyTests"]:
-        if subprocess.run(["timeout", "400", "dotnet", "test", project, "-c", "Release", "--no-build", "--filter", part, "--", "xUnit.StopOnFail=true"], capture_output=True, text=True).returncode != 0:
+        try:
+            if subprocess.run(["dotnet", "test", project, "-c", "Release", "--no-build", "--filter", part, "--", "xUnit.StopOnFail=true"], capture_output=True, text=True, timeout=400).returncode != 0:
+                return True
+        except subprocess.TimeoutExpired:
             return True
     return False
 

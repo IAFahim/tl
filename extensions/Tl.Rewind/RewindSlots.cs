@@ -60,6 +60,8 @@ internal sealed unsafe class RewindSlots : IDisposable
         _rated = KindStore.Zeroed<ulong>(_words);
     }
 
+    internal long LogBytes => _log.Bytes;
+
     internal long Bytes => _log.Bytes + _ring * 8L + (long)_entities * (sizeof(RewindBase) + _stride * Playback.Bytes) + _words * 40L + _spilled + (long)_sides.Capacity * sizeof(SparseRows<RewindSide>.Record);
 
     Playback* Run(int entity)

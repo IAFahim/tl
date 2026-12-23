@@ -53,6 +53,8 @@ internal sealed unsafe class RewindColumn : IDisposable
         return this;
     }
 
+    internal long LogBytes => _log.Bytes;
+
     internal long Bytes => _log.Bytes + (long)_blocks * (Block + 8) + _ring * 8L;
 
     internal byte* Present => _shadow;

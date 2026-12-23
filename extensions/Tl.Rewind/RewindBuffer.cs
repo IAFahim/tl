@@ -63,6 +63,17 @@ public sealed unsafe class RewindBuffer : IDisposable
         }
     }
 
+    internal IEnumerable<long> LogBytes
+    {
+        get
+        {
+            yield return _rests.Bytes;
+            yield return _slots.LogBytes;
+            foreach (var column in _columns) yield return column.LogBytes;
+            foreach (var column in _params) if (column != null) yield return column.LogBytes;
+        }
+    }
+
     public IEnumerable<string> Kept
     {
         get
