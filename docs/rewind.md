@@ -102,7 +102,7 @@ requests.Add(TlRewindRequest.Return());
 requests.Add(TlRewindRequest.Rewind(buffer.Now - 40));
 ```
 
-`TlRewindBuffer` is on the same entity. It has `Now`, `Latest`, `Oldest`, `Looking` and `NativeBytes`, and the same calls for the main thread, which take effect at once. Your own systems keep running while the world looks at the past, so skip the ones that move the game:
+`TlRewindBuffer` is on the same entity. It has `Now`, `Latest`, `Oldest`, `Looking` and `NativeBytes`, and the same calls for the main thread, which take the `EntityManager` first and take effect at once: `buffer.GoTo(entityManager, buffer.Now - 40)`. One old value: `buffer.TryRead<Health>(entity, tick, out var health)`. Your own systems keep running while the world looks at the past, so skip the ones that move the game:
 
 ```csharp
 if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking) return;
@@ -110,9 +110,16 @@ if (SystemAPI.TryGetSingleton<TlRewindBuffer>(out var buffer) && buffer.Looking)
 
 **Your own components.** Name the ones your systems change, once: `buffer.Keep<LocalTransform>().Keep<Ammo>();`. Buffers, tags and components that you switch on and off work too. `Leave<T>` takes a type out. A component that was added or removed since goes back with the rest.
 
-**Characters that died.** Destroy with `TlDestroy`, on the `EntityManager` or a command buffer, in place of `DestroyEntity`. The entity and its `LinkedEntityGroup` disappear at once, and come back as the same `Entity` when you go to a tick where they were alive. They are destroyed for good when the buffer no longer holds such a tick. `buffer.Missing` counts entities that something destroyed another way.
+**Characters that died.** Destroy with `TlDestroy`, on the `EntityManager` or a command buffer, in place of `DestroyEntity`. The entity and its `LinkedEntityGroup` disappear at once with the `EntityManager`, and at the end of the fixed step with a command buffer. They come back as the same `Entity` when you go to a tick where they were alive. They are destroyed for good when the buffer no longer holds such a tick. `buffer.Missing` counts entities that something destroyed another way.
 
-**A shot that arrives late.** `buffer.Again(entityManager, shot.Tick, () => Step(inputs[tick++]));`. `Step` applies that tick's input and updates your fixed-step systems and `TlRewindRecordSystem`. tl doesn't need Netcode for Entities. If you use it, its snapshots bring back the ghost components, and `buffer.Rewind` brings back tl's.
+**A shot that arrives late.** Put it in that tick's input, and play those ticks again:
+
+```csharp
+var tick = shot.Tick;
+buffer.Again(entityManager, shot.Tick, () => Step(inputs[(int)tick++]));
+```
+
+`Step` applies that tick's input and updates your fixed-step systems and `TlRewindRecordSystem`. tl doesn't need Netcode for Entities. If you use it, its snapshots bring back the ghost components, and `buffer.Rewind` brings back tl's.
 
 ### Where Unity differs from .NET
 
@@ -161,7 +168,7 @@ The buffer brings back every value it keeps. Backward play brings back what your
 
 ### Going back through a handover
 
-A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a rewind buffer, which turns it on. Without it the playback parks at tick zero of the timeline it is on.
+A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true` in .NET, or put a `TlKeepHandovers` component on any entity in Unity, or make a rewind buffer, which turns it on. Without it the playback parks at tick zero of the timeline it is on.
 
 With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
 
