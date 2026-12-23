@@ -22,7 +22,7 @@ def project(text, folder):
         if name:
             files[name] = f"{files[name]}\n{body}" if name in files else body
         elif language == "sh":
-            commands.append(body.replace("dotnet tool install --global Tl.Bake --prerelease\n", ""))
+            commands.append(body)
         elif not language:
             expected.append(body)
     script = [commands[0]]

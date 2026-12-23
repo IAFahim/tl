@@ -55,6 +55,7 @@ projects=(
     src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj
     src/Tl.CSharp/Tl.CSharp.csproj
     tools/Tl.Bake/Tl.Bake.csproj
+    tools/Tl.Params/Tl.Params.csproj
     extensions/Tl.OnDemand/Tl.OnDemand.csproj
     extensions/Tl.Rewind/Tl.Rewind.csproj
 )

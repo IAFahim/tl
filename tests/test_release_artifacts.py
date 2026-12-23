@@ -121,8 +121,8 @@ class ReleaseArtifactTests(unittest.TestCase):
     def test_nuget_publish_skips_packages_already_on_nuget_org(self):
         workflow = (ROOT / ".github" / "workflows" / "publish-nuget.yml").read_text(encoding="utf-8")
         publish = workflow.split("  publish:", 1)[1]
-        self.assertEqual(6, publish.count("dotnet nuget push "))
-        self.assertEqual(6, publish.count("--skip-duplicate"))
+        self.assertEqual(7, publish.count("dotnet nuget push "))
+        self.assertEqual(7, publish.count("--skip-duplicate"))
         for package in RELEASE_ARTIFACTS.PACKAGE_FILES:
             self.assertIn(f'dotnet nuget push "artifacts/release/{package}.$version.nupkg"', publish)
             self.assertIn(f'            "{package}.$version.nupkg"\n', publish)

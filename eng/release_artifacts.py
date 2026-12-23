@@ -47,6 +47,21 @@ PACKAGE_FILES = {
         "tools/net10.0/any/Tl.Gen.Tlb.dll",
         "tools/net10.0/any/Tl.Gen.Tlb.pdb",
     },
+    "Tl.Params": {
+        "icon.png",
+        "README.md",
+        "tools/net10.0/any/DotnetToolSettings.xml",
+        "tools/net10.0/any/Tl.Bake.dll",
+        "tools/net10.0/any/Tl.Bake.pdb",
+        "tools/net10.0/any/Tl.Core.dll",
+        "tools/net10.0/any/Tl.Core.pdb",
+        "tools/net10.0/any/Tl.Gen.Tlb.dll",
+        "tools/net10.0/any/Tl.Gen.Tlb.pdb",
+        "tools/net10.0/any/Tl.Params.deps.json",
+        "tools/net10.0/any/Tl.Params.dll",
+        "tools/net10.0/any/Tl.Params.pdb",
+        "tools/net10.0/any/Tl.Params.runtimeconfig.json",
+    },
 }
 
 PACKAGE_READMES = {"Tl.OnDemand": "on-demand.md", "Tl.Rewind": "rewind.md"}
@@ -63,6 +78,7 @@ PACKAGE_DEPENDENCY_GROUPS = {
     "Tl.Gen.CSharp": [],
     "Tl.Runtime": [{"attributes": {"targetFramework": "net10.0"}, "dependencies": []}, {"attributes": {"targetFramework": ".NETStandard2.1"}, "dependencies": []}],
     "Tl.Bake": [],
+    "Tl.Params": [],
 }
 
 PACKAGE_FORBIDDEN_FILES = {
@@ -72,6 +88,7 @@ PACKAGE_FORBIDDEN_FILES = {
     "Tl.Rewind": {"Tl.Core.dll"},
     "Tl.Runtime": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Gen.C.dll", "Tl.Gen.CSharp.dll", "Tl.Gen.dll"},
     "Tl.Bake": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Gen.C.dll"},
+    "Tl.Params": {"Microsoft.CodeAnalysis.CSharp.dll", "Microsoft.CodeAnalysis.dll", "Tl.Bake", "Tl.Bake.exe", "Tl.Gen.C.dll"},
 }
 
 SYMBOL_FILES = {

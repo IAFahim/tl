@@ -70,3 +70,4 @@ check extensions/Tl.OnDemand.PackageConsumer "70 25 90 5"
 check extensions/Tl.Rewind.PackageConsumer "100 20 50"
 follow README.md "Get started" HelloTl
 follow docs/using-dotnet.md "" Arena
+follow tools/Tl.Params/pack-readme.md "Try it" Duel

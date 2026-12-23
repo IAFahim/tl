@@ -82,6 +82,7 @@ jobs:
             "Tl.CSharp.$version.nupkg"
             "Tl.Gen.CSharp.$version.nupkg"
             "Tl.OnDemand.$version.nupkg"
+            "Tl.Params.$version.nupkg"
             "Tl.Rewind.$version.nupkg"
             "Tl.Runtime.$version.nupkg"
           )
@@ -108,6 +109,7 @@ jobs:
           dotnet nuget push "artifacts/release/Tl.Runtime.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.Gen.CSharp.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.Bake.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
+          dotnet nuget push "artifacts/release/Tl.Params.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.CSharp.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.OnDemand.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.Rewind.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
