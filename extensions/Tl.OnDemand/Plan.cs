@@ -428,7 +428,7 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         plan->Memo = all.MemoBytes;
         all.MemoBytes += (plan->Turns + 1) * Memo<TSum>.Bytes - 8;
         if ((code.Traits & Each) != 0) return;
-        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var seen = new Dictionary<string, int>();
         var values = new List<TValue>();
         var at = new int[2 * _runs.Count];
         Array.Fill(at, -1);

@@ -301,9 +301,9 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         var fits = from == null ? after == 0 : *from == after;
         Thread.MemoryBarrier();
         var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
-        fits &= known.Ticks <= until;
-        if (clean && fits) sum = known.Sum;
-        var start = clean && fits ? known.Ticks : after;
+        fits &= clean && known.Ticks <= until;
+        if (fits) sum = known.Sum;
+        var start = fits ? known.Ticks : after;
         var whole = until & ~63L;
         var any = false;
         if (start < whole)

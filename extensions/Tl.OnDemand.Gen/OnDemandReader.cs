@@ -1,3 +1,4 @@
+using static System.StringComparer;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Tl.Gen.CSharp.Model;
@@ -76,7 +77,7 @@ internal static partial class SystemReader
         }
         static string? Reader(KindDecl reads, KindDecl changes)
             => reads.ApplyParams.Concat(reads.IdleParams ?? []).FirstOrDefault(p => p.Kind != ConsumerParamKind.Column && changes.ApplyParams.Concat(changes.IdleParams ?? []).Any(c => c.Kind == ConsumerParamKind.Column && c.TypeName == p.TypeName))?.TypeName.Replace("global::", "");
-        foreach (var (kind, symbol) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, StringComparer.Ordinal).ThenBy(static k => k.Kind.Id, StringComparer.Ordinal))
+        foreach (var (kind, symbol) in kinds.Values.OrderBy(static k => k.Kind.Order).ThenBy(static k => k.Kind.Name, Ordinal).ThenBy(static k => k.Kind.Id, Ordinal))
         {
             var apply = symbol is null ? null : ApplyLike(symbol, "Apply");
             var used = kind.ApplyParams.Concat(kind.IdleParams ?? []).ToList();
@@ -98,7 +99,7 @@ internal static partial class SystemReader
                     void Untimed(string why) => Error("TLGEN204", $"'{method}' feeds kind '{kind.Id}' {why}");
                     if (feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed)) is { } entity)
                         Untimed($"from '{Plain(entity.TypeName)}', which can change between ticks, so its value can't be worked out from time alone. Read that component in the kind's Apply instead, {Else}");
-                    if (!owner.GetMembers(feeder.MethodName).Any(m => Visible(m)))
+                    if (!owner.GetMembers(feeder.MethodName).Any(Visible))
                         Untimed($"but isn't visible here; make it public.");
                     if (Source(owner) is null)
                     {
@@ -144,13 +145,13 @@ internal static partial class SystemReader
                 sums.Clear();
                 Spread(apply!.Parameters[0].Type, "", true, compilation, sums);
                 sums.RemoveAll(l => !proof.Reads.Any(r => Prover.Covers(r, l.Path.Length == 0 ? "" : "." + l.Path)));
-                if (sums.Count == 0 || sums.Any(static l => l.Shape != LaneShape.Number || !l.Writable)) Refuse(Source(apply!)!, "it also reads another component, and its value holds something other than public number fields, so many ticks can't be added up first");
-                else if (!proof.Linear) Refuse(Source(apply!)!, "it also reads another component, and what it adds isn't its total, in the same number type, times something, so many ticks can't be added up first");
+                var plain = sums.Count != 0 && sums.All(static l => l.Shape == LaneShape.Number && l.Writable);
+                if (!plain || !proof.Linear) Refuse(Source(apply!)!, $"it also reads another component, and {(plain ? "what it adds isn't its total, in the same number type, times something" : "its value holds something other than public number fields")}, so many ticks can't be added up first");
             }
             foreach (var earlier in chosen)
             {
-                if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads, so every tick depends on the one before");
-                if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes, so every tick depends on the one before");
+                if (Reader(earlier.Kind, kind) is { } read) Refuse(node, $"it changes '{read}', which kind '{earlier.Kind.Id}' reads{Purity.Chained}");
+                if (Reader(kind, earlier.Kind) is { } changed) Refuse(node, $"it reads '{changed}', which kind '{earlier.Kind.Id}' changes{Purity.Chained}");
                 foreach (var mine in proof.Effects)
                     foreach (var other in earlier.Proof.Effects)
                         if ((proof.Adds && earlier.Proof.Adds ? mine.Change != other.Change || mine.Change == Change.Set : mine.Change == Change.Or && other.Change == Change.Add || mine.Change == Change.Add && other.Change == Change.Or) && LanesOf(kind, mine).Intersect(LanesOf(earlier.Kind, other)).FirstOrDefault() is { } both)
@@ -167,7 +168,7 @@ internal static partial class SystemReader
             Error("TLGEN205", $"[OnDemand] struct '{name}' holds no component that a [TlKind] in this project or its references changes; add the components your kinds' Apply takes by ref.");
         if (chosen.Count > 64) Error("TLGEN205", $"[OnDemand] struct '{name}' is changed by {chosen.Count} kinds; split it so that each has 64 or fewer.");
         var named = type.GetAttributes().Where(static a => a.AttributeClass?.Name == "OnDemandAttribute").SelectMany(static a => a.ConstructorArguments).Where(static a => !a.IsNull).SelectMany(static a => a.Values).Select(static v => v.Value as string ?? "");
-        return Row(chosen, consumers.ConvertAll(static c => c.Consumer), string.Join("\n", kinds.Keys.Concat(named).Distinct().OrderBy(static id => id, StringComparer.Ordinal)));
+        return Row(chosen, consumers.ConvertAll(static c => c.Consumer), string.Join("\n", kinds.Keys.Concat(named).Distinct().OrderBy(static id => id, Ordinal)));
     }
 
     static bool Explicit(ITypeSymbol type)

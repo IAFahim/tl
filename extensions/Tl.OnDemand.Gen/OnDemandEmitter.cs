@@ -48,26 +48,21 @@ internal sealed partial class SystemEmitter
         if (on.Sums.Count != 0)
         {
             types = $"global::TlOnDemand.{name}_Delta, global::TlOnDemand.{name}_Sum";
-            Open($"internal struct {name}_Delta");
-            for (var i = 0; i < on.Sums.Count; i++) W($"public {on.Sums[i].Type} _{i};");
-            Close();
-            Open($"internal struct {name}_Sum");
-            for (var i = 0; i < on.Sums.Count; i++) W($"public {Wide(on.Sums[i].Type)} _{i};");
-            Close();
+            foreach (var part in new[] { "Delta", "Sum" })
+            {
+                Open($"internal struct {name}_{part}");
+                for (var i = 0; i < on.Sums.Count; i++) W($"public {(part == "Sum" ? Wide(on.Sums[i].Type) : on.Sums[i].Type)} _{i};");
+                Close();
+            }
         }
         var delta = on.Sums.Count == 0 ? "byte" : name + "_Delta";
         var sum = on.Sums.Count == 0 ? "byte" : name + "_Sum";
         Open($"internal unsafe struct {name} : Tl.IOnDemandKind<{value}, {delta}, {sum}>");
         W($"public string Id => \"{kind.Id}\";");
         W($"public string Feeders => \"{Signature(assignment, kind)}\";");
-        var traits = new List<string>();
-        if (kind.Each) traits.Add("Each");
-        if (kind.IdleParams is not null) traits.Add("Idle");
-        if (on.Proof.Adds) traits.Add("Adds");
-        if (on.Proof.Adds && !kind.Each && !on.Proof.SumsUp) traits.Add("Folds");
-        if (on.Proof.Marks) traits.Add("Marks");
-        if (on.Proof.Adds && !on.OnRow) traits.Add("Reads");
-        W($"public Tl.OnDemandTraits Traits => {string.Join(" | ", traits.DefaultIfEmpty("None").Select(static t => "Tl.OnDemandTraits." + t))};");
+        var adds = on.Proof.Adds;
+        (bool On, string Name)[] traits = [(kind.Each, "Each"), (kind.IdleParams is not null, "Idle"), (adds, "Adds"), (adds && !kind.Each && !on.Proof.SumsUp, "Folds"), (on.Proof.Marks, "Marks"), (adds && !on.OnRow, "Reads")];
+        W($"public Tl.OnDemandTraits Traits => Tl.OnDemandTraits.None{string.Concat(traits.Where(static t => t.On).Select(static t => " | Tl.OnDemandTraits." + t.Name))};");
         foreach (var c in feeders.Where(static f => f.feeder.Trigger != FeederTrigger.Marker).Select(static f => f.consumer).Distinct()) EmitFrameHelper(assignment.Consumers[c], c);
         EmitOnDemandEvaluate(assignment, value, feeders);
         Open("public int MarkerBytes(int feeder)");
@@ -89,38 +84,35 @@ internal sealed partial class SystemEmitter
         W("__v = default;");
         EmitFrameFlags(null, null);
         W("__kflags |= __extra;");
-        if (feeders.Count != 0)
+        Open("switch (__r)");
+        for (var i = 0; i < feeders.Count; i++)
         {
-            Open("switch (__r)");
-            for (var i = 0; i < feeders.Count; i++)
+            var (c, feeder) = feeders[i];
+            var consumer = assignment.Consumers[c];
+            Open($"case {i}:");
+            var frame = $"__f{c}";
+            if (feeder.Trigger == FeederTrigger.Marker)
             {
-                var (c, feeder) = feeders[i];
-                var consumer = assignment.Consumers[c];
-                Open($"case {i}:");
-                var frame = $"__f{c}";
-                if (feeder.Trigger == FeederTrigger.Marker)
-                {
-                    frame = $"__mf{c}";
-                    W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__marker;");
-                    W($"var {frame} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
-                }
-                else
-                {
-                    EmitMaterialize(consumer, c, "__kflags", false);
-                    if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
-                    if (IsTlFrame(feeder.Method.Params))
-                    {
-                        W($"var __tf{c} = new Tl.TlFrame<{consumer.ClipTypeName}>(in {frame});");
-                        frame = $"__tf{c}";
-                    }
-                }
-                W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(null!, feeder.Method.Params, frame, $"__fd{c}_")});");
-                W("__ok = true;");
-                W("break;");
-                Close();
+                frame = $"__mf{c}";
+                W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__marker;");
+                W($"var {frame} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
             }
+            else
+            {
+                EmitMaterialize(consumer, c, "__kflags", false);
+                if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
+                if (IsTlFrame(feeder.Method.Params))
+                {
+                    W($"var __tf{c} = new Tl.TlFrame<{consumer.ClipTypeName}>(in {frame});");
+                    frame = $"__tf{c}";
+                }
+            }
+            W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(null!, feeder.Method.Params, frame, $"__fd{c}_")});");
+            W("__ok = true;");
+            W("break;");
             Close();
         }
+        Close();
         W("return __ok;");
         Close();
     }

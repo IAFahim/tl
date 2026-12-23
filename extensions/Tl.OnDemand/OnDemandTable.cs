@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using static Tl.KindStore;
 using static Tl.PlaybackFlags;
+using static Tl.SparseRows;
 
 namespace Tl;
 
@@ -147,13 +148,12 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
     public T Read<T>(int entity) where T : unmanaged
     {
-        if ((uint)entity >= (uint)_entities) Outside(entity);
-        return ReadAt<T>(At(entity), Now, entity, true);
+        return ReadAt<T>(At(Checked(entity)), Now, entity, true);
     }
 
     public T Read<T>(int entity, int ahead) where T : unmanaged
     {
-        if ((uint)entity >= (uint)_entities) Outside(entity);
+        Checked(entity);
         if (ahead < 0 || ahead > int.MaxValue - Now) throw new ArgumentOutOfRangeException(nameof(ahead));
         if (ahead == 0) return Read<T>(entity);
         if (_plan.Epoch != _world.PlaybackEpoch) throw new InvalidOperationException("The library was reloaded; call Tick before reading ahead.");
@@ -168,11 +168,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < entities.Length; i++)
         {
 #if NET
-            if (i + 8 < entities.Length && System.Runtime.Intrinsics.X86.Sse.IsSupported)
+            if (i + 8 < entities.Length && Sse.IsSupported)
             {
                 var next = (byte*)At(entities[i + 8]);
-                for (var line = 0; line < _stride; line += 64) System.Runtime.Intrinsics.X86.Sse.Prefetch0(next + line);
-                System.Runtime.Intrinsics.X86.Sse.Prefetch0(next + _stride - 1);
+                for (var line = 0; line < _stride; line += 64) Sse.Prefetch0(next + line);
+                Sse.Prefetch0(next + _stride - 1);
             }
 #endif
             values[i] = Read<T>(entities[i]);
@@ -270,7 +270,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         return PlaybackRules.IsLive(in slot);
     }
 
-    static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(SparseRows.Key(entity, slot)).History;
+    static MotionHistory HistoryOf(ref SparseRows<Side> side, int entity, int slot) => side.Get(Key(entity, slot)).History;
 
     void Settle(int entity, Head* head, int until)
     {
@@ -310,7 +310,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
 
     void SetHistory(int entity, int slot, ref Playback playback, in MotionHistory history)
     {
-        var key = SparseRows.Key(entity, slot);
+        var key = Key(entity, slot);
         if (playback.Timeline == 0)
         {
             _side.Remove(key);
@@ -509,7 +509,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; sides != 0 && i < head->Count; i++)
         {
             if ((slots[i].Flags & HasSideState) == 0) continue;
-            *(Side*)at = _side.Get(SparseRows.Key(entity, i));
+            *(Side*)at = _side.Get(Key(entity, i));
             at += (sizeof(Side) + 7) & ~7;
         }
         *(Saved*)at = new() { Entity = entity, Bytes = bytes };
@@ -546,7 +546,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var head = At(entity);
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
-            if ((slots[i].Flags & HasSideState) != 0) _side.Remove(SparseRows.Key(entity, i));
+            if ((slots[i].Flags & HasSideState) != 0) _side.Remove(Key(entity, i));
         if (head->Spill != 0) Release(slots, head->Spill);
         Copy(from, (byte*)head, _stride);
         from += _stride;
@@ -561,7 +561,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         for (var i = 0; i < head->Count; i++)
         {
             if ((slots[i].Flags & HasSideState) == 0) continue;
-            _side.Set(SparseRows.Key(entity, i), *(Side*)from);
+            _side.Set(Key(entity, i), *(Side*)from);
             from += (sizeof(Side) + 7) & ~7;
         }
         Expect(entity, head);
@@ -649,7 +649,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         var source = from.At(entity);
         var head = At(0);
-        for (var i = 0; i < head->Count; i++) _side.Remove(SparseRows.Key(0, i));
+        for (var i = 0; i < head->Count; i++) _side.Remove(Key(0, i));
         if (head->Spill != 0) Release(SlotsOf(head), head->Spill);
         _due.Renew(0);
         _plan = from._plan;
@@ -661,7 +661,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             *(Playback**)(head + 1) = spill;
         }
         for (var i = 0; i < head->Count; i++)
-            if ((SlotsOf(head)[i].Flags & HasSideState) != 0) _side.Set(SparseRows.Key(0, i), from._side.Get(SparseRows.Key(entity, i)));
+            if ((SlotsOf(head)[i].Flags & HasSideState) != 0) _side.Set(Key(0, i), from._side.Get(Key(entity, i)));
     }
 
     void Free()
@@ -727,11 +727,11 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
             if (!history.Empty || (this[slot].Flags & HasSideState) != 0) Table.SetHistory(Entity, slot, ref this[slot], in history);
         }
 
-        public readonly uint InstanceKeyOf(int slot) => Table._side.Get(SparseRows.Key(Entity, slot)).Key;
+        public readonly uint InstanceKeyOf(int slot) => Table._side.Get(Key(Entity, slot)).Key;
 
         public readonly void SetInstanceKey(int slot, uint key)
         {
-            var at = SparseRows.Key(Entity, slot);
+            var at = Key(Entity, slot);
             if (key != 0) Table._side.GetOrAdd(at).Key = key;
             else if ((this[slot].Flags & HasSideState) != 0) Table._side.Remove(at);
         }
@@ -758,6 +758,6 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         }
 
         public readonly void Sampled(int row, ushort samples) => Table._tape.Samples = samples;
-        public readonly void ClearSlot(int row, int slot) => Table._side.Remove(SparseRows.Key(Entity, slot));
+        public readonly void ClearSlot(int row, int slot) => Table._side.Remove(Key(Entity, slot));
     }
 }
