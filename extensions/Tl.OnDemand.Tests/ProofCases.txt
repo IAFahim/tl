@@ -1442,6 +1442,13 @@ public struct Rng { public uint State; public int Next(int below) { State = Stat
 public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
 [TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
 public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip(); }
+### a reading method behind a method that is not readonly | same as today
+public struct Cup { public int State; int Pour() { return State % 5; } public int Tip() => Pour(); }
+public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
+public struct Rng { public uint State; public int Next(int below) { State = State * 1664525 + 1013904223; return (int)(State % (uint)below); } public int Roll { get { return Next(6); } } public int Peek(int below) => (int)(State % (uint)below); public readonly int Look(int below) => (int)(State % (uint)below); }
+public static class Dice { public static readonly int[] Ints = new int[1]; public static readonly byte[] Raw = new byte[4]; public static readonly float[] Floats = new float[3]; public static readonly Rng[] Each = new Rng[4]; public static readonly Rng One; public static ref Rng Pick() => ref Each[0]; public static ref Rng Swap(ref Rng mine) => ref Each[0]; }
+[TlKind] public struct Glow { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Shine shine) => shine.Value += total; }
+public struct GlowTrack : ITlTrack<GlowClip> { [Feeds(typeof(Glow))] public static int On(in TlFrame<GlowClip> frame) => frame.Clip.Amount + Cups.Each[0].Tip(); }
 ### a method that changes its struct through a ref choice | refused: 
 public struct Cup { public int A, B; public int Tip() { (A > B ? ref B : ref A)++; return A * 2 + B; } }
 public static class Cups { public static readonly Cup[] Each = new Cup[1]; }
