@@ -49,6 +49,7 @@ public sealed unsafe class SpeedLaws
             var gamePulse1 = store1.Pulses<int>("Tl.Fuzz.RuntimeDomain.KCombineInt");
 
             var trace = new List<string>();
+            var went = true;
             for (var s = 0; s < steps; s++)
             {
                 var forward = rng.NextInt(5) != 0;
@@ -108,6 +109,8 @@ public sealed unsafe class SpeedLaws
                 world1.ApplyRequests(players1);
                 var beforeS = playersS.CountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
                 var before1 = players1.CountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
+                if (went != forward) PlaybackRules.Turn(ref beforeS, true);
+                went = forward;
                 var moves = beforeS.Timeline != 0 && PlaybackRules.Moves(beforeS.Flags, forward);
                 var crossings = moves ? PlaybackRules.Crossings(in beforeS) : 1;
 

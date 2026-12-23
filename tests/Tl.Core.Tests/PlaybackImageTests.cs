@@ -427,7 +427,7 @@ public sealed unsafe class PlaybackImageTests
 
         players.Save(image);
         var uninterrupted = RewindThenPlay(players);
-        Assert.Equal([(1, 1, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
+        Assert.Equal([(2, 0, 71u), (1, 1, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
         players.Restore(image);
         Assert.Equal(uninterrupted, RewindThenPlay(players));
         restored.Restore(image);

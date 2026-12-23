@@ -102,11 +102,7 @@ public sealed unsafe class IdleRunTests : IDisposable
         }
         Assert.Contains(7, rewound);
         Assert.Contains(9, rewound);
-        for (var i = 0; i < rewound.Count; i++)
-        {
-            var tick = Ticks - 2 - i;
-            if (tick >= 0) Assert.Equal(forward[tick], rewound[i]);
-        }
+        for (var i = 0; i < rewound.Count; i++) Assert.Equal(forward[Ticks - 1 - i], rewound[i]);
     }
 
     [Fact]

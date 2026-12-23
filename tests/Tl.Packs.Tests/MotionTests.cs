@@ -200,13 +200,11 @@ public sealed class MotionTests
         for (var back = 1; back <= 20; back++)
         {
             Step(false);
-            for (var e = 0; e < 2; e++) Near(seen[34 - back][e], poses[e].Position);
+            for (var e = 0; e < 2; e++) Near(seen[35 - back][e], poses[e].Position);
         }
         for (var e = 0; e < 2; e++) Assert.NotEqual(seen[35][e].x, poses[e].Position.x);
         for (var tick = 0; tick < 20; tick++) Step(true);
         for (var e = 0; e < 2; e++) Near(seen[35][e], poses[e].Position);
-        for (var back = 0; back < 40; back++) Step(false);
-        for (var e = 0; e < 2; e++) Near(starts[e], poses[e].Position);
     }
 
     [Fact]

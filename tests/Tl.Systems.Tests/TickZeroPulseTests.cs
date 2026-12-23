@@ -20,6 +20,10 @@ public sealed unsafe class TickZeroPulseTests
         game.AssertEffects(3, 1);
 
         game.Step(false);
+        game.AssertSlot(0, Source, 0);
+        game.AssertEffects(0, 2);
+
+        game.Step(false);
         game.AssertSlot(0, 0, 0);
         game.AssertEffects(0, 2);
     }
@@ -32,6 +36,10 @@ public sealed unsafe class TickZeroPulseTests
         game.Step();
         game.AssertSlot(0, Source, 0);
         game.AssertEffects(3, 1);
+
+        game.Step(false);
+        game.AssertSlot(0, Source, 0);
+        game.AssertEffects(0, 2);
 
         game.Step(false);
         game.AssertSlot(0, Source, 3);
@@ -53,6 +61,10 @@ public sealed unsafe class TickZeroPulseTests
         game.AssertEffects(3, 1);
 
         game.Step(false);
+        game.AssertSlot(0, Source, 0);
+        game.AssertEffects(0, 2);
+
+        game.Step(false);
         game.AssertSlot(0, Predecessor, 1);
         game.AssertEffects(0, 2);
     }
@@ -67,6 +79,11 @@ public sealed unsafe class TickZeroPulseTests
         game.AssertEffects(3, 1);
 
         game.Players.Reverse(0, Source, true);
+        game.Step();
+        game.AssertSlot(0, Source, 0);
+        Assert.Equal(PlaybackFlags.Reverse, game.Slot(0).Flags);
+        game.AssertEffects(0, 2);
+
         game.Step();
         game.AssertSlot(0, Source, 0);
         Assert.True(PlaybackRules.IsParked(game.Slot(0).Flags));
@@ -89,13 +106,18 @@ public sealed unsafe class TickZeroPulseTests
         game.AssertEffects(6, 2);
 
         game.Step(false);
+        game.AssertSlot(0, Source, 2, 42);
+        game.AssertSlot(1, Source, 0, 7);
+        game.AssertEffects(3, 3);
+
+        game.Step(false);
         game.AssertSlot(0, Source, 1, 42);
         game.AssertSlot(1, 0, 0);
         game.AssertEffects(3, 3);
 
         game.Start(Source, 9);
         game.Step();
-        game.AssertSlot(0, Source, 2, 42);
+        game.AssertSlot(0, Source, 1, 42);
         game.AssertSlot(1, Source, 0, 9);
         game.AssertEffects(6, 4);
     }
@@ -154,6 +176,9 @@ public sealed unsafe class TickZeroPulseTests
             game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
             return;
         }
+        game.AssertSlot(0, Source, 0);
+        game.AssertEffects(3 - 5, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
+        game.Step(false);
         game.AssertSlot(0, 0, 0);
         game.AssertEffects(3 - 5, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
 

@@ -1240,8 +1240,12 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
         parameters.SetLayout(0, 0);
 
-        if (withKinds) world.Tick(players, false);
-        else world.Advance(players, false);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+            if (withKinds) world.Tick(players, false);
+            else world.Advance(players, false);
+        }
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
@@ -1283,6 +1287,8 @@ public sealed unsafe class KindRunTests : IDisposable
 
         MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
         world.Tick(players, false);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        world.Tick(players, false);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
@@ -1303,7 +1309,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
         Assert.Throws<InvalidOperationException>(() => replacement.ApplyRequests(players, false));
         Assert.Throws<InvalidOperationException>(() => new Movement().Run(replacement, players, false));
-        world.Tick(players, false);
+        for (var i = 0; i < 2; i++) world.Tick(players, false);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
     }
 

@@ -114,7 +114,7 @@ public sealed unsafe class KindTickTests : IDisposable
         }
     }
 
-    static long Compare(Run run, Playback[,] before, bool forward, bool turned, int step, bool verbose)
+    static long Compare(Run run, int step, bool verbose)
     {
         long mismatches = 0;
         var sec = run.World.View.Kinds;
@@ -126,14 +126,6 @@ public sealed unsafe class KindTickTests : IDisposable
             {
                 var s = p.SlotsOf(e) + i;
                 var id = s->Timeline;
-                var prior = before[e, i];
-                if (turned && prior.Timeline != 0 && ((prior.Flags | s->Flags) & PlaybackFlags.Stopping) == 0 && (prior.Flags & (PlaybackFlags.StartPending | PlaybackFlags.Paused | PlaybackFlags.Ended | PlaybackFlags.ReenterPending)) == 0)
-                    foreach (var (w, f) in run.Pairs[prior.Timeline])
-                    {
-                        var window = sec.Windows(sec.TimelineOf(prior.Timeline))[w];
-                        var trigger = sec.Feeders[f].Trigger;
-                        if (trigger != 0 && prior.Tick == (trigger == 2 ? window.End - 1 : window.Start)) Bucket(e, sec.Feeders[f].Kind).Add(new Key((byte)KindEntryFlags.Pulse, (byte)i, prior.Timeline, w, sec.Feeders[f].Ordinal, 0));
-                    }
                 if (id == 0) continue;
                 int t = s->Tick;
                 var stopping = (s->Flags & PlaybackFlags.Stopping) != 0;
@@ -223,8 +215,6 @@ public sealed unsafe class KindTickTests : IDisposable
         var pulses = run.Store.Pulses<int>("KindFixture.Damage");
         var folding = run.Store.Pulses<int, SumFold>("KindFixture.Damage");
         var sec = run.World.View.Kinds;
-        var before = new Playback[run.Players.EntityCapacity, PlaybackTable.MaxSlots];
-        var went = true;
         for (var step = 0; step < steps; step++)
         {
             if (step == reloadAt && reloadPath != null)
@@ -260,19 +250,10 @@ public sealed unsafe class KindTickTests : IDisposable
                 else run.Sent.Add((target, value));
             }
             var forward = rng.Next(8) != 0;
-            if (check)
-            {
-                run.World.ApplyRequests(p);
-                _ = p.SystemPlaying;
-                Array.Clear(before);
-                for (var e = 0; e < p.EntityCapacity; e++)
-                    for (var i = 0; i < p.CountOf(e); i++)
-                        before[e, i] = p.SlotsOf(e)[i];
-            }
+            if (check) run.World.ApplyRequests(p);
             run.World.Tick(p, forward);
             _ = p.SystemPlaying;
-            if (check) mismatches += Compare(run, before, forward, forward != went, step, true);
-            went = forward;
+            if (check) mismatches += Compare(run, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
                 for (var i = 0; i < p.CountOf(e); i++)

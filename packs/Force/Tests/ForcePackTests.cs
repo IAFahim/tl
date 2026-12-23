@@ -9,7 +9,7 @@ namespace Tl.Pack.Force.Tests
 {
     public class ForcePackTests
     {
-        const ulong Pinned = 15566890362647659068UL;
+        const ulong Pinned = 6511429235814959277UL;
         const int Rows = 8;
         const int Steps = 600;
 

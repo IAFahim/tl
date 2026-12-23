@@ -35,7 +35,7 @@ namespace KindPure
     {
         public const ushort Arc = 1, End = 2, Hold = 3, Loop = 4, Walk = 5;
         public const int Rows = 24;
-        public const int MixedDenseRowSteps = 5114;
+        public const int MixedDenseRowSteps = 5140;
         public const uint Seed = 0x2545F491u;
 
         public static int StepsOf(PureControl control) => control == PureControl.Mixed ? 240 : 160;
@@ -337,7 +337,7 @@ namespace KindPure
         public static byte[] TickZeroLibrary() => BakeLibrary(false, true);
 
         public const int CertifiedSteps = 240;
-        public const ulong CertifiedDigest = 0x09604D8529CF7642UL;
+        public const ulong CertifiedDigest = 0x58977C29DF2D9742UL;
 
         public static bool CertifiedForward(int step) => step < 109 || step >= 207;
 
@@ -390,6 +390,7 @@ namespace KindPure
             if (motion == PromotionMotion.Parked) request(0, RequestOp.Reverse, successor, 1);
             request(0, RequestOp.Speed, rated, 8);
             step(motion != PromotionMotion.Returned);
+            if (motion == PromotionMotion.Returned) step(false);
         }
 
         struct FilteredSink : IKindPulseSink

@@ -214,10 +214,10 @@ internal unsafe struct KindPack
     }
 
     [MethodImpl(Optimized)]
-    internal void Turn(int step)
+    internal void Turn(int step, bool back)
     {
         Clock += step;
-        _back = step < 0;
+        _back = back;
         for (var i = 0; i < Runs.Count; i++)
         {
             var t = Runs[i];

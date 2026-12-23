@@ -131,9 +131,17 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## Turning around
 
-When a playback or the whole world turns around, the first step in the new direction crosses the tick the playback stands on, and then moves. So the last tick that was played is undone first, tick zero included: its spans, clip starts and ends, markers and pulses run once more with `frame.Direction` at -1. Turning forward again plays it again. The turning step therefore undoes two ticks: the one the playback stands on and the one it moves to. After seven steps forward, six steps back undo all seven ticks, and an effect that adds its value times `frame.Direction` ends where it began. A seventh step back undoes the tick before those, or parks at tick zero. A seek, a start or a stop between the two turns forgives the tick that was owed.
+N steps back undo exactly the last N steps. When a playback or the whole world turns around, the first step in the new direction plays the tick the playback stands on once more, the other way, and stays on it. From the next step on it moves again and plays the tick it lands on.
 
-Backward play calls your `Apply` with the opposite direction. A value that a kind sets, clamps or multiplies does not come back that way. The [rewind buffer](rewind.md) brings back every kind of value.
+After seven steps forward, six steps back leave only what the first tick did, and a seventh leaves nothing. One-shots count like everything else, tick zero included: clip starts and ends, markers and pulses run again with `frame.Direction` at -1. Turning forward again is the mirror image, so N steps back and N forward leave the world as if it had never turned.
+
+- **Other speeds:** the step that turns plays as many ticks as the last step did, which can be none, one or several. If you also change the speed, the undo is exact when the speeds are played back in the opposite order. Where 1x meets a slower speed it can be off by part of a tick.
+- **Values that are set on each tick,** such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
+- **The world clock** stands still on the step where the world turns.
+- **A seek, a start or a stop** in between forgives that tick: it is not undone.
+- **What can't be counted back:** the steps a finished playback waited at its end, ticks before its start, and a playback that was removed.
+
+Backward play calls your `Apply` with the opposite direction. A value that a kind sets, clamps or multiplies does not come back that way. The [rewind buffer](rewind.md) brings back every kind of value, at every tick.
 
 The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
 
@@ -276,4 +284,4 @@ A precombined kind reads one value per playback slot and step: `Combine` over th
   - **Identity rows:** absent rows of a precombined table hold the monoid's identity: `-0f`/`-0d` for float sums (`-0 + x == x` bit for bit, `+0` included), 0 for integer sums and `Or`, the type's minimum for `Max` and maximum for `Min`. The per-span walk of an entity that is not packed accumulates `Sum`, `Max`, `Min` and `Or` without a presence branch.
   - **Law check:** the generated span evaluator checks every value it produces while the table is built: the declared monoid against the kind's `Combine` for the identity and the value, for the value with itself, and for the previous value and this one; `Combine` of two spans in one cell is checked too. A mismatch throws `InvalidOperationException` (`Tl: kind '...' declares Combine = Sum, but ....Combine gives a different result on values from the library`) from the first system run after the library loads. That is the only point where the library's real values exist, and the run already throws there when a library and the compiled game disagree (`KindStore.Join`). No warm step throws.
   - **Exactness:** packed and explicit worlds match bit for bit after every step. `DenseOracleTests` runs float sums with `-0f` and `+0f` clips, integer sums, `Max`/`Min` with `int.MinValue` and `int.MaxValue`, `Or` with 0, equal-priority picks with different values and a struct sum, with 16-bit and 32-bit cells and with kinds left outside the words; `PackStressTests` runs random scripts of every control. Both run with AVX-512, AVX2, 128-bit and no vectors. Hashes pinned before #663 are unchanged.
-  - **Spill coverage (#705).** The .NET KindsPure Mixed control trace packs 5,114 of 5,760 row-steps. Spilled runs pack like inline ones.
+  - **Spill coverage (#705).** The .NET KindsPure Mixed control trace packs 5,140 of 5,760 row-steps. Spilled runs pack like inline ones.

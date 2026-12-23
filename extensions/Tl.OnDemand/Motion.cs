@@ -149,7 +149,6 @@ internal unsafe struct Motion
         if (s.Timeline == 0) return;
         if ((s.Flags & Stopping) != 0) { s = default; return; }
         if (!Moves(s.Flags)) { s.Flags &= ~(Began | ReenterPending); return; }
-        PlaybackRules.Turns(ref s);
         var left = Crossings(in s, ticks);
         if (left != 0) s.Flags &= ~(Began | ReenterPending);
         var f = Facts[s.Timeline - 1];

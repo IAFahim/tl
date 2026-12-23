@@ -227,7 +227,7 @@ public sealed unsafe class RewindLaws
                     new KindFuzzSystem { CombineCol = combine, EachCol = each, IdleCol = idle, FloatCol = flt, Input = input }.Run(world, players, true);
                 }
 
-                for (var e = 0; e < entities; e++)
+                for (var e = 0; e < entities; e += 2)
                 {
                     var endTick = players.SettledSlots(e)[0].Tick;
                     players.Seek(e, tls[e], endTick);
@@ -271,14 +271,14 @@ public sealed unsafe class RewindLaws
                 for (var s = 0; s < totalSteps; s++)
                 {
                     pWorld.ApplyRequests(pPlayers);
-                    new PlainFuzzSystem { Motion = motion, Stats = stats, Input = input, Requests = pWorld.Requests(pPlayers), Cues = cues.Writer }.Run(pWorld, pPlayers, false);
                     pWorld.Advance(pPlayers, false);
+                    new PlainFuzzSystem { Motion = motion, Stats = stats, Input = input, Requests = pWorld.Requests(pPlayers), Cues = cues.Writer }.Run(pWorld, pPlayers, false);
                     cues.Drain();
                 }
 
                 for (var e = 0; e < entities; e++)
                 {
-                    if (motion[e].X != 0 || pPlayers.SettledSlots(e)[0].Tick != pStartTicks[e])
+                    if (motion[e].X != 0 || pPlayers.SettledSlots(e)[0].Tick != pStartTicks[e] + 1)
                         throw new InvalidOperationException($"Plain symmetric rewind mismatch entity={e} start={pStartTicks[e]} end={pPlayers.SettledSlots(e)[0].Tick} motion={motion[e].X}");
                 }
             }

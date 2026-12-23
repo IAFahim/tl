@@ -20,7 +20,7 @@ public sealed unsafe partial class KindStore
     struct PackSide
     {
         internal byte* Below;
-        internal ulong Deep, Fixed, Flips, Hid;
+        internal ulong Deep, Fixed;
         internal int Depth, Room, Capacity;
     }
 
@@ -37,7 +37,7 @@ public sealed unsafe partial class KindStore
     PackSide* _sides;
     ulong* _packed, _unpacked, _tries;
     ulong** _allowed;
-    bool _mixes, _mixing, _deep, _hides, _waited, _plain;
+    bool _mixes, _mixing, _deep, _waited, _plain;
     int _packEpoch = -1, _valuesEpoch;
     static long _serials;
     int _packStep, _packTurned, _packMoved, _packLead, _packFresh, _counts;
@@ -162,7 +162,7 @@ public sealed unsafe partial class KindStore
         _pack = null;
         _chunks = null;
         _sides = null;
-        _deep = _hides = false;
+        _deep = false;
         _packed = _tries = _tells = null;
         _allowed = null;
         _packFrom = null;
@@ -234,7 +234,7 @@ public sealed unsafe partial class KindStore
     {
         if (_packed == null) return;
         new Span<ulong>(_packed, _players.PlayingWords).Clear();
-        for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Near, _sides[w].Deep, _sides[w].Fixed, _sides[w].Flips, _chunks[w].Live) = (0, 0, 0, 0, 0, 0, false);
+        for (var w = 0; w < _players.PlayingWords; w++) (_chunks[w].Load, _chunks[w].Finite, _chunks[w].Near, _sides[w].Deep, _sides[w].Fixed, _chunks[w].Live) = (0, 0, 0, 0, 0, false);
         _packLive = _packLists = _packOwed = 0;
         Retry();
     }
@@ -292,7 +292,6 @@ public sealed unsafe partial class KindStore
     [MethodImpl(Optimized)]
     internal void Settle(int entity)
     {
-        if (_hides) Row(entity);
         if (_players.Settled || (_sides[entity >> 6].Fixed >> entity & 1) != 0) return;
         var slots = _players.SlotsOf(entity);
         var p = _pack;
@@ -420,11 +419,12 @@ public sealed unsafe partial class KindStore
         return _pack != null;
     }
 
-    void PackPass(int step, int words, TlWorkers? workers)
+    void PackPass(int step, int by, int words, TlWorkers? workers)
     {
         var p = _pack;
-        var back = p->Backward;
-        p->Turn(step);
+        var back = step < 0;
+        if (by == 0 || back != p->Backward) _packTurned = _packStep + 1;
+        p->Turn(by, back);
         _packStep++;
         if ((_packStep & 255) == 0 && p->Work > 4096)
         {
@@ -432,8 +432,7 @@ public sealed unsafe partial class KindStore
             for (var w = 0; w < words; w++) load += _chunks[w].Load;
             if (p->Work > 4096 + 4 * load) Recount();
         }
-        if (back != p->Backward) _packTurned = _packStep;
-        _packLead = step;
+        _packLead = by;
         for (var w = 0; _deep && w < words; w++) _sides[w].Deep = 0;
         _deep = false;
         _still = _t;
@@ -527,7 +526,6 @@ public sealed unsafe partial class KindStore
             var todo = _tries[w] & _players.PlayingBits[w] & ~packed;
             if (_tries[w] != 0) _tries[w] = 0;
             var d = _sides + w;
-            if (d->Flips != 0) Flop(c, d, w);
             if (packed != 0)
             {
                 if (_packTurned == _packStep || _packMoved == _packStep)
@@ -536,38 +534,30 @@ public sealed unsafe partial class KindStore
                     for (var bits = _packTurned == _packStep ? packed : packed & c->Finite; bits != 0; bits &= bits - 1)
                     {
                         var e = (w << 6) + Tz(bits);
-                        if (_packTurned == _packStep && Flip(e, step)) d->Flips |= bits & 0ul - bits;
-                        else if (Redue(e, step)) todo |= bits & 0ul - bits;
+                        if (Redue(e, step)) todo |= bits & 0ul - bits;
                     }
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
-                todo |= d->Fixed & packed & ~d->Flips;
+                todo |= d->Fixed & packed;
             }
             if ((_packStep - w & rest) == 0 && packed != 0 && packed == _players.PlayingBits[w])
                 for (var k = 0; k < _kindCount; k++)
                     if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
-            if (d->Flips != 0)
-            {
-                d->Fixed |= d->Flips;
-                d->Hid = d->Flips;
-                c->Near |= d->Flips;
-                _sampled = _hides = _deep = true;
-            }
-            else if (todo == 0) continue;
+            if (todo == 0) continue;
             if (_players.Stirred != null) _players.Stirred[w] |= todo;
             for (var bits = todo; bits != 0; bits &= bits - 1)
             {
                 var e = (w << 6) + Tz(bits);
                 if (!Adopt(e, step) && _players.IsDense(e)) Leave(e);
             }
-            if (_deep && (d->Deep | d->Flips) != 0) Deepen(c, w);
+            if (_deep && d->Deep != 0) Deepen(c, w);
         }
     }
 
     void Widen(PackChunk* c, int columns, bool empty)
     {
         var d = _sides + (c - _chunks);
-        if (empty) (c->Columns, c->Dirty, c->Near, c->Finite, d->Fixed, d->Flips) = (0, 0, 0, 0, 0, 0);
+        if (empty) (c->Columns, c->Dirty, c->Near, c->Finite, d->Fixed) = (0, 0, 0, 0, 0);
         if (columns <= c->Columns) return;
         var stride = _pack->Wide ? 256 : 128;
         if (columns > d->Capacity)

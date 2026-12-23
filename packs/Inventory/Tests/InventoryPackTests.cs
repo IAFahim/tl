@@ -7,7 +7,7 @@ namespace Tl.Pack.Inventory.Tests
 {
     public class InventoryPackTests
     {
-        const ulong Pinned = 5645869165897381019UL;
+        const ulong Pinned = 4305616236187878948UL;
 
         static ulong Mix(ulong h, int v) { var s = new global::Tl.TlStateHash { Value = h }; s.Int(v); return s.Value; }
 

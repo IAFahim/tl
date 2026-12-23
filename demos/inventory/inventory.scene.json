@@ -8,6 +8,5 @@
       "play": [ { "timeline": "loot_run" } ]
     }
   ],
-  "requests": [ { "step": 900, "entity": 0, "op": "Start", "timeline": "loot_run" } ],
   "direction": [ { "step": 450, "forward": false }, { "step": 900, "forward": true } ]
 }

@@ -156,10 +156,10 @@ public sealed unsafe class OnDemandTests
         for (var e = 0; e < 2; e++) table[e].Reverse(1, true);
         table[1].SetSpeed(1, 4);
         table.Tick();
-        Assert.Equal((3, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
-        Assert.Equal((5, 3, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
+        Assert.Equal((4, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        Assert.Equal((5, 4, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
         for (var i = 0; i < 3; i++) table.Tick();
-        Assert.Equal((0, 3), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        Assert.Equal((1, 4), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
         for (var i = 0; i < 90; i++) table.Tick();
         Assert.Equal((0, 0), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
     }

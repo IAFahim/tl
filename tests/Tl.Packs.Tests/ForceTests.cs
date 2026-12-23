@@ -9,7 +9,7 @@ namespace Tl.Packs.Tests;
 
 public sealed class ForceTests
 {
-    internal const ulong Pinned = 15566890362647659068UL;
+    internal const ulong Pinned = 6511429235814959277UL;
 
     internal static string Root()
     {
@@ -130,7 +130,7 @@ public sealed class ForceTests
         var library = Library();
         for (var stepsBack = 1; stepsBack <= 3; stepsBack++)
         {
-            var pushForward = PushAfter(library, 61 - stepsBack, 0);
+            var pushForward = PushAfter(library, 62 - stepsBack, 0);
             Assert.NotEqual(0f, pushForward.x);
             AssertSameBits(-pushForward, PushAfter(library, 61, stepsBack));
         }

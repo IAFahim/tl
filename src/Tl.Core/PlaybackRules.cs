@@ -66,38 +66,33 @@ public static unsafe class PlaybackRules
 
     internal static void Turn(ref Playback slot, bool startsPending)
     {
-        if (slot.Timeline == 0 || (slot.Flags & Stopping) != 0 || (slot.Flags & StartPending) != 0 && (startsPending || IsParked(slot.Flags))) return;
-        slot.Phase ^= Owes;
+        var f = slot.Flags;
+        if (slot.Timeline == 0 || (f & Stopping) != 0 || (f & (ReenterPending | Began)) == ReenterPending || (f & StartPending) != 0 && (startsPending || IsParked(f))) return;
+        slot.Phase ^= (slot.Rate & ~16) == 0 ? Owes : (byte)(Owes | 15);
         if (slot.Rate == 0) slot.Rate = 16;
-        else if ((slot.Phase & Owes) == 0) Plain(ref slot);
+        else Plain(ref slot);
     }
+
+    internal static bool Samples(in Playback slot) => slot.Rate != 0 && (slot.Rate ^ 16 | slot.Phase ^ Owes) != 0;
 
     static void Plain(ref Playback slot)
     {
-        if (slot.Rate == 16 && (slot.Phase & 15) == 0) slot.Rate = 0;
+        if (slot.Rate == 16 && slot.Phase == 0) slot.Rate = 0;
     }
 
     internal static void Forgive(ref Playback slot)
     {
         if (slot.Rate == 0 || (slot.Phase & Owes) == 0) return;
-        slot.Phase &= 0xFF ^ Owes;
+        slot.Phase &= 15;
         Plain(ref slot);
-    }
-
-    internal static bool Turns(ref Playback slot)
-    {
-        if ((slot.Flags & (ReenterPending | Began)) == ReenterPending) slot.Phase &= 0xFF ^ Owes;
-        if ((slot.Phase & Owes) != 0) return true;
-        Plain(ref slot);
-        return false;
     }
 
     internal static bool Stay(ref Playback slot)
     {
-        var landed = (slot.Flags & (ReenterPending | Began)) == (ReenterPending | Began);
-        slot.Flags &= ~(ReenterPending | Began);
-        slot.Phase &= 0xFF ^ Owes;
-        return landed;
+        if (slot.Rate == 0 || (slot.Phase & Owes) == 0) return false;
+        Forgive(ref slot);
+        if ((slot.Flags & ReenterPending) == 0) slot.Flags &= ~(Began | StartPending);
+        return (slot.Flags & (ReenterPending | Began)) != ReenterPending;
     }
 
     [MethodImpl(Inline)]
@@ -352,10 +347,9 @@ public static unsafe class PlaybackRules
     static AdvanceResult Step(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward, MotionHistory* history)
     {
         var moves = Moves(slot.Flags, forward);
-        if (moves) Forgive(ref slot);
         for (var crossings = moves ? Cross(ref slot) : 1; crossings > 0; crossings--)
         {
-            var result = TryAdvance(ref slot, timelines, timelineCount, forward)
+            var result = moves && Stay(ref slot) || TryAdvance(ref slot, timelines, timelineCount, forward)
                 ? AdvanceResult.Kept : Result(Move(ref slot, timelines, timelineCount, forward, history));
             if (result != AdvanceResult.Kept || (slot.Flags & (Ended | Paused)) != 0) return result;
         }

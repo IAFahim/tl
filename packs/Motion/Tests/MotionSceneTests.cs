@@ -6,7 +6,7 @@ namespace Tl.Pack.Motion.Tests
 {
     public class MotionSceneTests
     {
-        const ulong CliHash = 2838254305793274904UL;
+        const ulong CliHash = 8135196821926729955UL;
 
         [Test]
         public void TheCrowdSceneGivesTheCliHashAndCheckpointsInUnity()
@@ -21,7 +21,7 @@ namespace Tl.Pack.Motion.Tests
             var hash = global::Tl.Unity.Editor.TlSceneRunner.Run(data, library, 600, (step, h) => seen[step] = h);
             Assert.AreEqual(4483540017221611796UL, seen[150]);
             Assert.AreEqual(3023856772940684917UL, seen[300]);
-            Assert.AreEqual(15142809161843860910UL, seen[450]);
+            Assert.AreEqual(18173102685482712549UL, seen[450]);
             Assert.AreEqual(CliHash, hash);
         }
     }

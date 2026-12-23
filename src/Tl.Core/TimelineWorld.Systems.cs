@@ -60,7 +60,6 @@ public sealed partial class TimelineWorld
         if (players is null) throw new ArgumentNullException(nameof(players));
         var kinds = players.Kinds ?? throw new InvalidOperationException("Tick needs a KindStore attached to the PlaybackTable; use Advance for kind-free playback.");
         ApplyRequests(players, forward, true);
-        players.Face(forward);
         kinds.TickPass(forward, workers);
     }
 
@@ -71,11 +70,9 @@ public sealed partial class TimelineWorld
         SyncPlaybacks(players);
         var timelines = _view.Timelines;
         ClosingList.Clear(players.Closing);
-        players.Time += forward ? 1 : -1;
-        players.Steps++;
+        players.Pass(players.Face(forward) ? 0 : forward ? 1 : -1);
         if (timelines == null) return;
         var count = _view.TimelineCount;
-        players.Face(forward);
         if (players.Lazy(!_glideViewEscaped, forward)) { AdvanceLazy(players, timelines, count, forward); players.Judge(); }
         else
             for (var w = 0; w < players.PlayingWords; w++)
@@ -176,11 +173,7 @@ public sealed partial class TimelineWorld
     [MethodImpl(KindStore.Inline)]
     static unsafe AdvanceResult AdvanceSlot(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        if (slot->Rate != 0 && Moves(slot->Flags, forward))
-        {
-            var turns = Turns(ref *slot);
-            if (slot->Rate != 0) return AdvanceRated(players, entity, index, slot, timelines, count, forward, turns);
-        }
+        if (slot->Rate != 0 && Moves(slot->Flags, forward)) return AdvanceRated(players, entity, index, slot, timelines, count, forward);
         var result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);
         if (result == Removed) players.RemoveSlot(entity, index);
         return result;
@@ -203,29 +196,23 @@ public sealed partial class TimelineWorld
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward, bool turns)
+    static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        var crossings = Cross(ref *slot);
+        int crossings = Cross(ref *slot), i = 0;
         var saved = stackalloc Playback[16];
-        if (turns && crossings != 0)
+        var turns = crossings != 0 && Stay(ref *slot);
+        var result = Kept;
+        for (; i < crossings; i++)
         {
-            var landed = Stay(ref *slot);
-            saved[0] = *slot;
-            if (landed) saved[0].Flags |= ReenterPending;
-            ClosingList.Add(players.Closing, entity, ~index, in saved[0]);
-        }
-        for (var i = 0; i < crossings; i++)
-        {
-            var result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);
-            if (result == Removed)
-            {
-                for (var j = 0; j < i; j++) ClosingList.Add(players.Closing, entity, ~index, in saved[j]);
-                players.RemoveSlot(entity, index);
-            }
-            if (result != Kept || (slot->Flags & (Ended | Paused)) != 0) return result;
+            if (i != 0 || !turns) result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);
+            if (result != Kept || (slot->Flags & (Ended | Paused)) != 0) break;
             saved[i] = *slot;
         }
-        return Kept;
+        var last = *slot;
+        if (result == Removed || turns && crossings > 1 && Rewind(ref last, crossings, timelines, count, forward) == 0)
+            for (var j = 0; j < Math.Min(i, crossings - 1); j++) ClosingList.Add(players.Closing, entity, ~index, in saved[j]);
+        if (result == Removed) players.RemoveSlot(entity, index);
+        return result;
     }
 
     unsafe void Drain(PlaybackTable players, RequestQueue* queue, bool forward)

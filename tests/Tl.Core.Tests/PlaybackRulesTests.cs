@@ -205,6 +205,8 @@ public unsafe class PlaybackRulesTests
             Assert.Equal((ushort)0, players.View.SlotOf(entity, 0)->Tick);
         }
         world.Advance(players, false);
+        for (var entity = 0; entity < 2; entity++) Assert.Equal((3, 0), (players.View.SlotOf(entity, 0)->Timeline, players.View.SlotOf(entity, 0)->Tick));
+        world.Advance(players, false);
         for (var entity = 0; entity < 2; entity++)
         {
             Assert.Equal((ushort)(entity + 1), players.View.SlotOf(entity, 0)->Timeline);
@@ -292,7 +294,7 @@ public unsafe class PlaybackRulesTests
         players.Start(0, 1);
         world.ApplyRequests(players);
         for (var step = 0; step < 30; step++) world.Advance(players);
-        for (var step = 0; step < 30; step++) world.Advance(players, false);
+        for (var step = 0; step < 31; step++) world.Advance(players, false);
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
         Assert.Equal(PlaybackFlags.None, players.View.SlotOf(0, 0)->Flags);
         Assert.True(players.HistoryOf(0, 0).Empty);
@@ -336,6 +338,8 @@ public unsafe class PlaybackRulesTests
         world.Advance(players);
         Assert.False(players.HistoryOf(0, 0).Empty);
         world.Advance(players, false);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+        world.Advance(players, false);
         Assert.True(players.HistoryOf(0, 0).Empty);
         Assert.Equal(42u, players.InstanceKeyOf(0, 0));
         Assert.True((players.View.SlotOf(0, 0)->Flags & PlaybackFlags.HasSideState) != 0);
@@ -363,6 +367,8 @@ public unsafe class PlaybackRulesTests
         players.Save(image);
         for (var attempt = 0; attempt < 2; attempt++)
         {
+            world.Advance(players, false);
+            Assert.Equal((3, 0), (players.View.SlotOf(0, 0)->Timeline, players.View.SlotOf(0, 0)->Tick));
             for (var i = 11; i >= 0; i--)
             {
                 world.Advance(players, false);

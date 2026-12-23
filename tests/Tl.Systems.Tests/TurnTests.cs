@@ -101,23 +101,37 @@ public sealed unsafe class TurnTests
 
     sealed class Walker
     {
-        public int At = -1, Phase, Rate = 16;
-        public bool Back, Crossed = true, Paused;
+        int _place;
+        public int Rate = 16;
+        public bool Back, Paused;
+
+        public int Played => _place >> 4;
+
+        void Even(bool world)
+        {
+            if (Rate == 16) _place = world != Back ? _place & ~15 : _place | 15;
+        }
+
+        public void Speed(int rate, bool world)
+        {
+            Even(world);
+            Rate = rate;
+            Even(world);
+        }
 
         public void Step(bool world)
         {
             if (Paused) return;
-            var sum = Phase + Rate;
-            Phase = sum & 15;
-            var forward = world != Back;
-            for (var n = sum >> 4; n > 0; n--)
-            {
-                if (forward != Crossed) Crossed = forward;
-                At += forward ? 1 : -1;
-            }
+            Even(world);
+            _place += world != Back ? Rate : -Rate;
         }
 
-        public int Sum => Crossed ? At + 1 : At;
+        public bool Leaves(bool world)
+        {
+            var ahead = (Walker)MemberwiseClone();
+            ahead.Step(world);
+            return ahead.Played < 0 || ahead.Played >= Laps;
+        }
     }
 
     [Theory]
@@ -147,6 +161,7 @@ public sealed unsafe class TurnTests
             var own = seed % (arm == Arm.Bare ? 3 : 4);
             for (var step = 0; step < 120; step++)
             {
+                var went = world;
                 if (step > 0 && random.Next(own == 1 ? 1000 : 6) == 0) world = !world;
                 for (var e = 0; e < Rows; e++)
                 {
@@ -159,21 +174,20 @@ public sealed unsafe class TurnTests
                     }
                     if (step > 0 && own == 3 && random.Next(9) == 0)
                     {
-                        walker.Rate = random.Next(4) switch { 0 => 16, 1 => 8, 2 => 48, _ => random.Next(1, 60) };
-                        if (walker.Rate == 16) walker.Phase = 0;
+                        walker.Speed(random.Next(4) switch { 0 => 16, 1 => 8, 2 => 48, _ => random.Next(1, 60) }, went);
                         game.Players.SetSpeed(e, Playing(game, e), (ushort)walker.Rate);
                     }
-                    var ahead = new Walker { At = walker.At, Phase = walker.Phase, Rate = walker.Rate, Back = walker.Back, Paused = walker.Paused };
-                    ahead.Step(world);
-                    if (ahead.At < 0 || ahead.At >= Laps - 1) game.Players.Reverse(e, Playing(game, e), walker.Back = !walker.Back);
-                    ahead = new Walker { At = walker.At, Phase = walker.Phase, Rate = walker.Rate, Back = walker.Back, Paused = walker.Paused };
-                    ahead.Step(world);
-                    if (ahead.At < 0 || ahead.At >= Laps - 1) { walker.Rate = 16; walker.Phase = 0; game.Players.SetSpeed(e, Playing(game, e), 16); }
+                    if (walker.Leaves(world)) game.Players.Reverse(e, Playing(game, e), walker.Back = !walker.Back);
+                    if (walker.Leaves(world))
+                    {
+                        walker.Speed(16, went);
+                        game.Players.SetSpeed(e, Playing(game, e), 16);
+                    }
                     walker.Step(world);
                 }
                 game.Step(world);
                 for (var e = 0; e < Rows; e++)
-                    if (expected[walkers[e].Sum] != game[e]) Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} at {walkers[e].At} crossed {(walkers[e].Crossed ? "forward" : "backward")}, world {(world ? "forward" : "backward")}: {game[e]}, expected {expected[walkers[e].Sum]}, slot {Show(game, e)}");
+                    if (expected[walkers[e].Played] != game[e]) Assert.Fail($"{arm} timeline {timeline} seed {seed} step {step} entity {e} after {walkers[e].Played} ticks, world {(world ? "forward" : "backward")}: {game[e]}, expected {expected[walkers[e].Played]}, slot {Show(game, e)}");
             }
         }
     }
