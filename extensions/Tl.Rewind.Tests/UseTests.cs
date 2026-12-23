@@ -214,6 +214,35 @@ public sealed unsafe class UseTests
         Assert.NotEqual(right, game.Tallies[5]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AKindThatIsOffAgainAfterGoingBackStaysOffWhenTheLibraryChanges(bool packed)
+    {
+        using var game = new Game(packed);
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Tallies);
+        void Play(int ticks)
+        {
+            for (; ticks > 0; ticks--)
+            {
+                game.Players.Start(5, 2, 0);
+                game.Step(false);
+                buffer.Record();
+            }
+        }
+        Play(5);
+        game.Enable(5, false);
+        Play(5);
+        var off = game.Tallies[5];
+        game.Enable(5, true);
+        Play(5);
+        Assert.NotEqual(off, game.Tallies[5]);
+        buffer.Rewind(10);
+        game.Reload();
+        Play(5);
+        Assert.Equal(off, game.Tallies[5]);
+    }
+
     [Fact]
     public void AnOldValueCanBeReadWithoutGoingBack()
     {
