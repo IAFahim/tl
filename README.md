@@ -39,21 +39,20 @@ With Tl the programmer writes **one small file once** (chapter 1). After that th
 - **Designers can change it without you.** Distance, timing and "come back" are Inspector fields on a clip.
 - **Exact replay.** The same timeline gives the same numbers every run, in Unity, in a plain .NET program, and in IL2CPP and CoreCLR players (checked by comparing a hash of the whole state).
 - **Rewind and speed.** Run the world backward, or one timeline at 0.25x to 4x, from code or the on-screen panel.
-- **Speed.** 100,000 entities each playing a timeline cost about 32 ns per entity per tick with 0 bytes allocated (measured).
+- **Speed.** Every tick runs as Burst jobs on all worker threads, and a warm tick allocates 0 bytes. The [Crowd demo's README](com.tl.unity/Samples~/CrowdDemo/README.md) has the measured time for 10,000 and 100,000 dancers.
 
 ---
 
 ## 1. Run your first timeline (10 minutes)
 
-**Setup:** the newest Unity 7 editor (7000.0.0a22 or newer, the version CI runs), project from the **Universal 3D (URP)** template. Package Manager > **+** > **Install package from git URL**:
+**Setup:** the newest Unity 7 editor (CI installs and runs the newest one, 7000.0.0b2 on 23 December 2026), project from the **Universal 3D (URP)** template. Package Manager > **+** > **Install package from git URL**:
 
 ```
 https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main
 ```
 
-> **Use the newest Unity 7 editor.** Unity 7 is an alpha, so the Unity Hub does not offer it in its normal list; install it with the
-> Unity CLI (`unity install 7`), then check **Help > About Unity** says `7000.0.0a22` or newer. Editors before a20 fail to compile the
-> generated type registration (192 `CS0234` errors, #44), and the package manifest asks for a22, the alpha CI tests.
+> **Use the newest Unity 7 editor.** Unity 7 is a beta, so the Unity Hub does not offer it in its normal list; install it with the
+> Unity CLI (`unity install 7`), then check **Help > About Unity** says `7000.0.0b2` or newer.
 > Entities 7 and Entities Graphics 7 are built into that editor. Unity 6 (6000.x, what the Hub recommends) has no such packages
 > (the registry stops at Entities Graphics 1.x), and installing Tl there fails with
 > `com.unity.entities.graphics: Dependency was not resolved`. If you see that line, you are on the wrong editor.
@@ -273,7 +272,8 @@ a player who never plays the timeline: False
 - Keep the unticked clip, or give the kind an `Idle`. A column keeps the last value it was given when no clip covers a tick, so without one of the two the flag would stay true after the window. The unticked clip is data in the timeline. `Idle` is code on the kind: `public static void Idle(ref Abilities player) => player.CanDoubleJump = false;` runs once per tick for every player that has the column and no clip feeding the kind, so the flag is also false before the first clip and after the timeline ended, and the second clip is no longer needed. `Idle` takes the same columns an `Apply` takes after its first parameter and works on the plain .NET host and in Unity alike.
 - In Unity a player needs the timeline (a Playable Director) to get the `Abilities` column at all; a player without one is never matched by a query for it.
 
-The runnable, tested console version is [`demos/hello-ability`](https://github.com/IAFahim/tl/tree/main/demos/hello-ability). In Unity (7000.0.0a16, PlayMode, a SubScene with a Playable Director) both forms were run: the flag is false before tick 30, true from tick 30 to 59 and false from tick 60 with the unticked clip, and also false from tick 60 with `Idle` and no second clip, while a kind without `Idle` and without the unticked clip stays true to the end.
+The runnable, tested console version is [`demos/hello-ability`](https://github.com/IAFahim/tl/tree/main/demos/hello-ability). In Unity (PlayMode, a SubScene with a Playable Director) both forms were run: the flag is false before tick 30, true from tick 30 to 59 and false from tick 60 with the unticked clip, and also false from tick 60 with `Idle` and no second clip, while a kind without `Idle` and without the unticked clip stays true to the end.
+
 ---
 
 ## 2. The model: what runs, in what order, where data lives
@@ -963,7 +963,7 @@ Designers think in seconds. Tl authoring and exports use 60 ticks per second, sh
 
 ### 9.6 Prefabs and many entities
 
-A prefab referenced from an authoring component is baked as an **entity prefab** (`GetEntity(prefab, TransformUsageFlags.Dynamic)`). A spawn system instantiates it and can start a timeline on every copy. The Crowd demo does exactly this for 10,000 and 100,000 dancers: each gets its own start tick (`requests.Start(dance, offset)`), costs about 32 ns per entity per tick, allocates 0 bytes.
+A prefab referenced from an authoring component is baked as an **entity prefab** (`GetEntity(prefab, TransformUsageFlags.Dynamic)`). A spawn system instantiates it and can start a timeline on every copy. The Crowd demo does exactly this for 10,000 and 100,000 dancers: each gets its own start tick (`requests.Start(dance, offset)`), and a warm tick allocates 0 bytes. Its README has the measured time per dancer.
 
 ### 9.7 Live baking: the fun feedback loop
 
@@ -1115,7 +1115,9 @@ Honest list. Some of these are design decisions still to be made.
 - **Names are not fully consistent yet.** Examples: both `TlKindAttribute` and `TimelineKindAttribute` exist; `TlClip`, `TlKind` have the `Tl` prefix but `Pulse`, `Feeds`, `ClipEvent`, `KindMode`, `Events<T>` do not; `Playback` exists in both `Tl` and `Tl.Unity`; scene JSON says `"states"` where the code says `[TlState]` and the hash is `TlStateHash`; Unity's Wrap Mode is ignored while Tl's own setting hides in a marker. A naming review is planned; expect renames before 1.0 with no compatibility aliases.
 - **Rewind:** per-tick sums come back one tick short. Tick-zero pulses stay applied on backward exit (chapter 10).
 - **Kind `Order` across different groups or assemblies, and `Order` in Unity,** are not covered by tests here.
-- **Version:** preview. Tested on the newest Unity 7 (CI: 7000.0.0a22), Entities 7.0.0, URP, Windows. The EditMode and PlayMode suites also run on Linux in CI (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
+- **Version:** preview. CI runs the EditMode and PlayMode suites on Linux with the newest Unity 7 (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). Both suites passed on Linux and on Windows with 7000.0.0b2 on 23 December 2026. The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
+- **The packed engine is opt-in.** The system Tl generates for you takes the exact path. Rows are packed, which is several times faster in large worlds, only when you declare your own `[TimelineSystem]` structs and schedule the generated `TimelineJobs.Fused` job set. Numbers and rules: **Packed rows** in [docs/KINDS.md](docs/KINDS.md#packed-rows).
+- **Sizes.** At most 64 kinds in a project (baking stops with an error past that), 256 playbacks on one object, 15 named channels, and 65,535 ticks (about 18 minutes) in one timeline.
 - **Install** is by git URL. `#main` moves; pin a release tag such as `#v0.3.0-preview.2` to stay on one version.
 - **Floats:** the Motion pack's float results matched bit for bit between .NET and Burst in tests. Other CPUs and compilers are untested.
 
@@ -1254,7 +1256,7 @@ $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/
 curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | bash -s -- <project-path>
 ```
 
-(Both installers were run on this version: bash on Linux, PowerShell on Windows 11.)
+(CI runs the bash installer on Linux every week, with every demo's test. The PowerShell installer last ran on Windows 11 on 30 November 2026.)
 
 **Demos** (Package Manager > Tl Unity Playback > Samples). Each has its own README with the first ten minutes:
 
