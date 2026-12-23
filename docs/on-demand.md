@@ -2,7 +2,7 @@
 
 `OnDemandTable` works out a value when something reads it. A tick only moves the clock and handles the entities you changed, so its cost doesn't depend on how many entities play. Rewinding a few ticks costs only the entities that changed in them.
 
-It is an optional package, [`Tl.OnDemand`](#set-it-up). Code that doesn't use it runs exactly as before.
+It is an optional package, [`Tl.OnDemand`](#set-it-up). Code that doesn't use it runs exactly as before. `Health` and `Force` below come from the [packs](https://github.com/IAFahim/tl/tree/main/packs), which you copy into your game; your own `[TlState]` structs work the same.
 
 ```csharp
 using Tl;
@@ -48,7 +48,7 @@ One game can use both. Give each its own entities or its own timelines.
 
 | Call | What it does |
 |---|---|
-| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers `Next` handovers, up to [four motion records](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md#rewinding-a-handover), so that a reversed timeline can go back through them. Earlier previews always did: pass `true` if your game relies on it. Without it the timeline stops at its own first tick, or goes on looping if it loops, like on a [`PlaybackTable`](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md). `Rewind` doesn't need it. |
+| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers `Next` handovers, up to [four motion records](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#going-back-through-a-handover), so that a reversed timeline can go back through them. Earlier previews always did: pass `true` if your game relies on it. Without it the timeline stops at its own first tick, or goes on looping if it loops, like on a [`PlaybackTable`](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md). `Rewind` doesn't need it. |
 | `table[entity].Start(...)` | Every verb in [Playback control](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md). They apply at the next `Tick`, in the order you sent them. |
 | `table.Tick()` | Moves one tick forward. |
 | `table.Now` | Ticks done so far. |

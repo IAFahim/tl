@@ -412,7 +412,7 @@ The second command lists each one-shot of `attack` with its tick, kind and metho
 | `TrackIndex` | Which track of the timeline this is. |
 | `Has(FrameFlags.Interrupted)` | The clip ends early, because something stopped or replaced its timeline. |
 
-A clip field can also be a `TlCurve` (16 numbers, read with `Evaluate(frame.Progress)`), a `TlText` (read with `world.Text(...)`), an enum, a `TimelineId` or a struct of your own. A marker is a struct at one tick: write `struct Step : IMarker<StepMark>` with a `[Pulse(..., On = ClipEvent.Marker)]` method that takes `in MarkerFrame<StepMark>`.
+A clip field can take its value from each entity: see [`Tl.Params`](../tools/Tl.Params/pack-readme.md). It can also be a `TlCurve` (16 numbers, read with `Evaluate(frame.Progress)`), a `TlText` (read with `world.Text(...)`), an enum, a `TimelineId` or a struct of your own. A marker is a struct at one tick: write `struct Step : IMarker<StepMark>` with a `[Pulse(..., On = ClipEvent.Marker)]` method that takes `in MarkerFrame<StepMark>`.
 
 ## When something is off
 

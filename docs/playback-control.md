@@ -122,35 +122,15 @@ On .NET take the sender once per `KindStore` and keep it: `Pulses` allocates a s
 
 When an entity's kind set misses a kind the timeline (or its `next` chain) feeds, both hosts drop the start, count it (`PlaybackTable.DroppedStarts`, `TimelineKindTick.DroppedStarts`) and leave the entity as it was: a playback on the same channel keeps playing. In Unity the missing kinds' components are added first, in the same step, so a start is dropped there only when no system runs one of the kinds. Both hosts also drop and count a start on an entity that already holds 256 playbacks. Checked builds throw instead: on .NET (`Debug`, or `-p:TlChecked=true`) `Tick` and `ApplyRequests` throw an `ArgumentException` before any request of that batch applies; in Unity, with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` (in `TlSimulationGroup`, last) throws an `InvalidOperationException` at the end of the step that dropped it, which Unity logs as an exception.
 
-## Rewinding a handover
-
-A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a [rewind buffer](rewind.md), which turns it on. Without it the playback parks at tick zero of the timeline it is on.
-
-With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
-
 ## Turning around
 
-N steps back undo exactly the last N steps. When a playback or the whole world turns around, the first step in the new direction plays the tick the playback stands on once more, the other way, and stays on it. From the next step on it moves again and plays the tick it lands on.
-
-After seven steps forward, six steps back leave only what the first tick did, and a seventh leaves nothing. One-shots count like everything else, tick zero included: clip starts and ends, markers and pulses run again with `frame.Direction` at -1. Turning forward again is the mirror image, so N steps back and N forward leave the world as if it had never turned.
-
-- **Other speeds:** the step that turns plays as many ticks as the last step did, which can be none, one or several. If you also change the speed, the undo is exact when the speeds are played back in the opposite order. Where 1x meets a slower speed it can be off by part of a tick.
-- **Values that are set on each tick,** such as a pose, hold still for one step at the turn. While going back, `Tick` is one higher than it was that many steps ago.
-- **The world clock** stands still on the step where the world turns.
-- **A seek, a start or a stop** in between forgives that tick: it is not undone.
-- **A slow playback that turns before its first tick has played** doesn't undo that tick, because it never happened. It moves away from it.
-- **What can't be counted back:** the steps a finished playback waited at its end, and a playback that was removed.
-
-Going back past the start depends on what turned:
-
-- **The world** (`world.Tick(players, forward: false)`): after as many steps back as it has played, a playback stands undone on its first tick, and turning forward plays it again. One tick further back is before its start, so it is gone. Start it again as you did the first time, or use the rewind buffer.
-- **One playback** (`Reverse`): time runs on, so it parks at tick zero and waits there. Turning it forward plays it again.
-
-Backward play calls your `Apply` with the opposite direction. A value that a kind sets, clamps or multiplies does not come back that way. The [rewind buffer](rewind.md) brings back every kind of value, at every tick.
+`Reverse(timeline, true)` plays one timeline backward, and `world.Tick(players, forward: false)` the whole world. N steps back undo exactly the last N steps, one-shots included. [Go back in time](rewind.md#backward-play) has the rules: other speeds, the start of a timeline, which values come back, and going back through a `Next` handover.
 
 The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
 
 ## Save and restore
+
+To go back in a running game, use the [rewind buffer](rewind.md): it needs no copy per tick and also brings back your columns. An image is one full copy, for a save file or a host with its own rollback.
 
 `PlaybackTable.Save(image)` copies the table's playback state into a `PlaybackImage`, and `Restore(image)` puts it back, so a rollback host can replay the same steps. The image holds every slot and spill block, the playing bits, the queued and drained requests, the closing list, the counters, the instance keys, the four-record histories and wrap counts. With a `KindStore` attached it also stores the current crossings, kind entries, queued pulses and pulse hits. Gameplay columns, including your own `Span<T>` fields and store-owned `kinds.Column<T>()` spans (`[TlState]` data), are not in the image: save and restore them beside it.
 
@@ -222,8 +202,8 @@ Ships in `4.0.0-preview.4`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/Pu
 
 Two rules changed without changing any call. They matter to a game that plays backward:
 
-- N steps back now undo exactly the last N steps. The step that turns undoes the tick the playback stands on, so a pulse at tick zero is undone too, and the world clock stands still on it. Before, the turning step moved first and that tick was never undone. A game that took one extra step back to make up for it should drop that step. State hashes of a run that turns around change. See [Turning around](#turning-around).
-- A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`. Before, it always did. Set it before the first handover you want to go back through, or make a [rewind buffer](rewind.md). See [Rewinding a handover](#rewinding-a-handover).
+- N steps back now undo exactly the last N steps. The step that turns undoes the tick the playback stands on, so a pulse at tick zero is undone too, and the world clock stands still on it. Before, the turning step moved first and that tick was never undone. A game that took one extra step back to make up for it should drop that step. State hashes of a run that turns around change. See [Backward play](rewind.md#backward-play).
+- A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`. Before, it always did. Set it before the first handover you want to go back through, or make a [rewind buffer](rewind.md). See [Going back through a handover](rewind.md#going-back-through-a-handover).
 
 ## Migration: save and restore (#681)
 

@@ -43,6 +43,8 @@ dotnet add package Tl.CSharp --prerelease
 dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
 ```
 
+Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
+
 ## Get started
 
 The [Hello Tl example](https://github.com/IAFahim/tl/tree/main/demos/hello) takes one authored timeline from JSON to playback. A track's `[Pulse]` method computes a value when its clip starts or ends. A kind's `Apply` uses that value to update the entity. `Teleport.cs`:

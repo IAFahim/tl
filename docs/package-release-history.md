@@ -1,14 +1,16 @@
 # Package release history
 
-v4.0.0-preview.4: a new engine and two new packages. Update `Tl.CSharp`, `Tl.Bake` and the optional packages together; each now accepts only the `Tl.Runtime` of its own version.
+v4.0.0-preview.4: a new engine and three new packages. Update `Tl.CSharp`, `Tl.Bake` and the optional packages together; each now accepts only the `Tl.Runtime` of its own version.
 
 - Tables with a `KindStore` run on the packed engine. State stays the same bit for bit apart from the turn rule below, and most games play much faster. The numbers are in docs/perf-progress.md.
 - New package `Tl.OnDemand`: `OnDemandTable` works out a value when something reads it, for rollback and for worlds where few values are read. See docs/on-demand.md.
 - New package `Tl.Rewind`: `RewindBuffer` puts any of the last ticks back, steps through them and plays on from there. See docs/rewind.md.
+- New package `Tl.Params`: the tool `tl-params` bakes timelines whose clip fields take their value from each entity, read through `ParamTable`. See its readme.
 - N steps back now undo exactly the last N steps, the tick the playback stands on included. A game that took one extra step back to make up for it should drop that step.
 - A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`.
-- New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline. New: `ParamTable`, which gives clip fields a value per entity.
+- New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline.
 - Fixed: a pulse of a playback that starts and turns or pauses, pulses across a library reload, rewinding across `Next`, and restoring an image saved before the first tick.
+- New guide to the everyday tasks in .NET: docs/using-dotnet.md.
 - `tl` finds tracks without settings, and says what a scene run skips.
 - Every package page has an icon and links that work. `Tl.Runtime`, `Tl.OnDemand` and `Tl.Rewind` have symbol packages.
 - Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.
