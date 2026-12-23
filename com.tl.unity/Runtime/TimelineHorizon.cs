@@ -222,7 +222,7 @@ namespace Tl.Unity
             }
         }
 
-        public static ulong Settle(EntityManager manager, NativeArray<Entity> rows, in Context context, bool publishing = false)
+        public static ulong Settle(EntityManager manager, NativeArray<Entity> rows, in Context context)
         {
             ulong appended = 0;
             var cells = stackalloc int[KindDense.MaxSlots];
@@ -236,8 +236,9 @@ namespace Tl.Unity
                 playback = manager.GetBuffer<Playback>(row);
                 var slots = (global::Tl.Playback*)playback.GetUnsafePtr();
                 if (context.Lanes != 0 && !DenseSlots.HasExactPulses(slots))
-                    appended |= AppendOwed(manager, row, slots, playback.Length, cells, in context, publishing: publishing);
+                    appended |= AppendOwed(manager, row, slots, playback.Length, cells, in context);
                 DenseSlots.Settle(context.Dense.Space, slots, playback.Length, context.Dense.Clock);
+                if (manager.HasComponent<TimelineClock>(row)) TimelineTicks.Encode(slots, playback.Length, manager.GetComponentData<TimelineClock>(row).Value);
                 if (manager.HasComponent<TimelineHorizon>(row)) manager.SetComponentData(row, new TimelineHorizon());
                 if (context.Dense.World == null || !manager.HasChunkComponent<TimelineDenseChunk>(row)) continue;
                 var chunk = manager.GetChunk(row);
@@ -291,29 +292,13 @@ namespace Tl.Unity
             return appended;
         }
 
-        internal static void AppendLanes(EntityManager manager, NativeHashSet<Entity> rows, in KindIndex index)
+        internal static bool AppendHit(EntityManager manager, int kind, in KindPulseHit hit, in KindIndex index)
         {
             var context = new Context { Index = index };
             context.Index.PulseValuesTable = index.DispatchPulseValues;
-            var inserted = new NativeHashMap<Entity, int>(rows.Count, Allocator.Temp);
-            for (var kind = 0; kind < index.KindCount; kind++)
-            {
-                inserted.Clear();
-                for (var thread = 0; thread < index.ThreadCount; thread++)
-                {
-                    var lane = index.PulseLanes[kind * index.ThreadCount + thread];
-                    for (var i = 0; i < lane.Count; i++)
-                    {
-                        var hit = lane.Items[i];
-                        if (!rows.Contains(hit.Entity)) continue;
-                        inserted.TryGetValue(hit.Entity, out var at);
-                        var provenance = hit.Provenance;
-                        provenance.Batch = 0;
-                        if (Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, at, in context, -1, true, provenance, out var added)) inserted[hit.Entity] = at + added;
-                    }
-                }
-            }
-            inserted.Dispose();
+            var provenance = hit.Provenance;
+            provenance.Batch = 0;
+            return manager.HasComponent(hit.Entity, index.EntryTypes[kind]) && Append(manager, hit.Entity, kind, hit.Cell, hit.Timeline, hit.Slot, 0, in context, -1, true, provenance, out _);
         }
 
         static bool Append(EntityManager manager, Entity row, int kind, int cell, ushort timeline, byte slot, int insertAt, in Context context, int rowInChunk, bool publishing, global::Tl.KindProvenance provenance, out int added)
@@ -321,7 +306,7 @@ namespace Tl.Unity
             added = 0;
             var index = context.Index;
             var pv = index.PulseValuesTable + kind;
-            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0 || timeline > index.TimelineCount) return false;
+            if ((index.Bound >> kind & 1) == 0 || pv->Data == null || pv->Start == null || (uint)cell >= (uint)pv->Cells || timeline == 0) return false;
             var entryType = index.EntryTypes[kind];
             var activeType = index.ActiveTypes[kind];
             var enabledType = index.EnabledTypes[kind];

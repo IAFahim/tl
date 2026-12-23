@@ -38,9 +38,7 @@ public readonly unsafe struct KindPulses<T, TFold> where T : unmanaged where TFo
 internal unsafe struct PulseQueue
 {
     public byte* Items;
-    public int Count;
-    public int Capacity;
-    public int Stride;
+    public int Count, Capacity, Stride;
 }
 
 public sealed unsafe partial class KindStore : IDisposable
@@ -52,16 +50,14 @@ public sealed unsafe partial class KindStore : IDisposable
     ulong _generation;
     KindSectionView _sec;
     LibraryTimeline* _tls;
-    int _timelineCount;
-    int _kindCount;
+    int _timelineCount, _kindCount;
     KindTable** _tables;
     PulseQueue* _queues;
     ulong* _mask;
     ulong** _ranks;
     ulong* _closure;
     uint* _pairs;
-    int* _pairStart;
-    int* _windowBase;
+    int* _pairStart, _windowBase;
     [StructLayout(LayoutKind.Sequential, Size = 16)]
     internal readonly unsafe struct WindowSteps(LibraryStep** steps, int firstStage, int stageCount)
     {
@@ -84,14 +80,10 @@ public sealed unsafe partial class KindStore : IDisposable
     byte* _pulseBits;
     ulong* _pulseMasks;
     KindPulseBuffer* _pulseHits;
-    KindPulseValues* _pulseValues;
-    KindPulseValues* _capturedPulses;
+    KindPulseValues* _pulseValues, _capturedPulses;
     ulong _capturedPulseMask;
     ulong* _closedEntity;
-    ulong _tablePulses;
-    ulong _boundKinds, _reachable;
-    ulong _tickTablePulses;
-    ulong _slowPulseMask;
+    ulong _tablePulses, _boundKinds, _reachable, _tickTablePulses, _slowPulseMask;
     bool _hasClosed;
     readonly Dictionary<(string, int), (nint Routes, int Part)> _joined = new();
     readonly HashSet<string> _feeding = new(StringComparer.Ordinal);
@@ -326,7 +318,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return PendingHits(kind);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
@@ -350,10 +342,10 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ulong* Playing => _players.PlayingBits;
 
-    public int SamplesOf(int entity) => _sampled ? _crossings.Get((uint)entity + 1).Count : 0;
+    public int SamplesOf(int entity) => _sampled ? Row(entity).Count : 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
+    [EditorBrowsable(Hide)]
+    public KindCrossing* CrossingsOf(int entity) => Row(entity).Items;
 
     public ulong* ListedOf(int kind) => _listed[kind];
 
@@ -406,7 +398,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part) => Join(kind, valueBytes, signature, key, out part, false);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part, bool packs)
     {
         lock (_joinGate)
@@ -877,11 +869,12 @@ public sealed unsafe partial class KindStore : IDisposable
         hits->Count = 0;
     }
 
-    void ClearSamples()
+    internal void ClearSamples()
     {
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
-        _sampled = false;
+        for (var w = 0; _hides && w < _players.PlayingWords; w++) _sides[w].Hid = 0;
+        _sampled = _hides = false;
     }
 
     internal void Defer()

@@ -20,10 +20,8 @@ public enum KindEntryFlags : byte
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindEntry
 {
-    public ushort Timeline;
-    public ushort Step;
-    public byte Slot;
-    public byte Feeder;
+    public ushort Timeline, Step;
+    public byte Slot, Feeder;
     public KindEntryFlags Flags;
     public byte Owner;
     internal const int Bytes = 8, GroupBytes = 12;
@@ -61,26 +59,19 @@ public struct KindBatch(int entries)
 
 public unsafe struct KindTable
 {
-    public int Kind;
-    public int ValueAt;
+    public int Kind, ValueAt;
     public bool Grouped;
-    public int Rows;
-    public int Inline;
-    public int Stride;
-    public int Words;
+    public int Rows, Inline, Stride, Words;
     public int* Entity;
     byte** _pages;
     int _rowBytes;
-    public ushort* Length;
-    public ushort* Deferred;
+    public ushort* Length, Deferred;
     public ulong* Spilled;
     byte** _heap;
     KindProvenance** _provenance;
-    public ulong* Active;
-    public ulong* Enabled;
+    public ulong* Active, Enabled;
     internal int Disabled;
-    public int MaxLength;
-    public int Overflows;
+    public int MaxLength, Overflows;
 
     internal static KindTable* Create(int kind, ReadOnlySpan<int> entities, int inlineCapacity, int entryBytes, bool grouped = false)
     {

@@ -11,8 +11,7 @@ namespace Tl;
 [StructLayout(LayoutKind.Sequential, Size = 12)]
 public struct KindPulseHit
 {
-    public int Entity;
-    public int Cell;
+    public int Entity, Cell;
     internal byte Slot, Substep;
 }
 
@@ -217,6 +216,11 @@ public static unsafe class KindRules
             }
             else if (s->Rate != 0)
             {
+                if (PlaybackRules.Moves(flags, stepDir > 0) && !PlaybackRules.Turns(ref *s) && s->Rate == 0)
+                {
+                    i--;
+                    continue;
+                }
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 return TickRatedFrom(in t, slots, count, ref rows, row, i, stepDir, live);
             }

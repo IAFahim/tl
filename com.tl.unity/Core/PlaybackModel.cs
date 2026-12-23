@@ -22,12 +22,10 @@ public enum PlaybackFlags : byte
 [StructLayout(LayoutKind.Sequential, Size = Bytes)]
 public struct Playback
 {
-    public ushort Timeline;
-    public ushort Tick;
+    public ushort Timeline, Tick;
     public byte Channel;
     public PlaybackFlags Flags;
-    public byte Rate;
-    public byte Phase;
+    public byte Rate, Phase;
     internal const int Bytes = 8;
 }
 
@@ -58,11 +56,9 @@ public readonly unsafe struct PlaybackView
     public readonly int* Counts;
     public readonly ulong* Spilled;
     public readonly Playback* Blocks;
-    public readonly int EntityCount;
-    public readonly int SlotsPerEntity;
+    public readonly int EntityCount, SlotsPerEntity;
     public readonly ulong* Dense;
-    public readonly ushort* Origins;
-    public readonly ushort* BlockOrigins;
+    public readonly ushort* Origins, BlockOrigins;
     public readonly ushort Clock;
     readonly int _lag;
     readonly ulong _reverse;
@@ -93,19 +89,16 @@ public sealed unsafe class PlaybackTable : IDisposable
 {
     Playback* _slots;
     readonly int* _counts;
-    readonly int _entities;
-    readonly int _slotsPerEntity;
+    readonly int _entities, _slotsPerEntity;
     readonly ulong* _spilled;
     readonly int _spilledWords;
     Playback* _blocks;
-    int _blocksCapacity;
-    int _blocksUsed;
+    int _blocksCapacity, _blocksUsed;
     readonly int[] _freeHeads;
     readonly ulong* _playing;
     readonly int _playingWords;
     KindStore? _kinds;
-    readonly RequestQueue* _consumer;
-    readonly RequestQueue* _pending;
+    readonly RequestQueue* _consumer, _pending;
     readonly ClosingList* _closing;
     bool _disposed, _handovers;
     internal ulong LibraryEpoch;
@@ -667,6 +660,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Face(bool forward)
     {
         if (Back != forward) return;
+        _kinds?.ClearSamples();
         Thaw();
         for (var e = 0; e < _entities; e++)
         {
@@ -709,6 +703,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _blocks);
         NativeMemory.AlignedFree(Stirred);
+        Stirred = null;
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

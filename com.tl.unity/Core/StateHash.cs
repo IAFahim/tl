@@ -1,3 +1,5 @@
+using static Tl.PlaybackFlags;
+
 namespace Tl;
 
 public struct TlStateHash
@@ -45,9 +47,9 @@ public struct TlStateHash
         for (var i = 0; i < count; i++)
         {
             var slot = slots[i];
-            slot.Flags &= ~PlaybackFlags.HasSideState;
-            if ((slot.Flags & (PlaybackFlags.Stopping | PlaybackFlags.Began)) == (PlaybackFlags.Stopping | PlaybackFlags.Began))
-                slot.Flags = (slot.Flags & ~PlaybackFlags.Began) | PlaybackFlags.HasSideState;
+            slot.Flags &= ~HasSideState;
+            if ((slot.Flags & (Stopping | Began)) == (Stopping | Began))
+                slot.Flags = (slot.Flags & ~Began) | HasSideState;
             Column(in slot);
         }
     }

@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 
 using static Tl.LibraryError;
+using static Tl.LibraryLayout;
 
 namespace Tl;
 
@@ -53,7 +54,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     int _chainedCount;
 
     static uint U32(ReadOnlySpan<byte> s, int o = 0) => LibraryLayout.U32(s, o);
-    static uint U32(byte* p, int o = 0) => LibraryLayout.U32(new ReadOnlySpan<byte>(p + o, 4));
+    static uint U32(byte* p, int o = 0) => U32(new ReadOnlySpan<byte>(p + o, 4));
     static ushort U16(ReadOnlySpan<byte> s, int o) => BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(o));
 
     public ushort Find(string name)
@@ -76,8 +77,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     struct MarkerTable
     {
         public void* Values;
-        public int Stride;
-        public int Count;
+        public int Stride, Count;
     }
 
     MarkerTable* _markers;
@@ -228,7 +228,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     static (LibraryError, int, string) CheckCore(ReadOnlySpan<byte> library)
     {
         if (library.Length < 96) return (Truncated, 0, "game.tlib truncated.");
-        if (U32(library) != LibraryLayout.LibraryMagic) return (BadMagic, 0, "game.tlib magic invalid; rebake with current tl.");
+        if (U32(library) != LibraryMagic) return (BadMagic, 0, "game.tlib magic invalid; rebake with current tl.");
         var version = U32(library, 4);
         if (version - 1u > 2u) return (BadVersion, 4, "game.tlib version invalid; rebake with current tl.");
         var count = U32(library, 8);
@@ -453,28 +453,28 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     {
         var off = U32(library, 36);
         var len = U32(library, 40);
-        if (off % 8 != 0 || off < blobOff || len < LibraryLayout.ParamHead || (ulong)off + len > total - 32u) return Bad;
+        if (off % 8 != 0 || off < blobOff || len < ParamHead || (ulong)off + len > total - 32u) return Bad;
         var s = library.Slice((int)off, (int)len);
         var paramCount = U32(s, 4);
         var entryCount = U32(s, 8);
         var nameBytes = U32(s, 12);
-        var entryAt = LibraryLayout.ParamHead + (ulong)paramCount * LibraryLayout.ParamDecl;
-        var nameAt = entryAt + (ulong)entryCount * LibraryLayout.ParamRow;
-        if (U32(s) != LibraryLayout.ParamMagic || paramCount > 65535 || nameAt + nameBytes > len) return Bad;
+        var entryAt = ParamHead + (ulong)paramCount * ParamDecl;
+        var nameAt = entryAt + (ulong)entryCount * ParamRow;
+        if (U32(s) != ParamMagic || paramCount > 65535 || nameAt + nameBytes > len) return Bad;
         for (var d = 0; d < (int)paramCount; d++)
         {
-            var at = LibraryLayout.ParamHead + d * LibraryLayout.ParamDecl;
+            var at = ParamHead + d * ParamDecl;
             if (s[at + 6] > (byte)ParamType.Bool || U16(s, at + 4) == 0 || (ulong)U32(s, at) + U16(s, at + 4) > nameBytes) return Bad;
         }
         var previous = 0ul;
         for (var e = 0; e < (int)entryCount; e++)
         {
-            var at = (int)entryAt + e * LibraryLayout.ParamRow;
+            var at = (int)entryAt + e * ParamRow;
             var timeline = U16(s, at);
             var param = U16(s, at + 10);
             var key = (ulong)timeline << 40 | (ulong)s[at + 2] << 32 | (ulong)U32(s, at + 4) << 16 | U16(s, at + 8);
             if (timeline == 0 || timeline > timelines || param >= paramCount || U32(s, at + 4) > 65535 || (e > 0 && key <= previous)) return Bad;
-            if (!LibraryAssembler.ParamFits((ParamType)s[LibraryLayout.ParamHead + param * LibraryLayout.ParamDecl + 6], s[at + 3])) return Bad;
+            if (!LibraryAssembler.ParamFits((ParamType)s[ParamHead + param * ParamDecl + 6], s[at + 3])) return Bad;
             previous = key;
         }
         return null;
@@ -483,7 +483,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     void StampParams(LibraryTimeline* timelines, uint count, uint off)
     {
         var section = _base + off;
-        var entryAt = LibraryLayout.ParamHead + (int)U32(section, 4) * LibraryLayout.ParamDecl;
+        var entryAt = ParamHead + (int)U32(section, 4) * ParamDecl;
         var entryCount = (int)U32(section, 8);
         var lo = 0;
         var binds = new List<ushort>();
@@ -491,7 +491,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         for (var i = 0; i < (int)count; i++)
         {
             var hi = lo;
-            while (hi < entryCount && *(ushort*)(section + entryAt + hi * LibraryLayout.ParamRow) == i + 1) hi++;
+            while (hi < entryCount && *(ushort*)(section + entryAt + hi * ParamRow) == i + 1) hi++;
             if (hi == lo) continue;
             var tl = timelines + i;
             binds.Clear();
@@ -523,7 +523,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         binds.Add(0);
         for (var e = lo; e < hi; e++)
         {
-            var row = entries + e * LibraryLayout.ParamRow;
+            var row = entries + e * ParamRow;
             if (row[2] != track || *(uint*)(row + 4) != clipStart) continue;
             binds[head]++;
             binds.Add(*(ushort*)(row + 10));
@@ -551,9 +551,9 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         return -1;
     }
 
-    byte* Decl(int param) => _base + _paramOff + LibraryLayout.ParamHead + param * LibraryLayout.ParamDecl;
+    byte* Decl(int param) => _base + _paramOff + ParamHead + param * ParamDecl;
 
-    public string ParamName(int param) => (uint)param < (uint)ParamCount ? Encoding.UTF8.GetString(Decl(ParamCount) + U32(_base + _paramOff, 8) * LibraryLayout.ParamRow + U32(Decl(param)), *(ushort*)(Decl(param) + 4)) : "";
+    public string ParamName(int param) => (uint)param < (uint)ParamCount ? Encoding.UTF8.GetString(Decl(ParamCount) + U32(_base + _paramOff, 8) * ParamRow + U32(Decl(param)), *(ushort*)(Decl(param) + 4)) : "";
 
     public ParamType ParamTypeOf(int param) => (uint)param < (uint)ParamCount ? (ParamType)Decl(param)[6] : ParamType.Float;
 

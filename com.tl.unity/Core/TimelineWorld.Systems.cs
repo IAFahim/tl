@@ -4,6 +4,7 @@ using System.Runtime.Intrinsics.X86;
 
 using static Tl.PlaybackFlags;
 using static Tl.AdvanceResult;
+using static Tl.PlaybackRules;
 
 namespace Tl;
 
@@ -151,7 +152,7 @@ public sealed partial class TimelineWorld
     static Exception Lost(int slot, int entity) => new ArgumentException($"Playback slot {slot} of entity {entity} names no timeline in the loaded library.");
 
     static bool Holds(PlaybackFlags f, bool forward)
-        => PlaybackRules.Moves(f, forward) || PlaybackRules.IsParked(f) || (f & (Stopping | ReenterPending)) != 0 || ((f & (Paused | Ended)) != 0 && (f & StartPending) != 0);
+        => Moves(f, forward) || IsParked(f) || (f & (Stopping | ReenterPending)) != 0 || ((f & (Paused | Ended)) != 0 && (f & StartPending) != 0);
 
     unsafe void AdvanceEntity(PlaybackTable players, int entity, LibraryTimeline* timelines, int count, bool forward)
     {
@@ -175,9 +176,9 @@ public sealed partial class TimelineWorld
     [MethodImpl(KindStore.Inline)]
     static unsafe AdvanceResult AdvanceSlot(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        if (slot->Rate != 0 && PlaybackRules.Moves(slot->Flags, forward))
+        if (slot->Rate != 0 && Moves(slot->Flags, forward))
         {
-            var turns = PlaybackRules.Turns(ref *slot);
+            var turns = Turns(ref *slot);
             if (slot->Rate != 0) return AdvanceRated(players, entity, index, slot, timelines, count, forward, turns);
         }
         var result = AdvanceMotion(players, entity, index, ref *slot, timelines, count, forward);
@@ -187,16 +188,16 @@ public sealed partial class TimelineWorld
 
     [MethodImpl(KindStore.Inline)]
     static unsafe AdvanceResult AdvanceMotion(PlaybackTable players, int entity, int index, ref Playback slot, LibraryTimeline* timelines, int count, bool forward)
-        => PlaybackRules.TryAdvance(ref slot, timelines, count, forward)
+        => TryAdvance(ref slot, timelines, count, forward)
             ? Kept : AdvanceBoundary(players, entity, index, ref slot, timelines, count, forward);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     static unsafe AdvanceResult AdvanceBoundary(PlaybackTable players, int entity, int index, ref Playback slot, LibraryTimeline* timelines, int count, bool forward)
     {
-        if (!players.KeepHandovers || !PlaybackRules.NeedsHistory(in slot, timelines, count))
-            return PlaybackRules.Result(PlaybackRules.Move(ref slot, timelines, count, forward));
+        if (!players.KeepHandovers || !NeedsHistory(in slot, timelines, count))
+            return Result(Move(ref slot, timelines, count, forward));
         var history = players.HistoryOf(entity, index);
-        var result = PlaybackRules.Result(PlaybackRules.Move(ref slot, timelines, count, forward, &history));
+        var result = Result(Move(ref slot, timelines, count, forward, &history));
         players.SetHistory(entity, index, history);
         return result;
     }
@@ -204,11 +205,11 @@ public sealed partial class TimelineWorld
     [MethodImpl(MethodImplOptions.NoInlining)]
     static unsafe AdvanceResult AdvanceRated(PlaybackTable players, int entity, int index, Playback* slot, LibraryTimeline* timelines, int count, bool forward, bool turns)
     {
-        var crossings = PlaybackRules.Cross(ref *slot);
+        var crossings = Cross(ref *slot);
         var saved = stackalloc Playback[16];
         if (turns && crossings != 0)
         {
-            var landed = PlaybackRules.Stay(ref *slot);
+            var landed = Stay(ref *slot);
             saved[0] = *slot;
             if (landed) saved[0].Flags |= ReenterPending;
             ClosingList.Add(players.Closing, entity, ~index, in saved[0]);
@@ -246,7 +247,7 @@ public sealed partial class TimelineWorld
             var timeline = _view.Timelines + (start.Timeline - 1);
             var slots = players.SlotsOf(entity);
             for (var s = 0; s < players.CountOf(entity); s++)
-                if (slots[s].Timeline == start.Timeline && (slots[s].Phase & PlaybackRules.Owes) != 0 && slots[s].Tick == PlaybackRules.Clamp(start.At, timeline->Duration, timeline->Loop != 0)) PlaybackRules.Turn(ref slots[s], false);
+                if (slots[s].Timeline == start.Timeline && (slots[s].Phase & Owes) != 0 && slots[s].Tick == Clamp(start.At, timeline->Duration, timeline->Loop != 0)) Turn(ref slots[s], false);
         }
     }
 
@@ -284,7 +285,7 @@ public sealed partial class TimelineWorld
                         continue;
                     }
                     var sideState = (playback.Flags & HasSideState) != 0;
-                    if (PlaybackRules.Rebind(ref playback, _view.Timelines, _view.TimelineCount))
+                    if (Rebind(ref playback, _view.Timelines, _view.TimelineCount))
                     {
                         if (sideState) players.SetHistory(entity, slot, default);
                         if (kinds != null) players.SetPlaying(entity, true);
@@ -311,7 +312,7 @@ public sealed partial class TimelineWorld
         {
             if (record.Op == RequestOp.Reset) { players.ResetEntity(record.Entity); return; }
             var slots = new PlaybackTable.Slots(players, record.Entity, forward);
-            PlaybackRules.Apply(ref slots, _view.Timelines, _view.TimelineCount, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
+            Apply(ref slots, _view.Timelines, _view.TimelineCount, record.Op, record.Timeline, record.At, record.InstanceKey, out var full);
             if (full) players.DropStart();
             if (players.Kinds == null && record.Op is RequestOp.Reverse or RequestOp.ReverseChannel) KeepFresh(players, queue, at);
             players.SetPlaying(record.Entity, true);
