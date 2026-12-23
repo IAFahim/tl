@@ -151,30 +151,61 @@ public sealed unsafe class OnDemandTests
     {
         var library = Libraries.Single(100, false, (0, 100, new HeatClip { Rate = 1 }));
         using var world = new TimelineWorld(library);
-        using var table = new OnDemandTable<ArenaView>(world, 3);
-        using var today = new Today(library, 3, 4, false);
+        using var table = new OnDemandTable<ArenaView>(world, 4);
+        using var today = new Today(library, 4, 4, false);
         var sent = false;
         void Send(int entity, Action<Requests> command) { sent = true; command(table[entity]); command(today.World.Requests(today.Players).For(entity, -1)); }
         void Tick(int ticks, float plain, float slowed, float slow)
         {
-            var ahead = Enumerable.Range(0, 3).Select(e => table.Read<Heat>(e, ticks).Value).ToArray();
+            var ahead = Enumerable.Range(0, 4).Select(e => table.Read<Heat>(e, ticks).Value).ToArray();
             for (var i = 0; i < ticks; i++) { table.Tick(); today.Tick(); }
-            float[] want = [plain, slowed, slow];
+            float[] want = [plain, slowed, slow, slowed];
             Assert.Equal(want, today.Arena.Select(static view => view.Heat.Value));
-            Assert.Equal(want, Enumerable.Range(0, 3).Select(e => table.Read<Heat>(e).Value));
+            Assert.Equal(want, Enumerable.Range(0, 4).Select(e => table.Read<Heat>(e).Value));
             if (!sent) Assert.Equal(want, ahead);
             sent = false;
         }
-        for (var e = 0; e < 3; e++) Send(e, static r => r.Start(1));
+        for (var e = 0; e < 4; e++) Send(e, static r => r.Start(1));
         Tick(5, 5, 5, 5);
         Send(2, static r => r.SetSpeed(1, 4));
         Tick(4, 9, 9, 6);
-        for (var e = 0; e < 3; e++) Send(e, static r => r.Reverse(1, true));
+        Send(3, static r => r.SetSpeed(1, 4));
+        for (var e = 0; e < 4; e++) Send(e, static r => r.Reverse(1, true));
         Send(1, static r => r.SetSpeed(1, 4));
         Tick(1, 8, 8, 5);
         Tick(3, 5, 8, 5);
         Tick(1, 4, 7, 4);
         Tick(90, 0, 0, 0);
+    }
+
+    [Fact]
+    public void ASeekDecidesWhereATurnedPlaybackBegins()
+    {
+        var library = Libraries.Single(9, false, (0, 9, new HeatClip { Rate = 1 }));
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<ArenaView>(world, 3);
+        using var today = new Today(library, 3, 4, false);
+        void Send(int entity, Action<Requests> command) { command(table[entity]); command(today.World.Requests(today.Players).For(entity, -1)); }
+        void Tick(int ticks)
+        {
+            for (; ticks > 0; ticks--)
+            {
+                table.Tick();
+                today.Tick();
+                Assert.Equal(today.Arena.Select(static view => view.Heat.Value), Enumerable.Range(0, 3).Select(e => table.Read<Heat>(e).Value));
+            }
+        }
+        Send(0, static r => { r.Start(1, 1); r.SetSpeed(1, 4); });
+        Send(1, static r => r.Start(1));
+        Send(2, static r => r.Start(1));
+        Tick(2);
+        Send(0, static r => { r.Reverse(1, true); r.Seek(1, 3); });
+        Tick(4);
+        Assert.Equal(-1, table.Read<Heat>(0).Value);
+        Send(1, static r => { r.Seek(1, 3); r.Reverse(1, true); });
+        Send(2, static r => { r.Reverse(1, true); r.Seek(1, 3); });
+        Tick(40);
+        Assert.Equal((-4, 2, 2), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value, table.Read<Heat>(2).Value));
     }
 
     [Theory]
