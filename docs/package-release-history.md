@@ -10,7 +10,7 @@ v4.0.0-preview.4: a new engine and two new packages. Update `Tl.CSharp`, `Tl.Bak
 - New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline. New: `ParamTable`, which gives clip fields a value per entity.
 - Fixed: a pulse of a playback that starts and turns or pauses, pulses across a library reload, rewinding across `Next`, and restoring an image saved before the first tick.
 - `tl` finds tracks without settings, and says what a scene run skips.
-- Every package has a symbol package or embedded symbols, an icon and working links on its nuget.org page.
+- Every package page has an icon and links that work. `Tl.Runtime`, `Tl.OnDemand` and `Tl.Rewind` have symbol packages.
 - Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.
 
 v4.0.0-preview.3: no code changes in this package; the package readme has a Get started that compiles and runs as written.
