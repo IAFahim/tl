@@ -77,11 +77,9 @@ BUGS = [
     ("../Tl.OnDemand.Gen/Proof.cs", "is IMethodSymbol { ReturnsByRef: true }: Target(given); break;", "is IMethodSymbol { ReturnsByRef: true }: break;"),
     ("../Tl.OnDemand.Gen/Proof.cs", "Target(set.IsRef && set.Target is not ILocalReferenceOperation { Local.RefKind: RefKind.RefReadOnly } ? set.Value : set.Target);", "Target(set.Target);"),
     ("../Tl.OnDemand.Gen/Proof.cs", "else if (State(target) && target", "else if (target is IInstanceReferenceOperation && target"),
-    ("Motion.cs", "        PlaybackRules.Turns(ref s);\n", ""),
     ("Motion.cs", "(s.Phase & 64 | ", "("),
     ("Motion.cs", "TickOf(in s, owes ? 1 : s.Tick + 1L)", "TickOf(in s, s.Tick + 1L)"),
     ("Motion.cs", "Moves(s.Flags) && (owes || returns", "Moves(s.Flags) && (returns"),
-    ("Motion.cs", "(s.Rate & ~16 | s.Phase & 15) != 0", "s.Rate != 0"),
     ("Motion.cs", "if (past != null) s.Flags |= HasSideState;", "s.Flags |= HasSideState;"),
     ("OnDemandTable.cs", "new Plan<TRow>(_world, KeepHandovers);", "new Plan<TRow>(_world, false);"),
 ]

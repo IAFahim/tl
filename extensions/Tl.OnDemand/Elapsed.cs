@@ -18,7 +18,7 @@ internal unsafe struct Elapsed
     {
         Pieces = new() { Items = items, Room = room };
         Motion.Decode(Slots, Count, Ticks, ref Pieces);
-        for (var i = 0; i < Count; i++) Rated |= Motion.Rated(in Slots[i]);
+        for (var i = 0; i < Count; i++) Rated |= Slots[i].Rate != 0;
     }
 
     [MethodImpl(AggressiveInlining)]
@@ -216,7 +216,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         var has = false;
         for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
-                if (Motion.Rated(in In->Slots[i]) == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
+                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
         for (var i = 0; i < In->Count; i++)
             if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
         return has;
@@ -328,7 +328,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var i = 0; In->Rated && i < In->Count; i++)
         {
             ref readonly var s = ref In->Slots[i];
-            if (Motion.Rated(in s) && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
+            if (s.Rate != 0 && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
         }
         return Race(after, until, ref sum);
     }
@@ -397,7 +397,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
             var depth = In->Depth(tick);
             for (var i = 0; i < In->Count && end > tick; i++)
             {
-                if (In->Rated && Motion.Rated(in In->Slots[i])) end = tick;
+                if (In->Rated && In->Slots[i].Rate != 0) end = tick;
                 else if (In->At(i, tick, 0, out var place)) end = Math.Min(end, tick + In->Room(Plan, place.Row, place.To));
             }
             for (long step = 0; step < depth; step++)

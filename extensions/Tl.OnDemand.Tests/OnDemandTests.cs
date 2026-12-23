@@ -149,19 +149,32 @@ public sealed unsafe class OnDemandTests
     [Fact]
     public void TurningAroundUndoesTheTickItStandsOn()
     {
-        using var world = new TimelineWorld(Libraries.Single(100, false, (0, 100, new HeatClip { Rate = 1 })));
-        using var table = new OnDemandTable<ArenaView>(world, 2);
-        for (var e = 0; e < 2; e++) table[e].Start(1);
-        for (var i = 0; i < 5; i++) table.Tick();
-        for (var e = 0; e < 2; e++) table[e].Reverse(1, true);
-        table[1].SetSpeed(1, 4);
-        table.Tick();
-        Assert.Equal((4, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
-        Assert.Equal((5, 4, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
-        for (var i = 0; i < 3; i++) table.Tick();
-        Assert.Equal((1, 4), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
-        for (var i = 0; i < 90; i++) table.Tick();
-        Assert.Equal((0, 0), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        var library = Libraries.Single(100, false, (0, 100, new HeatClip { Rate = 1 }));
+        using var world = new TimelineWorld(library);
+        using var table = new OnDemandTable<ArenaView>(world, 3);
+        using var today = new Today(library, 3, 4, false);
+        var sent = false;
+        void Send(int entity, Action<Requests> command) { sent = true; command(table[entity]); command(today.World.Requests(today.Players).For(entity, -1)); }
+        void Tick(int ticks, float plain, float slowed, float slow)
+        {
+            var ahead = Enumerable.Range(0, 3).Select(e => table.Read<Heat>(e, ticks).Value).ToArray();
+            for (var i = 0; i < ticks; i++) { table.Tick(); today.Tick(); }
+            float[] want = [plain, slowed, slow];
+            Assert.Equal(want, today.Arena.Select(static view => view.Heat.Value));
+            Assert.Equal(want, Enumerable.Range(0, 3).Select(e => table.Read<Heat>(e).Value));
+            if (!sent) Assert.Equal(want, ahead);
+            sent = false;
+        }
+        for (var e = 0; e < 3; e++) Send(e, static r => r.Start(1));
+        Tick(5, 5, 5, 5);
+        Send(2, static r => r.SetSpeed(1, 4));
+        Tick(4, 9, 9, 6);
+        for (var e = 0; e < 3; e++) Send(e, static r => r.Reverse(1, true));
+        Send(1, static r => r.SetSpeed(1, 4));
+        Tick(1, 8, 8, 5);
+        Tick(3, 5, 8, 5);
+        Tick(1, 4, 7, 4);
+        Tick(90, 0, 0, 0);
     }
 
     [Theory]

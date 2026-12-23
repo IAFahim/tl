@@ -330,19 +330,19 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 2000, 4)]
-    public void PlaybacksBeyondTheFixedCapacityMatch(int seed)
+    [MemberData(nameof(Both), 2000, 4)]
+    public void PlaybacksBeyondTheFixedCapacityMatch(int seed, bool keeps)
     {
-        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3);
+        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3, keeps: keeps);
         for (var tick = 0; tick < 300; tick++) match.Tick(3);
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 3000, 4)]
-    public void RewindingRestoresEveryValueAndReplaysTheSame(int seed)
+    [MemberData(nameof(Both), 3000, 4)]
+    public void RewindingRestoresEveryValueAndReplaysTheSame(int seed, bool keeps)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, recording: true);
+        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, recording: true, keeps);
         for (var tick = 0; tick < 300; tick++)
         {
             match.Tick(8);
