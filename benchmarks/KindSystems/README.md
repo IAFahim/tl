@@ -6,7 +6,7 @@ K2 benchmarks through the generated path (issue #555, plan #552 section 4.12). T
 benchmarks/KindSystems/bake.sh
 dotnet build benchmarks/KindSystems/KindSystems.csproj -c Release
 dotnet run --project benchmarks/KindSystems/KindSystems.csproj -c Release --no-build -- --smoke
-dotnet run --project benchmarks/KindSystems/KindSystems.csproj -c Release --no-build -- --filter '*' --artifacts benchmarks/KindSystems/results/k2
+dotnet run --project benchmarks/KindSystems/KindSystems.csproj -c Release --no-build -- --filter '*' --artifacts /tmp/kind-systems
 ```
 
 `KindSystems.Aot` runs a smaller scenario as a NativeAOT binary: 600 steps checked against scalar movement and bullet-pulse expectations at every step. It needs the baked libraries:

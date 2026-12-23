@@ -286,7 +286,7 @@ Compared with the old engine (tl `3463954`):
 
 All on an AMD Ryzen 5 8500G: .NET at `fc196805` (#748, which gives no worker count for the million-entity rows and for memory), Unity at tl.unity `e2b441c` (#752) and only for systems scheduled through `TimelineJobs.Fused`.
 
-Some cases are not faster: small worlds (0.9x with 100 entities and 4 playbacks each), a game that reads `players.View` on every step, one that calls `Save` on every step, and many playbacks per entity that all have an instance key. The first steps after a library loads also build the tables. [Performance](docs/perf-progress.md) has every figure, feature by feature, with its machine and commit.
+Some cases are not faster: small worlds (0.9x with 100 entities and 4 playbacks each, cloud Xeon, `572da881`, #752), a game that reads `players.View` on every step, one that calls `Save` on every step, and many playbacks per entity that all have an instance key. The first steps after a library loads also build the tables. [Performance](docs/perf-progress.md) has every figure, feature by feature, with its machine and commit.
 
 To measure this checkout:
 
