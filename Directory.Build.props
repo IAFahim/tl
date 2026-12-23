@@ -7,7 +7,7 @@
     <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
     <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>docs/playback-control.md</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/IAFahim/tl/blob/main/docs/playback-control.md</PackageReleaseNotes>
     <Version>$(TlVersion)</Version>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">

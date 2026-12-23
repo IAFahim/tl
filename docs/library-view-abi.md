@@ -1,19 +1,18 @@
 # LibraryView ABI (v5)
 
 `LibraryView` is the unmanaged, versioned pointer struct a loaded `game.tlib`
-publishes to every system kernel. It is the only boundary P2 hands to P3: P3
-kernels switch on `PairKey`, iterate `Steps` in authored order (reversed when
+publishes to every system kernel. Kernels switch on `PairKey`, iterate `Steps` in authored order (reversed when
 running backward), filter per system via `PairKey`, and tolerate
-`FoldLane == null` (frame-consumer path). This page pins the C# 9 shape, the
+`FoldLane == null`. This page pins the C# 9 shape, the
 widths, the ownership, and the reader contract so .NET and Burst hosts (and
 the Unity `tl.unity` port) read identical bytes.
 
 ## Versioning
 
 `LibraryView.AbiVersion == 5` (v2 appends `Kinds`, v3 appends `TextCount`/`Texts`, v4 adds `LibraryTimeline.Binds` and `LibraryStep.FirstBind`/`SecondBind`, and v5 appends `NoNext`; `sizeof(LibraryStep)` stays 64). Additive fields arrive only after the documented
-fields with a version bump; readers reject unknown `AbiVersion`. Field order,
+fields with a version bump. `AbiVersion` is a compile-time constant, not a field: `Version` holds the version of the `game.tlib` header, so compile every reader against the same Tl.Core as the host. Field order,
 widths, and alignment below are the ABI. The structs use sequential layout
-with the natural C# pointer width (64-bit hosts); the file format
+with the natural C# pointer width (64-bit hosts: `LibraryView` is 112 bytes, `LibraryTimeline` 56, `LibraryStage` 24, `LibraryStep` 64, `LibraryEvent` 16); the file format
 (`docs/library-layout.md`, `docs/tlb1-layout.md`) stays 32-bit explicit-width
 and the loader widens it into these pointers.
 
@@ -31,6 +30,12 @@ public unsafe struct LibraryView   // AbiVersion == 5 (a const)
     public int TextCount;
     public LibraryText* Texts;
     public bool NoNext;            // true if the loaded timelines have no Next handovers
+}
+public unsafe struct LibraryText   // sorted by Key
+{
+    public ulong Key;              // TlText.Value
+    public int Length;             // UTF-8 bytes
+    public byte* Utf8;             // into the loaded library bytes
 }
 public unsafe struct LibraryTimeline
 {
@@ -62,7 +67,7 @@ public unsafe struct LibraryStep
     public uint FactorStart; public uint FactorSpan;
     public ushort TrackValueIndex; public ushort FirstValueIndex; public ushort SecondValueIndex;
     public ushort FirstBind; public ushort SecondBind; // index into Binds, 0 = no chained field in that clip
-    public void* FoldLane;         // per-step fold lane (D10); lane blocks per (tick, direction) filled at load via ITlModule; null when no Fold is registered for the pair (frame-consumer path)
+    public void* FoldLane;         // per-step fold lane; lane blocks per (tick, direction) filled at load via ITlModule; null when no Fold is registered for the pair. The .NET generator registers none
     public void* FrameRow;         // materialized [track][first][second] payload base for this step, copied from the pool values at load (never the baked index row)
 }
 public struct LibraryEvent
@@ -76,7 +81,9 @@ public struct LibraryEvent
 ```
 
 `Kind` values are stable: clip-start (window open), clip-end (last active tick
-`WindowEnd - 1`), marker (marker tick). `EventTickBits[tick >> 6] & (1UL <<
+`WindowEnd - 1`), marker (marker tick). A clip of one tick has a clip-start
+entry and no clip-end entry. The index has one entry per step, so a clip whose
+window spans several stages appears once for each of them. `EventTickBits[tick >> 6] & (1UL <<
 (tick & 63))` is set for every tick carrying at least one event.
 
 ## Ownership and lifetime
@@ -91,7 +98,7 @@ public struct LibraryEvent
   (`FoldLane` stays null where no Fold is registered), and one marker table
   per timeline published to `MarkerTableRegistry`.
 - `View` returns the struct by value; the pointers stay valid until `Dispose`
-  or `Reload`. `Reload` frees the old tables before loading the new bytes.
+  or `Reload`. `Reload` validates the new bytes, then frees the old tables.
 - Content dedup stays inside a world: identical TLB blobs may share file bytes,
   but each timeline owns its derived tables.
 
@@ -99,6 +106,7 @@ public struct LibraryEvent
 
 ```csharp
 LibraryViewReader.GetTimeline(in view, id) -> LibraryTimeline*
+LibraryViewReader.Text(in view, text)      -> ReadOnlySpan<byte> // UTF-8, empty when unknown
 LibraryViewReader.StageAt(timeline, tick)  -> LibraryStage*   // binary search, >4 stages
 LibraryViewReader.StepsFor(timeline, stage) -> Span<LibraryStep> // authored order
 LibraryViewReader.FoldLane(step, lane)      -> void*          // lane 0 today, null-safe
@@ -110,18 +118,13 @@ LibraryViewReader.FrameAt(timeline, tick, stepIndex) -> LibraryStep* // window c
 Forward iteration walks `Steps` in order; backward iteration walks them in
 reverse. Per-(system, timeline, stage) dispatch is the caller's filter over
 `PairKey`: the view exposes all steps, systems select their pairs. Event
-methods run after `ExecuteActive` of the same playback and tick (P3).
+methods run after `ExecuteActive` of the same playback and tick.
 
 ## Proofs
 
-- Frame tables equal `TrySample` per tick and step in every fixture, both
-  directions (library tests).
-- The event index equals clip boundaries (`WindowStart`, `WindowEnd - 1`) plus
-  marker ticks, sorted with the tick-bit set.
-- Fold lanes are per step (D10, track): two tracks of one pair keep one lane
-  each, where the legacy single-pair view kept one.
-- Corrupt libraries (bad magic/version/offsets/size/order/digest, bad TLB,
-  mis-sorted manifest) are rejected with located reasons.
+`LibraryV2Tests` (in `tools/Tl.Bake.Tests`) packs a library, reads its
+timelines, steps and event ticks through this view, and checks that a library
+with a flipped header byte, a bad digest or a bad manifest is rejected.
 
 ## Params
 
@@ -136,7 +139,7 @@ never written.
 
 ## Kind section
 
-A version 2 `game.tlib` carries a kind section (`docs/library-layout.md`,
+A version 2 `game.tlib` carries a kind section, and a version 3 one may (`docs/library-layout.md`,
 "Kinds"). The loader validates it and publishes `LibraryView.Kinds`, a
 `KindSectionView` of pointers into the loaded library bytes (no copy):
 
@@ -154,10 +157,10 @@ public unsafe struct KindSectionView
 }
 ```
 
-`Kinds.IsEmpty` is true for a version 1 library. The row structs mirror the
+`Kinds.IsEmpty` is true for a library without a kind section. The row structs mirror the
 file layout byte for byte; `LibraryWindow` and `LibraryKindEvent` are the
 16- and 8-byte window and event rows. The loader rejects, with a located
 message, a section whose magic, version, counts, table offsets, strings,
 entry sizes, per-timeline offsets (8-aligned, in bounds), event index
 (ascending, covering the events), wrap lists, event fields or kind masks are
-invalid. Kind groups load but the runtime store rejects them until K10 lands.
+invalid.
