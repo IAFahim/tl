@@ -12,6 +12,10 @@ package. The speed numbers below come from a **model of their design**
 written for this page, not from their package. Read "The limits of this
 comparison" before quoting any number.
 
+The Tl numbers describe the engine of that date. Two later changes are not in
+them: playing spans left the entry buffers (IAFahim/tl#652), and kinds can run
+on the packed engine (#108). [KINDS.md](KINDS.md) has numbers for the packed engine.
+
 ## Short answer
 
 - At 100k timeline owners, one walk clip each, the Tl kinds step is
@@ -25,7 +29,7 @@ comparison" before quoting any number.
 - Nothing measured here supports a claim of orders of magnitude. The real
   numbers are single-digit to low double-digit multiples.
 - BovineLabs is ahead on authoring maturity, ecosystem, nested timelines,
-  cue markers, clip extrapolation and editor preview. See the feature table.
+  ordered cues and clip extrapolation. See the feature table.
 
 ## What each design is
 
@@ -46,11 +50,12 @@ not with structural changes. Per frame, systems run over those entities:
 | `ClipActivePreviousSystem`, `TimelineActivePreviousSystem` | Copy the enable bits for every clip and timeline entity. |
 
 **Tl kinds** keeps one entity per owner. The entity carries a `Playback`
-buffer and one small buffer per kind it can reach. A start adds an entry to
-the kind buffer, an end removes it. Each step runs one `Tick` over playing
-playbacks, then one tight loop per kind over entities whose kind row is
-active. Entities with nothing playing are skipped by an enabled bit
-(KINDS.md, "Step order"; roadmap plan section 4.5).
+buffer and one small buffer per kind it can reach. When this was measured, a
+start added an entry to the kind buffer and an end removed it; today a playing
+span is read from the library's shared table and the buffers hold pulses. Each
+step runs one `Tick` over playing playbacks, then one tight loop per kind over
+entities whose kind row is active. Entities with nothing playing are skipped
+by an enabled bit (KINDS.md, "Step order"; roadmap plan section 4.5).
 
 ### Correction to the roadmap plan, section 2.3
 
@@ -76,21 +81,21 @@ column from its docs and source; I did not run it.
 | Area | Tl | BL | Ahead |
 |---|---|---|---|
 | Authoring | Unity Timeline window: one package `TlTrack` for every clip type, the `+` menu entry and the clip Inspector come from the coder's `[TlClip]` struct; a Playable Director in a SubScene bakes it ([UNITY-TIMELINE.md](UNITY-TIMELINE.md)). Edit-mode scrub preview runs the real Tl systems in a private world. | Unity Timeline window is the authoring tool; custom tracks and clips derive from `DOTSTrack` and `DOTSClip` (`Documentation~/Authoring.md`). Editor preview of DOTS state via `EditorTimelineSystem`. | BL: established, shipping workflow; Tl: no per-type track class. |
-| Maturity and ecosystem | New (first commit in this repo 2026-09-10, package version 0.1.0, license not yet decided per the root README). Tested by EditMode tests and cross-host hashes. | Released since 2024, a prerelease 2.0 line, sample scene, own test suite, part of the wider BovineLabs package set (Core, Nerve). LGPL-3 with Unity-derived parts under the Unity Companion License. | BL. |
+| Maturity and ecosystem | New (first commit in this repo 2026-09-10, package version 0.3.0-preview.2, MIT). Tested by EditMode and PlayMode tests and cross-host hashes. | Released since 2024, a prerelease 2.0 line, sample scene, own test suite, part of the wider BovineLabs package set (Core, Nerve). LGPL-3 with Unity-derived parts under the Unity Companion License. | BL. |
 | Runtime model | One entity per owner, one buffer per kind. | Director, track and clip entities per timeline instance. | Depends on need. |
 | Per-step cost | See measured table. | See measured table. | Tl, by the ratios measured below. |
 | Blending | Per-kind combine rule (sum, highest priority, each-once, custom) and an `IBlend` hook on the clip (or on the track, long form) that crossfades two clips overlapping on one track with a linear factor. | Weighted blend of up to four clips per bound entity, Timeline mix curves as clip weight, additive mode, mixers for float, float2, float3, float4, quaternion (`TrackBlendImpl.cs`, `JobHelpers.cs`, `Mixers/`). | BL for authored cross-fades. |
 | Several timelines on one owner | Yes, each at its own tick; contributions meet in the kind combine rule. | Yes, by several directors bound to the same target; blend through the hash map. | Tie. |
-| Markers and cues | Marker pulses per clip event and `IMarker` (jump.json has one). | `DOTS Cue Track`, `TimelineCueMarker`, swept `TimelineCrossing` stream with ordered cue and clip enter/exit events (`Runtime.md`). | BL for authored cue ordering. |
+| Markers and cues | Marker pulses per clip event and `IMarker<T>`, placed on the marker rows of the Timeline window. | `DOTS Cue Track`, `TimelineCueMarker`, swept `TimelineCrossing` stream with ordered cue and clip enter/exit events (`Runtime.md`). | BL for authored cue ordering. |
 | Signals | Not a separate feature; pulses and markers feed kinds. | Not supported (`Limitations.md`: arbitrary signals and markers are not converted). | Tie. |
 | Nested timelines | No nesting feature in the docs I read; `next` chains and several concurrent playbacks exist. | `SubDirectorTrack`, `SubTimelineClip`, composite timers with scale and offset (`Nesting.md`). | BL. |
 | Clip extrapolation | Not a documented feature. | Hold, loop, ping-pong, pre and post (`ClipLocalTimeSystem.cs`). | BL. |
 | Direction and rewind | Per-step direction and per-playback reverse flag. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. | Reverse clock; swept crossings neither rewind nor re-fire on backward movement (`Runtime.md`). | Tl, on paper. I did not test Tl rewind here. |
-| Determinism | Fixed merge order; the kinds samples print a hash equal to the .NET run (KINDS.md, "Samples"). | Integer `DiscreteTime`, activation generations, ordered crossings. No cross-host hash claim in the docs. | Tl has the cross-host receipt. |
+| Determinism | Fixed merge order; the kinds samples print a hash equal to the .NET run ([USING-PLAIN-CSHARP.md](USING-PLAIN-CSHARP.md), "How the two hosts agree"). | Integer `DiscreteTime`, activation generations, ordered crossings. No cross-host hash claim in the docs. | Tl has the cross-host receipt. |
 | Networking | No netcode integration. | Timeline groups run in server, local-simulation and client-simulation worlds; no rollback feature in the docs. | BL has world coverage; neither has a rollback story I could find. |
 | Game-code input | `KindPulses<K>` from any system, merged in a deterministic order. | Enable and request components on the director (`TimerActivation`). | Tl for pulses. |
 | Hosts | .NET host and Unity host from one library; 0 B allocation per warm step. | Unity only. | Tl. |
-| Requirements | Unity 7 editor, 7000.0.0a22 or newer (CI runs the newest alpha), Entities. | Unity 7000.0.0a11 or newer, `com.unity.timeline` 6.7.0, `com.bovinelabs.core` 2.0.0-pre.7, Entities 6.7.0 (`package.json`). | Tie. |
+| Requirements | The newest Unity 7 editor, Entities. | Unity 7000.0.0a11 or newer, `com.unity.timeline` 6.7.0, `com.bovinelabs.core` 2.0.0-pre.7, Entities 6.7.0 (`package.json`). | Tie. |
 
 ## Cost model: why the numbers come out this way
 
@@ -287,7 +292,7 @@ Read these before using any ratio.
    owner against one for Tl), but I did not measure bytes or chunk
    occupancy.
 8. **Features are compared from documentation and source reading.** I did not
-   run BL's sample scene, its tests, or the Tl Timeline bridge.
+   run BL's sample scene, its tests, or Tl's Timeline baking.
 9. The BL snapshot I read is a single commit (`9f0de90`, 2026-10-26); I
    could not see its history.
 
@@ -295,8 +300,7 @@ Read these before using any ratio.
 
 Pick the BovineLabs Timeline when:
 
-- Designers need to author in the Unity Timeline window with live preview
-  of the DOTS state, nested timelines, authored cross-fades between clips,
+- Designers need nested timelines, authored cross-fade curves between clips,
   clip extrapolation, or authored cue ordering.
 - The number of simultaneously live timeline instances is in the hundreds or
   low thousands, so the per-instance plumbing cost is small next to your
@@ -311,8 +315,7 @@ Pick Tl kinds when:
   pulses from physics next to damage pulses from a clip).
 - You need the same library to run in a .NET host and in Unity with equal
   results, zero allocation per warm step, and a deterministic merge order.
-- You can accept authoring from json or the Timeline bridge, and a young
-  package.
+- You can accept a young package.
 
 Neither is a drop-in replacement for the other: the data models differ (an
 entity per clip against a buffer per kind), so a switch means re-authoring

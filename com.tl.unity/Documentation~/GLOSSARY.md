@@ -10,7 +10,7 @@
 
 **Combine**: the kind function that merges two values into one. Sum is the usual choice. A priority rule (the higher priority wins) is the other.
 
-**Apply**: the kind function that writes the combined value into the entity's data (a position, a health number, a bag). It runs once per tick for each kind that has something to say.
+**Apply**: the kind function that writes the combined value into the entity's data (a position, a health number, a bag). It runs once per tick for each kind that has something to say, or once per pulse for a kind with `Mode = Each`.
 
 **Feeder**: the track function that reads a clip and gives a kind its value for this tick. It is marked `[Feeds(...)]`.
 
@@ -20,7 +20,7 @@
 
 **Channel**: a lane for timelines on one entity. Only one timeline plays per channel: starting another one on the same channel replaces the first. "None" means the timeline is on no channel and several can play at once. Names come from Project Settings > Tl.
 
-**Tick**: one step of Tl's clock. The default is 60 ticks per second (Project Settings > Tl). Clips are rounded to whole ticks when they bake.
+**Tick**: one step of Tl's clock. There are 60 ticks per second (Project Settings > Tl shows the rate). Clips are rounded to whole ticks when they bake.
 
 **Pulse**: a one-time effect at an instant: when a clip starts, when it ends, at a marker, or sent by game code. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 

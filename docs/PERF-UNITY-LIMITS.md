@@ -1,19 +1,23 @@
 # Why the Unity timeline frame is not 10x faster (yet)
 
-A self-contained brief for a reviewer who wants to try. It says what was measured, what the time is spent on, why a further 10x on the whole Unity frame is not reachable by tuning the current design, and which design changes could get closer. Every number names the commit it was measured at and whether a second agent reproduced it.
+A study of the Unity frame as it was at tl.unity `c4d88a6` (November 2026): what was measured, what the time was spent on, why a further 10x was not reachable by tuning that design, and which design changes could get closer. Every number names the commit it was measured at and whether a second agent reproduced it.
 
-Repositories: `IAFahim/tl` (the engine, plain .NET) and `IAFahim/tl.unity` (the Unity ECS host, package `com.tl.unity`). Tracking issue: IAFahim/tl#647. Merged work: IAFahim/tl#648 (tl `63d0d16d`), IAFahim/tl.unity#40 (tl.unity `c4d88a6`).
+**Since then:** two of the design changes of section 8 were made. Kinds with `Associative` or a named `Combine` read their values from tables instead of from feeders (IAFahim/tl#655). In the packed engine (IAFahim/tl#758, IAFahim/tl.unity#108) a loop wrap no longer touches the playback. Kinds scheduled through `TimelineJobs.Fused` run on it. The whole step went from 6.30 to 0.22 ms at 50,000 entities x 100 playbacks and from 0.603 to 0.080 ms at 10,000 x 40 (Unity 7000.0.0b2, same machine, 11 workers, `179c0bf` against `06a87de`, a second agent's run agrees). At a million entities with 2 to 4 playbacks it is 3.4x to 4.5x, because reading and writing the game's own components is most of what remains. [KINDS.md](KINDS.md), "Packed rows", describes it.
+
+The rest of this page still describes the **exact path**: the generated `TlKindSystem`, a system's own `TimelineJobs.<System>` jobs, and rows that can't pack.
+
+Repositories: `IAFahim/tl` (the engine, plain .NET) and `IAFahim/tl.unity` (the Unity ECS host, package `com.tl.unity`). Issue: IAFahim/tl#647 (closed). Merged work: IAFahim/tl#648 (tl `63d0d16d`), IAFahim/tl.unity#40 (tl.unity `c4d88a6`).
 
 Since IAFahim/tl#652, spans are no longer kind entries: kind jobs read them from a load-time table, and the span-entry cache of sections 5 and 7 (`KindEntryCache`, `KindIndex.TickStamp`, `WindowSteps`) is gone. Sections 3 to 7 record the design as measured at `c4d88a6`; item 4 of section 8 has the new numbers.
 
-## 1. Short answer
+## 1. Short answer (at `c4d88a6`)
 
-- The **timeline step** in Unity is already about 11x faster than before at long timelines (20,000 characters x 200 playbacks, 3,000-tick timelines: 2.84 -> 0.25 ms per frame). That is the part comparable to the .NET result.
-- The **whole Unity frame** is 2.2x to 4.5x faster (4.74 -> 2.20 ms at 120-tick timelines, 4.54 -> 1.00 ms at 3,000-tick timelines). It cannot reach 10x with the current design because two costs are not timeline overhead but the work the game asks for:
+- The **timeline step** in Unity was about 11x faster than before at long timelines (20,000 characters x 200 playbacks, 3,000-tick timelines: 2.84 -> 0.25 ms per frame). That is the part comparable to the .NET result.
+- The **whole Unity frame** was 2.2x to 4.5x faster (4.74 -> 2.20 ms at 120-tick timelines, 4.54 -> 1.00 ms at 3,000-tick timelines). It could not reach 10x with that design because two costs are not timeline overhead but the work the game asks for:
   1. **Kind events**: every clip start, clip end and loop wrap must add or remove an entry in the character's kind buffers. At 120-tick timelines that is about 100,000 events per frame.
   2. **Per-frame feeder evaluation**: every active span clip runs the user's feeder method every frame (about 500,000 calls per frame in the benchmark), whatever the timeline length.
-- The .NET 8x to 164x figures measure a different workload: plain timeline stepping with no kinds and no feeders, on one thread. The .NET kinds path is not lazy yet (stage A2).
-- 10x on the whole frame needs at least one of: feeders evaluated only when their inputs change, loop wraps that are not events, or a storage layout that is not one heap block per character per buffer. Each changes semantics, public API or the data layout (section 8).
+- The .NET 8x to 164x figures measure a different workload: plain timeline stepping with no kinds and no feeders, on one thread. The .NET kinds path was not lazy (stage A2).
+- 10x on the whole frame needed at least one of: feeders evaluated only when their inputs change, loop wraps that are not events, or a storage layout that is not one heap block per character per buffer. Each changes semantics, public API or the data layout (section 8).
 
 ## 2. Setup
 
@@ -85,7 +89,7 @@ Unity's eager kind tick at 20,000 x 200 takes 2.6 to 2.8 ms on 11 workers. The .
 | Change detection | Not needed | Kind jobs trust per-entry caches only when the chunk's `Playback` change version and the index identity match this frame's tick stamp (`KindIndex.TickStamp`) |
 | Compiler | RyuJIT (.NET 10 `Vector128`) or netstandard2.1 scalar | Burst (AVX2 in the Editor JIT) |
 
-## 5. Where the Unity frame time goes now
+## 5. Where the Unity frame time went
 
 ### 5.1 Event and entry counts (20,000 x 200)
 
@@ -147,9 +151,19 @@ Dropped (measured, below a 3 % kill rule or worse):
 | BovineLabs Timeline's model (one entity per clip, per-frame clip time, top-4 weighted blend) | estimated tens of ms at this scale and not deterministic in entry order |
 | Chunk-level skipping | every chunk has due rows every frame at 100 to 200 playbacks per character |
 
-## 8. Where a 10x might come from (open, ranked by expected gain)
+## 8. Where a 10x might come from (ranked by the gain expected then)
 
-Each item lists what it would change and what it would break. The hard constraints are in section 9.
+Each item lists what it would change and what it would break. The hard constraints are in section 9. What became of each:
+
+| Item | State |
+| --- | --- |
+| 1 | Done another way. A kind with `Associative` or a named `Combine`, whose feeders read only the frame, has its values precomputed per timeline tick (IAFahim/tl#655), so its feeders do not run in a frame at all. Feeders that read the entity's own data still run every frame. |
+| 2 | Done for packed rows. They store their phase against one clock per timeline. |
+| 3 | Partly done. A packed chunk has its own block with a look-ahead window or cells. The `DynamicBuffer<Playback>` contract stayed. |
+| 4 | Done in IAFahim/tl#652. |
+| 5 | Not done. The tick is still its own job. Kind systems that share no written data run in one pass over the chunks (`TimelineJobs.Fused`). |
+| 6 | Dropped with the cache it was for (IAFahim/tl#652). |
+| 7 | Replaced. The .NET kinds path runs on the same packed engine (IAFahim/tl#758). |
 
 1. **Change-driven span evaluation.** Re-evaluate a span feeder only when its inputs change: the clip (start/end, blend), the direction, the row columns and lookups it reads. Needs generator analysis of each feeder (which `Frame` members and columns it reads; anything tick-dependent such as `Progress` stays per frame) and change versions on the columns it reads. Potential: kinds 0.75 -> about 0.1 ms at duration 3000, which alone is close to 10x on that frame. Risk: feeders that read through `ComponentLookup` or shared context cannot be proven unchanged cheaply; must stay bit-identical.
 2. **Loop wraps that are not events.** Store ticks modulo the timeline duration (`stored = (tick - clock) mod duration`) so a wrap with no kind edge needs no step, no re-encode and no cache refresh. About a third of the events at duration 120. Changes `TimelineTicks.Real` (needs the duration) and every reader.
@@ -189,9 +203,9 @@ History:
 - tl.unity commits: `4169cda` (lazy rows), `4fbb739` (SIMD scan, entry cache), `7f88eba` (enabled masks, per-world stamp), `7b806c1` (rows losing `PlaybackDue`), `8f47456` (inline step lookup), `4a69d46` (step resolved once), `c4d88a6` (cache tied to its index, review fixes)
 - Method notes (profiling Burst with `perf`, decomposition with a `SharedStatic` switch, change-version trust, what did not help): IAFahim/unity-cli-skill `skills/unity-cli-field-notes/references/burst-performance.md`
 
-## 11. Worker scaling and the slot-walk skips (2026-11-26, Unity 7000.0.0a21)
+## 11. Worker scaling and the slot-walk skips (2026-11-26, Unity 7000.0.0a21, exact path)
 
-`eng/worker-scaling.sh` (workflow `worker-scaling.yml`, work branch only) runs `OwnerScaleBench` at 20,000 rows x 200 playbacks with `-job-worker-count` 1, 5 and 11, alternating a base build and the head build in each run. Medians of 256 frames, ms.
+`eng/worker-scaling.sh` (workflow `worker-scaling.yml`, started by hand) runs `OwnerScaleBench` at 20,000 rows x 200 playbacks with `-job-worker-count` 1, 5 and 11, alternating a base build and the head build in each run. Medians of 256 frames, ms.
 
 Before the change (ba011a0, three runs agree): the kind jobs were 97 % of the frame. Lazy duration 3000 was 22.5 ms total on 1 worker and 7.0 ms on 11; the lazy tick alone was 0.58 ms and 0.21 ms. The tick scales about 80 to 90 % per added worker up to 5 workers and flattens past the 6 physical cores. c4d88a6, where section 3.2 was measured, no longer compiles on a21 (`UnityEngine.TypeManagerV2` is gone), so the 0.75 ms kinds figure there cannot be re-measured.
 
@@ -208,5 +222,5 @@ A/B against 5a15151 (run 45742181282, two runs, kind ms, base -> head):
 
 A second A/B (run 45745441638, same base, head 20e47bd) gave, on 1 worker: eager d=120 22.1, 24.5 -> 18.2, 15.6; lazy d=120 15.2, 26.7 -> 17.0, 17.3; eager d=3000 30.7, 33.9 -> 32.2, 37.9; lazy d=3000 26.7, 30.2 -> 31.0, 35.3.
 
-Hashes are equal in every cell for both arms in both runs (d=120 475C30B6054A7D25, d=3000 73B879360C251716), allocation 0 B, and the EditMode and PlayMode suite passes on 62015b4 and 20e47bd. Over the four 1-worker samples per arm, the median kind time drops about 30 % for eager and about 18 % for lazy at duration 120; at duration 3000 the medians are within noise (eager 32.4 vs 32.5 ms, lazy 31.1 vs 29.6 ms). Samples of the same build vary up to 3x between runs on this runner, including at 5 and 11 workers, so only the duration 120 gain is supported. What is left is the Locomotion feeder itself, evaluated for every live span every frame (section 8 item 1).
+Hashes are equal in every cell for both arms in both runs (d=120 475C30B6054A7D25, d=3000 73B879360C251716), allocation 0 B, and the EditMode and PlayMode suite passes on 62015b4 and 20e47bd. Over the four 1-worker samples per arm, the median kind time drops about 30 % for eager and about 18 % for lazy at duration 120; at duration 3000 the medians are within noise (eager 32.4 vs 32.5 ms, lazy 31.1 vs 29.6 ms). Samples of the same build vary up to 3x between runs on this runner, including at 5 and 11 workers, so only the duration 120 gain is supported. What was left is the Locomotion feeder itself, evaluated for every live span every frame (section 8 item 1).
 
