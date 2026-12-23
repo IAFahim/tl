@@ -64,6 +64,8 @@ public sealed unsafe class UseTests
             _tolls.Drain();
         }
 
+        public void Reload() => _world.Reload(Library);
+
         public (Tally[], int[], int[]) Look() => ([.. Tallies], [.. Bag], [.. Enumerable.Range(0, Rows).Select(Players.CountOf)]);
 
         public void Dispose()
@@ -331,5 +333,97 @@ public sealed unsafe class UseTests
         Assert.Throws<ObjectDisposedException>(buffer.Resume);
         game.Step();
         using var next = new RewindBuffer(game.Players, 5);
+    }
+
+    [Fact]
+    public void TheBufferHoldsExactlyAsManyTicksAsAskedFor()
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 7).Keep(game.Tallies).Keep(game.Bag);
+        var seen = Play(game, buffer, 30);
+        Assert.Equal((23L, 30L), (buffer.Oldest, buffer.Latest));
+        Assert.False(buffer.GoTo(22));
+        Assert.True(buffer.GoTo(23));
+        Same(seen[23], game.Look());
+    }
+
+    [Fact]
+    public void AChangedLibraryHoldsTheWorldInThePresentUntilTheNextRecord()
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Tallies).Keep(game.Bag);
+        var seen = Play(game, buffer, 20);
+        game.Reload();
+        Assert.False(buffer.GoTo(10));
+        Same(seen[20], game.Look());
+        Assert.True(buffer.GoTo(20));
+        Assert.False(buffer.Looking);
+        game.Step();
+        buffer.Record();
+        Assert.Equal((21L, 21L), (buffer.Oldest, buffer.Latest));
+    }
+
+    [Fact]
+    public void AnotherParameterTableOfTheSameSizeTakesOverTheHistory()
+    {
+        using var game = new Game();
+        using var first = new ParamTable(3, 2, 300);
+        using var second = new ParamTable(3, 2, 300);
+        game.Players.Params = first.Rows;
+        using var buffer = new RewindBuffer(game.Players, 100);
+        for (var t = 1; t <= 20; t++)
+        {
+            if (t == 11) game.Players.Params = second.Rows;
+            (t < 11 ? first : second).ValuesOf(7)[1] = t;
+            game.Step(false);
+            buffer.Record();
+        }
+        Assert.Equal(0, buffer.Oldest);
+        foreach (var tick in new[] { 15, 10, 4, 12 })
+        {
+            Assert.True(buffer.GoTo(tick));
+            Assert.Equal((tick, 10), (second.ValuesOf(7)[1], first.ValuesOf(7)[1]));
+        }
+        buffer.Return();
+        Assert.Equal((20, 10), (second.ValuesOf(7)[1], first.ValuesOf(7)[1]));
+    }
+
+    [Fact]
+    public void AParameterTableOfAnotherSizeStartsTheBufferAgain()
+    {
+        using var game = new Game();
+        using var small = new ParamTable(3, 2, 300);
+        using var large = new ParamTable(3, 2, 600);
+        using var buffer = new RewindBuffer(game.Players, 100);
+        Play(game, buffer, 10);
+        game.Players.Params = small.Rows;
+        Play(game, buffer, 1);
+        Assert.InRange(buffer.Oldest, 10, 11);
+        Play(game, buffer, 9);
+        game.Players.Params = large.Rows;
+        Play(game, buffer, 1);
+        Assert.InRange(buffer.Oldest, 20, 21);
+        Assert.False(buffer.GoTo(15));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AViewTakenBeforeGoingBackShowsThePast(bool packed)
+    {
+        using var game = new Game(packed);
+        using var buffer = new RewindBuffer(game.Players, 100);
+        for (var i = 0; i < Rows; i++) game.Players.Start(i, 1, (ushort)(i % 9));
+        for (var t = 0; t < 40; t++) { game.Step(false); buffer.Record(); }
+        var view = game.Players.View;
+        ushort At(int entity) => view.SlotOf(entity, 0)->Tick;
+        var now = Enumerable.Range(0, Rows).Select(At).ToArray();
+        for (var back = 1; back <= 8; back++)
+        {
+            Assert.True(buffer.GoTo(40 - back));
+            for (var i = 0; i < Rows; i++) Assert.Equal((now[i] + 9 - back) % 9, At(i));
+        }
+        buffer.Return();
+        Assert.Equal(now, Enumerable.Range(0, Rows).Select(At));
     }
 }
