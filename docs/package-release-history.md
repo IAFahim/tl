@@ -11,6 +11,7 @@ v4.0.0-preview.4: a new engine and three new packages. Update `Tl.CSharp`, `Tl.B
 - New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline.
 - Fixed: a pulse of a playback that starts and turns or pauses, pulses across a library reload, rewinding across `Next`, and restoring an image saved before the first tick.
 - New guide to the everyday tasks in .NET: docs/using-dotnet.md.
+- `tl` runs on the newest .NET you have. Before, it couldn't bake a game built for .NET 11, and didn't start without .NET 10.
 - `tl` finds tracks without settings, and says what a scene run skips.
 - Every package page has an icon and links that work. `Tl.Runtime`, `Tl.OnDemand` and `Tl.Rewind` have symbol packages.
 - Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.

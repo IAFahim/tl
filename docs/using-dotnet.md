@@ -112,7 +112,7 @@ public struct Struck { public int Amount; }
 }
 ```
 
-[JSON format](https://github.com/IAFahim/tl/blob/main/docs/json-format.md) has every key. `tl --json --assembly bin/Release/net10.0/Arena.dll` lists the types and fields you can write.
+[JSON format](https://github.com/IAFahim/tl/blob/main/docs/json-format.md) has every key. `tl --json --assembly <path>/Arena.dll` lists the types and fields you can write.
 
 ## The loop
 
@@ -398,10 +398,11 @@ Look the timeline numbers up again after a reload that added or removed one. Reb
 
 ```sh
 dotnet run -c Release
-tl inspect bin/Release/net10.0/game.tlib attack --pulses
+dotnet build -c Release -o bin/game
+tl inspect bin/game/game.tlib attack --pulses
 ```
 
-The second command lists each one-shot of `attack` with its tick, kind and method. `tl decode game.tlib -o folder --assembly Arena.dll` turns a library back into JSON, and `tl run` plays a [scene file](https://github.com/IAFahim/tl/blob/main/docs/json-format.md) and prints a hash of the result, which is handy in a test.
+The last command lists each one-shot of `attack` with its tick, kind and method. `tl decode game.tlib -o folder --assembly Arena.dll` turns a library back into JSON, and `tl run` plays a [scene file](https://github.com/IAFahim/tl/blob/main/docs/json-format.md) and prints a hash of the result, which is handy in a test.
 
 ## What a track method can ask
 
