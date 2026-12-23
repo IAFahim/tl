@@ -178,7 +178,7 @@ namespace Tl.Unity
         internal UnsafeList<EntityQuery> Sets;
         internal UnsafeList<RewindGrave> Graves;
         internal RewindBlock** Blocks;
-        internal int BlockCount, BlockRoom, Loose, Holes;
+        internal int BlockCount, BlockRoom, Loose, Holes, Emptied;
         internal int** Ids;
         internal RewindFrame* Frame;
         internal long Bytes;
