@@ -12,6 +12,7 @@ These run timelines with kinds on the packed engine. Each folder has a README wi
 | `KindDuel` | Two revisions of `KindShape`, run in turn in one process so that both see the same noise: `python3 benchmarks/KindDuel/duel.py 3463954 HEAD`. `--help` lists the options. The test-machine figures in `docs/perf-progress.md` come from it |
 | `KindFeatures` | What each feature costs, against the per-slot rules or another build, with every written byte compared. The per-feature table in `docs/perf-progress.md` comes from it |
 | `KindSystems` | Few and many kinds per system, game pulses and kind groups, with the NativeAOT twin `KindSystems.Aot`. Its README holds figures of the engine before |
+| `Memory` | Where every byte of an entity goes, checked against what the system says was allocated, and what recording, going back, returning and replaying cost next to a full snapshot: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes 10000x4` or `-- rollback` |
 | `ParamsFed` | What a clip field that takes its value per entity costs (#692), with hash-checked arms |
 
 ## Other parts of tl that still exist
