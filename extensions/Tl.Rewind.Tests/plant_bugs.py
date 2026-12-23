@@ -66,7 +66,7 @@ BUGS = [
     ("RewindBuffer.cs", "        if (_late) return;\n", ""),
     ("RewindBuffer.cs", "(tick == Latest ? Newest : tick) % _ring", "tick % _ring"),
     ("RewindBuffer.cs", "        else if (Gone || !Aim() || Stale && tick != Latest) return false;\n", ""),
-    ("RewindBuffer.cs", "        if (Stale || !Aim())\n", "        if (false)\n"),
+    ("RewindBuffer.cs", "        if (Stale || !Aim())\n", "        if (_ring < 0)\n"),
     ("RewindBuffer.cs", "_columns.Exists(column => column.Same((byte*)at, bytes))", "_columns.Exists(column => column.Type == type)"),
     ("RewindBuffer.cs", " || swapped && _columns[i].Own", ""),
     ("RewindSlots.cs", "        Learn();\n", "        if (_count == 0) Learn();\n"),

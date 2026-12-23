@@ -1,4 +1,4 @@
-#if NET
+#if NET || TL_SIMD
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 #endif
@@ -14,10 +14,10 @@ internal static unsafe class PackKernels
     internal static void Ramp(int* to, int duration, int now, int from, bool backward)
     {
         var i = 0;
-#if NET
+#if TL_SIMD
         if (Vector256.IsHardwareAccelerated)
         {
-            var at = Vector256<int>.Indices + Vector256.Create(now);
+            var at = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7) + Vector256.Create(now);
             var wrap = Vector256.Create(duration);
             var start = Vector256.Create(backward ? from + duration - 1 : from);
             for (; i <= duration - 8; i += 8, at += Vector256.Create(8))
@@ -59,7 +59,7 @@ internal static unsafe class PackKernels
         else Ahead<long>(starts, count, in word, spans, row);
     }
 
-#if NET
+#if TL_SIMD
     [MethodImpl(Inline)]
     static Vector512<ushort> Top<T>(Vector512<ushort> best, Vector512<ushort> next, Vector512<ushort> rank)
     {
@@ -89,7 +89,7 @@ internal static unsafe class PackKernels
     static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row)
     {
         int second = word.Second, third = word.Third, key = word.Key;
-#if NET
+#if TL_SIMD
         if (Avx512BW.IsSupported)
         {
             var sums = Vector512.Create(word.Sums);
@@ -160,7 +160,7 @@ internal static unsafe class PackKernels
     [MethodImpl(Optimized)]
     internal static void Ahead(int* starts, int count, float* spans, float* row)
     {
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             for (var i = 0; i < Ticks; i += 16)
@@ -189,7 +189,7 @@ internal static unsafe class PackKernels
     [MethodImpl(Optimized)]
     internal static void TurnAll(ushort* rows, byte* window, int stride, int count)
     {
-#if NET
+#if TL_SIMD
         if (Avx2.IsSupported)
         {
             for (var field = 0; field < 4; field++)
@@ -208,7 +208,7 @@ internal static unsafe class PackKernels
             for (var field = 0; field < 4; field++) *(ushort*)(lane + field * 128) = row[field * Ticks + j];
     }
 
-#if NET
+#if TL_SIMD
     [MethodImpl(Inline)]
     static void Block(ushort* from, byte* to, nint stride, int count)
     {
@@ -248,7 +248,7 @@ internal static unsafe class PackKernels
     static void Gather<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             var sums = Vector256.Create(word.Sums);
@@ -333,7 +333,7 @@ internal static unsafe class PackKernels
     [MethodImpl(Inline)]
     internal static void Line(ulong* from, ulong* to)
     {
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             for (var i = 0; i < 16; i += 4) Vector256.Load(from + i).Store(to + i);
@@ -348,7 +348,7 @@ internal static unsafe class PackKernels
     {
         var lane = (ushort*)record + (ushort)mark;
         var has = 0ul;
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             var bits = Vector256.Create((ushort)(mark >> 16));
@@ -364,7 +364,7 @@ internal static unsafe class PackKernels
     internal static ulong Equal(ushort* lane, ushort value)
     {
         var mask = 0ul;
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             for (var i = 0; i < Lanes; i += 16) mask |= (ulong)Vector256.Equals(Vector256.Load(lane + i), Vector256.Create(value)).ExtractMostSignificantBits() << i;
@@ -380,7 +380,7 @@ internal static unsafe class PackKernels
     {
         var scale = f->Scale;
         var mask = f->Mask;
-#if NET
+#if TL_SIMD
         if (Vector256.IsHardwareAccelerated && Pop(rows) > 7)
         {
             var first = words + f->Ref[0];
@@ -438,7 +438,7 @@ internal static unsafe class PackKernels
     [MethodImpl(Optimized)]
     internal static void Look(ushort* lane, byte* table, int size, int* to)
     {
-#if NET
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             for (var i = 0; i < Lanes; i += 8)

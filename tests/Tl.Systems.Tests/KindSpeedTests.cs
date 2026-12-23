@@ -114,8 +114,7 @@ public sealed unsafe class KindSpeedTests
             Assert.Equal(-5, health[0].Value);
             if (loop)
             {
-                world.Tick(players, false);
-                world.Tick(players, false);
+                for (var step = 0; step < 3; step++) world.Tick(players, false);
                 _ = kinds.PulseHitsOf(kinds.IndexOf("KindGame.StatChange"));
                 Assert.Equal(1, stat->Length[0]);
                 Assert.Equal(0, stat->Provenance(0, 0).Tick);
@@ -237,7 +236,7 @@ public sealed unsafe class KindSpeedTests
         Assert.Equal(slow.Stamina[0].Value, fast.Stamina[0].Value);
         fast.Players.Reverse(0, Jump, true);
         slow.Players.Reverse(0, Jump, true);
-        for (var s = 1; s <= 4; s++)
+        for (var s = 1; s <= 5; s++)
         {
             fast.Step();
             slow.Step();

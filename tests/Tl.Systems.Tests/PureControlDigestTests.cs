@@ -48,7 +48,7 @@ public sealed class PureControlDigestTests
     static FieldInfo StoreField(string name) => typeof(KindStore).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     [Theory]
-    [InlineData("Returned", 0)]
+    [InlineData("Returned", 14)]
     [InlineData("Parked", 3)]
     [InlineData("Handed", 31)]
     public void PromotionCreditsOnlyCrossingsAndTheForwardBegin(string motion, int expected)
@@ -150,7 +150,8 @@ public sealed class PureControlDigestTests
                 if (step is 4 or 5 or 6) Assert.Equal(100, health);
                 if (step == 5) Assert.Equal((ushort)3, table.View.SlotOf(0, 0)->Tick);
                 if (step == 10) Assert.Equal((ushort)2, table.View.SlotOf(0, 0)->Timeline);
-                if (step == 13)
+                if (step == 13) Assert.Equal(((ushort)2, (ushort)0), (table.View.SlotOf(0, 0)->Timeline, table.View.SlotOf(0, 0)->Tick));
+                if (step == 14)
                 {
                     var slot = table.View.SlotOf(0, 0);
                     Assert.Equal(((ushort)1, (ushort)7), (slot->Timeline, slot->Tick));
@@ -175,16 +176,16 @@ public sealed class PureControlDigestTests
     }
 
     [Theory]
-    [InlineData(0, 0x46C3A144CA694A55UL)]
-    [InlineData(1, 0xF9CFD126001C22B4UL)]
-    [InlineData(2, 0xAAB1444C41377584UL)]
-    [InlineData(3, 0x208479AC0FE21F60UL)]
-    [InlineData(4, 0xFA1F0FA309C3C59FUL)]
-    [InlineData(5, 0x2F2EC7E83945565FUL)]
-    [InlineData(6, 0xA68AC080F87DA2DDUL)]
-    [InlineData(7, 0x1BC545887B96745BUL)]
-    [InlineData(8, 0xAB00EF7042E8A1E6UL)]
-    [InlineData(9, 0x365950448844247EUL)]
+    [InlineData(0, 0x254AFAB410B27D9FUL)]
+    [InlineData(1, 0xBCBBA053126DB6F7UL)]
+    [InlineData(2, 0xEA6C234CEB108D37UL)]
+    [InlineData(3, 0x8EE25F112B25D212UL)]
+    [InlineData(4, 0xC7322EFB6F816E6BUL)]
+    [InlineData(5, 0xECEB86588119DB6BUL)]
+    [InlineData(6, 0xE5C6C368586A1F33UL)]
+    [InlineData(7, 0xF277B5EBE4FE9FE0UL)]
+    [InlineData(8, 0x7081DC8213ABA316UL)]
+    [InlineData(9, 0x94E20CAE6D04E6DBUL)]
     public void EachUnityControlScriptHashesLikeThePinnedDotNetDigest(int control, ulong pinned)
     {
         var controls = Host.Value.GetType("KindPure.PureControls", true)!;

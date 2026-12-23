@@ -400,7 +400,7 @@ public sealed unsafe class RebindLaws
                         }
                         Assert.Equal(before.Timeline, after.Timeline);
                         Assert.Equal(before.Channel, after.Channel);
-                        Assert.Equal(before.Rate == 16 ? 0 : before.Rate, after.Rate == 16 ? 0 : after.Rate);
+                        Assert.Equal(before.Rate, after.Rate);
                         const PlaybackFlags preserved = PlaybackFlags.Paused | PlaybackFlags.Ended | PlaybackFlags.Reverse;
                         Assert.Equal(before.Flags & preserved, after.Flags & preserved);
                         if (before.Rate == 0 || before.Rate == 16 || (before.Flags & (PlaybackFlags.Paused | PlaybackFlags.Ended)) != 0)
@@ -433,7 +433,6 @@ public sealed unsafe class RebindLaws
             for (var e = 0; e < entities; e++) pInp[e] = new PlainInput { Mult = 1 };
 
             var plainWarmup = 2 + rng.NextInt(8);
-            var turned = new bool[entities];
             for (var step = 0; step <= plainWarmup + 6; step++)
             {
                 if (step == plainWarmup)
@@ -460,8 +459,6 @@ public sealed unsafe class RebindLaws
                 {
                     for (var e = 0; e < entities; e++)
                     {
-                        entityMayFireOnReload[e] = turned[e];
-                        anyMayFireOnReload |= turned[e];
                         preStarts[e] = sBase[e].Starts;
                         preEnds[e] = sBase[e].Ends;
                         preMarkers[e] = sBase[e].Markers;
@@ -487,10 +484,6 @@ public sealed unsafe class RebindLaws
 
                 new PlainFuzzSystem { Motion = mBase, Stats = sBase, Input = pInp, Requests = wBase.Requests(pBase), Cues = cBase.Writer }.Run(wBase, pBase, true);
                 new PlainFuzzSystem { Motion = mGlide, Stats = sGlide, Input = pInp, Requests = wGlide.Requests(pGlide), Cues = cGlide.Writer }.Run(wGlide, pGlide, true);
-
-                for (var e = 0; step == plainWarmup - 1 && e < entities; e++)
-                    for (var si = 0; si < pBase.CountOf(e); si++)
-                        turned[e] |= (pBase.SettledSlots(e)[si].Phase & 0x40) != 0 || pBase.SettledSlots(e)[si].Rate > 16;
 
                 wBase.Advance(pBase, true);
                 wGlide.Advance(pGlide, true);

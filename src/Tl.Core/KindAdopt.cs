@@ -97,7 +97,10 @@ public sealed unsafe partial class KindStore
 
     KindCrossing* Copies(int entity, out int samples)
     {
-        var row = _sampled ? Row(entity) : default;
+        samples = 0;
+        if (!_sampled) return null;
+        using var held = Hold();
+        var row = _crossings.Get((uint)entity + 1);
         samples = row.Count;
         return samples == 0 ? null : row.Items;
     }
@@ -174,17 +177,30 @@ public sealed unsafe partial class KindStore
         var bit = 1ul << entity;
         if (due > ushort.MaxValue) { c->Finite &= ~bit; return; }
         c->Finite |= bit;
-        c->Due[entity & 63] = (ushort)(_players.DenseClock + step * due);
+        c->Due[entity & 63] = (ushort)(_players.DenseClock + _packLead + step * due);
     }
 
     bool Redue(int entity, int step)
     {
-        var slots = _players.SlotsOf(entity);
-        var due = (_sides[entity >> 6].Fixed >> entity & 1) != 0 ? 1 : Never;
         Settle(entity);
-        for (int i = 0, n = _players.CountOf(entity); i < n; i++) due = Math.Min(due, Wait(slots + i, step));
-        SetDue(_chunks + (entity >> 6), entity, due, step);
-        return due == 1;
+        var slots = _players.SlotsOf(entity);
+        int n = _players.CountOf(entity), due = Never;
+        bool stays = _packLead == 0, acts = false, back = step < 0;
+        for (var i = 0; i < n; i++)
+        {
+            var s = slots + i;
+            var wait = Wait(s, step);
+            due = Math.Min(due, wait);
+            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (_pack->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Outside) != 0 : wait == 1;
+        }
+        for (var i = 0; stays && i < n; i++)
+        {
+            if (!acts && Shows(slots + i)) continue;
+            PlaybackRules.Turn(ref slots[i], true);
+            if (_players.Stirred != null) _players.Stirred[entity >> 6] |= 1ul << entity;
+        }
+        SetDue(_chunks + (entity >> 6), entity, stays ? due : due - 1, step);
+        return acts;
     }
 
     [MethodImpl(Inline)]
@@ -261,43 +277,6 @@ public sealed unsafe partial class KindStore
         return true;
     }
 
-    [MethodImpl(Optimized)]
-    bool Flip(int entity, int step)
-    {
-        var p = _pack;
-        var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), due = Never;
-        var back = step < 0;
-        for (var i = 0; i < n; i++)
-        {
-            var s = slots + i;
-            if (s->Timeline == 0) continue;
-            var t = s->Timeline - 1;
-            var reverse = s->Flags != 0;
-            if (((int)(s->Flags & ~Reverse) | s->Rate ^ 16 | s->Phase ^ PlaybackRules.Owes) != 0 || p->Duration[t] == 0 || p->First[reverse ? t + p->Timelines : t] == 0) return false;
-            int calm = p->CalmOf(t, reverse, s->Tick, back);
-            if (calm < 2 || ((p->EdgeOf(t, reverse, s->Tick, back) | p->EdgeOf(t, reverse, Beside(s, back), back)) & (PackEdge.Outside | PackEdge.Idles | PackEdge.Ties)) != 0) return false;
-            due = Math.Min(due, calm == ushort.MaxValue ? Never - 1 : calm);
-        }
-        if (due == Never) return false;
-        var c = _chunks + (entity >> 6);
-        for (var i = 0; i < c->Columns; i++)
-        {
-            var s = slots + i;
-            var cell = Empty;
-            if (i < n && s->Timeline != 0)
-            {
-                cell = Take(p, s->Timeline - 1, s->Flags != 0, s->Tick);
-                s->Tick = Beside(s, back);
-                s->Phase = 0;
-                Take(p, s->Timeline - 1, s->Flags != 0, s->Tick);
-            }
-            Lay(c->Cells, i, entity, cell);
-        }
-        SetDue(c, entity, due, step);
-        return true;
-    }
-
     [MethodImpl(Inline)]
     ushort Beside(Playback* s, bool back)
     {
@@ -311,56 +290,6 @@ public sealed unsafe partial class KindStore
         var at = column * 64 + (entity & 63);
         if (_pack->Wide) ((int*)cells)[at] = cell;
         else ((ushort*)cells)[at] = (ushort)cell;
-    }
-
-    [MethodImpl(Optimized)]
-    void Flop(PackChunk* c, PackSide* d, int word)
-    {
-        for (var bits = d->Flips; bits != 0; bits &= bits - 1)
-        {
-            var e = (word << 6) + Tz(bits);
-            var slots = _players.SlotsOf(e);
-            for (int i = 0, n = _players.CountOf(e), at = e & 63; i < n; i++, at += 64)
-            {
-                if (slots[i].Phase == 0) slots[i].Rate = 0;
-                if (_pack->Wide) ((int*)c->Cells)[at] = ((int*)d->Below)[at];
-                else ((ushort*)c->Cells)[at] = ((ushort*)d->Below)[at];
-            }
-        }
-        c->Dirty |= d->Flips;
-        c->Near &= ~d->Flips;
-        d->Fixed &= ~d->Flips;
-        d->Flips = 0;
-    }
-
-    void Spill(int entity)
-    {
-        var d = _sides + (entity >> 6);
-        var bit = 1ul << entity;
-        if ((d->Hid & bit) == 0) return;
-        d->Hid &= ~bit;
-        d->Flips &= ~bit;
-        var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), at = 0;
-        var copies = ReserveCrossings(entity, (ushort)(2 * n));
-        for (var i = 0; i < n; i++)
-        {
-            var s = slots + i;
-            if (s->Timeline == 0) continue;
-            copies[at++] = new() { Timeline = s->Timeline, Tick = Beside(s, !_pack->Backward), Flags = s->Flags, Slot = (byte)i };
-            copies[at++] = new() { Timeline = s->Timeline, Tick = s->Tick, Flags = s->Flags, Slot = (byte)i, Substep = 1 };
-        }
-        _kindRows.Sampled(entity, (ushort)at);
-    }
-
-    KindCrossingRow Row(int entity)
-    {
-        if (!_hides && !_shared) return _crossings.Get((uint)entity + 1);
-        lock (_joinGate)
-        {
-            Spill(entity);
-            return _crossings.Get((uint)entity + 1);
-        }
     }
 
     [MethodImpl(Optimized)]
@@ -403,7 +332,7 @@ public sealed unsafe partial class KindStore
             }
             hot[count] = *s;
             at[count++] = (byte)i;
-            rated |= s->Rate != 0;
+            rated |= s->Rate != 0 && !PlaybackRules.Once(in *s);
             var side = (s->Flags & HasSideState) != 0;
             if (!side && _tls[t].Next == 0) continue;
             fits &= !side || s->Tick != 0 || (s->Flags & Reverse) != 0 == back;
@@ -433,7 +362,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : Empty);
         if (rows.Samples != 0) due = 1;
         for (var h = 0; h < count; h++) due = Math.Min(due, Wait(slots + at[h], step));
-        SetDue(c, entity, due + 1, step);
+        SetDue(c, entity, due, step);
         if (!packed) c->Load += (ushort)n;
         if (due < Near) c->Near |= bit;
         else (c->Near, c->Dirty) = (c->Near & ~bit, c->Dirty | bit);
@@ -459,7 +388,6 @@ public sealed unsafe partial class KindStore
         c->Near &= ~bit;
         _sides[entity >> 6].Deep &= ~bit;
         _sides[entity >> 6].Fixed &= ~bit;
-        _sides[entity >> 6].Flips &= ~bit;
         c->Load -= (ushort)_players.CountOf(entity);
     }
 
@@ -472,7 +400,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < n; i++)
         {
             if (slots[i].Timeline == 0) continue;
-            if (slots[i].Rate != 0) (cold, from) = (true, Math.Min(from, i));
+            if (slots[i].Rate != 0 && !PlaybackRules.Once(in slots[i])) (cold, from) = (true, Math.Min(from, i));
             cold |= (slots[i].Flags & (Began | ReenterPending)) == Began;
         }
         if (samples != 0) (from, depth) = (Math.Min(from, copies[0].Slot), KindRules.Depth(copies, samples));
@@ -521,12 +449,11 @@ public sealed unsafe partial class KindStore
     void Deepen(PackChunk* c, int word)
     {
         var d = _sides + word;
-        d->Depth = d->Flips == 0 ? 0 : 1;
-        d->Deep |= d->Flips;
+        d->Depth = 0;
         var rows = stackalloc KindCrossingRow[64];
         using (Hold())
-            for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1) rows[Tz(bits)] = _crossings.Get((uint)((word << 6) + Tz(bits)) + 1);
-        for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1) d->Depth = Math.Max(d->Depth, KindRules.Depth(rows[Tz(bits)].Items, rows[Tz(bits)].Count) - 1);
+            for (var bits = d->Deep; bits != 0; bits &= bits - 1) rows[Tz(bits)] = _crossings.Get((uint)((word << 6) + Tz(bits)) + 1);
+        for (var bits = d->Deep; bits != 0; bits &= bits - 1) d->Depth = Math.Max(d->Depth, KindRules.Depth(rows[Tz(bits)].Items, rows[Tz(bits)].Count) - 1);
         if (d->Depth == 0) return;
         var wide = _pack->Wide;
         int size = wide ? 256 : 128, need = d->Depth * c->Columns * size;
@@ -539,14 +466,7 @@ public sealed unsafe partial class KindStore
         }
         if (wide) new Span<int>(d->Below, need / 4).Fill(Empty);
         else new Span<ushort>(d->Below, need / 2).Fill(Empty);
-        for (var bits = d->Flips; bits != 0; bits &= bits - 1)
-        {
-            var e = (word << 6) + Tz(bits);
-            var slots = _players.SlotsOf(e);
-            for (int i = 0, n = _players.CountOf(e); i < n; i++)
-                if (slots[i].Timeline != 0) Lay(d->Below, i, e, _pack->CellOf(slots[i].Timeline - 1, slots[i].Flags != 0, slots[i].Tick, 0));
-        }
-        for (var bits = d->Deep & ~d->Flips; bits != 0; bits &= bits - 1)
+        for (var bits = d->Deep; bits != 0; bits &= bits - 1)
         {
             var e = Tz(bits);
             for (var i = 0; i < rows[e].Count; i++)

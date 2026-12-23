@@ -410,10 +410,10 @@ public sealed unsafe class PlaybackImageTests
 
         (int Timeline, int Tick, uint Key)[] RewindThenPlay(PlaybackTable table)
         {
-            var trace = new (int, int, uint)[4];
+            var trace = new (int, int, uint)[6];
             for (var i = 0; i < trace.Length; i++)
             {
-                world.Tick(table, i >= 2);
+                world.Tick(table, i >= 3);
                 trace[i] = Observe(table);
             }
             return trace;
@@ -427,7 +427,7 @@ public sealed unsafe class PlaybackImageTests
 
         players.Save(image);
         var uninterrupted = RewindThenPlay(players);
-        Assert.Equal([(1, 1, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
+        Assert.Equal([(2, 0, 71u), (1, 1, 71u), (1, 0, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
         players.Restore(image);
         Assert.Equal(uninterrupted, RewindThenPlay(players));
         restored.Restore(image);

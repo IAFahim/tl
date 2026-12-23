@@ -342,10 +342,10 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ulong* Playing => _players.PlayingBits;
 
-    public int SamplesOf(int entity) => _sampled ? Row(entity).Count : 0;
+    public int SamplesOf(int entity) => _sampled ? _crossings.Get((uint)entity + 1).Count : 0;
 
     [EditorBrowsable(Hide)]
-    public KindCrossing* CrossingsOf(int entity) => Row(entity).Items;
+    public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
     public ulong* ListedOf(int kind) => _listed[kind];
 
@@ -873,8 +873,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
-        for (var w = 0; _hides && w < _players.PlayingWords; w++) _sides[w].Hid = 0;
-        _sampled = _hides = false;
+        _sampled = false;
     }
 
     internal void Defer()
@@ -922,12 +921,14 @@ public sealed unsafe partial class KindStore : IDisposable
         _t.DisabledPulses = disabled;
         _t.Handovers = _players.KeepHandovers;
         var step = forward ? 1 : -1;
-        if (PackBegin()) PackPass(step, words, workers);
+        var packs = PackBegin();
+        var by = _players.Face(forward) ? 0 : step;
+        if (packs) PackPass(step, by, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
         if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
-        _players.DenseClock = (ushort)(_players.DenseClock + step);
-        _players.Time += step;
+        _players.DenseClock = (ushort)(_players.DenseClock + by);
+        _players.Time += by;
         _players.Steps++;
         _players.Settled = false;
         if (_hasClosed)
