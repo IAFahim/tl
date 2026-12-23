@@ -151,7 +151,12 @@ internal static unsafe class RunCommand
                 if (!type.IsValueType || !type.IsByRefLike || type.GetCustomAttribute<TimelineSystemAttribute>() == null) continue;
                 var run = type.GetMethod("Run", [typeof(TimelineWorld), typeof(PlaybackTable), typeof(bool)]);
                 var fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
-                if (run == null || fields.Length > 16 || fields.Any(f => !f.FieldType.IsGenericType || f.FieldType.GetGenericTypeDefinition() != typeof(Span<>))) continue;
+                if (run == null) continue;
+                if (fields.Length > 16 || fields.Any(f => !f.FieldType.IsGenericType || f.FieldType.GetGenericTypeDefinition() != typeof(Span<>)))
+                {
+                    Console.Error.WriteLine($"Warning: system '{type.FullName}' did not run. tl run needs at most 16 fields, all Span<T>.");
+                    continue;
+                }
                 found.Add((type.FullName!, fields.Select(f => f.FieldType.GetGenericArguments()[0]).ToArray(), Emit(type, run, fields)));
             }
         return found.OrderBy(s => s.Name, StringComparer.Ordinal).Select(s => (s.Columns, s.Run)).ToList();

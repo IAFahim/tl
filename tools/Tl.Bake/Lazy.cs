@@ -78,7 +78,7 @@ internal static class Lazy
         return null;
     }
 
-    private static List<(string? Namespace, string Type)> ReferencedPairs(string jsonPath)
+    internal static List<(string? Namespace, string Type)> ReferencedPairs(string jsonPath)
     {
         var pairs = new List<(string?, string)>();
         using var document = JsonDocument.Parse(File.ReadAllText(jsonPath));
@@ -99,7 +99,15 @@ internal static class Lazy
         string? ns = element.TryGetProperty("namespace", out var namespaceElement) && namespaceElement.ValueKind == JsonValueKind.String
             ? namespaceElement.GetString()!
             : null;
-        var pair = (ns, type.GetString()!);
+        var name = type.GetString()!;
+        if (name.StartsWith("TlNoSettings<", StringComparison.Ordinal))
+        {
+            name = name[13..].TrimEnd('>');
+            var dot = name.LastIndexOf('.');
+            if (ns != null || dot > 0) ns = dot > 0 ? name[..dot] : "";
+            name = name[(dot + 1)..];
+        }
+        var pair = (ns, name);
         if (!pairs.Contains(pair)) pairs.Add(pair);
     }
 

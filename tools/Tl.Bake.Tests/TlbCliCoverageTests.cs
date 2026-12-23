@@ -135,6 +135,25 @@ public sealed class TlbCliCoverageTests : IDisposable
         Assert.False(Lazy.Cache.Load(_root).TryGet("x", "y", out _));
     }
 
+    [Theory]
+    [InlineData("TlNoSettings<Tlb.AlphaClip>", true)]
+    [InlineData("TlNoSettings<Tlb.GhostClip>", false)]
+    public void DefinesAll_LooksForTheClipOfATrackWithoutSettings(string track, bool found)
+    {
+        var path = Path.Combine(_root, "short.json");
+        File.WriteAllText(path, $$"""{"duration":20,"tracks":[{"namespace":"Tl","type":"{{track}}","clips":[]}]}""");
+        Assert.Equal(found, Lazy.DefinesAll(FixtureAssembly, Lazy.ReferencedPairs(path)));
+    }
+
+    [Theory]
+    [InlineData("tick_rate", "TickRate")]
+    [InlineData("library digest", "LibraryDigest")]
+    public void EmitIds_RefusesATimelineNamedLikeAConstantOfTheFile(string name, string constant)
+    {
+        var error = Assert.Throws<BakeDiagnosticException>(() => LibraryPack.EmitIds("Game", [(name, name + ".json")], "digest", 60));
+        Assert.Contains($"reserved '{constant}'", error.Message);
+    }
+
     [Fact]
     public void DefinesAll_NonAssemblyFile_ReturnsFalse()
     {
