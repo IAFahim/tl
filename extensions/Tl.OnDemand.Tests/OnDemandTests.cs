@@ -156,12 +156,66 @@ public sealed unsafe class OnDemandTests
         for (var e = 0; e < 2; e++) table[e].Reverse(1, true);
         table[1].SetSpeed(1, 4);
         table.Tick();
-        Assert.Equal((3, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
-        Assert.Equal((5, 3, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
+        Assert.Equal((4, 5), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        Assert.Equal((5, 4, 0), (table.Read<Heat>(1, 2).Value, table.Read<Heat>(1, 3).Value, table.Read<Heat>(1, 90).Value));
         for (var i = 0; i < 3; i++) table.Tick();
-        Assert.Equal((0, 3), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+        Assert.Equal((1, 4), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
         for (var i = 0; i < 90; i++) table.Tick();
         Assert.Equal((0, 0), (table.Read<Heat>(0).Value, table.Read<Heat>(1).Value));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(15)]
+    [InlineData(16)]
+    [InlineData(17)]
+    [InlineData(40)]
+    [InlineData(255)]
+    public void EveryStepBackUndoesOneStepAndEveryStepForwardPlaysItAgain(int speed)
+    {
+        var random = new Random(speed);
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(7, true, null, (0, 2, new HeatClip { Rate = 3 }), (4, 6, new HeatClip { Rate = 5 })), Libraries.Line(6000, false, null, (0, 9, new HeatClip { Rate = 2 }), (30, 4000, new HeatClip { Rate = 1 })),
+            Libraries.Line(4, false, "line4", (0, 3, new HeatClip { Rate = 7 })), Libraries.Line(5, true, null, (1, 5, new HeatClip { Rate = 4 }))));
+        var first = (15 + speed) / speed;
+        for (var length = first; length <= 200; length += 1 + random.Next(9))
+        {
+            using var table = new OnDemandTable<ArenaView>(world, 6, keepHandovers: true);
+            using var seldom = new OnDemandTable<ArenaView>(world, 6, keepHandovers: true);
+            var seen = new float[length + 1, 6];
+            void Turn(bool back) { for (var e = 0; e < 6; e++) for (ushort line = 1; line <= 4; line++) { table[e].Reverse(line, back); seldom[e].Reverse(line, back); } }
+            void Step(int at)
+            {
+                table.Tick();
+                seldom.Tick();
+                for (var e = 0; e < 6; e++)
+                {
+                    Assert.Equal(seen[at, e], table.Read<Heat>(e).Value);
+                    if (random.Next(20) == 0) Assert.Equal(seen[at, e], seldom.Read<Heat>(e).Value);
+                }
+            }
+            for (var e = 0; e < 6; e++)
+                foreach (var on in new[] { table, seldom })
+                {
+                    on[e].Start((ushort)(1 + e % 3));
+                    on[e].SetSpeed((ushort)(1 + e % 3), (ushort)(e < 3 ? 16 : speed));
+                }
+            for (var at = 1; at <= length; at++)
+            {
+                table.Tick();
+                seldom.Tick();
+                for (var e = 0; e < 6; e++) seen[at, e] = table.Read<Heat>(e).Value;
+            }
+            var turn = random.Next(first, length + 1);
+            Turn(true);
+            for (var at = length - 1; at >= turn; at--) Step(at);
+            Turn(false);
+            for (var at = turn + 1; at <= length; at++) Step(at);
+            Turn(true);
+            for (var at = length - 1; at >= 0; at--) Step(at);
+        }
     }
 
     [Theory]

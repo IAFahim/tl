@@ -48,7 +48,7 @@ One game can use both. Give each its own entities or its own timelines.
 
 | Call | What it does |
 |---|---|
-| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers the last four `Next` handovers, so that a reversed timeline can go back through them. Without it the timeline stops at its own first tick, like on a [`PlaybackTable`](playback-control.md). `Rewind` doesn't need it. |
+| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers `Next` handovers, up to [four motion records](playback-control.md#rewinding-a-handover), so that a reversed timeline can go back through them. Earlier previews always did: pass `true` if your game relies on it. Without it the timeline stops at its own first tick, like on a [`PlaybackTable`](playback-control.md). `Rewind` doesn't need it. |
 | `table[entity].Start(...)` | Every verb in [Playback control](playback-control.md). They apply at the next `Tick`, in the order you sent them. |
 | `table.Tick()` | Moves one tick forward. |
 | `table.Now` | Ticks done so far. |

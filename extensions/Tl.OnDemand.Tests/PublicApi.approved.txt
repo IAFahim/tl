@@ -1,6 +1,8 @@
 type Tl.OnDemandAttribute
+  Constructor Void .ctor(System.String[])
   Property System.String[] UnrelatedKinds
 type Tl.OnDemandTable`1
+  Constructor Void .ctor(Tl.TimelineWorld, Int32, Int32, Int32, Boolean)
   Method Int32 CountOf(Int32)
   Method Void Dispose()
   Property Int64 DroppedStarts
