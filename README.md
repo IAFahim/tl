@@ -45,7 +45,7 @@ dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
 
 ## Get started
 
-The [Hello Tl example](demos/hello) takes one authored timeline from JSON to playback. A track's `[Pulse]` method computes a value when its clip starts or ends. A kind's `Apply` uses that value to update the entity. `Teleport.cs`:
+The [Hello Tl example](https://github.com/IAFahim/tl/tree/main/demos/hello) takes one authored timeline from JSON to playback. A track's `[Pulse]` method computes a value when its clip starts or ends. A kind's `Apply` uses that value to update the entity. `Teleport.cs`:
 
 ```cs
 using Tl;
@@ -198,12 +198,12 @@ tl library <dir> [--assembly Game.dll] --out game.tlib --ids Timelines.g.cs [--n
 ```
 
 1. Bakes every timeline as today (TLB v6 with the JSON v2 fields), resolving types via `--assembly`/discovery/`--auto`, then resolves name fields in a second pass against the manifest.
-2. Writes `game.tlib`: header, manifest (names/ids/channels), each timeline's TLB bytes (content-digest dedup), digest over everything. Documented in [docs/library-layout.md](docs/library-layout.md) in the style of [docs/tlb1-layout.md](docs/tlb1-layout.md) (offsets, widths, alignment, endianness scope, rejection contract, fixtures).
+2. Writes `game.tlib`: header, manifest (names/ids/channels), each timeline's TLB bytes (content-digest dedup), digest over everything. Documented in [docs/library-layout.md](https://github.com/IAFahim/tl/blob/main/docs/library-layout.md) in the style of [docs/tlb1-layout.md](https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md) (offsets, widths, alignment, endianness scope, rejection contract, fixtures).
 3. Writes `Timelines.g.cs` (`PascalCase`, collision fails bake, `const` so Burst reads them) plus `LibraryDigest`, and `Kinds.g.cs` with each kind's capacity beside it when the timelines feed a kind.
 
-`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>`; `tl decode game.tlib -o decoded/` (or one `.tlb`) writes the exact JSON back, or fails by name when it cannot. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](docs/json-format.md).
+`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>`; `tl decode game.tlib -o decoded/` (or one `.tlb`) writes the exact JSON back, or fails by name when it cannot. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](https://github.com/IAFahim/tl/blob/main/docs/json-format.md).
 
-`new TimelineWorld(ReadOnlySpan<byte> library)` is the one cold step per library: it validates (rejection contract) + digest, turns TLB structures into native frame tables and a tick-ordered index of clip and marker events. A `KindStore` builds the tables used by the generated kind systems. It publishes a `LibraryView`: an unmanaged versioned pointer struct documented in [docs/library-view-abi.md](docs/library-view-abi.md) with readers for tools.
+`new TimelineWorld(ReadOnlySpan<byte> library)` is the one cold step per library: it validates (rejection contract) + digest, turns TLB structures into native frame tables and a tick-ordered index of clip and marker events. A `KindStore` builds the tables used by the generated kind systems. It publishes a `LibraryView`: an unmanaged versioned pointer struct documented in [docs/library-view-abi.md](https://github.com/IAFahim/tl/blob/main/docs/library-view-abi.md) with readers for tools.
 
 `tl --json --assembly bin/Release/net10.0/Runner.dll` lists every authorable pair in the given assemblies. It is the authoritative answer to "what can this JSON name?". The first of its pairs:
 
@@ -255,15 +255,15 @@ Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`O
 | Game pulse | `damage.To(entity, 5)` after `var damage = DamageKind.Pulses(kinds)`, taken once | `DamageKind.Pulses(writer).To(entity, 5)` per job |
 | A start the entity cannot hold | dropped, `players.DroppedStarts` | dropped, `TimelineKindTick.DroppedStarts` |
 
-Any code can send any verb to any entity: a healer's cast event starts "healing_hand" on its target, and the target's kinds apply it. Requests apply at the next tick's request phase in the order sent per entity, so a request written after a step's tick (by code that read that step's events) lands on the following step. Events of one entity come in playback-slot order, then raise order. Checked builds (`Debug`, `-p:TlChecked=true`; Unity scripting define `TL_CHECKED`) throw on a start the entity cannot hold. What still differs between the hosts, and why, is in [playback-control: Host differences](docs/playback-control.md#host-differences).
+Any code can send any verb to any entity: a healer's cast event starts "healing_hand" on its target, and the target's kinds apply it. Requests apply at the next tick's request phase in the order sent per entity, so a request written after a step's tick (by code that read that step's events) lands on the following step. Events of one entity come in playback-slot order, then raise order. Checked builds (`Debug`, `-p:TlChecked=true`; Unity scripting define `TL_CHECKED`) throw on a start the entity cannot hold. What still differs between the hosts, and why, is in [playback-control: Host differences](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md#host-differences).
 
 ## Values on demand
 
-`OnDemandTable` is an optional package for games that read only a few values each tick, or roll back often. A value is worked out when something reads it, so a tick costs almost nothing. [On-demand values](docs/on-demand.md) has the calls, the kinds it accepts, what it costs and when not to use it.
+`OnDemandTable` is an optional package, `Tl.OnDemand`, for games that read only a few values each tick, or roll back often. A value is worked out when something reads it, so a tick costs almost nothing. [On-demand values](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md) has the calls, the kinds it accepts, what it costs and when not to use it.
 
 ## Go back in time
 
-`RewindBuffer` is an optional package that remembers the last 1,000 ticks, or as many as you ask for. One call goes back to any of them and everything tl changed is as it was, one-shot hits and finished timelines included. Step through the past one tick at a time, return to the present, or play on from there, for example to put in a shot that arrived 40 ticks late. It stores only what changed, and a game without one pays nothing. [Go back in time](docs/rewind.md) has the calls, what it costs and what it doesn't cover.
+`RewindBuffer` is an optional package, `Tl.Rewind`, that remembers the last 1,000 ticks, or as many as you ask for. One call goes back to any of them and everything tl changed is as it was, one-shot hits and finished timelines included. Step through the past one tick at a time, return to the present, or play on from there, for example to put in a shot that arrived 40 ticks late. It stores only what changed, and a game without one pays nothing. [Go back in time](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) has the calls, what it costs and what it doesn't cover.
 
 ## Generated reports
 
@@ -277,7 +277,7 @@ The output is content-stable. Tests compare it with checked-in snapshots for the
 
 ## Numbers
 
-Since 23 December 2026 tables with a `KindStore` run on the packed engine, which replaced the old fast path (#758). A playback that only advances is two bytes against a shared clock, so one instruction updates many of them, and the systems read their values from tables built per library. State stays the same bit for bit. The packages on nuget.org (4.0.0-preview.3) are from before this change.
+Since 23 December 2026 tables with a `KindStore` run on the packed engine, which replaced the old fast path (#758). A playback that only advances is two bytes against a shared clock, so one instruction updates many of them, and the systems read their values from tables built per library. State stays the same bit for bit. Packages have it from `4.0.0-preview.4` on.
 
 Compared with the old engine (tl `3463954`):
 
@@ -290,7 +290,7 @@ Compared with the old engine (tl `3463954`):
 
 All on an AMD Ryzen 5 8500G: .NET at `fc196805` (#748, which gives no worker count for the million-entity rows and for memory), Unity at tl.unity `e2b441c` (#752) and only for systems scheduled through `TimelineJobs.Fused`.
 
-Some cases are not faster: small worlds (0.9x with 100 entities and 4 playbacks each, cloud Xeon, `572da881`, #752), a game that reads `players.View` on every step, one that calls `Save` on every step, and many playbacks per entity that all have an instance key. The first steps after a library loads also build the tables. [Performance](docs/perf-progress.md) has every figure, feature by feature, with its machine and commit.
+Some cases are not faster: small worlds (0.9x with 100 entities and 4 playbacks each, cloud Xeon, `572da881`, #752), a game that reads `players.View` on every step, one that calls `Save` on every step, and many playbacks per entity that all have an instance key. The first steps after a library loads also build the tables. [Performance](https://github.com/IAFahim/tl/blob/main/docs/perf-progress.md) has every figure, feature by feature, with its machine and commit.
 
 To measure this checkout:
 
@@ -298,7 +298,7 @@ To measure this checkout:
 dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 5
 ```
 
-Playback without kinds has its own fast path, opt-in [lazy ticks](docs/PERF-GLIDE.md).
+Playback without kinds has its own fast path, opt-in [lazy ticks](https://github.com/IAFahim/tl/blob/main/docs/PERF-GLIDE.md).
 
 The table below is history. It measures the removed .NET consumer path, and [the last legacy revision](https://github.com/IAFahim/tl/tree/7c90cde7/benchmarks/Systems) reproduces it.
 
@@ -343,4 +343,4 @@ Two playbacks per entity cost 1.94x one playback on the same run. Committed 3.x 
 
 Behaviour change to name (D10): a fold-fed consumer with several active tracks of one pair now runs once per active step with its own track's values (matching frame consumers and authored track order). 3.x ran the composed value once per row. If a timeline overlaps two tracks of one pair feeding one composed consumer, re-tune by ear and re-record the receipt.
 
-Contributing: [AGENTS.md](AGENTS.md) · Security: [SECURITY.md](SECURITY.md) · License: [MIT](LICENSE)
+Contributing: [AGENTS.md](https://github.com/IAFahim/tl/blob/main/AGENTS.md) · Security: [SECURITY.md](https://github.com/IAFahim/tl/blob/main/SECURITY.md) · License: [MIT](https://github.com/IAFahim/tl/blob/main/LICENSE)

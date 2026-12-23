@@ -1,0 +1,7 @@
+<Project>
+  <Target Name="PinTlRuntime" AfterTargets="_GetProjectReferenceVersions" Condition="'$(TlLibraryPackage)' == 'true'">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+</Project>

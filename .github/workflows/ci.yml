@@ -76,20 +76,6 @@ jobs:
           dotnet publish tests/Tl.PackageConsumer/Tl.PackageConsumer.csproj -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o artifacts/package-aot
           test "$(./artifacts/package-aot/Tl.PackageConsumer)" = "7"
           test -z "$(find artifacts/package-aot -type f \( -name 'Tl.Gen*' -o -name 'Microsoft.CodeAnalysis*' -o -name 'Waffle*' \) -print -quit)"
-      - run: dotnet pack extensions/Tl.OnDemand -c Release --no-build -o artifacts/packages
-      - name: Verify on-demand package consumer
-        env:
-          NUGET_PACKAGES: ${{ runner.temp }}/tl-package-consumer
-        run: |
-          set -euo pipefail
-          consumer=extensions/Tl.OnDemand.PackageConsumer
-          dotnet restore $consumer --source artifacts/packages
-          dotnet build $consumer -c Release --no-restore
-          test "$(./$consumer/bin/Release/net10.0/Tl.OnDemand.PackageConsumer)" = "70 25 90 5"
-          test -z "$(find $consumer/bin -name 'Tl.OnDemand.Gen*' -print -quit)"
-          dotnet restore $consumer -r linux-x64 -p:PublishAot=true --source artifacts/packages --source https://api.nuget.org/v3/index.json
-          dotnet publish $consumer -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o artifacts/on-demand-aot
-          test "$(./artifacts/on-demand-aot/Tl.OnDemand.PackageConsumer)" = "70 25 90 5"
       - run: eng/release-artifacts --candidate ci artifacts/release
 
   checked:

@@ -1,5 +1,18 @@
 # Package release history
 
+v4.0.0-preview.4: a new engine and two new packages. Update `Tl.CSharp`, `Tl.Bake` and the optional packages together; each now accepts only the `Tl.Runtime` of its own version.
+
+- Tables with a `KindStore` run on the packed engine. State stays the same bit for bit apart from the turn rule below, and most games play much faster. The numbers are in docs/perf-progress.md.
+- New package `Tl.OnDemand`: `OnDemandTable` works out a value when something reads it, for rollback and for worlds where few values are read. See docs/on-demand.md.
+- New package `Tl.Rewind`: `RewindBuffer` puts any of the last ticks back, steps through them and plays on from there. See docs/rewind.md.
+- N steps back now undo exactly the last N steps, the tick the playback stands on included. A game that took one extra step back to make up for it should drop that step.
+- A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`.
+- New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline. New: `ParamTable`, which gives clip fields a value per entity.
+- Fixed: a pulse of a playback that starts and turns or pauses, pulses across a library reload, rewinding across `Next`, and restoring an image saved before the first tick.
+- `tl` finds tracks without settings, and says what a scene run skips.
+- Every package has a symbol package or embedded symbols, an icon and working links on its nuget.org page.
+- Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.
+
 v4.0.0-preview.3: no code changes in this package; the package readme has a Get started that compiles and runs as written.
 
 v4.0.0-preview.2: kinds and systems on both hosts. A KindStore owns one column per type (kinds.Column&lt;T&gt;()) and generated systems run on the store's columns unless the host passes its own span; a kind column that is not a [TlState] struct warns TLGEN117. PlaybackTable.Save and Restore with a PlaybackImage capture playback slots, request queues, motion history, instance keys, internal kind state and pending pulses. Gameplay columns, including store-owned columns from kinds.Column&lt;T&gt;(), are not part of the image: the caller saves them alongside it. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. TlText clip fields bake their strings into the library, read back by key. Overlapping clips crossfade through the clip's own IBlend. Clip events raise for every tick a step crossed, at any speed. One control, event and pulse API on .NET and Unity: a start an entity cannot hold is dropped and counted in PlaybackTable.DroppedStarts (checked builds throw), EventRecords.Of reads one entity's events. Faster playback: precombined span values for associative kinds, kinds read live spans from a load-time table, dense time-relative playbacks, lazy ticks and a parallel kind tick on TlWorkers; warm allocation stays 0 B. Removed with no aliases: the ExecuteBatch consumer form and BatchItem, RunFused, SystemDispatch and SystemStep, the KindTable span-entry API, and RequestQueue.Sort(items, count). Migration notes: docs/playback-control.md.

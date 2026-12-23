@@ -2,7 +2,7 @@
 
 `OnDemandTable` works out a value when something reads it. A tick only moves the clock and handles the entities you changed, so its cost doesn't depend on how many entities play. Rewinding a few ticks costs only the entities that changed in them.
 
-It is an optional package, `extensions/Tl.OnDemand`. Code that doesn't use it runs exactly as before.
+It is an optional package, [`Tl.OnDemand`](#set-it-up). Code that doesn't use it runs exactly as before.
 
 ```csharp
 using Tl;
@@ -33,7 +33,7 @@ table.Rewind(table.Now - 3);
 
 ## When not to use it
 
-Start with a `PlaybackTable`. Its tick is fast enough that this table saves time only when you read very few values and change very few entities on each tick: [the numbers](#what-it-costs) show where that turns. A read costs more than the same entity costs in the [every-tick engine](playback-control.md), because a read finds its place in each playing timeline while a tick only takes the next step. Keep these on a `PlaybackTable`:
+Start with a `PlaybackTable`. Its tick is fast enough that this table saves time only when you read very few values and change very few entities on each tick: [the numbers](#what-it-costs) show where that turns. A read costs more than the same entity costs in the [every-tick engine](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md), because a read finds its place in each playing timeline while a tick only takes the next step. Keep these on a `PlaybackTable`:
 
 - Poses, tints and anything else you draw every frame for most entities.
 - Kinds whose `Apply` clamps, compares or multiplies the value it changes, like health that stops at a maximum. They don't build here.
@@ -48,8 +48,8 @@ One game can use both. Give each its own entities or its own timelines.
 
 | Call | What it does |
 |---|---|
-| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers `Next` handovers, up to [four motion records](playback-control.md#rewinding-a-handover), so that a reversed timeline can go back through them. Earlier previews always did: pass `true` if your game relies on it. Without it the timeline stops at its own first tick, or goes on looping if it loops, like on a [`PlaybackTable`](playback-control.md). `Rewind` doesn't need it. |
-| `table[entity].Start(...)` | Every verb in [Playback control](playback-control.md). They apply at the next `Tick`, in the order you sent them. |
+| `new OnDemandTable<T>(world, entityCapacity, slotsPerEntity = 4, rewindTicks = 0, keepHandovers = false)` | Makes the table. An entity can play more than `slotsPerEntity` timelines, up to 256; the extra ones take memory of their own. `keepHandovers` remembers `Next` handovers, up to [four motion records](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md#rewinding-a-handover), so that a reversed timeline can go back through them. Earlier previews always did: pass `true` if your game relies on it. Without it the timeline stops at its own first tick, or goes on looping if it loops, like on a [`PlaybackTable`](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md). `Rewind` doesn't need it. |
+| `table[entity].Start(...)` | Every verb in [Playback control](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md). They apply at the next `Tick`, in the order you sent them. |
 | `table.Tick()` | Moves one tick forward. |
 | `table.Now` | Ticks done so far. |
 | `table.Read<T>(entity)` | The component's value after the last tick. `Read<Fighter>` gives the whole struct. |
@@ -111,6 +111,15 @@ A kind that divides by its total, or throws for some other reason while the tabl
 
 ## Set it up
 
+```sh
+dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.OnDemand --prerelease
+```
+
+The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version. From that version on NuGet refuses a pair that doesn't match.
+
+A game that builds tl from source references the projects instead:
+
 ```xml
 <ItemGroup>
   <ProjectReference Include="extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
@@ -120,8 +129,6 @@ A kind that divides by its total, or throws for some other reason while the tabl
   <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 </PropertyGroup>
 ```
-
-That is for a game that builds tl from source. `dotnet pack extensions/Tl.OnDemand -c Release` makes a package with both parts, for a game that installs `Tl.CSharp`. It isn't on NuGet, and it needs a `Tl.CSharp` packed from the same commit (`dotnet pack` on `src/Tl.Core`, `src/Tl.Gen.CSharp` and `src/Tl.CSharp`). The published `Tl.CSharp` 4.0.0-preview.3 is older than this package but has the same version number: NuGet installs the pair, and making a table then throws a `TypeLoadException`.
 
 It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. It doesn't run in Burst yet.
 

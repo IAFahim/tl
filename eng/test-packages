@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ $# == 2 && -d "$1" ]] || { printf '%s\n' "usage: eng/test-packages <package-directory> <version>" >&2; exit 2; }
+packages="$(cd "$1" && pwd)"
+version="$2"
+root="$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+
+stage="$(mktemp -d /tmp/tl-packages.XXXXXX)"
+trap 'rm -rf -- "$stage"' EXIT
+export NUGET_PACKAGES="$stage/nuget"
+unset TlVersion CI ContinuousIntegrationBuild
+
+cat > "$stage/nuget.config" <<CONFIG
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="built" value="$packages" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <packageSource key="built"><package pattern="Tl.*" /></packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+CONFIG
+cat > "$stage/Directory.Build.props" <<PROPS
+<Project><PropertyGroup><TlVersion>$version</TlVersion></PropertyGroup></Project>
+PROPS
+
+cd "$stage"
+dotnet tool install Tl.Bake --version "$version" --tool-path "$stage/tools" --configfile "$stage/nuget.config"
+
+check() {
+    local source="$root/$1" name="${1##*/}" expected="$2"
+    local project="$stage/$name"
+    mkdir "$project"
+    cp -R "$source/Program.cs" "$source/$name.csproj" "$source/timelines" "$project/"
+    cd "$project"
+    touch game.tlib
+    dotnet build -c Release
+    DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")" "$stage/tools/tl" library timelines --assembly "bin/Release/net10.0/$name.dll" --out game.tlib
+    cmp game.tlib "$source/game.tlib"
+    dotnet build -c Release
+    [[ "$(dotnet "bin/Release/net10.0/$name.dll")" == "$expected" ]]
+    dotnet publish -c Release -r linux-x64 --self-contained true -p:PublishAot=true -p:NuGetAudit=false -o native
+    [[ "$(./native/$name)" == "$expected" ]]
+    for output in bin/Release/net10.0 native; do
+        [[ -z "$(find "$output" \( -name 'Tl.Gen*' -o -name 'Tl.OnDemand.Gen*' -o -name 'Microsoft.CodeAnalysis*' \) -print -quit)" ]] || { printf '%s\n' "$name ships a build tool" >&2; exit 2; }
+    done
+    printf '%s\n' "$name $version: $expected"
+}
+
+check tests/Tl.PackageConsumer 7
+check extensions/Tl.OnDemand.PackageConsumer "70 25 90 5"
+check extensions/Tl.Rewind.PackageConsumer "100 20 50"

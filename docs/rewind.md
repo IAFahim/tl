@@ -2,7 +2,14 @@
 
 `RewindBuffer` remembers the last ticks of a game and puts any of them back with one call. Everything tl changed is as it was at that tick: every playback, every value your kinds changed, one-shot hits, timelines that already ended and the ones they were handed over from. Then look around, step back and forth one tick at a time, return to the present, or play on from there.
 
-It is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](playback-control.md#turning-around) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
+It is an optional package, on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version:
+
+```sh
+dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.Rewind --prerelease
+```
+
+A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md#turning-around) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
 
 ```csharp
 using Tl;
@@ -78,7 +85,7 @@ buffer.Again(shot.Tick, () => Step(inputs[tick++]));
 ## Two ways to go back
 
 - **The buffer** puts old values back. It needs no code in your kinds, works for every kind of value, and goes back 1,000 ticks as easily as 40.
-- **[Backward play](playback-control.md#turning-around)** runs the timelines backward: `Reverse` for one playback, `world.Tick(players, forward: false)` for all of them. It needs no memory and has no limit, and your `Apply` decides what undoing means. It suits effects that add. Use it when going back is part of the game.
+- **[Backward play](https://github.com/IAFahim/tl/blob/main/docs/playback-control.md#turning-around)** runs the timelines backward: `Reverse` for one playback, `world.Tick(players, forward: false)` for all of them. It needs no memory and has no limit, and your `Apply` decides what undoing means. It suits effects that add. Use it when going back is part of the game.
 
 ## What it doesn't cover
 

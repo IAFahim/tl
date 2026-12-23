@@ -55,6 +55,8 @@ projects=(
     src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj
     src/Tl.CSharp/Tl.CSharp.csproj
     tools/Tl.Bake/Tl.Bake.csproj
+    extensions/Tl.OnDemand/Tl.OnDemand.csproj
+    extensions/Tl.Rewind/Tl.Rewind.csproj
 )
 
 for package_pass in raw-a raw-b; do
@@ -65,6 +67,7 @@ for package_pass in raw-a raw-b; do
         -p:TlGenAssembly="$solution_artifacts/bin/Tl.Gen.CSharp/release_net10.0/Tl.Gen.CSharp.dll"
         -p:TlGenPackOutput="$solution_artifacts/bin/Tl.Gen.CSharp/release_net10.0/"
         -p:TlGenAnalyzerPackOutput="$solution_artifacts/bin/Tl.Gen.CSharp/release_netstandard2.0/"
+        -p:TlOnDemandGenOutput="$solution_artifacts/bin/Tl.OnDemand.Gen/release/"
     )
     dotnet restore "$root/tl.slnx" -p:NuGetAudit=false --artifacts-path "$solution_artifacts"
     dotnet build "$root/tl.slnx" -c Release -m:1 --no-restore --artifacts-path "$solution_artifacts" "${solution_properties[@]}"
@@ -86,6 +89,7 @@ mkdir -p "$(dirname -- "$output")"
 mkdir "$output"
 cp "$stage/raw-a-normalized"/* "$output/"
 python3 "$root/eng/release_artifacts.py" verify "$output" "$version" "$head_commit" "$repository_ref"
+"$root/eng/test-packages" "$output" "$version"
 
 consumer="$root/tests/Tl.PackageConsumer/Tl.PackageConsumer.csproj"
 consumer_artifacts="$stage/consumer-artifacts"

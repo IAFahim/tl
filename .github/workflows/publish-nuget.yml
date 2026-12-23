@@ -38,7 +38,6 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_readme_numbers.py
       - run: python3 benchmarks/source_budget.py
       - run: python3 -m unittest discover -s benchmarks -p test_collect.py
-      - run: dotnet workload install wasm-tools
       - run: dotnet build tl.slnx -c Release -m:1
       - run: dotnet test tl.slnx -c Release --no-build
       - name: Bake and verify the Runner sample
@@ -82,9 +81,13 @@ jobs:
             "Tl.Bake.$version.nupkg"
             "Tl.CSharp.$version.nupkg"
             "Tl.Gen.CSharp.$version.nupkg"
+            "Tl.OnDemand.$version.nupkg"
+            "Tl.Rewind.$version.nupkg"
             "Tl.Runtime.$version.nupkg"
           )
           expected_symbols=(
+            "Tl.OnDemand.$version.snupkg"
+            "Tl.Rewind.$version.snupkg"
             "Tl.Runtime.$version.snupkg"
           )
           mapfile -t actual_packages < <(find . -maxdepth 1 -type f -name '*.nupkg' -printf '%f\n' | LC_ALL=C sort)
@@ -106,3 +109,5 @@ jobs:
           dotnet nuget push "artifacts/release/Tl.Gen.CSharp.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.Bake.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
           dotnet nuget push "artifacts/release/Tl.CSharp.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
+          dotnet nuget push "artifacts/release/Tl.OnDemand.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
+          dotnet nuget push "artifacts/release/Tl.Rewind.$version.nupkg" --api-key "$NUGET_API_KEY" --source "$source" --skip-duplicate
