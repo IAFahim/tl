@@ -131,7 +131,7 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## Turning around
 
-When a playback or the whole world turns around, the first step in the new direction crosses the tick the playback stands on, and then moves. So the last tick that was played is undone first, tick zero included: its spans, clip starts and ends, markers and pulses run once more with `frame.Direction` at -1. Turning forward again plays it again. Going back as many steps as you went forward undoes every tick, and an effect that adds its value times `frame.Direction` ends where it began. A seek, a start or a stop between the two turns forgives the tick that was owed.
+When a playback or the whole world turns around, the first step in the new direction crosses the tick the playback stands on, and then moves. So the last tick that was played is undone first, tick zero included: its spans, clip starts and ends, markers and pulses run once more with `frame.Direction` at -1. Turning forward again plays it again. The turning step therefore undoes two ticks: the one the playback stands on and the one it moves to. After seven steps forward, six steps back undo all seven ticks, and an effect that adds its value times `frame.Direction` ends where it began. A seventh step back undoes the tick before those, or parks at tick zero. A seek, a start or a stop between the two turns forgives the tick that was owed.
 
 Backward play calls your `Apply` with the opposite direction. A value that a kind sets, clamps or multiplies does not come back that way. The [rewind buffer](rewind.md) brings back every kind of value.
 
