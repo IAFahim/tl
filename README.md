@@ -990,7 +990,7 @@ Three controls: **Reverse** one timeline, **World rewind** (everything runs back
 
 When time turns around, the first step undoes the tick it turned on, tick zero included. Each step back undoes one step: seven up and six back leaves your sums and one-shots as they were after one step.
 
-To go back whatever your code does, and to bring back destroyed entities, add a [rewind buffer](com.tl.unity/Documentation~/REWIND-AND-SPEED.md#the-rewind-buffer): it remembers the last 1,000 ticks, or as many as you ask for.
+To go back whatever your code does, and to bring back destroyed entities, add a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#in-unity): it remembers the last 1,000 ticks, or as many as you ask for.
 
 | Your change | Comes back on rewind? |
 |---|---|
@@ -1168,7 +1168,7 @@ public sealed class TimeMachine : MonoBehaviour
 
 Not run as written. The Tl Panel's "World: rewinding" button does the same thing with the same singleton, and the Force and Inventory demos rewind with it.
 
-For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. For state that your own systems overwrite, add a [rewind buffer](com.tl.unity/Documentation~/REWIND-AND-SPEED.md#the-rewind-buffer): it puts any value back.
+For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. For state that your own systems overwrite, add a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#in-unity): it puts any value back.
 
 ### 14.4 Bullet time in a zone
 
@@ -1271,7 +1271,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 | Motion, Stats, Inventory | the same ideas as packs: animation, health and buffs, a bag with signed pulses |
 | Demo hub | one scene with a button per demo |
 
-**Guides:** [docs/USING-ECS.md](docs/USING-ECS.md), [docs/UNITY-TIMELINE.md](docs/UNITY-TIMELINE.md), [docs/USING-PLAIN-CSHARP.md](docs/USING-PLAIN-CSHARP.md), [docs/KINDS.md](docs/KINDS.md), [docs/FORCE-DEMO-CHECK.md](docs/FORCE-DEMO-CHECK.md), [docs/COMPARISON.md](docs/COMPARISON.md); words in plain language: [Glossary](com.tl.unity/Documentation~/GLOSSARY.md); what comes back on rewind: [REWIND-AND-SPEED.md](com.tl.unity/Documentation~/REWIND-AND-SPEED.md); plans: [docs/design/](docs/design/).
+**Guides:** [docs/USING-ECS.md](docs/USING-ECS.md), [docs/UNITY-TIMELINE.md](docs/UNITY-TIMELINE.md), [docs/USING-PLAIN-CSHARP.md](docs/USING-PLAIN-CSHARP.md), [docs/KINDS.md](docs/KINDS.md), [docs/FORCE-DEMO-CHECK.md](docs/FORCE-DEMO-CHECK.md), [docs/COMPARISON.md](docs/COMPARISON.md); words in plain language: [Glossary](com.tl.unity/Documentation~/GLOSSARY.md); what comes back on rewind: [Go back in time](https://github.com/IAFahim/tl/blob/main/docs/rewind.md); plans: [docs/design/](docs/design/).
 
 **Repository**
 
