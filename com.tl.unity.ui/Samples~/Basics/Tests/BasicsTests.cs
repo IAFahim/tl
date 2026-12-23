@@ -73,11 +73,13 @@ namespace BasicsSample.Tests
 
         static bool ABadgeIsShowingIn(VisualElement holder) => holder.Children().OfType<TemplateContainer>().Any(template => template.resolvedStyle.display != DisplayStyle.None);
 
-        static int PlayingTick(EntityManager entityManager, Entity host)
+        static unsafe int PlayingTick(EntityManager entityManager, Entity host)
         {
-            foreach (var playback in entityManager.GetBuffer<Playback>(host, true))
-                if (playback.Timeline != 0 && (playback.Flags & Tl.PlaybackFlags.Ended) == 0)
-                    return playback.Tick;
+            var playbacks = stackalloc global::Tl.Playback[KindSlots.MaxSlots];
+            var count = TimelineTicks.Read(entityManager, host, playbacks, KindSlots.MaxSlots);
+            for (var slot = 0; slot < count; slot++)
+                if (playbacks[slot].Timeline != 0 && (playbacks[slot].Flags & Tl.PlaybackFlags.Ended) == 0)
+                    return playbacks[slot].Tick;
             return -1;
         }
 

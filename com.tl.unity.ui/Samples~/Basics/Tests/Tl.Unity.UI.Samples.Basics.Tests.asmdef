@@ -12,6 +12,7 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
+  "allowUnsafeCode": true,
   "overrideReferences": true,
   "precompiledReferences": [
     "nunit.framework.dll"
