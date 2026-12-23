@@ -220,6 +220,11 @@ Not in a package yet. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicAp
 - `KindRules.Close` takes the step direction. `KindRules.Due` and `CopiesOf` are gone.
 - `PlaybackFlags.StopAged` is gone. `HasSideState` marks a slot that has a key or a history.
 
+Two rules changed without changing any call. They matter to a game that plays backward:
+
+- N steps back now undo exactly the last N steps. The step that turns undoes the tick the playback stands on, so a pulse at tick zero is undone too, and the world clock stands still on it. Before, the turning step moved first and that tick was never undone. A game that took one extra step back to make up for it should drop that step. State hashes of a run that turns around change. See [Turning around](#turning-around).
+- A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`. Before, it always did. Set it before the first handover you want to go back through, or make a [rewind buffer](rewind.md). See [Rewinding a handover](#rewinding-a-handover).
+
 ## Migration: save and restore (#681)
 
 Ships in `4.0.0-preview.2`. The public API approval lists every change.

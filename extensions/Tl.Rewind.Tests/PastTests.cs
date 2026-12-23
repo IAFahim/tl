@@ -329,8 +329,10 @@ public sealed unsafe partial class UseTests
         game.Replace();
         Assert.Throws<InvalidOperationException>(buffer.Return);
         buffer.Resume();
+        Assert.DoesNotContain("Int32", buffer.Kept);
         var column = game.Kinds.Column<int>();
         for (var t = 1; t <= 10; t++) { column[5] = 100 + t; game.Step(false); buffer.Record(); }
+        Assert.Single(buffer.Kept, "Int32");
         Assert.True(buffer.GoTo(buffer.Latest - 4));
         Assert.Equal(106, game.Kinds.Column<int>()[5]);
     }
