@@ -1,4 +1,5 @@
 import dataclasses
+import functools
 import json
 import math
 from typing import Any, Callable
@@ -83,7 +84,9 @@ def usable_pairs(prefs: Prefs) -> tuple[Any, ...]:
     return tuple(
         pair
         for pair in prefs.pairs
-        if getattr(pair, "unmanaged", True) and _track_name(pair)
+        if getattr(pair, "unmanaged", True)
+        and _track_name(pair)
+        and (getattr(pair, "blendable", True) or _is_no_settings(_track_name(pair)))
     )
 
 
@@ -114,7 +117,17 @@ def pair_type_default(prefs: Prefs, side: str) -> str:
     return _track_name(pair) if side == "track" else pair.clip_name
 
 
-def _named_type(prefs: Prefs, side: str, written: str) -> _Type:
+def _namespaces(prefs: Prefs, side: str, name: str) -> list[str]:
+    return sorted(
+        {
+            getattr(pair, "%s_namespace" % side)
+            for pair in usable_pairs(prefs)
+            if getattr(pair, "%s_name" % side) == name
+        }
+    )
+
+
+def _named_type(prefs: Prefs, side: str, written: str, error: Callable[[str], MappingError]) -> _Type:
     head = written.split("<", 1)[0]
     if "." in head:
         namespace, name = head.rsplit(".", 1)
@@ -123,22 +136,26 @@ def _named_type(prefs: Prefs, side: str, written: str) -> _Type:
         return _Type(NO_SETTINGS_NAMESPACE, written)
     if prefs.namespace:
         return _Type(prefs.namespace, written)
-    found = {
-        getattr(pair, "%s_namespace" % side)
-        for pair in usable_pairs(prefs)
-        if getattr(pair, "%s_name" % side) == written
-    }
-    return _Type(found.pop() if len(found) == 1 else pair_namespace(prefs), written)
+    found = _namespaces(prefs, side, written)
+    if len(found) > 1:
+        raise error(
+            "%s type '%s' is in more than one namespace; write one of: %s"
+            % (side, written, ", ".join(_Type(namespace, written).full_name for namespace in found))
+        )
+    return _Type(found[0] if found else pair_namespace(prefs), written)
 
 
 def _track_of_clips(prefs: Prefs, clips: list[_Type]) -> str:
     wanted = {clip.full_name for clip in clips}
     tracks = {
-        _track_name(pair)
+        _Type(pair.track_namespace, _track_name(pair))
         for pair in usable_pairs(prefs)
         if _Type(pair.clip_namespace, pair.clip_name).full_name in wanted
     }
-    return tracks.pop() if len(wanted) == 1 and len(tracks) == 1 else ""
+    if len(wanted) != 1 or len(tracks) != 1:
+        return ""
+    track = tracks.pop()
+    return track.full_name if len(_namespaces(prefs, "track", track.name)) > 1 else track.name
 
 
 def _clip_fields(prefs: Prefs, clip: _Type) -> dict[str, str] | None:
@@ -383,7 +400,11 @@ def _build_track(
     track_default = prefs.default_track_type
     if not track_default:
         named = [settings_strips.get(strip.name, {}).get("tl_clip") or prefs.default_clip_type for strip in strips]
-        known = [_named_type(prefs, "clip", name) for name in named if isinstance(name, str) and name]
+        known = [
+            _named_type(prefs, "clip", name, functools.partial(_strip_error, obj, track, strip))
+            for strip, name in zip(strips, named)
+            if isinstance(name, str) and name
+        ]
         pair_default = _track_of_clips(prefs, known) if len(known) == len(strips) else ""
         pair_default = pair_default or pair_type_default(prefs, "track")
         if pair_default:
@@ -402,7 +423,7 @@ def _build_track(
     clips = tuple(
         _build_clip(scene, obj, track, strip, prefs, settings_strips, report) for strip in strips
     )
-    return _Track(track.name, _named_type(prefs, "track", track_type), clips)
+    return _Track(track.name, _named_type(prefs, "track", track_type, functools.partial(_track_error, obj, track)), clips)
 
 
 def _build_clip(
@@ -446,7 +467,7 @@ def _build_clip(
             "strip '%s' on track '%s' of object '%s': clip type defaulted to '%s'"
             % (strip.name, track.name, obj.name, clip_type)
         )
-    clip_name = _named_type(prefs, "clip", clip_type)
+    clip_name = _named_type(prefs, "clip", clip_type, functools.partial(_strip_error, obj, track, strip))
     data = _read_data(obj, track, strip, strip_settings, _clip_fields(prefs, clip_name), clip_name)
     return _Clip(strip.name, clip_name, data, start, end)
 
@@ -511,6 +532,8 @@ def _read_data(
                 "clip type '%s' has no Amount field for tl_amount; set its fields in tl_data (%s)"
                 % (clip.full_name, ", ".join(fields) or "it has none"),
             )
+        return data
+    if fields is None and data and "tl_amount" not in strip_settings:
         return data
     amount: Any = _read_amount(obj, track, strip, strip_settings)
     if fields is not None and fields[AMOUNT_DATA_KEY] not in ("float", "double") and amount.is_integer():

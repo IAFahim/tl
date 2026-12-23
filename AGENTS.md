@@ -128,7 +128,7 @@ A new implementation becomes viable through small developer fixes, then passes a
 
 ## Required validation
 
-Run the smallest relevant checks during development and this core gate before pushing. It is a subset of the complete gate: the Release gate adds the release-artifact verification (`python3 -m unittest discover -s tests -p test_release_artifacts.py`, `eng/release-artifacts --candidate`) and the README-numbers consistency check (`python3 -m unittest discover -s tests -p test_readme_numbers.py`; refresh with `eng/refresh-numbers` on the release machine), and CI adds the NativeAOT isolation, package-only consumer, quick-start, and helper-script checks in `.github/workflows/ci.yml`. The live playground deploys automatically from `.github/workflows/deploy-playground.yml` on pushes to main that touch it or `src/`; `eng/deploy-playground <publish-dir>/wwwroot` performs the same deploy by hand.
+Run the smallest relevant checks during development and this core gate before pushing. It is a subset of the complete gate: the Release gate adds the release-artifact verification (`python3 -m unittest discover -s tests -p test_release_artifacts.py`, `eng/release-artifacts --candidate`) and the README-numbers consistency check (`python3 -m unittest discover -s tests -p test_readme_numbers.py`; refresh with `eng/refresh-numbers` on the release machine), and CI adds the NativeAOT isolation, package-only consumer, quick-start, and helper-script checks in `.github/workflows/ci.yml`. No workflow deploys the live playground: `eng/deploy-playground <publish-dir>/wwwroot` does it by hand, and its source is no longer in the repository.
 
 ```sh
 python3 benchmarks/source_budget.py

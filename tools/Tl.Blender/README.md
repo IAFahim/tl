@@ -26,7 +26,7 @@ Select the objects and press **Export tl timelines** in the **tl** tab of the 3D
 |---|---|
 | `strips["swing"].tl_clip` | The clip type, `SlashClip` or `Game.SlashClip`. Not needed when the preference **Default clip type** or the only clip type of the assembly fits. |
 | `strips["swing"].tl_data` | The clip's fields. Fields left out are zero. |
-| `strips["swing"].tl_amount` | Short for a field called `Amount`. Without it, a clip that has an `Amount` gets the strip's influence. |
+| `strips["swing"].tl_amount` | Short for a field called `Amount`. Without it, a clip that has an `Amount` gets the strip's influence. When no assembly is set, that happens only for a strip without `tl_data`. |
 | `tracks["arm"].tl_track` | The track type. Only needed when more than one track type takes this clip, or when no assembly is set: then write `TlNoSettings<Game.SlashClip>` for a track without settings. |
 | `tl_loop`, a second custom property of type Boolean | Loops the timeline. |
 

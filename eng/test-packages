@@ -32,7 +32,7 @@ cd "$stage"
 export DOTNET_CLI_HOME="$stage/home" DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
 DOTNET_ROOT="$(dirname "$(readlink -f "$(command -v dotnet)")")"
 export DOTNET_ROOT PATH="$stage/home/.dotnet/tools:$PATH"
-dotnet tool install --global Tl.Bake --prerelease
+dotnet tool install --global Tl.Bake --version "$version"
 [[ "$(dotnet tool list --global | grep -i '^tl.bake ')" == *"$version"* ]]
 
 follow() {
@@ -40,6 +40,7 @@ follow() {
     mkdir "$stage/$folder-page"
     cd "$stage/$folder-page"
     python3 "$root/eng/doc_project.py" "$page" "$section" "$folder" "$stage/$folder.sh" "$stage/$folder.expected"
+    sed -i -e "s| --prerelease| --version $version|" -e "s|https://raw.githubusercontent.com/IAFahim/tl/main/|file://$root/|" "$stage/$folder.sh"
     bash -euo pipefail "$stage/$folder.sh" | tee "$stage/$folder.output"
     python3 -c 'import sys; shown, expected = (open(path, encoding="utf-8").read() for path in sys.argv[1:]); sys.exit(0 if expected and expected in shown else "the output differs from the page")' "$stage/$folder.output" "$stage/$folder.expected"
     printf '%s\n' "$1 $version: runs as written"

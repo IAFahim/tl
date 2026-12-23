@@ -116,7 +116,7 @@ dotnet add package Tl.CSharp --prerelease
 dotnet add package Tl.OnDemand --prerelease
 ```
 
-The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version. From that version on NuGet refuses a pair that doesn't match.
+The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs. With a `Tl.CSharp` from before `4.0.0-preview.4` the build fails in generated code.
 
 A game that builds tl from source references the projects instead:
 
