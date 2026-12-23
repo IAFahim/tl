@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace Tl.Unity
 {
@@ -394,23 +395,36 @@ namespace Tl.Unity
                 (header.HasDense != 0 && _dense.CalculateEntityCount() != 1))
                 return false;
 
-            var currentDense = header.HasDense != 0 ? _dense.GetSingleton<TimelineDense>() : default;
-            var denseSpace = currentDense.Space;
+            var currentDense = _dense.CalculateEntityCount() == 1 ? _dense.GetSingleton<TimelineDense>() : default;
+            var denseSpace = header.HasDense != 0 ? currentDense.Space : null;
+            var carried = 0ul;
             var index = _library.IsEmptyIgnoreFilter ? default : _library.GetSingleton<TimelineLibrary>().Kinds;
             var kindReader = reader;
+            using var known = new NativeHashSet<Entity>(math.min(header.EntityCount, reader.Left / sizeof(Entity)), Allocator.Temp);
+            using var waiting = new NativeHashSet<Entity>(16, Allocator.Temp);
             if (header.HasKind != 0 &&
                 (index.KindCount <= 0 || index.KindCount != header.IndexKindCount ||
                  index.HeldBufferKinds == null || index.SlowCount == null || index.SpillCount == null || index.HeldSeen == null ||
-                 !ReadKindState(ref reader, in index, header.Version, header.HasDense, header.DenseSequence, apply: false)))
+                 !ReadKindState(ref reader, in index, header.Version, header.HasDense, header.DenseSequence, waiting, out carried, apply: false)))
                 return false;
-            using var known = new NativeHashSet<Entity>(header.EntityCount, Allocator.Temp);
             if (!ReadEntities(manager, reader, in header, denseSpace, known, apply: false))
                 return false;
             using var newer = Newer(known);
-            if (header.HasKind != 0) KeepPulses(manager, newer, in currentDense, in index);
-
-            if (header.HasKind != 0 && !ReadKindState(ref kindReader, in index, header.Version, header.HasDense, header.DenseSequence, apply: true))
-                return false;
+            using var kept = new NativeList<WaitingHit>(Allocator.Temp);
+            if (header.HasKind != 0)
+            {
+                SettleNewer(manager, newer, in currentDense, ref index);
+                KeepHits(manager, known, waiting, carried, in index, kept);
+                if (!ReadKindState(ref kindReader, in index, header.Version, header.HasDense, header.DenseSequence, waiting, out _, apply: true))
+                    return false;
+                foreach (var one in kept)
+                {
+                    var hit = one.Hit;
+                    index.PulseLanes[one.Lane].Push(in hit.Chunk, hit.Entity, hit.Row, hit.Cell, hit.Timeline, hit.Slot, hit.Provenance);
+                    *index.TickFastPulses |= 1ul << one.Lane / index.ThreadCount;
+                    *index.TickOrderVersion = 0;
+                }
+            }
 
             if (header.HasStep != 0)
                 _step.SetSingleton(new TimelineStep { Forward = header.Forward != 0 });
@@ -428,7 +442,7 @@ namespace Tl.Unity
             }
 
             ClearKindTransients(ref index);
-            if (newer.Length != 0) index.HoldEveryKind();
+            if (newer.Length != 0 || kept.Length != 0) index.HoldEveryKind();
 
             if (!_closed.IsEmptyIgnoreFilter)
             {
@@ -450,20 +464,47 @@ namespace Tl.Unity
             return newer;
         }
 
-        private static void KeepPulses(EntityManager manager, NativeList<Entity> newer, in TimelineDense dense, in KindIndex index)
+        private struct WaitingHit
         {
-            if (newer.Length == 0) return;
+            public int Lane;
+            public KindPulseHit Hit;
+        }
+
+        private static void SettleNewer(EntityManager manager, NativeList<Entity> newer, in TimelineDense dense, ref KindIndex index)
+        {
             var context = DenseTransfer.Context.Of(in dense, in index);
-            DenseTransfer.Settle(manager, newer.AsArray(), in context, publishing: true);
-            using var rows = new NativeHashSet<Entity>(newer.Length, Allocator.Temp);
+            var entityHandle = manager.GetEntityTypeHandle();
             foreach (var entity in newer)
             {
-                rows.Add(entity);
+                var playbacks = manager.GetBuffer<Playback>(entity, true);
+                var slots = (global::Tl.Playback*)playbacks.GetUnsafeReadOnlyPtr();
+                if (dense.Space != null && DenseSlots.IsDense(slots, playbacks.Length))
+                {
+                    var chunk = manager.GetChunk(entity);
+                    DenseSlots.Push(dense.Space, ref index, context.Lanes, 0, in chunk, entity, FindRow(chunk.GetNativeArray(entityHandle), entity), slots, playbacks.Length, dense.Clock, dense.Direction < 0);
+                }
                 if (manager.HasComponent<TimelineHorizon>(entity)) manager.SetComponentData(entity, default(TimelineHorizon));
                 if (manager.HasBuffer<PlaybackDue>(entity)) manager.GetBuffer<PlaybackDue>(entity).Clear();
             }
-            if (index.PulseLanes == null) return;
-            DenseTransfer.AppendLanes(manager, rows, in index);
+            context.Lanes = 0;
+            DenseTransfer.Settle(manager, newer.AsArray(), in context);
+        }
+
+        private static void KeepHits(EntityManager manager, NativeHashSet<Entity> known, NativeHashSet<Entity> waiting, ulong carried, in KindIndex index, NativeList<WaitingHit> kept)
+        {
+            for (var i = 0; i < index.KindCount * index.ThreadCount; i++)
+            {
+                var kind = i / index.ThreadCount;
+                var moves = index.DispatchesCarriedPulses(kind) != ((carried >> kind & 1) != 0);
+                var lane = index.PulseLanes[i];
+                for (var n = 0; n < lane.Count; n++)
+                {
+                    var hit = lane.Items[moves ? lane.Count - 1 - n : n];
+                    if (known.Contains(hit.Entity) || waiting.Contains(hit.Entity) || !manager.Exists(hit.Entity)) continue;
+                    if (moves) DenseTransfer.AppendHit(manager, kind, in hit, in index);
+                    else kept.Add(new WaitingHit { Lane = i, Hit = hit });
+                }
+            }
         }
 
         private bool ReadEntities(EntityManager manager, SnapshotReader reader, in Header header, DenseSpace* denseSpace, NativeHashSet<Entity> known, bool apply)
@@ -832,8 +873,9 @@ namespace Tl.Unity
             }
         }
 
-        private static bool ReadKindState(ref SnapshotReader reader, in KindIndex index, ushort version, byte hasHeaderDense, uint headerDenseSequence, bool apply)
+        private static bool ReadKindState(ref SnapshotReader reader, in KindIndex index, ushort version, byte hasHeaderDense, uint headerDenseSequence, NativeHashSet<Entity> waiting, out ulong carriedKinds, bool apply)
         {
+            carriedKinds = 0;
             var kinds = index.KindCount;
             uint walkedLo = 0, walkedHi = 0;
             if (!reader.TryReadFlag(out var hasDense) || (hasDense && index.Dense == null) ||
@@ -855,6 +897,8 @@ namespace Tl.Unity
                 var items = (KindPulseHit*)bytes;
                 var carried = count != 0 && items[0].Cell < 0;
                 if (carried && index.CarriedPulseValues[kind].Start == null) return false;
+                if (carried) carriedKinds |= 1ul << kind;
+                for (var h = 0; !apply && h < count; h++) waiting.Add(items[h].Entity);
                 if (!apply) continue;
                 var lane = index.PulseLanes + i;
                 lane->Restore(bytes, count);
@@ -1050,6 +1094,8 @@ namespace Tl.Unity
             }
 
             public bool AtEnd => _next == _end;
+
+            public int Left => (int)math.min(_end - _next, int.MaxValue);
 
             public bool TryReadFlag(out bool value)
             {
