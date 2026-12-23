@@ -1,3 +1,8 @@
+#if TLCORE21
+using NativeMemory = Tl.NativeAlloc;
+#else
+using NativeMemory = System.Runtime.InteropServices.NativeMemory;
+#endif
 using Tl.TestSupport;
 using Xunit;
 
@@ -231,7 +236,7 @@ public sealed unsafe class PlaybackImageTests
                 var block = (byte*)image.Acquire((nuint)(8 + 64 * i));
                 if (new ReadOnlySpan<byte>(block, 8 + 64 * i).ContainsAnyExcept((byte)0)) Assert.Fail("a reserved block is not empty");
                 new Span<byte>(block, 8 + 64 * i).Fill(0xA5);
-                System.Runtime.InteropServices.NativeMemory.AlignedFree(block);
+                NativeMemory.AlignedFree(block);
             }
             image.ReleaseReservations();
         }

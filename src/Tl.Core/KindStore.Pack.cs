@@ -316,6 +316,7 @@ public sealed unsafe partial class KindStore
     {
         var owed = _packOwed;
         _packOwed = 0;
+        if (_generation != _world.PlaybackEpoch) _t.Sec = _generation >= _world.ClipEpoch ? _world._view.Kinds : default;
         _packLive &= ~owed;
         _packLists &= ~owed;
         for (; owed != 0; owed &= owed - 1)
