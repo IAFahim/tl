@@ -386,6 +386,8 @@ namespace KindPure
             next.Publish(Entities, _published.GetSingletonEntity());
         }
 
+        public void DisposeFirstLibrary() => _library.Dispose();
+
         public void RequestEvery(int every)
         {
             World.Unmanaged.GetUnsafeSystemRef<PureRequestSystem>(RequestHandle).Every = every;

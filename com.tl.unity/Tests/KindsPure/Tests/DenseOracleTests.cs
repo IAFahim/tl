@@ -1603,6 +1603,51 @@ namespace KindPure
             }
         }
 
+        [Test]
+        public unsafe void HitsThatWaitNeverReadALibraryThatIsGone([Values] PureRows rows, [Values] bool publishes)
+        {
+            const int Rows = 40, Trash = 4096;
+            var seen = 0;
+            for (var wait = 0; wait < 14; wait++)
+            {
+                using var dense = new PureWorld(Rows, _first, _second, false, rows, true);
+                using var plain = new PureWorld(Rows, _first, _second, false, rows, false);
+                var worlds = new[] { dense, plain };
+                var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+                for (var r = 0; r < Rows; r++) both.Request(r, global::Tl.RequestOp.Start, r % 3 == 0 ? (ushort)(1 + r % 5) : PureControls.Loop, (ushort)(r % 11));
+                for (var step = 0; step < 6; step++) foreach (var world in worlds) world.Step(true);
+                for (var r = 0; r < Rows; r += 2) both.Request(r, global::Tl.RequestOp.Speed, PureControls.Loop, (ushort)(24 + r % 3 * 8));
+                for (var r = 1; r < Rows; r += 4) both.Request(r, global::Tl.RequestOp.Reverse, PureControls.Loop, 1);
+                foreach (var world in worlds) world.Step(true);
+                for (var r = 0; r < Rows; r += 4) both.Request(r, global::Tl.RequestOp.Speed, PureControls.Loop, 16);
+                for (var step = 0; step <= wait; step++) foreach (var world in worlds) world.Step(true, true, runKinds: false);
+                seen += dense.DenseRows();
+                if (!publishes) continue;
+                foreach (var world in worlds)
+                {
+                    world.HotSwapLibrary(true);
+                    world.DisposeFirstLibrary();
+                }
+                var trash = new void*[256];
+                for (var i = 0; i < trash.Length; i++) UnsafeUtility.MemSet(trash[i] = UnsafeUtility.Malloc(Trash << i % 6, 64, Allocator.Persistent), 0xCD, Trash << i % 6);
+                try
+                {
+                    foreach (var world in worlds) world.MovementHandle.Update(world.World.Unmanaged);
+                    Assert.AreEqual("", FirstDifference(dense, plain, -1), "after waiting " + wait);
+                    for (var step = 0; step < 20; step++)
+                    {
+                        foreach (var world in worlds) world.Step(true);
+                        Assert.AreEqual("", FirstDifference(dense, plain, step), "after waiting " + wait);
+                    }
+                }
+                finally
+                {
+                    foreach (var block in trash) UnsafeUtility.Free(block, Allocator.Persistent);
+                }
+            }
+            if (rows != PureRows.Lazy) Assert.Greater(seen, 0);
+        }
+
         static unsafe ushort TickOf(PureWorld world, Entity row)
         {
             world.Entities.CompleteAllTrackedJobs();
