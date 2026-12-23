@@ -1,6 +1,6 @@
-# Handoff (2026-11-09)
+# Handoff (2026-12-23)
 
-Everything needed to continue is on GitHub. Nothing depends on a particular machine.
+Everything needed to continue is on GitHub. Only the Unity CI needs a particular machine: the self-hosted runner in [CI-RUNNER.md](CI-RUNNER.md).
 
 ## Where things are
 
@@ -9,42 +9,54 @@ Everything needed to continue is on GitHub. Nothing depends on a particular mach
 | Unity package, samples, the main README (the full course) | `IAFahim/tl.unity` `main` |
 | Core library, generators, packs, CLI, plain .NET demos | `IAFahim/tl` `main` |
 | Field notes for agents (verified Unity facts, owner rules) | `IAFahim/unity-cli-skill` `main` |
+| The tl commit this package is built from | submodule `external/tl-kinds`; `com.tl.unity/Core`, `com.tl.unity/Editor/Bake/Tlb` and the two generator DLLs are made from it |
+| Design papers, and what became of each | [design/README.md](design/README.md) |
 | Hello Tl, Unity | `com.tl.unity/Samples~/HelloTl` |
 | Hello Tl, plain .NET | `tl/demos/hello` |
 | Crowd demo with a 55-line second host | `tl/demos/crowd` (+ `Server`) |
+| Release demo and tutorial films as Tl timelines | `tl/demos/film` (its README says how to render them; the narration needs `HEYGEN_API_KEY` only when a text changes) |
 | Old work kept as branches (never merged) | tl: `chore/backup-dispatch-benchmark`, `feat/150-handle-interning`, `feat/155-ushort-value-pools`; tl.unity: `chore/backup-verbs-old` |
 
-Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`, newest Unity 7 (7000.0.0a22 or newer; CI installs and tests the newest alpha every week), **Universal 3D (URP)** project. The installer in `tl/install/unity.ps1` builds a whole project, imports every demo and runs each demo's test (7 `ok` lines, `PlayMode tests: passed 9`).
+Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`, newest Unity 7 (7000.0.0a22 or newer; CI installs and tests the newest one, on every push and once a week), **Universal 3D (URP)** project. The installers in `tl/install` (`unity.ps1`, `unity.sh`) build a whole project, import every demo and run each demo's test (7 `ok` lines, `PlayMode tests: passed 10`).
+
+## State of the work
+
+- **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). A kind runs on it when the generated `TimelineJobs.Fused` is scheduled; everything else stays on the exact path. [KINDS.md](KINDS.md) has the rules.
+- **Going back in time:** tl pull request #763 and the branch `claude/tl-rewind-buffer-d09kbm` in both repositories. tl#756 is the handoff. Neither is merged.
+- **One engine for .NET and Unity:** tl#759. The packed loops exist twice today (tl `PackKernels.cs`, here `KindPackKernels.cs`); the issue lists the steps and the gate for each.
+- **Values on demand (`Tl.OnDemand`):** in tl `main` for .NET. The Unity side is not started (tl#755).
 
 ## How to check that main is healthy
 
-- **tl:** `dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false`, `dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false`, `dotnet test tests/Tl.Systems.Tests -c Release -p:NuGetAudit=false`, `python benchmarks/source_budget.py`, `python -m unittest discover -s tests`. Expected: Bake 861, Core 31, Packs 31, Gen.CSharp 47, Tlb 17, Fuzz 11, Analyzers 11, Systems 103, Python 99 OK (1 skipped), budget exit 0.
-- **tl.unity:** `TL_UNITY_PACKS=1 bash eng/test-com-tl-unity.sh` and `TL_UNITY_PACKS=0 bash eng/test-com-tl-unity.sh`. The first cold run fails three known warmup tests; judge the second run. Expected: packs EditMode 82 / PlayMode 68, default EditMode 66 / PlayMode 68, 0 `error CS`, 0 `warning CS`. Also `eng/sync-tl-core.sh --check`, `eng/sync-tl-bake.sh --check`, `eng/build-generators.sh --check`, `python eng/check-force-demo-sample.py` (six `same`).
-- **Bench:** the `KindGame.KindBench.RunBatch` editor method (`-kindsBench <file>`), two runs, nothing else running. A about 8 (7.5 to 8.6), B 1.8 to 2.4, B0 0.6 to 0.8 ns/entity, 0 B. A reading near 10 means another run overlapped.
+- **tl:** `dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false`, `dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false`, `python3 benchmarks/source_budget.py`; `.github/workflows/ci.yml` lists the Python suites. CI at `701227f9`: Bake 873, Systems 595, Core 324, OnDemand 180, Packs 91, Fuzz 76, Gen.CSharp 64, Params 21, Tlb 17, Analyzers 11, all passed, budget exit 0.
+- **tl.unity:** `bash eng/test-com-tl-unity.sh` and `TL_UNITY_PACKS=1 bash eng/test-com-tl-unity.sh EditMode`. CI at `8087f33c` on Unity 7000.0.0b2: EditMode 425 of 426 passed and 1 skipped, PlayMode 250 of 250, EditMode with packs 448 of 449 and 1 skipped, 0 `error CS`, 0 `error BC`. The script first checks the copies of tl: `eng/sync-tl-core.sh --check`, `eng/sync-tl-bake.sh --check`, `eng/build-generators.sh --check`, `eng/check-two-assembly.sh`, `eng/sync-parity.sh --check` and `python3 eng/check-force-demo-sample.py` (six `same`). Without Unity, `dotnet test tests/Tl.Gen.Plain.Tests -c Release` passes 44.
+- **Bench:** the `KindGame.KindBench.RunBatch` editor method (`-kindsBench <file>`), two runs, nothing else running. Compare with a run of the commit before yours on the same machine. [KINDS.md](KINDS.md) and [PERF-UNITY-LIMITS.md](PERF-UNITY-LIMITS.md) name the commit of every number they show.
 
 ## Pinned numbers (must not move without a decision)
 
-- State hashes: `2316599254021897917`, `11390137040212972464`, `12528489467549969144`.
-- Packs: Force `3970355745865571602`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `14881653450773647005`.
+- State hashes: `2316599254021897917`, `11390137040212972464`, `12528489467549969144`, bullets `3081412629212866412`.
+- Packs: Force `16993713455929553462`, Influence `11919029966980232776`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `14881653450773647005`.
 - Scenes: inventory `3685127046838425096` (1500 steps), inventory-fast `12868531973391114407` (300), inventory-mixed `3868938547492460125` (700), stats `17066186686448159530` (600), crowd `17890254663916712984` (600), hello `13966574682605917409` (150).
-- These scene hashes were verified with `tl run`. The Unity samples carry the same pins.
+- tl's tests hold every pin. The **Scene player** sample carries the inventory and stats scenes, the **Bullets** and **Kinds** player samples their own hashes.
 
 ## Decisions taken
 
 - World rewind does **not** park at the start (changing it would move pinned hashes).
 - tl.unity is public and MIT; the packs and tl are MIT.
-- The shipped-tools source budget ceiling is 345000 bytes (measured 339359); the 520000 runtime ceiling is unchanged.
+- tl's source budget: 715,000 bytes for `src`, 347,000 for the shipped tools. At `701227f9` they use 707,022 and 346,559, so new CLI code needs a budget decision. Only the owner raises a budget.
 - `[TlState]` keeps its name. A `[TlColumn]` rename was tried and reverted because the JSON key `"states"` and `TlStateHash` would still say "state". All naming is to be decided in **one** naming review.
-- No tags, releases, NuGet publishing or visibility changes.
+- Tags, releases, NuGet publishing and visibility changes are the owner's.
+- The tick rate is 60 per second and fixed.
 
 ## Open items
 
 - **Naming review** (see the main README, chapter 13, for the list of inconsistencies).
 - Per-tick sums come back **one tick short** on rewind. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
-- Kind `Order` across groups and assemblies, and a foreign feeder at a rate on the Unity host, are untested.
-- Bug 3 of tl.unity #24 (load context not unloaded): editor hooks are now released before reload, unverified on Linux (needs the Linux Editor log).
-- Real Timeline-window click check, `unity.sh` on Linux/macOS, the Linux runner (#17) are owner-only.
-- Issues to close with evidence: #27, #28 (tl.unity), #579, #582 (tl).
+- Kind `Order` across groups and assemblies is untested on the Unity host. So is a span feeder from another assembly at another speed; a pulse feeder is covered by `DeferredPulseResultsMatchImmediateDispatchAndDotNet`.
+- Bug 3 of #24 (load context not unloaded) was never reproduced. The Inspector now unsubscribes before a reload.
+- Clicks in the real Timeline window ([FORCE-DEMO-CHECK.md](FORCE-DEMO-CHECK.md)) and `unity.sh` on macOS need a person. `installer.yml` runs `unity.sh` on Linux every week.
+- The packs' Unity adapters do not compile in a project without `com.tl.unity` (tl#738).
+- Rotate the HeyGen key that was pasted in chat, if that is not done yet.
 
 ## Things that cost hours (details in `unity-cli-skill`)
 
@@ -52,10 +64,4 @@ Install for users: Package Manager > Install package from git URL `https://githu
 - `git -C external/tl-kinds checkout <sha>` of a just-pushed commit needs a `fetch` first, or it fails quietly.
 - A rename is done only when every place using the word changes together; decide the full list first.
 - Code shown to people reads top to bottom, names carry the story, one complete tested file (owner rule 14 in the skill).
-
-## Videos and the 2026-11-10 follow-ups (added later)
-
-- **Films:** `IAFahim/tl` `demos/film` makes the release demo and the Hello Tl tutorial as Tl timelines. Two renderers: HyperFrames (`release.mp4`, `tutorial.mp4`; narration from HeyGen TTS, key only in the `HEYGEN_API_KEY` environment variable, narration mp3s committed) and Unity itself (`release-unity.mp4`, `tutorial-unity.mp4`: a Unity Timeline of Tl tracks drawn with UI Toolkit; `demos/film/unity/render_film.py`). Rotate the HeyGen key that was pasted in chat.
-- **Fixed in tl main:** #584 kind `Idle`, #585 `tl run --export`, #586 `tl inspect`, #587 `tl bake --emit-sources`. tl.unity runs a kind's `Idle` too (IAFahim/tl#590): its own emitters call it for every enabled kind row with no entries, and the pin `external/tl-kinds` is 79c4cbcf (tl main bfc4e52f: Phase 4 spill, Phase 5b bit-scan and Phase 5c dense dispatch). Unity gate on that commit: packs 82/68, default 66/68, 0 warning CS.
-- **Open:** #588 (text in clips: recommend a `TlText` id plus library string table, about 600-800 lines, not started), #589 (frame recorder as a supported tool; Unity Recorder 5.1.7 compiles on 7000.0.0a16 but stalls the DOTS world in batchmode, so frames are saved directly), #590.
-- **tl source budget:** shipped-tools is 344922 of 345000 bytes. New CLI code needs a deliberate budget decision.
+- Unity Recorder 5.1.7 compiled on 7000.0.0a16 but stalled the DOTS world in batch mode, so `Tools > Tl > Record Frames` saves the frames itself.

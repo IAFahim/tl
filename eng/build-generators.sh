@@ -41,7 +41,7 @@ if [ "${1:-}" = "--check" ]; then
     exit 0
   fi
   diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") >&2 || true
-  echo "com.tl.unity/Generators dlls are stale against the generator sources or tl@${commit:0:12}: run eng/build-generators.sh" >&2
+  echo "com.tl.unity/Runtime/Tl.Gen.Unity.dll or com.tl.unity/Tests/Plain/Generator/Tl.Gen.Plain.dll is stale against the generator sources or tl@${commit:0:12}: run eng/build-generators.sh" >&2
   exit 1
 fi
 
