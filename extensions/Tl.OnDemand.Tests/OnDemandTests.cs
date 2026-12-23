@@ -179,8 +179,7 @@ public sealed unsafe class OnDemandTests
         using var world = new TimelineWorld(Libraries.Of(
             Libraries.Line(7, true, null, (0, 2, new HeatClip { Rate = 3 }), (4, 6, new HeatClip { Rate = 5 })), Libraries.Line(6000, false, null, (0, 9, new HeatClip { Rate = 2 }), (30, 4000, new HeatClip { Rate = 1 })),
             Libraries.Line(4, false, "line4", (0, 3, new HeatClip { Rate = 7 })), Libraries.Line(5, true, null, (1, 5, new HeatClip { Rate = 4 }))));
-        var first = (15 + speed) / speed;
-        for (var length = first; length <= 200; length += 1 + random.Next(9))
+        for (var length = 1; length <= 200; length += 1 + random.Next(9))
         {
             using var table = new OnDemandTable<ArenaView>(world, 6, keepHandovers: true);
             using var seldom = new OnDemandTable<ArenaView>(world, 6, keepHandovers: true);
@@ -208,7 +207,7 @@ public sealed unsafe class OnDemandTests
                 seldom.Tick();
                 for (var e = 0; e < 6; e++) seen[at, e] = table.Read<Heat>(e).Value;
             }
-            var turn = random.Next(first, length + 1);
+            var turn = random.Next(length + 1);
             Turn(true);
             for (var at = length - 1; at >= turn; at--) Step(at);
             Turn(false);
@@ -216,6 +215,49 @@ public sealed unsafe class OnDemandTests
             Turn(true);
             for (var at = length - 1; at >= 0; at--) Step(at);
         }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void ASlowPlaybackThatTurnsBeforeItsFirstTickPlaysNothingUntilItTurnsAgain(int waited)
+    {
+        using var world = new TimelineWorld(Libraries.Single(9, false, (0, 9, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 1);
+        table[0].Start(1);
+        table[0].SetSpeed(1, 4);
+        for (var i = 0; i < waited; i++) table.Tick();
+        table[0].Reverse(1, true);
+        for (var i = 0; i < 10; i++)
+        {
+            table.Tick();
+            Assert.Equal((0, 0), (table.Read<Heat>(0).Value, table.Read<Heat>(0, 30).Value));
+        }
+        table[0].Reverse(1, false);
+        var played = 0f;
+        for (var i = 0; i < 60; i++)
+        {
+            table.Tick();
+            var now = table.Read<Heat>(0).Value;
+            Assert.InRange(now - played, 0, 1);
+            played = now;
+        }
+        Assert.Equal(9, played);
+    }
+
+    [Fact]
+    public void ASlowPlaybackReversedInTheStepItStartsPlaysItsFirstTickBackward()
+    {
+        using var world = new TimelineWorld(Libraries.Single(9, false, (0, 9, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 1);
+        table[0].Start(1, 8);
+        table[0].SetSpeed(1, 4);
+        table[0].Reverse(1, true);
+        for (var i = 0; i < 4; i++) table.Tick();
+        Assert.Equal(-1, table.Read<Heat>(0).Value);
+        for (var i = 0; i < 60; i++) table.Tick();
+        Assert.Equal(-9, table.Read<Heat>(0).Value);
     }
 
     [Theory]
