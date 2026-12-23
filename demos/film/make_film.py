@@ -259,7 +259,7 @@ def collect_demo_data():
                                "--steps", str(steps), "--checkpoints", str(every), "--show", "--assembly", dll],
                               cwd=ROOT, check=True, capture_output=True, text=True).stdout.splitlines()
 
-    for project in ("packs/Stats", "packs/Inventory", "tools/Tl.Bake", "demos/hello"):
+    for project in ("packs/Stats", "packs/Inventory", "demos/hello"):
         run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
 
     health, attack, step = {}, {}, None
@@ -298,7 +298,8 @@ def main():
         built[film] = (timeline, ticks, captions, scenes, footage_names)
 
     print("== build FilmTl and bake the library")
-    run(["dotnet", "build", "demos/film", "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
+    for project in ("demos/film", "tools/Tl.Bake"):
+        run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], cwd=ROOT)
     library = os.path.join(HERE, "out", "Film.tlib")
     os.makedirs(os.path.dirname(library), exist_ok=True)
     run(["dotnet", "run", "--no-build", "-c", "Release", "--project", "tools/Tl.Bake", "--", "bake", "demos/film/tl.project.json", "-o", library,
