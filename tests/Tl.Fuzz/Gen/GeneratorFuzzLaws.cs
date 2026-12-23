@@ -79,7 +79,6 @@ public sealed unsafe class GeneratorFuzzLaws
         public int GroupId;
         public bool Idle;
         public bool FoldsPulses;
-        public int DerivedMode;
         public int Order;
     }
 
