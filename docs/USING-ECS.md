@@ -252,7 +252,7 @@ The tick path allocates nothing (0 B per warm frame) and holds no managed refere
 
 - `eng/test-com-tl-unity.sh` runs the package's EditMode and PlayMode tests (both pinned hashes, Burst, live edit, preview, control).
 - The Force demo sample carries its own PlayMode and Edit mode tests (push 4.0333 m, live edit, scrub preview, Control demo).
-- IL2CPP and CoreCLR players: the **Kinds IL2CPP player** sample prints both pinned hashes and needs the package tests (`testables`); the Force demo runs in a player as is.
+- IL2CPP and CoreCLR players: the **Kinds IL2CPP player** sample prints both pinned hashes and needs the package tests (`testables`) and the scripting define `TL_UNITY_TESTS`; the Force demo runs in a player as is.
 - **Deterministic frame recorder** (`Tl.Unity.Editor.TlFrameRecorder`): sets `Time.captureFramerate` to the tick rate (`TlBaking.TicksPerSecond`, 60) so every frame advances one Tl tick, writing `ticks.csv` (`frame,tick,x,y,z`, invariant 4 decimals) and `tick_XXXX.png` images (clearing old files first).
   - Menu: **Tools > Tl > Record Frames** records the open scene (survives Play-mode domain reload via `SessionState`; exits Play mode when finished and resets `Time.captureFramerate = 0` on completion, error, or early exit).
   - Command line (run without `-quit`): `Unity -batchmode -projectPath <p> -executeMethod Tl.Unity.Editor.TlFrameRecorder.RecordFromCommandLine -tlRecordScene <Assets/...unity> -tlRecordFrames 240 [-tlRecordEvery 2] [-tlRecordOut <dir>] [-tlRecordWidth 1280 -tlRecordHeight 720]` (exits `0` on success, `1` on error).
@@ -263,5 +263,5 @@ The tick path allocates nothing (0 B per warm frame) and holds no managed refere
 
 `install/unity.ps1` (Windows) and `install/unity.sh` (Linux, macOS, Git Bash) in IAFahim/tl create a URP project with the newest Unity 7
 editor, add the package from its git URL, import every sample (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos) and the Demo hub, build their scenes and a
-**Tl Demos** hub scene, run every demo's PlayMode test and print one line per demo with actual and expected numbers. Nothing else is
+**Tl Demos** hub scene, run every demo's PlayMode test and print actual and expected numbers for Force, Control, Events, Motion, Stats, Inventory and Crowd. Nothing else is
 installed. Each demo folder has a README: the first 10 minutes, what the designer builds in the Timeline window, what the coder writes.

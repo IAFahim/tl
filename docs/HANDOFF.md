@@ -10,6 +10,7 @@ Everything needed to continue is on GitHub. Only the Unity CI needs a particular
 | Core library, generators, packs, CLI, plain .NET demos | `IAFahim/tl` `main` |
 | Field notes for agents (verified Unity facts, owner rules) | `IAFahim/unity-cli-skill` `main` |
 | The tl commit this package is built from | submodule `external/tl-kinds`; `com.tl.unity/Core`, `com.tl.unity/Editor/Bake/Tlb` and the two generator DLLs are made from it |
+| Design papers, and what became of each | [design/README.md](design/README.md) |
 | Hello Tl, Unity | `com.tl.unity/Samples~/HelloTl` |
 | Hello Tl, plain .NET | `tl/demos/hello` |
 | Crowd demo with a 55-line second host | `tl/demos/crowd` (+ `Server`) |
