@@ -2,7 +2,9 @@
 
 Describe the concrete trigger and resulting behavior.
 
-Closes #
+Refs #
+
+Use `Closes #` only when this finishes the whole issue.
 
 ## Boundaries
 
