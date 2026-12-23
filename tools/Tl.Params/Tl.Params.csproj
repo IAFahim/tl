@@ -36,7 +36,7 @@
 
   <Target Name="PackOnlyItsOwnProgram" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'Tl.Bake' Or '%(Filename)%(Extension)' == 'Tl.Bake.exe' Or '%(Filename)%(Extension)' == 'Tl.Bake.deps.json' Or '%(Filename)%(Extension)' == 'Tl.Bake.runtimeconfig.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::new('%(ResolvedFileToPublish.RelativePath)').StartsWith('Tl.Bake')) And '%(ResolvedFileToPublish.RelativePath)' != 'Tl.Bake.dll' And '%(ResolvedFileToPublish.RelativePath)' != 'Tl.Bake.pdb'" />
     </ItemGroup>
   </Target>
 
