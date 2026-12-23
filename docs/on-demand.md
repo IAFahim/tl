@@ -33,13 +33,14 @@ table.Rewind(table.Now - 3);
 
 ## When not to use it
 
-Don't use it when you read most values on most ticks. A read costs more than the same entity costs in the [every-tick engine](playback-control.md), because a read finds its place in each playing timeline while a tick only takes the next step. The table below shows where that turns. Keep these on a `PlaybackTable`:
+Start with a `PlaybackTable`. Its tick is fast enough that this table saves time only when you read very few values and change very few entities on each tick: [the numbers](#what-it-costs) show where that turns. A read costs more than the same entity costs in the [every-tick engine](playback-control.md), because a read finds its place in each playing timeline while a tick only takes the next step. Keep these on a `PlaybackTable`:
 
 - Poses, tints and anything else you draw every frame for most entities.
 - Kinds whose `Apply` clamps, compares or multiplies the value it changes, like health that stops at a maximum. They don't build here.
+- Games where more than one or two entities in a thousand start, stop or change a timeline on each tick, unless they also go back in time.
 - Games that need `Events<T>`, `OnClipStart`, `OnClipEnd` or parameters.
 
-It pays when most entities are off screen, out of range or waiting: health bars of selected units, damage over time on a large server, economy and cooldown timers, and rollback netcode.
+It pays for rollback netcode, which goes back and plays the same ticks again, and when nearly every entity is waiting and nobody looks at it: economy and cooldown timers, and damage over time on a large server where you read a few units. It also takes less memory.
 
 One game can use both. Give each its own entities or its own timelines.
 
@@ -126,24 +127,30 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 
 ## What it costs
 
-One core of a 2.1 GHz Xeon, .NET 10, middle of seven runs, milliseconds for the whole table. The timelines feed four kinds. `Health` is a plain sum. `Motion` is the slowest case to read: on every tick the timeline with the highest priority sets the speed that is added.
+One core of a 2.7 GHz Xeon, .NET 10, middle of seven runs, milliseconds for the whole table. The timelines feed four kinds. `Health` is a plain sum. `Motion` is the slowest case to read: on every tick the timeline with the highest priority sets the speed that is added.
 
 | | 10,000 entities, 40 timelines each | 50,000 entities, 100 each | 1,000,000 entities, 2 each |
 |---|---|---|---|
-| A tick, `PlaybackTable` | 1.2 | 14 | 18 |
+| A tick, `PlaybackTable` | 0.099 | 0.84 | 4.0 |
 | A tick, `OnDemandTable` | 0.00001 | 0.00001 | 0.00001 |
-| A tick where 1% of the entities start and stop something, `PlaybackTable` | 3.2 | 48 | 65 |
-| The same, `OnDemandTable` | 1.1 | 11 | 27 |
-| Read `Health` of 1%, of all | 0.05, 4.9 | 0.83, 82 | 0.55, 41 |
-| Read `Motion` of 1%, of all | 0.21, 12 | 2.3, 166 | 8.8, 191 |
-| Save, go back 8 ticks and play them again, `PlaybackTable` | 57 | 688 | 894 |
-| `Rewind` 8 ticks and play them again, nothing changed | 0.0001 | 0.0001 | 0.013 |
-| The same with 1% changed on every tick | 9.7 | 100 | 324 |
-| Memory of the process, `PlaybackTable`, `OnDemandTable` | 34 MB, 22 MB | 111 MB, 61 MB | 385 MB, 83 MB |
+| A tick where 1% of the entities start and stop something, `PlaybackTable` | 0.56 | 4.1 | 19 |
+| The same, `OnDemandTable` | 1.1 | 9.7 | 24 |
+| Read `Health` of 1%, of all | 0.04, 3.9 | 0.73, 71 | 0.46, 36 |
+| Read `Motion` of 1%, of all | 0.18, 10 | 2.0, 141 | 7.7, 194 |
+| Save, go back 8 ticks and play them again, `PlaybackTable` | 40 | 383 | 434 |
+| `Rewind` 8 ticks and play them again, nothing changed | 0.0001 | 0.0001 | 0.006 |
+| The same with 1% changed on every tick | 9.3 | 88 | 285 |
+| Memory of the process, `PlaybackTable`, `OnDemandTable` | 38 MB, 25 MB | 109 MB, 62 MB | 156 MB, 84 MB |
 
-The `PlaybackTable` figures were measured on main at 3463954, on the engine before packed playbacks (see [Performance work](perf-progress.md#packed-engine)), and have not been measured again since. A `PlaybackTable` tick is cheaper now in shapes like these, so the comparisons with it below no longer hold as numbers.
+So it stops paying early. These shares of the entities, on every tick, cost as much as the whole `PlaybackTable` tick:
 
-So it stops paying once you read too much. With 10,000 entities, reading `Health` of one in four on every tick, or `Motion` of one in fifteen, costs as much as the whole `PlaybackTable` tick. With a million entities picked at random it's one in fifty for `Motion`.
+| | 10,000 entities, 40 timelines each | 50,000 entities, 100 each | 1,000,000 entities, 2 each |
+|---|---|---|---|
+| Reading `Health` | one in 40 | one in 87 | one in 12 |
+| Reading `Motion` | one in 180 | one in 230 | one in 190 |
+| Starting and stopping something, nothing read | one in 630 | one in 760 | one in 230 |
+
+The last row assumes that the cost of a change grows evenly with the number of entities changed. Going back in time is different: even with 1% changed on every tick, `Rewind` and playing 8 ticks again takes less time than on a `PlaybackTable` in all three.
 
 Going back further costs memory only for the entities that changed. With 10,000 entities and 1% of them changing on every tick, 1,000 ticks kept:
 
@@ -151,8 +158,8 @@ Going back further costs memory only for the entities that changed. With 10,000 
 |---|---|---|
 | The table with 1,000 ticks kept | 22.6 MB | 118 MB |
 | The same number of `PlaybackTable.Save` images | 346 MB | 3,092 MB |
-| Jump back 1,000 ticks | 20 ms | 50 ms |
-| Step back one tick | 0.02 ms | 0.05 ms |
+| Jump back 1,000 ticks | 17 ms | 45 ms |
+| Step back one tick | 0.016 ms | 0.045 ms |
 
 `dotnet run -c Release --project extensions/Tl.OnDemand.Bench -- --rows 10000 --active 40` measures it on your machine; `--arm rewind --rewind 1000` measures going back.
 
