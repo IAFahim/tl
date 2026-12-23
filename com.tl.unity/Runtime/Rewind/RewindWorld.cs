@@ -150,7 +150,7 @@ namespace Tl.Unity
         internal ushort Now;
         internal sbyte Direction;
         internal bool Forward;
-        internal byte* Kinds;
+        [NativeDisableUnsafePtrRestriction] internal byte* Kinds;
         internal fixed int Counters[KindCounter.Count];
     }
 
