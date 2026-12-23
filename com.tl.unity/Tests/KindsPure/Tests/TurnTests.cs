@@ -142,6 +142,41 @@ namespace KindPure
         }
 
         [Test]
+        public void APauseOnlyDelaysAPlaybackWhereverItIs([Values] PureRows rows, [Values] bool dense, [Values(16, 4, 8, 40)] int speed, [Values(0, 1, 2, 3)] int turn, [Values(0, 3)] int from, [Values(1, 101)] int count)
+        {
+            for (var at = 0; at <= (count == 1 ? 9 : 2); at++)
+            {
+                using var paused = new PureWorld(count, _library, null, false, rows, dense);
+                using var straight = new PureWorld(count, _library, null, false, rows, dense);
+                foreach (var world in new[] { paused, straight })
+                {
+                    for (var row = 1; row < count; row++) world.Start(row, Lap, (ushort)(row % 8));
+                    world.Start(0, Tens, (ushort)from);
+                    if (speed != 16) world.Request(0, global::Tl.RequestOp.Speed, Tens, (ushort)speed);
+                    for (var step = 0; step < at; step++) world.Step(true);
+                }
+                if (turn == 1) paused.Request(0, global::Tl.RequestOp.Reverse, Tens, 1);
+                paused.Request(0, global::Tl.RequestOp.Pause, Tens, 0);
+                if (turn == 2) paused.Request(0, global::Tl.RequestOp.Reverse, Tens, 1);
+                var before = Stamina(paused);
+                for (var step = 0; step < 5; step++)
+                {
+                    paused.Step(true);
+                    Assert.AreEqual(before, Stamina(paused), "paused at " + at);
+                }
+                if (turn == 3) paused.Request(0, global::Tl.RequestOp.Reverse, Tens, 1);
+                paused.Request(0, global::Tl.RequestOp.Resume, Tens, 0);
+                if (turn != 0) straight.Request(0, global::Tl.RequestOp.Reverse, Tens, 1);
+                for (var step = 0; step < 40; step++)
+                {
+                    paused.Step(true);
+                    straight.Step(true);
+                    Assert.AreEqual(Stamina(straight), Stamina(paused), "paused at " + at + ", step " + step + " after resume");
+                }
+            }
+        }
+
+        [Test]
         public void ATurnAndANewSpeedInOneStepGiveTheSameResultInEitherOrder([Values] bool dense, [Values] bool seeks, [Values(5, 8, 16)] int from, [Values(3, 8, 16)] int to, [Values(1, 9)] int steps)
         {
             if (!seeks && steps == 1) return;
