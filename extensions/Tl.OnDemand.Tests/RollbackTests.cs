@@ -66,8 +66,8 @@ public sealed unsafe class RollbackTests
         var longest = digs ? 40 : new[] { 5, 60, 300, 2000 }[random.Next(4)];
         using var world = new TimelineWorld(digs ? Digs(random, lines) : Libraries.Random(new Shape(seed, Whole: false, Longest: longest, Channels: random.Next(3))));
         var entities = 1 + random.Next(6);
-        using var plain = new OnDemandTable<TRow>(world, entities, 256);
-        using var busy = new OnDemandTable<TRow>(world, entities, 1 + random.Next(4), 1 + random.Next(20));
+        using var plain = new OnDemandTable<TRow>(world, entities, 256, keepHandovers: seed % 2 == 0);
+        using var busy = new OnDemandTable<TRow>(world, entities, 1 + random.Next(4), 1 + random.Next(20), seed % 2 == 0);
         var rare = new[] { 5, 60, 400 }[random.Next(3)];
         for (var tick = 0; tick < 1500; tick++)
         {
@@ -116,8 +116,8 @@ public sealed unsafe class RollbackTests
         var random = new Random(seed);
         var (lines, longest) = digs ? (8, 40) : (24, 400);
         using var world = new TimelineWorld(digs ? Digs(random, lines) : Libraries.Random(new Shape(seed, Whole: false, Longest: longest)));
-        using var straight = new OnDemandTable<TRow>(world, entities, 1 + seed % 3);
-        using var table = new OnDemandTable<TRow>(world, entities, 1 + seed % 3, depth);
+        using var straight = new OnDemandTable<TRow>(world, entities, 1 + seed % 3, keepHandovers: seed % 2 == 0);
+        using var table = new OnDemandTable<TRow>(world, entities, 1 + seed % 3, depth, seed % 2 == 0);
         var script = new List<(int Entity, Action<Requests>? Edit, TRow Value)>[length];
         var seen = new List<byte[]>[length + 1];
         List<byte[]> Look(OnDemandTable<TRow> from)
@@ -190,8 +190,8 @@ public sealed unsafe class RollbackTests
         const int lines = 8;
         using var world = new TimelineWorld(Digs(random, lines));
         var (entities, slots) = (1 + random.Next(8), 1 + random.Next(5));
-        using var plain = new OnDemandTable<OreView>(world, entities, slots);
-        using var busy = new OnDemandTable<OreView>(world, entities, slots, random.Next(7));
+        using var plain = new OnDemandTable<OreView>(world, entities, slots, keepHandovers: seed % 2 == 0);
+        using var busy = new OnDemandTable<OreView>(world, entities, slots, random.Next(7), seed % 2 == 0);
         for (var tick = 0; tick < 600; tick++)
         {
             for (var n = random.Next(4) == 0 ? random.Next(1, 7) : 0; n > 0; n--)
@@ -224,8 +224,8 @@ public sealed unsafe class RollbackTests
     public void AKeyedLoopPlayedBackwardForgetsNoDueTick()
     {
         using var world = new TimelineWorld(Libraries.Single(7, true, (0, 7, new HeatClip { Rate = 0.1f })));
-        using var clean = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
-        using var rolled = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8);
+        using var clean = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8, keepHandovers: true);
+        using var rolled = new OnDemandTable<ArenaView>(world, 1, rewindTicks: 8, keepHandovers: true);
         foreach (var table in new[] { clean, rolled })
         {
             table[0].Start(1, 0, 5);
@@ -292,7 +292,7 @@ public sealed unsafe class RollbackTests
     public void EditingAnEntityThatWaitsForAHandoverKeepsTheTableSmall()
     {
         using var world = new TimelineWorld(Libraries.Of(Libraries.Line(4, false, "line2", (0, 1, new BiteClip { Damage = 1 })), Libraries.Line(60000, false, null, (0, 1, new BiteClip { Damage = 1 }))));
-        using var table = new OnDemandTable<OreView>(world, 64, rewindTicks: 8);
+        using var table = new OnDemandTable<OreView>(world, 64, rewindTicks: 8, keepHandovers: true);
         for (var e = 0; e < 64; e++) table[e].Start(1);
         for (var i = 0; i < 50000; i++) table.Tick();
         for (var e = 0; e < 64; e++) table[e].Reverse(2, true);

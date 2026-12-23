@@ -20,7 +20,7 @@ internal unsafe struct Pieces
     public Piece* Items;
     public int Room, Count;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public void Add(int row, int from, int to, int slot, long laps, long crossed)
     {
         if (Count < Room || Room == 1) Items[Room == 1 ? 0 : Count] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
@@ -35,21 +35,23 @@ internal unsafe struct Motion
     public LibraryTimeline* Rules;
     public int Timelines;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal static bool Moves(PlaybackFlags flags) => (flags & (Paused | Ended | Stopping | StartPending)) == 0;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : s.Phase + (long)s.Rate * ticks >> 4;
+    [MethodImpl(AggressiveInlining)]
+    internal static long Crossings(in Playback s, int ticks) => s.Rate == 0 ? ticks : (s.Phase & 15) + (long)s.Rate * ticks >> 4;
 
-    internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - s.Phase + s.Rate - 1) / s.Rate;
+    internal static bool Rated(in Playback s) => (s.Rate & ~16 | s.Phase & 15) != 0;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static long TickOf(in Playback s, long crossing) => s.Rate == 0 ? crossing : (16 * crossing - (s.Phase & 15) + s.Rate - 1) / s.Rate;
+
+    [MethodImpl(AggressiveInlining)]
     internal readonly ref Facts FactsOf(int row) => ref Facts[row < Timelines ? row : row - Timelines];
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal readonly int RowOf(in Playback s) => (s.Flags & Reverse) != 0 ? s.Timeline - 1 + Timelines : s.Timeline - 1;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
     internal readonly void Decode(Playback* slots, int count, int ticks, ref Pieces pieces)
@@ -69,7 +71,7 @@ internal unsafe struct Motion
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     readonly void Path(in Playback s, int slot, long left, ref Pieces pieces)
     {
         if (left == 0) return;
@@ -142,12 +144,12 @@ internal unsafe struct Motion
         }
     }
 
-    internal readonly void Settle(ref Playback s, int ticks, ref MotionHistory history)
+    internal readonly void Settle(ref Playback s, int ticks, MotionHistory* past)
     {
         if (s.Timeline == 0) return;
         if ((s.Flags & Stopping) != 0) { s = default; return; }
         if (!Moves(s.Flags)) { s.Flags &= ~(Began | ReenterPending); return; }
-        var from = s;
+        PlaybackRules.Turns(ref s);
         var left = Crossings(in s, ticks);
         if (left != 0) s.Flags &= ~(Began | ReenterPending);
         var f = Facts[s.Timeline - 1];
@@ -158,38 +160,35 @@ internal unsafe struct Motion
             crossed += rest;
             left -= rest;
             s.Tick = (ushort)(back ? 0 : f.Duration - 1);
-            fixed (MotionHistory* past = &history)
+            if (f.Loop != 0)
             {
-                if (f.Loop != 0)
+                var laps = (left - 1) / f.Duration;
+                if (past != null && (s.Flags & HasSideState) != 0)
                 {
-                    var laps = (left - 1) / f.Duration;
-                    if ((s.Flags & HasSideState) != 0)
-                    {
-                        PlaybackRules.Move(ref s, Rules, Timelines, true, past);
-                        if (!back) ((ulong*)past)[1] += (ulong)laps;
-                    }
-                    left -= laps * f.Duration + 1;
-                    s.Tick = (ushort)(back ? f.Duration - 1 : 0);
-                    break;
+                    PlaybackRules.Move(ref s, Rules, Timelines, true, past);
+                    if (!back) ((ulong*)past)[1] += (ulong)laps;
                 }
-                if (back || f.Next == 0)
-                {
-                    if (!back && f.Hold == 0) { s = default; return; }
-                    s.Flags |= back ? PlaybackRules.Parked : Ended;
-                    ticks = (int)TickOf(in from, crossed + 1);
-                    left = 0;
-                    break;
-                }
-                var cycle = Cycles[s.Timeline - 1];
-                if (cycle != 0 && left > 8 * cycle)
-                {
-                    var skipped = left / cycle - 6;
-                    left -= skipped * cycle;
-                    crossed += skipped * cycle;
-                }
-                PlaybackRules.Move(ref s, Rules, Timelines, true, past);
-                s.Flags |= HasSideState;
+                left -= laps * f.Duration + 1;
+                s.Tick = (ushort)(back ? f.Duration - 1 : 0);
+                break;
             }
+            if (back || f.Next == 0)
+            {
+                if (!back && f.Hold == 0) { s = default; return; }
+                s.Flags |= back ? PlaybackRules.Parked : Ended;
+                ticks = (int)TickOf(in s, crossed + 1);
+                left = 0;
+                break;
+            }
+            var cycle = Cycles[s.Timeline - 1];
+            if (cycle != 0 && left > 8 * cycle)
+            {
+                var skipped = left / cycle - 6;
+                left -= skipped * cycle;
+                crossed += skipped * cycle;
+            }
+            PlaybackRules.Move(ref s, Rules, Timelines, true, past);
+            if (past != null) s.Flags |= HasSideState;
             s.Flags &= ~(StartPending | Began);
             crossed++;
             left--;
@@ -198,13 +197,14 @@ internal unsafe struct Motion
             if (left == 0) s.Flags |= Began;
         }
         s.Tick = (ushort)(back ? s.Tick - left : s.Tick + left);
-        if (s.Rate != 0) s.Phase = (byte)(from.Phase + (long)s.Rate * ticks & 15);
+        if (s.Rate != 0) s.Phase = (byte)(s.Phase & 64 | s.Phase + s.Rate * ticks & 15);
     }
 
     internal static int Due(in Playback s, bool returns)
     {
         if (s.Timeline == 0) return 0;
         if ((s.Flags & (StartPending | Ended)) == StartPending || (s.Flags & (ReenterPending | Began)) == ReenterPending || PlaybackRules.Resumes(s.Flags, true)) return 1;
-        return returns && Moves(s.Flags) && (s.Flags & Reverse) != 0 ? (int)Math.Min(TickOf(in s, s.Tick + 1L), int.MaxValue) : 0;
+        var owes = (s.Phase & PlaybackRules.Owes) != 0;
+        return Moves(s.Flags) && (owes || returns && (s.Flags & Reverse) != 0) ? (int)Math.Min(TickOf(in s, owes ? 1 : s.Tick + 1L), int.MaxValue) : 0;
     }
 }

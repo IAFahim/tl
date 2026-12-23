@@ -1,3 +1,5 @@
+using static Tl.OnDemandTraits;
+
 namespace Tl;
 
 internal unsafe struct Elapsed
@@ -7,7 +9,7 @@ internal unsafe struct Elapsed
     public Playback* Slots;
     public int Count;
     public Pieces Pieces;
-    public int Ticks;
+    public int Ticks, Segment;
     public byte* Memos;
     public bool Keep;
     public bool Rated { get; private set; }
@@ -16,10 +18,10 @@ internal unsafe struct Elapsed
     {
         Pieces = new() { Items = items, Room = room };
         Motion.Decode(Slots, Count, Ticks, ref Pieces);
-        for (var i = 0; i < Count; i++) Rated |= Slots[i].Rate != 0;
+        for (var i = 0; i < Count; i++) Rated |= Motion.Rated(in Slots[i]);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public readonly long LastIn(KindPlan* plan, in Pieces pieces)
     {
         long best = 0;
@@ -68,7 +70,7 @@ internal unsafe struct Elapsed
     {
         long depth = 1;
         for (var i = 0; Rated && i < Count; i++)
-            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
+            if (Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
                 depth = Math.Max(depth, Motion.Crossings(in Slots[i], (int)tick) - Motion.Crossings(in Slots[i], (int)tick - 1));
         return depth;
     }
@@ -77,7 +79,7 @@ internal unsafe struct Elapsed
     {
         place = default;
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Motion.Moves(s.Flags) || s.Rate == 0 && step != 0) return false;
+        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return false;
         var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
         return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
     }
@@ -101,7 +103,7 @@ internal unsafe struct Elapsed
             motion.Decode(slots, count, ticks, ref Pieces);
         }
 
-        public void Dispose() => NativeMemory.AlignedFree(Pieces.Items);
+        public void Dispose() => AlignedFree(Pieces.Items);
     }
 
     public readonly bool Shared(KindPlan* plan)
@@ -174,14 +176,14 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
 
     public readonly long Last() => In->LastIn(Plan, in In->Pieces);
 
-    public readonly bool Rests() => (Code.Traits & OnDemandTraits.Idle) != 0 && In->Rests(Plan);
+    public readonly bool Rests() => (Code.Traits & Idle) != 0 && In->Rests(Plan);
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public void Merge(long after, long until, void* row)
     {
         if (!Sum(after, until, out var sum)) return;
         TDelta delta = Code.Total(in sum), none = default;
-        if ((Code.Traits & OnDemandTraits.Reads) != 0 && new ReadOnlySpan<byte>(&delta, sizeof(TDelta)).SequenceEqual(new ReadOnlySpan<byte>(&none, sizeof(TDelta))) && In->LastBefore(Plan, until) <= after) return;
+        if ((Code.Traits & Reads) != 0 && Bits.Same(delta, none) && In->LastBefore(Plan, until) <= after) return;
         Code.Merge(in delta, Plan->Sample, row);
     }
 
@@ -214,13 +216,13 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         var has = false;
         for (var pass = 0; pass < 2; pass++)
             for (var i = 0; i < In->Count; i++)
-                if (In->Slots[i].Rate != 0 == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
+                if (Motion.Rated(in In->Slots[i]) == (pass == 0) && In->At(i, tick, step, out var place)) Take(in place, true, ref total, ref has);
         for (var i = 0; i < In->Count; i++)
             if (In->At(i, tick, step, out var place)) Take(in place, false, ref total, ref has);
         return has;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     bool Take(in Piece place, bool spans, ref TValue total, ref bool has)
     {
         if (!Plan->Has(place.Row)) return false;
@@ -238,11 +240,11 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         return run.Pulses != 0;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     bool Sum(long after, long until, out TSum sum)
     {
         sum = default;
-        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return after == 0 && In->Memos != null ? Resume(until, ref sum) : Compete(after, until, ref sum);
+        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return until - after > 1 && In->Memos != null ? Resume(after, until, ref sum) : Compete(after, until, ref sum);
         if (after == 0 && until == In->Ticks)
         {
             if (Plan->Marks && Last() == 0) return false;
@@ -264,7 +266,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         Add(in pieces.Pieces, ref sum);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     void Add(in Pieces pieces, ref TSum sum)
     {
         var runs = (SumRun<TDelta, TSum>*)Plan->Items;
@@ -290,29 +292,34 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         }
     }
 
-    bool Resume(long until, ref TSum sum)
+    bool Resume(long after, long until, ref TSum sum)
     {
-        var memo = (Memo<TSum>*)(In->Memos + Plan->Memo);
+        var memo = (Memo<TSum>*)(In->Memos + Plan->Memo + In->Segment * Memo<TSum>.Bytes);
+        var from = In->Segment == 0 ? null : (long*)memo - 1;
         var version = Volatile.Read(ref memo->Version);
         var known = *memo;
+        var fits = from == null ? after == 0 : *from == after;
         Thread.MemoryBarrier();
         var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
-        if (clean && known.Ticks <= until) sum = known.Sum;
-        else known.Ticks = 0;
+        fits &= clean && known.Ticks <= until;
+        if (fits) sum = known.Sum;
+        var start = fits ? known.Ticks : after;
         var whole = until & ~63L;
         var any = false;
-        if (known.Ticks < whole)
+        if (start < whole)
         {
-            any = Compete(known.Ticks, whole, ref sum);
+            any = Compete(start, whole, ref sum);
+            start = whole;
             if (In->Keep && clean && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
             {
                 memo->Ticks = (int)whole;
                 memo->Sum = sum;
+                if (from != null) *from = after;
                 Volatile.Write(ref memo->Version, version + 2);
             }
         }
-        if (whole < until) any |= Compete(whole, until, ref sum);
-        return !Plan->Marks || any || Last() != 0;
+        if (start < until) any |= Compete(start, until, ref sum);
+        return !Plan->Marks || any || (after == 0 ? Last() : In->LastBefore(Plan, until)) > after;
     }
 
     bool Compete(long after, long until, ref TSum sum)
@@ -321,7 +328,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         for (var i = 0; In->Rated && i < In->Count; i++)
         {
             ref readonly var s = ref In->Slots[i];
-            if (s.Rate != 0 && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
+            if (Motion.Rated(in s) && s.Timeline != 0 && Motion.Moves(s.Flags) && (Plan->Has(In->Motion.RowOf(in s)) || In->Motion.Facts[s.Timeline - 1].Next != 0)) return Walk(after, until, ref sum);
         }
         return Race(after, until, ref sum);
     }
@@ -363,7 +370,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         return any;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     void Collect(in Elapsed.Leg leg, ulong bits, int level, ref TSum sum)
     {
         var duration = In->Motion.FactsOf(leg.Row).Duration;
@@ -390,7 +397,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
             var depth = In->Depth(tick);
             for (var i = 0; i < In->Count && end > tick; i++)
             {
-                if (In->Rated && In->Slots[i].Rate != 0) end = tick;
+                if (In->Rated && Motion.Rated(in In->Slots[i])) end = tick;
                 else if (In->At(i, tick, 0, out var place)) end = Math.Min(end, tick + In->Room(Plan, place.Row, place.To));
             }
             for (long step = 0; step < depth; step++)

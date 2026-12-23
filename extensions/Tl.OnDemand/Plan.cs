@@ -1,3 +1,4 @@
+using static Tl.OnDemandTraits;
 using static Tl.KindStore;
 
 namespace Tl;
@@ -7,6 +8,15 @@ internal struct Block
 {
     public ulong Edges;
     public int First, More;
+}
+
+internal static unsafe class Bits
+{
+    [MethodImpl(AggressiveInlining)]
+    public static bool Same<T>(in T a, in T b) where T : unmanaged
+    {
+        fixed (T* left = &a, right = &b) return new ReadOnlySpan<byte>(left, sizeof(T)).SequenceEqual(new ReadOnlySpan<byte>(right, sizeof(T)));
+    }
 }
 
 internal struct LastRun
@@ -28,8 +38,9 @@ internal struct Track
     public int At, Words;
 }
 
-internal struct Memo<TSum> where TSum : unmanaged
+internal unsafe struct Memo<TSum> where TSum : unmanaged
 {
+    public static int Bytes => (sizeof(Memo<TSum>) + 15) & ~7;
     public int Version, Ticks;
     public TSum Sum;
 }
@@ -38,7 +49,7 @@ internal unsafe struct KindPlan
 {
     public bool Adds, Folds, Marks, Rough;
     public int Section;
-    public ulong Columns;
+    public ulong Columns, Group;
     public Block* Blocks;
     public void* Items;
     public LastRun* Lasts;
@@ -48,13 +59,13 @@ internal unsafe struct KindPlan
     public ulong* Bits;
     public void* SpanDeltas;
     public void* PulseDeltas;
-    public int Levels, Memo;
+    public int Levels, Memo, Turns;
     public bool FirstWins, Pulsed;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public readonly bool Has(int row) => Blocks[row].Edges != 0;
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public readonly int Find(int row, int at)
     {
         var block = Blocks + row;
@@ -62,7 +73,7 @@ internal unsafe struct KindPlan
         return block->First + Pop(block->Edges & ulong.MaxValue >> (63 - (at & 63)));
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public readonly int QuietAt(int row, int at)
     {
         var quiet = Lasts[Find(row, at)].Quiet;
@@ -80,12 +91,12 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal readonly Motion Motion;
     internal readonly KindTables Rules;
     internal readonly int* Routes;
-    internal readonly bool Tangled;
+    internal readonly ulong Tangled;
     internal bool Idles { get; private set; }
     internal int MemoBytes { get; set; }
     internal long Bytes { get; private set; }
 
-    internal Plan(TimelineWorld world)
+    internal Plan(TimelineWorld world, bool keep)
     {
         World = world;
         Epoch = world.PlaybackEpoch;
@@ -105,24 +116,44 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         var section = view.Kinds;
         Routes = Own<int>(section.FeederCount);
         new Span<int>(Routes, section.FeederCount).Fill(-1);
-        Rules = new KindTables { Timelines = view.Timelines, TimelineCount = count, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
+        Rules = new KindTables { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
         if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
         try
         {
             var bind = new Bind { Plan = this };
             default(TRow).Kinds(ref bind);
             Recognize();
+            for (var k = 0; k < KindCount; k++)
+                if (!Kinds[k].Adds && Kinds[k].Section >= 0 && Kinds[k].Group == 0) Tangled |= Tangle(Kinds[k].Columns);
             var build = new Build { Plan = this };
             default(TRow).Kinds(ref build);
-            for (var a = 0; a < KindCount; a++)
-                for (var b = 0; b < KindCount; b++)
-                    Tangled |= a != b && !Kinds[a].Adds && Kinds[a].Section >= 0 && Kinds[b].Section >= 0 && (Kinds[a].Columns & Kinds[b].Columns) != 0;
         }
         catch
         {
             Dispose();
             throw;
         }
+    }
+
+    ulong Tangle(ulong group)
+    {
+        int found, turns;
+        for (var known = 0; ; known = found)
+        {
+            found = turns = 0;
+            for (var k = 0; k < KindCount; k++)
+            {
+                if (Kinds[k].Section < 0 || (Kinds[k].Columns & group) == 0) continue;
+                group |= Kinds[k].Columns;
+                found++;
+                if (!Kinds[k].Adds) turns++;
+            }
+            if (found == 1) return 0;
+            if (found == known) break;
+        }
+        for (var k = 0; k < KindCount; k++)
+            if (Kinds[k].Section >= 0 && (Kinds[k].Columns & group) != 0) (Kinds[k].Group, Kinds[k].Turns) = (group, turns);
+        return group;
     }
 
     void Recognize()
@@ -153,7 +184,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
 
     public void Dispose()
     {
-        foreach (var block in _blocks) NativeMemory.AlignedFree((void*)block);
+        foreach (var block in _blocks) AlignedFree((void*)block);
         _blocks.Clear();
     }
 
@@ -209,15 +240,15 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     {
         public Plan<TRow> Plan;
 
-        public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
-            where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+        void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
         {
             var section = Plan.Rules.Sec;
             var at = Plan.Rules.KindCount == 0 ? -1 : section.IndexOf(code.Id);
             Plan.Kinds[kind].Section = at;
             Plan.Kinds[kind].Columns = columns;
+            Plan.Kinds[kind].Adds = (code.Traits & Adds) != 0;
             if (at < 0) return;
-            Plan.Idles |= (code.Traits & OnDemandTraits.Idle) != 0;
+            Plan.Idles |= (code.Traits & Idle) != 0;
             if (section.Kinds[at].ValueBytes != sizeof(TValue)) throw new InvalidOperationException($"Kind '{code.Id}' is {sizeof(TValue)} bytes in code but {section.Kinds[at].ValueBytes} in the loaded library; rebake the library with tl.");
             var lines = code.Feeders.Length == 0 ? [] : code.Feeders.Split('\n');
             for (var f = 0; f < section.FeederCount; f++)
@@ -235,14 +266,12 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     {
         public Plan<TRow> Plan;
 
-        public void Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
-            where TKind : struct, IOnDemandKind<TValue, TDelta, TSum> where TValue : unmanaged where TDelta : unmanaged where TSum : unmanaged
+        void IOnDemandVisitor.Visit<TKind, TValue, TDelta, TSum>(int kind, ulong columns, TKind code)
         {
             var plan = Plan.Kinds + kind;
             if (plan->Section < 0) return;
-            plan->Adds = (code.Traits & OnDemandTraits.Adds) != 0;
-            plan->Folds = (code.Traits & OnDemandTraits.Folds) != 0;
-            plan->Marks = (code.Traits & OnDemandTraits.Marks) != 0;
+            plan->Folds = (code.Traits & Folds) != 0;
+            plan->Marks = (code.Traits & Marks) != 0;
             new Maker<TRow, TKind, TValue, TDelta, TSum>(Plan, plan, kind, code).Make();
         }
     }
@@ -341,14 +370,14 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
         for (var i = 0; i < now.Spans; i++)
         {
             TValue a = _values[was.Values + i], b = _values[now.Values + i];
-            if (!new ReadOnlySpan<byte>(&a, sizeof(TValue)).SequenceEqual(new ReadOnlySpan<byte>(&b, sizeof(TValue)))) return false;
+            if (!Bits.Same(a, b)) return false;
         }
         return true;
     }
 
     void Store()
     {
-        var each = (code.Traits & OnDemandTraits.Each) != 0;
+        var each = (code.Traits & Each) != 0;
         var blocks = new List<Block>(new Block[2 * _lines]);
         var sums = all.Own<SumRun<TDelta, TSum>>(_runs.Count);
         foreach (var (row, first, end) in _rows)
@@ -397,9 +426,9 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
     void Rank()
     {
         plan->Memo = all.MemoBytes;
-        all.MemoBytes += (sizeof(Memo<TSum>) + 7) & ~7;
-        if ((code.Traits & OnDemandTraits.Each) != 0) return;
-        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        all.MemoBytes += (plan->Turns + 1) * Memo<TSum>.Bytes - 8;
+        if ((code.Traits & Each) != 0) return;
+        var seen = new Dictionary<string, int>();
         var values = new List<TValue>();
         var at = new int[2 * _runs.Count];
         Array.Fill(at, -1);
@@ -473,9 +502,8 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
             {
                 TValue left = values[a], right = values[b], total = left;
                 code.Combine(ref total, in right);
-                var picked = new ReadOnlySpan<byte>(&total, sizeof(TValue));
-                next[a, b] = picked.SequenceEqual(new ReadOnlySpan<byte>(&right, sizeof(TValue)));
-                if (!next[a, b] && !picked.SequenceEqual(new ReadOnlySpan<byte>(&left, sizeof(TValue)))) return false;
+                next[a, b] = Bits.Same(total, right);
+                if (!next[a, b] && !Bits.Same(total, left)) return false;
             }
         var beats = new int[count];
         int later = 0, earlier = 0;

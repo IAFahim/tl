@@ -7,6 +7,7 @@ type Tl.OnDemandTable`1
   Property Int32 EntityCapacity
   Method Boolean IsPlaying(Int32, UInt16)
   Property Tl.Requests Item [Int32]
+  Property Boolean KeepHandovers
   Property Int64 NativeBytes
   Property Int32 Now
   Method T Read[T](Int32)
