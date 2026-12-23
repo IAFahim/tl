@@ -61,6 +61,7 @@ BUGS = [
     ("RewindSlots.cs", "_marks[(oldest + 1) % _ring]);", "_marks[(oldest + 2) % _ring]);"),
     ("RewindLog.cs", "if (_next != _first && _next - 1 == last) At(last)->Used = (int)(uint)end;", ""),
     ("RewindLog.cs", "_largest = (int)Math.Clamp(limit / 256, FirstPage, LastPage)", "_largest = LastPage"),
+    ("RewindSlots.cs", " || calm && StandsWhereThePackMoves(old[i])", ""),
 ]
 HARMLESS = {
     19: "walking from the end of the log puts nothing back, so the early exit only saves time",

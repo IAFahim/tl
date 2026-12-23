@@ -433,6 +433,25 @@ public sealed unsafe class UseTests
     }
 
     [Fact]
+    public void KeyedPlaybacksThatStoppedLeaveNothingBehind()
+    {
+        static long Held(int entities)
+        {
+            using var game = new Game();
+            using var buffer = new RewindBuffer(game.Players, 5);
+            for (var t = 0; t < 180; t++)
+            {
+                game.Players.StopAll((t + entities - 1) % entities);
+                game.Players.Start(t % entities, 1, 0, 7);
+                game.Step(false);
+                buffer.Record();
+            }
+            return buffer.NativeBytes - buffer.LogBytes.Sum();
+        }
+        Assert.Equal(Held(2), Held(Rows));
+    }
+
+    [Fact]
     public void AColumnThatKeepsChangingALittleGetsWholeCopiesToJumpFrom()
     {
         const int Blocks = 100, Cells = Blocks * RewindColumn.Block / sizeof(int), Ticks = 2000;

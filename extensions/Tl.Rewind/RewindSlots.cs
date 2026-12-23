@@ -112,6 +112,9 @@ internal sealed unsafe class RewindSlots : IDisposable
         return Word(s);
     }
 
+    static bool StandsWhereThePackMoves(Playback s)
+        => s.Timeline != 0 && (s.Flags & Paused) == 0 && KindScore.Listed(s.Flags) && ((s.Phase & PlaybackRules.Owes) != 0 || (s.Flags & Began) != 0);
+
     static ulong Word(Playback s) => *(ulong*)&s;
 
     internal void Mark(long frame) => _marks[frame % _ring] = _log.End;
@@ -179,8 +182,9 @@ internal sealed unsafe class RewindSlots : IDisposable
         var live = _players.SlotsOf(entity);
         var old = Run(entity);
         var passed = new RewindClock { Time = now.Time - held.At.Time, Steps = now.Steps - held.At.Steps };
+        var calm = passed.Time != 0 && (Calm(entity >> 6) >> entity & 1) != 0;
         for (var i = 0; i < n; i++)
-            if (Word(live[i]) != Expect(old[i], passed, timelines, count)) return false;
+            if (Word(live[i]) != Expect(old[i], passed, timelines, count) || calm && StandsWhereThePackMoves(old[i])) return false;
         for (var i = 0; held.Sides != 0 && i < n; i++)
             if ((live[i].Flags & HasSideState) != 0 && !Same(SideOf(entity, i), _sides.Get(SparseRows.Key(entity, i)))) return false;
         return true;

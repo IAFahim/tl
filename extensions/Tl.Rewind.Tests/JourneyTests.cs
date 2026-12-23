@@ -153,6 +153,28 @@ public sealed class JourneyTests(ITestOutputHelper output)
         }, 2, 0, false, [new(37, TripKind.EarlyCut, 3, 40, 331245140)]));
 
     [Fact]
+    public void APlaybackSentToItsFirstTickTwiceInARowIsFoundThereAgain()
+        => Same(new(new PackScript
+        {
+            Flavor = "once", Library = 59, Rows = 1, Slots = 2, Steps = 21,
+            Acts = [new(PackOp.Start) { Step = 3, A = 7, B = 2 }, new(PackOp.Seek) { Step = 18, A = 7 }, new(PackOp.Seek) { Step = 19, A = 7 }],
+        }, 7, 0, false, [new(20, TripKind.Look, 1, 0, 1)]));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void APlaybackSentToItsFirstTickTwiceBesideOneAtAnotherSpeedIsFoundThereAgain(int beside)
+        => Same(new(new PackScript
+        {
+            Flavor = "once", Library = 59, Rows = 1, Slots = 2, Steps = 21,
+            Acts =
+            [
+                new(PackOp.Start) { Step = 3, A = beside }, new(PackOp.Speed) { Step = 3, A = beside, B = 24 }, new(PackOp.Start) { Step = 3, A = 7, B = 2 },
+                new(PackOp.Seek) { Step = 18, A = 7 }, new(PackOp.Seek) { Step = 19, A = 7 },
+            ],
+        }, 7, 0, false, [new(20, TripKind.Look, 1, 0, 1)]));
+
+    [Fact]
     public void ALongRunIsAskedForWithTheEnvironment()
     {
         if (!double.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_SECONDS"), out var seconds)) return;
