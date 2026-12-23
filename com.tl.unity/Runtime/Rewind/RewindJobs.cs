@@ -269,8 +269,6 @@ namespace Tl.Unity
         public void Execute()
         {
             World->Surveyed = Version - 1;
-            if (World->Emptied == 0) return;
-            World->Emptied = 0;
             for (var i = 0; i < World->BlockCount; i++)
                 if (World->Blocks[i] != null && World->Blocks[i]->Used.None) World->Release(i);
         }
@@ -331,7 +329,6 @@ namespace Tl.Unity
                 block->Used = block->Used.Without(RewindRows.One(row));
                 if (World->IdOf(block->Entities[row]) == (at << 7 | row)) World->SetId(block->Entities[row], -1);
             }
-            if (block->Used.None) System.Threading.Interlocked.Increment(ref World->Emptied);
             block->Seen = Version - 1;
         }
 
