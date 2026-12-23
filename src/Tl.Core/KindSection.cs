@@ -17,7 +17,7 @@ public struct LibraryFeeder
 {
     public ushort Kind;
     public byte Trigger, Ordinal;
-    public uint _pad;
+    public uint Layout;
     public ulong SourceKey;
     public uint ConsumerOffset, ConsumerLength, MethodOffset, MethodLength;
 }
@@ -59,6 +59,13 @@ public unsafe struct KindSectionView
     public string GroupOf(int kind) => Text(Kinds[kind].GroupNameOffset, Kinds[kind].GroupNameLength);
 
     public string Text(uint offset, uint length) => length == 0 ? string.Empty : Encoding.UTF8.GetString(Strings + offset, (int)length);
+
+    internal string FeederOf(int f) => Text(Feeders[f].ConsumerOffset, Feeders[f].ConsumerLength) + "." + Text(Feeders[f].MethodOffset, Feeders[f].MethodLength) + ":" + Feeders[f].Trigger;
+
+    internal void Fits(int kind, int bytes)
+    {
+        if (Kinds[kind].ValueBytes != bytes) throw new InvalidOperationException($"Kind '{NameOf(kind)}' is {bytes} bytes in code but {Kinds[kind].ValueBytes} in the loaded library; rebake the library with tl.");
+    }
 
     public int IndexOf(string name)
     {

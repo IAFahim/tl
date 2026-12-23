@@ -8,6 +8,7 @@ namespace TlSystems
 internal sealed class TlCompiled_Runner { }
 internal static unsafe class TlSystem_Runner_global__Game_Movement
 {
+internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = new (ulong, ulong, int, int, string, string)[] { (15105790595736752995UL, 4797545401284841763UL, sizeof(global::Game.InputTrack), sizeof(global::Game.InputWindowClip), "Game.InputTrack", "Game.InputWindowClip"), (15451458145976081193UL, 4633723786301623303UL, sizeof(global::Game.StatTrack), sizeof(global::Game.StatClip), "Game.StatTrack", "Game.StatClip"), (2188592906716903883UL, 13111710219500215823UL, sizeof(global::Game.MoveTrack), sizeof(global::Game.MoveClip), "Game.MoveTrack", "Game.MoveClip"), (8824137521634061667UL, 3631675141UL, 0, 0, "Game.FootstepMarker", ""), (8947138385693466375UL, 14543757462694588411UL, sizeof(global::Game.ArcTrack), sizeof(global::Game.ArcClip), "Game.ArcTrack", "Game.ArcClip") };
 internal static void Frame_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.StatTrack track, out global::Game.StatClip clip, out Tl.Frame<global::Game.StatTrack, global::Game.StatClip> frame)
 {
 track = *(global::Game.StatTrack*)trackPtr;
@@ -2103,6 +2104,7 @@ static void Lanes_4(__Store __ks, int __kid) { var __l = new Tl.KindLanes(0, fal
 }
 internal static unsafe class TlSystem_Runner_global__Game_Signals
 {
+internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = new (ulong, ulong, int, int, string, string)[] { (1197982930946161443UL, 4690957979584057635UL, sizeof(global::Game.CueTrack), sizeof(global::Game.CueClip), "Game.CueTrack", "Game.CueClip"), (5754863215074304223UL, 5563776706581647651UL, sizeof(global::Game.StompTrack), sizeof(global::Game.StompClip), "Game.StompTrack", "Game.StompClip") };
 internal static void Frame_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::Game.CueTrack track, out global::Game.CueClip clip, out Tl.Frame<global::Game.CueTrack, global::Game.CueClip> frame)
 {
 track = *(global::Game.CueTrack*)trackPtr;
@@ -2424,6 +2426,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+world.Expect(TlSystems.TlSystem_Runner_global__Game_Movement.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::Game.Motion>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::Game.JumpPower>(); if (this.Stats.IsEmpty) this.Stats = __bind.Column<global::Game.Stats>(); if (this.Input.IsEmpty) this.Input = __bind.Column<global::Game.InputState>(); if (this.Triggers.IsEmpty) this.Triggers = __bind.Column<global::Game.Trigger>(); if (this.Footsteps.IsEmpty) this.Footsteps = __bind.Column<global::Game.FootstepCue>(); }
 int __len = players.EntityCapacity;
@@ -2469,6 +2472,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Runner_global__Ga
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+world.Expect(TlSystems.TlSystem_Runner_global__Game_Movement.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::Game.Motion>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::Game.JumpPower>(); if (this.Stats.IsEmpty) this.Stats = __bind.Column<global::Game.Stats>(); if (this.Input.IsEmpty) this.Input = __bind.Column<global::Game.InputState>(); if (this.Triggers.IsEmpty) this.Triggers = __bind.Column<global::Game.Trigger>(); if (this.Footsteps.IsEmpty) this.Footsteps = __bind.Column<global::Game.FootstepCue>(); }
 int __len = players.EntityCapacity;
@@ -2517,6 +2521,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+world.Expect(TlSystems.TlSystem_Runner_global__Game_Signals.Shapes);
 players.Kinds?.Sync(world);
 int __len = players.EntityCapacity;
 if (__len > players.EntityCapacity) throw new System.ArgumentException("global::Game.Signals: column length exceeds table capacity.");
@@ -2535,6 +2540,7 @@ TlSystems.TlSystem_Runner_global__Game_Signals.RunEventRange(world, players, for
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+world.Expect(TlSystems.TlSystem_Runner_global__Game_Signals.Shapes);
 players.Kinds?.Sync(world);
 int __len = players.EntityCapacity;
 if (__len > players.EntityCapacity) throw new System.ArgumentException("global::Game.Signals: column length exceeds table capacity.");

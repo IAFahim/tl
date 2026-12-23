@@ -61,7 +61,7 @@ public class DeterminismTests
     [Fact]
     public void MetadataStrippedBakeEqualsCodeBaker()
     {
-        var codeBytes = new DomainBaker()
+        var codeBytes = new DomainBaker { FingerprintOf = TlbLayouting.Of }
             .Track<Tlb.AlphaTrack, Tlb.AlphaClip>(new Tlb.AlphaTrack(1))
             .Track<Tlb.BlendTrack, Tlb.BlendClip>(new Tlb.BlendTrack(2.5f))
             .Clip(0, 0, 10, new Tlb.AlphaClip(7))

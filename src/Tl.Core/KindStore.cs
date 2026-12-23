@@ -416,13 +416,13 @@ public sealed unsafe partial class KindStore : IDisposable
             }
             var k = IndexOf(kind);
             if (k < 0) return null;
-            if (_valueBytes[k] != valueBytes) throw new InvalidOperationException($"Kind '{kind}' is {valueBytes} bytes in code but {_valueBytes[k]} in the loaded library; rebake the library with tl.");
+            _sec.Fits(k, valueBytes);
             var library = new List<string>();
             var ordinals = new List<int>();
             for (var f = 0; f < _sec.FeederCount; f++)
             {
                 if (_sec.Feeders[f].Kind != k) continue;
-                library.Add(_sec.Text(_sec.Feeders[f].ConsumerOffset, _sec.Feeders[f].ConsumerLength) + "." + _sec.Text(_sec.Feeders[f].MethodOffset, _sec.Feeders[f].MethodLength) + ":" + _sec.Feeders[f].Trigger);
+                library.Add(_sec.FeederOf(f));
                 ordinals.Add(_sec.Feeders[f].Ordinal);
             }
             var group = _sec.Kinds[k].GroupNameLength != 0 ? "@" + _sec.GroupOf(k) : null;
