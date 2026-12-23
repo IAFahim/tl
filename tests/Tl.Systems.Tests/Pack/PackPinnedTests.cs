@@ -62,6 +62,15 @@ public sealed partial class PackStressTests
     }
 
     [Theory]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void AWaitingPulseThatGivesNoValueStaysWithAnEntityThatLeavesThePack(int paused) => Same(new PackScript
+    {
+        Own = Of(Loop(63, Track("Blend", (10, 18, [-3, 2]), (11, 21, [-1, 2]), (19, 22, [0, -1])))), Rows = 1, Steps = paused + 1, Mute = Only("Both"),
+        Acts = [new(PackOp.Flip), new(PackOp.Start) { A = 1, B = 24 }, new(PackOp.Pause) { Step = paused, A = 1 }, .. Enumerable.Range(3, paused - 3).Select(static step => new PackAct(PackOp.Skip) { Step = step, A = 4 })],
+    });
+
+    [Theory]
     [InlineData("Tuned")]
     [InlineData("Bent")]
     public void IdleRunsForAPackedEntityWithBoundClipValues(string clip) => Same(new PackScript

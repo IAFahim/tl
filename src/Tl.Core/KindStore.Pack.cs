@@ -342,20 +342,29 @@ public sealed unsafe partial class KindStore
         Settle(entity);
         var fired = stackalloc KindCrossing[_players.CountOf(entity) + SamplesOf(entity)];
         var count = Crossed(entity, fired, out var cold);
+        var values = PulsesOf(kind);
         for (var i = 0; i < count; i++)
         {
             ref var at = ref fired[i];
-            var cell = _t.PulseCell(at.Timeline - 1, at.Tick, (at.Flags & Reverse) != 0 != _pack->Backward ? 1 : 0);
+            var back = (at.Flags & Reverse) != 0 != _pack->Backward;
+            var cell = _t.PulseCell(at.Timeline - 1, at.Tick, back ? 1 : 0);
             if (cell < 0 || (_pulseMasks[cell] >> kind & 1) == 0) continue;
+            if (_shapes[kind].Idles && values->Start[cell] == values->Start[cell + 1])
+            {
+                KindRules.ApplyEventsFiltered(in _t, ref _kindRows, entity, at.Slot, at.Timeline, at.Tick, back ? -1 : 1, at.Substep, 1ul << kind);
+                continue;
+            }
             if (cold || slow) spelled.Push(entity, cell, at.Slot, at.Substep);
             else found.Push(entity, cell, at.Slot);
         }
     }
 
+    KindPulseValues* PulsesOf(int kind) => _shapes[kind].Pulses ? _pulseValues + kind : _lists + 2 * kind + 1;
+
     void Spell(int kind, in KindPulseBuffer hits)
     {
         var table = _tables[kind];
-        var values = _shapes[kind].Pulses ? _pulseValues + kind : _lists + 2 * kind + 1;
+        var values = PulsesOf(kind);
         for (var i = 0; i < hits.Count;)
         {
             var row = hits.Items[i].Entity;
