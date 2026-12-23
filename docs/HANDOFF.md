@@ -17,7 +17,7 @@ Everything needed to continue is on GitHub. Only the Unity CI needs a particular
 | Release demo and tutorial films as Tl timelines | `tl/demos/film` (its README says how to render them; the narration needs `HEYGEN_API_KEY` only when a text changes) |
 | Old work kept as branches (never merged) | tl: `chore/backup-dispatch-benchmark`, `feat/150-handle-interning`, `feat/155-ushort-value-pools`; tl.unity: `chore/backup-verbs-old` |
 
-Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`, newest Unity 7 (7000.0.0a22 or newer; CI installs and tests the newest one, on every push and once a week), **Universal 3D (URP)** project. The installers in `tl/install` (`unity.ps1`, `unity.sh`) build a whole project, import every demo and run each demo's test (7 `ok` lines, `PlayMode tests: passed 10`).
+Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`, newest Unity 7 (CI installs and tests the newest one, on every push and once a week; 7000.0.0b2 on 23 December 2026), **Universal 3D (URP)** project. The installers in `tl/install` (`unity.ps1`, `unity.sh`) build a whole project, import every demo and run each demo's test (7 `ok` lines, `PlayMode tests: passed 10`).
 
 ## State of the work
 
@@ -37,7 +37,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 - State hashes: `2316599254021897917`, `11390137040212972464`, `12528489467549969144`, bullets `3081412629212866412`.
 - Packs: Force `16993713455929553462`, Influence `11919029966980232776`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `14881653450773647005`.
 - Scenes: inventory `3685127046838425096` (1500 steps), inventory-fast `12868531973391114407` (300), inventory-mixed `3868938547492460125` (700), stats `17066186686448159530` (600), crowd `17890254663916712984` (600), hello `13966574682605917409` (150).
-- tl's tests hold every pin. The **Scene player** sample carries the inventory and stats scenes, the **Bullets** and **Kinds** player samples their own hashes.
+- tl's tests hold every pin except `11390137040212972464`, which this package's kind and plain host tests hold. The **Scene player** sample carries the inventory and stats scenes, the **Bullets** and **Kinds** player samples their own hashes.
 
 ## Decisions taken
 
@@ -55,8 +55,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 - Kind `Order` across groups and assemblies is untested on the Unity host. So is a span feeder from another assembly at another speed; a pulse feeder is covered by `DeferredPulseResultsMatchImmediateDispatchAndDotNet`.
 - Bug 3 of #24 (load context not unloaded) was never reproduced. The Inspector now unsubscribes before a reload.
 - Clicks in the real Timeline window ([FORCE-DEMO-CHECK.md](FORCE-DEMO-CHECK.md)) and `unity.sh` on macOS need a person. `installer.yml` runs `unity.sh` on Linux every week.
-- The packs' Unity adapters do not compile in a project without `com.tl.unity` (tl#738).
-- Rotate the HeyGen key that was pasted in chat, if that is not done yet.
+- The packs' Unity assemblies are skipped in a project without `com.tl.unity` (tl#738, `tests/test_pack_assemblies.py` in tl). No Unity project without the host has been opened to confirm it.
 
 ## Things that cost hours (details in `unity-cli-skill`)
 

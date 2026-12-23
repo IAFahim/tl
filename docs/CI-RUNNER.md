@@ -1,12 +1,12 @@
 # Unity CI runner
 
-The Unity jobs run on one self-hosted runner. Without it they stay `queued`. They are `com.tl.unity EditMode + PlayMode` (every push and pull request, and every Wednesday), `tl's Linux installer, every demo` (every Wednesday, and when a sample changes), `Unity Mono + EditMode + PlayMode` (the v3 gate) and the worker scaling benchmark (started by hand).
+The Unity jobs run on one self-hosted runner. Without it they stay `queued`. They are `com.tl.unity EditMode + PlayMode` (every push and pull request, and every Wednesday), `tl's Linux installer, every demo` (every Wednesday, on a `v*` tag, and when a sample changes), `Unity Mono + EditMode + PlayMode` (the v3 gate) and the worker scaling benchmark (started by hand).
 
 | | |
 |---|---|
 | Runner name | `tl-unity-unity-llm` (the first step of every Unity job log, "Set up job", prints it) |
 | Labels | `self-hosted`, `Linux`, `X64`, `unity` |
-| Host | the owner's Linux machine (machine name `llm`, home folder `/home/runner`), the one with the licensed Unity editors under `~/Unity/Hub/Editor` (CI installs the newest Unity 7 there and uses it) |
+| Host | the owner's Linux machine (home folder `/home/runner`), the one with the licensed Unity editors under `~/Unity/Hub/Editor` (CI installs the newest Unity 7 there and uses it) |
 | Runner folder | `~/actions-runner-tl-unity` |
 | Service | `actions.runner.IAFahim-tl.unity.<runner name>.service`, the name `svc.sh` gives it |
 | Environment | `~/actions-runner-tl-unity/.env` and `.path` (`DOTNET_ROOT=$HOME/.dotnet` and `~/.dotnet` first on `PATH`: the mise `dotnet` wrapper finds no SDK and the v3 gate fails with "No .NET SDKs were found") |
@@ -27,7 +27,7 @@ sudo systemctl restart actions.runner.IAFahim-tl.unity.tl-unity-unity-llm.servic
 journalctl -u actions.runner.IAFahim-tl.unity.tl-unity-unity-llm.service -n 50 --no-pager
 ```
 
-If the first line lists nothing, the runner is a user service: use `systemctl --user` and `journalctl --user` without `sudo`.
+If the first line lists nothing, try `systemctl --user` and `journalctl --user` without `sudo`.
 
 The runner log of the last error is `~/actions-runner-tl-unity/_diag/Runner_*.log`. If the Unity job fails at the licence, open the Editor once on that machine and sign in.
 

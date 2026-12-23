@@ -14,7 +14,7 @@ comparison" before quoting any number.
 
 The Tl numbers describe the engine of that date. Two later changes are not in
 them: playing spans left the entry buffers (IAFahim/tl#652), and kinds can run
-on the packed engine (#108). [KINDS.md](KINDS.md) has numbers for both.
+on the packed engine (#108). [KINDS.md](KINDS.md) has numbers for the packed engine.
 
 ## Short answer
 
@@ -95,7 +95,7 @@ column from its docs and source; I did not run it.
 | Networking | No netcode integration. | Timeline groups run in server, local-simulation and client-simulation worlds; no rollback feature in the docs. | BL has world coverage; neither has a rollback story I could find. |
 | Game-code input | `KindPulses<K>` from any system, merged in a deterministic order. | Enable and request components on the director (`TimerActivation`). | Tl for pulses. |
 | Hosts | .NET host and Unity host from one library; 0 B allocation per warm step. | Unity only. | Tl. |
-| Requirements | Unity 7 editor, 7000.0.0a22 or newer (CI runs the newest release), Entities. | Unity 7000.0.0a11 or newer, `com.unity.timeline` 6.7.0, `com.bovinelabs.core` 2.0.0-pre.7, Entities 6.7.0 (`package.json`). | Tie. |
+| Requirements | The newest Unity 7 editor, Entities. | Unity 7000.0.0a11 or newer, `com.unity.timeline` 6.7.0, `com.bovinelabs.core` 2.0.0-pre.7, Entities 6.7.0 (`package.json`). | Tie. |
 
 ## Cost model: why the numbers come out this way
 

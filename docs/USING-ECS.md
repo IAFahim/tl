@@ -3,7 +3,7 @@
 Tl plays timelines on entities with Burst `ISystem`s over unmanaged data. A designer builds the timelines in Unity's own Timeline window;
 a coder writes a clip struct, a kind and a track. There is no extra file, asset, menu step or generated file to keep.
 
-The package needs Unity 7000.0.0a22 or newer. CI tests it on the newest one, 7000.0.0b2 today. Entities 7, Entities Graphics 7,
+Use the newest Unity 7 editor. CI tests on it (7000.0.0b2 on 23 December 2026). Entities 7, Entities Graphics 7,
 Timeline and URP come with the editor.
 
 Other guides:
