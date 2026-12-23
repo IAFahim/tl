@@ -1,3 +1,5 @@
+using static Tl.OnDemandTraits;
+
 namespace Tl;
 
 internal unsafe struct Elapsed
@@ -7,7 +9,7 @@ internal unsafe struct Elapsed
     public Playback* Slots;
     public int Count;
     public Pieces Pieces;
-    public int Ticks;
+    public int Ticks, Segment;
     public byte* Memos;
     public bool Keep;
     public bool Rated { get; private set; }
@@ -19,7 +21,7 @@ internal unsafe struct Elapsed
         for (var i = 0; i < Count; i++) Rated |= Slots[i].Rate != 0;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public readonly long LastIn(KindPlan* plan, in Pieces pieces)
     {
         long best = 0;
@@ -101,7 +103,7 @@ internal unsafe struct Elapsed
             motion.Decode(slots, count, ticks, ref Pieces);
         }
 
-        public void Dispose() => NativeMemory.AlignedFree(Pieces.Items);
+        public void Dispose() => AlignedFree(Pieces.Items);
     }
 
     public readonly bool Shared(KindPlan* plan)
@@ -174,14 +176,14 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
 
     public readonly long Last() => In->LastIn(Plan, in In->Pieces);
 
-    public readonly bool Rests() => (Code.Traits & OnDemandTraits.Idle) != 0 && In->Rests(Plan);
+    public readonly bool Rests() => (Code.Traits & Idle) != 0 && In->Rests(Plan);
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     public void Merge(long after, long until, void* row)
     {
         if (!Sum(after, until, out var sum)) return;
         TDelta delta = Code.Total(in sum), none = default;
-        if ((Code.Traits & OnDemandTraits.Reads) != 0 && new ReadOnlySpan<byte>(&delta, sizeof(TDelta)).SequenceEqual(new ReadOnlySpan<byte>(&none, sizeof(TDelta))) && In->LastBefore(Plan, until) <= after) return;
+        if ((Code.Traits & Reads) != 0 && Bits.Same(delta, none) && In->LastBefore(Plan, until) <= after) return;
         Code.Merge(in delta, Plan->Sample, row);
     }
 
@@ -220,7 +222,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         return has;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     bool Take(in Piece place, bool spans, ref TValue total, ref bool has)
     {
         if (!Plan->Has(place.Row)) return false;
@@ -238,11 +240,11 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         return run.Pulses != 0;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     bool Sum(long after, long until, out TSum sum)
     {
         sum = default;
-        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return after == 0 && In->Memos != null ? Resume(until, ref sum) : Compete(after, until, ref sum);
+        if (Plan->Folds && (Plan->Rough || In->Shared(Plan))) return until - after > 1 && In->Memos != null ? Resume(after, until, ref sum) : Compete(after, until, ref sum);
         if (after == 0 && until == In->Ticks)
         {
             if (Plan->Marks && Last() == 0) return false;
@@ -264,7 +266,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         Add(in pieces.Pieces, ref sum);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     void Add(in Pieces pieces, ref TSum sum)
     {
         var runs = (SumRun<TDelta, TSum>*)Plan->Items;
@@ -290,29 +292,34 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         }
     }
 
-    bool Resume(long until, ref TSum sum)
+    bool Resume(long after, long until, ref TSum sum)
     {
-        var memo = (Memo<TSum>*)(In->Memos + Plan->Memo);
+        var memo = (Memo<TSum>*)(In->Memos + Plan->Memo + In->Segment * Memo<TSum>.Bytes);
+        var from = In->Segment == 0 ? null : (long*)memo - 1;
         var version = Volatile.Read(ref memo->Version);
         var known = *memo;
+        var fits = from == null ? after == 0 : *from == after;
         Thread.MemoryBarrier();
         var clean = (version & 1) == 0 && Volatile.Read(ref memo->Version) == version;
-        if (clean && known.Ticks <= until) sum = known.Sum;
-        else known.Ticks = 0;
+        fits &= known.Ticks <= until;
+        if (clean && fits) sum = known.Sum;
+        var start = clean && fits ? known.Ticks : after;
         var whole = until & ~63L;
         var any = false;
-        if (known.Ticks < whole)
+        if (start < whole)
         {
-            any = Compete(known.Ticks, whole, ref sum);
+            any = Compete(start, whole, ref sum);
+            start = whole;
             if (In->Keep && clean && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
             {
                 memo->Ticks = (int)whole;
                 memo->Sum = sum;
+                if (from != null) *from = after;
                 Volatile.Write(ref memo->Version, version + 2);
             }
         }
-        if (whole < until) any |= Compete(whole, until, ref sum);
-        return !Plan->Marks || any || Last() != 0;
+        if (start < until) any |= Compete(start, until, ref sum);
+        return !Plan->Marks || any || (after == 0 ? Last() : In->LastBefore(Plan, until)) > after;
     }
 
     bool Compete(long after, long until, ref TSum sum)
@@ -363,7 +370,7 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         return any;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [MethodImpl(AggressiveInlining)]
     void Collect(in Elapsed.Leg leg, ulong bits, int level, ref TSum sum)
     {
         var duration = In->Motion.FactsOf(leg.Row).Duration;

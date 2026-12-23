@@ -42,18 +42,29 @@ internal sealed record KindProof(IReadOnlyList<Effect> Effects, IReadOnlyList<st
     static KindProof Flagged(Change change, bool sums, string path, Change flag) => new([new(0, path, change), new(0, ".@Has", flag)], [""], true, sums);
 }
 
-internal sealed class Purity(CSharpCompilation compilation)
+internal abstract class Doubts
+{
+    internal string? Why { get; set; }
+    internal SyntaxNode? Where { get; set; }
+
+    protected void Refuse(SyntaxNode at, string why)
+    {
+        if (Why is null) (Why, Where) = (why, at);
+    }
+
+    protected void Refuse(IOperation at, string before, string after) => Refuse(at.Syntax, $"{before}'{Purity.Brief(at.Syntax)}'{after}");
+}
+
+internal sealed class Purity(CSharpCompilation compilation) : Doubts
 {
     static readonly HashSet<OperationKind> Followed = [
         Block, VariableDeclarationGroup, VariableDeclaration, VariableDeclarator, VariableInitializer, FieldInitializer, PropertyInitializer, ParameterInitializer, MethodBody, ConstructorBody, ExpressionStatement, LocalFunction,
         Return, Empty, Conditional, Switch, SwitchCase, CaseClause, SwitchExpression, SwitchExpressionArm, Loop, Branch, Literal, DefaultValue, SizeOf, NameOf, LocalReference, ParameterReference, InstanceReference, FieldReference,
         PropertyReference, ArrayElementReference, ArrayCreation, ArrayInitializer, ObjectCreation, ObjectOrCollectionInitializer, MemberInitializer, With, SimpleAssignment, CompoundAssignment, Increment, Decrement, Unary, Binary,
-        OperationKind.Conversion, Parenthesized, Coalesce, OperationKind.Tuple, Invocation, Argument, DeclarationExpression, Discard, IsPattern, ConstantPattern, DeclarationPattern, RecursivePattern, PropertySubpattern, DiscardPattern, NegatedPattern,
+        OperationKind.Conversion, Coalesce, OperationKind.Tuple, Invocation, Argument, DeclarationExpression, Discard, IsPattern, ConstantPattern, DeclarationPattern, RecursivePattern, PropertySubpattern, DiscardPattern, NegatedPattern,
         BinaryPattern, TypePattern, RelationalPattern, OmittedArgument];
 
     readonly HashSet<ISymbol> _seen = new(SymbolEqualityComparer.Default);
-    internal string? Why { get; private set; }
-    internal SyntaxNode? Where { get; private set; }
     internal SyntaxNode? Throws { get; private set; }
 
     internal static bool Vector(ITypeSymbol? type, bool whole = true) => type is INamedTypeSymbol { IsValueType: true } && (type.ContainingNamespace?.ToDisplayString(), type.Name) is var name
@@ -64,13 +75,6 @@ internal sealed class Purity(CSharpCompilation compilation)
         || type.OriginalDefinition.ToDisplayString() is "System.Math" or "System.MathF" or "System.BitConverter" or "System.Numerics.BitOperations" or "System.ReadOnlySpan<T>" or "T?" or "Unity.Mathematics.math" or "UnityEngine.Mathf");
 
     internal static SyntaxNode? SourceOf(ISymbol symbol, Compilation compilation) => symbol.DeclaringSyntaxReferences.FirstOrDefault(r => compilation.ContainsSyntaxTree(r.SyntaxTree))?.GetSyntax();
-
-    void Refuse(SyntaxNode at, string why)
-    {
-        if (Why is null) (Why, Where) = (why, at);
-    }
-
-    void Refuse(IOperation at, string before, string after) => Refuse(at.Syntax, $"{before}'{Brief(at.Syntax)}'{after}");
 
     static bool Open(ISymbol member) => member.IsVirtual || member.IsAbstract || member.IsOverride;
 
@@ -119,16 +123,20 @@ internal sealed class Purity(CSharpCompilation compilation)
         switch (operation)
         {
             case IInvocationOperation { IsVirtual: true } or IBinaryOperation { OperatorMethod: not null, OperatorKind: Op.ConditionalAnd or Op.ConditionalOr }: Refuse(operation, "", " is code that can't be checked"); break;
-            case IInvocationOperation call: Visit(call.TargetMethod, call.Syntax); break;
+            case IInvocationOperation call:
+                Visit(call.TargetMethod, call.Syntax);
+                if (call is { Instance: { Type.IsValueType: true } held, TargetMethod: { IsReadOnly: false } method } && !Vector(method.ContainingType)) Lend(held, method.Name);
+                break;
             case IObjectCreationOperation { Type.IsReferenceType: true }: Refuse(operation, "", " is code that can't be checked"); break;
-            case IVariableDeclaratorOperation { Symbol.RefKind: RefKind.Ref } alias when alias.GetVariableInitializer() is { } held: Target(held.Value); break;
+            case IVariableDeclaratorOperation { Symbol.RefKind: RefKind.Ref } alias when alias.GetVariableInitializer() is { } first: Target(first.Value); break;
             case IObjectCreationOperation made: Visit(made.Constructor, made.Syntax); break;
             case IBinaryOperation binary: Visit(binary.OperatorMethod, binary.Syntax); break;
             case IUnaryOperation unary: Visit(unary.OperatorMethod, unary.Syntax); break;
             case IConversionOperation cast: Visit(cast.OperatorMethod, cast.Syntax); break;
             case IRecursivePatternOperation pattern: Visit(pattern.DeconstructSymbol as IMethodSymbol, pattern.Syntax); break;
             case IIncrementOrDecrementOperation step: Visit(step.OperatorMethod, step.Syntax); Target(step.Target); break;
-            case ISimpleAssignmentOperation set: Target(set.Target); break;
+            case IReturnOperation { ReturnedValue: { } given } when given.SemanticModel!.GetEnclosingSymbol(given.Syntax.SpanStart) is IMethodSymbol { ReturnsByRef: true }: Target(given); break;
+            case ISimpleAssignmentOperation set: Target(set.IsRef && set.Target is not ILocalReferenceOperation { Local.RefKind: RefKind.RefReadOnly } ? set.Value : set.Target); break;
             case IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } argument: Target(argument.Value); break;
             case ICompoundAssignmentOperation change:
                 Visit(change.OperatorMethod, change.Syntax);
@@ -150,6 +158,14 @@ internal sealed class Purity(CSharpCompilation compilation)
         foreach (var inner in operation.ChildOperations) Walk(inner);
     }
 
+    void Lend(IOperation held, string method)
+    {
+        for (; held is IFieldReferenceOperation { Instance: var instance, Field.IsReadOnly: var fixedly }; held = instance) if (fixedly || instance is null) return;
+        if (held is IArrayElementReferenceOperation or IInvocationOperation { TargetMethod.ReturnsByRef: true } or IPropertyReferenceOperation { Property.ReturnsByRef: true })
+            Refuse(held, $"it calls '{method}' on ", ", which that may change for later ticks; make it readonly or call it on a copy");
+        else if (held is IInstanceReferenceOperation or IParameterReferenceOperation or IConditionalOperation { IsRef: true }) Target(held);
+    }
+
     void Target(IOperation target)
     {
         while (target is IFieldReferenceOperation { Instance: { } instance }) target = instance;
@@ -158,7 +174,7 @@ internal sealed class Purity(CSharpCompilation compilation)
             Target(either.WhenTrue);
             Target(either.WhenFalse!);
         }
-        else if (target is IInstanceReferenceOperation && target.SemanticModel!.GetEnclosingSymbol(target.Syntax.SpanStart) is IMethodSymbol { MethodKind: MethodKind.PropertyGet }) Refuse(target.Syntax, $"'{Brief(target.Syntax.Parent ?? target.Syntax)}' changes a value while it is read");
+        else if (target is IInstanceReferenceOperation or IParameterReferenceOperation { Parameter.RefKind: RefKind.Ref } && target.SemanticModel!.GetEnclosingSymbol(target.Syntax.SpanStart) is IMethodSymbol { MethodKind: MethodKind.PropertyGet }) Refuse(target.Syntax, $"'{Brief(target.Syntax.Parent ?? target.Syntax)}' changes a value while it is read");
         else if (target is IInvocationOperation { TargetMethod.ReturnsByRef: true } picked && picked.Arguments.All(static a => a.Parameter?.RefKind == RefKind.Ref)) foreach (var argument in picked.Arguments) Target(argument.Value);
         else if (target is IPropertyReferenceOperation { Property.ReturnsByRef: false, Instance: { } owner }) Target(owner);
         else if (target is not (ILocalReferenceOperation or IParameterReferenceOperation or IInstanceReferenceOperation or IDiscardOperation or IDeclarationExpressionOperation)) Refuse(target, "it changes ", ", which isn't one of its components");
@@ -171,7 +187,7 @@ internal sealed class Purity(CSharpCompilation compilation)
     }
 }
 
-internal sealed class Prover(CSharpCompilation compilation)
+internal sealed class Prover(CSharpCompilation compilation) : Doubts
 {
     enum Reads : byte { Fixed, Scaled, Total }
 
@@ -190,22 +206,13 @@ internal sealed class Prover(CSharpCompilation compilation)
         internal Often Guard;
     }
 
-    readonly Dictionary<string, Change> _changes = new(StringComparer.Ordinal);
-    readonly Dictionary<string, (Often Often, SyntaxNode At)> _open = new(StringComparer.Ordinal);
-    HashSet<string> _settled = new(StringComparer.Ordinal);
+    readonly Dictionary<string, Change> _changes = [];
+    readonly Dictionary<string, (Often Often, SyntaxNode At)> _open = [];
+    HashSet<string> _settled = [];
     Body _body = new();
     Often _often;
     bool _linear = true, _dead, _sometimes;
     int _depth;
-    internal string? Why { get; private set; }
-    internal SyntaxNode? Where { get; private set; }
-
-    void Refuse(SyntaxNode at, string why)
-    {
-        if (Why is null) (Why, Where) = (why, at);
-    }
-
-    void Refuse(IOperation at, string before, string after) => Refuse(at.Syntax, $"{before}'{Purity.Brief(at.Syntax)}'{after}");
 
     static string Tail(string path) => path.IndexOf('.') is >= 0 and var at ? path.Substring(at) : "";
     static int Parameter(string path) => int.Parse(path.Substring(0, path.Length - Tail(path).Length));
@@ -286,7 +293,6 @@ internal sealed class Prover(CSharpCompilation compilation)
     static string? ChainOf(IOperation operation, ISymbol root) => operation switch
     {
         IParameterReferenceOperation parameter => Symbols.Same(parameter.Parameter, root) ? "" : null,
-        IParenthesizedOperation inner => ChainOf(inner.Operand, root),
         IFieldReferenceOperation { Instance: { } instance } field => ChainOf(instance, root) is { } path ? path + ".@" + NameOf(field.Field) : null,
         _ => null,
     };
@@ -350,7 +356,6 @@ internal sealed class Prover(CSharpCompilation compilation)
         IFieldReferenceOperation field => field.Instance,
         IPropertyReferenceOperation property => property.Instance,
         IArrayElementReferenceOperation element => element.ArrayReference,
-        IParenthesizedOperation inner => inner.Operand,
         _ => null,
     };
 
@@ -367,20 +372,19 @@ internal sealed class Prover(CSharpCompilation compilation)
     }
 
     static HashSet<string> Meet(HashSet<string> left, HashSet<string> right)
-        => new(left.Where(l => right.Any(r => Covers(r, l))).Concat(right.Where(r => left.Any(l => Covers(l, r)))), StringComparer.Ordinal);
+        => [.. left.Where(l => right.Any(r => Covers(r, l))).Concat(right.Where(r => left.Any(l => Covers(l, r))))];
 
     Often Now => (Often)Math.Max((byte)_often, (byte)_body.Guard);
 
     string? PlaceOf(IOperation? operation) => operation switch
     {
-        IParenthesizedOperation inner => PlaceOf(inner.Operand),
         IFieldReferenceOperation { Instance: { } instance } field => PlaceOf(instance) is { } place ? place + ".@" + NameOf(field.Field) : null,
         _ => Named(operation) is { } name ? _body.Places.TryGetValue(name, out var place) ? place : null : Self(operation) ? _body.This : null,
     };
 
     void Use(IOperation? place)
     {
-        while (place is IFieldReferenceOperation or IParenthesizedOperation) place = Holder(place);
+        while (place is IFieldReferenceOperation) place = Holder(place);
         if (place is not null) _body.Done.Add(place);
     }
 
@@ -453,7 +457,7 @@ internal sealed class Prover(CSharpCompilation compilation)
         _often = (Often)Math.Max((byte)often, (byte)(condition == Reads.Fixed ? Often.Sometimes : Often.ByTotal));
         foreach (var branch in branches)
         {
-            (_settled, _dead) = (new(before, StringComparer.Ordinal), false);
+            (_settled, _dead) = ([.. before], false);
             branch();
             if (!_dead) after = after is null ? _settled : Meet(after, _settled);
         }
@@ -523,9 +527,9 @@ internal sealed class Prover(CSharpCompilation compilation)
 
     static IOperation Bare(IOperation operation, ITypeSymbol? field)
     {
-        while (operation is IParenthesizedOperation || operation is IConversionOperation { OperatorMethod: null } cast && (Integral(cast.Type) && Integral(cast.Operand.Type) || Floating(cast.Type) && Floating(cast.Operand.Type))
+        while (operation is IConversionOperation { OperatorMethod: null } cast && (Integral(cast.Type) && Integral(cast.Operand.Type) || Floating(cast.Type) && Floating(cast.Operand.Type))
             && Bytes(cast.Type!) >= Bytes(field!) && Bytes(cast.Operand.Type!) >= Bytes(field!))
-            operation = operation is IParenthesizedOperation inner ? inner.Operand : ((IConversionOperation)operation).Operand;
+            operation = cast.Operand;
         return operation;
     }
 
@@ -615,7 +619,7 @@ internal sealed class Prover(CSharpCompilation compilation)
 
     static bool Changes(IOperation place)
     {
-        while (place.Parent is IParenthesizedOperation || place.Parent is IPropertyReferenceOperation { Instance: { } instance } && instance == place) place = place.Parent;
+        while (place.Parent is IPropertyReferenceOperation { Instance: { } instance } && instance == place) place = place.Parent;
         return place.Parent switch
         {
             IAssignmentOperation set => set.Target == place,
@@ -631,7 +635,6 @@ internal sealed class Prover(CSharpCompilation compilation)
         if (operation.ConstantValue.HasValue) return Reads.Fixed;
         switch (operation)
         {
-            case IParenthesizedOperation inner: return Amount(inner.Operand);
             case ILocalReferenceOperation or IParameterReferenceOperation: return Sized(operation, Held(Named(operation)!));
             case IFieldReferenceOperation { Instance: { } } when _body.Total is { } total && ChainOf(operation, total) is not null: return Sized(operation, Reads.Scaled);
             case IConversionOperation { OperatorMethod: null } cast: return Amount(cast.Operand) is var from && from == Reads.Scaled && !Keeps(cast.Operand.Type, cast.Type) ? Reads.Total : from;
