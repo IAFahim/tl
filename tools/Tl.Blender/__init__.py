@@ -157,8 +157,8 @@ class TL_AddonPreferences(bpy.types.AddonPreferences):
     )
     bake_command: bpy.props.StringProperty(
         name="Bake command",
-        description="Command that starts the Tl.Bake CLI, for example: dotnet /path/to/Tl.Bake.dll",
-        default="dotnet",
+        description="Command that starts the Tl.Bake CLI: tl when the tool is installed, or dotnet /path/to/Tl.Bake.dll",
+        default="tl",
     )
     assembly_paths: bpy.props.StringProperty(
         name="Consumer assemblies",
