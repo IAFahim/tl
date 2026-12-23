@@ -71,6 +71,16 @@ public sealed partial class PackStressTests
         ],
     });
 
+    [Theory]
+    [InlineData(29, 107)]
+    [InlineData(47, 81)]
+    [InlineData(20, 120)]
+    public void IdleRunsForAPackedEntityWhoseWaitingPulseGivesNoValue(int tick, int speed) => Same(new PackScript
+    {
+        Own = Of(Loop(65, Track("Swell", (0, 9, [8, 5]), (9, 30, [9, 7]), (28, 37, [2, 3])))), Steps = 12,
+        Acts = [new(PackOp.Start) { A = 1, B = tick }, new(PackOp.Speed) { A = 1, B = speed }, new(PackOp.Skip) { Step = 9, A = 4 }, new(PackOp.Skip) { Step = 10, A = 4 }],
+    });
+
     static object[] Tapped(string clip, int value) => clip == "Glow" ? [value * 0.3f, value * 0.7f] : [value, value + 1];
 
     [Fact]

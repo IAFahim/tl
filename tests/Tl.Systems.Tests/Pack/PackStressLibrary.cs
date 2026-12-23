@@ -54,7 +54,7 @@ public sealed class PackTimeline(string name)
 
 public sealed class PackLibrary
 {
-    static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix", "Blend"];
+    static readonly string[] Tame = ["Coin", "Cargo", "Crate", "Peak", "Ridge", "Flag", "Choice", "Wind", "Gust", "Drift", "Mix", "Blend", "Swell"];
     static readonly string[] Taps = ["Hit", "Combo", "Glow", "Prize", "Chime", "Gong", "Bell"];
     static readonly string[] Wild = ["Stir", "Line", "Each", "Big", "Fire", "Pull", "Debt", "Tuned", "Bent", "Stray", "Purse", "Turn"];
     static readonly string[] Everything = [.. Tame, .. Taps, .. Wild];

@@ -618,6 +618,18 @@ public struct BlendTrack : ITlTrack<BlendClip>
     public static int Peak(in TlFrame<BlendClip> f) => f.Clip.Bonus * 4;
 }
 
+public struct SwellClip { public int Count; public int Bonus; }
+
+[TimelineSystemMember(typeof(BothSystem))]
+public struct SwellTrack : ITlTrack<SwellClip>
+{
+    [Feeds(typeof(BothBest))]
+    public static int Height(in TlFrame<SwellClip> f) => f.Clip.Count + (f.Tick & 1);
+
+    [Pulse(typeof(BothBest), On = ClipEvent.Start)]
+    public static int Rise(in TlFrame<SwellClip> f) => f.Direction * f.Clip.Bonus * 2;
+}
+
 public struct StirClip { public int Count; public int Bonus; }
 
 [TimelineSystemMember(typeof(BothSystem))]
@@ -648,6 +660,7 @@ public struct BothBest
 {
     public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
     public static void Apply(in int total, ref Both both) => both.Best = both.Best * 3 + total;
+    public static void Idle(ref Both both) => both.Best = both.Best * 5 - 1;
 }
 
 [TimelineKind(Accepts = KindEntries.Both, Associative = true)]
