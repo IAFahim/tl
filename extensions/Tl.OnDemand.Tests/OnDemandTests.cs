@@ -241,7 +241,7 @@ public sealed unsafe class OnDemandTests
         Assert.InRange(table.NativeBytes, 1, bytes);
     }
 
-    static byte[] Bits<T>(T value) where T : unmanaged => new ReadOnlySpan<byte>(&value, sizeof(T)).ToArray();
+    static byte[] Bits<T>(T value) where T : unmanaged => ValueBytes.Of(value);
 
     [Fact]
     public void ReadingTwiceOnATickGivesTheSameValue()
