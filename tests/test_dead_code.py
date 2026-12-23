@@ -15,33 +15,30 @@ CORPUS_SUFFIXES = {
 SKIPPED_DIRECTORIES = {".git", "bin", "obj", "node_modules"}
 OWNING_PROJECTS = ("src", "tools")
 CLASSIFIED = {
-    "GetEnumerator": "permanently classified in the #300 audit",
-    "G0Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G1Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G2Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G3Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G4Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G5Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G6Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G0Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G1Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G2Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G3Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G4Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G5Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "G6Clip": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
+    "G0Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G1Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G2Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G3Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G4Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G5Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G6Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G0Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G1Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G2Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G3Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G4Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G5Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "G6Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
     "Tiny0Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
     "Tiny1Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
     "Tiny2Clip": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
-    "Tiny0Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "Tiny1Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
-    "Tiny2Track": "blend-law companion named by the assembled strings in benchmarks/Numbers/Domain.cs",
+    "Tiny0Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "Tiny1Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
+    "Tiny2Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
     "IsExternalInit": "compiler polyfill, permanently classified",
     "SkipLocalsInitAttribute": "compiler polyfill, permanently classified",
-    "UnscopedRefAttribute": "compiler polyfill, permanently classified",
     "TimelineSlotKeysAttribute": "applied as [TimelineSlotKeys] short name in samples/Runner; text scanner cannot see the use",
     "BurstDiscardAttribute": "applied as [Unity.Burst.BurstDiscard] in src/Tl.Core/Events.cs; the scanner only sees the short attribute name",
-    "LiveHostInstall": "module-initializer consumer install for tl --live hosting; invoked by attribute, never by name",
 }
 
 
@@ -94,6 +91,9 @@ class DeadCodeTests(unittest.TestCase):
                 locations = ", ".join(sorted(str(path.relative_to(ROOT)) for path in defining))
                 orphaned.append(f"{name} ({locations}) has zero references outside its declaration; classify it in CLASSIFIED with a reason or remove it")
         self.assertEqual([], orphaned)
+
+    def test_classified_names_are_still_declared(self):
+        self.assertEqual([], sorted(set(CLASSIFIED) - set(declared_types(corpus()))))
 
 
 if __name__ == "__main__":

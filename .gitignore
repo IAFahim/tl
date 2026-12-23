@@ -9,12 +9,6 @@ artifacts/
 BenchmarkDotNet.Artifacts/
 
 benchmarks/*/results/20*
-benchmarks/Alpha/results/final/full/
-benchmarks/Alpha/results/final/focused/
-benchmarks/Alpha/results/final/replicate3/
-benchmarks/Alpha/results/final/**/*.log
-benchmarks/Alpha/results/final/**/*.csv
-benchmarks/Alpha/results/final/**/*.html
 
 benchmarks/*/Generated/
 
