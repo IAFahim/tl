@@ -410,6 +410,47 @@ public sealed unsafe class UseTests
         Assert.True(once.Count(static bytes => bytes != 0) >= 5, string.Join(" ", once));
     }
 
+    [Theory]
+    [InlineData(24, false)]
+    [InlineData(24, true)]
+    [InlineData(7, false)]
+    [InlineData(7, true)]
+    public void APlaybackThatSimplyRunsOnAtItsOwnSpeedStoresNothing(int speed, bool reverse)
+    {
+        using var game = new Game();
+        using var buffer = new RewindBuffer(game.Players, 1000);
+        long SlotLog() => buffer.LogBytes.ElementAt(1);
+        for (var i = 0; i < Rows; i++)
+        {
+            game.Players.Start(i, 1, (ushort)(i % 9));
+            game.Players.SetSpeed(i, 1, (ushort)speed);
+            game.Players.Reverse(i, 1, reverse);
+        }
+        for (var t = 0; t < 20; t++) { game.Step(false); buffer.Record(); }
+        var once = SlotLog();
+        for (var t = 0; t < 300; t++) { game.Step(false); buffer.Record(); }
+        Assert.Equal(once, SlotLog());
+    }
+
+    [Fact]
+    public void AColumnThatKeepsChangingALittleGetsWholeCopiesToJumpFrom()
+    {
+        const int Blocks = 100, Cells = Blocks * RewindColumn.Block / sizeof(int), Ticks = 2000;
+        long LogAfter(bool keys)
+        {
+            var cells = new int[Cells];
+            using var column = RewindColumn.Of(cells, Ticks + 2);
+            for (var t = 1; t <= Ticks; t++)
+            {
+                for (var i = 0; i < Cells; i += Cells / Blocks) cells[i] = t;
+                column.Mark(t);
+                column.Record(true, keys);
+            }
+            return column.LogBytes;
+        }
+        Assert.InRange(LogAfter(true) - LogAfter(false), 10 * Blocks * RewindColumn.Block, long.MaxValue);
+    }
+
     [Fact]
     public void AChangedLibraryHoldsTheWorldInThePresentUntilTheNextRecord()
     {
