@@ -30,7 +30,6 @@ for (var step = 0; step < Steps; step++)
             bullets.To(e, 3);
             expected[e] -= 5;
         }
-    world.Advance(legacy, true);
     world.Tick(kinds);
     new KSys { Fx = kindFx, Hp = hp }.Run(world, kinds, true);
     for (var e = 0; e < N; e++)
