@@ -100,6 +100,7 @@ public sealed partial class PackStressTests(ITestOutputHelper output)
     [InlineData("alone", 24)]
     [InlineData("again", 10)]
     [InlineData("returns", 8)]
+    [InlineData("waits", 10)]
     [InlineData("everything", 12)]
     [InlineData("full", 4)]
     [InlineData("long", 2)]

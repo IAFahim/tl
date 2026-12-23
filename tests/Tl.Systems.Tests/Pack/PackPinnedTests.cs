@@ -46,6 +46,22 @@ public sealed partial class PackStressTests
     });
 
     [Theory]
+    [InlineData(40, 2)]
+    [InlineData(40, 4)]
+    [InlineData(208, 2)]
+    public void IdleRunsForAPackedEntityWhoseWaitingPulseGivesNoValue(int speed, int skipped)
+    {
+        var tally = new PackTally();
+        var script = new PackScript
+        {
+            Own = Of(Loop(65, Track("Blend", (0, 9, [8, 3]), (9, 12, [4, 5]), (11, 13, [6, 2])))), Rows = 1, Steps = skipped + 2, Mute = Only("Both"),
+            Acts = [new(PackOp.Start) { A = 1, B = 9 }, new(PackOp.Speed) { Step = 2, A = 1, B = speed }, .. Enumerable.Range(1, skipped).Select(static step => new PackAct(PackOp.Skip) { Step = step, A = 4 })],
+        };
+        if (Play(script, tally) is { } fault) Assert.Fail(script.Print(fault, script.Own));
+        Assert.Equal(skipped, tally.Packed);
+    }
+
+    [Theory]
     [InlineData("Tuned")]
     [InlineData("Bent")]
     public void IdleRunsForAPackedEntityWithBoundClipValues(string clip) => Same(new PackScript

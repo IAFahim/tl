@@ -197,6 +197,7 @@ public sealed record PackProfile(string Name, string[] Flavors, int Libraries, i
         new("alone", ["alone"], 200, AnyRows, [1, 2, 4, 8, 16], 160, 30, 2, 800, 250, Every, World),
         new("again", ["taps", "wild", "alone"], 60, AnyRows, [1, 2, 4, 8], 260, 30, 3, 900, 250, Rates, [(PackOp.Flip, 10), (PackOp.Twice, 600), (PackOp.Short, 200), (PackOp.Skip, 60), (PackOp.Pulse, 200), (PackOp.Enable, 150), (PackOp.Bind, 60), (PackOp.Tune, 40)]),
         new("returns", ["plain", "taps", "wild", "chains"], 60, AnyRows, [1, 2, 4, 5, 24], 220, 40, 3, 800, 250, Every, [(PackOp.Flip, 15), (PackOp.Detour, 220), (PackOp.Snap, 120), (PackOp.Pulse, 100), (PackOp.Enable, 60), (PackOp.Skip, 40)]),
+        new("waits", ["waits"], 60, AnyRows, [1, 2, 3], 260, 60, 20, 600, 200, Rates, [(PackOp.Flip, 60), (PackOp.Skip, 400), (PackOp.Detour, 15), (PackOp.Peek, 20)]),
         new("everything", ["plain", "taps", "wild", "once", "chains", "chimes"], 60, AnyRows, AnySlots, 300, 60, 3, 800, 300, Every, World),
         new("full", ["plain", "taps", "once"], 60, [1, 3, 65], [16, 200, 256], 160, 60, 4, 1100, 200, Every, World),
         new("long", ["long"], 6, [1, 64, 130], [2, 4, 16], 300, 20, 1, 900, 200, Every, World),
@@ -329,7 +330,7 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
     void Event(PackOp op)
     {
         var e = random.Below(script.Rows);
-        var system = random.Below(PackScript.Systems);
+        var system = shape.Name == "waits" ? Array.IndexOf(PackScript.SystemNames, "Both") : random.Below(PackScript.Systems);
         var at = random.Chance(600) ? 0 : random.Between(1, PackScript.Systems + 1);
         switch (op)
         {
