@@ -187,7 +187,7 @@ assert_issue_taxonomy() {
 assert_assigned() {
     local login
     login="$(gh api user --jq .login)"
-    gh issue view "$1" --json assignees --jq '.assignees[].login' | grep -Fxq "$login" || fail "issue #$1 is not assigned to $login"
+    grep -Fxq "$login" <<<"$(gh issue view "$1" --json assignees --jq '.assignees[].login')" || fail "issue #$1 is not assigned to $login"
 }
 
 validate_workstream() {
@@ -530,7 +530,7 @@ recover_issue_transaction() {
     [[ -n "$reason" && "$reason" != *$'\n'* ]] || fail "recovery reason must be one nonempty line"
     load_issue_transaction "$issue" current
     if [[ -z "$current" ]]; then
-        if gh issue view "$issue" --json comments --jq '.comments[].body' | grep -Eq -- "- (Recovered transaction|Recovery predecessor|Recovery lock): \`$expected\`"; then
+        if grep -Eq -- "- (Recovered transaction|Recovery predecessor|Recovery lock): \`$expected\`" <<<"$(gh issue view "$issue" --json comments --jq '.comments[].body')"; then
             printf 'issue #%s transaction %s is already recovered\n' "$issue" "$expected"
             return
         fi
@@ -1058,7 +1058,7 @@ handoff_work() {
     if [[ -z "$existing_claim" ]]; then
         load_remote_branch "$branch" remote_branch_commit
         [[ "$remote_branch_commit" == "$head" ]] || fail "the handed-off checkpoint is not the remote branch head"
-        gh issue view "$issue" --json comments --jq '.comments[].body' | grep -Fq -- "- Handoff checkpoint: \`$head\`" || fail "workstream '$branch' has no durable handoff record at $head"
+        grep -Fq -- "- Handoff checkpoint: \`$head\`" <<<"$(gh issue view "$issue" --json comments --jq '.comments[].body')" || fail "workstream '$branch' has no durable handoff record at $head"
         item="$(project_item "$issue")"
         set_text "$item" Agent "$agent_name"
         set_text "$item" Machine "$machine_name"
@@ -1230,7 +1230,7 @@ finish_work() {
         load_remote_branch "$branch" remote_branch_commit
         [[ "$remote_branch_commit" == "$head" ]] || fail "local HEAD $head is not the remote branch checkpoint"
         pr="$(merged_pr_for_claim "$issue" "$branch" "$head")" || fail "issue #$issue has no linked merged PR for branch '$branch' at commit $head"
-        gh issue view "$issue" --json comments --jq '.comments[].body' | grep -Fq -- "Merged by #$pr." || fail "workstream '$branch' has no durable completion record for PR #$pr"
+        grep -Fq -- "Merged by #$pr." <<<"$(gh issue view "$issue" --json comments --jq '.comments[].body')" || fail "workstream '$branch' has no durable completion record for PR #$pr"
         item="$(project_item "$issue")"
         pr_url="$(gh pr view "$pr" --json url --jq .url)"
         pr_item="$(project_url_item "$pr_url")"
