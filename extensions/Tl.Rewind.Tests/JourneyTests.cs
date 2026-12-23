@@ -145,6 +145,14 @@ public sealed class JourneyTests(ITestOutputHelper output)
         }, 40, 0, false, [new(75, TripKind.Early, 0, 5, 2116805725)]));
 
     [Fact]
+    public void ALoopCountedAgainAfterACutKeepsItsMotionHistory()
+        => Same(new(new PackScript
+        {
+            Flavor = "taps", Library = 10, Rows = 1, Slots = 1, Steps = 38, Soil = 1,
+            Acts = [new(PackOp.Start) { Step = 7, A = 9, Key = 1 }, new(PackOp.Detour) { Step = 35, A = 5 }],
+        }, 2, 0, false, [new(37, TripKind.EarlyCut, 3, 40, 331245140)]));
+
+    [Fact]
     public void ALongRunIsAskedForWithTheEnvironment()
     {
         if (!double.TryParse(Environment.GetEnvironmentVariable("TL_REWIND_SECONDS"), out var seconds)) return;

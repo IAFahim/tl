@@ -253,12 +253,13 @@ public sealed unsafe partial class KindStore
         if (serial == 0) return;
         if (!m.Saving && (_packed == null || _pack->Serial != serial)) return;
         var clock = m.Of(_pack->Clock);
-        var back = m.Of(_pack->Backward ? 1 : 0) != 0;
+        var turns = m.Of((_pack->Backward ? 1 : 0) | (_packMoved == _packStep + 1 ? 2 : 0));
         var counts = m.Of(_counts);
         if (m.Installing)
         {
             _packStep++;
-            _pack->Return(clock, back);
+            if ((turns & 2) != 0) _packMoved = _packStep + 1;
+            _pack->Return(clock, (turns & 1) != 0);
         }
         for (var w = 0; w < words; w++)
         {
