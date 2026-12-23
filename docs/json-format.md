@@ -45,7 +45,7 @@ Every document starts with `"schema": 1`. Any other value fails. An unknown key 
 }
 ```
 
-`schema` and `timelines` are required. A `params` array (`[{"name": "jump_height", "type": "float"}]`, types `float`, `int`, `bool`) is read only by `tools/Tl.Params`; see "Params". `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
+`schema` and `timelines` are required. A `params` array (`[{"name": "jump_height", "type": "float"}]`, types `float`, `int`, `bool`) is read only by `tl-params`; see "Params". `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
 
 ## Params
 
@@ -59,10 +59,16 @@ instead of holding a number:
 The param must be declared in `tl.project.json` `params` with a type that fits
 the field (enum fields take `int`). `default` is the value an entity without
 that param sees; leaving it out means zero. Fields inside nested structs chain
-the same way. Build from a checkout of this repository with
-`dotnet run -c Release --project tools/Tl.Params -- library <dir> --assembly Game.dll`;
+the same way. Bake with the tool of the `Tl.Params` package:
+
+```sh
+dotnet tool install --global Tl.Params --prerelease
+tl-params library <dir> --assembly Game.dll --out game.tlib
+```
+
 `tl library` and `tl bake` reject the object form. At run time the game fills a
-`ParamTable` and sets `PlaybackTable.Params = table.Rows`.
+`ParamTable` and sets `PlaybackTable.Params = table.Rows`. A whole game that does
+it is in the [readme of `Tl.Params`](../tools/Tl.Params/pack-readme.md).
 
 ## Scene (`*.scene.json`)
 
@@ -97,7 +103,7 @@ tl inspect game.tlib jump --pulses --markers                  # tick, trigger, k
 
 Decode of a timeline is exact or it fails. It rebuilds each timeline from the TLB cold metadata (`docs/tlb1-layout.md`, "Cold metadata tail"): authored track and clip order, each clip label bound to its window, track and clip type arguments, channel and next names. It writes every value through its fields, refuses a value whose bytes do not survive that (for example a struct with nonzero padding bytes, named with the byte offset), and re-bakes the JSON it wrote, failing unless the bytes are identical. A stripped TLB (`tl --strip`) has no metadata and cannot be decoded.
 
-What `game.tlib` does not store, so `tl decode game.tlib` cannot give back: the project's `kinds` and `packs` entries (copy them from the authoring project; decode prints a reminder for `kinds`), channel names no timeline uses (an unused name at the end of the list is dropped; one before a used name makes decode fail rather than renumber), the `params` of a library built by `tools/Tl.Params` (each chained field comes back as its default number, without a message), and the original timeline file names (each timeline is written as `<name>.json`).
+What `game.tlib` does not store, so `tl decode game.tlib` cannot give back: the project's `kinds` and `packs` entries (copy them from the authoring project; decode prints a reminder for `kinds`), channel names no timeline uses (an unused name at the end of the list is dropped; one before a used name makes decode fail rather than renumber), the `params` of a library built by `tl-params` (each chained field comes back as its default number, without a message), and the original timeline file names (each timeline is written as `<name>.json`).
 
 ## Migration from the earlier format
 

@@ -7,14 +7,37 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <IsPackable>false</IsPackable>
     <AssemblyName>Tl.Params</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tl-params</ToolCommandName>
+    <Version>$(TlVersion)</Version>
+    <PackageId>Tl.Params</PackageId>
+    <Authors>IAFahim</Authors>
+    <Description>tl-params: bakes tl timelines whose clip fields take their value from each entity.</Description>
+    <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>timeline;baker;tlb;cli;dotnet-tool;deterministic</PackageTags>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/IAFahim/tl/blob/main/docs/package-release-history.md</PackageReleaseNotes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="pack-readme.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" />
     <ProjectReference Include="..\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" />
     <ProjectReference Include="..\Tl.Bake\Tl.Bake.csproj" />
   </ItemGroup>
+
+  <Target Name="PackOnlyItsOwnProgram" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::new('%(ResolvedFileToPublish.RelativePath)').StartsWith('Tl.Bake')) And '%(ResolvedFileToPublish.RelativePath)' != 'Tl.Bake.dll' And '%(ResolvedFileToPublish.RelativePath)' != 'Tl.Bake.pdb'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

@@ -11,9 +11,4 @@
     <None Include="..\..\docs\rewind.md" Pack="true" PackagePath="\" Visible="false" />
     <InternalsVisibleTo Include="Tl.Rewind.Tests" />
   </ItemGroup>
-  <Target Name="PinTlCore" AfterTargets="_GetProjectReferenceVersions">
-    <ItemGroup>
-      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
-    </ItemGroup>
-  </Target>
 </Project>
