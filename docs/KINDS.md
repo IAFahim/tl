@@ -294,3 +294,5 @@ paths follow the same rules but have no Unity test yet.
 
 
 Unity snapshots now write format 8. Readers still accept released formats 4 to 7. Format 8 stores packed rows with their real ticks, and portable return-point side records. Old readers cannot restore a format 8 snapshot; update snapshot producers and consumers together.
+
+A restore puts back what an entity had when the snapshot was taken, also when it got a `TimelineClock` or a `TimelineHorizon` since: its playbacks return to the captured ticks. An entity that was made after the snapshot, or moved in from another world after it, is not in the snapshot. It keeps its tick, and a pulse that still waits for its kinds is still delivered. Every entity in the snapshot has to exist when you restore, or the restore returns `false` and changes nothing.

@@ -257,19 +257,22 @@ namespace Tl.Unity
             for (var i = 0; i < KindCount * ThreadCount; i++) PulseLanes[i].Clear();
         }
 
+        internal void HoldEveryKind()
+        {
+            if (HeldBufferKinds == null || SampledCount == null || PrevSampledCount == null) return;
+            *SampledCount = 1;
+            *PrevSampledCount = 1;
+            for (var kind = 0; kind < KindCount; kind++) HeldBufferKinds[kind] = 1;
+        }
+
         internal void ResetDispatch()
         {
             ClearPulseLanes();
             ReleaseCarriedPulses();
             *TickFastPulses = 0;
             *TickOrderVersion = 0;
-            *SampledCount = 1;
-            *PrevSampledCount = 1;
-            for (var kind = 0; kind < KindCount; kind++)
-            {
-                HeldBufferKinds[kind] = 1;
-                SlowCount[kind] = SpillCount[kind] = HeldSeen[kind] = 0;
-            }
+            HoldEveryKind();
+            for (var kind = 0; kind < KindCount; kind++) SlowCount[kind] = SpillCount[kind] = HeldSeen[kind] = 0;
             for (var thread = 0; thread < ThreadCount; thread++) WorkerCache[thread].Flags = 0;
             if (Dense != null)
             {
