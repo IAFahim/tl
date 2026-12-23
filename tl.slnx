@@ -30,6 +30,8 @@
     <Project Path="tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Fight/Fight.csproj" />
+    <Project Path="benchmarks/Fight/Fused/Fight.Fused.csproj" />
     <Project Path="benchmarks/KindShape/KindShape.csproj" />
   </Folder>
   <Folder Name="/tools/">
