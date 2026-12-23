@@ -142,7 +142,7 @@ One core of a 2.7 GHz Xeon, .NET 10, middle of seven runs, milliseconds for the 
 | The same with 1% changed on every tick | 9.3 | 88 | 285 |
 | Memory of the process, `PlaybackTable`, `OnDemandTable` | 38 MB, 25 MB | 109 MB, 62 MB | 156 MB, 84 MB |
 
-So it stops paying early. These shares of the entities, on every tick, cost as much as the whole `PlaybackTable` tick:
+So it stops paying early. When you do this to these shares of the entities on every tick, both tables take the same time:
 
 | | 10,000 entities, 40 timelines each | 50,000 entities, 100 each | 1,000,000 entities, 2 each |
 |---|---|---|---|
@@ -150,7 +150,7 @@ So it stops paying early. These shares of the entities, on every tick, cost as m
 | Reading `Motion` | one in 180 | one in 230 | one in 190 |
 | Starting and stopping something, nothing read | one in 630 | one in 760 | one in 230 |
 
-The last row assumes that the cost of a change grows evenly with the number of entities changed. Going back in time is different: even with 1% changed on every tick, `Rewind` and playing 8 ticks again takes less time than on a `PlaybackTable` in all three.
+The last row counts the same changes on both tables, and assumes that their cost grows evenly with the number of entities changed. Going back in time is different: even with 1% changed on every tick, `Rewind` and playing 8 ticks again takes less time than on a `PlaybackTable` in all three, before you read anything. Reading every `Motion` afterwards turns that around for the million entities.
 
 Going back further costs memory only for the entities that changed. With 10,000 entities and 1% of them changing on every tick, 1,000 ticks kept:
 
