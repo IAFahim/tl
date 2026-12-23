@@ -6,8 +6,8 @@ public sealed unsafe class PlaybackImage : IDisposable
 {
     byte* _data;
     long _capacity, _at, _end;
-    List<nint>? _allocations;
-    int _allocation;
+    nint* _allocations;
+    int _allocation, _reserved, _room;
     internal bool Saving { get; private set; }
     internal bool Reserving { get; private set; }
 
@@ -29,21 +29,20 @@ public sealed unsafe class PlaybackImage : IDisposable
     {
         if (Reserving)
         {
-            var allocations = _allocations ??= new();
-            allocations.Add(0);
-            allocations[^1] = (nint)KindStore.Zeroed(bytes);
+            KindStore.Reserve(ref _allocations, ref _room, _reserved + 1, _reserved, 4);
+            _allocations[_reserved] = (nint)KindStore.Zeroed(bytes);
+            _reserved++;
             return null;
         }
-        var data = _allocations![_allocation];
+        if (_allocation >= _reserved) Mismatch();
+        var data = _allocations[_allocation];
         _allocations[_allocation++] = 0;
         return (void*)data;
     }
 
     internal void ReleaseReservations()
     {
-        if (_allocations == null) return;
-        foreach (var data in _allocations) NativeMemory.AlignedFree((void*)data);
-        _allocations.Clear();
+        while (_reserved > 0) NativeMemory.AlignedFree((void*)_allocations[--_reserved]);
     }
 
     internal byte* Read(long bytes)
@@ -135,8 +134,11 @@ public sealed unsafe class PlaybackImage : IDisposable
     void Release()
     {
         ReleaseReservations();
+        NativeMemory.AlignedFree(_allocations);
         NativeMemory.AlignedFree(_data);
+        _allocations = null;
         _data = null;
+        _room = 0;
         _capacity = Length = 0;
     }
 }

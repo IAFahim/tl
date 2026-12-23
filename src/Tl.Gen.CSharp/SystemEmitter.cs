@@ -369,9 +369,10 @@ internal sealed partial class SystemEmitter
             W($"for (var __b = __calm; __b != 0; __b &= __b - 1)\n{{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;\n{k.TypeName}.Apply(in __dt{i}[__bit]{tail});\n}}");
             W("for (; __act != 0; __act &= __act - 1)\n{\nvar __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;");
             W($"var __kt = __kt{i}; var __routes = __ks.Join(\"{k.Id}\", sizeof({k.ValueTypeName}), \"{Signature(assignment, k)}\", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];");
+            var idles = k.Accepts == 2 && k.IdleParams is not null;
+            if (idles) W("var __listed = false;");
             W("for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())\n{\nvar __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;");
             W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
-            if (k.Accepts == 2 && k.IdleParams is not null) W("var __listed = false;");
             if (k.ListedPulses)
             {
                 Open("if (__batch.Substep == 0 && (__g1 >> __bit & 1) != 0)");
@@ -381,7 +382,9 @@ internal sealed partial class SystemEmitter
             }
             EmitEntries(assignment, shape, k, FeedersOf(assignment, k), 8, tail, false);
             EmitTotal(k, tail);
-            W("}\nif (__len != 0) __kt->Clear(__row);\n}");
+            W("}\nif (__len != 0) __kt->Clear(__row);");
+            if (idles) W($"if (!__listed && (({(k.ListedPulses ? "__hit | __g1" : "__hit")}) >> __bit & 1) == 0) {{ __none |= 1ul << __bit; *__lw &= ~(1ul << __bit); }}");
+            W("}");
             W("for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)\n{");
             W($"var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __deep, __rows); var __side = {(k.ListedPulses ? $"__ks.ListRows(__kid{i}, 1, __kw, __deep) & __rows" : "0ul")};");
             W($"if (__more != 0) __ks.PackRead(__kid{i}, __deep, __more, __dt{i});");

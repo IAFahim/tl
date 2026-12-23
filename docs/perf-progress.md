@@ -91,6 +91,73 @@ Large cells add 83-94 percent per worker. 10k x 40 is a 2 ms step where fork and
 
 Landed on main as `PlaybackImage` (#681): `PlaybackTable.Save(image)` and `Restore(image)` copy the mutable playback state (slots with their stale run tails, counts, spill and playing bits, blocks and free heads, clocks, queues, the closing list and the kind tables, pulse queues and hits). A rollback ring keeps earlier images with the corresponding gameplay columns. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. `DenseOracleTests.RestoringAfterDivergentFramesRejoinsTheWorldThatNeverLeft` (this branch) runs 1 to 6 divergent frames on one arm, restores, and checks byte equality with an arm that never left, at 48 x 3, 256 x 5 (spilled) and 40 x 24; it catches dropped free heads, slow pulse masks and pulse hits that the older restore test missed.
 
+## Packed engine
+
+A playback that only advances is two bytes against a shared clock, so one instruction updates many of them; the systems read their values from tables built per library. Entities that can't be written that way take the per-slot path. The layout is described in [Playback control](playback-control.md), under packed playbacks. Every figure here is copied from an issue, against main 3463954 unless a line says otherwise, and holds for the commit named with it, not for later ones. State was equal in both builds in these runs. The reviewer's own tables are in `review/packed-engine/review-numbers.md` on branch `claude/project-thread-jonxh2`.
+
+### .NET
+
+| Entities x playbacks | 572da881, cloud Xeon, 1 worker (#752) | fc196805, test machine (#748) |
+| --- | ---: | ---: |
+| 10k x 40 | 8.5x | 12x with 1 worker, 2.4x with 11 |
+| 50k x 100 | 12.8x | 16x with 1 worker, 12x with 11 |
+| 1M x 1 | **1.7x** | **1.1x** |
+| 1M x 2 | 2.05x | **1.3x to 1.7x** |
+| 1M x 4 | 2.9x | 1.9x to 2.2x |
+
+#748 gives no worker count per figure for the 1M rows. 1M x 1 and 1M x 2 miss the 2x gate on .NET. About half of main's step there reads and writes the game's own components (#753).
+
+### Unity with Burst
+
+Project test machine, 11 workers, 3 rounds, tl.unity e2b441c (the packed branch plus bench shapes) against its main 06a87de (#752, commit from `review-numbers.md`). Only systems scheduled through `TimelineJobs.Fused` get this.
+
+| 10k x 40 | 10k x 150 | 50k x 100 | 1M x 1 | 1M x 2 | 1M x 4 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7.6x | 18x | 29x | 3.2x | 3.4x | 4.4x |
+
+### Memory
+
+Bytes per entity at fc196805, .NET, test machine (#748); the issue gives no worker count.
+
+| | 10k x 40 | 50k x 100 | 1M x 1 | 1M x 2 | 1M x 4 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| main | 3698 | 2315 | 235 | 390 | 687 |
+| packed | 3751 | 2154 | 160 | 172 | 199 |
+
+### Per feature
+
+Measured at 5ef35b4d on a shared 4-core cloud VM, one worker, each build on its own core at the same time, best of 8 to 12 rounds, one run each (#750). Medians were up to twice the best round, so read these as a first look. Memory per feature has not been measured against main.
+
+| Feature | 20k x 4 | 10k x 40 |
+| --- | ---: | ---: |
+| Plain loops | 4.7x | 35x |
+| Reverse (10%) | 24x | 56x |
+| Clip start and end events (10%) | 13x | 21x |
+| Active events (10%) | 6.0x | 4.6x |
+| Markers (10%) | 5.9x | 28x |
+| Game pulses (1%) | 5.3x | 24x |
+| Kinds disabled (10%) | 7.5x | 33x |
+| Clip values per entity (1%) | 3.9x | 4.8x |
+| Speeds 0.5x, 1.5x, 2x, mixed (10%) | 2.2x to 4.3x | 1.5x to 2.0x |
+| Pause (10%), seek (10%) | 8.1x, 4.3x | 3.8x, 2.5x |
+| Ends and restarts, chains | 2.3x, 2.7x | 2.1x, 2.0x |
+| Holds, channels | 5.4x, 3.1x | **0.83x**, 1.9x |
+| A key on every playback | 1.4x | **0.91x** |
+| Clips that read the entity | 1.7x | 1.4x |
+| Restore 1 or 8 frames a step | 2.8x, 2.5x | 2.3x, 2.3x |
+| Library replaced every 64 steps | **0.89x**, 1.5x in a second run | not run |
+| All of them together | 3.8x | 1.6x |
+
+First measurements with 7d64fbe1 put holds at 10k x 40 at about 1.2x and keys at about 1.0x.
+
+### Slower or bigger than main
+
+- Tiny worlds: 1 x 1 0.62x and 100 x 4 0.9x on .NET (572da881, cloud Xeon, 1 worker); 1,000 x 4 0.88x in Unity (tl.unity e2b441c, test machine, 11 workers) (#752).
+- Reading `players.View` on every step: 0.55x on .NET (13716ff0, cloud Xeon, 1 worker). `Find` has no such cost (#752, commit from `review-numbers.md`).
+- Replacing the library, and at 5ef35b4d holds and keys at 10k x 40: see the table above.
+- Setup: one later step builds the tables, 5 ms in small worlds and 51 to 80 ms with 200 one-minute timelines (572da881, .NET, cloud Xeon, 1 worker) (#752). The first step takes up to 15% longer on one core (#748, which names no commit for it). Unity's setup is no worse, but its first reversed playback at 1M entities costs one step of 13 to 20 ms (#752).
+- Memory on .NET, cloud Xeon, 572da881: 10k x 40 +1.8%, 100 entities on one-minute timelines +6% (#752).
+
 ## Tried and rejected (exact but slower)
 
 - Four-entity interleave through a stackalloc struct: 44 vs 28 ms.
@@ -101,7 +168,7 @@ Landed on main as `PlaybackImage` (#681): `PlaybackTable.Save(image)` and `Resto
 ## Local build notes
 
 - SDK 10.0.115 drops the second `ProjectReference` to Tl.Gen.CSharp in `tests/Tl.Systems.Tests` (same Include, analyzer form), so the test project does not compile. Locally the analyzer Include is spelled `..\..\src\Tl.Gen.CSharp\..\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj` and the file is marked skip-worktree. CI's newer SDK is unaffected.
-- `src` budget: 563,000 B since #695. The owner gave the budget for the weave params work on 2026-12-03 ("full access and full budget"): 562,000 for the per-entity fused-run exit, then 563,000 for the checked-build check that `Words` matches `Layouts`. Before that 560,000 B (was 525,100 on main after #681). Vex allowed the 560,000 raise; the open issues PR #680 uses the same number so the two merge cleanly.
+- `src` budget: 715,000 B since the packed engine (#747), approved by the owner on 2026-12-23. It was 563,000 B since #695. The owner gave the budget for the weave params work on 2026-12-03 ("full access and full budget"): 562,000 for the per-entity fused-run exit, then 563,000 for the checked-build check that `Words` matches `Layouts`. Before that 560,000 B (was 525,100 on main after #681). Vex allowed the 560,000 raise; the open issues PR #680 uses the same number so the two merge cleanly.
 - glibc keeps freed arenas resident, so RSS only reflects frees after `malloc_trim(0)`; KindShape calls it on Linux.
 
 ## Unity tick job (tl.unity#56)

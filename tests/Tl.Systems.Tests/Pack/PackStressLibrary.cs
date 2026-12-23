@@ -76,9 +76,10 @@ public sealed class PackLibrary
         if (flavor == "taps") palette.AddRange(["Hit", "Combo", "Glow", "Prize"]);
         if (flavor == "alone") palette = [plan.Pick(Wild), plan.Pick(Everything)];
         if (flavor == "alone") palette.RemoveAt(plan.Below(3) == 0 && !Taps.Contains(palette[1]) ? 0 : 1);
+        if (flavor == "waits") palette = ["Blend"];
         var count = plan.Between(5, 12);
         var silent = flavor == "alone" && plan.Chance(700);
-        var wildest = flavor switch { "wild" => 700, "plain" or "long" => 150, _ => 300 };
+        var wildest = flavor switch { "wild" => 700, "plain" or "long" => 150, "waits" => 0, _ => 300 };
         var size = plan.Below(8) switch { < 4 => 0, < 6 => 1, 6 => 2, _ => 3 };
         for (var t = 0; t < count; t++)
         {
@@ -98,7 +99,7 @@ public sealed class PackLibrary
             for (var k = 0; k < tracks; k++)
             {
                 var track = new PackTrack(plan.Pick(clips));
-                Lay(ref fill, timeline.Duration, track, size);
+                Lay(ref fill, timeline.Duration, track, size, flavor == "waits" ? 800 : 300);
                 if (!without.Contains((t, k))) timeline.Tracks.Add(track);
             }
             for (var m = silent ? 0 : plan.Below(8) - 5; m > 0; m--)
@@ -111,7 +112,7 @@ public sealed class PackLibrary
         return library;
     }
 
-    static void Lay(ref PackRandom random, int duration, PackTrack track, int size)
+    static void Lay(ref PackRandom random, int duration, PackTrack track, int size, int overlaps)
     {
         var most = duration > 1000 ? 24 : random.Between(1, 6);
         int end = 0, before = 0;
@@ -119,7 +120,7 @@ public sealed class PackLibrary
         {
             var reach = Math.Max(1, duration > 1000 ? duration / 12 : random.Chance(400) ? duration : Math.Min(duration, 12));
             var start = random.Chance(500) ? end : end + random.Below(Math.Min(reach, duration - end));
-            if (n > 0 && random.Chance(300) && end - 1 > before) start = Math.Max(before + 1, end - random.Between(1, end - before));
+            if (n > 0 && random.Chance(overlaps) && end - 1 > before) start = Math.Max(before + 1, end - random.Between(1, end - before));
             var last = n > 0 && start < end ? Math.Min(duration, end + random.Between(1, reach)) : Math.Min(duration, start + random.Between(1, reach));
             if (last <= start || n > 0 && last <= end) break;
             track.Clips.Add(new PackClip(start, last, Data(ref random, track.Clip, size)));
