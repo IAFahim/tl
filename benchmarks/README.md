@@ -1,38 +1,45 @@
 # Benchmarks
 
-Live projects, receipts, and retained evidence for the tl playback engine.
+What measures the current engine, what measures something else, and which folders only keep the results of an engine that is gone. The figures themselves are in [Performance](../docs/perf-progress.md).
 
-## Live projects
+## Current engine
 
-| Project | Gate | Receipt |
+These run timelines with kinds on the packed engine. Each folder has a README with its commands.
+
+| Harness | Use it for |
+| --- | --- |
+| `KindShape` | One step of an owner-scale game, pure or reading entity columns. Also runs in `benchmark.yml` and in the ARM64 job of CI, and is the one in `tl.slnx` |
+| `KindDuel` | Two revisions of `KindShape`, run in turn in one process so that both see the same noise: `python3 benchmarks/KindDuel/duel.py 3463954 HEAD`. `--help` lists the options. The test-machine figures in `docs/perf-progress.md` come from it |
+| `KindFeatures` | What each feature costs, against the per-slot rules or another build, with every written byte compared. The per-feature table in `docs/perf-progress.md` comes from it |
+| `KindSystems` | Few and many kinds per system, game pulses and kind groups, with the NativeAOT twin `KindSystems.Aot`. Its README holds figures of the engine before |
+| `ParamsFed` | What a clip field that takes its value per entity costs (#692), with hash-checked arms |
+
+## Other parts of tl that still exist
+
+- `Glide` measures lazy ticks on `TimelineWorld.Advance`, for tables without kinds. The results are in `docs/PERF-GLIDE.md`.
+- `ZeroHitRestore` restores a snapshot of one million entities without active hits, on two revisions.
+- `LibraryAssembly` times `LibraryAssembler.Assemble` and its allocations, with byte-identical output checks.
+- `Tl710.ZeroHitAb` is the hosted A/B for #710 in `tl710-zero-hit-ab.yml`. It measures zero-hit restore and save on two pinned revisions, not on this checkout, and builds only through `Tl710.ZeroHitAb/compare.py`.
+- `tools/Tl.Bake.Bench` is a manual harness for the baker with the subcommands `corpus`, `parity`, `timing`, `batch` and `batchcorpus`. It stays in `tl.slnx` so that it keeps compiling.
+- `extensions/Tl.OnDemand.Bench` measures the on-demand table. See `docs/on-demand.md`.
+
+## Scripts
+
+- `source_budget.py` enforces the source limits. `src` may hold 715,000 B; the script lists the other groups.
+- `collect.py` collects the medians of BenchmarkDotNet JSON reports into one list.
+
+## Historical harness projects
+
+These measured code that is gone. Their folders keep the results. Nothing here says how fast tl is today.
+
+| Folder | What it measured | Can it still run? |
 | --- | --- | --- |
-| `KindShape` | `benchmark.yml` and ARM64 CI smoke | Owner-scale pure and entity-dependent kind workloads |
-| `Tl710.ZeroHitAb` | `tl710-zero-hit-ab.yml` | Hosted read-only .NET A/B for #710; measures warm zero-hit restore and warmed save on pinned revisions. Logical playback hash parity and per-revision image sizes are checked; it is not a Studio or Unity gate. |
+| `Systems` | The .NET consumer path of 4.0. The generated table in the README comes from its `results/numbers.json` | At revision `7c90cde7` |
+| `Kinds` | The hand-written prototype of the kind model | At revision `7c90cde7` |
+| `SystemsCompare` | The first generated 4.0 systems, before and after their fast path | No |
+| `LiveBatch` | The 3.x batch path | No |
+| `ConsumerFusion` | Fused consumers of 0.5 | No |
+| `ValuePooling` | A dropped design with a value pool per field, as a model that doesn't use `Tl.Core` | Yes, with the commands in its README |
+| `ValueUniqueness` | The survey behind that design | No, `survey.py` names samples that are gone |
 
-## Standalone probes (not in `tl.slnx`)
-
-Each owns a README that carries its verdict and cites its receipt directories under `results/`.
-
-- `KindSystems` — K2 gates K-A to K-F through the generated path against plan 1's kernel, with a NativeAOT twin `KindSystems.Aot` (`KindSystems/README.md`).
-- `KindFeatures` — what each playback feature costs on the packed tables, against the per-slot rules or another build, with every written byte compared (`KindFeatures/README.md`).
-- `KindDuel` — `KindShape` built from two revisions and run turn by turn in one process, so both arms see the same noise: `python3 benchmarks/KindDuel/duel.py --help`. The revision numbers in `docs/perf-progress.md` come from it.
-- `ParamsFed` — what a chained clip field costs the kinds it feeds (#692 G1b, G2): rebaked against chained libraries with no, half and every entity bound, hash-checked arms (`ParamsFed/README.md`).
-- `Glide` — lazy slot ticks A/B on the kind-free `TimelineWorld.Advance` path against eager stepping, oracle-checked and hash-equal arms (`Glide/README.md`, `docs/PERF-GLIDE.md`).
-- `LibraryAssembly` — synchronous library assembly time and managed allocation, with byte-identical output checks (`LibraryAssembly/README.md`).
-- `ZeroHitRestore` — 1M-entity snapshot restore without active hits, with timing, allocation and digest checks (`ZeroHitRestore/README.md`).
-- `ConsumerFusion` — consumer fusion inlining verdict, JIT/NativeAOT proof, and measurements.
-- `LiveBatch` — retired post-cutover (harness measured the removed 3.x batch path; receipts kept, see `LiveBatch/README.md`). P0 baseline for the roadmap 4.10 gates, raw runs under `LiveBatch/results/`.
-- `Systems`, `Systems21`, `SystemsCompare`, and the original `Kinds` prototype are archived with their receipts. Use revision `7c90cde7` to reproduce the removed .NET consumer measurements.
-
-## Decision receipts
-
-- `ValuePooling/results/validated` — measured rejection of per-row value pools.
-- `ValueUniqueness/results` — corpus uniqueness survey behind the pool design.
-
-## Harness
-
-- `source_budget.py` — enforced source budgets (`src` 715,000 B, `samples` 66,000 B).
-- `tools/Tl.Bake.Bench` — manual baked-asset harness with `corpus`, `parity`, `timing`, `batch`, and `batchcorpus` subcommands (#300 3.4); kept in `tl.slnx` for the compile gate.
-
- `Algorithms`, `AotBench`, `ConsumerChecks`, `ConsumerGenerate`, `Dispatch`, `FusionChecks`, `FusionGenerate`, `FusionHour`, `Generate`, `GenerateHooks`, `KernelCompare`, `Native`, and `Review` targeted removed surfaces, stayed outside the solution, CI, and the core gate, and were removed under issue #207 after the tracked-file necessity audit. `Alpha`, `FusedAdvance`, `InternContention`, `LaneCeiling`, `LivePlan`, `PairHandles`, `TypedPlaybackProto`, and `ValuePoolFormat` targeted the superseded 3.x playback path and were retired under issue #541; their verdicts above become historical on commit, with full receipts in `git log`. `git log` retains every receipt.
-
+`Systems21` and the harnesses removed before it (issues #207 and #541) have no folder any more. `git log` keeps their results.

@@ -9,9 +9,16 @@ dotnet run --project benchmarks/KindSystems/KindSystems.csproj -c Release --no-b
 dotnet run --project benchmarks/KindSystems/KindSystems.csproj -c Release --no-build -- --filter '*' --artifacts benchmarks/KindSystems/results/k2
 ```
 
-`KindSystems.Aot` publishes the same scenario as a NativeAOT binary: 600 steps checked against scalar movement and bullet-pulse expectations at every step.
+`KindSystems.Aot` runs a smaller scenario as a NativeAOT binary: 600 steps checked against scalar movement and bullet-pulse expectations at every step. It needs the baked libraries:
 
-## Verdict (i9-14900K, .NET 10, 100,000 entities, 32 steps per op, BenchmarkDotNet medians in `results/k2`)
+```sh
+dotnet publish benchmarks/KindSystems.Aot -c Release -r linux-x64 -p:PublishAot=true -o /tmp/kind-aot
+/tmp/kind-aot/KindSystems.Aot
+```
+
+The harness runs on the current engine, but the figures below don't describe it. They were measured in November 2026 on the engine before the packed one, and the `PlanA` arm they compare with is gone. One shape is special today: `KindsDTickOnly` plays a timeline of 65,535 ticks, which is one tick too long to be packed, so it times the per-slot rules.
+
+## Verdict in November 2026 (i9-14900K, .NET 10, 100,000 entities, 32 steps per op, BenchmarkDotNet medians in `results/k2`)
 
 | Gate | Shape | Measured | Target | Result |
 |---|---|---|---|---|
@@ -30,7 +37,7 @@ Why the misses (K-E remains; K-F is fixed by folding):
 
 ## Kind groups (issue #564, `results/k10`)
 
-`TL_GROUP=Pool python3 gen.py` puts the 62 span kinds in one kind group; `TL_UPDATE_BENCH=1` with `KindBenchGenTests` and `bake.sh` then rebuild the generated snapshot and libraries for that variant (run the same steps without the variable to restore). Smoke runs, 100,000 entities, 32 steps, same CPU:
+`TL_GROUP=Pool benchmarks/KindSystems/bake.sh` puts the 62 span kinds in one kind group and bakes its libraries. `TL_UPDATE_BENCH=1 dotnet test tests/Tl.Systems.Tests -c Release --filter KindBenchGenTests` then rewrites the generated snapshot, which only `KindSystems.Aot` compiles. Run both again without `TL_GROUP` to restore. Smoke runs, 100,000 entities, 32 steps, same CPU:
 
 | Shape | Ungrouped | One group of 62 | Why |
 |---|---|---|---|
