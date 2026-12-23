@@ -9,7 +9,7 @@ A kind is a value type plus a `Combine` rule (or `Each`) plus an `Apply`
 method. A clip feeds a kind through a `[Feeds]` method evaluated every step
 while the clip is active; a `[Pulse]` method fires a one-step value at clip
 start, clip end, or a marker. Game code sends one-step values through
-`KindPulses<K>.To(entity, value)`. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+`<Kind>Kind.Pulses(writer).To(entity, value)`. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 
 The test game (`Tests/Kinds/Game`) defines:
 
@@ -17,7 +17,7 @@ The test game (`Tests/Kinds/Game`) defines:
 |---|---|---|---|---|
 | Locomotion | `Speed` (`Value`, `Priority`) | highest priority wins | `Motion.X` | `Walk.Evaluate` (reads `WalkStat`, `Target`, `AnchorLookup`) |
 | Lift | `float` | sum | `Motion.Y` | `Jump` fold + `Evaluate` (reads `JumpPower`) |
-| Damage | `int` | sum | `Health` | `Hit` start pulse; game code via `KindPulses<int>.To` |
+| Damage | `int` | sum | `Health` | `Hit` start pulse; game code via `DamageKind.Pulses(writer).To` |
 | StatChange | `int` | each applied once | `Stamina` | `ChangeStat` start pulse, `Steps` marker pulse |
 
 `Locomotion` shows overriding by priority (a faster high-priority entry
@@ -34,12 +34,12 @@ Explicit Unity systems can share an ECS component by declaring the same `[TlStat
 
 ## Precombined spans (`Associative = true`)
 
-A kind that declares `Associative = true` on `[TimelineKind]`/`[TlKind]` reads one precombined value per playback slot instead of evaluating every live span, when every `[Feeds]` method of the kind in that system takes only the frame and its own fold results and none reads `Synthetic` or `Interrupted` (the same rules as tl, IAFahim/tl#655; `TLGEN115` is an info diagnostic naming why an opted-in kind keeps the per-span walk). Move per-entity inputs into `Apply`.
+A kind that declares `Associative = true` on `[TimelineKind]`/`[TlKind]`, or names its rule (`Combine = KindCombine.Sum`, `Max`, `Min`, `Or` or `Pick`), reads one precombined value per playback slot instead of evaluating every live span, when every `[Feeds]` method of the kind in that system takes only the frame and its own fold results and none reads `Synthetic` or `Interrupted` (the same rules as tl, IAFahim/tl#655; `TLGEN115` is an info diagnostic naming why an opted-in kind keeps the per-span walk). Move per-entity inputs into `Apply`.
 
 - The generated `TimelineJobs.<System>.Schedule` builds each precombined table on the main thread the first time it runs after a library is published (`KindIndex.SpanValues`, `UnsafeUtility` memory, so it runs under Burst); `KindIndex.Dispose` frees it with the library. When a system owns multiple consecutive precombined kinds with no `Group`, `Idle`, or context bindings, they fuse into one shared table (`KindValues`) and walk each entity's playbacks once per step with word-level `Active` mask updates (up to 10 kinds per table).
-- `PrecombinedPulses` kinds (`Accepts = KindEntries.Pulses` with no `Idle`) also build a precombined pulse table (`KindIndex.PulseValues`) once per library and route unpaused 1x stepping pulses into per-thread hit lanes (`KindPulseLane`). When no structural change occurs (`EntityManager.GetComponentOrderVersion<Playback>()`), `PulseJob` applies them in parallel straight to the chunk and `FinishJob` spills hits for enabled rows with missing columns back to `<Kind>Entry` buffers, allowing chunks with no active rows to skip `<Kind>Entry` buffers. A buffered game pulse stays active while its entity is disabled and is read on its first eligible consumer update. Both `Precombined` and `PrecombinedPulses` kinds default to `[InternalBufferCapacity(0)]` when not pinned by `[Inline]` or `KindCapacity` constants to maximize entity chunk density (~3.6x fewer chunks at 1M rows) while `KindIndex.WorkerCache` caches per-thread archetype metadata inside `KindTickJob`.
+- `PrecombinedPulses` kinds (`Accepts = KindEntries.Pulses` with no `Group`, fed only by clip start and end pulses that read the frame and folds) also build a precombined pulse table (`KindIndex.PulseValues`) once per library and route unpaused 1x stepping pulses into per-thread hit lanes (`KindPulseLane`). When no structural change occurs (`EntityManager.GetComponentOrderVersion<Playback>()`), `PulseJob` applies them in parallel straight to the chunk and `FinishJob` spills hits for enabled rows with missing columns back to `<Kind>Entry` buffers, allowing chunks with no active rows to skip `<Kind>Entry` buffers. A buffered game pulse stays active while its entity is disabled and is read on its first eligible consumer update. Both `Precombined` and `PrecombinedPulses` kinds default to `[InternalBufferCapacity(0)]` when not pinned by `Inline` in the kind attribute or a `KindCapacity` constant, which fits more entities in a chunk, while `KindIndex.WorkerCache` caches per-thread archetype metadata inside `KindTickJob`.
 - `Tests/KindsPure` runs tl's `benchmarks/KindShape` pure domain: `PureHashTests` checks that both opted-in kinds read precombined tables and that the state hash equals the .NET host's for the same library and script. `KindPure.PureShapeBench.RunBatch` (`-pureRows`, `-pureActive`, `-pureRuns`, `-pureLog`) times it; `-define:TL_BASELINE` in a `csc.rsp` next to `Tl.Unity.KindsPure.asmdef` drops the opt-in for the per-span arm.
-- A kind that accepts only pulses no longer walks playback slots at all.
+- On the exact path a kind that accepts only pulses does not walk playback slots. On a packed row it walks them at most on a tick where one of its pulses fires.
 
 ## Step order
 
@@ -97,8 +97,10 @@ public partial struct VitalsSystem : ISystem
 
 `Tests/Kinds/Harness/KindWorld.cs` has the full `Movement` and `Vitals` pair.
 
-An entity that carries `TimelinePlaying` belongs to the kind Tick.
-`TimelineRequestSystem` and `TimelineAdvanceSystem` skip it. The director
+When the library has kinds, the kind Tick steps every entity that has
+`Playback`, `TimelineRequest` and `TimelinePlaying`, and
+`TimelineRequestSystem` and `TimelineAdvanceSystem` do nothing. They step a
+library without kinds. The director
 baker adds `TimelinePlaying` (disabled); the Tick enables it when it applies a
 request. With `[TlKind]` you do not write these systems: the generator writes
 one Burst `TlKindSystem<...>` per assembly for every kind whose `Apply` writes
@@ -109,27 +111,30 @@ the `TimelineKindTick` singleton (`SystemAPI.GetSingleton<TimelineKindTick>()`,
 it lives on the Tick system's entity), call `BeginPulses(n)`, write with
 `DamageKind.Pulses(sender.Writer).To(target, value)` (from Burst code or a
 job; pass the job's handle to `AddPulseWriter`). Pulses to an entity without
-the kind are counted in `DroppedPulses` and dropped, as are starts for
-unreachable timelines (`DroppedStarts`), both on `TimelineKindTick`; reading
-either completes the Tick's last jobs first, so read them on the main thread.
+the kind are counted in `DroppedPulses` and dropped. Starts that can't run are
+dropped and counted in `DroppedStarts`: an id the library does not have, a
+timeline that feeds a kind no system runs, or an entity that already plays 256
+timelines. Both counters are on `TimelineKindTick`; reading either completes
+the Tick's last jobs first, so read them on the main thread.
 A dropped start changes nothing on the entity: a playback on the same channel
 keeps playing. The plain .NET host does the same (`DamageKind.Pulses(kinds)`
 is generated there too; `PlaybackTable.DroppedStarts` counts dropped starts).
 With the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` throws at the
 end of a step that dropped a start (Unity logs the exception), as checked .NET
-builds throw. A count
-above zero usually means the object never plays a timeline that feeds the kind:
-declare `[TlKind(GamePulses = n)]` and let one of its timelines reach it, or add
+builds throw. `DroppedPulses` above zero usually means the object has not played
+a timeline that feeds the kind: let one of its timelines reach the kind, or add
 the kind's entry buffer in an `ITlBaker`.
 
 ## Sizing
 
 - Kind sets: the director baker adds a kind's entry buffer (and the components its `Apply` writes) only when a timeline of the object
-  reaches it, so objects that play different timelines land in different archetypes with nothing unused.
-- The default inline capacity divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` sets the capacity explicitly. Additional entries move to the heap. The Kind Report shows where that happens. A smaller inline capacity
+  reaches it, so objects that play different timelines land in different archetypes with nothing unused. When code starts a timeline
+  that needs other kinds, `TlKindReachSystem` adds them to the entity before the tick.
+- The default inline capacity divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` sets the capacity explicitly. Additional entries move to the heap. The Kind Report shows the inline bytes each entity pays. A smaller inline capacity
   that still holds the usual entry count makes rows smaller and chunks fuller: 4 instead of 10 for a kind with at most 4 entries cut a
-  4M-row tick by 14 % and 370 MB.
-- Game pulses: `[TlKind(GamePulses = n)]` reserves room for n pulses from game code per step.
+  4M-row tick by 14 % and 370 MB (measured at `aeb87e90`, when spans were still entries).
+- Game pulses: `[TlKind(GamePulses = n)]` is written into the library and sizes the .NET host's rows. In Unity only `Inline` sizes the
+  buffer, and a pulse that does not fit moves the entries to the heap.
 - Requests: `TimelineRequest` keeps no inline capacity; a queued request lives on the heap until the tick drains the queue and trims
   it, so a row pays 16 B of chunk instead of 128 B. At 1M rows this took a chunk from 51 to 80 rows and every kind job with it.
 - None of this is generated into a file and editing a timeline never recompiles.
@@ -139,7 +144,7 @@ the kind's entry buffer in an `ITlBaker`.
 The kind tick skips per-row rule work between kind edges. Each row keeps one byte, `TimelineHorizon.Steps`: how many coming ticks
 are proven ordinary (the tick moves by one, no kind event bit fires, no request is pending). While it is above zero the tick job only
 moves the tick; at zero it runs the full rules and computes the next horizon from the library's kind calm tables (`KindIndex.Calm`,
-built once per library bind). Results are byte-identical to the full rules on every tick.
+built once per library bind). Results are byte-identical to the full rules on every tick. A packed row (below) does not use its horizon.
 
 - On by default: baked directors (`TlDirectorBaker`) and rows spawned by `TlSceneRun` get `TimelineHorizon` in the same archetype.
 - Entities you create in code glide only when `TimelineHorizon` is in the same type set as `Playback`, `TimelineRequest` and
@@ -156,9 +161,9 @@ built once per library bind). Results are byte-identical to the full rules on ev
   1000 timelines x 3000 ticks) and one start index per timeline, built at bind and freed with the library.
 - `TimelineKindTick.ManagedRuns` and `KindCounter.ManagedRuns` count managed (non-Burst) executions of the tick job; 0 in a warm
   Burst world.
-- Measured (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 256 steps), whole timeline frame (tick plus generated kind jobs) in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.52 -> 0.34 (duration 120), 0.42 -> 0.22 (600), 0.44 -> 0.17 (3000); 20,000 x 100 2.37 -> 1.57, 2.17 -> 0.90, 2.31 -> 0.70; 20,000 x 200 4.68 -> 2.46, 4.35 -> 1.69, 4.48 -> 1.28. The tick job alone: 20,000 x 200 2.63 -> 1.33, 2.49 -> 0.66, 2.78 -> 0.25. At duration 120 most of what remains is the kind events themselves (span begins and ends, pulses) and the generated jobs' per-entry work (step lookup, clip data, the user's feeder), which both paths must do.
-  4M rows x 4 timelines 38.2 -> 31.4 ms per tick (tick job 14.0 -> 9.9 ms, kind jobs 24.9 -> 22.0 ms with `StepInWindow`), 10k rows x
-  150 timelines 2.87 -> 1.94 ms. The tick job stays near 10 ms at 4M because it still reads and writes every row's `Playback`.
+- Measured at `71239582`, before spans left the entry buffers (IAFahim/tl#652) and before packed rows (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 256 steps), whole timeline frame (tick plus generated kind jobs) in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.52 -> 0.34 (duration 120), 0.42 -> 0.22 (600), 0.44 -> 0.17 (3000); 20,000 x 100 2.37 -> 1.57, 2.17 -> 0.90, 2.31 -> 0.70; 20,000 x 200 4.68 -> 2.46, 4.35 -> 1.69, 4.48 -> 1.28. The tick job alone: 20,000 x 200 2.63 -> 1.33, 2.49 -> 0.66, 2.78 -> 0.25. At duration 120 most of what remains is the kind events themselves (span begins and ends, pulses) and the generated jobs' per-entry work (step lookup, clip data, the user's feeder), which both paths must do.
+  At `aeb87e90`: 4M rows x 4 timelines 38.2 -> 31.4 ms per tick (tick job 14.0 -> 9.9 ms, kind jobs 24.9 -> 22.0 ms with `StepInWindow`), 10k rows x
+  150 timelines 2.87 -> 1.94 ms. The tick job stayed near 10 ms at 4M because it still read and wrote every row's `Playback`.
 
 ## Lazy rows
 
@@ -166,18 +171,22 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 
 - Each ordinary slot (a timeline, Rate 0, no flag but Reverse) stores `tick - clock` (`tick + clock` when Reverse is set), where `clock` is the row's `TimelineClock.Value`. The tick job moves the clock by the world direction every tick, so a calm slot's bytes never change. The stored bytes do not depend on the world direction, so reversing time needs no re-encoding. Every other slot stores its real tick.
 - `PlaybackDue` holds, per slot, the tick on which it must really be stepped: the next kind event or timeline boundary from `KindIndex.Calm`, every tick for a slot that is not ordinary, never for a paused or ended one. `TimelineHorizon.Steps` is the number of ticks until the row's next due slot; a row with nothing due only moves its clock. A due row finds its due slots with a SIMD scan of `PlaybackDue` (AVX2 or SSE2, scalar elsewhere) and steps them with `KindRules.TickSlot` in slot order, so pulse entries are appended in the same order as the full rules. A row with a rated slot runs the full rules for the whole row.
-- Span reads: a generated kind or feed job reads each slot's real tick with `TimelineTicks.Real(slot, clock)` and looks its live spans up in `KindIndex.Score`. No per-entry copy of the slot is kept (the earlier `KindEntryCache`, `KindIndex.TickStamp` and `WindowSteps` were removed with IAFahim/tl#652, when spans left the entry buffers), so a decoded `Playback` write by any system is seen by the next kind job. A rated row keeps its per-crossing copies past the `Playback` buffer's length (`TimelinePlaying.Copies` counts them), so change a rated row's playbacks only through `TimelineRequest`: adding or removing elements between the tick and the kind systems shifts those copies (generated jobs skip copies that would lie past the buffer's capacity).
+- Span reads: a generated kind or feed job reads each slot's real tick with `TimelineTicks.Real(slot, clock)` and looks its live spans up in `KindIndex.Score`. No per-entry copy of the slot is kept (the earlier `KindEntryCache`, `KindIndex.TickStamp` and `WindowSteps` were removed with IAFahim/tl#652, when spans left the entry buffers), so a decoded `Playback` write by any system is seen by the next kind job. A rated row keeps its per-crossing copies in its own `PlaybackCrossing` buffer (`TimelinePlaying.Copies` counts them).
 - Reading a tick: `TimelineTicks.Real(in playback, clock)` (or the pointer overload) returns the real tick for any slot; generated kind and feed jobs, `TlPanel` and the library swap do this already. Code that reads `Playback.Tick` of a lazy row directly sees the stored value.
 - Writing: change playbacks through `TimelineRequest`/`TlRequests`. A system that writes `Playback` of a lazy row itself must decode with `TimelineTicks.Decode` and encode again with `TimelineTicks.Encode` using the row clock; the write marks the chunk changed, which makes every slot of the chunk due on the next tick.
 - `TimelineGlide { Limit = 0 }` or removing `TimelineHorizon` turns a row eager again: the tick job decodes its slots and sets its clock to 0, which makes the stored and real ticks equal.
 - Memory: 2 B per slot (`PlaybackDue`, 4 inline in the chunk) and 2 B per row.
-- Measured (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 128 steps), tick job in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.31 -> 0.16 (duration 120), 0.27 -> 0.06 (600), 0.27 -> 0.04 (3000); 20,000 x 100 1.28 -> 0.94, 1.17 -> 0.35, 1.27 -> 0.13; 20,000 x 200 2.46 -> 1.71, 2.42 -> 0.72, 2.60 -> 0.26. The whole timeline frame (tick plus generated kind jobs) gains 1.1x to 2.4x: the generated kind jobs are unchanged, and at duration 120 most of the tick's remaining time is the kind events themselves (span begins and ends, pulses), which both paths must do.
+- Measured at `4169cdaf`, before spans left the entry buffers (IAFahim/tl#652) (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 128 steps), tick job in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.31 -> 0.16 (duration 120), 0.27 -> 0.06 (600), 0.27 -> 0.04 (3000); 20,000 x 100 1.28 -> 0.94, 1.17 -> 0.35, 1.27 -> 0.13; 20,000 x 200 2.46 -> 1.71, 2.42 -> 0.72, 2.60 -> 0.26. The whole timeline frame (tick plus generated kind jobs) gained 1.1x to 2.4x: the generated kind jobs were unchanged, and at duration 120 most of the tick's remaining time is the kind events themselves (span begins and ends, pulses), which both paths must do.
 
 ## Packed rows
 
 Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
 whole chunk with a few vector loads instead of walking each row's playbacks. The generated `TlKindSystem` and a system's own
 `TimelineJobs.<System>` jobs keep the exact path, because packing changes what a raw `Playback.Tick` holds.
+
+The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
+`OnCreate`, the same `_jobs.Schedule(...)` call in `OnUpdate`. It replaces the systems that schedule the assembly's own job sets.
+`KindPure.PureFusedSystem` in `Tests/KindsPure/Harness/PureWorld.cs` is the tested one.
 
 - **What a row stores.** A packed row's playbacks hold their phase against one world clock per timeline, so a calm row's bytes never
   change and the tick skips its chunk. Slot 0's `Phase` byte marks the row.
@@ -187,18 +196,23 @@ whole chunk with a few vector loads instead of walking each row's playbacks. The
   the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
   A handful of rows on long timelines read the tables in place instead, so the step costs what plays, not what the library holds.
 - **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
-  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set. Rows with `TimelineClock` use the lazy path. A kind whose values do not fit the words is read per
-  playback as before; the rest of the row still packs.
+  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set, and each timeline must be
+  shorter than 65,535 ticks. Rows with `TimelineClock` use the lazy path. Rows with their own parameter values (`TimelineParamRow`) stay on
+  the exact path when the library connects a parameter to a kind. A kind whose values do not fit the words is read per playback as before;
+  the rest of the row still packs.
 - **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
   its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
 - **Skipped consumers.** A kind system that did not run gets the pulses it missed on its next run. If every kind system skips a step, the
   next tick hands out that step's pulses first. They come before newer entries already in the buffer.
 - **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
   `TimelineRequest` or `TlRequests`.
-- **When there is no `Fused`.** One system in the assembly with a context, event methods, a kind with `Idle`, a group, a derived kind, values
-  that depend on the entity, or more than 10 span kinds, and the generator makes no `TimelineJobs.Fused`. Code that names it then gets
-  warning `TLUNITY9110`, which says which system and why.
-- Measured (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
+- **When there is no `Fused`.** It holds the kinds of the assembly's `[TimelineSystem]` structs, and all of these systems have to join. One that
+  can't is enough for the generator to make no `TimelineJobs.Fused`: a system with a context, event methods, more than 10 span kinds or
+  another namespace than the first, or a kind with `Idle`, a group, both spans and pulses, spans without `Associative` or a named `Combine`,
+  values that depend on the entity, or a kind made by tl (`Sum<T>` and the like). Code that names `TimelineJobs.Fused` then gets warning
+  `TLUNITY9110`, which says which system and why. An assembly without a `[TimelineSystem]` struct has no `Fused` either: its kinds run in
+  `TlKindSystem`.
+- Measured at `179c0bf` against `06a87de` (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
   before against packed, 11 workers: 10,000 x 40 0.603 -> 0.080, 50,000 x 100 6.30 -> 0.22, 1,000,000 x 2 6.96 -> 2.05, 1,000,000 x 4 9.83 -> 2.21, 20,000 x 4 0.225 -> 0.093. Main
   thread only: 2.92 -> 0.12, 34.5 -> 0.78, 39.9 -> 10.6, 56.7 -> 11.5, 0.93 -> 0.17. At a million rows most of what remains is reading and writing the game's own components.
   With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
@@ -231,7 +245,7 @@ Three warnings:
 - More than 32 kinds on one archetype. Give the entity fewer kinds, or split
   the entity.
 - More than 1024 B of kind storage per entity. Lower `[TlKind(Inline = n)]`,
-  or give rare kinds `Inline = 0`.
+  or give rare kinds `Inline = 1` (Unity reads `Inline = 0` as not set).
 - Fewer than 16 entities per chunk. Per-entity storage is large; fix it as
   for the 1024 B warning.
 
@@ -289,9 +303,8 @@ The test `EventScriptRaisesTheSameCuesAsThePlainHost` plays a 600-step
 script that starts and stops `whistle` among the other timelines and hashes
 every entity's cues per step: `11390137040212972464`, equal to the plain C#
 host (the .NET `Tl.Core` host) running the same script on the plain sample.
-That script exercises `OnClipStart`; the `OnClipEnd` and `ExecuteActive`
-paths follow the same rules but have no Unity test yet.
-
+That script exercises `OnClipStart`. `ClipEventsAtEachSpeedRaiseWhatTheDotNetHostRaisesOnTheSameSteps`
+in `Tests/Timeline/TlTimelineTests.cs` covers `OnClipEnd` and `ExecuteActive` at several speeds.
 
 Unity snapshots now write format 8. Readers still accept released formats 4 to 7. Format 8 stores packed rows with their real ticks, and portable return-point side records. Old readers cannot restore a format 8 snapshot; update snapshot producers and consumers together.
 
