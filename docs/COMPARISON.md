@@ -15,7 +15,6 @@ comparison" before quoting any number.
 The Tl numbers describe the engine of that date. Two later changes are not in
 them: playing spans left the entry buffers (IAFahim/tl#652), and kinds can run
 on the packed engine (#108). [KINDS.md](KINDS.md) has numbers for both.
-Nobody has repeated this comparison since.
 
 ## Short answer
 
@@ -54,9 +53,9 @@ not with structural changes. Per frame, systems run over those entities:
 buffer and one small buffer per kind it can reach. When this was measured, a
 start added an entry to the kind buffer and an end removed it; today a playing
 span is read from the library's shared table and the buffers hold pulses. Each
-step runs one `Tick` over playing playbacks, then one tight loop per kind over entities whose kind row is
-active. Entities with nothing playing are skipped by an enabled bit
-(KINDS.md, "Step order"; roadmap plan section 4.5).
+step runs one `Tick` over playing playbacks, then one tight loop per kind over
+entities whose kind row is active. Entities with nothing playing are skipped
+by an enabled bit (KINDS.md, "Step order"; roadmap plan section 4.5).
 
 ### Correction to the roadmap plan, section 2.3
 
