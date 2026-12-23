@@ -2,7 +2,7 @@
 
 `tl` compiles authored timeline JSON into TLB1, a deterministic binary container. This page specifies the byte layout so an out-of-process parser — a browser viewer over `.tlb` files, C catalog tooling, Unity-side import — can read the structure without running this repository's code. The committed fixtures under `tools/Tl.Bake.Tests/golden/fixtures/` are the test corpus for that parser.
 
-The spec describes what the baker emits today (TLB1 version 6; version 5 fixtures are byte-stable carryovers). It promises no stability across future versions: the header version field is the handshake, parsers reject what they do not know, and any format change bumps the version and regenerates the fixtures in the same change.
+The spec describes what the baker emits today (TLB1 version 6). The committed `.tlb` fixtures are version 5, which the loader still reads. It promises no stability across future versions: the header version field is the handshake, parsers reject what they do not know, and any format change bumps the version and regenerates the fixtures in the same change.
 
 ## Conventions
 
@@ -51,7 +51,7 @@ The writer places them with: `PairOffset = 64`, `StageOffset = PairOffset + 48*P
 
 ## Pair table (`PairCount` x 48 bytes at `PairOffset`)
 
-One entry per distinct `(track type, clip type)` pair used by the timeline, sorted by strictly ascending `Key`. The key is the 64-bit runtime identity of the type pair; a parser treats it as an opaque ordering token. It is FNV-1a 64 (low bit set) over `<track full name>`, one NUL (U+0000) separator, then `<clip full name>`, where a full name is the namespace and name (`+` for nested types, generic arguments as `<A,B,`), without the assembly name; two different types with one full name in one bake or library fail the bake with both assembly names.
+One entry per distinct `(track type, clip type)` pair used by the timeline, sorted by strictly ascending `Key`. The key is the 64-bit runtime identity of the type pair; a parser treats it as an opaque ordering token. It is FNV-1a 64 over UTF-16 code units (low bit set) of `<track full name>`, one NUL (U+0000) separator, then `<clip full name>`, where a full name is the namespace and name (`+` for nested types, generic arguments as `<A,B,`), without the assembly name; two different types with one full name in one bake or library fail the bake with both assembly names. The version 5 fixtures were baked before this rule, so their keys do not follow it.
 
 | Offset | Width | Field | Meaning |
 |---|---|---|---|
@@ -281,7 +281,8 @@ The minimal fixture (375 bytes, sha256 `679a442cfe1640cffdd8597bf67ca6d00b46f9ed
  `NextId != 0` with `Loops != 0` and `Hold` with `Loops != 0` rejected;
  `NextId`/`Channel` above 65,535 rejected; marker entries out of bounds,
  zero keys, oversize payloads, or ticks outside duration rejected; slot rows
- at or past `MarkerOffset` rejected.
+ at or past `MarkerOffset` rejected; a text section out of bounds, with a
+ zero key, keys not strictly ascending or an empty string rejected.
 
  ## Fixtures
 
@@ -290,15 +291,11 @@ The minimal fixture (375 bytes, sha256 `679a442cfe1640cffdd8597bf67ca6d00b46f9ed
  | `minimal.tlb` | 375 | `679a442cfe1640cffdd8597bf67ca6d00b46f9edd716d821a1205977d848b436` | v5 carryover: single pair, single stage, no blend, no labels, empty label table |
  | `blended.tlb` | 1149 | `b463b5e6fc222c9518ac4e94216ded8d12c3aa14059fdcc49335d43e682e97d9` | v5 carryover: two pairs with ascending keys, six stages, a blend window (`SecondValueIndex != 0xFFFF`, `FactorSpan = 2`), loop flag, named tracks and clips, duplicate clip payloads deduplicated in the pool |
 
- v6 fixtures live beside them (`v2_hold_markers.*`, `v2_library/`): hold flag,
- marker section, enum and `TimelineId` payloads, and a packed `game.tlib` with
- `Timelines.g.cs`. Each fixture's `.json` beside it is its authored source and
- its `.inspect.json` is the canonical rendering `tl --inspect` produces
- (`schemaVersion: 2` structural JSON for v6). Regenerate all three files per fixture with:
+ Each fixture's `.json` beside it is its authored source, and its `.inspect.json` is what `tl --inspect` prints (`schemaVersion: 1` for v5, `2` for v6). There is no committed v6 `.tlb`: the tests bake `v2_hold_markers.json` (hold flag and markers) and `../library/` (enum and `TimelineId` payloads). Bake and inspect one yourself with:
 
  ```sh
- tlb minimal.json minimal.tlb --assembly <assembly-defining-the-types>
- tl --inspect minimal.tlb > minimal.inspect.json
+ tl v2_hold_markers.json out.tlb --assembly <assembly-defining-the-types>
+ tl --inspect out.tlb
  ```
 
- `TlbLayoutFixtureTests` (in `tools/Tl.Bake.Tests`) loads each committed `.tlb` through `TimelineAsset.Load` and pins `TlbInspection.Inspect` to the committed rendering byte-for-byte, so any format change that does not regenerate the fixtures fails the build.
+ Do not bake over the two v5 files: the baker writes v6. `TlbLayoutFixtureTests` (in `tools/Tl.Bake.Tests`) pins the hash of each committed `.tlb` and pins `TlbInspection.Inspect` to the committed rendering byte for byte.
