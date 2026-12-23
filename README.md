@@ -20,7 +20,7 @@ In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project
 [USING-ECS](https://github.com/IAFahim/tl.unity/blob/main/docs/USING-ECS.md).
 
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
-none), adds the package, imports every sample (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
+none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
 expected numbers (Force x 4.0333 and back to 0, Events 15 strikes and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then
 leaves Tl Demos open. `TL_DEMOS=force,events` picks demos, `--no-tests` (PowerShell: `$env:TL_NO_TESTS='1'`) skips the test run. Needs
@@ -177,7 +177,7 @@ Each timeline file is the whole input format — authored by a designer, naming 
 - windows are half-open `[start, end)`; execution order is authored clip order
 - `data` fields map onto struct fields by name (`Scale` → `ArcTrack.Scale`); an omitted `data` on a track or clip bakes the type's default state
 - an optional `name` on the timeline, each track, and each clip labels the asset for tools and reports
-- two clips overlapping on one track blend through the type's `IBlend` with the authored factor (0 on the first tick of the overlap, 1 on its last, 0.5 for a one-tick overlap); overlap on a track whose type lacks `IBlend` fails the bake. A short-form `ITlTrack<TClip>` track (`TlNoSettings<TClip>`) blends through the clip's own `IBlend<TClip>` when the clip implements it and otherwise keeps the first clip; the long form keeps calling the track's `Blend`
+- two clips overlapping on one track blend through the type's `IBlend` with the authored factor (0 on the first tick of the overlap, 1 on its last, 0.5 for a one-tick overlap). A track type of the long form must implement `IBlend` for its clip, overlap or not, or the bake fails. A short-form `ITlTrack<TClip>` track (`TlNoSettings<TClip>`) blends through the clip's own `IBlend<TClip>` when the clip implements it and otherwise keeps the first clip
 - `loop: true` wraps at `duration`; finite timelines without `next` disappear at the end; `hold: true` keeps the last tick with `Ended` instead
 - `next` names the timeline that takes over the same slot and channel at tick 0 when this one ends; it is incompatible with `loop: true`
 - `channel` names an exclusive lane per entity with replacement semantics; a timeline with no channel stacks with everything
@@ -185,7 +185,7 @@ Each timeline file is the whole input format — authored by a designer, naming 
 - enum fields take member names case-sensitively (`"Voice": "Boom"`); `TimelineId` fields take timeline names resolved against the manifest (`"OnPress": "barrel_explode"`, unknown names fail the bake)
 - `TlText` fields take strings (`"Line": "Hello, world"`, `""` is none). The bake keeps each string once in the timeline, the library looks them up by key at load, and code reads one with `world.Text(clip.Line)` (or `LibraryViewReader.Text(view, clip.Line)` for UTF-8 bytes); decode writes the strings back. The key is a 64-bit hash of the string, `TlText.Of("Hello, world")`, so two libraries agree without a manifest
 - unknown keys are rejected; a timeline may mix track and clip types freely; steps resolve per stage, with per-step frame tables built at load
-- every baked pair carries a layout fingerprint of its two structs (a hash over field names, field types, and declaration order). The generator folds the pair's field shape from source symbols; a struct edit between bake and bind fails fast with a rebake repair instead of silently misreading
+- rebake after every edit of a clip, track or marker struct. A kind value of another size, or a changed set of feeder methods, fails with a rebake message when the system first runs. A changed clip or track field is not noticed: the library keeps the old bytes and the game reads them through the new struct
 
 One `tl.project.json` per library: `tickRate` feeds the Unity exporter (seconds to ticks; the runtime counts ticks only), `channels` order sets channel numbers (1-up, 0 = none; unknown channel fails the bake), `timelines` lists the timeline files. The manifest is the timeline names sorted ordinally; `TimelineId` is the dense id in load order (manifest order, id = index + 1, 0 = none) with `Timelines.<PascalCase>` compile-time constants.
 
@@ -199,13 +199,13 @@ tl library <dir> [--assembly Game.dll] --out game.tlib --ids Timelines.g.cs [--n
 
 1. Bakes every timeline as today (TLB v6 with the JSON v2 fields), resolving types via `--assembly`/discovery/`--auto`, then resolves name fields in a second pass against the manifest.
 2. Writes `game.tlib`: header, manifest (names/ids/channels), each timeline's TLB bytes (content-digest dedup), digest over everything. Documented in [docs/library-layout.md](docs/library-layout.md) in the style of [docs/tlb1-layout.md](docs/tlb1-layout.md) (offsets, widths, alignment, endianness scope, rejection contract, fixtures).
-3. Writes `Timelines.g.cs` (`PascalCase`, collision fails bake, `const` so Burst reads them) plus `LibraryDigest`.
+3. Writes `Timelines.g.cs` (`PascalCase`, collision fails bake, `const` so Burst reads them) plus `LibraryDigest`, and `Kinds.g.cs` with each kind's capacity beside it when the timelines feed a kind.
 
-`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>` (`tl library` writes them beside the folder as above); `tl decode game.tlib -o decoded/` (or one `.tlb`) writes the exact JSON back, or fails by name when it cannot. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](docs/json-format.md).
+`tl bake tl.project.json -o game.tlib` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` only with `--emit-sources <dir>`; `tl decode game.tlib -o decoded/` (or one `.tlb`) writes the exact JSON back, or fails by name when it cannot. The three JSON documents (timeline, `tl.project.json`, scene), the decode guarantees and the migration notes are in [docs/json-format.md](docs/json-format.md).
 
 `new TimelineWorld(ReadOnlySpan<byte> library)` is the one cold step per library: it validates (rejection contract) + digest, turns TLB structures into native frame tables and a tick-ordered index of clip and marker events. A `KindStore` builds the tables used by the generated kind systems. It publishes a `LibraryView`: an unmanaged versioned pointer struct documented in [docs/library-view-abi.md](docs/library-view-abi.md) with readers for tools.
 
-`tl --json --assembly bin/Release/net10.0/Runner.dll` lists every authorable pair in the given assemblies — the authoritative answer to "what can this JSON name?":
+`tl --json --assembly bin/Release/net10.0/Runner.dll` lists every authorable pair in the given assemblies — the authoritative answer to "what can this JSON name?". The first of its pairs:
 
 ```json
 {
@@ -213,9 +213,12 @@ tl library <dir> [--assembly Game.dll] --out game.tlib --ids Timelines.g.cs [--n
   "assemblies": ["Runner"],
   "pairs": [
     {
-      "track": { "namespace": "Game", "name": "ArcTrack", "assembly": "Runner" },
-      "clip": { "namespace": "Game", "name": "ArcClip", "assembly": "Runner" },
-      "consumers": [{ "name": "Game.Jump", "assembly": "Runner" }]
+      "track": { "namespace": "Game", "name": "ArcTrack", "assembly": "Runner", "size": 4, "fields": [{ "name": "Scale", "type": "float" }] },
+      "clip": { "namespace": "Game", "name": "ArcClip", "assembly": "Runner", "size": 4, "fields": [{ "name": "Velocity", "type": "float" }] },
+      "blendable": true,
+      "unmanaged": true,
+      "trackPairings": ["Game.ArcClip"],
+      "consumers": [{ "name": "Game.Jump", "assembly": "Runner", "outputs": [] }]
     }
   ]
 }
@@ -260,15 +263,40 @@ Any code can send any verb to any entity: a healer's cast event starts "healing_
 
 ## Generated reports
 
+The compiler writes the generated systems to disk when you ask for them:
+
 ```sh
-dotnet msbuild -t:TlGenExport -p:Configuration=Release   # content-stable .g.cs snapshot + manifest
+dotnet build -c Release --no-incremental -p:EmitCompilerGeneratedFiles=true -p:CompilerGeneratedFilesOutputPath=obj/generated
 ```
 
-The export is content-stable. The KindDomain, IdleDomain, and KindSystems tests compare the emitted source with their checked-in snapshots.
+The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources. The `TlGenExport` MSBuild target is older and writes only the pair bindings of consumers without `[Feeds]`, `[Pulse]` or event hooks. It writes no kind or system code.
 
 ## Numbers
 
-Opt-in lazy slot ticks for kind-free playback, their ownership contract, measured cost and verification requirements are described in [PERF-GLIDE](docs/PERF-GLIDE.md).
+Since 23 December 2026 tables with a `KindStore` run on the packed engine, which replaced the old fast path (#758). A playback that only advances is two bytes against a shared clock, so one instruction updates many of them, and the systems read their values from tables built per library. State stays the same bit for bit. The packages on nuget.org (4.0.0-preview.3) are from before this change.
+
+Compared with the old engine (tl `3463954`):
+
+| Entities x playbacks | Speed, .NET, 1 worker | Speed, Unity with Burst, 11 workers | Bytes per entity, .NET |
+| --- | ---: | ---: | ---: |
+| 10,000 x 40 | 12x | 7.6x | 3698 to 3751 |
+| 50,000 x 100 | 16x | 29x | 2315 to 2154 |
+| 1,000,000 x 1 | 1.1x | 3.2x | 235 to 160 |
+| 1,000,000 x 4 | 1.9x to 2.2x | 4.4x | 687 to 199 |
+
+All on an AMD Ryzen 5 8500G: .NET at `fc196805` (#748, which gives no worker count for the million-entity rows and for memory), Unity at tl.unity `e2b441c` (#752) and only for systems scheduled through `TimelineJobs.Fused`.
+
+Some cases are not faster: small worlds (0.9x with 100 entities and 4 playbacks each), a game that reads `players.View` on every step, one that calls `Save` on every step, and many playbacks per entity that all have an instance key. The first steps after a library loads also build the tables. [Performance](docs/perf-progress.md) has every figure, feature by feature, with its machine and commit.
+
+To measure this checkout:
+
+```sh
+dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 5
+```
+
+Playback without kinds has its own fast path, opt-in [lazy ticks](docs/PERF-GLIDE.md).
+
+The table below is history. It measures the removed .NET consumer path, and [the last legacy revision](https://github.com/IAFahim/tl/tree/7c90cde7/benchmarks/Systems) reproduces it.
 
 <!-- tl-numbers: generated by eng/refresh-numbers from benchmarks/Systems/results/numbers.json; edit the renderer, not this block -->
 4.0 systems, one step per call (i9-14900K, 32 cores, .NET 10.0.12, Release; best of 5 in-process runs after per-shape steady-state warm-up (at least 0.5 s and until the best frame is flat across three rounds); hot = consecutive frames with the working set cache-resident, cold = interleaved shapes streaming from DRAM; every shape bit-exact forward and backward, 0 B allocated:
@@ -287,29 +315,27 @@ Opt-in lazy slot ticks for kind-free playback, their ownership contract, measure
 Two playbacks per entity cost 1.94x one playback on the same run. Committed 3.x LiveBatch baselines (per-entity medians from a different harness and row count) ship in the receipt for reference; the 4.10 gates (folded ≤1.03x, fold-fed ≤0.15x, frame ≤0.25x, four-pair ≤0.70x, 64-consumer ≤1.5x, 2-playback ≤2.2x) are decided by same-harness BenchmarkDotNet runs on the release machine, not by the ratios above. Warm allocation is 0 B on every shape and determinism is verified by identical state hashes across two full runs.
 <!-- /tl-numbers -->
 
-These are historical measurements of the removed .NET consumer path. The [KindShape harness](benchmarks/KindShape) measures current playback. The original harness and receipts can be reproduced from [the last legacy revision](https://github.com/IAFahim/tl/tree/7c90cde7/benchmarks/Systems).
-
 ## Migrating 3.x → 4.0
 
 4.0.0 ships one blessed playback path with no compatibility shims. Rename or remove directly; rebake every asset (`next`, `hold`, `channel`, and marker data have no 3.x spelling).
 
 | 3.x | 4.0 |
 |---|---|
-| `TimelineAsset.Load/Of/Dispose`, `ushort` index, `TimelineComponent` | `new TimelineWorld(library)`, `TimelineId` consts, `Reload` |
+| `TimelineAsset.Load/Of/Dispose`, `ushort` index, `TimelineComponent` | `new TimelineWorld(library)`, `Timelines` consts or `Find`, `Reload` |
 | `Timeline<TTrack,TClip>.Apply` overloads, `ApplyChunk`, generic `Apply<TIndex,...>`, row-list and shared-clock overloads | `system.Run(world, players)` |
 | `Timeline.Advance`, `Timeline<TTrack,TClip>.Advance` overloads | `world.Advance(players)` |
 | `ColumnSet` caller-assembled columns | `[TimelineSystem]` struct fields |
 | `Prepare`/`Play`/`Release`/`BankState` | removed (systems own the plan) |
 | `IBake<T>`, `Timeline.Bake`/`BakeRef` | removed; host code plus systems cover it |
-| `Timeline.SealConsumers` | removed; registry immutable after install |
-| `PairRuntime` function-pointer registration | `ITlModule` (generator ABI v2) |
+| `Timeline.SealConsumers` | removed |
+| `PairRuntime` function-pointer registration | removed; a generated system joins its kinds by name when it first runs |
 | `Frame<,>` ref struct holding refs | `Frame<,>` readonly struct holding values |
 | `FrameFlags : byte` | `FrameFlags : ushort` + `Synthetic`/`Interrupted` |
 | `TTrack : IBlend<TClip>` required | every track implements `IBlend<TClip>` (blend runs only where clips overlap) |
 | `ITimelineLane<T>`, `Timeline<T>` lane facade | removed (kernels internal) |
-| `Timeline.Query`, `FrameQuery`, `TickFrame` | removed (bake-time inspection via `TlbInspection`/`SystemReader`; runtime reads `LibraryView`) |
-| `TimelineState`/`TimelineMovement`, `SlotView`/`LaneSegment` | internal / `LibraryView` ABI v1 |
-| `TrySample`/`SampleClip`/`View` | removed (`Inspection` keeps `Tables` snapshots for bake diagnostics) |
+| `Timeline.Query`, `FrameQuery`, `TickFrame` | removed (`tl --inspect` prints a baked timeline; runtime code reads `LibraryView`) |
+| `TimelineState`/`TimelineMovement`, `SlotView`/`LaneSegment` | removed; tools read `LibraryView` |
+| `TrySample`/`SampleClip`/`View` | removed |
 
 Behaviour change to name (D10): a fold-fed consumer with several active tracks of one pair now runs once per active step with its own track's values (matching frame consumers and authored track order). 3.x ran the composed value once per row. If a timeline overlaps two tracks of one pair feeding one composed consumer, re-tune by ear and re-record the receipt.
 
