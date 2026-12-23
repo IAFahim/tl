@@ -9,7 +9,7 @@ public sealed unsafe class RollbackTests
 {
     public static TheoryData<int> Seeds() => DifferentialTests.Seeds(1, 12);
 
-    static byte[] Bits<T>(T value) where T : unmanaged => new ReadOnlySpan<byte>(&value, sizeof(T)).ToArray();
+    static byte[] Bits<T>(T value) where T : unmanaged => ValueBytes.Of(value);
 
     static List<(ushort, ushort, PlaybackFlags)> Playing(OnDemandTable<OreView> table, int entity)
     {
