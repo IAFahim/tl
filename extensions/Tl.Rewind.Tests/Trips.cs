@@ -11,6 +11,9 @@ public sealed record Journey(PackScript Script, int Ticks, long MaxBytes, bool K
     public static Journey Make(string profile, int seed, int ticks, int steps)
     {
         var script = PackScript.Make(profile, seed);
+#if TL_CHECKED
+        script = script.With(reach: 0);
+#endif
         if (steps > script.Steps) script = Longer(script, profile, seed, steps);
         var random = new Random(seed * 7919 + profile.Length);
         var keep = ticks != 0 ? ticks : new[] { 1, 2, 7, 40, 200, 5000 }[random.Next(6)];
