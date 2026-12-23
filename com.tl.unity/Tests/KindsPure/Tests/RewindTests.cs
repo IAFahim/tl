@@ -240,6 +240,22 @@ namespace KindPure
                 return seen;
             }
 
+            public void SaveAndLoad()
+            {
+                var snapshotter = new TimelineSnapshotter();
+                var snapshot = TimelineSnapshot.Create(Allocator.Persistent, 4096);
+                try
+                {
+                    Assert.IsTrue(snapshotter.Capture(Entities, ref snapshot));
+                    Assert.IsTrue(snapshotter.Restore(Entities, in snapshot));
+                }
+                finally
+                {
+                    snapshotter.Dispose();
+                    snapshot.Dispose();
+                }
+            }
+
             public void Dispose()
             {
                 if (Buffer.IsCreated) Buffer.Dispose(Entities);
@@ -355,6 +371,11 @@ namespace KindPure
                         Assert.IsTrue(buffer.GoTo(game.Entities, start + tick));
                         buffer.Resume(game.Entities);
                         Check("resuming", tick);
+                        if ((tick & 1) == 0)
+                        {
+                            game.SaveAndLoad();
+                            Check("saving and loading at once", tick);
+                        }
                         for (var again = tick; again <= s; again++) game.Play(again);
                         Check("playing on", s + 1);
                         break;
@@ -457,6 +478,46 @@ namespace KindPure
                     }
                 }
                 foreach (var world in worlds) world.Dispose();
+            }
+        }
+
+        [Test]
+        public void ARowSentToTheSameTickOnTwoTicksInARowComesBackAtEachOfThem([Values(0, 1, 2)] int kind)
+        {
+            const int Steps = 40, Rows = 12;
+            var script = new Script(7, Steps, Rows, false, false, false, kind);
+            for (var s = 0; s < Steps; s++)
+            {
+                script.Steps[s].Clear();
+                for (var r = 0; r < Rows; r++)
+                    if (s == 0) script.Steps[s].Add(new Act { Row = r, Ask = global::Tl.RequestOp.Start, Timeline = 4, At = r });
+                    else if (s > 6 && (s + r) % 5 < 2) script.Steps[s].Add(new Act { Row = r, Ask = global::Tl.RequestOp.Seek, Timeline = 4, At = 3 + r % 4 });
+            }
+            using var game = new Game(script, s_first, s_second, Steps, 0, true);
+            var start = game.Buffer.Latest;
+            var seen = new List<List<string>> { game.Look() };
+            for (var s = 0; s < Steps; s++)
+            {
+                game.Play(s);
+                seen.Add(game.Look());
+            }
+            for (var tick = Steps - 1; tick > 0; tick--)
+            {
+                Assert.IsTrue(game.Buffer.Back(game.Entities));
+                Assert.IsNull(Differs(game.Look(), seen[tick]), "tick " + tick);
+            }
+            for (var tick = 1; tick < Steps; tick++)
+            {
+                Assert.IsTrue(game.Buffer.GoTo(game.Entities, start + tick));
+                Assert.IsNull(Differs(game.Look(), seen[tick]), "tick " + tick);
+                game.Buffer.Return(game.Entities);
+            }
+            game.Buffer.Rewind(game.Entities, start + 10);
+            game.SaveAndLoad();
+            for (var s = 10; s < Steps; s++)
+            {
+                game.Play(s);
+                Assert.IsNull(Differs(game.Look(), seen[s + 1]), "again " + s);
             }
         }
 
