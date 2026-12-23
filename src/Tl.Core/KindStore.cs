@@ -350,10 +350,10 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ulong* Playing => _players.PlayingBits;
 
-    public int SamplesOf(int entity) => _sampled ? _crossings.Get((uint)entity + 1).Count : 0;
+    public int SamplesOf(int entity) => _sampled ? Row(entity).Count : 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
+    public KindCrossing* CrossingsOf(int entity) => Row(entity).Items;
 
     public ulong* ListedOf(int kind) => _listed[kind];
 
@@ -877,11 +877,12 @@ public sealed unsafe partial class KindStore : IDisposable
         hits->Count = 0;
     }
 
-    void ClearSamples()
+    internal void ClearSamples()
     {
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
-        _sampled = false;
+        for (var w = 0; _hides && w < _players.PlayingWords; w++) _sides[w].Hid = 0;
+        _sampled = _hides = false;
     }
 
     internal void Defer()

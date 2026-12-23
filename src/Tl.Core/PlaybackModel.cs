@@ -667,6 +667,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Face(bool forward)
     {
         if (Back != forward) return;
+        _kinds?.ClearSamples();
         Thaw();
         for (var e = 0; e < _entities; e++)
         {
