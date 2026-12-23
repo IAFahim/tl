@@ -39,21 +39,20 @@ With Tl the programmer writes **one small file once** (chapter 1). After that th
 - **Designers can change it without you.** Distance, timing and "come back" are Inspector fields on a clip.
 - **Exact replay.** The same timeline gives the same numbers every run, in Unity, in a plain .NET program, and in IL2CPP and CoreCLR players (checked by comparing a hash of the whole state).
 - **Rewind and speed.** Run the world backward, or one timeline at 0.25x to 4x, from code or the on-screen panel.
-- **Speed.** 100,000 entities each playing a timeline cost about 32 ns per entity per tick with 0 bytes allocated (measured).
+- **Speed.** Every tick runs as Burst jobs on all worker threads, and a warm tick allocates 0 bytes. The [Crowd demo's README](com.tl.unity/Samples~/CrowdDemo/README.md) has the measured time for 10,000 and 100,000 dancers.
 
 ---
 
 ## 1. Run your first timeline (10 minutes)
 
-**Setup:** the newest Unity 7 editor (7000.0.0a22 or newer, the version CI runs), project from the **Universal 3D (URP)** template. Package Manager > **+** > **Install package from git URL**:
+**Setup:** the newest Unity 7 editor (CI installs and runs the newest one, 7000.0.0b2 on 23 December 2026), project from the **Universal 3D (URP)** template. Package Manager > **+** > **Install package from git URL**:
 
 ```
 https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main
 ```
 
-> **Use the newest Unity 7 editor.** Unity 7 is an alpha, so the Unity Hub does not offer it in its normal list; install it with the
-> Unity CLI (`unity install 7`), then check **Help > About Unity** says `7000.0.0a22` or newer. Editors before a20 fail to compile the
-> generated type registration (192 `CS0234` errors, #44), and the package manifest asks for a22, the alpha CI tests.
+> **Use the newest Unity 7 editor.** Unity 7 is a beta, so the Unity Hub does not offer it in its normal list; install it with the
+> Unity CLI (`unity install 7`), then check **Help > About Unity** says `7000.0.0b2` or newer.
 > Entities 7 and Entities Graphics 7 are built into that editor. Unity 6 (6000.x, what the Hub recommends) has no such packages
 > (the registry stops at Entities Graphics 1.x), and installing Tl there fails with
 > `com.unity.entities.graphics: Dependency was not resolved`. If you see that line, you are on the wrong editor.
@@ -130,7 +129,7 @@ The scene has two clips on one track: ticks 30 to 60 (Distance 5, stay) and 90 t
 
 ### Add a sideways move
 
-Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. Skip one and Tl still compiles, but that part stays 0 and nothing tells you why.
+Goal: while the player jumps 5 forward, it also moves 2 to the side, so the position goes from `(0, 0, 0)` to `(5, 0, -2)`. This is five small changes in `Teleport.cs` and one line in your system. Each change gives you one thing. They belong together: leave one out and the project does not compile, and the error names what is missing (`TLGEN104` when the track and the kind disagree about the value type).
 
 **1. Carry both numbers together.** Gives you: one move with two parts, so one kind and one write, not two of each.
 
@@ -153,7 +152,7 @@ Goal: while the player jumps 5 forward, it also moves 2 to the side, so the posi
      }
 ```
 
-**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` signs the move for the direction of travel. See chapter 10 for the tick-zero limit.
+**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` signs the move for the direction of travel. Chapter 10 says what rewind brings back.
 
 ```diff
 -        public static float JumpAtClipStart(in TlFrame<TeleportClip> frame)
@@ -214,7 +213,7 @@ tick  position (x, y, z)
 
 In the Hello Tl scene the cube starts at y = 0.5, so there you will see `(5, 0.5, -2)`. Only x and z are changed.
 
-**If the side stays 0,** one of these is missing: the track still returns the old `float` (step 3), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline. The complete console version, with a test that checks the output above, is [`demos/hello-side`](https://github.com/IAFahim/tl/tree/main/demos/hello-side).
+**If the side stays 0,** one of these is missing: the track does not put `frame.Clip.Side` into the `Move` (step 3, and warning `TLGEN113` says the field is never read), `Apply` does not write `Side` (step 4), your system does not read `Side`, or the clip's `Side` is still 0 in the timeline. The complete console version, with a test that checks the output above, is [`demos/hello-side`](https://github.com/IAFahim/tl/tree/main/demos/hello-side).
 
 
 
@@ -273,7 +272,8 @@ a player who never plays the timeline: False
 - Keep the unticked clip, or give the kind an `Idle`. A column keeps the last value it was given when no clip covers a tick, so without one of the two the flag would stay true after the window. The unticked clip is data in the timeline. `Idle` is code on the kind: `public static void Idle(ref Abilities player) => player.CanDoubleJump = false;` runs once per tick for every player that has the column and no clip feeding the kind, so the flag is also false before the first clip and after the timeline ended, and the second clip is no longer needed. `Idle` takes the same columns an `Apply` takes after its first parameter and works on the plain .NET host and in Unity alike.
 - In Unity a player needs the timeline (a Playable Director) to get the `Abilities` column at all; a player without one is never matched by a query for it.
 
-The runnable, tested console version is [`demos/hello-ability`](https://github.com/IAFahim/tl/tree/main/demos/hello-ability). In Unity (7000.0.0a16, PlayMode, a SubScene with a Playable Director) both forms were run: the flag is false before tick 30, true from tick 30 to 59 and false from tick 60 with the unticked clip, and also false from tick 60 with `Idle` and no second clip, while a kind without `Idle` and without the unticked clip stays true to the end.
+The runnable, tested console version is [`demos/hello-ability`](https://github.com/IAFahim/tl/tree/main/demos/hello-ability). In Unity (PlayMode, a SubScene with a Playable Director) both forms were run: the flag is false before tick 30, true from tick 30 to 59 and false from tick 60 with the unticked clip, and also false from tick 60 with `Idle` and no second clip, while a kind without `Idle` and without the unticked clip stays true to the end.
+
 ---
 
 ## 2. The model: what runs, in what order, where data lives
@@ -351,7 +351,7 @@ public struct TeleportClip { public float Distance; public bool ComeBack; }
 public struct TeleportTrack : ITlTrack<TeleportClip> { ... }
 ```
 
-- `ITlTrack<TeleportClip>` is the link: **this track handles that clip type**. One track type per clip type.
+- `ITlTrack<TeleportClip>` is the link: **this track handles that clip type**. One track type per clip type is the usual shape. If two track types take the same clip type, both run.
 - A track has **no data of its own**. Everything it needs is on the clip. (See 13.)
 - It contains static methods. Each carries an attribute that says where the value goes:
   - `[Feeds(typeof(SomeKind))]`: called **every tick the clip is active**, returns that tick's value.
@@ -372,7 +372,7 @@ public struct TeleportKind
 
 A kind is one rule for one thing (teleport, health, wind). Many clips and tracks can feed it. Two functions:
 
-- `Combine(ref T total, in T next)`: how two values merge (usually `total += next`). Only needed when values merge.
+- `Combine(ref T total, in T next)`: how two values merge (usually `total += next`). Every kind needs it, except with `Mode = Each`.
 - `Apply(in T total, ref YourColumn column)`: writes the result into your column. The type `T` (here `float`) is whatever your tracks return. The second parameter names the column.
 
 Tl wires track, kind and column **by types**, not by names or registration: the value type `T` must be the same in the track's return, `Combine` and `Apply`. `T` can be `int`, `float`, `float3` or any unmanaged struct.
@@ -392,7 +392,7 @@ Tl wires track, kind and column **by types**, not by names or registration: the 
 | `Combine` (default) | merge everything into one value, then `Apply` once | "the total wind right now" |
 | `Each` | `Apply` once **per pulse**, never merged | three hits on one tick must each count |
 
-**`Order`: which kind runs first** (7.4). The attribute also has `Group`, `FoldsPulses`, `Inline` and `GamePulses`; they are tuning options not needed to start.
+**`Order`: which kind runs first** (7.4). The attribute also has `Group`, `FoldsPulses`, `Inline`, `GamePulses`, `Associative`, `Combine` and `Priority`; they are tuning options not needed to start.
 
 ### 3.4 Column (`[TlState]`): "where is the result stored?"
 
@@ -416,7 +416,7 @@ public partial struct Teleported { public float Offset; }
 |---|---|
 | `frame.Clip` | **your clip struct**, with the designer's numbers |
 | `frame.Direction` | `+1` going forward, `-1` when time runs backward (use it, chapter 10) |
-| `frame.Progress` | 0 to 1 across the clip |
+| `frame.Progress` | 0 on the clip's first tick, just under 1 on its last (`WithinClip / ClipLength`) |
 | `frame.Tick`, `frame.WithinClip`, `frame.ClipLength` | the timeline tick, ticks since the clip started, the clip's length |
 | `frame.TrackIndex` | which track in the timeline (a number only) |
 
@@ -431,7 +431,7 @@ Author a pulse at the clip’s first tick or last tick. It can fire again on eac
 That is exactly the teleport in chapter 1. Why each part is there:
 
 - `Mode = Each`: every jump must happen exactly once, so no merging.
-- `frame.Direction * ...`: uses the direction of travel to sign the move. See chapter 10 for the tick-zero limit.
+- `frame.Direction * ...`: uses the direction of travel to sign the move. Chapter 10 says what rewind brings back.
 - The second pulse returns `0` when `ComeBack` is off, so the player stays.
 
 Result you will see: `0 → 5` at tick 30, `5 → 13` at tick 90, `13 → 5` at tick 119.
@@ -488,7 +488,7 @@ tick 49 : 140     (from tick 30 both: 2 + 3 = 5 per tick for 20 ticks => +100)
 
 **Why this helps:** two effects that overlap simply add. You wrote no code for "what if two winds overlap".
 
-The value can be a struct. Replace `float` with your own `struct Push { public float X; public float Y; }` in the track's return, `Combine` and `Apply` and nothing else changes.
+The value can be a struct. Replace `float` with your own `struct Push { public float X; public float Y; }` in the track's return, `Combine` and `Apply`, add `X` and `Y` there field by field, and give the column a field for each.
 
 ---
 
@@ -756,10 +756,10 @@ What to know about overlaps on one track:
 ```csharp
 [Feeds(typeof(HazardKind))]
 public static float HazardClipToDamageThisTick(in TlFrame<HazardClip> frame, in PlayerPush playerPush)
-    => playerPush.Total * frame.Clip.DamagePerPush;
+    => playerPush.TotalPushedSoFar * frame.Clip.DamagePerPush;
 ```
 
-Measured, a wind kind writes `PlayerPush` and a hazard kind reads it (both clips start at tick 10, 10 push per tick, 0.1 damage per push):
+Measured, a wind kind writes `PlayerPush` and a hazard kind reads it (both clips cover ticks 10 to 20, 10 push per tick, 0.1 damage per push, health starts at 100):
 
 | Tick | Wind `Order = 0`, Hazard `Order = 1` | Wind `Order = 1`, Hazard `Order = 0` |
 |---|---|---|
@@ -780,7 +780,7 @@ Use the usual `[UpdateAfter]`, `[UpdateBefore]`, or `OrderLast` in `TlSimulation
 
 Select the Timeline **asset**: the Inspector has a **Tl** section with **Channel**, **When it ends** and **Play next**. On the object's **Playable Director** the **Tl** foldout has **Also Plays** (extra timelines this object can start; tick **Play On Awake** on a row to start it with the scene, 7.1) and lists **Plays**.
 
-**Unity's own Wrap Mode on the Playable Director is ignored by Tl.** Only Tl's **When it ends** counts. (Stored in a hidden marker named **Tl Settings** at time 0 on the timeline.)
+**Unity's own Wrap Mode on the Playable Director is ignored by Tl.** Only Tl's **When it ends** counts. (Stored in a marker named **Tl Settings** at time 0 on the timeline.)
 
 ### 8.2 When it ends
 
@@ -807,7 +807,7 @@ public struct StartIt : IComponentData { public Tl.TlTimeline Timeline; }   // t
 void Execute(in StartIt startIt, DynamicBuffer<TimelineRequest> requests) => requests.Start(startIt.Timeline);
 ```
 
-`timeline` is either a `TlTimeline` (an asset a designer dragged in) or a library id (`ushort`): `library.Find("healing_hand")` on the `TlLibrary` (main thread) gives the id of a timeline by its own name; inside a Burst job use the `TlLibraryIndex` singleton: `index.IdOf("healing_hand")`, or `requests.Start(in index, "healing_hand")`, which returns false when no loaded timeline has that name. Every call takes the entity (its buffer), then the timeline or channel, then the rest, the same order as tl's .NET `PlaybackTable`:
+`timeline` is either a `TlTimeline` (an asset a designer dragged in) or a library id (`ushort`): `library.Find("healing_hand")` on the `TlLibrary` (main thread, `SystemAPI.GetSingleton<TlLibraryHandle>().Library`) gives the id of a timeline by its own name; inside a Burst job use the `TlLibraryIndex` singleton: `index.IdOf("healing_hand")`, or `requests.Start(in index, "healing_hand")`, which returns false when no loaded timeline has that name. Every call takes the entity (its buffer), then the timeline or channel, then the rest, the same order as tl's .NET `PlaybackTable`:
 
 | Call | Does | tl .NET (`PlaybackTable`) |
 |---|---|---|
@@ -841,7 +841,7 @@ public partial struct StompTheAimOnACue : IJobEntity
 }
 ```
 
-Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are refilled every tick, so a reader at frame rate misses ticks) and schedule it with `Schedule`, not `ScheduleParallel` (two casters may aim at one target), or record into an `EntityCommandBuffer` that plays back before the next tick. The request lands on the next tick and the target's kinds apply it there. Take the id once from `library.Find("healing_hand")` or bake it from a `TlTimeline` field. `global::Tl.TlRequests.Start(buffer, id)` is the extension `buffer.Start(id)` written out, for files where `using Tl;` would make `Playback` ambiguous. A start the target cannot hold (its kinds do not cover the timeline) is dropped and counted in `TimelineKindTick.DroppedStarts`; with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` throws at the end of that step and Unity logs the exception.
+Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are refilled every tick, so a reader at frame rate misses ticks) and schedule it with `Schedule`, not `ScheduleParallel` (two casters may aim at one target), or record into an `EntityCommandBuffer` that plays back before the next tick. The request lands on the next tick and the target's kinds apply it there. Take the id once from `library.Find("healing_hand")` or bake it from a `TlTimeline` field. `global::Tl.TlRequests.Start(buffer, id)` is the extension `buffer.Start(id)` written out, for files where `using Tl;` would make `Playback` ambiguous. A start the target cannot hold (no Unity system runs one of the timeline's kinds, the object already plays 256 timelines, or the id is past the library) is dropped and counted in `TimelineKindTick.DroppedStarts`; with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` throws at the end of that step and Unity logs the exception.
 
 ### 8.5 Curves, markers, baking
 
@@ -849,7 +849,7 @@ Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are 
 - A `TlText` clip or marker field is a text box in the Inspector. The clip holds an 8-byte key, and the baked library stores the string once. Read it on the main thread with `library.Text(clip.Line)`, or in Burst with `LibraryViewReader.Text(in timelineLibrary.View, clip.Line)`, which gives the UTF-8 bytes. An empty box is `TlText.None`.
 - A marker is a point (not a stretch) on the timeline. Write `struct Bell : IMarker<BellMarker>` with a `[Pulse(typeof(MyKind), On = ClipEvent.Marker)]` method taking `MarkerFrame<BellMarker>`. See the Inventory pack's `PickupMarker`.
 - Need extra components for a clip? Write `ITlBaker<TClip>` and call `baker.AddComponent<T>()`, `AddBuffer<T>()`, `AddBlob(...)`.
-- Ticks per second (default 60) are in Project Settings > **Tl**. Clip times round to whole ticks.
+- Tl runs at 60 ticks per second; Project Settings > **Tl** shows the rate and you cannot change it. Clip times round to whole ticks.
 
 ### 8.6 Look inside while you work
 
@@ -963,11 +963,11 @@ Designers think in seconds. Tl authoring and exports use 60 ticks per second, sh
 
 ### 9.6 Prefabs and many entities
 
-A prefab referenced from an authoring component is baked as an **entity prefab** (`GetEntity(prefab, TransformUsageFlags.Dynamic)`). A spawn system instantiates it and can start a timeline on every copy. The Crowd demo does exactly this for 10,000 and 100,000 dancers: each gets its own start tick (`requests.Start(dance, offset)`), costs about 32 ns per entity per tick, allocates 0 bytes.
+A prefab referenced from an authoring component is baked as an **entity prefab** (`GetEntity(prefab, TransformUsageFlags.Dynamic)`). A spawn system instantiates it and can start a timeline on every copy. The Crowd demo does exactly this for 10,000 and 100,000 dancers: each gets its own start tick (`requests.Start(dance, offset)`), and a warm tick allocates 0 bytes. Its README has the measured time per dancer.
 
 ### 9.7 Live baking: the fun feedback loop
 
-Open the SubScene (tick the checkbox next to it in the Hierarchy) and press Play. **Edit a clip's number in the Inspector while the game runs**: Unity re-bakes and patches the running entity within a few milliseconds, and the timeline keeps playing. Drag the Timeline playhead in Edit mode and the object moves without Play. Use this to tune.
+Open the SubScene (tick the checkbox next to it in the Hierarchy) and press Play. **Edit a clip's number in the Inspector while the game runs**: Unity re-bakes and patches the running entity (9 to 40 ms in our test on Windows), and the timeline keeps playing. Drag the Timeline playhead in Edit mode and the object moves without Play. Use this to tune.
 
 ### 9.8 "My thing was not baked": checklist
 
@@ -1027,7 +1027,7 @@ The first four pieces of `Teleport.cs` use only `using Tl;`, so they are plain C
 
 **The recipe** (this is how the Hello Tl example was run outside Unity):
 
-1. **Export from Unity:** menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON** also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.
+1. **Export from Unity:** select the Timeline assets in the Project window, then menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON**, with the objects selected in the Hierarchy, also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.
 2. **A console project** that references `Tl.Core` and the Tl code generator from https://github.com/IAFahim/tl (MIT), and contains your `Teleport.cs`.
 3. **Run it:**
 
@@ -1053,7 +1053,7 @@ Things to know:
 - **Timeline ids** follow the timelines' **name order** in a library baked on .NET, and the order timelines stream in on Unity (`TlLibrary.FromBytes` keeps the baked order). Adding a timeline can renumber them. Look them up by name with `world.Find(name)` (.NET) and `library.Find(name)` (Unity) rather than keeping ids.
 - You can bake without Unity: `tl bake tl.project.json -o game.tlib --assembly YourGame.dll` (the `tl` command line tool from the tl repository).
 - The exported library contains the kinds of the whole Unity project, so its size depends on what else is in that project. The behaviour for your timeline is the same.
-- **Prove two hosts agree: the state hash.** `Tl.TlStateHash` hashes every playback and every column after each step. Same scene, same hash, in `tl run`, in Unity (Burst), and in IL2CPP and CoreCLR players (tested with the Inventory, Stats and Crowd scenes). Use it in your own tests: run N steps, assert the hash.
+- **Prove two hosts agree: the state hash.** `Tl.TlStateHash` hashes every playback and every column after each step. Same scene, same hash, in `tl run`, in Unity (Burst), and in IL2CPP and CoreCLR players (tested with the Inventory and Stats scenes; the Crowd scene is tested in `tl run` and the Unity editor). Use it in your own tests: run N steps, assert the hash.
 - **Scenes without an engine:** `tl run scene.json --steps N --assembly Game.dll` plays a scene file (entities, starting columns, `play`, `requests`, world `direction`) and prints the hash. It accepts `SetSpeed`.
 
 **What still differs between the hosts, and why** (everything else, the verbs in 8.4, kinds, pulses and event order, is the same; tl's `docs/playback-control.md` has the long form):
@@ -1067,12 +1067,12 @@ Things to know:
 | Game pulse sender | `DamageKind.Pulses(kinds)`, taken once | `DamageKind.Pulses(writer)` per job | the .NET sender holds a managed handle |
 | Generated sender for a derived kind (`Sum<T>`, `Set<T>`) | none; `kinds.Pulses<T>("Tl.Derived.<Name>")` | `Tl.Derived.<Name>Kind.Pulses(writer)` | tl's source budget |
 | One entity's events | `drained.Of(entity)` after `events.Drain()` | `DynamicBuffer<TimelineEvent<T>>` | same run (slot order, then raise order); `Record.Entity` and `Record.Sequence` are host-specific |
-| Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else fits no system and warns `TLGEN117` | ECS components |
-| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | open in IAFahim/tl#665 |
+| Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else does not compile: error `TLGEN105` and warning `TLGEN117` | ECS components |
+| A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | not built in Unity |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
-| `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | open: Unity has no folding sender yet |
+| `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender yet |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
-| Kind groups | run | skipped, TLUNITY9104 | |
+| Kind `Group` | the kinds share one table per entity | each kind keeps its own buffer; no Unity test covers it | it changes where values are stored, not which kinds run |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
 | A start of an id past the library | the step throws an `ArgumentException` before any request applies | dropped and counted in `DroppedStarts`, so `TL_CHECKED` throws at the end of the step | a job cannot throw; each buffer is read inside the tick job |
 | Checked builds (throw on a start the entity cannot hold) | `Debug` or `-p:TlChecked=true` | scripting define `TL_CHECKED` | |
@@ -1090,14 +1090,15 @@ Things to know:
 | Value starts at 0 though you wanted 100 | a `[TlState]` is added with `default` | add your own baker that sets it |
 | Unity's Wrap Mode does nothing | Tl ignores it | use **When it ends** on the Timeline asset (8.1) |
 | Pressing Play twice gives two copies | no channel set: playbacks stack | set a **Channel**, or Stop first |
-| `TLUNITY9107` | `[TlState]` struct not `partial`, nested, or in the global namespace | make it a `partial struct` directly in a namespace |
+| `TLUNITY9107` | `[TlState]` struct not `partial`, or nested in another type | make it a `partial struct` that is not inside another type |
+| `TLUNITY9111` | `[TlKind(Inline = ...)]` is below 1, which Unity ignores | use `Inline = 1` for the smallest buffer, or remove `Inline` |
 | Warning "plays a timeline that feeds X, but no Unity system runs it" | the kind's code did not compile | fix the compile errors; check the **Console** |
 | Object invisible | project is Built-in render pipeline; SubScene objects need URP/HDRP | create the project from **Universal 3D** |
 | Nothing plays | the object with the Playable Director is not inside a **SubScene** | put it in a SubScene |
 | Pulse at clip end fires "early" | `ClipEvent.End` fires on the clip's **last tick** (119 for a clip ending at 120) | account for it |
 | A kind sees last tick's value from another kind | it ran first | set `Order` (7.4) |
 | Codegen errors in your `IJobEntity` | your namespace starts with `Tl` | name your namespace something else |
-| `OnClipStart` events missed at 2x | Unity event methods run once per step | use `[Pulse]` |
+| `Playback.Tick` holds a number you do not expect | the object is packed (`TimelineJobs.Fused`) or has a `TimelineClock`, and its slots store a phase | read slots with `TimelineTicks.Read` |
 | .NET: wrong timeline plays | ids follow name order and a timeline was added | keep ids in one place |
 | Two playbacks of the same timeline after a world rewind | rewind can step back into the previous timeline in a **Next** chain | Stop all, then replay |
 | Authoring component ignored | class name differs from its file name, or it is in an Editor assembly | one class per file, runtime assembly (chapter 9.2) |
@@ -1115,7 +1116,9 @@ Honest list. Some of these are design decisions still to be made.
 - **No Unity track bindings.** A clip cannot hold a reference to a scene object. Put the reference on your own authoring component and bake it (the Events demo does).
 - **Names are not fully consistent yet.** Examples: both `TlKindAttribute` and `TimelineKindAttribute` exist; `TlClip`, `TlKind` have the `Tl` prefix but `Pulse`, `Feeds`, `ClipEvent`, `KindMode`, `Events<T>` do not; `Playback` exists in both `Tl` and `Tl.Unity`; scene JSON says `"states"` where the code says `[TlState]` and the hash is `TlStateHash`; Unity's Wrap Mode is ignored while Tl's own setting hides in a marker. A naming review is planned; expect renames before 1.0 with no compatibility aliases.
 - **Kind `Order` across different groups or assemblies, and `Order` in Unity,** are not covered by tests here.
-- **Version:** preview. Tested on the newest Unity 7 (CI: 7000.0.0a22), Entities 7.0.0, URP, Windows. The EditMode and PlayMode suites also run on Linux in CI (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
+- **Version:** preview. CI runs the EditMode and PlayMode suites on Linux with the newest Unity 7 (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). Both suites passed on Linux and on Windows with 7000.0.0b2 on 23 December 2026. The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
+- **The packed engine is opt-in.** The system Tl generates for you takes the exact path. Rows are packed, which is several times faster in large worlds, only when you declare your own `[TimelineSystem]` structs and schedule the generated `TimelineJobs.Fused` job set. Numbers and rules: **Packed rows** in [docs/KINDS.md](docs/KINDS.md#packed-rows).
+- **Sizes.** At most 64 kinds in a project (baking stops with an error past that), 256 playbacks on one object, 15 named channels, and 65,535 ticks (about 18 minutes) in one timeline.
 - **Install** is by git URL. `#main` moves; pin a release tag such as `#v0.3.0-preview.2` to stay on one version.
 - **Floats:** the Motion pack's float results matched bit for bit between .NET and Burst in tests. Other CPUs and compilers are untested.
 
@@ -1137,7 +1140,7 @@ Why it is fun: the designer shapes the motion with a curve in the Inspector, and
 
 ### 14.2 Buffs and debuffs that stack
 
-**Pattern C** with separate tracks. Haste, poison, shield: each is a clip, the designer drops them on **different tracks** to stack, and `Combine` adds them. The Stats pack does this, including a buff that gives a bonus at clip start and takes it back at clip end (two pulses subject to the tick-zero limit in chapter 10).
+**Pattern C** with separate tracks. Haste, poison, shield: each is a clip, the designer drops them on **different tracks** to stack, and `Combine` adds them. The Stats pack does this, including a buff that gives a bonus at clip start and takes it back at clip end (two pulses, and rewind takes both back).
 
 ### 14.3 A time machine (hold a key to rewind the world)
 
@@ -1213,9 +1216,9 @@ Track   ITlTrack<Clip>                  turns one clip into a value
           [Feeds(typeof(Kind))]           every tick the clip is active
           [Pulse(typeof(Kind), On = ClipEvent.Start | End | Marker)]   once at that point
 Kind    [TlKind(Accepts = Spans|Pulses|Both, Mode = Combine|Each, Order = n)]
-          Combine(ref T total, in T next)       merge (only if values merge)
+          Combine(ref T total, in T next)       merge (not with Mode = Each)
           Apply(in T total, ref Column col)     write the result
-Column  [TlState] partial struct in a namespace, starts at 0, added only where a kind reaches it
+Column  [TlState] partial struct, not nested, starts at 0, added only where a kind reaches it
 Order   per tick: tracks, then kinds (by Order), then your systems (OrderLast)
 Rewind  sign values with frame.Direction, or add TlRewind to go back whatever you do
 Stack   clips on different tracks or timelines: Combine adds them
@@ -1254,7 +1257,7 @@ $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/
 curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | bash -s -- <project-path>
 ```
 
-(Both installers were run on this version: bash on Linux, PowerShell on Windows 11.)
+(CI runs the bash installer on Linux every week, with every demo's test. The PowerShell installer last ran on Windows 11 on 30 November 2026.)
 
 **Demos** (Package Manager > Tl Unity Playback > Samples). Each has its own README with the first ten minutes:
 

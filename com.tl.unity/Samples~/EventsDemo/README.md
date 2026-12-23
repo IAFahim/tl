@@ -35,12 +35,12 @@ score and the dummy's health stay. Sparks are game code and are not taken back e
 | File | Lines that matter |
 |---|---|
 | `Strike.cs` | `StrikeClip` (Amount, Reach). `StrikeTrack` feeds the `ArenaLunge` kind (the knight's forward step) and, in `OnClipStart(in TlFrame<StrikeClip>, ref Events<Strike>)`, raises one `Strike` with the clip's Amount when the clip starts (forward only). Tl adds a `TimelineEvent<Strike>` buffer to the knight by itself. |
-| `Dummy.cs` | `ArenaDamage`: a kind that accepts **game pulses** (`Accepts = Pulses, GamePulses = 8`) and subtracts the sum from `DummyHealth` once per tick. `SquashTrack` feeds `ArenaSquash` for the Hurt timeline. |
+| `Dummy.cs` | `ArenaDamage`: a kind that accepts **game pulses** (`Accepts = Pulses, GamePulses = 8`) and adds the sum to `Wounds.Taken` once per tick. The dummy's health is `DummyHealth.Max` minus `Wounds.Taken`. `SquashTrack` feeds `ArenaSquash` for the Hurt timeline. |
 | `StrikeSystem.cs` | Runs last in `TlSimulationGroup`, after Tl applied the tick's kinds. Its job reads the knight's `TimelineEvent<Strike>` buffer and, per strike: `ArenaDamageKind.Pulses(writer).To(target, amount)`, `requests.Start(attacker.Hurt)` on the dummy's request buffer, an ECB `Instantiate` of the spark at the dummy, `score.Strikes++`; then clears the buffer. |
 | `ArenaAttackerAuthoring.cs` | Bakes `Attacker { Target, Spark, Hurt }`. `TlBaking.GetTimeline(this, authoring.Hurt)` turns the dragged timeline into a `TlTimeline`. |
 | `ArenaDummyAuthoring.cs` | Bakes `DummyHealth`, `Wounds` and the `ArenaDamage` kind's buffers (`ArenaDamageKind.Types`), because no timeline on the dummy feeds that kind; Tl adds a kind's components only to objects whose timelines reach it. |
 | `ArenaPresentation.cs` | Burst jobs: lunge to position, squash to scale, spark fade and destroy. |
-| `EventsOverlay.cs` | The only MonoBehaviour: reads `Score` and `DummyHealth` for the text. |
+| `EventsOverlay.cs` | The only MonoBehaviour: reads `Score`, `DummyHealth` and `Wounds` for the text. |
 
 The event path: clip start -> the track's `OnClipStart` raises `Strike` into `Events<Strike>` -> Tl writes one record per strike, in
 order, into the knight's `TimelineEvent<Strike>` buffer in its kind job -> your job reads it the same tick (inside `TlSimulationGroup`,
@@ -56,4 +56,4 @@ components instead.
 100 - 15 x 6 = 10, 15 Hurt starts and 15 sparks, health equals 100 - 6 x strikes at every frame (one tick late at most), and no warning or
 error is logged.
 
-Not covered yet: the CLI events hash for the same timelines (waits for the engine-agnostic `tl run`).
+Not covered: the same strikes compared with the .NET host.

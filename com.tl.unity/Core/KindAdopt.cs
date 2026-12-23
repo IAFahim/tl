@@ -180,20 +180,31 @@ public sealed unsafe partial class KindStore
         c->Due[entity & 63] = (ushort)(_players.DenseClock + _packLead + step * due);
     }
 
+    [MethodImpl(Optimized)]
     bool Redue(int entity, int step)
     {
         Settle(entity);
+        var p = _pack;
         var slots = _players.SlotsOf(entity);
         int n = _players.CountOf(entity), due = Never;
-        bool stays = _packLead == 0, acts = false, back = step < 0;
+        bool stays = _packLead == 0, acts = false, back = step < 0, runs = true;
         for (var i = 0; i < n; i++)
         {
             var s = slots + i;
+            if (s->Timeline != 0 && ((byte)(s->Flags & ~Reverse) | s->Rate) == 0)
+            {
+                var at = p->At(s->Timeline - 1, s->Flags != 0, s->Tick, back);
+                int calm = p->Calm[at];
+                if (calm != ushort.MaxValue) due = Math.Min(due, calm);
+                acts |= stays ? ((PackEdge)p->Edges[at] & PackEdge.Outside) != 0 : calm == 1;
+                continue;
+            }
+            runs = false;
             var wait = Wait(s, step);
             due = Math.Min(due, wait);
-            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (_pack->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Outside) != 0 : wait == 1;
+            acts |= stays && Shows(s) && (s->Flags & Began) == 0 ? (p->EdgeOf(s->Timeline - 1, (s->Flags & Reverse) != 0, s->Tick, back) & PackEdge.Outside) != 0 : wait == 1;
         }
-        for (var i = 0; stays && i < n; i++)
+        for (var i = 0; stays && !(runs && !acts) && i < n; i++)
         {
             if (!acts && Shows(slots + i)) continue;
             PlaybackRules.Turn(ref slots[i], true);
