@@ -8,8 +8,6 @@ public sealed unsafe class SpeedLaws
 {
     static readonly ushort[] TestRates = [0, 1, 2, 4, 5, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96, 128, 255];
 
-    static int EffectiveRate(ushort rate) => rate == 0 ? 16 : Math.Min(255, (int)rate);
-
     [Fact]
     public void SpeedRate_MatchesExactCrossedTicksOfOneXRunAcrossKindsAndPulses()
     {

@@ -4,11 +4,13 @@
 files) into a deterministic `game.tlib` container plus a `Timelines.g.cs` id table.
 This page specifies the byte layout so an out-of-process parser — a browser
 viewer, C catalog tooling, Unity-side import — can read the structure without
-running this repository's code. The committed fixtures under
-`tools/Tl.Bake.Tests/golden/library/` are the test corpus for that parser.
+running this repository's code. The committed libraries under
+`tools/Tl.Bake.Tests/golden/kinds/` (version 2) and `tests/Tl.Core.Tests/v1.tlib`
+(version 1) are the test corpus for that parser.
 
-The spec describes what the packer emits today (library version 1 over TLB v6
-timelines). It promises no stability across future versions: the header version
+The spec describes what the packer emits today, over TLB v6 timelines: version 1
+without kinds, version 2 with a kind section, version 3 with a param section.
+It promises no stability across future versions: the header version
 field is the handshake, parsers reject what they do not know, and any format
 change bumps the version and regenerates the fixtures in the same change.
 
@@ -40,10 +42,11 @@ One `tl.project.json` per library folder:
 - `channels` (string[]): exclusivity lanes in order. Channel order sets channel
   numbers (1-up, 0 = none). Unknown channel in a timeline fails the bake.
 - `timelines` (string[]): timeline JSON files or `*`/`?` globs relative to the
-  library folder. Expansion is ordinal-sorted; every match must exist.
+  library folder. Expansion is ordinal-sorted. A file named without a glob must
+  exist; a glob that matches nothing is ignored.
 
-Each timeline JSON is JSON v2 (`name`/`duration`/`loop`/`next`/`hold`/`channel`/
-`tracks`/`markers`; see `docs/tlb1-layout.md` v6 section). The timeline name is
+Each timeline JSON has `name`, `duration`, `loop`, `next`, `hold`, `channel`,
+`tracks` and `markers` (`docs/json-format.md`). The timeline name is
 the root `name` when present, else the file name without extension. Manifest
 order is names sorted ordinally; the manifest id is index+1 (0 = none).
 Duplicate names fail the bake.
@@ -55,34 +58,32 @@ offset 0          64-byte header
 ManifestOffset    manifest: TimelineCount x 32 bytes
 (end of entries)  timeline names (UTF-8, concatenated)
 BlobOffset        timeline blobs (TLB v6 bytes, 8-aligned, deduped)
+KindOffset        kind section (version 2, and version 3 when a kind is reached)
+ParamOffset       param section (version 3)
 (total - 32)      32-byte SHA-256 digest
 total             end of file
 ```
 
 The writer places them with: `ManifestOffset = 64`,
 `BlobOffset = align8(ManifestOffset + 32*TimelineCount + totalNameBytes)`,
-each blob start 8-aligned, `total = align8-end + 32`.
+each blob and section start 8-aligned, `total = align8-end + 32`.
 
 ## Header (64 bytes)
 
 | Offset | Width | Field | Value |
 |---|---|---|---|
 | 0 | u32 | Magic | `0x42494C54`; bytes `54 4C 49 42`, ASCII `TLIB` |
-| 4 | u32 | Version | `1` |
+| 4 | u32 | Version | `1`, `2` (kinds) or `3` (params) |
 | 8 | u32 | TimelineCount | Number of manifest entries |
 | 12 | u32 | ManifestOffset | `64`; 8-byte aligned |
 | 16 | u32 | BlobOffset | 8-byte aligned |
 | 20 | u32 | TotalBytes | Equals the file size |
 | 24 | u32 | TickRate | From `tl.project.json` |
-| 28 | u32 | Reserved0 | Zero |
-| 32 | u32 | Reserved1 | Zero |
-| 36 | u32 | Reserved2 | Zero |
-| 40 | u32 | Reserved3 | Zero |
-| 44 | u32 | Reserved4 | Zero |
-| 48 | u32 | Reserved5 | Zero |
-| 52 | u32 | Reserved6 | Zero |
-| 56 | u32 | Reserved7 | Zero |
-| 60 | u32 | Reserved8 | Zero |
+| 28 | u32 | KindOffset | Zero without a kind section |
+| 32 | u32 | KindLength | Zero without a kind section |
+| 36 | u32 | ParamOffset | Zero without a param section |
+| 40 | u32 | ParamLength | Zero without a param section |
+| 44 | 20 | Reserved | Zero |
 
 ## Manifest (TimelineCount x 32 bytes at ManifestOffset)
 
@@ -133,11 +134,16 @@ or version rather than guessing:
 - File shorter than 96 bytes (`64` header + `32` digest) — "game.tlib truncated."
 - Magic or version unknown — rebake with the current toolchain.
 - `TotalBytes` not the file size; `TimelineCount` above 65,535.
-- Offsets not 8-byte aligned; `ManifestOffset` not 64; manifest, names, or blobs
+- Offsets not 8-byte aligned; `ManifestOffset` under 64; manifest, names, or blobs
   out of bounds or out of order; blob starts unaligned.
-- Manifest ids not dense (`entry id != index + 1`); names not valid UTF-8 or
-  not strictly ordinal-sorted; any blob failing `TimelineRef.Validate`
+- Manifest ids not dense (`entry id != index + 1`); names not strictly
+  ordinal-sorted; any blob failing `TimelineRef.Validate`
   (reported as `game.tlib timeline '<name>': <cause>`).
+- A manifest channel above 65,535 or different from the channel in the blob;
+  a `NextId` above `TimelineCount`.
+- A text that is not valid UTF-8, does not match its key, or shares its key
+  with another text.
+- An invalid kind section (version 2 and 3) or param section (version 3).
 - Digest mismatch — file is corrupt or truncated.
 
 ## Timelines.g.cs (companion output)
@@ -159,8 +165,8 @@ namespace Game
 
 Timeline member names are the PascalCase of manifest names (split on
 `_`/`-`/space/`.`, capitalize each part, `_`-prefix a leading digit).
-Collisions (two names mapping to one member, or mapping to the reserved
-`LibraryDigest`) fail the bake. Values are `const` so Burst reads them.
+Collisions (two names mapping to one member, or one mapping to the reserved
+`LibraryDigest` or `TickRate`) fail the bake. Values are `const` so Burst reads them.
 
 ## CLI
 
@@ -171,28 +177,28 @@ tl library <dir> [--assembly Game.Logic.dll]... [--out game.tlib] [--ids Timelin
 `tl bake <project> --emit-sources <dir>` is the same pack, but it writes `Timelines.g.cs` and `Kinds.g.cs` (when a kind is reached) only into `<dir>`, and nothing without the flag. `tl inspect <game.tlib> <timeline> [--pulses] [--markers]` lists, from the library alone and without running it, one tab-separated line per pulse (`tick`, `start`/`end`/`marker`, kind, `Consumer.Method`) and per marker (`tick`, `marker`, type key, payload bytes in hex). A pulse's value is what its consumer method returns at run time, so the library has the tick and the kind but not the value; a marker's payload is stored, so it is exact. A clip's end pulse fires on its last tick (`End - 1`). Libraries without kinds list markers only.
 
 `--out`/`--ids` default beside the library folder (`game.tlib`,
-`Timelines.g.cs`). `--auto` infers missing `namespace` fields as in single
-bakes. With `--diagnostics json`, success prints one JSON summary line and
+`Timelines.g.cs`). `--auto` infers missing `namespace` fields of tracks and
+clips as in single bakes; a marker needs its own. With `--diagnostics json`, success prints one JSON summary line and
 failures print `{"errors":[{"message":...}]}` to stderr.
 
 ## Kinds (library version 2)
 
-When any timeline reaches a kind (issue #554, plan `Roadmap.Kinds.impl.plan.md`
-section 4), `tl library` appends a kind section, sets the header `Version` to
+When any timeline reaches a kind, `tl library` appends a kind section, sets the header `Version` to
 `2`, and writes `Kinds.g.cs`. A library whose timelines reach no kind is
-byte-identical to version 1. A version 2 library needs a runtime that reads
-kinds (#555); version 1 runtimes reject it as an unknown version.
+byte-identical to version 1.
 
 ### Discovery
 
 `tl` scans the `--assembly` types for these shapes, matched by full attribute
 name, so the attribute types may live in any assembly:
 
-- `[Tl.TimelineKind]` on a struct. Named arguments: `Accepts` (`0` Spans,
+- `[Tl.TimelineKind]` or `[Tl.TlKind]` on a struct. Named arguments: `Accepts` (`0` Spans,
   `1` Pulses, `2` Both), `Mode` (`0` Combine, `1` Each), `Order` (int),
   `Group` (string), `FoldsPulses` (bool; Combine kinds that accept pulses only,
-  lets game code fold consecutive pulses to one target, see #562). The kind needs `public static Apply`; its first parameter
-  (by `in`/`ref` or value) is the kind's unmanaged value type. Combine mode also
+  lets game code fold consecutive pulses to one target), and `Inline` and
+  `GamePulses` (int, see "Capacity"). `Associative`, `Combine` and `Priority` change only
+  generated code, not the library. The kind needs `public static Apply`; its first parameter
+  is the kind's unmanaged value type, and the generator wants it by `in`. Combine mode also
   needs `public static Combine(ref T total, in T next)`.
 - Optional `public static void Idle(...)` on the kind (issue #584). Without it a
   column fed by a kind keeps its last value on ticks no clip covers, because
@@ -247,7 +253,8 @@ Violations fail the bake with the type and method named and the repair stated.
 ```
 
 `default` takes `maxInlineBytes` and `stackDepth`; a kind (by full type name) or group name takes
-`inline` (fixed capacity), `gamePulses` and `maxInlineBytes`. Unknown names
+`inline` (fixed capacity), `gamePulses` and `maxInlineBytes`; `gamePulses` on a
+group name changes nothing, so set it on the members. Unknown names
 and keys fail the bake. A kind's `[TlKind(Inline = n, GamePulses = n)]` values
 apply when `tl.project.json` does not set them.
 
@@ -287,7 +294,9 @@ namespace Game
 }
 ```
 
-One `const int` per kind and per kind group, ordinal by name.
+One `const int` per kind and per kind group, ordinal by name. The name is the
+short type name; kinds that share a short name use the full name with `_`
+for `.` and `+`.
 
 ### Header fields (version 2)
 
@@ -411,12 +420,13 @@ system reads the clip as before (issue #692). The game fills the values; the
 library only names which bytes of which clip each param overwrites.
 
 `tl library` and `tl bake` do not read params: a `params` key in
-`tl.project.json` fails them. The separate `tools/Tl.Params` package
-(`tl-params library <dir> --assembly Game.dll`) reads the project and the
+`tl.project.json` fails them. The separate `tools/Tl.Params` project, which is not
+published as a package
+(`dotnet run -c Release --project tools/Tl.Params -- library <dir> --assembly Game.dll`), reads the project and the
 chained fields (`docs/json-format.md`, "Params"), bakes the timelines with each
 chained field set to its `default` (or left zero), and calls
 `LibraryAssembler.Assemble` with `LibraryPart.Params` and
-`LibrarySettings.Params` filled. `tl-params dump <game.tlib>` lists every
+`LibrarySettings.Params` filled. Its `dump <game.tlib>` command lists every
 chained field.
 
 Assembly validates each parameter against the baked timeline. Its track and
@@ -484,7 +494,7 @@ entity without params, or a param its layout does not hold, sees the baked
 
 Set layouts only through `ParamTable.SetLayout`: it keeps `Layouts`, `Bound`
 and `Words` in step, and `Resize` keeps `Words`. A host that writes
-`Header->Layouts` directly gets wrong values (fused kinds read baked tables
+`Header->Layouts` directly gets wrong values (packed kinds read baked tables
 for that entity, or skip it). Checked builds (`TL_CHECKED`) throw on the next
 tick when `Words` and `Layouts` disagree.
 
@@ -517,10 +527,10 @@ entity's values over the chained fields, and the frame runs as before. Steps,
 kinds and systems that nothing chains run the plain code, so they cost what
 they cost before.
 
-## Self-contained tlb artifacts
+## Self-contained `tl`
 
-Any `dotnet publish` of `tools/Tl.Bake` can emit a self-contained single file;
-CI publishes per OS from the same bytes this layout pins:
+`dotnet publish` of `tools/Tl.Bake` can emit a self-contained single file, named
+`Tl.Bake` (`Tl.Bake.exe` on Windows):
 
 ```sh
 dotnet publish tools/Tl.Bake/Tl.Bake.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
@@ -531,7 +541,7 @@ dotnet publish tools/Tl.Bake/Tl.Bake.csproj -c Release -r win-x64 --self-contain
 ## Fixtures
 
 `tools/Tl.Bake.Tests/golden/library/` holds `tl.project.json` plus `jump.json`
-(loop, channel, markers) and `slide.json` (`next: "jump"`, enum + `TimelineId`
-fields). The committed `game.tlib` + `Timelines.g.cs` beside them are the
-golden pack; `TimelineWorld` loads them and the library tests pin manifest
-order, ids, channels, digest, events, and frame-table equality.
+(channel, enum fields, a marker) and `slide.json` (`next: "jump"`, a `TimelineId`
+field). `LibraryV2Tests` packs them into a temporary folder, loads the result
+into `TimelineWorld` and checks ids, channels, `next`, event ticks and steps,
+and that corrupt copies are rejected.

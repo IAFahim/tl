@@ -211,13 +211,6 @@ public static class TlInstaller
         return (Invoke-Bounded $script:unity $all $timeoutMs "$log.stdout")
     }
 
-    function Invoke-UnityTests($log, $xml, [string[]]$extra) {
-        Assert-ProjectClosed
-        Remove-Item -LiteralPath $xml -Force -ErrorAction SilentlyContinue
-        $all = @('-batchmode', '-nographics', '-logFile', $log, '-runTests', '-testResults', $xml) + $extra
-        return (Invoke-Bounded $script:unity $all $timeoutMs "$log.stdout")
-    }
-
     function Get-ErrorCount($log) {
         if (Test-Path -LiteralPath $log) { return @(Select-String -LiteralPath $log -Pattern 'error CS' -SimpleMatch).Count }
         return 0
@@ -314,12 +307,12 @@ public static class TlInstaller
     else {
         $script:unity = Find-Unity7
         if (-not $script:unity) {
-            Say 'no Unity 7 editor at 7000.0.0a22 or newer installed, installing the newest one with the Unity CLI'
+            Say "no Unity 7 editor new enough for $pkgName installed, installing the newest one with the Unity CLI"
             $cli = Find-UnityCli
-            if (-not $cli) { Fail 'no Unity 7 editor at 7000.0.0a22 or newer and no Unity CLI. Install the CLI with: irm https://unity.com/install.ps1 | iex   then open a new shell and run this again. Or set $env:UNITY to an editor Unity.exe.' }
+            if (-not $cli) { Fail 'no Unity 7 editor new enough for com.tl.unity and no Unity CLI. Install the CLI with: irm https://unity.com/install.ps1 | iex   then open a new shell and run this again. Or set $env:UNITY to an editor Unity.exe.' }
             $rc = Invoke-Bounded $cli @('--no-banner', 'install', '7', '--yes', '--accept-eula') 7200000
             $script:unity = Find-Unity7
-            if (-not $script:unity) { Fail "Unity 7 install finished (exit $rc) but no 7000.0.0a22 or newer editor was found under $env:ProgramFiles\Unity\Hub\Editor" }
+            if (-not $script:unity) { Fail "Unity 7 install finished (exit $rc) but no editor new enough for $pkgName was found under $env:ProgramFiles\Unity\Hub\Editor" }
         }
     }
     Say "editor: $($script:unity)"
@@ -421,6 +414,11 @@ public static class TlInstaller
         if ($events -or $imported -contains 'Events demo') {
             $strikes = Get-Field $events 'strikes'; $health = Get-Field $events 'health'; $hurt = Get-Field $events 'hurt'; $sparks = Get-Field $events 'sparks'
             Report 'Events' ($strikes -eq '15' -and $health -eq '10' -and $hurt -eq '15' -and $sparks -eq '15') "strikes $strikes (expected 15), dummy health $health (expected 10), hurt $hurt, sparks $sparks (expected 15)"
+        }
+        $many = Last 'TL-DEMO many-at-once .*'
+        if ($many -or $imported -contains 'Many At Once') {
+            $most = Get-Field $many 'mostPlaying'; $height = Get-Field $many 'final'; $missed = Get-Field $many 'mismatches'
+            Report 'Many' ($most -eq '2' -and $height -eq '5' -and $missed -eq '0') "$most timelines at once (expected 2), platform ends at $height m (expected 5), $missed heights off (expected 0)"
         }
         $motion = Last 'TL-DEMO motion .*'
         if ($motion -or $imported -contains 'Motion demo') {

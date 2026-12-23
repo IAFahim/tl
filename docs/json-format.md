@@ -2,7 +2,7 @@
 
 Tl data lives in three JSON documents. `tl bake` turns them into binary (`.tlb` per timeline, `game.tlib` per project); `tl decode` turns the binary back into the same JSON. Unity's `Tl > Export` writes the same timeline JSON through the same packer (`TimelineJson.Export` in `Tl.Gen.Tlb`).
 
-Every document starts with `"schema": 1`. Any other value, a missing value where it is required, an unknown key or a duplicate key fails with a message that names the field.
+Every document starts with `"schema": 1`. Any other value fails. An unknown key or a duplicate key fails with a message that names it, and a missing required key fails too.
 
 ## Timeline (`<name>.json`)
 
@@ -16,20 +16,20 @@ Every document starts with `"schema": 1`. Any other value, a missing value where
   "tracks": [
     {
       "name": "force",
-      "namespace": "Tl.Pack.Force", "type": "ForceTrack", "data": { "Origin": { "x": 0, "y": 0, "z": 0 } },
+      "namespace": "Tl", "type": "TlNoSettings<Tl.Pack.Force.ForceClip>", "data": {},
       "clips": [
         { "name": "shove", "namespace": "Tl.Pack.Force", "type": "ForceClip", "start": 0, "end": 60,
-          "data": { "Direction": { "x": 1, "y": 0, "z": 0 }, "Falloff": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,0,0,0,0,0,0] } }
+          "data": { "Direction": { "x": 1, "y": 0, "z": 0 }, "Strength": 2, "Falloff": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,0,0,0,0,0,0] } }
       ]
     }
   ],
-  "markers": [ { "namespace": "Tl.Pack.Force", "type": "Hit", "tick": 30, "data": { "Amount": 5 } } ]
+  "markers": [ { "namespace": "Game", "type": "Hit", "tick": 30, "data": { "Amount": 5 } } ]
 }
 ```
 
 - `schema` is optional in a timeline (a timeline without it bakes the same bytes); when present it must be `1`.
 - Root keys: `name`, `duration` (ticks, at most 65,535), `loop`, `hold`, `next` (timeline name), `channel` (channel name), `tracks`, `markers`.
-- Types are `namespace` (dotted, may be empty) plus `type`. A generic type spells its arguments with their namespaces: `TlNoSettings<Game.Hit>`, `IndependentTrack<System.Int32>`. No assembly name is needed: pair keys use the full type name only.
+- Types are `namespace` (dotted, may be empty) plus `type`. A track of a clip type without settings of its own is `TlNoSettings<ClipType>`. A generic type spells its arguments with their namespaces, as in `TlNoSettings<Game.Hit>`. No assembly name is needed: pair keys use the full type name only.
 - `data` sets struct fields by name. Numbers must fit the field and be finite; `bool` is `true`/`false`; enums are member names; `TimelineId` fields are timeline names; `TlText` fields are strings (`""` is none), kept once per timeline and looked up with `world.Text(...)`; nested structs are objects; `TlCurve` is an array of exactly 16 numbers; a `fixed` buffer is an array of exactly its length. Fields left out are zero.
 
 ## Project (`tl.project.json`)
@@ -45,7 +45,7 @@ Every document starts with `"schema": 1`. Any other value, a missing value where
 }
 ```
 
-`schema` and `timelines` are required. A `params` array (`[{"name": "jump_height", "type": "float"}]`, types `float`, `int`, `bool`) is read only by `tl-params`; see "Params". `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
+`schema` and `timelines` are required. A `params` array (`[{"name": "jump_height", "type": "float"}]`, types `float`, `int`, `bool`) is read only by `tools/Tl.Params`; see "Params". `kinds` keys are kind full type names (or group names). Channel order sets channel numbers (1-up). Timeline globs are relative to the project file and never match the project file itself. Layout of the packed result: `docs/library-layout.md`.
 
 ## Params
 
@@ -59,7 +59,8 @@ instead of holding a number:
 The param must be declared in `tl.project.json` `params` with a type that fits
 the field (enum fields take `int`). `default` is the value an entity without
 that param sees; leaving it out means zero. Fields inside nested structs chain
-the same way. Build with `tl-params library <dir> --assembly Game.dll`;
+the same way. Build from a checkout of this repository with
+`dotnet run -c Release --project tools/Tl.Params -- library <dir> --assembly Game.dll`;
 `tl library` and `tl bake` reject the object form. At run time the game fills a
 `ParamTable` and sets `PlaybackTable.Params = table.Rows`.
 
@@ -75,11 +76,11 @@ the same way. Build with `tl-params library <dir> --assembly Game.dll`;
 }
 ```
 
-Each request names the fields its operation needs (`timeline` for timeline operations, `channel` for channel operations, `tick` for `Seek` and `SeekChannel`, `speed` for `SetSpeed*`, `reverse` for `SetReverse*`) and nothing else. `direction` (optional) flips the whole world: `[{ "step": 450, "forward": false }, { "step": 900, "forward": true }]`.
+`op` is `Start`, `Stop`, `Pause`, `Resume`, `Seek`, `SetSpeed` or `SetReverse`, the same with `Channel` at the end (except `Start`), or `StopAll`. Each request names the fields its operation needs (`timeline` for timeline operations, `channel` for channel operations, `tick` for `Seek` and `SeekChannel`, `speed` for `SetSpeed*`, `reverse` for `SetReverse*`) and nothing else; a `play` entry and a `Start` may also have a `tick` to begin at. `direction` (optional) flips the whole world: `[{ "step": 450, "forward": false }, { "step": 900, "forward": true }]`.
 
-`tl run <scene.json> --steps N --assembly <pack or game dll>...` executes a scene in the plain .NET host (`--library game.tlib` to skip baking `project`). Step `s` (0-based) applies the world direction set for `s`, the `play` entries (step 0 only, in entity order), then that step's requests in file order, then ticks once and runs every `[TimelineSystem]` of the given assemblies in full-name order. It prints `hash=<H> steps=<N> entities=<E>`; `--checkpoints K` prints the running hash every K steps (`--show` adds every state value). `--export states.json` writes the state after every step (`--export-every N`: every N-th step) as a JSON array with one object per entity and step: `step` (1-based, the same count as a checkpoint), `entity`, `playback` (each playback slot as `timeline:tick`, space separated, in slot order, free slots as `0:0`) and one `Type.Field` key per field of every column in the scene, read after the systems ran, the same bytes the hash covers. Floats are JSON numbers (`NaN` and infinities are strings), enums are their numbers. The export does not change the printed lines or the hash. `SetSpeed` and `SetSpeedChannel` take `speed` as a multiple of 1/16 from 0.0625 to 15.9375; any other value is refused.
+`tl run <scene.json> --steps N --assembly <pack or game dll>...` executes a scene in the plain .NET host (`--library game.tlib` to skip baking `project`). Step `s` (0-based) applies the world direction set for `s`, the `play` entries (step 0 only, in entity order), then that step's requests in file order, then ticks once and runs the `[TimelineSystem]` structs of the given assemblies in full-name order. It runs only systems whose fields are all `Span<T>` (at most 16); it skips any other, such as one with an `Events<T>` field, and names it in a warning. It prints `hash=<H> steps=<N> entities=<E>`; `--checkpoints K` prints the running hash every K steps (`--show` adds every state value). `--export states.json` writes the state after every step (`--export-every N`: every N-th step) as a JSON array with one object per entity and step: `step` (1-based, the same count as a checkpoint), `entity`, `playback` (each playback slot as `timeline:tick`, space separated, in slot order, free slots as `0:0`) and one `Type.Field` key per field of every column in the scene, read after the systems ran, the same bytes the hash covers. Floats are JSON numbers (`NaN` and infinities are strings), enums are their numbers. The export does not change the printed lines or the hash. `SetSpeed` and `SetSpeedChannel` take `speed` as a multiple of 1/16 from 0.0625 to 15.9375; any other value is refused.
 
-The state hash (`Tl.TlStateHash`, FNV-1a 64 over little-endian 32-bit words, a short tail zero-padded) is updated after every step: for each entity in scene order, its playback slot count and each slot’s packed 8-byte motion prefix (timeline id, tick, channel, flags, rate and phase), followed by its instance key when nonzero, then the raw bytes of every state type any entity lists, types in full-name order (an entity without that state hashes zeros). Timeline ids are manifest ids (names in ordinal order), so any host that loads the same timelines prints the same hash.
+The state hash (`Tl.TlStateHash`, FNV-1a 64 over little-endian 32-bit words, a short tail zero-padded) is updated after every step: for each entity in scene order, its playback slot count and each slot’s packed 8 bytes (timeline id, tick, channel, flags, rate and phase), then the number of nonzero instance keys and each key after its slot index, then each slot's handover history, then the raw bytes of every state type any entity lists, types in full-name order (an entity without that state hashes zeros). Timeline ids are manifest ids (names in ordinal order), so any host that loads the same timelines prints the same hash.
 
 ## Commands
 
@@ -94,9 +95,9 @@ tl run demo.scene.json --steps 600 --assembly Game.dll --export states.json --ex
 tl inspect game.tlib jump --pulses --markers                  # tick, trigger, kind and method of each pulse; tick, type key and payload of each marker
 ```
 
-Decode is exact or it fails. It rebuilds each timeline from the TLB cold metadata (`docs/tlb1-layout.md`, "Cold metadata tail"): authored track and clip order, each clip label bound to its window, track and clip type arguments, channel and next names. It writes every value through its fields, refuses a value whose bytes do not survive that (for example a struct with nonzero padding bytes, named with the byte offset), and re-bakes the JSON it wrote, failing unless the bytes are identical. A stripped TLB (`tl --strip`) has no metadata and cannot be decoded.
+Decode of a timeline is exact or it fails. It rebuilds each timeline from the TLB cold metadata (`docs/tlb1-layout.md`, "Cold metadata tail"): authored track and clip order, each clip label bound to its window, track and clip type arguments, channel and next names. It writes every value through its fields, refuses a value whose bytes do not survive that (for example a struct with nonzero padding bytes, named with the byte offset), and re-bakes the JSON it wrote, failing unless the bytes are identical. A stripped TLB (`tl --strip`) has no metadata and cannot be decoded.
 
-What `game.tlib` does not store, so `tl decode game.tlib` cannot give back: the project's `kinds` and `packs` entries (copy them from the authoring project; decode says so), channel names no timeline uses (decode fails rather than renumbering), and the original timeline file names (each timeline is written as `<name>.json`).
+What `game.tlib` does not store, so `tl decode game.tlib` cannot give back: the project's `kinds` and `packs` entries (copy them from the authoring project; decode prints a reminder for `kinds`), channel names no timeline uses (an unused name at the end of the list is dropped; one before a used name makes decode fail rather than renumber), the `params` of a library built by `tools/Tl.Params` (each chained field comes back as its default number, without a message), and the original timeline file names (each timeline is written as `<name>.json`).
 
 ## Migration from the earlier format
 

@@ -9,7 +9,7 @@ dotnet build benchmarks/Glide -c Release -p:NuGetAudit=false -p:CoreTfm=net10.0
 dotnet benchmarks/Glide/bin/Release/net10.0/Tl.Bake.Bench.dll --fixture 3000 scale-3000.tlib
 ```
 
-`CoreTfm` defaults to `netstandard2.1`, the asset Unity consumes; its due compare is scalar. The executable reuses the existing `Tl.Bake.Bench` friend identity to link the unchanged cold fixture baker. The project name is `Glide`.
+`CoreTfm` defaults to `netstandard2.1`, the asset Unity consumes. Its due compare uses `Vector<ushort>` where the runtime accelerates it and a scalar loop elsewhere. The executable reuses the existing `Tl.Bake.Bench` friend identity to link the unchanged cold fixture baker. The project name is `Glide`.
 
 Run arguments: fixture, entity count, active timelines, inline capacity, horizon limit, warmup ticks, ticks per round, number of rounds, ISA expectation, and `advance` (default) or `system`:
 
@@ -21,7 +21,7 @@ Warm up by call count: at least 8,192 ticks. A lazy tick is short enough that a 
 
 For the scalar leg set `DOTNET_EnableHWIntrinsic=0` in the child environment and pass `scalar`. The executable fails if the observed ISA flags disagree.
 
-Build the identical harness against an unchanged baseline with `GlideBuild=false` and `CoreProject=<absolute baseline Tl.Core.csproj>`. Freeze each complete output directory before another build. The baseline accepts limit 0; the candidate accepts 0 or 1 to 255. The candidate's limit 0 uses the two-argument constructor and checks default-off overhead.
+To compare with another revision, build this project in a checkout of that revision and run both on the same fixture; their hashes must match. `CoreProject=<absolute Tl.Core.csproj>` alone only works for a Core that fits this checkout's generator, so not for one from before the packed engine. Limit 0 uses the two-argument constructor and checks the overhead of the feature when it is off. For a revision without lazy ticks add `GlideBuild=false`; it accepts limit 0 only.
 
 Owner shapes are 10,000 x 40, 20,000 x 100 and 20,000 x 200 with inline capacity 4; 4M x 4, 4M x 1, 1M x 4 and 10k x 150 are the earlier Unity-scale shapes. Durations 120, 600 and 3000 cover frequent and rare boundaries; durations under 16 show where an eager tick is cheaper. Initialize with the same bounded request batches on both arms, run nothing else on the machine, discard timing round 0 and keep every raw allocation round.
 
