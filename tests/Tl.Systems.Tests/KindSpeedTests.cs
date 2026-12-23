@@ -95,6 +95,7 @@ public sealed unsafe class KindSpeedTests
             damage->SetEnabled(0, false);
             stat->SetEnabled(0, true);
             world.Tick(players);
+            _ = kinds.PulseHitsOf(kinds.IndexOf("KindGame.StatChange"));
             Assert.Equal(0, damage->Length[0]);
             Assert.Equal(1, stat->Length[0]);
             movement.Run(world, players, true);
@@ -117,6 +118,7 @@ public sealed unsafe class KindSpeedTests
             {
                 world.Tick(players, false);
                 world.Tick(players, false);
+                _ = kinds.PulseHitsOf(kinds.IndexOf("KindGame.StatChange"));
                 Assert.Equal(1, stat->Length[0]);
                 Assert.Equal(0, stat->Provenance(0, 0).Tick);
                 Assert.Equal(-1, stat->Provenance(0, 0).Direction);

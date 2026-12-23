@@ -103,8 +103,8 @@ namespace KindPure
                 {
                     table.Save(image!);
                     target.Restore(image!);
-                    if (target.CountOf(0) != 5 || target.SystemView.BlockOrigins == null)
-                        throw new InvalidOperationException("Restore must install five playbacks and their spill companions.");
+                    if (target.CountOf(0) != 5 || target.SystemView.Blocks == null)
+                        throw new InvalidOperationException("Restore must install five playbacks and their spill block.");
                     table = target;
                     damage = targetStore!.Table(targetStore.IndexOf("KindPure.Damage"));
                 }
@@ -179,8 +179,7 @@ namespace KindPure
                 throw new InvalidOperationException("The single live slot must be dense at clock 4.");
             for (var i = 0; i < 65536; i++) Step();
             view = table.SystemView;
-            var unusedOrigins = new ReadOnlySpan<ushort>(view.Origins + 1, view.SlotsPerEntity - 1);
-            return new[] { table.View.SlotOf(0, 0)->Tick, unusedOrigins[0], unusedOrigins[1], unusedOrigins[2] };
+            return new[] { table.View.SlotOf(0, 0)->Tick, view.SlotOf(0, 1)->Timeline, view.SlotOf(0, 2)->Timeline, view.SlotOf(0, 3)->Timeline };
         }
 
         static ulong[] Trace(PureControl? script, byte[] first, byte[]? second, Action<PlaybackTable, KindStore, int>? observe)

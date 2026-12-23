@@ -74,7 +74,7 @@ public sealed class PureControlDigestTests
     }
 
     [Fact]
-    public void DenseClockRolloverDoesNotLandUnusedInlineSlots()
+    public void DenseClockRolloverKeepsTheOneLiveSlotExact()
     {
         var method = Host.Value.GetType("KindPure.PureControlHost", true)!.GetMethod("ClockCycle")!;
         Assert.Equal(new ushort[] { 2, 0, 0, 0 }, (ushort[])method.Invoke(null, null)!);
@@ -84,13 +84,11 @@ public sealed class PureControlDigestTests
     public unsafe void ConcurrentSettlementOfCertifiedRowsMatchesEveryExplicitStepThroughSeekAndRewind()
     {
         var dense = StoreField("DenseEnabled");
-        var certified = StoreField("_directWraps");
         var expected = CertifiedTrace((_, store, _) => dense.SetValue(store, false));
-        var serial = CertifiedTrace((table, store, step) =>
+        var serial = CertifiedTrace((table, _, step) =>
         {
             if (step is 82 or 108)
             {
-                Assert.True((bool)certified.GetValue(store)!);
                 Assert.True(table.SystemView.IsDense(0));
                 Assert.True(table.SystemView.IsDense(1));
             }
@@ -113,7 +111,7 @@ public sealed class PureControlDigestTests
         {
             if (step == 0)
             {
-                Assert.True(table.SystemView.BlockOrigins == null);
+                Assert.True(table.SystemView.Blocks == null);
                 for (var i = 0; i < 64; i++) table.Start(0, 4, 1);
             }
             if (step == 80)
@@ -143,10 +141,7 @@ public sealed class PureControlDigestTests
             {
                 var view = table.SystemView;
                 if (!dense)
-                {
                     Assert.False(view.IsDense(0));
-                    Assert.True(view.BlockOrigins == null);
-                }
                 if (step is 4 or 5 or 11)
                 {
                     Assert.Equal(dense, view.IsDense(0));

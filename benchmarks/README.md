@@ -14,6 +14,8 @@ Live projects, receipts, and retained evidence for the tl playback engine.
 Each owns a README that carries its verdict and cites its receipt directories under `results/`.
 
 - `KindSystems` — K2 gates K-A to K-F through the generated path against plan 1's kernel, with a NativeAOT twin `KindSystems.Aot` (`KindSystems/README.md`).
+- `KindFeatures` — what each playback feature costs on the packed tables, against the per-slot rules or another build, with every written byte compared (`KindFeatures/README.md`).
+- `KindDuel` — `KindShape` built from two revisions and run turn by turn in one process, so both arms see the same noise: `python3 benchmarks/KindDuel/duel.py --help`. The revision numbers in `docs/perf-progress.md` come from it.
 - `ParamsFed` — what a chained clip field costs the kinds it feeds (#692 G1b, G2): rebaked against chained libraries with no, half and every entity bound, hash-checked arms (`ParamsFed/README.md`).
 - `Glide` — lazy slot ticks A/B on the kind-free `TimelineWorld.Advance` path against eager stepping, oracle-checked and hash-equal arms (`Glide/README.md`, `docs/PERF-GLIDE.md`).
 - `LibraryAssembly` — synchronous library assembly time and managed allocation, with byte-identical output checks (`LibraryAssembly/README.md`).
@@ -29,7 +31,7 @@ Each owns a README that carries its verdict and cites its receipt directories un
 
 ## Harness
 
-- `source_budget.py` — enforced source budgets (`src` 563,000 B, `samples` 66,000 B).
+- `source_budget.py` — enforced source budgets (`src` 715,000 B, `samples` 66,000 B).
 - `tools/Tl.Bake.Bench` — manual baked-asset harness with `corpus`, `parity`, `timing`, `batch`, and `batchcorpus` subcommands (#300 3.4); kept in `tl.slnx` for the compile gate.
 
  `Algorithms`, `AotBench`, `ConsumerChecks`, `ConsumerGenerate`, `Dispatch`, `FusionChecks`, `FusionGenerate`, `FusionHour`, `Generate`, `GenerateHooks`, `KernelCompare`, `Native`, and `Review` targeted removed surfaces, stayed outside the solution, CI, and the core gate, and were removed under issue #207 after the tracked-file necessity audit. `Alpha`, `FusedAdvance`, `InternContention`, `LaneCeiling`, `LivePlan`, `PairHandles`, `TypedPlaybackProto`, and `ValuePoolFormat` targeted the superseded 3.x playback path and were retired under issue #541; their verdicts above become historical on commit, with full receipts in `git log`. `git log` retains every receipt.

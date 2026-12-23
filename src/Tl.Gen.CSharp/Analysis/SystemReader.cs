@@ -326,7 +326,7 @@ internal static partial class SystemReader
             }
             else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Symbols.Name(kindType))) foreign[Symbols.Name(kindType)] = (kindType, site);
             var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Symbols.Name(method.ReturnType), new(ConsumerMethodKind.Feeder, parameters, [.. foldTypes], []));
-            result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation) });
+            result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation), Pure = IsPureFeeder(type, method, contracts, compilation) });
         }
         return result;
     }
@@ -361,7 +361,7 @@ internal static partial class SystemReader
         return "";
     }
 
-    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, DiagnosticList diagnostics)
+    static KindDecl? ReadKind(INamedTypeSymbol type, SyntaxNode site, KindContracts kc, ContractSet contracts, DiagnosticList diagnostics, Compilation compilation)
     {
         AttributeData? attribute = null;
         foreach (var candidate in type.GetAttributes())
@@ -381,9 +381,10 @@ internal static partial class SystemReader
         }
         var value = apply.Parameters[0].Type;
         var each = NamedInt(attribute, "Mode") == 1;
+        IMethodSymbol? combine = null;
         if (!each)
         {
-            var combine = type.GetMembers("Combine").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
+            combine = type.GetMembers("Combine").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
             if (combine is null || combine.Parameters.Length != 2 || combine.Parameters[0].RefKind != RefKind.Ref || combine.Parameters[1].RefKind != RefKind.In
                 || !Symbols.Same(combine.Parameters[0].Type, value) || !Symbols.Same(combine.Parameters[1].Type, value))
             {
@@ -428,7 +429,23 @@ internal static partial class SystemReader
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes };
+        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+    }
+
+    static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
+    {
+        if (compilation.Options is CSharpCompilationOptions { CheckOverflow: true } || value.Type.SpecialType is not (SpecialType.System_Int32 or SpecialType.System_UInt32)) return false;
+        if (method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax || !compilation.ContainsSyntaxTree(syntax.SyntaxTree)) return false;
+        var body = syntax.ExpressionBody?.Expression ?? (syntax.Body is { Statements.Count: 1 } block && block.Statements[0] is ExpressionStatementSyntax only ? only.Expression : null);
+        if (body is not AssignmentExpressionSyntax set || !(set.IsKind(SyntaxKind.AddAssignmentExpression) || either && set.IsKind(SyntaxKind.SubtractAssignmentExpression))) return false;
+        var path = new Stack<string>();
+        var left = set.Left;
+        for (; left is MemberAccessExpressionSyntax access; left = access.Expression) path.Push(access.Name.Identifier.ValueText);
+        if (left is not IdentifierNameSyntax root || set.Right is not IdentifierNameSyntax added || added.Identifier.ValueText != value.Name) return false;
+        var type = method.Parameters.FirstOrDefault(p => p.Name == root.Identifier.ValueText && p.RefKind == RefKind.Ref)?.Type;
+        while (type is not null && path.Count > 0)
+            type = type.GetMembers(path.Pop()).OfType<IFieldSymbol>().FirstOrDefault(static f => !f.IsStatic && !f.IsVolatile)?.Type;
+        return type is not null && Symbols.Same(type, value.Type);
     }
 
     internal static string MonoidName(int monoid) => monoid switch { 1 => "Sum", 2 => "Max", 3 => "Min", 4 => "Or", 5 => "Pick", _ => "Custom" };
@@ -568,16 +585,33 @@ internal static partial class SystemReader
                 break;
             }
             var routed = new List<KindDecl>();
-            var precombined = 0;
-            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Route(kind, a, kindSites, diagnostics, ref precombined));
+            int precombined = 0, inferred = perSystem[a.System.TypeName].Count(static k => k.Associative);
+            foreach (var kind in perSystem[a.System.TypeName]) routed.Add(Listing(Route(kind, a, kindSites, diagnostics, ref kind.Inferred ? ref inferred : ref precombined), a));
             return a with { Kinds = routed, Parallel = parallel };
         }).ToList();
+    }
+
+    static KindDecl Listing(KindDecl kind, SystemAssignment a)
+    {
+        if (kind.Foreign) return kind;
+        var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
+        var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
+        var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
+        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed));
+        var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
+        return kind with
+        {
+            Listed = listed,
+            Cued = spans.Count > 0 && !kind.Precombined && !listed,
+            ListedPulses = pulses.Count > 0 && !kind.PrecombinedPulses && pulses.All(Tables),
+            TakesRef = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? [])) is not null,
+        };
     }
 
     static KindDecl Route(KindDecl kind, SystemAssignment a, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, List<DeclarationDiagnostic> diagnostics, ref int precombined)
     {
         if (kind.Foreign) return kind;
-        if (kind.Associative)
+        if (kind.Associative || kind.Inferred)
         {
             var spans = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger == FeederTrigger.Span)
                 .OrderBy(static f => f.ConsumerMetadata, StringComparer.Ordinal).ThenBy(static f => f.MethodName, StringComparer.Ordinal).ToList();
@@ -590,8 +624,10 @@ internal static partial class SystemReader
                     var taken = feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
                     if (taken is not null) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' takes '{taken.TypeName}'";
                     else if (feeder.FlagRead.Length > 0) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' {feeder.FlagRead}";
+                    else if (kind.Inferred && !feeder.Pure) why = "impure";
                 }
                 if (why.Length == 0) { precombined++; return kind with { Precombined = true }; }
+                if (kind.Inferred) return kind with { Monoid = 0, LaneFields = [] };
                 Symbols.Error(diagnostics, kindSites[kind.TypeName], "TLGEN115", $"Kind '{kind.Name}' declares Associative but keeps the per-span path in system '{a.System.TypeName}': {why}. Precombined spans need span feeders that take only the frame and their folds and do not read Synthetic or Interrupted; move per-entity inputs into Apply.");
                 return kind;
             }

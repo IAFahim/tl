@@ -450,7 +450,7 @@ public sealed class KindLaws
                     unsafe
                     {
                         var count = players.CountOf(e);
-                        var slots = players.SlotsOf(e);
+                        var slots = players.SettledSlots(e);
                         var hasOnce = false;
                         var hasHold = false;
                         for (var s = 0; s < count; s++)

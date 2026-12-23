@@ -135,7 +135,7 @@ public static class FuzzRunner
     public static unsafe void Decode(PlaybackTable players, int entity, Playback* into)
     {
         var count = players.CountOf(entity);
-        new ReadOnlySpan<Playback>(players.SlotsOf(entity), count).CopyTo(new Span<Playback>(into, count));
+        new ReadOnlySpan<Playback>(players.SettledSlots(entity), count).CopyTo(new Span<Playback>(into, count));
         if (players.Frozen) LazyTicks.Shift(into, count, players.Clock, players.Forward);
     }
 
@@ -153,6 +153,15 @@ public static class FuzzRunner
                 hash.Slots(slots, players.CountOf(e));
             }
         }
+    }
+}
+
+public static class FuzzSlots
+{
+    internal static unsafe Playback* SettledSlots(this PlaybackTable players, int entity)
+    {
+        players.Settle(entity);
+        return players.SlotsOf(entity);
     }
 }
 

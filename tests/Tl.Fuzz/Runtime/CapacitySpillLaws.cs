@@ -447,7 +447,7 @@ public sealed unsafe class CapacitySpillLaws
             }
             var activeAfterStop = 0;
             for (var s = 0; s < pSmall.CountOf(boss); s++)
-                if (pSmall.SlotsOf(boss)[s].Timeline != 0)
+                if (pSmall.SettledSlots(boss)[s].Timeline != 0)
                     activeAfterStop++;
             Assert.Equal(2, activeAfterStop);
 

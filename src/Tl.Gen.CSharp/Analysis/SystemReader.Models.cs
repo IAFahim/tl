@@ -28,7 +28,8 @@ internal static partial class SystemReader
         var kindContracts = KindContractsOf(compilation);
         if (contracts is null || kindContracts is null) return null;
         var diagnostics = new DiagnosticList(compilation);
-        var kind = ReadKind(type, node, kindContracts, contracts, diagnostics);
+        var kind = ReadKind(type, node, kindContracts, contracts, diagnostics, compilation);
+        if (kind is { Each: false } && !type.GetAttributes().Any(a => IsKindContract(kindContracts, a.AttributeClass) && a.NamedArguments.Any(static p => p.Key is "Associative" or "Combine"))) kind = Infer(kind, type, compilation);
         var applyPlain = new List<bool>(); var idlePlain = new List<bool>();
         if (kind is not null)
         {

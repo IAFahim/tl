@@ -39,7 +39,7 @@ public readonly struct EntityRef(int index, int version)
 
 public readonly unsafe struct PlaybackView
 {
-    internal PlaybackView(Playback* slots, int* counts, ulong* spilled, Playback* blocks, int entities, int slotsPerEntity, ulong* dense = null, ushort* origins = null, ushort* blockOrigins = null, ushort clock = 0, ushort lag = 0, bool lagForward = true)
+    internal PlaybackView(Playback* slots, int* counts, ulong* spilled, Playback* blocks, int entities, int slotsPerEntity, ulong* dense = null, ushort clock = 0, ushort lag = 0, bool lagForward = true)
     {
         Slots = slots;
         Counts = counts;
@@ -48,8 +48,7 @@ public readonly unsafe struct PlaybackView
         EntityCount = entities;
         SlotsPerEntity = slotsPerEntity;
         Dense = dense;
-        Origins = origins;
-        BlockOrigins = blockOrigins;
+        Origins = BlockOrigins = null;
         Clock = clock;
         _lag = lag;
         _reverse = SlotWord.WorldReverse(lagForward);
@@ -121,10 +120,8 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal ushort Clock;
     internal bool Forward = true, Frozen;
     ulong* _dense;
-    ushort* _origins;
-    ushort* _blockOrigins;
     internal ushort DenseClock;
-    internal bool Settled;
+    internal bool Settled, Viewed;
     int _wait = -1, _back = 32, _seen, _total;
     internal int Landed;
     internal bool Resting => _wait >= 0;
@@ -184,36 +181,30 @@ public sealed unsafe class PlaybackTable : IDisposable
     }
 
     public int SlotsPerEntity => _slotsPerEntity;
-    public PlaybackView View { get { Escape(); SettleAll(); return RawView; } }
+    public PlaybackView View
+    {
+        get
+        {
+            Escape();
+            _kinds?.Pay();
+            SettleAll();
+            Viewed = true;
+            return RawView;
+        }
+    }
     public PlaybackView SystemView => RawView;
     public ulong* SystemPlaying { get { SettleAll(); return _playing; } }
-    internal PlaybackView RawView => new(_slots, _counts, _spilled, _blocks, _entities, _slotsPerEntity, _dense, _origins, _blockOrigins, DenseClock, Frozen ? Clock : (ushort)0, Forward);
-    internal ulong* DenseBits => _dense;
-
+    internal PlaybackView RawView => new(_slots, _counts, _spilled, _blocks, _entities, _slotsPerEntity, _dense, DenseClock, Frozen ? Clock : (ushort)0, Forward);
     internal bool IsDense(int entity) => _dense != null && (_dense[entity >> 6] >> (entity & 63) & 1) != 0;
 
-    internal void SetDense(int entity, bool value) => SetBit(_dense, entity, value);
-
-    internal ushort* OriginsOf(int entity) => IsSpilled(entity) ? _blockOrigins + *(int*)InlineRun(entity) : _origins + (nuint)entity * (nuint)_slotsPerEntity;
-
-    internal byte* InlineDues => (byte*)(_origins + (nuint)_entities * (nuint)_slotsPerEntity);
-
-    internal byte* DenseDuesOf(int entity) => IsSpilled(entity) ? (byte*)(_blockOrigins + _blocksCapacity) + *(int*)InlineRun(entity) : InlineDues + (nuint)entity * (nuint)_slotsPerEntity;
-
-    internal void EnsureDense()
-    {
-        if (_dense != null) return;
-        _dense = Zeroed<ulong>(_playingWords);
-        _origins = (ushort*)Zeroed((nuint)_entities * (nuint)_slotsPerEntity * 3u);
-        if (_blocksCapacity != 0) _blockOrigins = (ushort*)Zeroed((nuint)_blocksCapacity * 4u);
-    }
+    internal ulong* EnsureDense() => _dense == null ? _dense = Zeroed<ulong>(_playingWords) : _dense;
 
     public void Settle(int entity)
     {
         if (IsDense(entity)) _kinds!.Settle(entity);
     }
 
-    void SettleAll()
+    internal void SettleAll()
     {
         if (_dense == null || Settled || _kinds == null) return;
         for (var w = 0; w < _playingWords; w++)
@@ -228,7 +219,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void Edit(int entity)
     {
-        if (IsDense(entity)) _kinds!.Undense(entity);
+        _kinds?.Touch(entity);
         if (Frozen) LazyTicks.Shift(SlotsOf(entity), _counts[entity], Clock, Forward);
     }
 
@@ -388,28 +379,20 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (needed <= _blocksCapacity) return;
         var capacity = Math.Max(Math.Max(256, _blocksCapacity * 2), needed);
         var blocks = Zeroed<Playback>(capacity);
-        ushort* origins = null;
         ushort* due = null;
         try
         {
-            if (_origins != null) origins = Zeroed<ushort>(2 * capacity);
             if (Next != null) due = Zeroed<ushort>(capacity);
         }
         catch
         {
-            Free4(blocks, origins, due);
+            NativeMemory.AlignedFree(blocks);
             throw;
         }
         Copy(_blocks, blocks, _blocksUsed);
         if (due != null) Copy(_blockDue, due, _blocksUsed);
-        if (origins != null)
-        {
-            Copy(_blockOrigins, origins, _blocksUsed);
-            Copy(_blockOrigins + _blocksCapacity, origins + capacity, _blocksUsed);
-        }
-        Free4(_blocks, _blockOrigins, _blockDue);
+        Free4(_blocks, _blockDue);
         _blocks = blocks;
-        _blockOrigins = origins;
         _blockDue = due;
         _blocksCapacity = capacity;
     }
@@ -622,12 +605,13 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (saving)
         {
             Thaw();
-            _kinds?.UndenseAll();
+            _kinds?.Seal();
         }
         else if (!reserving)
         {
             Frozen = false;
             if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
+            _kinds?.Forget();
         }
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
         m.Io(_counts, _entities * 4L);
@@ -651,6 +635,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         _history.Image(m);
         _kinds?.Image(m);
         m.End();
+        if (!reserving) _kinds?.ImagePack(m);
+        m.Close();
     }
 
     public void Dispose()
@@ -663,8 +649,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         RequestQueue.Free(_consumer);
         ClosingList.Free(_closing);
         Free4(_playing, _slots, _counts, _spilled);
-        Free4(Next, _blockDue, _dense, _origins);
-        Free4(_blocks, _blockOrigins);
+        Free4(Next, _blockDue, _dense, _blocks);
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

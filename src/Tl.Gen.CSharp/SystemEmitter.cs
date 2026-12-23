@@ -46,30 +46,53 @@ internal sealed partial class SystemEmitter
         return null;
     }
 
-    void EmitFrameHelper(SystemConsumer consumer, int index)
+    void EmitFrameHelper(SystemConsumer consumer, int index, bool cued)
     {
-        Open($"internal static void Frame_{index}(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {consumer.TrackTypeName} track, out {consumer.ClipTypeName} clip, out Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}> frame)");
-        W($"track = *({consumer.TrackTypeName}*)trackPtr;");
-        W($"clip = *({consumer.ClipTypeName}*)firstPtr;");
-        Open("if (secondPtr != null)");
-        W($"{consumer.ClipTypeName} __second = *({consumer.ClipTypeName}*)secondPtr;");
+        string track = consumer.TrackTypeName, clip = consumer.ClipTypeName, frame = $"Tl.Frame<{track}, {clip}>";
+        Open($"internal static void Frame_{index}(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {track} track, out {clip} clip, out {frame} frame)");
+        W($"track = *({track}*)trackPtr;");
+        W($"clip = *({clip}*)firstPtr;");
+        W("if (secondPtr != null)");
+        EmitBlend(consumer, "secondPtr", "blend");
+        EmitFlags("direction", "extra", "withinClip", "windowLength", "tick", "duration");
+        W($"frame = new {frame}(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
+        Close();
+        if (!cued) return;
+        Open($"static {frame} Cue_{index}(Tl.KindCue* cue, ushort tick, {clip}* room)");
+        W($"var first = ({clip}*)(cue->Row + sizeof({track})); var within = (ushort)(tick - cue->Start);");
+        Open("if (cue->Blends)");
+        W($"var track = *({track}*)cue->Row; var clip = *first;");
+        EmitBlend(consumer, "(first + 1)", "cue->Blend");
+        W("*room = clip; first = room;");
+        Close();
+        EmitFlags("cue->Direction", "__FF.None", "within", "cue->Length", "tick", "cue->Duration");
+        W($"return new {frame}(in *({track}*)cue->Row, in *first, tick, cue->Length, within, cue->Track, __flags);");
+        Close();
+    }
+
+    void EmitBlend(SystemConsumer consumer, string second, string factor)
+    {
+        W("{");
+        W($"{consumer.ClipTypeName} __second = *({consumer.ClipTypeName}*){second};");
         if (consumer.ClipBlendable)
         {
             W("static T __Blend<T>(T first, in T second, float factor) where T : unmanaged, Tl.IBlend<T> { first.Blend(in first, in second, factor, out var result); return result; }");
-            W("clip = __Blend(clip, in __second, blend);");
+            W($"clip = __Blend(clip, in __second, {factor});");
         }
         else if (consumer.TrackBlendable)
-            W("track.Blend(in clip, in __second, blend, out clip);");
+            W($"track.Blend(in clip, in __second, {factor}, out clip);");
         else
             W($"throw new System.InvalidOperationException(\"{consumer.ConsumerTypeName}: blended window without IBlend.\");");
         Close();
-        W("var __flags = (direction < 0 ? __FF.Reverse : __FF.None) | extra;");
-        W("if (withinClip == 0) __flags |= __FF.ClipStart;");
-        W("if (withinClip == (ushort)(windowLength - 1)) __flags |= __FF.ClipEnd;");
-        W("if (tick == 0) __flags |= __FF.TimelineStart;");
-        W("if (tick == (ushort)(duration - 1)) __flags |= __FF.TimelineEnd;");
-        W($"frame = new Tl.Frame<{consumer.TrackTypeName}, {consumer.ClipTypeName}>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
-        Close();
+    }
+
+    void EmitFlags(string direction, string extra, string within, string length, string tick, string duration)
+    {
+        W($"var __flags = ({direction} < 0 ? __FF.Reverse : __FF.None) | {extra};");
+        W($"if ({within} == 0) __flags |= __FF.ClipStart;");
+        W($"if ({within} == (ushort)({length} - 1)) __flags |= __FF.ClipEnd;");
+        W($"if ({tick} == 0) __flags |= __FF.TimelineStart;");
+        W($"if ({tick} == (ushort)({duration} - 1)) __flags |= __FF.TimelineEnd;");
     }
 
     static string Sanitize(string typeName)
@@ -155,7 +178,7 @@ internal sealed partial class SystemEmitter
         var consumers = assignment.Consumers;
         Open($"internal static unsafe class TlSystem_{shape.Safe}");
         for (var c = 0; c < consumers.Count; c++)
-            if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c);
+            if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c, consumers[c].Feeders.Any(static f => f.Trigger == FeederTrigger.Span));
         Open(BaseSig(shape, "Run", false));
         var hasEvents = HasEvents(assignment);
         if (hasEvents) W($"RunClose(world, players, forward{FullArgs(shape, false)}); RunEventRange(world, players, forward{FullArgs(shape, true)});");
@@ -166,25 +189,26 @@ internal sealed partial class SystemEmitter
         Close();
     }
 
-    void EmitEntityScanOpen()
+    void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
     {
-        W("var __pl = players.SystemPlaying; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
+        W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
+        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"{c.PairKey}UL, {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == ConsumerMethodKind.OnClipStart ? 1 : e.Kind == ConsumerMethodKind.OnClipEnd ? 2 : 4))}UL").ToList();
+        W($"var __keys = stackalloc ulong[] {{ {string.Join(", ", keys)} }}; var __ear = __eks == null ? -1 : __eks.Listen(__keys, {keys.Count}, forward);");
+        W("var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;");
+        W("var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
         Open("for (var __w = __firstWord; __w < __w1; __w++)");
-        Open("for (var __b = __pl[__w]; __b != 0; __b &= __b - 1)");
+        W("var __b = __pl[__w]; var __own = 0ul; if (__ear >= 0 && __b != 0) __b = __eks.Heard(__ear, __w, __b, __room, out __own);");
+        Open("for (; __b != 0; __b &= __b - 1)");
         W("var __e = (__w << 6) + __Store.TrailingZeros(__b);");
         W("if (__e >= __n) continue;");
         W("#if TL_CHECKED");
         W("Tl.Checked.Visited();");
         W("#endif");
-    }
-
-    void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
-    {
-        W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
-        EmitEntityScanOpen();
+        W("var __mine = (__own >> (__e & 63) & 1) != 0; if (__mine) players.Settle(__e);");
         W("var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);");
         W("var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __smp == 0 ? null : __eks.CrossingsOf(__e); ushort __pq = 0;");
         Open("for (var __s = 0; __s < __count; __s++)");
+        W("if (__mine && !__eks.Hears(__ear, __e, __s)) continue;");
         W("var __ps = __prun + __s;");
         W("var __pb = *__ps; __pb.Tick = __pview.TickOf(__ps);");
         W("var __pk = 1; Tl.KindCrossing* __pc = null; var __pw = false;");
@@ -204,7 +228,7 @@ internal sealed partial class SystemEmitter
 
     void EmitClearPulses(SystemAssignment a, string ks, string limit)
     {
-        foreach (var pk in a.Kinds) if (pk.PrecombinedPulses) W($"{ks}.ClearPulseHits({ks}.IndexOf(\"{pk.Id}\"), {limit});");
+        foreach (var pk in a.Kinds) if (pk.Pulsed) W($"{ks}.ClearPulseHits({ks}.IndexOf(\"{pk.Id}\"), {limit});");
     }
 
     void EmitKindLoops(SystemAssignment assignment, KernelShape shape)
@@ -243,7 +267,7 @@ internal sealed partial class SystemEmitter
                 W(BaseSig(s, name + (bound ? "Bound" : "Plain"), range));
                 W("{");
                 if (range) { W("var __view = world.SystemView; var __pview = players.SystemView;"); EmitEventLoop(a, s, bound); }
-                else { W("var __view = world.SystemView; _ = players.SystemPlaying;"); EmitCloseLoop(a, s, bound); }
+                else { W("var __view = world.SystemView;"); EmitCloseLoop(a, s, bound); }
                 W("}");
             }
         }
@@ -255,55 +279,41 @@ internal sealed partial class SystemEmitter
         var values = new List<int>();
         for (var i = 0; i < assignment.Kinds.Count && values.Count < 10; i++)
             if (assignment.Kinds[i].Precombined) values.Add(i);
-        var runs = new List<List<int>>();
-        var run = new List<int>();
-        for (var i = 0; i < assignment.Kinds.Count; i++)
-        {
-            var kind = assignment.Kinds[i];
-            var ctx = BindsContext(shape, kind.ApplyParams);
-            if (!ctx) foreach (var f in FeedersOf(assignment, kind)) if (BindsContext(shape, f.feeder.Method.Params)) { ctx = true; break; }
-            if (values.Contains(i) && kind.Group.Length == 0 && kind.IdleParams is null && !ctx)
-                run.Add(i);
-            else
-            {
-                if (run.Count >= 2) runs.Add(run);
-                run = new List<int>();
-            }
-        }
-        if (run.Count >= 2) runs.Add(run);
         var head = $"(Tl.TimelineWorld world, Tl.PlaybackTable players, __Store __ks, bool forward{KindArgs(shape, true)})";
         var args = KindArgs(shape, false, "__firstWord, __endWord");
         Open("internal static void Kinds" + head);
-        var rAt = 0;
-        for (var i = 0; i < assignment.Kinds.Count; i++)
+        var packs = assignment.Kinds.Select(k => Packs(shape, k)).ToList();
+        for (int i = 0, from = 0; i < assignment.Kinds.Count; i++)
         {
-            var cur = rAt < runs.Count ? runs[rAt] : null;
-            var name = runs.Count == 1 ? "Fused" : $"Fused_{rAt}";
-            if (cur != null && i == cur[0]) W($"if (!{name}(world, players, __ks, forward{args}))\n{{");
-            W($"if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[i].Id}\"))) Kind_{i}_Bound(world, players, __ks, forward{args}, false); else Kind_{i}(world, players, __ks, forward{args});");
-            if (cur == null || i != cur[cur.Count - 1]) continue;
-            W($"}}\nelse if (players.Params.Bound != 0 && ({string.Join(" || ", cur.ConvertAll(k => $"__ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[k].Id}\"))"))}))\n{{");
-            foreach (var k in cur) W($"Kind_{k}_Bound(world, players, __ks, forward{args}, true);");
-            Close();
-            rAt++;
+            if (packs[i] && (i == 0 || !packs[i - 1])) W($"var __w{from = i} = Packed_{i}(world, players, __ks, forward{args}, {i});");
+            if (packs[i] && i != from) W($"if (!__w{from} && __ks.Splits(__ks.IndexOf(\"{assignment.Kinds[i - 1].Id}\"))) Packed_{from}(world, players, __ks, forward{args}, {i});");
+            W($"if (players.Params.Bound != 0 && __ks.FedByParams(__ks.IndexOf(\"{assignment.Kinds[i].Id}\"))) Kind_{i}_Bound(world, players, __ks, forward{args}); else Kind_{i}(world, players, __ks, forward{args});");
         }
         Close();
+        for (var i = 0; i < packs.Count; i++)
+            if (packs[i] && (i == 0 || !packs[i - 1]))
+            {
+                var end = i;
+                while (end < packs.Count && packs[end]) end++;
+                EmitPacked(assignment, shape, i, end, head);
+            }
         for (var i = 0; i < assignment.Kinds.Count; i++)
         {
             foreach (var bound in new[] { false, true })
             {
                 var name = $"Kind_{i}{(bound ? "_Bound" : "")}";
-                var signature = bound ? head.Insert(head.Length - 1, ", bool __only") : head;
-                var call = $"world, players, __ks, forward{args}{(bound ? ", __only" : "")}";
-                W($"internal static void {name}{signature} {{ if (__ks.HasSamples) {name}Walk<Tl.KindCrossing>({call}); else {name}Walk<byte>({call}); }}");
-                Open($"static void {name}Walk<TCrossing>{signature} where TCrossing : unmanaged");
+                var call = $"world, players, __ks, forward{args}";
+                W($"internal static void {name}{head} {{ if (__ks.HasSamples{(Lists(assignment.Kinds[i]) ? " || __ks.HasListed" : "")}) {name}Walk<Tl.KindCrossing>({call}); else {name}Walk<byte>({call}); }}");
+                Open($"static void {name}Walk<TCrossing>{head} where TCrossing : unmanaged");
                 W("var __view = world.SystemView;");
                 W("var __pview = players.SystemView;");
                 EmitKind(assignment, shape, assignment.Kinds[i], feedKey, i, values.Contains(i), bound);
                 Close();
             }
-            if (values.Contains(i)) EmitValuesStruct(assignment, shape, assignment.Kinds[i], i, true);
-            else if (assignment.Kinds[i].PrecombinedPulses) EmitValuesStruct(assignment, shape, assignment.Kinds[i], i, false);
+            var k = assignment.Kinds[i];
+            if (values.Contains(i) || k.Listed) EmitValuesStruct(assignment, shape, k, i, true);
+            if (k.Pulsed) EmitValuesStruct(assignment, shape, k, i, false);
+            if (Lists(k) || packs[i]) EmitLanes(shape, k, i);
         }
         if (values.Count == 0) return;
         Open("internal struct KindFill : Tl.IKindFill");
@@ -312,10 +322,128 @@ internal sealed partial class SystemEmitter
         foreach (var i in values)
         {
             var kind = assignment.Kinds[i];
-            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(Store.IndexOf(\"{kind.Id}\"), __me, __r, ref __s, __id); }}");
+            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me, true); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}var __at = Store.IndexOf(\"{kind.Id}\"); {(kind.Ordered ? "__b.Exact = true; " : "")}{(kind.Inferred ? "try { " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(__at, __me, __r, ref __s, __id); {(kind.Inferred ? "} catch when (__b.Drop(__at)) { } " : "")}}}");
         }
         Close(2);
-        for (var r = 0; r < runs.Count; r++) EmitFused(assignment, shape, runs[r], head, runs.Count == 1 ? "Fused" : $"Fused_{r}");
+    }
+
+    static bool Lists(KindDecl k) => !k.Foreign && !(k.TakesRef && k.PrecombinedPulses);
+
+    void EmitLanes(KernelShape shape, KindDecl k, int i)
+    {
+        var fields = !Packs(shape, k) ? [] : k.Monoid != 0 ? k.LaneFields : [new LaneField("", k.ValueTypeName)];
+        var lists = (k.Precombined || k.Listed ? 1 : 0) | (k.Cued ? 2 : 0) | (k.ListedPulses ? 4 : 0);
+        W($"static void Lanes_{i}(__Store __ks, int __kid) {{ {(fields.Count == 0 ? "" : $"{k.ValueTypeName} __v = default; ")}var __l = new Tl.KindLanes({(fields.Count == 0 ? 0 : k.Monoid != 0 ? k.Monoid : 1)}, {(k.Linear && k.IdleParams is null ? "true" : "false")}, sizeof({k.ValueTypeName})) {{ Lists = {lists}, Idles = {(k.IdleParams is null ? "false" : "true")} }}; {string.Concat(fields.Select(static f => $"__l.Add(&__v, &{LanePath("__v", f.Path)}, {LaneType(f.Type)}); "))}__ks.AddLanes(__kid, __l, {(k.PrecombinedPulses ? "true" : "false")}); }}");
+    }
+
+    static bool Packs(KernelShape shape, KindDecl k)
+        => (k.Precombined && !k.InTurn || k.PrecombinedPulses) && k.Group.Length == 0 && !k.TakesRef && (k.Monoid != 0 || k.Adds || k.Each && k.Linear);
+
+    static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };
+
+    void EmitPacked(SystemAssignment assignment, KernelShape shape, int first, int end, string head)
+    {
+        var kinds = Enumerable.Range(first, end - first).ToList();
+        W($"[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]\nstatic bool Packed_{first}{head.Insert(head.Length - 1, ", int __go")}\n{{\nbool __open = true, __any = false;");
+        foreach (var i in kinds) W($"var __kid{i} = __ks.IndexOf(\"{assignment.Kinds[i].Id}\"); if (!__ks.HasLanes(__kid{i})) Lanes_{i}(__ks, __kid{i}); __open &= {i} < __go || __ks.IsPacking(__kid{i}); __any |= __ks.IsPacking(__kid{i}); var __pk{i} = __ks.PackedOf({i} >= __go && __open ? __kid{i} : 64); __open &= {i} < __go || !__ks.Splits(__kid{i});");
+        W($"var __size = __ks.PackRecord; if (__size == 0) return !__any; var __need = __ks.PackLanes({string.Join(" | ", kinds.ConvertAll(static i => $"1ul << __kid{i}"))});");
+        W("var __view = world.SystemView; var __words = players.PlayingWords; var __ph = players.Params.Bound != 0 ? players.Params.Header : null; var __room = stackalloc byte[2 * __size + 128]; __room += -(long)__room & 63; *(long*)(__room + 2 * __size) = -1; var __deeps = __ks.Deepens;");
+        foreach (var i in kinds) W($"var __kt{i} = __ks.Table(__kid{i}); var __dt{i} = stackalloc {assignment.Kinds[i].ValueTypeName}[64];");
+        var lanes = kinds.Select(i => Vectors(shape, assignment.Kinds[i])).ToList();
+        var most = lanes.Max(static l => l?.Reads.Count(static r => r.Param == 0) ?? 0);
+        if (most != 0) W($"var __lanes = stackalloc int[{most * 64}];");
+        W("for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __words; __kw++)\n{");
+        W("var __lim = __n - (__kw << 6); if (__lim <= 0) break;");
+        W($"var __on = ({string.Join(" | ", kinds.ConvertAll(static i => $"__pk{i}[__kw]"))}) & (__lim >= 64 ? ~0ul : (1ul << __lim) - 1); if (__on == 0) continue;");
+        W("var __totals = __ks.PackTotals(__kw, __need, __room);");
+        foreach (var i in kinds)
+        {
+            var k = assignment.Kinds[i];
+            var tail = ApplyTail(shape, k);
+            W($"if (__kt{i} != null)\n{{\nvar __rows = __on & __pk{i}[__kw] & __kt{i}->Enabled[__kw];");
+            if (k.Precombined) W($"if (__ph != null && (uint)__kw < (uint)(__ph->Count + 63 >> 6) && __ks.FedByParams(__kid{i})) __rows &= ~__ph->Words[__kw];");
+            W($"var __hit = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __totals, __rows); var __act = __kt{i}->Active[__kw] & __rows; {(k.ListedPulses ? $"var __g1 = __ks.ListRows(__kid{i}, 1, __kw, __totals) & __rows; __act |= __g1; " : "")}var __calm = __hit & ~__act;");
+            if (k.IdleParams is not null) W($"var __none = __rows & ~__hit & ~__act; var __lw = __ks.ListedOf(__kid{i}) + __kw; *__lw = *__lw & ~__rows | __hit{(k.ListedPulses ? " | __act" : "")};");
+            if (lanes[i - first] is { } code) EmitVector(shape, k, code, i);
+            W($"if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid{i}, __totals, __calm | __hit & __act, __dt{i});");
+            W($"for (var __b = __calm; __b != 0; __b &= __b - 1)\n{{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;\n{k.TypeName}.Apply(in __dt{i}[__bit]{tail});\n}}");
+            W("for (; __act != 0; __act &= __act - 1)\n{\nvar __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;");
+            W($"var __kt = __kt{i}; var __routes = __ks.Join(\"{k.Id}\", sizeof({k.ValueTypeName}), \"{Signature(assignment, k)}\", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];");
+            var idles = k.Accepts == 2 && k.IdleParams is not null;
+            if (idles) W("var __listed = false;");
+            W("for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())\n{\nvar __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;");
+            W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
+            if (k.ListedPulses)
+            {
+                Open("if (__batch.Substep == 0 && (__g1 >> __bit & 1) != 0)");
+                W($"var __l1 = __ks.ListsOf(__kid{i}, 1, __kw); var __cnt = players.CountOf(__e);");
+                EmitList(assignment, shape, k, 1, tail);
+                Close();
+            }
+            EmitEntries(assignment, shape, k, FeedersOf(assignment, k), 8, tail, false);
+            EmitTotal(k, tail);
+            W("}\nif (__len != 0) __kt->Clear(__row);");
+            if (idles) W($"if (!__listed && (({(k.ListedPulses ? "__hit | __g1" : "__hit")}) >> __bit & 1) == 0) {{ __none |= 1ul << __bit; *__lw &= ~(1ul << __bit); }}");
+            W("}");
+            W("for (var __level = 1; __deeps && __ks.PackDeep(__kw, __level, __room) is var __deep && __deep != null; __level++)\n{");
+            W($"var __more = __rows == 0 ? 0ul : __ks.PackRows(__kid{i}, __kw, __deep, __rows); var __side = {(k.ListedPulses ? $"__ks.ListRows(__kid{i}, 1, __kw, __deep) & __rows" : "0ul")};");
+            W($"if (__more != 0) __ks.PackRead(__kid{i}, __deep, __more, __dt{i});");
+            W("for (var __b = __more | __side; __b != 0; __b &= __b - 1)\n{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;");
+            if (!k.ListedPulses) W($"{k.TypeName}.Apply(in __dt{i}[__bit]{tail});");
+            else
+            {
+                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.CountOf(__e);");
+                W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
+                Open("if ((__side >> __bit & 1) != 0)");
+                EmitList(assignment, shape, k, 1, tail);
+                Close();
+                EmitTotal(k, tail);
+            }
+            W("}\n}");
+            if (k.IdleParams is not null) W($"for (; __none != 0; __none &= __none - 1) {{ var __e = (__kw << 6) + __Store.TrailingZeros(__none); {k.TypeName}.Idle({CallArgs(shape, k.IdleParams)}); }}");
+            W("}");
+        }
+        W("}\nreturn __open || !__any;\n}");
+    }
+
+    static LaneCode? Vectors(KernelShape shape, KindDecl k)
+    {
+        if (k.Lanes is not { } code) return null;
+        var columns = code.Reads.Where(static r => r.Param != 0).Select(r => k.ApplyParams[r.Param - 1]).Distinct().Select(p => shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column)).ToList();
+        return columns.Contains(-1) || columns.Distinct().Count() != columns.Count ? null : code;
+    }
+
+    void EmitVector(KernelShape shape, KindDecl k, LaneCode code, int i)
+    {
+        const string V = "System.Runtime.Intrinsics.Vector256";
+        W("#if NET10_0_OR_GREATER");
+        var guards = new List<string>();
+        var apart = "";
+        for (var r = 0; r < code.Reads.Count; r++)
+        {
+            if (code.Reads[r].Param == 0) continue;
+            for (var q = 0; q < r; q++) if (code.Reads[q].Param == code.Reads[r].Param) apart += $" && __p{q} != __p{r}";
+            W($"var __p{r} = (int)((byte*)&{LanePath($"{Column(r)}[0]", code.Reads[r].Path)} - (byte*){Column(r)});");
+            guards.Add($"__p{r} | sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})");
+        }
+        W($"if (__lim >= 64 && System.Numerics.BitOperations.PopCount(__calm) > 7 && ({string.Join(" | ", guards)}) % 4 == 0{apart})\n{{");
+        var totals = 0;
+        for (var r = 0; r < code.Reads.Count; r++)
+            if (code.Reads[r].Param == 0) W($"var __t{r} = ({code.Reads[r].Type}*)__ks.PackLane(__kid{i}, __totals, (int)((byte*)&{LanePath($"__dt{i}[0]", code.Reads[r].Path)} - (byte*)__dt{i}), __lanes + {64 * totals++});");
+        W("for (int __j = 0, __at = __kw << 6; __j < 64; __j += 8, __at += 8)\n{");
+        for (var r = 0; r < code.Reads.Count; r++)
+        {
+            var read = code.Reads[r];
+            if (read.Param == 0) W($"var __v{r} = {V}.Load(__t{r} + __j);");
+            else W($"var __o{r} = Tl.KindSimd.Load<{read.Type}>({At(r)}); var __v{r} = __o{r};");
+        }
+        W(code.Code);
+        for (var r = 0; r < code.Reads.Count; r++)
+            if (code.Reads[r].Write) W($"Tl.KindSimd.Store({At(r)}, {V}.ConditionalSelect(Tl.KindSimd.Mask<{code.Reads[r].Type}>(__calm, __j), __v{r}, __o{r}));");
+        W("}\n__calm = 0;\n}\n#endif");
+
+        string Column(int r) => $"__c{shape.Column(k.ApplyParams[code.Reads[r].Param - 1].TypeName, k.ApplyParams[code.Reads[r].Param - 1].Kind == ConsumerParamKind.Column)}";
+        string At(int r) => $"{Column(r)} + __at, __p{r}, sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})";
     }
 
     static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)
@@ -354,7 +482,7 @@ internal sealed partial class SystemEmitter
 
     static string LaneOp(KindDecl k, string total, string next)
     {
-        if (k.Monoid == 5) return $"if ({next}.{k.LaneFields[0].Path} >= {total}.{k.LaneFields[0].Path}) {total} = {next}; ";
+        if (k.Monoid == 5) return (k.LaneFields[0].Path.Length == 0 ? "" : $"if ({next}.{k.LaneFields[0].Path} >= {total}.{k.LaneFields[0].Path}) ") + $"{total} = {next}; ";
         var sb = new StringBuilder();
         foreach (var f in k.LaneFields)
         {
@@ -384,152 +512,11 @@ internal sealed partial class SystemEmitter
         W($"static void __Same({t} __a, {t} __b)\n{{\n{differs}throw new System.InvalidOperationException(\"Tl: kind '{k.Id}' declares Combine = {SystemReader.MonoidName(k.Monoid)}, but {k.TypeName.Replace("global::", "")}.Combine gives a different result on values from the library; fix Combine or the declaration.\");\n}}");
     }
 
-    static string Acc(KindDecl k, string item, string total = "__total", string has = "__has", string sep = "\n")
-        => $"if ({has}) {k.TypeName}.Combine(ref {total}, in {item});{sep}else {{ {total} = {item}; {has} = true; }}";
+    static string Acc(KindDecl k, string item, string sep = "\n")
+        => $"if (__has) {k.TypeName}.Combine(ref __total, in {item});{sep}else {{ __total = {item}; __has = true; }}";
 
     static string ApplyOrAccumulate(KindDecl kind, string item, string tail, string separator = "\n")
         => kind.Each ? $"{kind.TypeName}.Apply(in {item}{tail});" : Acc(kind, item, sep: separator);
-
-    void EmitFused(SystemAssignment assignment, KernelShape shape, List<int> fused, string head, string name)
-    {
-        var f0 = fused[0];
-        var K = assignment.Kinds;
-        W($"internal static bool {name}{head}\n{{\nvar __view = world.SystemView; var __pview = players.SystemView; var __kfill = new KindFill {{ Store = __ks }}; var __pl = __ks.Playing; var __ph = players.Params.Bound != 0 ? players.Params.Header : null;");
-        foreach (var i in fused)
-        {
-            var kind = K[i];
-            W($"var __routes{i} = __ks.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me{i}); var __kid{i} = __ks.IndexOf(\"{kind.Id}\"); var __kt{i} = __ks.Table(__kid{i});");
-            W($"if (__kt{i} == null || __routes{i} == null || !__ks.RowsAreEntities(__kid{i})) return false; var __fd{i} = __ph != null && __ks.FedByParams(__kid{i});");
-            W($"var __kv{i} = __ks.SpanValues(__kid{i}, __me{i}, ref __kfill); if (__kv{i} == null || __kv{i}->Data != __kv{f0}->Data) return false;");
-        }
-        W($"if (!({string.Join(" || ", fused.ConvertAll(static i => $"__fd{i}"))})) __ph = null;");
-        W($"var __vrow = __kv{f0}->Row; var __vdata = __kv{f0}->Data; var __vstride = (nuint)__kv{f0}->Stride; var __vtc = (uint)__kv{f0}->TimelineCount; var __vhead = __vdata + (forward ? 0 : __kv{f0}->Back - __kv{f0}->Front);");
-        W("var __pslots = __pview.Slots; var __pcounts = __pview.Counts; var __pspilled = __pview.Spilled; var __pblocks = __pview.Blocks; var __pspe = (nuint)__pview.SlotsPerEntity; var __hasSamples = __ks.HasSamples;");
-        W($"var __pdn = __pview.Dense; var __porg = __pview.Origins; var __clk = __pview.Clock; var __dh = stackalloc ulong[{fused.Count}];");
-        foreach (var i in fused) W($"var __dt{i} = stackalloc {K[i].ValueTypeName}[64];");
-        foreach (var i in fused)
-            W($"var __vsh{i} = __kv{i}->Shift; var __vfr{i} = __kv{i}->Front; var __vbk{i} = __kv{i}->Back; var __vf{i} = forward ? __vfr{i} : __vbk{i}; var __vb{i} = __vsh{i} + (forward ? 1 : 2); var __vm{i} = 1u << __vb{i};");
-        W($"for (var __kw = __firstWord < 0 ? 0 : __firstWord; __kw < __endWord && __kw < __kt{f0}->Words; __kw++)\n{{");
-        W("var __plw = __pl[__kw];");
-        foreach (var i in fused) W($"var __ka{i} = __kt{i}->Active[__kw]; var __kb{i} = __kt{i}->Enabled[__kw] & (__ka{i} | __plw);");
-        W("var __bw = 0ul; if (__ph != null)\n{\n__bw = (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
-        foreach (var i in fused) W($"__kb{i} &= ~__bw;");
-        Close();
-        foreach (var i in fused)
-            if (!K[i].Foreign && K[i].Accepts == 2)
-                DropDisabled(i.ToString(), $"__ka{i} & ~__bw", false);
-        W($"var __kba = {string.Join(" | ", fused.ConvertAll(static i => $"__kb{i}"))};");
-        W("if (__kba == 0) continue;");
-        var columns = new List<string>();
-        foreach (var c in shape.UsedColumns) columns.Add($"__c{c}");
-        W("var __spw = __pspilled[__kw]; var __dnw = __pdn == null ? 0ul : __pdn[__kw] & __kba; var __lim = __n - (__kw << 6);");
-        W($"var __dna = __dnw & ~({string.Join(" | ", fused.ConvertAll(static i => $"__ka{i}"))}) & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0ul : (1ul << __lim) - 1);");
-        var rest = $"__dna, __kw << 6, __porg, __pcounts, __pspe, __clk, __vdata, __vhead, __vstride, {string.Join(", ", fused.ConvertAll(static i => $"__kb{i}, __vb{i}, __vf{i}, __dt{i}"))}, __dh{string.Concat(columns.ConvertAll(static c => ", " + c))}";
-        W($"if (__dnw != 0) {{ __Unsafe.InitBlock(__dh, 0, {fused.Count * 8}); var __left = __pspe > 4 ? __dnw : (__dnw & __spw) | {name}Small(__dnw & ~__spw, {rest}); if (__left != 0) {name}Dense(__pview.BlockOrigins, __pslots, __spw, __left, {rest}); }}");
-        W("for (var __kb = __kba & ~__dna; __kb != 0; __kb &= __kb - 1)\n{\nvar __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit; var __e = __row;\nif (__e >= __n) break;");
-        W("var __inline = __pslots + (nuint)__e * __pspe; var __run = (__spw >> __bit & 1) == 0 ? __inline : __pblocks + *(int*)__inline; var __cnt = __pcounts[__e]; var __smp = __hasSamples ? __ks.SamplesOf(__e) : 0; var __sampled = __smp != 0; var __copies = __sampled ? __ks.CrossingsOf(__e) : null; var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
-        foreach (var i in fused) W($"{K[i].ValueTypeName} __ft{i} = default; var __fh{i} = false;");
-        Open("if ((__dnw >> __bit & 1) != 0)");
-        for (var j = 0; j < fused.Count; j++) W($"__ft{fused[j]} = __dt{fused[j]}[__bit]; __fh{fused[j]} = (__dh[{j}] >> __bit & 1) != 0;");
-        Close();
-        Open("else if (!__sampled)");
-        Open("for (var __i = 0; __i < __cnt; __i++)");
-        W("var __pb = __run + __i; var __tid = __pb->Timeline; if (__tid == 0) continue;");
-        Open("if (((byte)__pb->Flags | __pb->Rate) == 0)");
-        W("var __t0 = (uint)(__tid - 1); if (__t0 >= __vtc) continue; var __vr0 = __vrow[__t0]; if (__vr0 < 0) continue;");
-        W("var __at = __vdata + (nuint)(__vr0 + __pb->Tick) * __vstride; var __m = *(uint*)__at;");
-        foreach (var i in fused)
-            W(DenseAccumulate(K[i], i, $"(__m & __vm{i})", $"__at + __vf{i}"));
-        Close();
-        Open("else if (__pb->Rate == 0 && Tl.KindScore.Listed(__pb->Flags) && (__pb->Flags & __PF.Paused) == 0)");
-        W($"var __hd = __kv{f0}->HeadOf(__tid, __pb->Tick); if (__hd == null) continue; var __m = *__hd; var __bk = forward ? (__pb->Flags & __PF.Reverse) != 0 : (__pb->Flags & __PF.Reverse) == 0; var __d = __bk ? 2 : 1;");
-        foreach (var i in fused)
-            W(DenseAccumulate(K[i], i, $"(__m >> (__vsh{i} + __d) & 1)", $"(byte*)__hd + (__bk ? __vbk{i} : __vfr{i})"));
-        Close(3);
-        foreach (var i in fused)
-        {
-            var kind = K[i];
-            var tail = ApplyTail(shape, kind);
-            W($"if ((__kb{i} >> __bit & 1) != 0)\n{{");
-            W($"if (!__sampled && (__ka{i} >> __bit & 1) == 0) {{ if (__fh{i}) {kind.TypeName}.Apply(in __ft{i}{tail}); }}");
-            W("else\n{");
-            W("if ((__dnw >> __bit & 1) != 0) players.Settle(__e);");
-            W($"var __kt = __kt{i}; var __kv = __kv{i}; var __routes = __routes{i}; var __me = __me{i}; var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0;");
-            W($"var __deferred = __kt->Deferred[__row];\n{BatchLoop}\n{{\nvar __sj = __batch.Substep; var __total = __sj < 0 ? default : __ft{i}; var __has = __sj >= 0 && __fh{i};\nif (__sj >= 0 && __sampled)\n{{");
-            EmitValueWalk(kind, false);
-            Close();
-            EmitEntries(assignment, shape, kind, FeedersOf(assignment, kind), 8, tail, false);
-            EmitTotal(kind, tail);
-            W("}\nif (__len != 0) __kt->Clear(__row);\n}\n}");
-        }
-        W("}\n}\nreturn true;\n}");
-        var typed = new List<string>();
-        foreach (var c in shape.UsedColumns) typed.Add($", {shape.Columns[c].ElementTypeName}* __c{c}");
-        var sig = $"(ulong __bits, ulong __apply, int __base, ushort* __porg, int* __pcounts, nuint __pspe, ushort __clk, byte* __vdata, byte* __vhead, nuint __vstride, {string.Join(", ", fused.ConvertAll(i => $"ulong __kb{i}, int __vb{i}, int __vf{i}, {K[i].ValueTypeName}* __dt{i}"))}, ulong* __dh{string.Concat(typed)})\n{{{string.Concat(fused.ConvertAll(i => $"\nvar __vm{i} = 1u << __vb{i}; var __vd{i} = __vdata + __vf{i};"))}";
-        var hot = "[System.Runtime.CompilerServices.MethodImpl((System.Runtime.CompilerServices.MethodImplOptions)512)]\nstatic ";
-        var lanes = fused.Exists(i => Lanes(K[i]));
-        var picks = fused.FindAll(i => K[i].Monoid == 5);
-        W($"{hot}ulong {name}Small{sig}");
-        W($"var __hot = __bits & __apply & {string.Join(" & ", fused.ConvertAll(static i => $"__kb{i}"))}; __bits &= ~__hot;");
-        W("for (; __hot != 0; __hot &= __hot - 1)\n{\nvar __bit = __Store.TrailingZeros(__hot); var __e = __base + __bit; var __org = __porg + (nuint)__e * __pspe;");
-        Totals(false);
-        W("switch (__pcounts[__e])\n{");
-        for (var c = 1; c <= 4; c++)
-        {
-            W($"case {c}:");
-            for (var s = 0; s < c; s++) Slot(s.ToString());
-            W("break;");
-        }
-        W("default:\n__bits |= 1ul << __bit;\ncontinue;\n}");
-        Has();
-        foreach (var i in fused) W($"if (__fh{i}) {K[i].TypeName}.Apply(in __ft{i}{ApplyTail(shape, K[i])});");
-        W("}\nreturn __bits;\n}");
-        W($"{hot}void {name}Dense(ushort* __pborg, Tl.Playback* __pslots, ulong __spw, {sig.Substring(1)}");
-        W("for (; __bits != 0; __bits &= __bits - 1)\n{\nvar __bit = __Store.TrailingZeros(__bits); var __e = __base + __bit;");
-        W("var __org = (__spw >> __bit & 1) == 0 ? __porg + (nuint)__e * __pspe : __pborg + *(int*)(__pslots + (nuint)__e * __pspe); var __cnt = __pcounts[__e];");
-        var any = lanes ? "var __any" : "_";
-        foreach (var i in picks)
-        {
-            var (t, p) = (K[i].ValueTypeName, K[i].LaneFields[0]);
-            W($"{t} __ft{i} = default; var __fh{i} = __Store.Pick(__org, __cnt, __clk, __vhead, __vstride, __vb{i}, (byte*)&(({t}*)__vd{i})->{p.Path} + sizeof({p.Type}) - 4, 32 - 8 * sizeof({p.Type}), {p.Type}.MinValue == 0 ? int.MinValue : 0, out {any}, out var __bo{i}); if (__fh{i}) __ft{i} = *({t}*)(__vd{i} + __bo{i});");
-            any = "_";
-        }
-        lanes &= picks.Count < 1;
-        Totals(true);
-        W("for (nint __i = 0; __i < __cnt; __i++)");
-        Slot("__i");
-        Has();
-        W("if ((__apply >> __bit & 1) != 0)\n{");
-        foreach (var i in fused) W($"if ((__kb{i} >> __bit & 1) != 0 && __fh{i}) {K[i].TypeName}.Apply(in __ft{i}{ApplyTail(shape, K[i])});");
-        W("continue;\n}");
-        for (var j = 0; j < fused.Count; j++) W($"__dt{fused[j]}[__bit] = __ft{fused[j]}; if (__fh{fused[j]}) __dh[{j}] |= 1ul << __bit;");
-        W("}\n}");
-
-        void Totals(bool dense)
-        {
-            foreach (var i in fused)
-                if (!dense || K[i].Monoid != 5) W($"{K[i].ValueTypeName} __ft{i}; " + (Lanes(K[i]) ? Identity(K[i], $"__ft{i}") : $"__ft{i} = default; var __fh{i} = false;"));
-            if (lanes) W("var __any = 0u;");
-        }
-
-        void Slot(string slot)
-        {
-            var dense = slot == "__i";
-            W($"{{\nvar __ro = (nuint)(ushort)(__org[{slot}] + __clk) * __vstride;" + (lanes ? " __any |= *(uint*)(__vhead + __ro);" : ""));
-            foreach (var i in fused)
-                if (!dense || K[i].Monoid != 5) W(Lanes(K[i]) ? $"{{ var __rv{i} = ({K[i].ValueTypeName}*)(__vd{i} + __ro); {LaneOp(K[i], $"__ft{i}", $"(*__rv{i})")}}}" : DenseAccumulate(K[i], i, $"(*(uint*)(__vhead + __ro) & __vm{i})", $"__vd{i} + __ro"));
-            Close();
-        }
-
-        void Has()
-        {
-            foreach (var i in fused)
-                if (Lanes(K[i])) W($"var __fh{i} = (__any & __vm{i}) != 0;");
-        }
-    }
-
-    static string DenseAccumulate(KindDecl kind, int index, string mask, string address)
-        => $"if ({mask} != 0) {{ ref readonly var __sv = ref *({kind.ValueTypeName}*)({address}); {Acc(kind, "__sv", $"__ft{index}", $"__fh{index}", " ")} }}";
 
     static List<(int consumer, FeederDecl feeder)> FeedersOf(SystemAssignment assignment, KindDecl kind)
     {
@@ -548,8 +535,10 @@ internal sealed partial class SystemEmitter
     void EmitValuesStruct(SystemAssignment assignment, KernelShape shape, KindDecl kind, int index, bool spans)
     {
         var value = kind.ValueTypeName;
-        var law = kind.Monoid != 0;
-        Open($"internal struct {(spans ? "KindSpans" : "KindPulses")}_{index} : Tl.IKindSpanValues<{value}>");
+        var law = kind.Monoid != 0 && !(spans && kind.Listed);
+        Open($"internal struct {(!spans ? "KindPulses" : kind.Listed ? "KindParts" : "KindSpans")}_{index} : Tl.IKindSpanValues<{value}>");
+        var marked = !spans && FeedersOf(assignment, kind).Any(static f => f.feeder.Trigger == FeederTrigger.Marker);
+        if (marked) W("public Tl.TimelineWorld world; public __Store __ks;");
         if (law)
         {
             EmitLaw(kind);
@@ -557,29 +546,30 @@ internal sealed partial class SystemEmitter
         }
         Open($"{(law ? "bool __Evaluate" : "public bool Evaluate")}(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out {value} __v)");
         W("__v = default;");
-        if (!spans) W("if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;");
+        if (!spans) W($"if ({(marked ? "(ulong)__def > 65536 && (" : "")}__tick < __def->WindowStart || __tick >= __def->WindowEnd{(marked ? ")" : "")}) return false;");
         EmitFrameFlags(null, null);
         EmitCases(assignment, shape, FeedersOf(assignment, kind), spans, false, precomputed: true);
         W("return true;");
         Close();
         W(law
             ? $"public void Combine(ref {value} total, in {value} next) {{ var __a = total; {LaneOp(kind, "__a", "next")}{kind.TypeName}.Combine(ref total, in next); __Same(__a, total); }}"
-            : spans
+            : spans && !kind.Listed
             ? $"public void Combine(ref {value} total, in {value} next) => {kind.TypeName}.Combine(ref total, in next);"
             : $"public void Combine(ref {value} total, in {value} next) {{ }}");
         Close();
     }
 
-    void EmitValueWalk(KindDecl kind, bool trackListed = true)
+    void EmitValueWalk(KindDecl kind)
     {
         EmitPlaybackWalkOpen();
         W("var __vr = __kv->RowOf(__pb.Timeline, __pb.Tick);");
         W("if (__vr == null) continue;");
-        EmitStepFilter(trackListed);
+        EmitStepFilter();
         W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         W("var __bk = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;");
         W("if ((*(uint*)__vr >> __kv->Shift & (__bk ? 4u : 2u)) == 0) continue;");
         W($"ref readonly var __sv = ref *({kind.ValueTypeName}*)(__vr + (__bk ? __kv->Back : __kv->Front));");
+        if (kind.Ordered) W("if (__has && (*(uint*)__vr >> __kv->Shift & 1) == 0) { __mix = true; __has = false; break; }");
         W(Acc(kind, "__sv"));
         Close();
     }
@@ -591,10 +581,9 @@ internal sealed partial class SystemEmitter
         var value = kind.ValueTypeName;
         var tail = ApplyTail(shape, kind);
         var feed = kind.Foreign;
-        var settle = values || feed;
         var spanless = !feed && kind.Accepts == 1;
         W("{");
-        W($"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me);");
+        W($"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me, true);");
         W($"var __kid = __ks.IndexOf(\"{kind.Id}\");");
         W("var __kt = __ks.Table(__kid);");
         Open("if (__kt != null && __routes != null)");
@@ -609,13 +598,23 @@ internal sealed partial class SystemEmitter
             W("var __whole = __ks.RowsAreEntities(__kid);");
         }
         W("var __lst = __ks.ListedOf(__kid);");
-        if (bound) W("var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
         if (values) W("var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);");
+        var packs = Packs(shape, kind);
+        var lists = Lists(kind);
+        if (lists)
+        {
+            if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
+            if (kind.ListedPulses) W($"var __lp = new KindPulses_{index}{(feeders.Any(static f => f.feeder.Trigger == FeederTrigger.Marker) ? " { world = world, __ks = __ks }" : "()")}; __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
+            W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
+            W($"var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "sizeof(TCrossing) > 1 && __ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
+        }
+        if (packs) W("var __pk = __ks.PackedOf(__kid);");
+        if (bound) W("var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);");
         if (kind.PrecombinedPulses)
         {
             W($"var __kpe = default(KindPulses_{index}); var __kpv = __ks.DispatchPulseValues<{value}, KindPulses_{index}>(__kid, __me, ref __kpe);");
             Open("if (__kpv != null)");
-            W("var __hp = __ks.PulseHitsOf(__kid);");
+            W("var __hp = __ks.PendingHits(__kid);");
             W("var __lo = __firstWord == 0 ? 0 : __hp->LowerBound(__firstWord << 6);");
             W("var __hi = __endWord >= __kt->Words ? __hp->Count : __hp->LowerBound(__endWord << 6);");
             W($"var __hits = __hp->Items; var __ps = __kpv->Start; var __pv = ({value}*)__kpv->Data; var __ken = __kt->Enabled; var __kac = __kt->Active;");
@@ -639,25 +638,38 @@ internal sealed partial class SystemEmitter
             Close(2);
         }
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
-        if (!feed && kind.Accepts != 0) DropDisabled("", "__kt->Active[__kw]", bound);
+        if (!feed && kind.Accepts != 0) DropDisabled();
         W(spanless ? "var __kb = __kt->Enabled[__kw] & __kt->Active[__kw];" : "var __kb = __kt->Enabled[__kw] & (__whole ? __kt->Active[__kw] | __lst[__kw] | __pl[__kw] : ~0ul);");
-        if (bound) W("if (__only) __kb &= (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __ph->Words[__kw] : 0ul;");
+        if (packs) W(NotPacked(bound));
+        if (lists)
+        {
+            W($"var __gp = __ls ? __pa[__kw] : 0ul; var __bw = 0ul; ulong __g0 = 0, __g1 = 0, __g2 = 0, __d1 = 0; Tl.KindLists __l0 = default, __l1 = default{(bound && !spanless ? ", __l2 = default" : "")}; var __deepened = false;");
+            if (bound) W("if (__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6)) { __gp &= ~__ph->Words[__kw]; if (__hc) __bw = __pa[__kw] & __ph->Words[__kw]; }");
+            Open("if (sizeof(TCrossing) > 1 && (__gp | __bw) != 0)");
+            W("var __totals = __ks.PackTotals(__kw, __need, __room);");
+            W("if (__gp != 0) { __g0 = __ks.ListRows(__kid, 0, __kw, __totals) & __gp; __g1 = __ks.ListRows(__kid, 1, __kw, __totals) & __gp; __d1 = __ks.PulseRows(__kid, __kw, __gp); __l0 = __ks.ListsOf(__kid, 0, __kw); __l1 = __ks.ListsOf(__kid, 1, __kw); }");
+            if (bound && !spanless) W("if (__bw != 0) { __g2 = __ks.ListRows(__kid, 2, __kw, __totals) & __bw; __l2 = __ks.ListsOf(__kid, 2, __kw); }");
+            W("var __whose = __gp | __bw;");
+            if (kind.IdleParams is not null) W("var __lim = __n - (__kw << 6); __lst[__kw] &= ~(__whose & __kt->Enabled[__kw] & (__lim >= 64 ? ~0ul : __lim <= 0 ? 0 : (1ul << __lim) - 1));");
+            W("__kb = __kb & (~__whose | __kt->Active[__kw]) | (__g0 | __g1 | __g2 | __ks.DeepRows(__kw) & __whose) & __kt->Enabled[__kw];");
+            Close();
+        }
         Open("while (__kb != 0)");
-        W("var __row = (__kw << 6) + __Store.TrailingZeros(__kb);");
+        W("var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;");
         W("__kb &= __kb - 1;");
         W("var __e = __kt->Entity[__row];");
         W("if (__e >= __n) continue;");
-        if (bound) W("if (__only && ((uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;");
+        if (lists) W("var __own = sizeof(TCrossing) > 1 && ((__gp | __bw) >> __bit & 1) != 0;");
         W("var __len = (int)__kt->Length[__row];");
         W("byte* __data = __kt->Data(__row);");
-        if (settle) W("if (__pview.IsDense(__e)) players.Settle(__e);");
+        if (!spanless) W($"if ({(lists ? "!__own && " : "")}__pview.IsDense(__e)) players.Settle(__e);");
         W("var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);");
         W("var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;");
         W("var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);");
         if (!feed)
         {
             W("var __pulses = 0;");
-            if (!spanless) W("var __listed = false;");
+            if (!spanless) W(lists ? $"var __listed = __own && (({(kind.Accepts == 2 ? "__g0 | __g1 | __g2" : "__g0 | __g2")}) >> __bit & 1) != 0;" : "var __listed = false;");
             W("var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
             W("var __deferred = __kt->Deferred[__row];");
             Open(BatchLoop);
@@ -673,13 +685,30 @@ internal sealed partial class SystemEmitter
             EmitDrop("(__q->Flags & __KEF.Span) != 0" + (kind.Group.Length > 0 ? " && __kt->KindOf(__q) == __kid" : "") + " && (__routes[__q->Feeder] >> 8) == __me");
             EmitEntries(assignment, shape, kind, feeders, valueAt, tail, bound, true);
         }
-        if (!feed && !spanless) Open("if (__sj >= 0)");
+        if (lists)
+        {
+            Open("if (sizeof(TCrossing) > 1 && __own)");
+            Open("if (__batch.Substep >= 0)");
+            W("var __level = __batch.Substep;");
+            for (var side = 0; side < (bound ? 3 : 2); side++)
+            {
+                if (side == 1 ? !kind.Pulsed : spanless) continue;
+                Open($"if ({(bound ? side == 2 ? "(__bw >> __bit & 1) != 0 && " : "(__bw >> __bit & 1) == 0 && " : "")}((__level != 0 ? {(side == 1 ? "__d1" : "~0ul")} : __g{side}) >> __bit & 1) != 0)");
+                W($"if (__level != 0) __l{side} = __ks.ListsOf(__kid, {side}, __kw, __level); else if (__deepened) __l{side} = __ks.ListsOf(__kid, {side}, __kw);");
+                EmitList(assignment, shape, kind, side, tail);
+                Close();
+            }
+            W("__deepened |= __level != 0;");
+            Close(2);
+        }
+        if (!feed && !spanless) Open(lists ? "else if (__sj >= 0)" : "if (__sj >= 0)");
         if (values)
         {
+            if (kind.Ordered) W("var __mix = false;");
             Open(bound ? "if (__kv != null && (!__fed || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0))" : "if (__kv != null)");
             EmitValueWalk(kind);
             Close();
-            Open("else");
+            Open(kind.Ordered ? "else __mix = true; if (__mix)" : "else");
         }
         if (!spanless) EmitSpanWalk(assignment, shape, kind, feeders, feed, valueAt, tail, bound);
         if (values) Close();
@@ -699,7 +728,7 @@ internal sealed partial class SystemEmitter
             }
         }
         Close(2);
-        if (kind.IdleParams is not null) EmitIdle(shape, kind);
+        if (kind.IdleParams is not null) EmitIdle(shape, kind, bound);
         Close(2);
     }
 
@@ -710,16 +739,13 @@ internal sealed partial class SystemEmitter
 
     const string BatchLoop = "for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < __sk; __batch.Advance())";
 
-    void DropDisabled(string suffix, string active, bool bound)
+    void DropDisabled()
     {
-        var t = "__kt" + suffix;
-        W($"for (var __d = {active} & ~{t}->Enabled[__kw]; __d != 0; __d &= __d - 1)");
+        W("for (var __d = __kt->Active[__kw] & ~__kt->Enabled[__kw]; __d != 0; __d &= __d - 1)");
         W("{");
-        if (suffix.Length > 0) W($"var __kt = {t}; var __stride = __kt->Stride;");
         W("var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;");
-        if (bound) W("if (__only && ((uint)__kw >= (uint)(__ph->Count + 63 >> 6) || (__ph->Words[__kw] & (1ul << __row)) == 0 || (uint)__e >= (uint)__ph->Count || __ph->Layouts[__e] == 0)) continue;");
         W("var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);");
-        EmitDrop($"__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid{suffix}");
+        EmitDrop("__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid");
         Close();
     }
 
@@ -744,10 +770,9 @@ internal sealed partial class SystemEmitter
         W("if (__pb.Timeline == 0 || !Tl.KindScore.Listed(__pb.Flags)) continue;");
     }
 
-    void EmitStepFilter(bool trackListed)
+    void EmitStepFilter()
     {
-        var listed = trackListed ? "__listed = true; " : "";
-        W($"if (!__sample) {{ {listed}if (__sj != 0 || __pb.Rate != 0) continue; }}");
+        W("if (!__sample) { __listed = true; if (__sj != 0 || __pb.Rate != 0) continue; }");
         W("else if (__copies[__q].Substep != __sj) continue;");
     }
 
@@ -757,18 +782,11 @@ internal sealed partial class SystemEmitter
         W("var __cell = __score.CellOf(__pb.Timeline, __pb.Tick, __kid);");
         W("if (__cell < 0) continue; var __f = __score.Start[__cell]; var __end = __score.Start[__cell + 1]; if (__f == __end) continue;");
         if (feed) W("if (!__sample && __pb.Rate != 0) continue;");
-        else EmitStepFilter(true);
+        else EmitStepFilter();
         W("if ((__pb.Flags & __PF.Paused) != 0) continue;");
         EmitSlotHead();
         Open("for (; __f < __end; __f++)");
-        W("var __sp = __score.Spans + __f;");
-        W("var __r = __routes[__sp->Ordinal];");
-        W("if ((__r >> 8) != __me) continue;");
-        W("var __def = __sp->Step;");
-        W("if (__def == null) continue;");
-        EmitFrameFlags("Tl.KindScore.Synthetic(__pb.Flags, __tick, __def, __backward)", null);
-        W($"{kind.ValueTypeName} __v = default;");
-        EmitCases(assignment, shape, feeders, true, bound);
+        EmitSpan(assignment, shape, kind, feeders, "Tl.KindScore.Synthetic(__pb.Flags, __tick, __def, __backward)", bound);
         if (feed)
         {
             W("var __add = __kt->Append(__row);");
@@ -779,6 +797,35 @@ internal sealed partial class SystemEmitter
         }
         else W(ApplyOrAccumulate(kind, "__v", tail));
         Close(2);
+    }
+
+    void EmitList(SystemAssignment assignment, KernelShape shape, KindDecl kind, int side, string tail)
+    {
+        Open("for (var __i = 0; __i < __cnt; __i++)");
+        W($"var __at = __l{side}.Of(__bit, __i, out var __c);");
+        if (side == 1 || side == 0 && !kind.Cued) W($"for (var __x = ({kind.ValueTypeName}*)__at; __c > 0; __c--, __x++) {{ {ApplyOrAccumulate(kind, "__x[0]", tail, " ")} }}");
+        else
+        {
+            W($"if (__c == 0) continue; var __tick = __l{side}.TickOf(__bit, __i);");
+            Open("for (var __cue = (Tl.KindCue*)__at; __c > 0; __c--, __cue++)");
+            W($"{kind.ValueTypeName} __v = default; var __r = (int)__cue->Case; var __ok = false;");
+            EmitCases(assignment, shape, FeedersOf(assignment, kind), true, side == 2, cue: true);
+            W(ApplyOrAccumulate(kind, "__v", tail));
+            Close();
+        }
+        Close();
+    }
+
+    void EmitSpan(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, string? synthetic, bool bound)
+    {
+        W("var __sp = __score.Spans + __f;");
+        W("var __r = __routes[__sp->Ordinal];");
+        W("if ((__r >> 8) != __me) continue;");
+        W("var __def = __sp->Step;");
+        W("if (__def == null) continue;");
+        EmitFrameFlags(synthetic, null);
+        W($"{kind.ValueTypeName} __v = default;");
+        EmitCases(assignment, shape, feeders, true, bound);
     }
 
     void EmitEntryHead()
@@ -804,7 +851,7 @@ internal sealed partial class SystemEmitter
         W("var __ok = false;");
     }
 
-    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool precomputed = false)
+    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool precomputed = false, bool cue = false)
     {
         var any = false;
         for (var i = 0; i < feeders.Count; i++)
@@ -817,7 +864,7 @@ internal sealed partial class SystemEmitter
             if (feeder.Trigger == FeederTrigger.Marker)
             {
                 W($"byte* __mptr{c};");
-                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__en->Timeline, __en->Step), sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
+                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, {(precomputed ? "__ks.MarkerOf(__tl->Id, (int)__def - 1)" : "__ks.MarkerOf(__en->Timeline, __en->Step)")}, sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
                 W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__mptr{c};");
                 W($"var __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
                 W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, $"__mf{c}")});");
@@ -829,7 +876,8 @@ internal sealed partial class SystemEmitter
                     W("var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);");
                     W("if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;");
                 }
-                EmitMaterialize(consumer, c, "__kflags", bound);
+                if (cue) EmitCue(consumer, c, bound);
+                else EmitMaterialize(consumer, c, "__kflags", bound);
                 if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
                 var frameVar = $"__f{c}";
                 if (IsTlFrame(feeder.Method.Params))
@@ -892,11 +940,14 @@ internal sealed partial class SystemEmitter
         Close();
     }
 
-    void EmitIdle(KernelShape shape, KindDecl kind)
+    static string NotPacked(bool bound) => bound ? "__kb &= ~(__fed && (uint)__kw < (uint)(__ph->Count + 63 >> 6) ? __pk[__kw] & ~__ph->Words[__kw] : __pk[__kw]);" : "__kb &= ~__pk[__kw];";
+
+    void EmitIdle(KernelShape shape, KindDecl kind, bool bound)
     {
         var idleArgs = CallArgs(shape, kind.IdleParams!);
         Open("for (var __kw = __firstWord; __kw < __endWord; __kw++)");
         W("var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];");
+        if (Packs(shape, kind)) W(NotPacked(bound));
         Open("while (__kb != 0)");
         W("var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];");
         W("__kb &= __kb - 1;");
@@ -969,6 +1020,23 @@ internal sealed partial class SystemEmitter
         W($"sbyte __dir{index} = __backward ? (sbyte)-1 : (sbyte)1;");
         if (bound) W($"{clip} __pf{index}, __ps{index};\nif ((__def->FirstBind | __def->SecondBind) != 0) {{ __first{index} = players.Params.Copy(__first{index}, (byte*)&__pf{index}, sizeof({clip}), __tl->Binds, __def->FirstBind, __e); if (__second{index} != null) __second{index} = players.Params.Copy(__second{index}, (byte*)&__ps{index}, sizeof({clip}), __tl->Binds, __def->SecondBind, __e); }}");
         W($"Frame_{index}(__row{index}, __first{index}, __second{index}, __blend{index}, __tick, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir{index}, {flags}, out var __t{index}, out var __cc{index}, out var __f{index});");
+    }
+
+    void EmitCue(SystemConsumer consumer, int index, bool bound)
+    {
+        string clip = consumer.ClipTypeName, track = consumer.TrackTypeName;
+        W($"{clip} __cc{index};");
+        if (!bound)
+        {
+            W($"var __f{index} = Cue_{index}(__cue, __tick, &__cc{index});");
+            return;
+        }
+        W($"{track} __t{index}; {clip} __pf{index}, __ps{index}; Tl.Frame<{track}, {clip}> __f{index};");
+        W($"if ((__cue->First | __cue->Second) == 0) __f{index} = Cue_{index}(__cue, __tick, &__cc{index});");
+        Open("else");
+        W($"var __first = players.Params.Copy(__cue->Row + sizeof({track}), (byte*)&__pf{index}, sizeof({clip}), __cue->Binds, __cue->First, __e); var __second = __cue->Blends ? players.Params.Copy(__cue->Row + sizeof({track}) + sizeof({clip}), (byte*)&__ps{index}, sizeof({clip}), __cue->Binds, __cue->Second, __e) : null;");
+        W($"Frame_{index}(__cue->Row, __first, __second, __cue->Blend, __tick, __cue->Length, (ushort)(__tick - __cue->Start), __cue->Track, __cue->Duration, __cue->Direction, __FF.None, out __t{index}, out __cc{index}, out __f{index});");
+        Close();
     }
 
     void EmitFeeds(SystemConsumer consumer, int index)
@@ -1093,7 +1161,7 @@ internal sealed partial class SystemEmitter
                 init.Append("__n = __len, __forward = forward ? 1 : 0 };");
                 W(init.ToString());
                 W("var __wh = Tl.TlWorkers.Pin(world); var __ph = Tl.TlWorkers.Pin(players); __st.__w = __wh; __st.__p = __ph; try { workers.Run(&__PChunk, &__st, __ends, __ch); } finally { Tl.TlWorkers.Free(__wh); Tl.TlWorkers.Free(__ph); }");
-                if (assignment.Kinds.Any(static k => k.PrecombinedPulses))
+                if (assignment.Kinds.Any(static k => k.Pulsed))
                 {
                     Open("if (players.Kinds != null)");
                     EmitClearPulses(assignment, "players.Kinds", "__len");

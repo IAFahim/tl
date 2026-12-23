@@ -13,7 +13,7 @@ public struct KindPulseHit
 {
     public int Entity;
     public int Cell;
-    internal byte Slot;
+    internal byte Slot, Substep;
 }
 
 public unsafe struct KindPulseBuffer
@@ -23,10 +23,10 @@ public unsafe struct KindPulseBuffer
     internal int Capacity;
 
     [MethodImpl(Inline)]
-    internal void Push(int entity, int cell, int slot = 0)
+    internal void Push(int entity, int cell, int slot = 0, int substep = 0)
     {
         if (Count == Capacity) Grow(1);
-        Items[Count++] = new() { Entity = entity, Cell = cell, Slot = (byte)slot };
+        Items[Count++] = new() { Entity = entity, Cell = cell, Slot = (byte)slot, Substep = (byte)substep };
     }
 
     [MethodImpl(Inline)]
@@ -388,7 +388,7 @@ public static unsafe class KindRules
         Boundary(in t, ref rows, row, i, ref *s, dir, substep, false);
     }
 
-    static void Boundary<TRows>(in KindTables t, ref TRows rows, int row, int i, ref Playback s, int dir, byte substep, bool closing) where TRows : struct, IKindRows
+    internal static void Boundary<TRows>(in KindTables t, ref TRows rows, int row, int i, ref Playback s, int dir, byte substep, bool closing, ulong kinds = ~0ul) where TRows : struct, IKindRows
     {
         var id = s.Timeline;
         if (t.KindCount == 0 || t.Sec.Timelines[id - 1].KindMask == 0) return;
@@ -413,11 +413,12 @@ public static unsafe class KindRules
                 _ => tick == window.Start,
             })) continue;
             else if (feeder->Trigger == 1 && tick != window.Start) flags |= Synthetic;
+            else if ((kinds >> feeder->Kind & 1) == 0) continue;
             Append(ref rows, row, feeder, i, id, w, flags, tick, dir, substep);
         }
     }
 
-    static void ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask) where TRows : struct, IKindRows
+    internal static void ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask) where TRows : struct, IKindRows
     {
         var tk = t.Sec.TimelineOf(id);
         if (tk == null || id > t.TimelineCount) return;

@@ -141,6 +141,8 @@ One core of a 2.1 GHz Xeon, .NET 10, middle of seven runs, milliseconds for the 
 | The same with 1% changed on every tick | 9.7 | 100 | 324 |
 | Memory of the process, `PlaybackTable`, `OnDemandTable` | 34 MB, 22 MB | 111 MB, 61 MB | 385 MB, 83 MB |
 
+The `PlaybackTable` figures were measured on main at 3463954, on the engine before packed playbacks (see [Performance work](perf-progress.md#packed-engine)), and have not been measured again since. A `PlaybackTable` tick is cheaper now in shapes like these, so the comparisons with it below no longer hold as numbers.
+
 So it stops paying once you read too much. With 10,000 entities, reading `Health` of one in four on every tick, or `Motion` of one in fifteen, costs as much as the whole `PlaybackTable` tick. With a million entities picked at random it's one in fifty for `Motion`.
 
 Going back further costs memory only for the entities that changed. With 10,000 entities and 1% of them changing on every tick, 1,000 ticks kept:

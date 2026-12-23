@@ -40,7 +40,7 @@ public struct StatTrack : IBlend<StatClip>
 }
 
 #if TL_BASELINE
-[TimelineKind]
+[TimelineKind(Associative = false)]
 #else
 [TimelineKind(Combine = KindCombine.Pick, Priority = nameof(Speed.Priority))]
 #endif
@@ -51,7 +51,7 @@ public struct Locomotion
 }
 
 #if TL_BASELINE
-[TimelineKind]
+[TimelineKind(Associative = false)]
 #else
 [TimelineKind(Combine = KindCombine.Sum)]
 #endif

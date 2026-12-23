@@ -1,3 +1,8 @@
+#if TLCORE21
+using NativeMemory = Tl.NativeAlloc;
+#else
+using NativeMemory = System.Runtime.InteropServices.NativeMemory;
+#endif
 using Tl.TestSupport;
 using Xunit;
 
@@ -177,6 +182,66 @@ public sealed unsafe class PlaybackImageTests
             }
         }
         Assert.Same(world, players.Library);
+    }
+
+    [Fact]
+    public void TheFirstRestoreOfAnImageThatNeedsMoreStorageAllocatesNoManagedMemory()
+    {
+        using var world = new TimelineWorld(Library());
+        using var players = new PlaybackTable(64, 2);
+        using var warm = new PlaybackImage();
+        using var image = new PlaybackImage();
+        for (var e = 0; e < players.EntityCapacity; e++) players.Start(e, (ushort)(1 + e % 6), (ushort)(e % 9));
+        players.Save(warm);
+        players.Save(image);
+        world.ApplyRequests(players);
+        world.Advance(players);
+        var expected = Digest(players);
+        Assert.Equal(0, First(warm, out _));
+        Assert.Equal(0, First(image, out var digest));
+        Assert.Equal(expected, digest);
+
+        long First(PlaybackImage from, out ulong digest)
+        {
+            using var target = new PlaybackTable(64, 2);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            target.Restore(from);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            world.ApplyRequests(target);
+            world.Advance(target);
+            digest = Digest(target);
+            return allocated;
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(300)]
+    public void ReservingAnyNumberOfBlocksKeepsTheirOrderAndAllocatesNoManagedMemory(int blocks)
+    {
+        using var image = new PlaybackImage();
+        image.Begin(true);
+        image.Of(1);
+        image.End();
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            image.Begin(false, true);
+            for (var i = 0; i < blocks; i++) if (image.Acquire((nuint)(8 + 64 * i)) != null) Assert.Fail("reserving returned a block");
+            image.Begin(false);
+            for (var i = 0; i < blocks - pass; i++)
+            {
+                var block = (byte*)image.Acquire((nuint)(8 + 64 * i));
+                if (new ReadOnlySpan<byte>(block, 8 + 64 * i).ContainsAnyExcept((byte)0)) Assert.Fail("a reserved block is not empty");
+                new Span<byte>(block, 8 + 64 * i).Fill(0xA5);
+                NativeMemory.AlignedFree(block);
+            }
+            image.ReleaseReservations();
+        }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Throws<InvalidOperationException>(() => { image.Acquire(8); });
     }
 
     [Fact]
@@ -404,7 +469,7 @@ public sealed unsafe class PlaybackImageTests
         var before = Digest(target);
 
         Assert.Throws<InvalidOperationException>(() => target.Restore(image));
-        Assert.Null(typeof(PlaybackImage).GetField("_allocations", fields)!.GetValue(image));
+        Assert.True(System.Reflection.Pointer.Unbox(typeof(PlaybackImage).GetField("_allocations", fields)!.GetValue(image)!) == null);
         Assert.Equal(before, Digest(target));
     }
 

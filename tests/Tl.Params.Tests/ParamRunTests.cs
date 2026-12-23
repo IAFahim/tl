@@ -138,7 +138,7 @@ public sealed unsafe class ParamRunTests
         Assert.Equal(3u, BitConverter.ToUInt32(chained.Bytes, 4));
         Assert.Equal(9, chained.Chained.Count);
         var withParams = Run(chained.Bytes, Rows, out var facts);
-        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=True Ring:bound=True,spans=False,pulses=True Toll:bound=False,spans=False,pulses=True dense=True denseBound=False", facts);
+        Assert.Equal("Lift:bound=True,spans=True,pulses=False Sway:bound=False,spans=True,pulses=False Hop:bound=True,spans=False,pulses=True Ring:bound=True,spans=False,pulses=True Toll:bound=False,spans=False,pulses=True dense=True denseBound=True", facts);
         foreach (var profile in new[] { Goblin, Player50, Player80 })
         {
             var rebaked = ParamPack.Pack(Project, Game, profile.Rebake);
@@ -229,6 +229,143 @@ public sealed unsafe class ParamRunTests
                 var b = four[step][e];
                 Assert.True(a.Bits == b.Bits && a.Marks == b.Marks && BitConverter.SingleToInt32Bits(a.Angle) == BitConverter.SingleToInt32Bits(b.Angle), $"entity {e} step {step}: one thread {a.Angle}/{a.Marks}, workers {b.Angle}/{b.Marks}");
             }
+    }
+
+    sealed class Twin : IDisposable
+    {
+        const int Rows = 70;
+        readonly TimelineWorld _world;
+        readonly PlaybackTable _players;
+        readonly KindStore _kinds;
+        readonly ParamTable _table;
+        readonly int[] _layouts;
+        readonly Events<float> _leans = new(64);
+        readonly Events<int> _marks = new(64);
+        readonly Pose[] _poses = new Pose[Rows];
+        public int Packed;
+
+        public Twin(byte[] library, bool exact)
+        {
+            _world = new TimelineWorld(library);
+            _players = new PlaybackTable(Rows, 2);
+            _kinds = new KindStore(_world, _players);
+            if (exact) typeof(KindStore).GetField("DenseEnabled", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(_kinds, false);
+            _table = new ParamTable(_world.ParamCount, 6, Rows);
+            _players.Params = _table.Rows;
+            _layouts = [0, .. new[] { Player50, Player80 }.Select(p => _table.AddLayout(p.Row.Keys.Select(n => (ushort)_world.ParamOf(n)).ToArray()))];
+        }
+
+        void Bind(Random random)
+        {
+            for (var n = random.Next(8) == 0 ? random.Next(1, 6) : 0; n > 0; n--)
+            {
+                var e = random.Next(Rows);
+                var kind = random.Next(3);
+                _table.SetLayout(e, _layouts[kind]);
+                if (kind == 0) continue;
+                var row = kind == 1 ? Player50.Row : Player80.Row;
+                var values = _table.ValuesOf(e);
+                var slot = 0;
+                foreach (var value in row.Values) values[slot++] = value + (value > 100 ? 0 : random.Next(2));
+            }
+        }
+
+        public string Step(int seed)
+        {
+            var random = new Random(seed);
+            Bind(random);
+            for (var n = random.Next(6); n > 0; n--)
+            {
+                var e = random.Next(Rows);
+                var timeline = (ushort)random.Next(1, 4);
+                switch (random.Next(9))
+                {
+                    case 0: _players.Stop(e, timeline); break;
+                    case 1: _players.Seek(e, timeline, (ushort)random.Next(60)); break;
+                    case 2: _players.Reverse(e, timeline, random.Next(2) == 0); break;
+                    case 3: _players.SetSpeed(e, timeline, (ushort)(8 * random.Next(1, 7))); break;
+                    case 4: _players.Pause(e, timeline); break;
+                    case 5: _players.Resume(e, timeline); break;
+                    default: _players.Start(e, timeline, (ushort)(random.Next(3) == 0 ? random.Next(60) : 0)); break;
+                }
+            }
+            var forward = seed % 97 < 80;
+            _world.Tick(_players, forward);
+            Bind(random);
+            new Tl.Generated.TlAuto_Tl_Params_Tests().Run(_world, _players, forward);
+            new Posing { Leans = _leans.Writer, Marks = _marks.Writer }.Run(_world, _players, forward);
+            Fold(_poses, _leans, _marks);
+            for (var e = 0; e < Rows; e++) if (_players.Params.Header->Layouts[e] != 0 && _players.SystemView.IsDense(e)) Packed++;
+            var body = _kinds.Column<Body>();
+            var lines = new string[Rows];
+            for (var e = 0; e < Rows; e++) lines[e] = $"entity {e}: {Show((body[e], _poses[e]))}";
+            return string.Join("\n", lines);
+        }
+
+        public string Late(int bindAt, bool skip)
+        {
+            var text = new System.Text.StringBuilder();
+            var body = _kinds.Column<Body>();
+            for (var e = 0; e < Rows; e++) _players.Start(e, e % 3 == 0 ? Loop : Act, (ushort)(e * 2));
+            for (var step = 0; step < bindAt + 4; step++)
+            {
+                _world.Tick(_players);
+                if (step == bindAt)
+                    for (var e = 0; e < Rows; e++)
+                    {
+                        _table.SetLayout(e, _layouts[1 + e % 2]);
+                        var slot = 0;
+                        foreach (var value in (e % 2 == 0 ? Player50 : Player80).Row.Values) _table.ValuesOf(e)[slot++] = value;
+                    }
+                if (step != bindAt || !skip) new Tl.Generated.TlAuto_Tl_Params_Tests().Run(_world, _players, true);
+                for (var e = 0; e < Rows; e++) text.AppendLine($"step {step} entity {e}: {Show((body[e], default))}");
+            }
+            return text.ToString();
+        }
+
+        public void Dispose()
+        {
+            _leans.Dispose();
+            _marks.Dispose();
+            _table.Dispose();
+            _kinds.Dispose();
+            _players.Dispose();
+            _world.Dispose();
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void EntitiesWithValuesOfTheirOwnMatchThePerSlotRulesWhileLayoutsChange(int seed)
+    {
+        var library = ParamPack.Pack(Project, Game).Bytes;
+        using var fresh = new Twin(library, false);
+        using var exact = new Twin(library, true);
+        for (var step = 0; step < 700; step++)
+        {
+            string mine = fresh.Step(seed * 100_000 + step), its = exact.Step(seed * 100_000 + step);
+            if (mine == its) continue;
+            var (a, b) = mine.Split('\n').Zip(its.Split('\n')).First(static p => p.First != p.Second);
+            Assert.Fail($"step {step}: packed {a}\nper slot {b}");
+        }
+        Assert.True(fresh.Packed > 1000 && exact.Packed == 0, $"{fresh.Packed} steps of bound entities ran packed");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheFirstLayoutsMayComeBetweenATickAndItsSystem(bool skip)
+    {
+        var library = ParamPack.Pack(Project, Game).Bytes;
+        for (var bindAt = 2; bindAt < 24; bindAt++)
+        {
+            using var fresh = new Twin(library, false);
+            using var exact = new Twin(library, true);
+            Assert.Equal(exact.Late(bindAt, skip), fresh.Late(bindAt, skip));
+        }
     }
 
     [Fact]
