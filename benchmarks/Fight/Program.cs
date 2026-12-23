@@ -1,0 +1,70 @@
+using System.Globalization;
+#if FIGHT_FUSED
+using FightFused;
+#else
+using Fight;
+#endif
+
+return Run(args);
+
+static int Run(string[] args)
+{
+    var mode = args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal) ? args[0] : "measure";
+    var shapes = Arg("--shapes", "all") is var list && list == "all" ? Shape.All : list.Split(',').Select(Shape.Of).ToArray();
+    var without = Arg("--without", "").Split(',');
+    var options = new Options
+    {
+        Workers = Number("--workers", 1), Exact = args.Contains("--exact"),
+        WithoutHitStop = without.Contains("hitstop"), WithoutSpeed = without.Contains("speed"), WithoutHits = without.Contains("hits"),
+    };
+    var library = Library.Bake();
+    switch (mode)
+    {
+        case "verify": return Verify(library, shapes, options, Number("--steps", 1200));
+        case "trace": return Trace(library, shapes[0], options, Number("--steps", 600), Number("--show", -1));
+        default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, verify, census and trace.");
+    }
+
+    string Arg(string name, string fallback)
+    {
+        var at = Array.IndexOf(args, name);
+        return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback;
+    }
+
+    int Number(string name, int fallback) => int.Parse(Arg(name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
+}
+
+static int Verify(Library library, Shape[] shapes, Options options, int steps)
+{
+    var failed = false;
+    var at = new long[Phase.Count + 1];
+    foreach (var shape in shapes)
+    {
+        using var world = new FightWorld(library, shape, options);
+        using var exact = new FightWorld(library, shape, options with { Exact = true, Workers = 1 });
+        string? diff = null;
+        for (var i = 0; i < steps && diff == null; i++)
+        {
+            world.Run(at);
+            exact.Run(at);
+            diff = world.Differs(exact);
+        }
+        failed |= diff != null || world.Full || world.Dropped != 0;
+        Console.WriteLine($"verify shape={shape.Name} steps={world.Step} workers={options.Workers} hash={world.Hash():X16} dropped={world.Dropped} full={world.Full} {(diff == null ? "same" : "DIFFERENT: " + diff)}");
+    }
+    return failed ? 1 : 0;
+}
+
+static int Trace(Library library, Shape shape, Options options, int steps, int show)
+{
+    var at = new long[Phase.Count + 1];
+    using var world = new FightWorld(library, shape, options);
+    for (var i = 0; i < steps; i++)
+    {
+        world.Run(at);
+        Console.WriteLine($"{i} {string.Join(' ', world.ColumnList.Select((c, n) => $"{c.Name}={world.HashOf(n):X8}"))}");
+        if (Math.Abs(i - show) < 3) foreach (var order in world.LastOrders) Console.WriteLine($"  order {i} {order.Kind} {order.Fighter} {(order.Kind == OrderKind.Start ? library.TimelineNames[order.Value - 1] : order.Value)}");
+        if (i == show) for (var f = 0; f < shape.Fighters; f++) Console.WriteLine($"  {f} {string.Join(' ', world.ColumnList.Select((c, n) => $"{c.Name}={world.Show(n, f)}"))}");
+    }
+    return 0;
+}
