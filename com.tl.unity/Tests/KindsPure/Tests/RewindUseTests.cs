@@ -311,6 +311,121 @@ namespace KindPure
             StringAssert.Contains("exact=True", line);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ALibraryPublishedWhileLookingComesBackToThePresentFirst(bool sameLibrary)
+        {
+            const int rows = 20;
+            using var other = TlLibrary.FromBytes(sameLibrary ? s_library : PureControls.Library(true));
+            using var straightOther = TlLibrary.FromBytes(sameLibrary ? s_library : PureControls.Library(true));
+            using var straight = new Host(rows);
+            for (var t = 1; t <= 20; t++) straight.Tick();
+            Publish(straight, straightOther);
+            using var host = new Host(rows);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 20; t++) host.Tick();
+            host.Ask(TlRewindRequest.GoTo(6));
+            host.Tick();
+            Assert.IsTrue(host.Buffer.Looking);
+            Publish(host, other);
+            Assert.IsFalse(host.Buffer.Looking);
+            Assert.AreEqual(straight.Game.Hash(), host.Game.Hash());
+            for (var t = 0; t < 30; t++) Assert.AreEqual(straight.Tick(), host.Tick(), "tick " + t);
+            var seen = host.Game.Hash();
+            host.Ask(TlRewindRequest.Back(3));
+            host.Tick();
+            Assert.IsTrue(host.Buffer.Looking);
+            host.Ask(TlRewindRequest.Return());
+            host.Ask(TlRewindRequest.GoTo(host.Buffer.Latest));
+            Assert.AreEqual(straight.Tick(), host.Tick());
+            Assert.AreNotEqual(seen, host.Game.Hash());
+        }
+
+        static void Publish(Host host, TlLibrary library)
+        {
+            using var libraries = host.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            library.Publish(host.Entities, libraries.GetSingletonEntity());
+        }
+
+        [TestCase(300)]
+        [TestCase(500)]
+        public unsafe void AParameterTableReplacedWhileLookingIsNeverReadAgain(int count)
+        {
+            foreach (var resumes in new[] { false, true })
+            {
+                using var host = new Host(1);
+                var old = new global::Tl.ParamTable(3, 2, 300);
+                using var next = new global::Tl.ParamTable(3, 2, count);
+                using var libraries = host.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+                var kinds = libraries.GetSingleton<TimelineLibrary>().Kinds;
+                var holder = host.Entities.CreateEntity(typeof(TimelineParams));
+                host.Entities.SetComponentData(holder, TimelineParams.For(kinds, old.Rows));
+                var buffer = TlRewindBuffer.Create(host.Entities, 100);
+                for (var t = 1; t <= 20; t++)
+                {
+                    old.ValuesOf(t)[0] = t;
+                    host.Tick();
+                }
+                Assert.IsTrue(buffer.GoTo(host.Entities, 8));
+                host.Entities.SetComponentData(holder, TimelineParams.For(kinds, next.Rows));
+                old.Dispose();
+                if (count != 300)
+                {
+                    Assert.Throws<InvalidOperationException>(() => buffer.Return(host.Entities));
+                    Assert.IsFalse(buffer.GoTo(host.Entities, 6));
+                    Assert.IsTrue(buffer.Looking);
+                }
+                if (resumes || count != 300) buffer.Resume(host.Entities);
+                else
+                {
+                    buffer.Return(host.Entities);
+                    for (var t = 1; t <= 20; t++) Assert.AreEqual(t, next.ValuesOf(t)[0]);
+                }
+                Assert.IsFalse(buffer.Looking);
+                for (var t = 0; t < 10; t++)
+                {
+                    next.ValuesOf(5)[1] = 100 + t;
+                    host.Tick();
+                }
+                Assert.IsTrue(buffer.GoTo(host.Entities, buffer.Latest - 2));
+                Assert.AreEqual(107, next.ValuesOf(5)[1]);
+                buffer.Return(host.Entities);
+                Assert.AreEqual(109, next.ValuesOf(5)[1]);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AWorldThatGoesAwayTakesItsBufferWithIt(bool looks)
+        {
+            for (var n = 0; n < 5; n++)
+            {
+                using var host = new Host(10);
+                var entity = host.Entities.CreateEntity(typeof(TlRewind));
+                host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+                for (var t = 1; t <= 12; t++) host.Tick();
+                if (!looks) continue;
+                host.Ask(TlRewindRequest.GoTo(4));
+                host.Tick();
+                Assert.IsTrue(host.Buffer.Looking);
+            }
+        }
+
+        [Test]
+        public void TicksPlayedInThePastAreUndoneByAReturn()
+        {
+            using var host = new Host(20);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            for (var t = 1; t <= 15; t++) host.Tick();
+            var present = host.Game.Hash();
+            Assert.IsTrue(buffer.GoTo(host.Entities, 14));
+            for (var n = 0; n < 6; n++) host.Game.Step(true);
+            host.Entities.CompleteAllTrackedJobs();
+            buffer.Return(host.Entities);
+            Assert.AreEqual(present, host.Game.Hash());
+        }
+
         [Test]
         public unsafe void TheParameterTableGoesBackToo()
         {

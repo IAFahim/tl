@@ -132,7 +132,8 @@ buffer.Again(entityManager, shot.Tick, () => Step(inputs[tick++]));
 - Components that tl doesn't change and you don't name with `Keep`, managed components and shared components.
 - `DestroyEntity`. Use `TlDestroy`.
 - `TimelineEvent<T>` buffers are empty while you look at the past. Events are raised again when you play on from there.
-- Publishing another library starts the buffer again. It holds nothing from before that.
+- Publishing another library starts the buffer again. It holds nothing from before that. If you publish while you look at the past, the world comes back to the present first, exactly as it was, and then takes the new library. This differs from plain .NET, where the world stays in the past until you call `Return` or `Resume`: in Unity a publish rewrites the playbacks of every entity, so the present has to be there when it happens.
+- Replacing the parameter table while you look at the past: when the new table has the same size, `Return` writes the present's values into it. When it has another size, the present can't be brought back. `Return` throws and `GoTo` returns `false`. Call `Resume` to play on from the tick you look at. A library published at that moment does this for you.
 - An entity that is born again when you play the ticks again is a new `Entity`. Don't keep the old one in your input.
 - Changes you make after a fixed step count as part of the next one.
 

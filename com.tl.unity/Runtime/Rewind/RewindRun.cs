@@ -165,6 +165,12 @@ namespace Tl.Unity
             Compare(manager, world, false);
         }
 
+        static bool Fits(RewindWorld* world)
+        {
+            var header = world->Params.IsEmptyIgnoreFilter ? null : world->Params.GetSingleton<TimelineParams>().Rows.Header;
+            return header == null ? world->Layouts.Count == 0 : header->Count == world->Layouts.Count && header->Stride * sizeof(int) == world->Values.Size;
+        }
+
         internal static void Bind(RewindWorld* world)
         {
             var header = world->Params.IsEmptyIgnoreFilter ? null : world->Params.GetSingleton<TimelineParams>().Rows.Header;
@@ -241,6 +247,16 @@ namespace Tl.Unity
             return world->Job = frame.Schedule(job);
         }
 
+        internal static void ComeBack(EntityManager manager)
+        {
+            using var open = manager.CreateEntityQuery(ComponentType.ReadOnly<TlRewindBuffer>());
+            if (open.IsEmptyIgnoreFilter) return;
+            var world = open.GetSingleton<TlRewindBuffer>().World;
+            if (!world->Looking) return;
+            if (Fits(world)) GoTo(manager, world, world->Latest);
+            else Resume(manager, world);
+        }
+
         internal static bool GoTo(EntityManager manager, RewindWorld* world, long asked)
         {
             manager.CompleteAllTrackedJobs();
@@ -248,6 +264,15 @@ namespace Tl.Unity
             if (asked < world->Oldest || asked > world->Latest) return false;
             var tick = (int)asked;
             if (IsStale(world)) return tick == world->Latest && !world->Looking;
+            if (world->Looking)
+            {
+                if (!Fits(world))
+                {
+                    if (tick != world->Latest) return false;
+                    throw new InvalidOperationException("The parameter table was replaced by one of another size while the world showed the past, so the present can't be brought back. Call Resume to play on from the tick you look at.");
+                }
+                Bind(world);
+            }
             if (!world->Looking)
             {
                 Bind(world);
@@ -383,6 +408,7 @@ namespace Tl.Unity
         {
             if (!world->Looking) return;
             manager.CompleteAllTrackedJobs();
+            Bind(world);
             var tick = world->Now;
             new RewindCutJob { World = world, Tick = tick }.Schedule(world->BlockCount, 4).Complete();
             for (var later = tick + 1; later <= world->Latest; later++) world->Drop(world->FrameOf(later));
@@ -390,7 +416,7 @@ namespace Tl.Unity
             world->Values.Cut(world, tick);
             world->Layouts.Cut(world, tick);
             world->Forget();
-            (world->Latest, world->Looking) = (tick, false);
+            (world->Latest, world->Oldest, world->Looking) = (tick, Math.Min(world->Oldest, tick), false);
             for (var i = 0; i < world->BlockCount; i++)
             {
                 var block = world->Blocks[i];
