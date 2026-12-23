@@ -93,6 +93,6 @@ A tick stores the old value of what changed in it, and nothing else. A playback 
 
 ## How it is tested
 
-`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 56 bugs one at a time and checks that the tests notice each one.
+`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 57 bugs one at a time and checks that the tests notice each one. Four of them change no result, and the script says why.
 
 In Unity, add the `TlRewind` component instead. See [Rewind and speed](https://github.com/IAFahim/tl.unity/blob/main/com.tl.unity/Documentation~/REWIND-AND-SPEED.md) in com.tl.unity.
