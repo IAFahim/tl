@@ -3,7 +3,7 @@
 Tl plays timelines on entities with Burst `ISystem`s over unmanaged data. A designer builds the timelines in Unity's own Timeline window;
 a coder writes a clip struct, a kind and a track. There is no extra file, asset, menu step or generated file to keep.
 
-Tested on the newest Unity 7 editor (7000.0.0a22 or newer, the version CI runs) with Entities 7.0.0, Entities Graphics 7.0.0, Timeline and URP.
+The package needs Unity 7000.0.0a22 or newer. CI tests it on 7000.0.0b2 with Entities 7.0.0, Entities Graphics 7.0.0, Timeline and URP.
 
 Other guides:
 
@@ -121,13 +121,13 @@ What each piece is:
 | `[TlKind]` | how values from overlapping clips combine (`Combine`) and where the result goes (`Apply`, into your own `IComponentData`). |
 | `ITlTrack<TClip>` + `[Feeds]` | evaluates one clip at the current tick. `TlFrame` gives `Clip`, `Tick`, `ClipLength`, `WithinClip`, `Progress` (0 to 1). |
 | `ITlBaker<TClip>` | optional: components the object needs because it plays this clip. Runs once per clip. `AddComponent`/`AddBuffer` add once; `AddBlob` and `AddComponent(value)` keep the first value and warn only when a later clip sets a different one. Without it, the components written by `Apply` are added anyway. |
-| `TlSimulationGroup` | the fixed-step group Tl ticks in (60 ticks per second by default, `Project Settings > Tl`). `OrderLast` runs after the kinds were applied. |
+| `TlSimulationGroup` | the fixed-step group Tl ticks in. The rate is always 60 ticks per second (`Project Settings > Tl` shows it), so leave the Entities fixed step at 60. `OrderLast` runs after the kinds were applied. |
 
-A kind’s default inline capacity divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` sets the capacity explicitly. Editing a timeline never compiles code.
+A kind’s default inline capacity divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` with `n` of 1 or more sets the capacity explicitly. Editing a timeline never compiles code.
 
 ## 3. The designer's part
 
-1. Project window > `Create > Tl > Timeline` (or Unity's own Timeline asset; set its frame rate to the tick rate).
+1. Project window > `Create > Tl > Timeline` (or Unity's own Timeline asset; set its frame rate to 60, the tick rate. The asset's **Tl** section has a button for it).
 2. Open it in `Window > Sequencing > Timeline`, click **+** > **Force**. Right-click the track > **Add Tl Clip**. Set Direction, Strength
    and the Falloff curve in the Inspector.
 3. In a SubScene, add a **Playable Director** to an object, drag the timeline into **Playable**, tick **Play On Awake**.
@@ -209,15 +209,17 @@ public partial struct StartDashWhenFar : IJobEntity
 
 - `requests.Start(timeline, atTick)`, `Stop(timeline)`, `Pause(timeline)`, `Resume(timeline)`, `Seek(timeline, tick)`,
   `Reverse(timeline, on)`, `SetSpeed(timeline, sixteenths)`, the channel verbs, `StopAll()` and `Reset()`. A paused timeline holds its
-  tick; its clips stay active. `timeline` is a `TlTimeline` or a library id (`ushort`); `TlLibrary.Find(name)` gives the id of a
+  tick; its clips do not end, but its kinds get nothing until `Resume`. `timeline` is a `TlTimeline` or a library id (`ushort`); `TlLibrary.Find(name)` gives the id of a
   timeline by its own name on the main thread, and `TlLibraryIndex.IdOf(name)` (the singleton, Burst-safe) or
-  `requests.Start(in index, "Hurt")` does the same inside a job (it returns false when no loaded timeline has that name). The verbs and their argument order are the ones of tl's .NET `PlaybackTable` (entity first): the README's
-  chapter 8.4 shows them side by side.
+  `requests.Start(in index, "Hurt")` does the same inside a job (it returns false when no loaded timeline has that name).
+  The verbs and their argument order are the ones of tl's .NET `PlaybackTable`, which takes the entity first: the README's chapter 8.4
+  shows them side by side.
 - Any system can send a verb to another entity: write that entity's buffer through a `BufferLookup<TimelineRequest>` from a job
   scheduled single-threaded, or through an `EntityCommandBuffer` that plays back before the next tick. The request applies on the next
   tick. A job that reads this step's `TimelineEvent<T>` buffers belongs in `TlSimulationGroup` with `OrderLast = true`.
-- A timeline named in a clip field is added to the object automatically. A timeline the object cannot play is dropped with one warning:
-  get it in a baker with `TlBaking.GetTimeline` (that adds it to the library), or drag it into **Also Plays**.
+- A timeline named in a clip field is added to the object automatically. Code can start any timeline of the loaded library on any object;
+  kinds the object does not have yet are added on the first start. A timeline that is not in the library is dropped with one warning:
+  get it in a baker with `TlBaking.GetTimeline` (that adds it to the library), or drag it into **Also Plays** on any object.
 - `TimelineId` fields in clips (for Tl's own clip logic) are written as library ids when the library is assembled.
 - The Control demo in the Force demo sample (`Tl > Samples > Build Control Demo`) runs exactly this code.
 
@@ -228,7 +230,7 @@ public partial struct StartDashWhenFar : IJobEntity
 | bake | `TlDirectorBaker` (Editor) | one blob per timeline on the director's entity, kind buffers and your components; incremental with `DependsOn` |
 | load | `TlLibrarySystem`, `TlTimelineRegisterSystem` (Initialization) | the library is assembled from the loaded blobs; nothing per frame once registered |
 | start | `TlPlayOnAwakeSystem` | Play On Awake and Initial Time |
-| tick | `TlRequestResolveSystem`, `TimelineKindTickSystem` (Burst) | requests, one tick per fixed step, pulse entries; live spans are read from the library's shared table |
+| tick | `TlRequestResolveSystem`, `TlKindReachSystem`, `TimelineKindTickSystem` (Burst) | requests, missing kind components, one tick per fixed step, pulse entries; live spans are read from the library's shared table |
 | apply | generated `TlKindSystem<...>` (Burst jobs) | `Combine` then `Apply` into your components |
 | yours | anything in `TlSimulationGroup` | here `ForceSystem` |
 
@@ -243,15 +245,15 @@ The tick path allocates nothing (0 B per warm frame) and holds no managed refere
 | Timeline Tl section | No Tl tracks yet. In the Timeline window click + and pick a Tl track. | |
 | Console, baking | Another clip on Cube already sets ForceFalloff with a different value. Only the first is kept on the object. | make the values equal or split the objects |
 | Console, Play | the change to timeline 'Push' adds or removes a type of track ... the earlier version keeps playing. | stop and press Play again |
-| Console, Play | code asked an object to play a timeline it cannot play. | get it with `TlBaking.GetTimeline` in a baker, or add it to Also Plays |
+| Console, Play | code asked an object to play a timeline that is not in the loaded library. | get it with `TlBaking.GetTimeline` in a baker, or add it to Also Plays on any object |
 | Console, on import | The Force demo cube lives in a SubScene ... Built-in Render Pipeline ... | use a URP project |
 
 ## 7. Tests and players
 
 - `eng/test-com-tl-unity.sh` runs the package's EditMode and PlayMode tests (both pinned hashes, Burst, live edit, preview, control).
 - The Force demo sample carries its own PlayMode and Edit mode tests (push 4.0333 m, live edit, scrub preview, Control demo).
-- IL2CPP and CoreCLR players: the **Kinds IL2CPP player** sample prints both pinned hashes; the Force demo runs in a player as is.
-- **Deterministic frame recorder** (`Tl.Unity.Editor.TlFrameRecorder`): sets `Time.captureFramerate` from `TlProjectSettings.instance.TicksPerSecond` so every frame advances one Tl tick, writing `ticks.csv` (`frame,tick,x,y,z`, invariant 4 decimals) and `tick_XXXX.png` images (clearing old files first).
+- IL2CPP and CoreCLR players: the **Kinds IL2CPP player** sample prints both pinned hashes and needs the package tests (`testables`); the Force demo runs in a player as is.
+- **Deterministic frame recorder** (`Tl.Unity.Editor.TlFrameRecorder`): sets `Time.captureFramerate` to the tick rate (`TlBaking.TicksPerSecond`, 60) so every frame advances one Tl tick, writing `ticks.csv` (`frame,tick,x,y,z`, invariant 4 decimals) and `tick_XXXX.png` images (clearing old files first).
   - Menu: **Tools > Tl > Record Frames** records the open scene (survives Play-mode domain reload via `SessionState`; exits Play mode when finished and resets `Time.captureFramerate = 0` on completion, error, or early exit).
   - Command line (run without `-quit`): `Unity -batchmode -projectPath <p> -executeMethod Tl.Unity.Editor.TlFrameRecorder.RecordFromCommandLine -tlRecordScene <Assets/...unity> -tlRecordFrames 240 [-tlRecordEvery 2] [-tlRecordOut <dir>] [-tlRecordWidth 1280 -tlRecordHeight 720]` (exits `0` on success, `1` on error).
   - Defaults (`TlFrameRecorder.Settings`): open scene, `Every = 2`, `1280 x 720`, output `Logs/TlFrames/<scene name>`, `Camera.main`.
