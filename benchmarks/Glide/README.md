@@ -1,6 +1,6 @@
 # Kind-free lazy tick benchmark
 
-This measures `TimelineWorld.Advance` on a `PlaybackTable` with lazy slot ticks on (horizon limit 1 to 255) or off (limit 0), with 1,000 looping definitions, varied timeline IDs and phases, native playback buffers and one caller. With the last argument `system` each tick also runs a generated `[TimelineSystem]` with one `OnClipStart` consumer over every slot before `Advance`, and the hash includes the clip starts it counted. It does not measure kind evaluation or Unity's integrated tick. The verdict and the numbers are in `docs/PERF-GLIDE.md`.
+This measures `TimelineWorld.Advance` on a `PlaybackTable` with lazy slot ticks on (horizon limit 1 to 255) or off (limit 0), with 1,000 looping definitions, varied timeline IDs and phases, native playback buffers and one caller. With the last argument `system` each tick also runs a generated `[TimelineSystem]` with one `OnClipStart` consumer over every slot before `Advance`, and the hash includes the clip starts it counted. It does not measure kind evaluation or Unity's integrated tick. The numbers are in `docs/performance.md` and the rules in `docs/playback-control.md`, both under lazy ticks and timelines without kinds.
 
 Build against one runtime asset and bake a shared fixture:
 

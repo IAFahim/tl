@@ -1,0 +1,415 @@
+{
+ "engine": "ac7b62e6b3ec46514e57177dc50e373141517d4c",
+ "date": "2026-12-24",
+ "machine": "OPPO CPH2819, 8 cores",
+ "os": "Android OS 17",
+ "host": "tl.unity `5ab2d6ff`, Unity 7000.0.0a23 with IL2CPP and Burst",
+ "command": "`eng/fight` of tl.unity at `2b40d09d`",
+ "runs": 3,
+ "steps": 1200,
+ "checks": 12,
+ "rows": [
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.056771,
+   "p99Ms": 0.081782,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.072552,
+   "p99Ms": 0.118406,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.070677,
+   "p99Ms": 0.107295,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.092683,
+   "p99Ms": 0.143181,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.112709,
+   "p99Ms": 0.189116,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.102318,
+   "p99Ms": 0.168652,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.078542,
+   "p99Ms": 0.107084,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.087812,
+   "p99Ms": 0.148404,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.079115,
+   "p99Ms": 0.109225,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.097553,
+   "p99Ms": 0.141458,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.114271,
+   "p99Ms": 0.161667,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.104063,
+   "p99Ms": 0.147925,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.203516,
+   "p99Ms": 0.240945,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.235052,
+   "p99Ms": 0.283387,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.154896,
+   "p99Ms": 0.214056,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 4,
+   "medianMs": 0.164583,
+   "p99Ms": 0.208092,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 4,
+   "medianMs": 0.253204,
+   "p99Ms": 0.351475,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 4,
+   "medianMs": 0.159636,
+   "p99Ms": 0.217572,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.682344,
+   "p99Ms": 0.798649,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.57737,
+   "p99Ms": 0.707144,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.377214,
+   "p99Ms": 0.462218,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 0.331745,
+   "p99Ms": 0.417722,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 0.423646,
+   "p99Ms": 0.518283,
+   "managedBytes": -1
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 0.246355,
+   "p99Ms": 0.29949,
+   "managedBytes": -1
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.337891,
+   "p99Ms": 0.665972
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.454375,
+   "p99Ms": 1.648594
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.4375,
+   "p99Ms": 0.805694
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.486459,
+   "p99Ms": 1.096615
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.422448,
+   "p99Ms": 0.743906
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 4,
+   "medianMs": 0.450312,
+   "p99Ms": 1.038802
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.461823,
+   "p99Ms": 0.843021
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.545365,
+   "p99Ms": 2.258489
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.525,
+   "p99Ms": 1.038281
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.684323,
+   "p99Ms": 2.635469
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.471563,
+   "p99Ms": 0.928594
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 4,
+   "medianMs": 0.585886,
+   "p99Ms": 2.011041
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 2.570677,
+   "p99Ms": 3.255938
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 1.407553,
+   "p99Ms": 2.480156
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 2.122292,
+   "p99Ms": 3.173739
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 1.630365,
+   "p99Ms": 2.543698
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 1.587187,
+   "p99Ms": 2.256146
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 4,
+   "medianMs": 1.03974,
+   "p99Ms": 1.855364
+  }
+ ]
+}
