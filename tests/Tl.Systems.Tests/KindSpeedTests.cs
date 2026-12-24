@@ -83,8 +83,8 @@ public sealed unsafe class KindSpeedTests
         stat->SetEnabled(0, false);
         players.Start(0, 1);
         world.Tick(players);
-        Assert.Equal(1, damage->Length[0]);
-        Assert.Equal(0, stat->Length[0]);
+        Assert.Equal(1, damage->LengthOf(0));
+        Assert.Equal(0, stat->LengthOf(0));
         movement.Run(world, players, true);
         vitals.Run(world, players, true);
         Assert.Equal(0, stamina[0].Value);
@@ -96,8 +96,8 @@ public sealed unsafe class KindSpeedTests
             stat->SetEnabled(0, true);
             world.Tick(players);
             _ = kinds.PulseHitsOf(kinds.IndexOf("KindGame.StatChange"));
-            Assert.Equal(0, damage->Length[0]);
-            Assert.Equal(1, stat->Length[0]);
+            Assert.Equal(0, damage->LengthOf(0));
+            Assert.Equal(1, stat->LengthOf(0));
             movement.Run(world, players, true);
             Assert.Equal(9, stamina[0].Value);
         }
@@ -116,7 +116,7 @@ public sealed unsafe class KindSpeedTests
             {
                 for (var step = 0; step < 3; step++) world.Tick(players, false);
                 _ = kinds.PulseHitsOf(kinds.IndexOf("KindGame.StatChange"));
-                Assert.Equal(1, stat->Length[0]);
+                Assert.Equal(1, stat->LengthOf(0));
                 Assert.Equal(0, stat->Provenance(0, 0).Tick);
                 Assert.Equal(-1, stat->Provenance(0, 0).Direction);
                 movement.Run(world, players, false);

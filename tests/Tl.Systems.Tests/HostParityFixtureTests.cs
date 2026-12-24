@@ -109,8 +109,8 @@ public sealed class HostParityFixtureTests
                     }
                     else
                     {
-                        new Tl.Generated.TlAuto_Tl_Unity_ParityGame { C0_Stage = stage }.Run(world, players, forward);
-                        new Tl.Generated.TlAuto_Tl_Unity_ParityPack { C0_Screen = screen }.Run(world, players, forward);
+                        new Tl.Generated.TlAuto_Tl_Unity_ParityGame { Stage = stage }.Run(world, players, forward);
+                        new Tl.Generated.TlAuto_Tl_Unity_ParityPack { Screen = screen }.Run(world, players, forward);
                     }
                     result[t] = Convert.ToHexString(MemoryMarshal.AsBytes<ParityPack.Screen>(screen));
                 }

@@ -58,7 +58,7 @@ sealed unsafe class FightWorld : IDisposable
     public ReadOnlySpan<Order> LastOrders => new(_orders.Items, _orders.Count);
     public ref readonly Tally Tally => ref _brain.Tally;
     public long Dropped => Players.DroppedStarts + Kinds.DroppedPulses;
-    public bool Full => _orders.Count == _orders.Capacity;
+    public bool Full => _orders.Full;
 
     public FightWorld(Library library, Shape shape, Options options)
     {
@@ -180,9 +180,9 @@ sealed unsafe class FightWorld : IDisposable
     {
         var all = new Tl.Generated.TlAuto_Kinds
         {
-            C0_Animated = new(_rows.Animations, Fighters), C1_Body = new(_rows.Bodies, Fighters), C2_Boons = new(_rows.Blessings, Fighters), C3_Purse = new(_rows.Purses, Fighters),
-            C4_Weapon = new(_rows.Weapons, Fighters), C5_Guarded = new(_rows.Guards, Fighters), C6_Glow = new(_rows.Glows, Fighters), C7_Health = new(_rows.Healths, Fighters),
-            C8_Heard = new(_rows.Sounds, Fighters), E0_Cue = _cues.Writer, E1_Openings = _windows.Writer,
+            Animated = new(_rows.Animations, Fighters), Body = new(_rows.Bodies, Fighters), Boons = new(_rows.Blessings, Fighters), Purse = new(_rows.Purses, Fighters),
+            Weapon = new(_rows.Weapons, Fighters), Guarded = new(_rows.Guards, Fighters), Glow = new(_rows.Glows, Fighters), Health = new(_rows.Healths, Fighters),
+            Heard = new(_rows.Sounds, Fighters), Cue = _cues.Writer, Openings = _windows.Writer,
         };
         if (_workers == null) all.Run(World, Players, true);
         else all.Run(World, Players, true, _workers);

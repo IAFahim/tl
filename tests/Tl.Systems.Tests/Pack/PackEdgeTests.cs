@@ -255,7 +255,7 @@ public sealed class PackEdgeTests
         {
             Pair(players);
             Pair(players);
-        }, static twice => (world, players) => new Tl.Generated.TlAuto_Tl_Systems_Tests { C0_Twice = twice }.Run(world, players));
+        }, static twice => (world, players) => new Tl.Generated.TlAuto_Tl_Systems_Tests { Twice = twice }.Run(world, players));
 
     [Fact]
     public void AnApplyOrAnIdleThatCountsRunsInEntityOrder()
@@ -263,38 +263,6 @@ public sealed class PackEdgeTests
         {
             for (var e = 0; e < Rows; e += 3) players.Start(e, (ushort)(1 + (e & 1)), (ushort)(e % 9));
         }, static turns => (world, players) => new TurnSystem { Turns = turns }.Run(world, players));
-
-    [Fact]
-    public unsafe void ASystemOfAnEarlierVersionThatJoinsLeavesNoEntityPacked()
-    {
-        var library = Grains();
-        var texts = new string[2];
-        for (var arm = 0; arm < 2; arm++)
-        {
-            using var world = new TimelineWorld(library);
-            using var players = new PlaybackTable(Rows, 4);
-            using var kinds = new KindStore(world, players) { DenseEnabled = arm == 1 };
-            var tight = new Tight[Rows];
-            var text = new StringBuilder();
-            Pair(players);
-            for (var step = 0; step < 24; step++)
-            {
-                world.Tick(players);
-                if (step == 10)
-                {
-                    Assert.Equal(arm == 1, kinds.PackedEntities > 0);
-                    kinds.Join("Tl.Systems.Tests.Edges.Grain", sizeof(int), "", 0, out _);
-                }
-                if (step >= 10) Assert.Equal(0, kinds.PackedEntities);
-                new GrainSystem { Tight = tight, Shared = new Shared[Rows] }.Run(world, players);
-                text.Append(Convert.ToHexString(MemoryMarshal.AsBytes<Tight>(tight)));
-                _ = players.SystemPlaying;
-                for (var e = 0; e < Rows; e++) text.Append(' ').Append(players.SlotsOf(e)[0].Tick);
-            }
-            texts[arm] = text.ToString();
-        }
-        Assert.Equal(texts[0], texts[1]);
-    }
 
     [Fact]
     public void WorkersMayStepPlaybacksWhileOthersTakeTheirFirstSpeed()

@@ -11,7 +11,7 @@ This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer
 
 ## In .NET
 
-The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs.
+The package is on NuGet from `5.0.0` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs.
 
 ```sh
 dotnet add package Tl.CSharp --prerelease
@@ -209,4 +209,4 @@ A tick stores the old value of what changed in it, and nothing else. A playback 
 
 ## How it is tested
 
-`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 65 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.
+`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 90 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.

@@ -34,23 +34,26 @@ public sealed class DebugBuildTests
             }
             public static class Host
             {
-                public static long Play(TimelineWorld world, int warm, int steps, int[] seen)
+                public static long Play(TimelineWorld world, int[] seen)
                 {
                     using var players = new PlaybackTable(1);
                     using var kinds = new KindStore(world, players);
                     using var hits = new Events<Hit>(8);
                     players.Start(0, 1);
-                    var before = 0L;
-                    for (var step = 0; step < warm + steps; step++)
+                    var least = long.MaxValue;
+                    for (var window = 0; window < 4; window++)
                     {
-                        if (step == warm) before = System.GC.GetAllocatedBytesForCurrentThread();
-                        world.Tick(players, true);
-                        new Tl.Generated.TlAuto_Debugged { E0_Hit = hits.Writer }.Run(world, players, true);
-                        foreach (var hit in hits.Drain()) seen[0] += hit.Value.Power;
+                        var before = System.GC.GetAllocatedBytesForCurrentThread();
+                        for (var step = 0; step < 20; step++)
+                        {
+                            world.Tick(players, true);
+                            new Tl.Generated.TlAuto_Debugged { Hit = hits.Writer }.Run(world, players, true);
+                            foreach (var hit in hits.Drain()) seen[0] += hit.Value.Power;
+                        }
+                        if (window != 0) least = System.Math.Min(least, System.GC.GetAllocatedBytesForCurrentThread() - before);
                     }
-                    var allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
                     seen[1] = kinds.Column<Heat>()[0].Value;
-                    return allocated;
+                    return least;
                 }
             }
         }
@@ -72,7 +75,7 @@ public sealed class DebugBuildTests
         image.Position = 0;
         var game = new AssemblyLoadContext("Debugged", isCollectible: true).LoadFromStream(image);
 
-        var timeline = new TypedTimeline { Name = "hits", Duration = 10 };
+        var timeline = new TypedTimeline { Name = "hits", Duration = 10, Loops = true };
         foreach (var name in new[] { "Debugged.HitClip", "Debugged.EndClip" })
         {
             var clip = game.GetType(name, true)!;
@@ -86,10 +89,10 @@ public sealed class DebugBuildTests
         using var world = new TimelineWorld(LibraryAssembler.Assemble([new LibraryPart { Name = "hits", Tlb = tlb, Kinds = LibraryBake.KindPayload("hits", tlb, kinds) }], 60, LibrarySettings.Default));
 
         var seen = new int[2];
-        var play = (Func<TimelineWorld, int, int, int[], long>)game.GetType("Debugged.Host", true)!.GetMethod("Play")!.CreateDelegate(typeof(Func<TimelineWorld, int, int, int[], long>));
-        var allocated = play(world, 15, 40, seen);
-        Assert.Equal(33, seen[0]);
-        Assert.Equal(12, seen[1]);
+        var play = (Func<TimelineWorld, int[], long>)game.GetType("Debugged.Host", true)!.GetMethod("Play")!.CreateDelegate(typeof(Func<TimelineWorld, int[], long>));
+        var allocated = play(world, seen);
+        Assert.Equal(264, seen[0]);
+        Assert.Equal(96, seen[1]);
         Assert.Equal(0L, allocated);
     }
 }

@@ -11,7 +11,7 @@ public sealed partial class TwoAssemblyTests
     static Assembly HostFeedingTimes(int times)
     {
         var built = Assemblies.Value;
-        const string feed = "new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, forward);";
+        const string feed = "new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, forward);";
         var source = HostSource.Replace("if (feedFirst) " + feed, "if (feedFirst) { " + string.Concat(Enumerable.Repeat(feed + " ", times)) + "}");
         Assert.NotEqual(HostSource, source);
         var parse = new CSharpParseOptions(LanguageVersion.Latest);

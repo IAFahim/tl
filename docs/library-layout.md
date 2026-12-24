@@ -267,7 +267,7 @@ Per kind `K`, over the library's timelines:
 - `S(K)`: largest `m(T, K)` among timelines without a channel, times `stackDepth`.
 - Worst case `C(K) + S(K)`; kinds that accept pulses add
   `max p(T, K) x (channelCount + stackDepth) + gamePulses`.
-- Capacity: `inline` when set, else `min(worst, floor(maxInlineBytes / entryBytes))`.
+- Capacity: `inline` when set, else `min(worst, floor(maxInlineBytes / entryBytes))`. Unity sizes its buffers with it. The .NET host keeps no room for entries that aren't there and doesn't read it.
 - Entry bytes: `8` for span-only kinds, else `8 + align4(sizeof(value))`. A
   kind group's entry is `12 + align4(largest pulse value)`, and its worst case
   is the sum of its members'.

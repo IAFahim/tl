@@ -216,14 +216,14 @@ public sealed class PrecombineTests
                 using var kinds = new KindStore(world,players);
                 setup(kinds);
                 var peak=new Peak[1];var gain=new Gain[1];
-                var f=new Tl.Generated.TlAuto_Tl_Precombine_PeakGame{C0_Gain=gain};
-                var o=new Tl.Generated.TlAuto_Tl_Precombine_PeakPack{C0_Peak=peak};
+                var f=new Tl.Generated.TlAuto_Tl_Precombine_PeakGame{Gain=gain};
+                var o=new Tl.Generated.TlAuto_Tl_Precombine_PeakPack{Peak=peak};
                 players.Start(0,1);
                 world.Tick(players);f.Run(world,players);o.Run(world,players);
                 world.Tick(players);f.Run(world,players);o.Run(world,players);
                 world.Tick(players);
                 var t=kinds.Table(kinds.IndexOf("PeakPack.PeakKind"));
-                int Pending(bool ready){int c=0;for(int j=0;j<t->Length[0];j++){var q=t->At(0,j);if(q->Timeline!=0 && (q->Flags&(KindEntryFlags.Span|KindEntryFlags.Pulse))==KindEntryFlags.Pulse && ((q->Flags&KindEntryFlags.Ready)!=0)==ready)c++;} return c;}
+                int Pending(bool ready){int c=0;for(int j=0;j<t->LengthOf(0);j++){var q=t->At(0,j);if(q->Timeline!=0 && (q->Flags&(KindEntryFlags.Span|KindEntryFlags.Pulse))==KindEntryFlags.Pulse && ((q->Flags&KindEntryFlags.Ready)!=0)==ready)c++;} return c;}
                 int cold=Pending(false);
                 if(prepared) f.Run(world,players);
                 t->SetEnabled(0,false); f.Run(world,players);
@@ -272,8 +272,8 @@ public sealed class PrecombineTests
                     }
                     var forward = !(step >= 120 && step < 150);
                     world.Tick(players, forward);
-                    new Tl.Generated.TlAuto_Tl_Precombine_PeakGame { C0_Gain = gain }.Run(world, players, forward);
-                    new Tl.Generated.TlAuto_Tl_Precombine_PeakPack { C0_Peak = peak }.Run(world, players, forward);
+                    new Tl.Generated.TlAuto_Tl_Precombine_PeakGame { Gain = gain }.Run(world, players, forward);
+                    new Tl.Generated.TlAuto_Tl_Precombine_PeakPack { Peak = peak }.Run(world, players, forward);
                     var h = TlStateHash.Begin();
                     for (var e = 0; e < rows; e++)
                     {

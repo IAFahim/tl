@@ -161,7 +161,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(rated ? 2 : 0, _store.SamplesOf(1));
         Assert.Equal(rated ? 1 : 2, hits->Count);
         Assert.Equal(0, hits->Items[0].Entity);
-        Assert.Equal(1, table->Length[row]);
+        Assert.Equal(1, table->LengthOf(row));
         Assert.Equal(0, table->At(row, 0)->Timeline);
 
         if (reload) _world.Reload(File.ReadAllBytes(Path("game.tlib")));
@@ -203,13 +203,13 @@ public sealed unsafe class KindRunTests : IDisposable
         {
             damage.To(0, 17);
             Step();
-            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(1, table->LengthOf(row));
         }
         Assert.Equal(1000, _health[0].Value);
         table->SetEnabled(row, true);
         Step();
         Assert.Equal(977, _health[0].Value);
-        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, table->LengthOf(row));
         Assert.Equal(0, _store.DroppedPulses);
     }
 
@@ -231,7 +231,7 @@ public sealed unsafe class KindRunTests : IDisposable
             damage.To(0, 17);
             Step();
         }
-        Assert.Equal(1, table->Length[row]);
+        Assert.Equal(1, table->LengthOf(row));
         Assert.Equal(1000, _health[0].Value);
 
         var admitted = table->At(row, 0)->Flags;
@@ -245,7 +245,7 @@ public sealed unsafe class KindRunTests : IDisposable
             table = _store.Table(kind);
             row = _store.RowOf(0, kind);
             Assert.False(table->IsEnabled(row));
-            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(1, table->LengthOf(row));
             Assert.Equal(admitted, table->At(row, 0)->Flags);
             table->SetEnabled(row, true);
         }
@@ -270,18 +270,18 @@ public sealed unsafe class KindRunTests : IDisposable
         Step();
         _store.Pulses<int>("KindGame.Damage").To(0, 23);
         _world.Tick(_players);
-        Assert.Equal(2, table->Length[row]);
+        Assert.Equal(2, table->LengthOf(row));
         table->SetEnabled(row, false);
         var owner = new Vitals { Health = _health };
         if (runDisabled) owner.Run(_world, _players);
         Assert.Equal(1000, _health[0].Value);
-        Assert.Equal(runDisabled ? 1 : 2, table->Length[row]);
+        Assert.Equal(runDisabled ? 1 : 2, table->LengthOf(row));
         table->SetEnabled(row, true);
         owner.Run(_world, _players);
         Assert.Equal(runDisabled ? 977 : 952, _health[0].Value);
         owner.Run(_world, _players);
         Assert.Equal(runDisabled ? 977 : 952, _health[0].Value);
-        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, table->LengthOf(row));
     }
 
     [Theory]
@@ -309,8 +309,8 @@ public sealed unsafe class KindRunTests : IDisposable
             Step();
             Step();
             Step();
-            Assert.Equal(0, table->Length[row]);
-            Assert.Equal(0, table->Length[arrivingRow]);
+            Assert.Equal(0, table->LengthOf(row));
+            Assert.Equal(0, table->LengthOf(arrivingRow));
         }
         Assert.Equal(1000, _health[0].Value);
         table->SetEnabled(row, true);
@@ -318,7 +318,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Step();
         Assert.Equal(1000, _health[1].Value);
         Assert.Equal(1000, _health[0].Value);
-        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, table->LengthOf(row));
     }
 
     [Theory]
@@ -373,7 +373,7 @@ public sealed unsafe class KindRunTests : IDisposable
                 if (i == 0)
                 {
                     var table = store.Table(damage);
-                    Assert.Equal(enabled ? 1 : 0, table->Length[0]);
+                    Assert.Equal(enabled ? 1 : 0, table->LengthOf(0));
                     if (enabled)
                     {
                         var firing = table->Provenance(0, 0);
@@ -658,7 +658,7 @@ public sealed unsafe class KindRunTests : IDisposable
                 if (kind >= 0 && !disabled)
                 {
                     var table = store.Table(kind);
-                    Assert.Equal(1, table->Length[entity]);
+                    Assert.Equal(1, table->LengthOf(entity));
                     var firing = table->Provenance(entity, 0);
                     Assert.Equal(((ushort)1, (ushort)2, (sbyte)1, 1), (table->At(entity, 0)->Timeline, firing.Tick, firing.Direction, firing.Batch));
                 }
@@ -750,7 +750,7 @@ public sealed unsafe class KindRunTests : IDisposable
         var kind = store.IndexOf("KindGame.Damage");
         var table = store.Table(kind);
         Assert.Equal(ticks == 3 ? 1 : 0, store.PulseHitsOf(kind)->Count);
-        Assert.Equal(ticks == 4 ? 1 : 0, table->Length[0]);
+        Assert.Equal(ticks == 4 ? 1 : 0, table->LengthOf(0));
         if (ticks == 4) Assert.True((table->At(0, 0)->Flags & KindEntryFlags.Ready) != 0);
         if (reload) world.Reload(DamageLibrary([50], typeof(HitTrack).Assembly));
 
@@ -833,7 +833,7 @@ public sealed unsafe class KindRunTests : IDisposable
             : DamageLibrary([50], typeof(HitTrack).Assembly, probe));
         world.Tick(players);
         var table = store.Table(store.IndexOf("KindGame.Damage"));
-        Assert.Equal(1, table->Length[0]);
+        Assert.Equal(1, table->LengthOf(0));
         Assert.Equal(stomp, table->At(0, 0)->Timeline);
         foreignFeeder.Invoke(null, [world, players]);
         vitals.Run(world, players);
@@ -934,7 +934,7 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Throws<ArgumentException>(() => store.Pulses<int>(damage));
         Assert.Equal(2, store.DroppedPulses);
         world.Tick(players);
-        Assert.Equal(0, store.Table(kind)->Length[0]);
+        Assert.Equal(0, store.Table(kind)->LengthOf(0));
         Assert.Equal(2, store.DroppedPulses);
     }
 
@@ -1074,7 +1074,7 @@ public sealed unsafe class KindRunTests : IDisposable
         new Vitals { Health = _health }.Run(_world, _players, true);
         Assert.Equal(1000, _health[0].Value);
         Assert.Equal(975, _health[1].Value);
-        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, table->LengthOf(row));
     }
 
     [Theory]
@@ -1391,7 +1391,7 @@ public sealed unsafe class KindRunTests : IDisposable
         var lift = _store.IndexOf("KindGame.Lift");
         var table = _store.Table(lift);
         var row = _store.RowOf(0, lift);
-        Assert.Equal(0, table->Length[row]);
+        Assert.Equal(0, table->LengthOf(row));
         Assert.Equal(PlaybackFlags.Began | PlaybackFlags.ReenterPending, _players.View.SlotOf(0, 0)->Flags & (PlaybackFlags.Began | PlaybackFlags.ReenterPending));
         Step();
         Assert.Equal(1, _players.View.SlotOf(0, 0)->Tick);

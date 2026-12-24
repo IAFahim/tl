@@ -9,7 +9,7 @@ public sealed unsafe partial class UseTests
 {
     const int Rows = 90;
 
-    static readonly byte[] Library = Bake();
+    internal static readonly byte[] Library = Bake();
 
     static byte[] Bake()
     {
@@ -49,7 +49,7 @@ public sealed unsafe partial class UseTests
                 var table = _kinds.Table(k);
                 if (table == null || table->Kind != k) continue;
                 var row = entity * (table->Rows / Rows);
-                if (table->Entity[row] == entity) table->SetEnabled(row, value);
+                if (table->EntityOf(row) == entity) table->SetEnabled(row, value);
             }
         }
 
