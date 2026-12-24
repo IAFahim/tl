@@ -4,6 +4,7 @@ using System.Reflection.Emit;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Tl.Core.Tests;
@@ -26,6 +27,31 @@ public sealed class BurstTests
             if (Roots.Any(walk.NameOf(handle).StartsWith)) walk.Visit(handle, "");
         Assert.True(walk.Seen.Count > 100, $"only {walk.Seen.Count} methods were found");
         Assert.True(walk.Found.Count == 0, string.Join("\n", walk.Found));
+    }
+
+    [Fact]
+    public void TheVectorCodeStaysClearOfTwoBurstFaults()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "tl.slnx"))) folder = Path.GetDirectoryName(folder)!;
+        var configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Debug{Path.DirectorySeparatorChar}") ? "Debug" : "Release";
+        using var pe = new PEReader(File.ReadAllBytes(Path.Combine(folder, "src", "Tl.Core", "bin", configuration, "net10.0", "Tl.Core.dll")).ToImmutableArray());
+        var meta = pe.GetMetadataReader();
+        Assert.DoesNotContain("op_OnesComplement", meta.MemberReferences.Select(handle => meta.GetString(meta.GetMemberReference(handle).Name)));
+
+        var calls = 0;
+        foreach (var file in Directory.GetFiles(Path.Combine(folder, "src", "Tl.Core"), "*.cs"))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match call in Regex.Matches(text, @"\bAvx2?\.(?!IsSupported)\w+(\((?>[^()]+|(?<open>\()|(?<-open>\)))*(?(open)(?!))\))"))
+            {
+                calls++;
+                var after = text[(call.Index + call.Length)..].TrimStart();
+                var before = text[..call.Index].TrimEnd();
+                Assert.True(after[0] == '.' || !"|&^+-*<>=!".Contains(after[0]) && !"|&^+-*~".Contains(before[^1]), $"{Path.GetFileName(file)}: {call.Value}");
+            }
+        }
+        Assert.True(calls > 20, $"only {calls} calls were found");
     }
 
     sealed class Walk(PEReader pe)
