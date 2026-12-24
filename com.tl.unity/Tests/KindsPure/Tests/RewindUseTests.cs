@@ -10,6 +10,7 @@ namespace KindPure
     [TestFixture]
     public class RewindUseTests
     {
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static byte[] s_library;
 
         [OneTimeSetUp]

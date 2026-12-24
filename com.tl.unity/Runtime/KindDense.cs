@@ -194,10 +194,12 @@ namespace Tl.Unity
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal unsafe delegate void KindPackCall(KindIndex* index);
 
-    internal static unsafe class KindPackHook
+    internal static unsafe partial class KindPackHook
     {
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static readonly KindPackCall Call = Build;
 
+        [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
         internal static bool Waits;
 
         internal static FunctionPointer<KindPackCall> Pointer => new FunctionPointer<KindPackCall>(Marshal.GetFunctionPointerForDelegate(Call));

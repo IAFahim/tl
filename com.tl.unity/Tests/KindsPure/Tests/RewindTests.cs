@@ -263,6 +263,7 @@ namespace KindPure
             }
         }
 
+        [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static byte[] s_first, s_second;
 
         [OneTimeSetUp]
