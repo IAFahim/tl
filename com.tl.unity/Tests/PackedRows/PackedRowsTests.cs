@@ -70,7 +70,7 @@ namespace PackedRows
             var parts = new List<global::Tl.LibraryPart>();
             foreach (var name in names)
             {
-                var track = new TypedTrack { Type = typeof(GlowTrack) };
+                var track = new TypedTrack { Type = typeof(TlNoSettings<GlowClip>) };
                 foreach (var (start, end) in new[] { (First, FirstEnd), (Second, Duration) })
                     track.Clips.Add(new TypedClip { Type = typeof(GlowClip), Start = (uint)start, End = (uint)end, Data = Raw(new GlowClip { Amount = Amount(start) }) });
                 var tlb = LibraryBake.BakeTyped(new TypedTimeline { Name = name, Duration = Duration, Loops = true, Tracks = { track } }, manifest);
