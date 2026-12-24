@@ -86,9 +86,17 @@ namespace KindPure
             }
             Perf(perfControl, perfAck, "disable");
             for (var s = 0; s < 3; s++) Array.Sort(samples[s]);
-            Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3}",
-                rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2]));
+            Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3} tickMeanMs={8:F4} movementMeanMs={9:F4}",
+                rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2], Mean(samples[0]), Mean(samples[1])));
             Row(writer, Memory(game, rows, active, dense));
+        }
+
+        static double Mean(double[] sorted)
+        {
+            var kept = sorted.Length - sorted.Length / 50;
+            var sum = 0.0;
+            for (var i = 0; i < kept; i++) sum += sorted[i];
+            return sum / kept;
         }
 
         static void Row(StreamWriter writer, string text)
@@ -219,6 +227,7 @@ namespace KindPure
         static void Cell(StreamWriter writer, byte[] library, int rows, int active, int warmup, int measure, int runs, int every, bool dense)
         {
             var medians = new List<double>();
+            var means = new List<double>();
             var hash = 0ul;
             long allocated = 0;
             double setupMs = 0;
@@ -248,15 +257,17 @@ namespace KindPure
                 allocated = Math.Max(allocated, spent);
                 Array.Sort(samples);
                 medians.Add(samples[measure / 2]);
+                means.Add(Mean(samples));
                 requestHeap = game.RequestHeapBytes(4096);
                 chunkCapacity = game.Entities.GetChunk(game.Rows[0]).Archetype.ChunkCapacity;
                 hash = game.Hash();
                 precombined = game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift");
             }
             medians.Sort();
+            means.Sort();
             var ms = medians[medians.Count / 2];
-            Row(writer, string.Format(CultureInfo.InvariantCulture, "cell rows={0} active={1} requestEvery={10} dense={13} precombined={2} stepMs={3:F3} minMs={4:F3} maxMs={5:F3} nsPerActive={6:F2} setupMs={7:F0} alloc={8} chunkCapacity={11} requestHeapBytesPerRow={12} hash={9:X16}",
-                rows, active, precombined, ms, medians[0], medians[medians.Count - 1], ms * 1e6 / ((double)rows * active), setupMs, allocated, hash, every, chunkCapacity, requestHeap, dense));
+            Row(writer, string.Format(CultureInfo.InvariantCulture, "cell rows={0} active={1} requestEvery={10} dense={13} precombined={2} stepMs={3:F3} minMs={4:F3} maxMs={5:F3} nsPerActive={6:F2} setupMs={7:F0} alloc={8} chunkCapacity={11} requestHeapBytesPerRow={12} meanMs={14:F4} hash={9:X16}",
+                rows, active, precombined, ms, medians[0], medians[medians.Count - 1], ms * 1e6 / ((double)rows * active), setupMs, allocated, hash, every, chunkCapacity, requestHeap, dense, means[means.Count / 2]));
         }
     }
 }

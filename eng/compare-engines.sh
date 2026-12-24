@@ -52,6 +52,7 @@ CS
 }
 rm -rf "$out/base-src"; git -C "$root" worktree prune
 git -C "$root" worktree add --detach "$out/base-src" "$base" >/dev/null && git -C "$out/base-src" submodule update --init --recursive >/dev/null || exit 1
+cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$out/base-src/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
 prepare "$out/probe-base" "$out/base-src/com.tl.unity" || exit 1
 prepare "$out/probe-head" "$root/com.tl.unity" || exit 1
 bench="$out/bench.log"
@@ -62,7 +63,7 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
       for mode in "" -pureSplit; do
         echo "TlCompare: arm=$arm run=$run workers=$n mode=${mode:-cell}" >> "$bench"
         "$unity" -batchmode -nographics -projectPath "$out/probe-$arm" -job-worker-count "$n" -runTests -testPlatform EditMode -testFilter CompareRun.Measure -testResults "$out/run-$arm-$run-$n$mode.xml" $mode \
-          -pureLog "$bench" -pureRows "${TL_COMPARE_ROWS:-100,1000,10000}" -pureActive "${TL_COMPARE_ACTIVE:-4,40,100}" -pureWarmup 80 -pureMeasure 128 -pureRuns 3 \
+          -pureLog "$bench" -pureRows "${TL_COMPARE_ROWS:-1000,10000}" -pureActive "${TL_COMPARE_ACTIVE:-4,14,40,100}" -pureWarmup 80 -pureMeasure 128 -pureRuns 3 \
           -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; grep -m1 -A20 '<failure>' "$out/run-$arm-$run-$n$mode.xml" >&2; grep -E 'error CS|Exception' "$out/run-$arm-$run-$n$mode.log" | sort -u | head -10 >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
       done
     done

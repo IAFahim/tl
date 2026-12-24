@@ -30,7 +30,7 @@ internal static unsafe class PackKernels
                 Vector256<float> x = Vector256.Load((float*)(slots + i)), y = Vector256.Load((float*)(slots + i + 4));
                 Vector256<int> at = Avx.Shuffle(x, y, 0x88).AsInt32(), flags = Avx.Shuffle(x, y, 0xDD).AsInt32();
                 var id = at & Vector256.Create(0xFFFF);
-                var hidden = Vector256.Equals(id, default) | Avx2.CompareGreaterThan(flags & hides, default) | Vector256.Equals(flags & again, enters);
+                var hidden = Avx2.Or(Avx2.CompareGreaterThan(flags & hides, default), Vector256.Equals(id, default) | Vector256.Equals(flags & again, enters));
                 id += flags << 23 >> 31 & Vector256.Create(p->Timelines);
                 Avx2.AndNot(hidden, id).Store(ids);
                 Vector256<long> times, ends;
@@ -47,8 +47,8 @@ internal static unsafe class PackKernels
                     for (var j = 0; j < 8; j++) p->NowOf(ids[j]);
                 }
                 at = Vector256.ShiftRightLogical(at, 16) + times.AsInt32();
-                at = at - Avx2.AndNot(Avx2.CompareGreaterThan(ends.AsInt32(), at), ends.AsInt32()) ^ flip;
-                Avx2.Permute4x64((at + id).AsInt64(), 0xD8).AsInt32().Store(to + n);
+                at = Avx2.Subtract(at, Avx2.AndNot(Avx2.CompareGreaterThan(ends.AsInt32(), at), ends.AsInt32()));
+                Avx2.Permute4x64(Avx2.Add(Avx2.Xor(at, flip), id).AsInt64(), 0xD8).AsInt32().Store(to + n);
                 if (hidden == default)
                 {
                     n += 8;
@@ -358,7 +358,7 @@ internal static unsafe class PackKernels
         var scale = f->Scale;
         var mask = f->Mask;
 #if TL_SIMD
-        if (Vector256.IsHardwareAccelerated && Pop(rows) > 7)
+        if (Vector256.IsHardwareAccelerated && Pop(rows) > Used(rows) / 8)
         {
             var first = words + f->Ref[0];
             var lanes = Used(rows);
@@ -450,10 +450,10 @@ internal static unsafe class PackKernels
     internal static void Look(ushort* lane, byte* table, int size, ulong rows, byte* to, int stride)
     {
 #if TL_SIMD
-        if (Vector128.IsHardwareAccelerated && stride == size && size is 4 or 8 && Pop(rows) > 15)
+        if (Vector128.IsHardwareAccelerated && stride == size && size is 4 or 8 && Pop(rows) > Used(rows) / 4)
         {
             var bits = Vector128.Create((ushort)1, 2, 4, 8, 16, 32, 64, 128);
-            for (var i = 0; i < Lanes; i += 8)
+            for (var i = 0; i < Used(rows); i += 8)
             {
                 var at = (Vector128.Load(lane + i) & Vector128.Equals(Vector128.Create((ushort)(rows >> i)) & bits, bits)).AsUInt64();
                 Four(at.GetElement(0), table, size, to + i * size);
