@@ -200,14 +200,13 @@ Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` fie
   words. A job builds these tables after the first step, and again after a library swap or the first reversed playback. Rows take the
   exact path until the tables are ready, so no step waits for them. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
   the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
-  A handful of rows on long timelines read the tables in place instead, so the step costs what plays, not what the library holds.
-- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
-  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set, and each timeline must be
+  Each step copies only the values of the ticks that some row stands on, so it costs what plays, not what the library holds.
+- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, and the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set, and each timeline must be
   shorter than 65,535 ticks. Rows with `TimelineClock` use the lazy path. Rows with their own parameter values (`TimelineParamRow`) stay on
   the exact path when the library connects a parameter to a kind. A kind whose values do not fit the words is read per playback as before;
   the rest of the row still packs.
-- **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
-  its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
+- **What unpacks a row.** An end that does not loop, a request, a library change, or a write to its `Playback` buffer. The row takes that
+  step with the full rules and is packed again at the end of it when it fits.
 - **Skipped consumers.** A kind system that did not run gets the pulses it missed on its next run. If every kind system skips a step, the
   next tick hands out that step's pulses first. They come before newer entries already in the buffer.
 - **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
