@@ -8,7 +8,7 @@ using Unity.Entities;
 
 namespace KindPure
 {
-    public static class RewindShapeBench
+    public static unsafe class RewindShapeBench
     {
         sealed class Shape : IDisposable
         {
@@ -16,6 +16,7 @@ namespace KindPure
             public readonly SystemHandle Record;
             public TlRewindBuffer Buffer;
             readonly int _every, _edits;
+            const int Lasts = 30;
             int _tick;
 
             public Shape(byte[] library, int rows, int playbacks, int every, int edits, int ticks)
@@ -35,10 +36,45 @@ namespace KindPure
             {
                 for (var i = 0; i < _edits; i++)
                 {
-                    var row = (int)((_tick * 7919L + i * 104729L) % (Game.Rows.Length / _every)) * _every;
-                    Game.Entities.GetBuffer<TimelineRequest>(Game.Rows[row]).Add(TimelineRequest.Start(0, (ushort)(1 + (_tick + i) % 500), 0));
+                    Requests(_tick, i, out var timeline).Add(TimelineRequest.Start(0, timeline, 0));
+                    if (_tick >= Lasts) Requests(_tick - Lasts, i, out timeline).Add(TimelineRequest.Stop(0, timeline));
                 }
                 _tick++;
+            }
+
+            DynamicBuffer<TimelineRequest> Requests(int tick, int edit, out ushort timeline)
+            {
+                timeline = (ushort)(1 + (tick + edit) % 500);
+                return Game.Entities.GetBuffer<TimelineRequest>(Game.Rows[(int)((tick * 7919L + edit * 104729L) % (Game.Rows.Length / _every)) * _every]);
+            }
+
+            public double Playing()
+            {
+                var plays = 0L;
+                for (var row = 0; row < Game.Rows.Length; row += _every)
+                    foreach (var slot in Game.Entities.GetBuffer<Playback>(Game.Rows[row], true))
+                        if (slot.Timeline != 0) plays++;
+                return plays / Math.Ceiling(Game.Rows.Length / (double)_every);
+            }
+
+            public string Chunk()
+            {
+                var archetype = Game.Entities.GetChunk(Game.Rows[0]).Archetype;
+                var size = 0;
+                using var types = archetype.GetComponentTypes(Allocator.Temp);
+                foreach (var type in types) size += TypeManager.GetTypeInfo(type.TypeIndex).SizeInChunk;
+                return archetype.ChunkCapacity + " rows of " + size + " bytes and " + types.Length + " components";
+            }
+
+            public string Kept()
+            {
+                var text = "";
+                for (var i = 0; i < Buffer.World->Types.Length; i++)
+                {
+                    var type = Buffer.World->Types[i].Type;
+                    text += (i == 0 ? "" : ",") + type.GetManagedType().Name + ":" + TypeManager.GetTypeInfo(type.TypeIndex).SizeInChunk;
+                }
+                return text;
             }
 
             public void Tick()
@@ -79,6 +115,12 @@ namespace KindPure
             return samples[samples.Count / 2];
         }
 
+        static string Spread(List<double> samples)
+        {
+            samples.Sort();
+            return string.Format(CultureInfo.InvariantCulture, "{0:F3}/{1:F3}/{2:F3}", samples[samples.Count / 2], samples[(int)(samples.Count * 0.99)], samples[samples.Count - 1]);
+        }
+
         static double Time(Action act)
         {
             var start = Stopwatch.GetTimestamp();
@@ -86,50 +128,53 @@ namespace KindPure
             return Since(start);
         }
 
+        const int Warm = 100;
+
         public static string Cell(byte[] library, int rows, int playbacks, int every, int edits, int ticks)
         {
-            var off = new List<double>();
+            var off = new List<double>(ticks);
             ulong straight;
+            string chunk;
             using (var plain = new Shape(library, rows, playbacks, every, edits, 0))
             {
-                for (var i = 0; i < 100; i++) plain.Tick();
-                for (var i = 0; i < 100; i++) off.Add(Time(plain.Tick));
-                for (var i = 200; i < ticks; i++) plain.Tick();
+                for (var i = 0; i < Warm; i++) plain.Tick();
+                for (var i = Warm; i < ticks; i++)
+                {
+                    plain.Ask();
+                    var start = Stopwatch.GetTimestamp();
+                    plain.Game.Step();
+                    plain.Game.Entities.CompleteAllTrackedJobs();
+                    off.Add(Since(start));
+                }
                 straight = plain.Game.Hash();
+                chunk = plain.Chunk();
             }
             using var shape = new Shape(library, rows, playbacks, every, edits, ticks);
             var buffer = shape.Buffer;
             var entities = shape.Game.Entities;
             var opened = buffer.NativeBytes;
-            List<double> on = new List<double>(), step = new List<double>(), record = new List<double>();
-            var most = 0.0;
-            var allocated = 0L;
-            for (var i = 0; i < 100; i++) shape.Tick();
-            for (var i = 0; i < 100; i++) on.Add(Time(shape.Tick));
-            for (var i = 200; i < ticks; i++)
+            List<double> step = new List<double>(ticks), record = new List<double>(ticks);
+            for (var i = 0; i < Warm; i++) shape.Tick();
+            var warmed = buffer.NativeBytes;
+            var allocated = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = Warm; i < ticks; i++)
             {
-                if (i < 300)
-                {
-                    shape.Split(out var alone, out var kept);
-                    step.Add(alone);
-                    record.Add(kept);
-                    continue;
-                }
-                if (i == 300) allocated = GC.GetAllocatedBytesForCurrentThread();
-                most = Math.Max(most, Time(shape.Tick));
+                shape.Split(out var alone, out var kept);
+                step.Add(alone);
+                record.Add(kept);
             }
             allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
             var bytes = buffer.NativeBytes;
             var now = shape.Game.Hash();
-            var line = string.Format(CultureInfo.InvariantCulture, "TlRewind: rows={0} playbacks={1} moving={2} edits={3} window={4} workers={5} off={6:F3} on={7:F3} step={8:F3} record={9:F3} most={10:F3} ms | open={11:F1} full={12:F1} MB perTick={13:F1} KB alloc={14} same={15}",
-                rows, playbacks, (rows + every - 1) / every, edits, ticks, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, Middle(off), Middle(on), Middle(step), Middle(record), most,
-                opened / 1e6, bytes / 1e6, (bytes - opened) / 1e3 / (ticks - 1), allocated, now == straight);
-            foreach (var far in new[] { 40, 500, 1000, 2000 })
+            var line = string.Format(CultureInfo.InvariantCulture, "TlRewind: rows={0} playbacks={1} moving={2} starts={3} stops={3} window={4} workers={5} samples={6} median/p99/max off={7} on={8} record={9} ms | open={10:F2} warm={11:F2} full={12:F2} MB ticks={13} perTick={14:F1} KB alloc={15} same={16} playing={17:F2} | chunk off={18} on={19} | kept={20}",
+                rows, playbacks, (rows + every - 1) / every, edits, ticks, Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount, record.Count, Spread(off), Spread(step), Spread(record),
+                opened / 1e6, warmed / 1e6, bytes / 1e6, buffer.Latest - buffer.Oldest, (bytes - warmed) / 1e3 / (ticks - Warm), allocated, now == straight, shape.Playing(), chunk, shape.Chunk(), shape.Kept());
+            foreach (var far in new[] { 1, 40, 500, 1000, 2000 })
             {
                 if (far > ticks - 1) continue;
                 var latest = buffer.Latest;
                 List<double> back = new List<double>(), ahead = new List<double>();
-                for (var i = 0; i < 5; i++)
+                for (var i = 0; i < 21; i++)
                 {
                     back.Add(Time(() => buffer.GoTo(entities, latest - far)));
                     ahead.Add(Time(() => buffer.Return(entities)));
@@ -142,7 +187,7 @@ namespace KindPure
             buffer.Return(entities);
             same &= shape.Game.Hash() == now;
             List<double> again = new List<double>(), first = new List<double>(), land = new List<double>();
-            for (var i = 0; i < 5; i++)
+            for (var i = 0; i < 11; i++)
             {
                 var start = Stopwatch.GetTimestamp();
                 buffer.Rewind(entities, buffer.Latest - 40);
