@@ -100,7 +100,24 @@ public sealed class PackScript
     bool BindsWithinAStep => Acts.Any(static act => act.Op == PackOp.Bind && act.At > 0);
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; Crowds(kinds, Few, Crowd); };
     public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.Blocks.FewRows, kinds.Blocks.CrowdRows) = (few, crowd);
-    public int Packed(KindStore kinds) => kinds.PackedEntities;
+    public int Packed(KindStore kinds)
+    {
+        LanesStartInsideTheTables(ref kinds.Blocks);
+        return kinds.PackedEntities;
+    }
+
+    static unsafe void LanesStartInsideTheTables(ref KindBlocks blocks)
+    {
+        for (var w = 0; blocks.Pack != null && w < blocks.Words; w++)
+        {
+            ref var chunk = ref blocks.Chunks[w];
+            if (blocks.Packed[w] == 0 || chunk.Live) continue;
+            for (var i = 0; i < chunk.Laid * chunk.Lanes; i++)
+                if ((uint)(((int*)chunk.Window)[i] + blocks.Step - chunk.From) >= (uint)blocks.Pack->SpanCells)
+                    throw new InvalidOperationException($"block {w} lane {i % chunk.Lanes} column {i / chunk.Lanes} starts at {((int*)chunk.Window)[i]} in step {blocks.Step}, laid in step {chunk.From}");
+        }
+    }
+
     public unsafe long Work(KindStore kinds)
     {
         var pack = kinds.Blocks.Pack;
