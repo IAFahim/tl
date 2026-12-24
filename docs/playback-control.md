@@ -89,7 +89,7 @@ Any code may send any verb to any entity in the same step: the healer's cast eve
 
 ```csharp
 world.Tick(players);
-new Tl.Generated.TlAuto_Game { C0_Health = health, E0_Cast = casts.Writer }.Run(world, players);
+new Tl.Generated.TlAuto_Game { Health = health, Cast = casts.Writer }.Run(world, players);
 var drained = casts.Drain();
 for (var caster = 0; caster < players.EntityCapacity; caster++)
     foreach (var cast in drained.Of(caster))

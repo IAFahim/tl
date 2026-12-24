@@ -72,7 +72,7 @@ public sealed class ProofTests
         if (body.Contains("NORUN", StringComparison.Ordinal)) return "same as today";
         var all = string.Join("\n", first.SyntaxTrees.Skip(1).Select(static t => t.ToString()));
         var fields = Regex.Matches(source[source.IndexOf("[OnDemand]", StringComparison.Ordinal)..], @"public (?:readonly )?(\w+) (\w+);").Select(static m => (Type: m.Groups[1].Value, Name: m.Groups[2].Value)).ToList();
-        string Column(string type) => Regex.Match(all, @"\b(C\d+_" + type + @")\b").Groups[1].Value;
+        string Column(string type) => Regex.Match(all, @"Span<global::[\w.]*\b" + type + @"> (\w+);").Groups[1].Value;
         string Fill(string type) => string.Join(" ", Regex.Matches(Regex.Match(source, "partial struct " + type + @"\s*\{([^}]*)").Groups[1].Value, @"public (\w+) (\w+);").Select(static m => m.Groups[1].Value switch
         {
             "bool" => $"w.{m.Groups[2].Value} = random.Next(2) == 0;",

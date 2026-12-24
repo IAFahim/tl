@@ -31,7 +31,7 @@ public static unsafe class Host
                 for (var i = 0; i < count; i++)
                     players.Start(i, Dance, (ushort)((i % Side * 7 + i / Side * 11) % 120));
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = poses, C1_Tint = tints }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = poses, Tint = tints }.Run(world, players, forward);
             var view = players.View;
             fixed (Pose* pose = poses)
             fixed (Tint* tint = tints)

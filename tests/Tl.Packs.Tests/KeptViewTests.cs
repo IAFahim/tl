@@ -45,7 +45,7 @@ public sealed unsafe class KeptViewTests : IDisposable
         for (var i = 0; i < steps; i++)
         {
             _world.Tick(_players);
-            new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = _poses, C1_Tint = _tints }.Run(_world, _players);
+            new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = _poses, Tint = _tints }.Run(_world, _players);
         }
     }
 

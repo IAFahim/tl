@@ -84,7 +84,7 @@ public sealed class EventSpeedTests
                         world.ApplyRequests(players, forward);
                         world.Advance(players, forward);
                     }
-                    new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer }.Run(world, players, forward);
+                    new Tl.Generated.TlAuto_Speedy { Chime = chime, Ding = dings.Writer, Dong = dongs.Writer, Hum = hums.Writer }.Run(world, players, forward);
                     var d = string.Join(",", dings.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
                     var e = string.Join(",", dongs.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
                     var h = string.Join(",", hums.Drain().ToArray().Select(static r => r.Value.Rings).OrderBy(static x => x));
@@ -101,7 +101,7 @@ public sealed class EventSpeedTests
                 using var dings = new Events<Speedy.Ding>(count);
                 using var dongs = new Events<Speedy.Dong>(count);
                 using var hums = new Events<Speedy.Hum>(count * 16);
-                var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = new Speedy.Chime[1], E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                var system = new Tl.Generated.TlAuto_Speedy { Chime = new Speedy.Chime[1], Ding = dings.Writer, Dong = dongs.Writer, Hum = hums.Writer };
                 for (var slot = 0; slot < count; slot++) players.Start(0, 1);
                 world.Tick(players);
                 system.Run(world, players);
@@ -132,7 +132,7 @@ public sealed class EventSpeedTests
                 int Step(bool forward)
                 {
                     world.Tick(players, forward);
-                    var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = chime, E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                    var system = new Tl.Generated.TlAuto_Speedy { Chime = chime, Ding = dings.Writer, Dong = dongs.Writer, Hum = hums.Writer };
                     system.Run(world, players, forward);
                     dings.Drain();
                     dongs.Drain();
@@ -179,7 +179,7 @@ public sealed class EventSpeedTests
                 players.Start(0, 1);
                 players.Start(64, 2);
                 world.Tick(players);
-                var system = new Tl.Generated.TlAuto_Speedy { C0_Chime = new Speedy.Chime[65], E0_Ding = dings.Writer, E1_Dong = dongs.Writer, E2_Hum = hums.Writer };
+                var system = new Tl.Generated.TlAuto_Speedy { Chime = new Speedy.Chime[65], Ding = dings.Writer, Dong = dongs.Writer, Hum = hums.Writer };
                 try
                 {
                     system.Run(world, players, true, workers);

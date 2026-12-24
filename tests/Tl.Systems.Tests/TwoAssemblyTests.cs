@@ -63,8 +63,8 @@ public sealed partial class TwoAssemblyTests
                         }
                     }
                     world.Tick(players, forward);
-                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, forward);
-                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = push }.Run(world, players, forward);
+                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, forward);
+                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }.Run(world, players, forward);
                     for (var e = 0; e < rows; e++)
                     {
                         h = Mix(h, push[e].X);
@@ -142,7 +142,7 @@ public sealed partial class TwoAssemblyTests
         };
         built.Host = context.LoadFromStream(new MemoryStream(host));
         var all = Compile("Tl.Unity.PushAll", [CSharpSyntaxTree.ParseText(EmissionTests.ReadResource("Tl.Systems.Tests.TwoAssembly.PushPack.cs"), parse, "PushPack.cs"), CSharpSyntaxTree.ParseText(EmissionTests.ReadResource("Tl.Systems.Tests.TwoAssembly.PushGame.cs"), parse, "PushGame.cs")], references, true);
-        var allSource = HostSource.Replace("if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, forward);", "").Replace("new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = push }", "new Tl.Generated.TlAuto_Tl_Unity_PushAll { C0_Push = push, C1_Wind = wind }");
+        var allSource = HostSource.Replace("if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, forward);", "").Replace("new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }", "new Tl.Generated.TlAuto_Tl_Unity_PushAll { Push = push, Wind = wind }");
         var allHost = Compile("PushAllHost", [CSharpSyntaxTree.ParseText(allSource, parse, "PushAllHost.cs")], references.Append(MetadataReference.CreateFromImage(all)), false);
         var single = new AssemblyLoadContext("OneAssembly");
         built.All = single.LoadFromStream(new MemoryStream(all));

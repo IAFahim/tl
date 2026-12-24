@@ -37,12 +37,12 @@ public sealed partial class TwoAssemblyTests
                 {
                     world.Tick(players, true);
                     exactWorld.Tick(exactPlayers, true);
-                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, true);
-                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(exactWorld, exactPlayers, true);
-                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = push }.Run(world, players, true);
-                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = exactPush }.Run(exactWorld, exactPlayers, true);
-                    if (!feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, true);
-                    if (!feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(exactWorld, exactPlayers, true);
+                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, true);
+                    if (feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(exactWorld, exactPlayers, true);
+                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }.Run(world, players, true);
+                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = exactPush }.Run(exactWorld, exactPlayers, true);
+                    if (!feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, true);
+                    if (!feedFirst) new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(exactWorld, exactPlayers, true);
                     for (var e = 0; e < rows; e++)
                         if (BitConverter.SingleToInt32Bits(push[e].X) != BitConverter.SingleToInt32Bits(exactPush[e].X) || BitConverter.SingleToInt32Bits(push[e].Y) != BitConverter.SingleToInt32Bits(exactPush[e].Y))
                             return $"step {step} entity {e}: dense {push[e].X} {push[e].Y}, explicit {exactPush[e].X} {exactPush[e].Y}";
@@ -62,8 +62,8 @@ public sealed partial class TwoAssemblyTests
                 for (var step = 0; step < steps; step++)
                 {
                     world.Tick(players, true);
-                    new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, true);
-                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = push }.Run(world, players, true);
+                    new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, true);
+                    new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }.Run(world, players, true);
                     for (var e = 0; e < rows; e++) if (players.SystemView.IsDense(e)) dense++;
                 }
                 return dense;

@@ -23,7 +23,7 @@ public sealed class ForceContractPlainTests
         Assert.True(emitted.Diagnostics.Count == 0, string.Join("\n", emitted.Diagnostics.Select(static d => d.Code + ": " + d.Message)));
         var all = string.Join("\n", emitted.Artifacts.Select(static a => a.Content));
         Assert.Contains("public ref partial struct TlAuto_Force", all);
-        Assert.Contains("global::System.Span<global::Force> C0_Force;", all);
+        Assert.Contains("global::System.Span<global::Force> Force;", all);
         Assert.Contains("global::ForceKind.Combine(ref __total, in __v);", all);
         Assert.Contains("global::ForceKind.Apply(in __total, ref __c0[__e]);", all);
         Assert.Contains("new Tl.TlFrame<global::ForceClip>(in __f", all);

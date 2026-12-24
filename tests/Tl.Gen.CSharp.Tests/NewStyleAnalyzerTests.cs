@@ -92,6 +92,69 @@ public sealed class NewStyleAnalyzerTests
         Assert.True(output.Emit(bytes).Success);
     }
 
+    static string Kind(string name, string column) => $$"""
+        [TlKind] public struct {{name}}Kind
+        {
+            public static void Combine(ref float total, in float next) => total += next;
+            public static void Apply(in float total, ref {{column}} value) { }
+        }
+        public struct {{name}}Track : ITlTrack<Game.ShotClip>
+        {
+            [Feeds(typeof({{name}}Kind))] public static float Evaluate(in TlFrame<Game.ShotClip> frame) => frame.Clip.X;
+        }
+
+        """;
+
+    static string Event(string name, string type) => $$"""
+        public struct {{name}}Track : ITlTrack<Game.ShotClip>
+        {
+            public static void OnClipStart(in TlFrame<Game.ShotClip> frame, ref Events<{{type}}> events) => events.Raise(default);
+        }
+
+        """;
+
+    const string NamedTypes = """
+        using Tl;
+        namespace Game
+        {
+            [TlClip("Shot")] public struct ShotClip { public float X; }
+            public struct Health { public float X; }
+            public struct Struck { public float X; }
+            public struct Run { public float X; }
+            public struct System { public float X; }
+            public struct TlSystems { public float X; }
+            public struct world { public float X; }
+            public struct @event { public float X; }
+            public struct Boost<T> where T : unmanaged { public T X; }
+        }
+        namespace Game.Fx { public struct Health { public float X; } }
+
+        """;
+
+    [Theory]
+    [InlineData("global::Game.Health", "global::Game.Struck", "Health", "Struck")]
+    [InlineData("global::Game.Health", "global::Game.Fx.Health", "Game_Health", "Game_Fx_Health")]
+    [InlineData("global::Game.Health", "global::Game.Health", "Game_Health", "Game_Health_2")]
+    [InlineData("global::Game.Run", "global::Game.TlSystems", "Game_Run", "Game_TlSystems")]
+    [InlineData("global::Game.System", "global::Game.Run", "Game_System", "Game_Run")]
+    [InlineData("global::Game.world", "global::Game.@event", "world", "Event")]
+    [InlineData("global::Game.Health", "int", "Health", "Int")]
+    [InlineData("global::Game.Boost<float>", "global::Game.Boost<int>", "Game_Boost_float", "Game_Boost_int")]
+    [InlineData("global::Game.Boost<global::Game.Struck>", "global::Game.Struck", "Boost", "Struck")]
+    public void FieldsAreNamedAfterTheirType(string column, string raised, string columnField, string eventField)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        var source = NamedTypes + Kind("Applied", column) + Event("Raised", raised);
+        var compilation = CSharpCompilation.Create("Portable.Pack", [CSharpSyntaxTree.ParseText(source, parse, "Names.cs")], References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new TimelineIncrementalGenerator().AsSourceGenerator()], parseOptions: parse);
+        driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
+        Assert.Empty(diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error));
+        Assert.Empty(output.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+        var auto = output.GetTypeByMetadataName("Tl.Generated.TlAuto_Portable_Pack")!;
+        Assert.Equal([columnField, eventField], auto.GetMembers().OfType<IFieldSymbol>().Select(field => field.Name));
+    }
+
     [Fact]
     public void RepeatedAnalyzerRunsKeepTheGeneratedSourceIdentical()
     {
