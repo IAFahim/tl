@@ -8,6 +8,7 @@ import sys
 import tempfile
 from datetime import date
 from pathlib import Path
+from statistics import median
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -73,66 +74,93 @@ def rows(project, assembly, *arguments):
     return json.loads(data) if data.lstrip().startswith("[") else [json.loads(line) for line in data.splitlines() if line.strip()]
 
 
-def memory(project, mode, shapes):
-    return [row for shape in shapes.split(",") for row in rows(project, "Kinds" if project == "Memory" else "Memory.Loops", mode, "--shapes", shape)]
+def middle(found, name=""):
+    first = found[0]
+    if isinstance(first, dict):
+        return {key: middle([row[key] for row in found], key) for key in first}
+    if isinstance(first, list):
+        return [middle(list(cells)) for cells in zip(*found, strict=True)]
+    if isinstance(first, (bool, str)):
+        return first
+    return max(found) if "lloc" in name else median(found)
 
 
-def fights(steps, runs):
-    found = []
-    for project, name, shapes, more in (
-        ("Fight", "", FIGHTS, ()),
-        ("Fight", "cold", FIGHTS, ("--between", "16")),
-        ("Fight", "cores", "horde,raid,battle", ("--workers", str(min(4, os.cpu_count())))),
-        ("Fight", "no hit-stop", "horde,battle", ("--without", "hitstop")),
-        ("Fight", "no other speeds", "horde,battle", ("--without", "speed")),
-        ("Fight", "no hits either", "horde,battle", ("--without", "hitstop,speed,hits")),
-        ("Fight/Fused", "fused", "horde,battle", ()),
-    ):
-        for row in rows(project, "Kinds", "measure", "--shapes", shapes, "--steps", str(steps), "--runs", str(runs), *more):
-            found.append({"case": name, **row})
-    return found
+def turns(rounds, *jobs):
+    found = [[] for _ in jobs]
+    for _ in range(rounds):
+        for at, job in enumerate(jobs):
+            found[at].append(job())
+    return [row for same in found for row in middle(same)]
 
 
-def changing(shapes, shares):
-    found = []
-    for shape in shapes.split(","):
-        for share in shares:
-            for row in rows("Memory/Loops", "Memory.Loops", "rollback", "--shapes", shape, "--edits", str(share)):
-                found.append({**row, "changing": share})
-    return found
+def memory(project, mode, shapes, *more):
+    return [row for shape in shapes.split(",") for row in rows(project, "Kinds" if project == "Memory" else "Memory.Loops", mode, "--shapes", shape, *more)]
 
 
-def loops(shapes, workers):
-    found = []
-    for count in workers:
-        for shape in shapes.split(","):
+def fights(rounds):
+    def job(case, project, shapes, *more):
+        return lambda: [{"case": case, **row} for row in rows(project, "Kinds", "measure", "--shapes", shapes, "--steps", "600", "--runs", "1", *more)]
+
+    return turns(
+        rounds,
+        job("", "Fight", FIGHTS),
+        job("cold", "Fight", FIGHTS, "--between", "16"),
+        job("cores", "Fight", "horde,raid,battle", "--workers", str(min(4, os.cpu_count()))),
+        job("no hit-stop", "Fight", "horde,battle", "--without", "hitstop"),
+        job("no other speeds", "Fight", "horde,battle", "--without", "speed"),
+        job("no hits either", "Fight", "horde,battle", "--without", "hitstop,speed,hits"),
+        job("fused", "Fight/Fused", "horde,battle"),
+    )
+
+
+def changing(rounds, shapes, shares):
+    def job(shape, share):
+        return lambda: [{**row, "changing": share} for row in memory("Memory/Loops", "rollback", shape, "--edits", str(share))]
+
+    return turns(rounds, *(job(shape, share) for shape in shapes.split(",") for share in shares))
+
+
+def loops(rounds, shapes, workers):
+    def job(shape, count):
+        def once():
             entities, active = shape.split("x")
-            out = run("KindShape", "KindShape", "--domain", "pure", "--rows", entities, "--active", active, "--runs", "7", "--workers", str(count))
+            out = run("KindShape", "KindShape", "--domain", "pure", "--rows", entities, "--active", active, "--runs", "3", "--workers", str(count))
             cell = dict(re.findall(r"(\w+)=(\S+)", next(line for line in out.splitlines() if line.startswith("cell "))))
-            found.append({"entities": int(entities), "active": int(active), "workers": count, "ms": float(cell["stepMs"]), "least": float(cell["minMs"]), "most": float(cell["maxMs"]), "allocated": int(cell["alloc"]), "hash": cell["hash"]})
-    return found
+            return [{"entities": int(entities), "active": int(active), "workers": count, "ms": float(cell["stepMs"]), "allocated": int(cell["alloc"]), "hash": cell["hash"]}]
+
+        return once
+
+    return turns(rounds, *(job(shape, count) for count in workers for shape in shapes.split(",")))
 
 
-def features(shapes):
-    wanted = ("Feature", "What", "Mix", "NewMs", "NewMin", "NewMax", "Packed", "Playing", "NewAlloc")
-    found = rows("KindFeatures", "Kinds", "--quick", "--solo", "--time", "1", "--rounds", "5", "--shapes", shapes, "--features", "all")
-    return [{"entities": int(row["Shape"].split("x")[0]), "active": int(row["Shape"].split("x")[1].rstrip("L")), **{name[0].lower() + name[1:]: row[name] for name in wanted}} for row in found]
+def features(rounds, shapes):
+    wanted = ("Feature", "What", "Mix", "NewMs", "Packed", "Playing", "NewAlloc")
+
+    def once():
+        found = rows("KindFeatures", "Kinds", "--quick", "--solo", "--time", "1", "--rounds", "3", "--shapes", shapes, "--features", "all")
+        return [{"entities": int(row["Shape"].split("x")[0]), "active": int(row["Shape"].split("x")[1].rstrip("L")), **{name[0].lower() + name[1:]: row[name] for name in wanted}} for row in found]
+
+    return turns(rounds, once)
 
 
-def lazy(entities, active, durations):
-    found = []
+def lazy(rounds, entities, active, durations):
     with tempfile.TemporaryDirectory() as place:
-        for duration in durations:
+        def job(duration):
             library = str(Path(place) / f"{duration}.tlib")
             run("Glide", "Tl.Bake.Bench", "--fixture", str(duration), library)
-            cells = [dict(re.findall(r"(\w+)=(\S+)", run("Glide", "Tl.Bake.Bench", library, str(entities), str(active), "4", limit, "8192", "256", "8", "auto"))) for limit in ("0", "255")]
-            if cells[0]["hash"] != cells[1]["hash"]:
-                sys.exit(f"Lazy ticks gave another result at a length of {duration} ticks.")
-            found.append({"entities": entities, "active": active, "duration": duration, "everySlotMs": float(cells[0]["medianMs"]), "lazyMs": float(cells[1]["medianMs"]), "allocated": int(cells[1]["allocRetained"])})
-    return found
+
+            def once():
+                cells = [dict(re.findall(r"(\w+)=(\S+)", run("Glide", "Tl.Bake.Bench", library, str(entities), str(active), "4", limit, "8192", "256", "4", "auto"))) for limit in ("0", "255")]
+                if cells[0]["hash"] != cells[1]["hash"]:
+                    sys.exit(f"Lazy ticks gave another result at a length of {duration} ticks.")
+                return [{"entities": entities, "active": active, "duration": duration, "everySlotMs": float(cells[0]["medianMs"]), "lazyMs": float(cells[1]["medianMs"]), "allocated": int(cells[1]["allocRetained"])}]
+
+            return once
+
+        return turns(rounds, *[job(duration) for duration in durations])
 
 
-def on_demand(shapes):
+def on_demand(rounds, shapes):
     kept = {
         "today: tick": "tick", "today: tick, 1% edited": "tickChanged", "today: restore and redo 8": "backAndAgain",
         "on demand: tick, nothing read": "demandTick", "on demand: tick, 1% edited": "demandTickChanged",
@@ -140,20 +168,24 @@ def on_demand(shapes):
         "on demand: 1% read motion": "readFewMotion", "on demand: all read motion": "readAllMotion",
         "on demand: rewind 8 and redo, unedited": "demandBackAndAgain", "on demand: rewind 8 and redo, 1% edited": "demandBackAndAgainChanged",
     }
-    found = []
-    for shape in shapes.split(","):
-        entities, active = shape.split("x")
-        out = run("extensions/Tl.OnDemand.Bench", "Tl.OnDemand.Bench", "--rows", entities, "--active", active)
-        row = {"entities": int(entities), "active": int(active)}
-        for line in out.splitlines():
-            timed = re.match(r"(.+?)\s+([\d.]+) us  \[", line)
-            if timed and timed[1] in kept:
-                row[kept[timed[1]] + "Ms"] = float(timed[2]) / 1000
-            held = re.match(r"(today|on demand) memory (\d+) B per entity", line)
-            if held:
-                row["bytes" if held[1] == "today" else "demandBytes"] = int(held[2]) * int(entities)
-        found.append(row)
-    return found
+
+    def job(shape):
+        def once():
+            entities, active = shape.split("x")
+            out = run("extensions/Tl.OnDemand.Bench", "Tl.OnDemand.Bench", "--rows", entities, "--active", active, "--runs", "5")
+            row = {"entities": int(entities), "active": int(active)}
+            for line in out.splitlines():
+                timed = re.match(r"(.+?)\s+([\d.]+) us  \[", line)
+                if timed and timed[1] in kept:
+                    row[kept[timed[1]] + "Ms"] = float(timed[2]) / 1000
+                held = re.match(r"(today|on demand) memory (\d+) B per entity", line)
+                if held:
+                    row["bytes" if held[1] == "today" else "demandBytes"] = int(held[2]) * int(entities)
+            return [row]
+
+        return once
+
+    return turns(rounds, *(job(shape) for shape in shapes.split(",")))
 
 
 def command(project, arguments):
@@ -161,15 +193,15 @@ def command(project, arguments):
 
 
 SECTIONS = {
-    "fight": ("Fight", "measure --steps 900 --runs 5", lambda: fights(900, 5)),
-    "fight-bytes": ("Memory", "bytes --shapes all", lambda: memory("Memory", "bytes", FIGHTS)),
-    "fight-rollback": ("Memory", "rollback --shapes all", lambda: memory("Memory", "rollback", FIGHTS)),
-    "loops-bytes": ("Memory/Loops", "bytes --shapes all", lambda: memory("Memory/Loops", "bytes", SHAPES)),
-    "loops-rollback": ("Memory/Loops", "rollback --shapes 10000x4,100000x4 --edits 1", lambda: changing("10000x4,100000x4", (0.1, 1))),
-    "loops": ("KindShape", "--domain pure --rows 10000 --active 40 --runs 7 --workers 1", lambda: loops(SHAPES, sorted({1, min(4, os.cpu_count())}))),
-    "features": ("KindFeatures", "--quick --solo --time 1 --rounds 5 --shapes 10000x8 --features all", lambda: features("10000x8")),
-    "lazy": ("Glide", "120.tlib 10000 40 4 255 8192 256 8 auto", lambda: lazy(10000, 40, (4, 120, 600, 3000))),
-    "on-demand": ("extensions/Tl.OnDemand.Bench", "--rows 10000 --active 40", lambda: on_demand("10000x40,50000x100,1000000x2")),
+    "fight": ("Fight", "measure --steps 600 --runs 1", 5, fights),
+    "fight-bytes": ("Memory", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory", "bytes", FIGHTS))),
+    "fight-rollback": ("Memory", "rollback --shapes all", 5, lambda rounds: turns(rounds, lambda: memory("Memory", "rollback", FIGHTS))),
+    "loops-bytes": ("Memory/Loops", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory/Loops", "bytes", SHAPES))),
+    "loops-rollback": ("Memory/Loops", "rollback --shapes 10000x4,100000x4 --edits 1", 3, lambda rounds: changing(rounds, "10000x4,100000x4", (0.1, 1))),
+    "loops": ("KindShape", "--domain pure --rows 10000 --active 40 --runs 3 --workers 1", 5, lambda rounds: loops(rounds, SHAPES, sorted({1, min(4, os.cpu_count())}))),
+    "features": ("KindFeatures", "--quick --solo --time 1 --rounds 3 --shapes 10000x8 --features all", 3, lambda rounds: features(rounds, "10000x8")),
+    "lazy": ("Glide", "120.tlib 10000 40 4 255 8192 256 4 auto", 3, lambda rounds: lazy(rounds, 10000, 40, (4, 120, 600, 3000))),
+    "on-demand": ("extensions/Tl.OnDemand.Bench", "--rows 10000 --active 40 --runs 5", 1, lambda rounds: on_demand(rounds, "10000x40,50000x100,1000000x2")),
 }
 
 
@@ -180,12 +212,12 @@ def main():
     options = parser.parse_args()
     head = machine(options.machine)
     for name in options.only.split(","):
-        project, arguments, measure = SECTIONS[name]
+        project, arguments, rounds, measure = SECTIONS[name]
         build(project, *(["-p:CoreTfm=net10.0"] if name == "lazy" else []))
         if name == "fight":
             build("Fight/Fused")
         RESULTS.mkdir(exist_ok=True)
-        (RESULTS / (name + ".json")).write_text(json.dumps({**head, "command": command(project, arguments), "rows": measure()}, indent=1) + "\n", encoding="utf-8")
+        (RESULTS / (name + ".json")).write_text(json.dumps({**head, "command": command(project, arguments), "runs": rounds, "rows": measure(rounds)}, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

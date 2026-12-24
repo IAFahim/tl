@@ -9,12 +9,12 @@ PAGES = ("docs/performance.md", "README.md")
 BLOCK = re.compile(r"(<!-- measured: ([\w-]+)\. Written by benchmarks/report/render\.py, don't edit -->\n).*?(<!-- /measured -->)", re.DOTALL)
 
 GAMES = {
-    "duel": "A duel",
-    "pack": "A hero against a pack",
-    "arena": "Heroes and minions",
-    "horde": "Heroes in a horde",
-    "raid": "Ten against ten, many buffs",
-    "battle": "Many small fights",
+    "duel": "`duel`: one against one",
+    "pack": "`pack`: a hero against a pack",
+    "arena": "`arena`: heroes and minions",
+    "horde": "`horde`: heroes in a horde",
+    "raid": "`raid`: ten against ten, many buffs",
+    "battle": "`battle`: five against five, a thousand times",
 }
 
 PARTS = (
@@ -86,8 +86,9 @@ def source(*receipts):
     places = {}
     for receipt in receipts:
         place = f"Engine `{receipt['engine'][:8]}`, {receipt['machine']}, {receipt['os']}, {receipt['host']}, {receipt['date']}"
-        places.setdefault(place, []).append(f"`{receipt['command']}`")
-    return "\n" + "\n\n".join(f"{place}: {' and '.join(commands)}" for place, commands in places.items()) + "\n"
+        runs = receipt.get("runs", 1)
+        places.setdefault(place, []).append(f"`{receipt['command']}`" + (f", the middle of {runs} runs" if runs > 1 else ""))
+    return "\n" + "\n\n".join(f"{place}: {'; '.join(commands)}" for place, commands in places.items()) + "\n"
 
 
 def part(row, wheres, names):
@@ -134,29 +135,23 @@ def fight(results):
     rows = []
     for name, row in fights(results, "").items():
         own = arm(row)
-        rows.append((GAMES[name], number(row["fighters"]), ms(own["medianMs"]), ms(own["p99Ms"]), number(own["nsPerFighter"]), number(own["nsPerTimeline"]), ms(arm(cold[name])["medianMs"]), ms(arm(cores[name])["medianMs"]) if name in cores else "", ms(own["gameMs"])))
-    head = ("Fight", "Fighters", "tl in one step, ms", "The slowest of 100, ms", "Per fighter, ns", "Per playing timeline, ns", "With cold caches, ms", f"On {count} cores, ms", "The game's own code, ms")
+        rows.append((GAMES[name], number(row["fighters"]), ms(own["medianMs"]), ms(own["p99Ms"]), number(own["nsPerFighter"]), number(own["nsPerTimeline"]), ms(arm(cold[name])["medianMs"]), ms(arm(cores[name])["medianMs"]) if name in cores else "", ms(arm(row, "exact")["medianMs"]), ms(own["gameMs"])))
+    head = ("Fight", "Fighters", "tl in one step, ms", "The slowest of 100, ms", "Per fighter, ns", "Per playing timeline, ns", "With cold caches, ms", f"On {count} cores, ms", "With nothing packed, ms", "The game's own code, ms")
     return table(head, rows) + source(receipt)
 
 
 def fight_parts(results):
-    names = ("horde", "battle")
     whole = fights(results, "")
     cases = (
-        ("The whole fight", whole, "packed"),
-        ("Without hit stop", fights(results, "no hit-stop"), "packed"),
-        ("Without fighters at another speed", fights(results, "no other speeds"), "packed"),
-        ("Without both, and without hits", fights(results, "no hits either"), "packed"),
-        ("The whole fight, with kinds that don't use `Idle` or events", fights(results, "fused"), "packed"),
-        ("The whole fight, with nothing packed", whole, "exact"),
+        ("The whole fight", whole),
+        ("Without hit stop", fights(results, "no hit-stop")),
+        ("Without fighters at another speed", fights(results, "no other speeds")),
+        ("Without both, and without hits", fights(results, "no hits either")),
+        ("The whole fight, with kinds that don't use `Idle` or events", fights(results, "fused")),
     )
-    rows = []
-    for what, found, name in cases:
-        line = [what]
-        for shape in names:
-            line += [ms(arm(found[shape], name)["medianMs"]), "0%" if name == "exact" else number(found[shape]["packed"] * 100) + "%"]
-        rows.append(line)
-    head = [""] + [text for shape in names for text in (f"{shape}, {whole[shape]['fighters']:,}, ms", "Packed")]
+    shapes = list(fights(results, "fused"))
+    rows = [[what] + [text for shape in shapes for text in (ms(arm(found[shape])["medianMs"]), number(found[shape]["packed"] * 100) + "%")] for what, found in cases]
+    head = [""] + [text for shape in shapes for text in (f"{shape}, {whole[shape]['fighters']:,}, ms", "Packed")]
     return table(head, rows) + source(results["fight"])
 
 

@@ -34,18 +34,17 @@ At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 s
 <!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
 <!-- /measured -->
 
-- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs several times more, because nothing it needs is in the cache any more. A large one costs the same as before.
+- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs two to four times more, because nothing it needs is in the cache any more. A large one costs about the same as before.
 - **More cores only help large fights.** Sharing a short step between cores costs more than it saves.
-- The game's own code is this fight's decisions, hit tests and movement. It is not in the other columns.
+- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time, as tl did before December 2026. Below about 100 fighters that is the faster way, by up to a hundredth of a millisecond: packing has a fixed cost that a small fight doesn't earn back.
+- **The game's own code** is this fight's decisions, hit tests and movement. It is not in the other columns.
 
 What costs the time, in the horde and in the battle:
 
 <!-- measured: fight-parts. Written by benchmarks/report/render.py, don't edit -->
 <!-- /measured -->
 
-*Packed* is the share of fighters that tl could step in its short form, explained below. The rest is stepped one timeline at a time. A fighter leaves the short form for a step when it starts or stops something or plays at another speed, and stays out of it for as long as it is frozen in hit stop while one of its kinds has an `Idle`. The last row steps every fighter that way, as tl did before December 2026.
-
-In a fight of fewer than about 100 fighters the packed way is the slower one, by a few thousandths of a millisecond. It has a fixed cost that a small fight doesn't earn back.
+*Packed* is the share of the fighters that tl could step in the short form. A fighter leaves it for a step when it starts or stops something or plays at another speed. While it is frozen in hit stop it stays out as long as one of its kinds has an `Idle`. The last row is the same fight written without `Idle` and without events: the game clears those columns itself before the step. If a kind only needs `Idle` to go back to zero, that is the faster way to write it.
 
 ## How a playing timeline is stored
 
@@ -317,7 +316,7 @@ python3 benchmarks/report/measure.py --machine "my PC"
 python3 benchmarks/report/render.py
 ```
 
-The first command measures everything on this page, one table at a time, and refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it.
+The first command measures every .NET table on this page, one after the other, in about half an hour. It starts each test several times in turn and keeps the middle result, because a machine can be slow for a minute. It refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it.
 
 - Close other programs. A shared machine gives times up to twice as long from one run to the next.
 - Compare two versions of tl only when both run on the same machine at the same time. `benchmarks/KindDuel/duel.py` does that.

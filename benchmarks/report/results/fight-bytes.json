@@ -1,5 +1,5 @@
 {
- "engine": "3467712fa42ab9a01860c532b3798ffd0c02c3a1",
+ "engine": "37aa67a43290d98739bb3168b28763c317370739",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -11,21 +11,15 @@
   {
    "scene": "duel",
    "entities": 2,
-   "slots": 8,
+   "slots": 12,
    "kinds": 10,
    "playing": 9.5,
    "steps": 300,
    "parts": [
     {
      "where": "slots",
-     "name": "slots of entities that hold more",
-     "bytes": 2056,
-     "shared": false
-    },
-    {
-     "where": "slots",
      "name": "playback slots",
-     "bytes": 136,
+     "bytes": 200,
      "shared": false
     },
     {
@@ -149,18 +143,18 @@
      "shared": true
     }
    ],
-   "allocated": 9322528,
-   "resident": 8970240,
+   "allocated": 9321936,
+   "resident": 8998912,
    "gameColumns": 444,
-   "named": 9342360,
-   "unnamed": -19832,
-   "each": 14856,
+   "named": 9340368,
+   "unnamed": -18432,
+   "each": 12864,
    "once": 9325352
   },
   {
    "scene": "pack",
    "entities": 24,
-   "slots": 8,
+   "slots": 4,
    "kinds": 10,
    "playing": 4.041666666666667,
    "steps": 300,
@@ -174,7 +168,7 @@
     {
      "where": "slots",
      "name": "playback slots",
-     "bytes": 1544,
+     "bytes": 776,
      "shared": false
     },
     {
@@ -304,32 +298,32 @@
      "shared": true
     }
    ],
-   "allocated": 9344272,
-   "resident": 9027584,
+   "allocated": 9343904,
+   "resident": 9023488,
    "gameColumns": 5328,
-   "named": 9367720,
-   "unnamed": -23448,
-   "each": 26448,
+   "named": 9366952,
+   "unnamed": -23048,
+   "each": 25680,
    "once": 9326064
   },
   {
    "scene": "arena",
    "entities": 120,
-   "slots": 8,
+   "slots": 4,
    "kinds": 10,
    "playing": 4.325,
    "steps": 300,
    "parts": [
     {
      "where": "slots",
-     "name": "playback slots",
-     "bytes": 7688,
+     "name": "slots of entities that hold more",
+     "bytes": 4104,
      "shared": false
     },
     {
      "where": "slots",
-     "name": "slots of entities that hold more",
-     "bytes": 2056,
+     "name": "playback slots",
+     "bytes": 3848,
      "shared": false
     },
     {
@@ -465,32 +459,32 @@
      "shared": true
     }
    ],
-   "allocated": 9527408,
-   "resident": 9183232,
+   "allocated": 9526448,
+   "resident": 9129984,
    "gameColumns": 26640,
-   "named": 9550256,
-   "unnamed": -22848,
-   "each": 149464,
+   "named": 9548464,
+   "unnamed": -22016,
+   "each": 147672,
    "once": 9327408
   },
   {
    "scene": "horde",
    "entities": 500,
-   "slots": 8,
+   "slots": 4,
    "kinds": 10,
    "playing": 4.812,
    "steps": 300,
    "parts": [
     {
      "where": "slots",
-     "name": "playback slots",
-     "bytes": 32008,
+     "name": "slots of entities that hold more",
+     "bytes": 16392,
      "shared": false
     },
     {
      "where": "slots",
-     "name": "slots of entities that hold more",
-     "bytes": 4104,
+     "name": "playback slots",
+     "bytes": 16008,
      "shared": false
     },
     {
@@ -626,18 +620,18 @@
      "shared": true
     }
    ],
-   "allocated": 10201344,
-   "resident": 9801728,
+   "allocated": 10196992,
+   "resident": 9789440,
    "gameColumns": 111000,
-   "named": 10222528,
-   "unnamed": -21184,
-   "each": 585064,
+   "named": 10218816,
+   "unnamed": -21824,
+   "each": 581352,
    "once": 9333680
   },
   {
    "scene": "raid",
    "entities": 2000,
-   "slots": 8,
+   "slots": 16,
    "kinds": 10,
    "playing": 15.984,
    "steps": 300,
@@ -645,13 +639,13 @@
     {
      "where": "slots",
      "name": "slots of entities that hold more",
-     "bytes": 524296,
+     "bytes": 262152,
      "shared": false
     },
     {
      "where": "slots",
      "name": "playback slots",
-     "bytes": 128008,
+     "bytes": 256008,
      "shared": false
     },
     {
@@ -793,32 +787,32 @@
      "shared": true
     }
    ],
-   "allocated": 15923936,
-   "resident": 15646720,
+   "allocated": 15785200,
+   "resident": 15503360,
    "gameColumns": 444000,
-   "named": 15934944,
-   "unnamed": -11008,
-   "each": 5379272,
+   "named": 15800800,
+   "unnamed": -15600,
+   "each": 5245128,
    "once": 9343152
   },
   {
    "scene": "battle",
    "entities": 10000,
-   "slots": 8,
+   "slots": 6,
    "kinds": 10,
-   "playing": 4.9497,
+   "playing": 4.9496,
    "steps": 300,
    "parts": [
     {
      "where": "slots",
      "name": "playback slots",
-     "bytes": 640008,
+     "bytes": 480008,
      "shared": false
     },
     {
      "where": "slots",
      "name": "slots of entities that hold more",
-     "bytes": 8200,
+     "bytes": 65544,
      "shared": false
     },
     {
@@ -954,12 +948,12 @@
      "shared": true
     }
    ],
-   "allocated": 23322528,
-   "resident": 23040000,
+   "allocated": 23215248,
+   "resident": 23060480,
    "gameColumns": 2220000,
-   "named": 23306464,
-   "unnamed": 16064,
-   "each": 7902792,
+   "named": 23203808,
+   "unnamed": 11440,
+   "each": 7800136,
    "once": 9343152
   }
  ]

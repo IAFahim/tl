@@ -20,7 +20,7 @@ public readonly record struct Jump(int Ticks, double GoBackMs, double ReturnMs, 
 
 public sealed record Rollback
 {
-    const int Warm = 200, Ring = 40;
+    const int Warm = 200, Ring = 40, Turn = 50;
     static readonly int[] Distances = [1, 40, 500, 1000];
 
     public required string Scene { get; init; }
@@ -44,51 +44,51 @@ public sealed record Rollback
     {
         var tick = 0L;
         List<double> plain = [], kept = [], record = [], save = [], load = [];
-        long image, start, all;
-        double again;
-        using (var scene = open())
-        {
-            for (; tick < Warm; tick++) scene.Step(tick);
-            for (var i = 0; i < ticks; i++) plain.Add(Time(() => scene.Step(tick++)));
-            using var ring = new Snapshots(scene, Ring + 1);
-            for (var i = 0; i < 4 * (Ring + 1); i++)
-            {
-                save.Add(Time(() => ring.Save(tick)));
-                scene.Step(tick++);
-            }
-            save.RemoveRange(0, 2 * (Ring + 1));
-            image = ring.Bytes;
-            for (var i = 0; i < 41; i++) load.Add(Time(() => ring.Load(tick - 1 - i % Ring)));
-            again = Median(5, () =>
-            {
-                var from = tick - Ring;
-                ring.Load(from);
-                for (var t = from; t < tick; t++)
-                {
-                    if (t != from) ring.Save(t);
-                    scene.Step(t);
-                }
-            });
-        }
-
+        using var twin = open();
         using var game = open();
-        for (tick = 0; tick < Warm; tick++) game.Step(tick);
+        for (; tick < Warm; tick++)
+        {
+            twin.Step(tick);
+            game.Step(tick);
+        }
         using var buffer = new RewindBuffer(game.Players, ticks);
         foreach (var column in game.Columns) column.In(buffer);
-        start = buffer.NativeBytes;
+        var start = buffer.NativeBytes;
         var origin = tick - buffer.Latest;
         void Play()
         {
             game.Step(buffer.Latest + origin);
             buffer.Record();
         }
-        for (var i = 0; i < ticks + Warm; i++)
+        for (var i = 0; i < ticks + Warm; i += Turn)
         {
-            kept.Add(Time(() => game.Step(buffer.Latest + origin)));
-            record.Add(Time(buffer.Record));
+            for (var j = 0; j < Turn; j++) plain.Add(Time(() => twin.Step(tick++)));
+            for (var j = 0; j < Turn; j++)
+            {
+                kept.Add(Time(() => game.Step(buffer.Latest + origin)));
+                record.Add(Time(buffer.Record));
+            }
         }
-        all = buffer.NativeBytes;
+        var all = buffer.NativeBytes;
         var logs = Logs(buffer, game);
+        using var ring = new Snapshots(twin, Ring + 1);
+        for (var i = 0; i < 4 * (Ring + 1); i++)
+        {
+            save.Add(Time(() => ring.Save(tick)));
+            twin.Step(tick++);
+        }
+        save.RemoveRange(0, 2 * (Ring + 1));
+        for (var i = 0; i < 41; i++) load.Add(Time(() => ring.Load(tick - 1 - i % Ring)));
+        var again = Median(9, () =>
+        {
+            var from = tick - Ring;
+            ring.Load(from);
+            for (var t = from; t < tick; t++)
+            {
+                if (t != from) ring.Save(t);
+                twin.Step(t);
+            }
+        });
         var jumps = new List<Jump>();
         foreach (var back in Distances)
         {
@@ -110,7 +110,7 @@ public sealed record Rollback
             Bytes = all,
             LogBytes = logs,
             Jumps = [.. jumps],
-            SnapshotBytes = image,
+            SnapshotBytes = ring.Bytes,
             SnapshotSave = Spread.Of(save),
             SnapshotLoad = Spread.Of(load),
             SnapshotReplayMs = again,
