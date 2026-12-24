@@ -1,5 +1,5 @@
 {
- "engine": "3467712fa42ab9a01860c532b3798ffd0c02c3a1",
+ "engine": "37aa67a43290d98739bb3168b28763c317370739",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -7,6 +7,7 @@
  "os": "Ubuntu 24.04.5 LTS",
  "host": ".NET 10.0.16",
  "command": "dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all",
+ "runs": 1,
  "rows": [
   {
    "scene": "10000x4",
@@ -125,11 +126,11 @@
      "shared": true
     }
    ],
-   "allocated": 29683472,
-   "resident": 26017792,
+   "allocated": 29690672,
+   "resident": 25890816,
    "gameColumns": 160000,
    "named": 29573912,
-   "unnamed": 109560,
+   "unnamed": 116760,
    "each": 1096368,
    "once": 28477544
   },
@@ -256,11 +257,11 @@
      "shared": true
     }
    ],
-   "allocated": 35869904,
-   "resident": 32296960,
+   "allocated": 35867248,
+   "resident": 32350208,
    "gameColumns": 160000,
    "named": 35750912,
-   "unnamed": 118992,
+   "unnamed": 116336,
    "each": 7273368,
    "once": 28477544
   },
@@ -387,11 +388,11 @@
      "shared": true
     }
    ],
-   "allocated": 94885120,
-   "resident": 90177536,
+   "allocated": 94888160,
+   "resident": 88530944,
    "gameColumns": 800000,
    "named": 94766416,
-   "unnamed": 118704,
+   "unnamed": 121744,
    "each": 66288872,
    "once": 28477544
   },
@@ -512,11 +513,11 @@
      "shared": true
     }
    ],
-   "allocated": 107817616,
-   "resident": 133615616,
+   "allocated": 107814992,
+   "resident": 133906432,
    "gameColumns": 16000000,
    "named": 107589232,
-   "unnamed": 228384,
+   "unnamed": 225760,
    "each": 79130128,
    "once": 28459104
   },
@@ -637,11 +638,11 @@
      "shared": true
     }
    ],
-   "allocated": 137835872,
-   "resident": 163553280,
+   "allocated": 137834912,
+   "resident": 163856384,
    "gameColumns": 16000000,
    "named": 137607672,
-   "unnamed": 228200,
+   "unnamed": 227240,
    "each": 109130128,
    "once": 28477544
   }

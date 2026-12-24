@@ -85,7 +85,8 @@ def table(head, rows, left=1):
 def source(*receipts):
     places = {}
     for receipt in receipts:
-        place = f"Engine `{receipt['engine'][:8]}`, {receipt['machine']}, {receipt['os']}, {receipt['host']}, {receipt['date']}"
+        extension = f", {receipt['extension']} `{receipt['extensionEngine'][:8]}`" if "extension" in receipt else ""
+        place = f"Engine `{receipt['engine'][:8]}`{extension}, {receipt['machine']}, {receipt['os']}, {receipt['host']}, {receipt['date']}"
         runs = receipt.get("runs", 1)
         places.setdefault(place, []).append(f"`{receipt['command']}`" + (f", the middle of {runs} runs" if runs > 1 else ""))
     return "\n" + "\n\n".join(f"{place}: {'; '.join(commands)}" for place, commands in places.items()) + "\n"
@@ -110,34 +111,48 @@ def arm(row, name="packed"):
     return next(found for found in row["arms"] if found["arm"] == name)
 
 
+def paced(results):
+    return {row["shape"]: row for row in results["fight-paced"]["rows"]}
+
+
 def in_short(results):
-    speeds, sizes = fights(results, ""), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    speeds, slow, sizes = fights(results, ""), paced(results), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
     rows = []
     for row in results["fight-rollback"]["rows"]:
         name = row["scene"]
-        rows.append((GAMES[name], number(row["entities"]), number(speeds[name]["timelinesPerFighter"], 1), ms(arm(speeds[name])["medianMs"]) + " ms", size(sizes[name]["each"]), ms(row["record"]["median"]) + " ms", size(row["bytes"]), back(row, 40, "replayMs") + " ms"))
-    head = ("Fight", "Fighters", "Timelines on each", "tl in one step", "tl's memory for them", "Remember one step", "Memory to go back 1,000 steps", "Go back 40 steps and play them again")
-    return table(head, rows) + source(results["fight"], results["fight-bytes"], results["fight-rollback"])
+        rows.append((GAMES[name], number(row["entities"]), number(speeds[name]["timelinesPerFighter"], 1), ms(arm(speeds[name])["medianMs"]) + " ms", ms(arm(slow[name])["medianMs"]) + " ms", size(sizes[name]["each"]), ms(row["record"]["median"]) + " ms", size(row["bytes"]), back(row, 40, "replayMs") + " ms"))
+    head = ("Fight", "Fighters", "Timelines on each", "tl in one step", "The same at 60 steps a second", "tl's memory for them", "Remember one step", "Memory to go back 1,000 steps", "Go back 40 steps and play them again")
+    return table(head, rows) + source(results["fight"], results["fight-paced"], results["fight-bytes"], results["fight-rollback"])
 
 
 def readme(results):
-    speeds, sizes = fights(results, ""), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
-    rows = [(GAMES[row["scene"]], number(row["entities"]), ms(arm(speeds[row["scene"]])["medianMs"]) + " ms", size(sizes[row["scene"]]["each"]), size(row["bytes"])) for row in results["fight-rollback"]["rows"]]
-    head = ("Fight", "Fighters", "tl in one step", "tl's memory for them", "Memory to go back 1,000 steps")
+    speeds, slow, sizes = fights(results, ""), paced(results), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    rows = [(GAMES[row["scene"]], number(row["entities"]), ms(arm(speeds[row["scene"]])["medianMs"]) + " ms", ms(arm(slow[row["scene"]])["medianMs"]) + " ms", size(sizes[row["scene"]]["each"]), size(row["bytes"])) for row in results["fight-rollback"]["rows"]]
+    head = ("Fight", "Fighters", "tl in one step", "The same at 60 steps a second", "tl's memory for them", "Memory to go back 1,000 steps")
     receipt = results["fight"]
     return table(head, rows) + f"\n{receipt['machine']}, one core, {receipt['host']}, engine `{receipt['engine'][:8]}`, {receipt['date']}.\n"
 
 
 def fight(results):
     receipt = results["fight"]
-    cold, cores = fights(results, "cold"), fights(results, "cores")
+    cores = fights(results, "cores")
     count = next(iter(cores.values()))["workers"]
     rows = []
     for name, row in fights(results, "").items():
         own = arm(row)
-        rows.append((GAMES[name], number(row["fighters"]), ms(own["medianMs"]), ms(own["p99Ms"]), number(own["nsPerFighter"]), number(own["nsPerTimeline"]), ms(arm(cold[name])["medianMs"]), ms(arm(cores[name])["medianMs"]) if name in cores else "", ms(arm(row, "exact")["medianMs"]), ms(own["gameMs"])))
-    head = ("Fight", "Fighters", "tl in one step, ms", "The slowest of 100, ms", "Per fighter, ns", "Per playing timeline, ns", "With cold caches, ms", f"On {count} cores, ms", "With nothing packed, ms", "The game's own code, ms")
+        rows.append((GAMES[name], number(row["fighters"]), ms(own["medianMs"]), ms(own["p99Ms"]), number(own["nsPerFighter"]), number(own["nsPerTimeline"]), ms(arm(cores[name])["medianMs"]) if name in cores else "", ms(arm(row, "exact")["medianMs"]), ms(own["gameMs"])))
+    head = ("Fight", "Fighters", "tl in one step, ms", "The slowest of 100, ms", "Per fighter, ns", "Per playing timeline, ns", f"On {count} cores, ms", "With nothing packed, ms", "The game's own code, ms")
     return table(head, rows) + source(receipt)
+
+
+def fight_paced(results):
+    alone, cold = fights(results, ""), fights(results, "cold")
+    rows = []
+    for name, row in paced(results).items():
+        own = arm(row)
+        rows.append((f"{name}, {row['fighters']:,}", ms(arm(alone[name])["medianMs"]), ms(arm(cold[name])["medianMs"]), ms(own["medianMs"]), ms(own["p99Ms"]), ms(arm(row, "exact")["medianMs"])))
+    head = ("Fight", "Back to back, ms", "With cold caches, ms", "At 60 steps a second, ms", "The slowest of 100 at that pace, ms", "At that pace with nothing packed, ms")
+    return table(head, rows) + source(results["fight"], results["fight-paced"])
 
 
 def fight_parts(results):
@@ -195,7 +210,8 @@ ROLLBACK = (
     ("Stored for each step", lambda row: size(per_step(row))),
     ("The same per entity", lambda row: number(per_step(row) / row["entities"], 1) + " B"),
     ("Buffer that holds 1,000 steps", lambda row: size(row["bytes"])),
-    ("Go back 1 step", lambda row: back(row, 1, "goBackMs") + " ms"),
+    ("Go back 1 step from the present", lambda row: back(row, 1, "goBackMs") + " ms"),
+    ("Each of 100 steps back in a row", lambda row: ms(row["stepBack"]["median"]) + " ms"),
     ("Go back 40 steps", lambda row: back(row, 40, "goBackMs") + " ms"),
     ("Go back 1,000 steps", lambda row: back(row, 1000, "goBackMs") + " ms"),
     ("`Return` from 40 steps back", lambda row: back(row, 40, "returnMs") + " ms"),
@@ -308,6 +324,7 @@ BLOCKS = {
     "in-short": in_short,
     "readme": readme,
     "fight": fight,
+    "fight-paced": fight_paced,
     "fight-parts": fight_parts,
     "entity-bytes": entity_bytes,
     "shared-bytes": shared_bytes,

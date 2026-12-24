@@ -1,5 +1,5 @@
 {
- "engine": "babfac9201e45e74626941343f5040213fd085f4",
+ "engine": "37aa67a43290d98739bb3168b28763c317370739",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -144,11 +144,11 @@
      "shared": true
     }
    ],
-   "allocated": 9322512,
-   "resident": 8990720,
+   "allocated": 9319632,
+   "resident": 9015296,
    "gameColumns": 444,
    "named": 9340368,
-   "unnamed": -17856,
+   "unnamed": -20736,
    "each": 12864,
    "once": 9325352
   },
@@ -299,11 +299,11 @@
      "shared": true
     }
    ],
-   "allocated": 9343504,
+   "allocated": 9343440,
    "resident": 9007104,
    "gameColumns": 5328,
    "named": 9366952,
-   "unnamed": -23448,
+   "unnamed": -23512,
    "each": 25680,
    "once": 9326064
   },
@@ -342,7 +342,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 49160,
+     "bytes": 49360,
      "shared": false
     },
     {
@@ -460,12 +460,12 @@
      "shared": true
     }
    ],
-   "allocated": 9527344,
-   "resident": 9195520,
+   "allocated": 9525408,
+   "resident": 9338880,
    "gameColumns": 26640,
-   "named": 9548464,
-   "unnamed": -21120,
-   "each": 147672,
+   "named": 9548664,
+   "unnamed": -23256,
+   "each": 147872,
    "once": 9327408
   },
   {
@@ -473,7 +473,7 @@
    "entities": 500,
    "slots": 4,
    "kinds": 10,
-   "playing": 4.812,
+   "playing": 4.808,
    "steps": 300,
    "parts": [
     {
@@ -503,7 +503,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 198400,
+     "bytes": 198000,
      "shared": false
     },
     {
@@ -621,12 +621,12 @@
      "shared": true
     }
    ],
-   "allocated": 10198304,
-   "resident": 9822208,
+   "allocated": 10197472,
+   "resident": 9789440,
    "gameColumns": 111000,
-   "named": 10218816,
-   "unnamed": -20512,
-   "each": 581352,
+   "named": 10218416,
+   "unnamed": -20944,
+   "each": 580952,
    "once": 9333680
   },
   {
@@ -634,7 +634,7 @@
    "entities": 2000,
    "slots": 16,
    "kinds": 10,
-   "playing": 15.984,
+   "playing": 15.985,
    "steps": 300,
    "parts": [
     {
@@ -670,7 +670,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 936824,
+     "bytes": 936424,
      "shared": false
     },
     {
@@ -788,12 +788,12 @@
      "shared": true
     }
    ],
-   "allocated": 15784992,
-   "resident": 15433728,
+   "allocated": 15790736,
+   "resident": 15630336,
    "gameColumns": 444000,
-   "named": 15800800,
-   "unnamed": -15808,
-   "each": 5245128,
+   "named": 15800400,
+   "unnamed": -9664,
+   "each": 5244728,
    "once": 9343152
   },
   {
@@ -801,7 +801,7 @@
    "entities": 10000,
    "slots": 6,
    "kinds": 10,
-   "playing": 4.9496,
+   "playing": 4.9518,
    "steps": 300,
    "parts": [
     {
@@ -831,7 +831,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 4626224,
+     "bytes": 4638480,
      "shared": false
     },
     {
@@ -949,12 +949,12 @@
      "shared": true
     }
    ],
-   "allocated": 23215600,
-   "resident": 23015424,
+   "allocated": 23232224,
+   "resident": 23031808,
    "gameColumns": 2220000,
-   "named": 23203808,
-   "unnamed": 11792,
-   "each": 7800136,
+   "named": 23216064,
+   "unnamed": 16160,
+   "each": 7812392,
    "once": 9343152
   }
  ]

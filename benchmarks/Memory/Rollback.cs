@@ -34,6 +34,7 @@ public sealed record Rollback
     public required long Bytes { get; init; }
     public required Dictionary<string, long> LogBytes { get; init; }
     public required Jump[] Jumps { get; init; }
+    public required Spread StepBack { get; init; }
     public required long SnapshotBytes { get; init; }
     public required Spread SnapshotSave { get; init; }
     public required Spread SnapshotLoad { get; init; }
@@ -97,6 +98,10 @@ public sealed record Rollback
             var home = Median(21, buffer.Return, null, () => Must(buffer.GoTo(buffer.Latest - back)));
             jumps.Add(new(back, go, home, Median(back <= 40 ? 9 : 3, () => Must(buffer.Again(buffer.Latest - back, Play)))));
         }
+        buffer.Return();
+        var steps = new List<double>();
+        for (var i = 0; i < 100; i++) steps.Add(Time(() => Must(buffer.Back())));
+        buffer.Return();
         return new()
         {
             Scene = game.Name,
@@ -110,6 +115,7 @@ public sealed record Rollback
             Bytes = all,
             LogBytes = logs,
             Jumps = [.. jumps],
+            StepBack = Spread.Of(steps),
             SnapshotBytes = ring.Bytes,
             SnapshotSave = Spread.Of(save),
             SnapshotLoad = Spread.Of(load),
@@ -168,6 +174,7 @@ public sealed record Rollback
         to.WriteLine($"  buffer {Bytes / 1048576.0:0.0} MB: fixed {FixedBytes / each:0.0} B/entity, then {BytesPerTick:N0} B a tick = {BytesPerTick / each:0.00} B/entity");
         to.WriteLine($"  {string.Join(", ", LogBytes.Select(l => $"{l.Key} {l.Value / (double)Ticks:N0}"))} B a tick");
         foreach (var jump in Jumps) to.WriteLine($"  back {jump.Ticks,4}: go back {jump.GoBackMs:0.000} ms, return {jump.ReturnMs:0.000} ms, go back and replay {jump.ReplayMs:0.00} ms");
+        to.WriteLine($"  each of 100 steps back in a row {StepBack}");
         to.WriteLine($"  full snapshot {SnapshotBytes / each:0.0} B/entity each tick: save {SnapshotSave}, load {SnapshotLoad}, load and replay {Ring} {SnapshotReplayMs:0.00} ms");
         to.WriteLine($"  {Ticks} full snapshots would take {SnapshotBytes * (double)Ticks / 1048576:N0} MB, {SnapshotBytes * (double)Ticks / Bytes:0.0} times the buffer");
     }

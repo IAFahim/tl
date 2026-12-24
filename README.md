@@ -279,7 +279,7 @@ The output is content-stable. Tests compare it with checked-in snapshots for the
 
 ## Numbers
 
-One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, footsteps and sounds all run on timelines. At 60 steps a second a step has 16.7 ms for the whole game.
+One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, footsteps and sounds all run on timelines. At 60 steps a second a step has 16.7 ms for the whole game. The second time is the one to plan with: the program sleeps between two steps, as a game does.
 
 <!-- measured: readme. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | tl in one step | tl's memory for them | Memory to go back 1,000 steps |

@@ -13,7 +13,8 @@ from statistics import median
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
-ENGINE = ("src/*.cs", "extensions/Tl.Rewind/*.cs", "extensions/Tl.OnDemand/*.cs")
+ENGINE = "src/*.cs"
+EXTENSIONS = {"fight-rollback": "Tl.Rewind", "loops-rollback": "Tl.Rewind", "on-demand": "Tl.OnDemand"}
 SHAPES = "10000x4,10000x40,50000x100,1000000x1,1000000x4"
 FIGHTS = "duel,pack,arena,horde,raid,battle"
 
@@ -31,18 +32,22 @@ def cpu():
     return platform.processor() or platform.machine()
 
 
-def engine():
-    main = text("git", "merge-base", "HEAD", "origin/main")
-    return main if not text("git", "diff", "--name-only", main, "HEAD", "--", *ENGINE) else text("git", "rev-parse", "HEAD")
+def version(files):
+    changed = text("git", "status", "--porcelain", "--", files)
+    if changed:
+        sys.exit("The engine has changes that are not committed, so its version has no name:\n" + changed)
+    merged = text("git", "rev-list", "-1", "--first-parent", "origin/main", "--", files)
+    return merged if not text("git", "diff", "--name-only", merged, "HEAD", "--", files) else text("git", "rev-parse", "HEAD")
+
+
+def versions(name):
+    extension = EXTENSIONS.get(name)
+    return {"engine": version(ENGINE), **({"extension": extension, "extensionEngine": version(f"extensions/{extension}/*.cs")} if extension else {})}
 
 
 def machine(name):
-    changed = text("git", "status", "--porcelain", "--", *ENGINE)
-    if changed:
-        sys.exit("The engine has changes that are not committed, so its version has no name:\n" + changed)
     system = platform.freedesktop_os_release()["PRETTY_NAME"] if sys.platform == "linux" else platform.platform()
     return {
-        "engine": engine(),
         "date": date.today().isoformat(),
         "machine": name or f"{os.cpu_count()}-core {cpu()}",
         "cpu": cpu(),
@@ -194,6 +199,7 @@ def command(project, arguments):
 
 SECTIONS = {
     "fight": ("Fight", "measure --steps 600 --runs 1", 5, fights),
+    "fight-paced": ("Fight", "measure --steps 600 --runs 1 --pace 60", 3, lambda rounds: turns(rounds, lambda: rows("Fight", "Kinds", "measure", "--shapes", FIGHTS, "--steps", "600", "--runs", "1", "--pace", "60"))),
     "fight-bytes": ("Memory", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory", "bytes", FIGHTS))),
     "fight-rollback": ("Memory", "rollback --shapes all", 5, lambda rounds: turns(rounds, lambda: memory("Memory", "rollback", FIGHTS))),
     "loops-bytes": ("Memory/Loops", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory/Loops", "bytes", SHAPES))),
@@ -211,13 +217,14 @@ def main():
     parser.add_argument("--machine", default="", help="the name of this machine in the report, such as '4-core cloud VM, Intel Xeon 2.1 GHz'")
     options = parser.parse_args()
     head = machine(options.machine)
-    for name in options.only.split(","):
+    names = {name: versions(name) for name in options.only.split(",")}
+    for name in names:
         project, arguments, rounds, measure = SECTIONS[name]
         build(project, *(["-p:CoreTfm=net10.0"] if name == "lazy" else []))
         if name == "fight":
             build("Fight/Fused")
         RESULTS.mkdir(exist_ok=True)
-        (RESULTS / (name + ".json")).write_text(json.dumps({**head, "command": command(project, arguments), "runs": rounds, "rows": measure(rounds)}, indent=1) + "\n", encoding="utf-8")
+        (RESULTS / (name + ".json")).write_text(json.dumps({**names[name], **head, "command": command(project, arguments), "runs": rounds, "rows": measure(rounds)}, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ Every table names its engine commit, machine and command. A script writes the ta
 
 ## In short
 
-One step of a fight in .NET on one core. Attacks, combos from input windows, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, impulses, footsteps, sounds and cooldowns all run on timelines. The time is everything tl does in the step: taking the requests of the game, moving the timelines, and running every kind and event.
+One step of a fight in .NET on one core. Attacks, combos from input windows, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, impulses, footsteps, sounds and cooldowns all run on timelines. The time is everything tl does in the step: taking the requests of the game, moving the timelines, and running every kind and event. *At 60 steps a second* plays one step and then sleeps until the next frame, as a game does, so tl's data has left the caches by then. The other times on this page are from steps played back to back.
 
 <!-- measured: in-short. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | Timelines on each | tl in one step | tl's memory for them | Remember one step | Memory to go back 1,000 steps | Go back 40 steps and play them again |
@@ -46,10 +46,17 @@ At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 s
 Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
 <!-- /measured -->
 
-- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs several times more, because nothing it needs is in the cache any more. A large one costs about the same as before.
 - **More cores only help large fights.** Sharing a short step between cores costs more than it saves.
-- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below about 100 fighters that is the faster way, by up to a hundredth of a millisecond: packing has a fixed cost that a small fight doesn't earn back.
+- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. In fights of fewer than about 100 fighters that is the faster way, by a few hundredths of a millisecond at most, because packing has a fixed cost that they don't earn back.
 - **The game's own code** is this fight's decisions, hit tests and movement. It is not in the other columns.
+
+The table above plays the steps back to back, which is kinder than a game is. In a game the rest of the frame runs between two steps, or the processor sleeps, and tl's data has to come back into the caches. The same fights again, in both ways:
+
+<!-- measured: fight-paced. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
+- **With cold caches** reads 16 MB of other memory between two steps, as the rest of a busy frame would.
+- **At 60 steps a second** plays one step and sleeps until the next frame is due, as a game with little else to do. This is the figure to plan with. For a small fight it is several times the time back to back, and still a small part of a frame. For ten thousand fighters the difference is small, because their data doesn't fit in the fast caches anyway.
 
 What costs the time, in the horde and in the battle:
 
@@ -155,7 +162,7 @@ The size follows the number of timelines, their length and the number of kinds, 
 
 After each step, `RewindBuffer.Record` compares the game with how it was one step before and stores the old value of what changed. A timeline that only plays on stores nothing, because its place follows from the clock. A component is compared in pieces of 4 bytes, and a piece that didn't change stores nothing either. The buffer also holds one copy of the present to compare with. [Go back in time](rewind.md) describes all of it.
 
-The fights keep all 11 components of the game, 222 bytes per fighter. The buffer holds the last 1,000 steps.
+The fights keep all 11 components of the game, 222 bytes per fighter. The buffer holds the last 1,000 steps. A step here includes the game's own code.
 
 <!-- measured: fight-rollback. Written by benchmarks/report/render.py, don't edit -->
 |  | duel, 2 | pack, 24 | arena, 120 | horde, 500 | raid, 2,000 | battle, 10,000 |
@@ -197,8 +204,9 @@ Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .
 Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory/Loops -c Release -- rollback --shapes 10000x4,100000x4 --edits 1`
 <!-- /measured -->
 
-- An earlier table in the rewind guide gave 50 ms for going back 40 steps and playing them again with 100,000 entities, and 243 MB for 1,000 steps. That was a run with 0.1% changing, although the table didn't say so. With 1% it takes three to four times as long and twice the memory. The first version of the buffer and today's give the same figures for the same share, so the engine did not get slower.
-- Now and then one `Record` takes several times longer, because it stores a whole copy of a component. Those copies keep a long way back from getting slower and slower.
+- Ten times more changes make a jump back and a replay two to four times slower. The memory grows by only a third, because most of it is the components that move on every entity.
+- Going back 1,000 steps can be faster than going back 40. tl reads the log forward from the step you want and stops once every value is found, and a whole copy of a component ends that early. Near the present there may be no such copy yet.
+- Now and then one `Record` takes several times longer, because it stores a whole copy of a component. Those copies are what keeps a long way back fast.
 - `rewindTicks` sets how far back you can go. `maxBytes` sets a limit, and the oldest steps are dropped to stay under it.
 
 ### Against a full snapshot
