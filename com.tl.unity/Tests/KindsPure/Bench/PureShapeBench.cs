@@ -12,6 +12,8 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
+[module: System.Runtime.CompilerServices.SkipLocalsInit]
+
 namespace KindPure
 {
     public static unsafe class PureShapeBench
@@ -139,6 +141,103 @@ namespace KindPure
             }
         }
 
+        [BurstCompile(CompileSynchronously = true)]
+        struct ZeroJob : Unity.Jobs.IJob
+        {
+            [NativeDisableUnsafePtrRestriction] public ulong* Sum;
+            public int Mode, Rounds;
+
+            [global::Unity.Burst.CompilerServices.SkipLocalsInit]
+            public void Execute()
+            {
+                var lane = stackalloc ushort[96];
+                for (var i = 0; i < 96; i++) lane[i] = (ushort)(i * 7919);
+                lane = (ushort*)((ulong)lane + 63 & ~63ul);
+                for (var i = 0ul; i < (ulong)Rounds; i++)
+                    *Sum += Mode == 0 ? Module(i) : Mode == 1 ? Net(i) : Mode == 2 ? Burst(i) : Mode == 3 ? Clear(i)
+                        : Mode == 4 ? Most(lane, (uint)i | 0x40000, 16) : Mode == 5 ? Most(lane, (uint)i | 0x40000, 64) : Mode == 6 ? Packs(lane, (uint)i | 0x40000, 16) : Packs(lane, (uint)i | 0x40000, 64);
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Most(ushort* lane, uint mark, int lanes)
+            {
+                var has = 0ul;
+                var bits = System.Runtime.Intrinsics.Vector256.Create((ushort)(mark >> 16));
+                for (var i = 0; i < lanes; i += 16) has |= (ulong)System.Runtime.Intrinsics.Vector256.ExtractMostSignificantBits(System.Runtime.Intrinsics.Vector256.Equals(System.Runtime.Intrinsics.Vector256.Load(lane + i) & bits, default)) << i;
+                return ~has;
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Packs(ushort* lane, uint mark, int lanes)
+            {
+                var has = 0ul;
+                if (!System.Runtime.Intrinsics.X86.Avx2.IsSupported) return 0;
+                var bits = System.Runtime.Intrinsics.Vector256.Create((ushort)(mark >> 16));
+                for (var i = 0; i < lanes; i += 32)
+                {
+                    System.Runtime.Intrinsics.Vector256<short> x = System.Runtime.Intrinsics.Vector256.AsInt16(System.Runtime.Intrinsics.Vector256.Equals(System.Runtime.Intrinsics.Vector256.Load(lane + i) & bits, default)), y = System.Runtime.Intrinsics.Vector256.AsInt16(System.Runtime.Intrinsics.Vector256.Equals(System.Runtime.Intrinsics.Vector256.Load(lane + i + 16) & bits, default));
+                    has |= (ulong)(uint)System.Runtime.Intrinsics.X86.Avx2.MoveMask(System.Runtime.Intrinsics.Vector256.AsByte(System.Runtime.Intrinsics.X86.Avx2.Permute4x64(System.Runtime.Intrinsics.Vector256.AsInt64(System.Runtime.Intrinsics.X86.Avx2.PackSignedSaturate(x, y)), 0xD8))) << i;
+                }
+                return ~has;
+            }
+
+            static ulong Use(byte* room, ulong i)
+            {
+                for (var k = 1ul; k < 5; k++) room[i * k * 7 & 4095] = (byte)k;
+                return room[i * 13 & 4095];
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Module(ulong i)
+            {
+                var room = stackalloc byte[4096];
+                return Use(room, i);
+            }
+
+            [System.Runtime.CompilerServices.SkipLocalsInit]
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Net(ulong i)
+            {
+                var room = stackalloc byte[4096];
+                return Use(room, i);
+            }
+
+            [global::Unity.Burst.CompilerServices.SkipLocalsInit]
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Burst(ulong i)
+            {
+                var room = stackalloc byte[4096];
+                return Use(room, i);
+            }
+
+            [global::Unity.Burst.CompilerServices.SkipLocalsInit]
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static ulong Clear(ulong i)
+            {
+                var room = stackalloc byte[4096];
+                UnsafeUtility.MemClear(room, 4096);
+                return Use(room, i);
+            }
+        }
+
+        static void Zero(StreamWriter writer)
+        {
+            var sum = 0ul;
+            var text = "zero";
+            for (var mode = 0; mode < 8; mode++)
+            {
+                var best = double.MaxValue;
+                for (var take = 0; take < 15; take++)
+                {
+                    var start = Stopwatch.GetTimestamp();
+                    Unity.Jobs.IJobExtensions.Run(new ZeroJob { Sum = &sum, Mode = mode, Rounds = 20000 });
+                    best = Math.Min(best, (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / 20000);
+                }
+                text += string.Format(CultureInfo.InvariantCulture, " {0}={1:F1}", new[] { "module", "net", "burst", "clear", "most16", "most64", "packs16", "packs64" }[mode], best);
+            }
+            Row(writer, text);
+        }
+
         static void Parts(StreamWriter writer, byte[] library, int rows, int active, int warmup, bool dense)
         {
             using var game = World(library, rows, active, dense);
@@ -161,6 +260,7 @@ namespace KindPure
                 Rounds = 50,
             };
             var count = chunks.CalculateChunkCount();
+            Zero(writer);
             foreach (var asked in new[] { new v128(~0ul, ~0ul), new v128(~0ul, 0ul), new v128(0ul, ~0ul) })
             {
                 var text = "";

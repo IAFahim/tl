@@ -59,7 +59,7 @@ bench="$out/bench.log"
 rm -f "$bench"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
   for n in ${TL_COMPARE_WORKERS:-1 8}; do
-    for arm in base head; do
+    for arm in ${TL_COMPARE_ARMS:-base head}; do
       for mode in ${TL_COMPARE_MODES:-cell -pureSplit}; do
         echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" >> "$bench"
         flag="$mode"; [ "$mode" = cell ] && flag=""

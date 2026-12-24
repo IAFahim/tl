@@ -426,9 +426,9 @@ namespace Tl.Unity
             room = (byte*)((ulong)(room + 63) & ~63ul);
             if (Word >= 0)
             {
-                if (Rows0 != 0) Record0 = World->Blocks.Totals(Word, ~0ul, room);
+                if (Rows0 != 0) Record0 = Line(Word, room);
                 if (Record0 == room) room += World->Pack.Record;
-                if (Rows1 != 0) Record1 = World->Blocks.Totals(Word + 1, ~0ul, room);
+                if (Rows1 != 0) Record1 = Line(Word + 1, room);
                 return;
             }
             var buffers = chunk.GetBufferAccessorRO(ref playbacks);
@@ -456,6 +456,20 @@ namespace Tl.Unity
             }
         }
 
+        readonly byte* Line(int word, byte* room)
+        {
+            ref var blocks = ref World->Blocks;
+            ref var pack = ref World->Pack;
+            var chunk = blocks.Chunks + word;
+            if (!chunk->Live) return blocks.Totals(word, ~0ul, room);
+            var width = chunk->Lanes;
+            var line = chunk->Window + (long)(blocks.Step - chunk->From) * width * pack.Size;
+            if (width * pack.Size == pack.Record) return line;
+            if (width > 16 || pack.Floats != 0) return blocks.Totals(word, ~0ul, room);
+            for (var held = pack.Held; held != 0; held &= held - 1, line += 2 * width) *(v256*)(room + math.tzcnt(held) * 128) = *(v256*)line;
+            return room;
+        }
+
         public void Walk() => Walks = true;
 
         public bool Packs(int kind) => (uint)kind < 64u && ((Walks ? Tables->Pulses : Tables->Kinds) >> kind & 1) != 0;
@@ -470,6 +484,8 @@ namespace Tl.Unity
 
         public v128 Listed(int kind, v128 rows) => new v128(Marks(kind, Record0, Rows0 & rows.ULong0), Marks(kind, Record1, Rows1 & rows.ULong1));
 
+        public v128 Listed(int kind, v128 rows, v128 hits) => (Tables->Pulses >> kind & 1) == 0 ? hits : Listed(kind, rows);
+
         readonly ulong Marks(int kind, byte* record, ulong rows)
         {
             if (rows == 0) return 0;
@@ -481,6 +497,15 @@ namespace Tl.Unity
 
         public void Read<T>(int kind, v128 hits, T* into) where T : unmanaged
         {
+            ref var pack = ref World->Pack;
+            var field = pack.Fields + pack.Kind[kind].First;
+            if (pack.Kind[kind].Count == 1 && field->Op == global::Tl.PackOp.Table && field->Size == sizeof(T))
+            {
+                var table = field->Table + (pack.Backward && !pack.Mixed ? field->Back : 0);
+                if (hits.ULong0 != 0) global::Tl.PackKernels.Look((ushort*)Record0 + field->Ref[0], table, sizeof(T), hits.ULong0, (byte*)into, sizeof(T));
+                if (hits.ULong1 != 0) global::Tl.PackKernels.Look((ushort*)Record1 + field->Ref[0], table, sizeof(T), hits.ULong1, (byte*)(into + 64), sizeof(T));
+                return;
+            }
             if (hits.ULong0 != 0) World->Pack.Read(kind, Record0, hits.ULong0, into);
             if (hits.ULong1 != 0) World->Pack.Read(kind, Record1, hits.ULong1, into + 64);
         }

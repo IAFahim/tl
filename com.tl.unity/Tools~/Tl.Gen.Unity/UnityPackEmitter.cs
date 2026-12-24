@@ -220,7 +220,7 @@ namespace Tl.Gen.Unity
                 EmitRead(writer, kind);
                 W(writer, "Apply_" + ordinal + "(__values, __hits, __hit, chunk.Count" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
                 W(writer, "}");
-                W(writer, "var __listed = __pk.Listed(__kid, __rows);");
+                W(writer, "var __listed = __pk.Listed(__kid, __rows, __hits);");
                 W(writer, "var __z0 = (__listed.ULong0 ^ __active.ULong0) & __rows.ULong0;");
                 W(writer, "var __z1 = (__listed.ULong1 ^ __active.ULong1) & __rows.ULong1;");
                 W(writer, "if ((__z0 | __z1) == 0) return;");
