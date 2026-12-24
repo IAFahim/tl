@@ -239,10 +239,8 @@ public class KindLibraryTests
             using var kinds = new KindStore(world, players);
             var damage = kinds.Table(kinds.IndexOf("KindFixture.Damage"));
             Assert.Equal(8, damage->ValueAt);
-            Assert.Equal(108, damage->Inline * damage->Stride);
-            Assert.Equal(150, damage->StorageBytesPerRow);
-            Assert.Equal(150, kinds.GetStats(kinds.IndexOf("KindFixture.Damage")).BytesPerRow);
-            Assert.InRange(damage->Inline * damage->Stride, 1, 128);
+            Assert.Equal(20, damage->Stride);
+            Assert.Equal(24, kinds.GetStats(kinds.IndexOf("KindFixture.Damage")).Bytes);
         }
         finally { Directory.Delete(dir, true); }
     }
