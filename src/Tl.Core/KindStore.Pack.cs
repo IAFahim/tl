@@ -155,7 +155,7 @@ public sealed unsafe partial class KindStore
     {
         if (_b.Packed == null) return;
         _packLive = _packLists = _packOwed = 0;
-        _b.Forget();
+        for (var w = 0; w < _b.Words; w++) _b.Forget(w);
     }
 
     struct PackShape

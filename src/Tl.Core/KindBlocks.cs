@@ -95,11 +95,10 @@ internal unsafe struct KindBlocks
         if (Tries != null) Flood(Tries, ~0ul, Words);
     }
 
-    internal void Forget()
+    internal void Forget(int w)
     {
-        Flood(Packed, default, Words);
-        for (var w = 0; w < Words; w++) (Chunks[w].Load, Chunks[w].Finite, Chunks[w].Near, Sides[w].Deep, Sides[w].Fixed, Chunks[w].Live) = (0, 0, 0, 0, 0, false);
-        Retry();
+        (Chunks[w].Load, Chunks[w].Finite, Chunks[w].Near, Sides[w].Deep, Sides[w].Fixed, Chunks[w].Live) = (0, 0, 0, 0, 0, false);
+        (Packed[w], Tries[w], Tells[w]) = (0, ~0ul, 0);
     }
 
     internal readonly bool Any()
@@ -273,7 +272,7 @@ internal unsafe struct KindBlocks
         }
     }
 
-    static bool Shows(Playback* s) => s->Timeline != 0 && s->Rate == 0 && KindScore.Listed(s->Flags) && (s->Flags & Paused) == 0;
+    internal static bool Shows(Playback* s) => s->Timeline != 0 && s->Rate == 0 && KindScore.Listed(s->Flags) && (s->Flags & Paused) == 0;
 
     int Held(Playback* s)
     {

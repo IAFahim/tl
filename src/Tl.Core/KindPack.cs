@@ -273,22 +273,42 @@ internal unsafe struct KindPack
 
     readonly int From(int v, int t) => Span[(v >= Timelines != _back ? Timelines : 0) + t];
 
+    internal void Start()
+    {
+        Now = Zeroed<int>(Timelines);
+        Used = Zeroed<byte>(Timelines);
+        Cast = Zeroed<int>(2 * Timelines);
+        Marked = Zeroed<ulong>(Cells / 64);
+        Where = Zeroed<int>(Cells + Pad);
+        Frame = Zeroed<ushort>(Words * Cells + 2 * Pad);
+        Rise = Zeroed<float>(Floats * Cells + Pad);
+        Flood(Rise, -0f, Floats * Cells);
+        Few = default;
+        Runs = Whole = default;
+        Few.Room(Cells / Thin + 2 * Timelines);
+        Runs.Room(Timelines);
+        Whole.Room(2 * Timelines);
+    }
+
+    internal readonly void Stop()
+    {
+        Free4(Now, Used, Cast, Marked);
+        Free4(Where, Frame, Rise, Few.Items);
+        Free4(Runs.Items, Whole.Items);
+    }
+
     internal static void Free(KindPack* p)
     {
         if (p == null) return;
-        Free4(p->First, p->Now, p->Duration, p->Span);
-        Free4(p->Used, p->Calm, p->CalmAt, p->Spans);
-        Free4(p->Lifts, p->Frame, p->Rise, p->Where);
+        p->Stop();
+        Free4(p->First, p->Duration, p->Span, p->Calm);
+        Free4(p->CalmAt, p->Spans, p->Lifts);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
         for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
         NativeMemory.AlignedFree(p->Ticks);
-        p->Few.Free();
-        p->Runs.Free();
-        p->Whole.Free();
-        Free4(p->Cast, p->Marked, p->Edges, p->Ear);
-        Free4(p->EarBit, p);
+        Free4(p->Edges, p->Ear, p->EarBit, p);
     }
 
     [MethodImpl(Inline)]

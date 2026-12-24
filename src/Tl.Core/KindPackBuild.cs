@@ -655,11 +655,8 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->Mixed = mixed;
         p->Pulses = _pulseKinds;
         p->First = Zeroed<int>(2 * count);
-        p->Now = Zeroed<int>(count);
         p->Duration = Zeroed<int>(count);
         p->Span = Zeroed<int>(2 * count);
-        p->Used = Zeroed<byte>(count);
-        p->Cast = Zeroed<int>(2 * count);
         p->CalmAt = Zeroed<int>(2 * count);
         p->Calm = Zeroed<ushort>(2 * _half);
         p->Cells = KindPack.Empty + 1;
@@ -683,21 +680,14 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->SpanCells = p->SpanCells + 63 & ~63;
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
-        p->Marked = Zeroed<ulong>(p->Cells / 64);
-        p->Few.Room(p->Cells / KindPack.Thin + 2 * count);
-        p->Runs.Room(count);
-        p->Whole.Room(2 * count);
+        p->Start();
         p->Spans = Zeroed<ushort>(Max(1, p->Words * p->SpanCells));
-        p->Frame = Zeroed<ushort>(p->Words * p->Cells + 2 * KindPack.Pad);
-        p->Where = Zeroed<int>(cells + KindPack.Pad);
         p->Word = Zeroed<PackWord>(Max(1, p->Words));
         Copy(_words.Items, p->Word, p->Words);
         if (p->Floats != 0)
         {
             p->Lifts = Zeroed<float>(p->Floats * p->SpanCells);
-            p->Rise = Zeroed<float>(p->Floats * p->Cells + KindPack.Pad);
             Flood(p->Lifts, -0f, p->Floats * p->SpanCells);
-            Flood(p->Rise, -0f, p->Floats * p->Cells);
         }
         p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 33L * count + cells / 8;
         Lists(p);
