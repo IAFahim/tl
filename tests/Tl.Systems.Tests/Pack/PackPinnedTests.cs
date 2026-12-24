@@ -148,6 +148,49 @@ public sealed partial class PackStressTests
         Assert.Equal(script.Steps - 1, tally.Packed);
     }
 
+    [Theory]
+    [InlineData(15, 0)]
+    [InlineData(16, 16)]
+    public void ABlockPacksOnceEnoughOfItsRowsPlay(int rows, int packed)
+    {
+        var tally = new PackTally();
+        var script = new PackScript { Own = Of(Loop(40, Track("Coin", (3, 30, [4, 5])))), Rows = 64, Steps = 30, Few = 16, Acts = [.. Enumerable.Range(0, rows).Select(static e => new PackAct(PackOp.Start) { Entity = 3 * e, A = 1, B = e })] };
+        Assert.Null(Play(script, tally));
+        Assert.Equal(packed * (script.Steps - 1), tally.Packed);
+    }
+
+    [Fact]
+    public void ABlockStaysPackedUntilHalfOfThoseRowsStopped()
+    {
+        var tally = new PackTally();
+        var script = new PackScript
+        {
+            Own = Of(Loop(40, Track("Coin", (3, 30, [4, 5])))), Rows = 64, Steps = 40, Few = 16,
+            Acts = [.. Enumerable.Range(0, 16).Select(static e => new PackAct(PackOp.Start) { Entity = 3 * e, A = 1, B = e }), .. Enumerable.Range(0, 8).Select(static e => new PackAct(PackOp.StopAll) { Step = 10, Entity = 3 * e }), new(PackOp.StopAll) { Step = 20, Entity = 24 }, .. Enumerable.Range(0, 9).Select(static e => new PackAct(PackOp.Start) { Step = 30, Entity = 3 * e, A = 1, B = e })],
+        };
+        Assert.Null(Play(script, tally));
+        Assert.Equal(10 * 16 + 10 * 8 + 7 + 10 * 16, tally.Packed);
+    }
+
+    [Theory]
+    [InlineData(47, 0, 0)]
+    [InlineData(48, 0, 48)]
+    [InlineData(48, 12, 36)]
+    [InlineData(48, 13, 0)]
+    public void AWorldPacksOnceEnoughOfItsRowsPlay(int rows, int stopped, int packed)
+    {
+        var last = new PackTally();
+        var tally = new PackTally();
+        var script = new PackScript
+        {
+            Own = Of(Loop(40, Track("Coin", (3, 30, [4, 5])))), Rows = 200, Steps = 30, Crowd = 48,
+            Acts = [.. Enumerable.Range(0, rows).Select(static e => new PackAct(PackOp.Start) { Entity = 4 * e, A = 1, B = e % 40 }), .. Enumerable.Range(0, stopped).Select(static e => new PackAct(PackOp.StopAll) { Step = 9, Entity = 16 * (e % 12) + e / 12 * 4 })],
+        };
+        Assert.Null(Play(script, tally));
+        Assert.Null(Play(script.With(steps: script.Steps - 1), last));
+        Assert.Equal(packed, tally.Packed - last.Packed);
+    }
+
     [Fact]
     public void AStepCostsWhatIsPlayedAndNotHowLongItsTimelinesAre()
     {

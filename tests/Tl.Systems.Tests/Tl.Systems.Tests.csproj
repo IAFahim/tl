@@ -59,4 +59,7 @@
     <EmbeddedResource Include="..\..\benchmarks\KindShape\PureDomain.cs" Link="KindShapeBench\PureDomain.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\SmallWorldsToo.cs" Link="Shared\SmallWorldsToo.cs" />
+  </ItemGroup>
 </Project>

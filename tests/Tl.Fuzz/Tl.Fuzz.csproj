@@ -41,4 +41,7 @@
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\SmallWorldsToo.cs" Link="Shared\SmallWorldsToo.cs" />
+  </ItemGroup>
 </Project>

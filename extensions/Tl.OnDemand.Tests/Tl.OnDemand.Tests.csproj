@@ -32,4 +32,7 @@
     <Compile Include="..\..\benchmarks\KindShape\PureDomain.cs" Link="PureDomain.cs" />
   </ItemGroup>
   <Import Project="..\..\src\Tl.Gen.CSharp\build\Tl.Gen.CSharp.targets" />
+  <ItemGroup>
+    <Compile Include="..\..\tests\Shared\SmallWorldsToo.cs" Link="Shared\SmallWorldsToo.cs" />
+  </ItemGroup>
 </Project>

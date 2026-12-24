@@ -30,7 +30,7 @@ public sealed unsafe partial class KindStore
                 _valuesEpoch++;
                 return -1;
             }
-        return _pack == null || _packed == null || _pack->Backward == forward || ear >= _pack->Hears || _pack->Ear[ear] == 0 ? -1 : ear;
+        return !_packs || _packed == null || _pack->Backward == forward || ear >= _pack->Hears || _pack->Ear[ear] == 0 ? -1 : ear;
     }
 
     int Find(ulong* keys, int count, int known)

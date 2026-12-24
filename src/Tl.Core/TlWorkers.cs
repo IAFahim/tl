@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 namespace Tl;
@@ -10,7 +12,9 @@ public sealed unsafe class TlWorkers : IDisposable
     delegate*<void*, int, int, int, void> _body;
     void* _state;
     int* _ends;
-    int _chunks, _next, _d;
+    int _chunks, _open, _left;
+    internal static long Patience = Stopwatch.Frequency / 10000;
+    internal long Worth = Patience;
     Exception? _error;
     bool _disposed;
     public TlWorkers(int workers)
@@ -53,28 +57,62 @@ public sealed unsafe class TlWorkers : IDisposable
         for (; chunk < chunks - 1; chunk++) ends[chunk] = words;
         ends[chunks - 1] = words;
     }
-    public void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks)
+    public void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks) => Run(body, state, ends, chunks, false);
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void Sweep(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks) => Run(body, state, ends, chunks, true);
+    void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks, bool joins)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(TlWorkers));
         if (body == null) throw new ArgumentNullException(nameof(body));
         if (chunks < 0) throw new ArgumentOutOfRangeException(nameof(chunks));
         if (chunks > 0 && ends == null) throw new ArgumentNullException(nameof(ends));
         if (chunks == 0) return;
-        _next = 0; _d = 0; _error = null; _body = body; _state = state; _ends = ends; _chunks = chunks;
-        if (_w > 1) _gate.Release(_w - 1);
-        ClaimChunks(body, state, ends, chunks);
-        if (_w > 1) _done.Wait();
+        _error = null; _body = body; _state = state; _ends = ends; _chunks = chunks;
+        Volatile.Write(ref _left, chunks + 1);
+        Volatile.Write(ref _open, chunks);
+        if (!joins) Wake(chunks);
+        var ran = 0;
+        for (var from = Stopwatch.GetTimestamp(); Claim();)
+        {
+            var open = chunks - ++ran;
+            if (!joins || open == 0) continue;
+            if (_w > 1 && (Stopwatch.GetTimestamp() - from) * open >= Worth * ran)
+            {
+                joins = false;
+                Wake(open);
+            }
+            else if (Interlocked.CompareExchange(ref _open, 0, open) == open)
+            {
+                Do(ran, chunks - 1);
+                ran = chunks;
+            }
+        }
+        if (Interlocked.Add(ref _left, -ran - 1) != 0) _done.Wait();
         if (_error != null) ExceptionDispatchInfo.Capture(_error).Throw();
     }
-    void ClaimChunks(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks)
+    void Wake(int chunks)
     {
-        while (true)
+        var count = Math.Min(_w - 1, chunks) - _gate.CurrentCount;
+        if (count > 0) _gate.Release(count);
+    }
+    bool Claim()
+    {
+        for (var open = Volatile.Read(ref _open); open > 0;)
         {
-            var c = Interlocked.Increment(ref _next) - 1;
-            if (c >= chunks) break;
-            try { body(state, c == 0 ? 0 : ends[c - 1], ends[c], c); }
-            catch (Exception ex) { Interlocked.CompareExchange(ref _error, ex, null); }
+            var seen = Interlocked.CompareExchange(ref _open, open - 1, open);
+            if (seen == open)
+            {
+                Do(_chunks - open, _chunks - open);
+                return true;
+            }
+            open = seen;
         }
+        return false;
+    }
+    void Do(int chunk, int last)
+    {
+        try { _body(_state, chunk == 0 ? 0 : _ends[chunk - 1], _ends[last], chunk); }
+        catch (Exception ex) { Interlocked.CompareExchange(ref _error, ex, null); }
     }
     void WorkerLoop()
     {
@@ -82,8 +120,7 @@ public sealed unsafe class TlWorkers : IDisposable
         {
             try { _gate.Wait(); } catch (ObjectDisposedException) { return; }
             if (_disposed) return;
-            ClaimChunks(_body, _state, _ends, _chunks);
-            if (Interlocked.Increment(ref _d) == _w - 1) _done.Release();
+            while (Claim()) if (Interlocked.Decrement(ref _left) == 0) _done.Release();
         }
     }
     public void Dispose()

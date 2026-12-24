@@ -28,4 +28,7 @@
     <ProjectReference Include="..\..\tools\Tl.Gen.Tlb\Tl.Gen.Tlb.csproj" />
     <ProjectReference Include="..\..\tools\Tl.Bake\Tl.Bake.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\SmallWorldsToo.cs" Link="Shared\SmallWorldsToo.cs" />
+  </ItemGroup>
 </Project>
