@@ -34,3 +34,4 @@ dotnet run -c Release --project benchmarks/Fight -- verify --steps 3000 --worker
 - `--without hitstop,speed,hits` leaves parts of the fight out, to see what each costs.
 - `verify` runs the packed and the per-slot path in lockstep and compares every byte of every column after every step.
 - `trace` prints a hash per column and step, and with `--show <step>` the requests and columns around it.
+- `export --out <folder>` writes the library, the rules and the state hashes at a few steps. tl.unity's `eng/fight` plays the same fight from them in a Unity player, on a PC or a phone, and checks its states against them.
