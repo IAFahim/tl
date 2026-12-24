@@ -41,50 +41,50 @@ public sealed class InferredKindTests
             [typeof(Pack.Motion.MoveClip), typeof(Pack.Motion.StepClip), typeof(Pack.Motion.ScaleClip), typeof(Pack.Motion.SpinClip), typeof(Pack.Motion.TintClip)], null,
             static () => new Columns<Pack.Motion.Pose, Pack.Motion.Tint>(static (a, b, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = a, C1_Tint = b };
+                var system = new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = a, Tint = b };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["force"] = new(["Tl.Pack.Force.ForceKind"], [typeof(Pack.Force.ForceClip)], null, static () => new Columns<Pack.Force.Force, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = a };
+                var system = new Tl.Generated.TlAuto_Tl_Pack_Force { Force = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["stats"] = new(["Tl.Pack.Stats.StatsDamage"], [typeof(Pack.Stats.HitClip), typeof(Pack.Stats.HealClip), typeof(Pack.Stats.PoisonClip), typeof(Pack.Stats.BuffClip)], null,
             static () => new Columns<Pack.Stats.Health, Pack.Stats.Attack>(static (a, b, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_Tl_Pack_Stats { C0_Health = a, C1_Attack = b };
+                var system = new Tl.Generated.TlAuto_Tl_Pack_Stats { Health = a, Attack = b };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["influence"] = new(["Tl.Pack.Influence.InfluenceAura"], [typeof(Pack.Influence.AuraClip), typeof(Pack.Influence.MarkClip)], null, static () => new Columns<Pack.Influence.Emission, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_Tl_Pack_Influence { C0_Emission = a };
+                var system = new Tl.Generated.TlAuto_Tl_Pack_Influence { Emission = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["inventory"] = new([], [typeof(Pack.Inventory.GiveClip), typeof(Pack.Inventory.CraftClip)], typeof(Pack.Inventory.PickupMarker), static () => new Columns<Pack.Inventory.Bag, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_Tl_Pack_Inventory { C0_Bag = a };
+                var system = new Tl.Generated.TlAuto_Tl_Pack_Inventory { Bag = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["film"] = new(["Film.ShowScene", "Film.ScenePhase", "Film.ShowCaption", "Film.ShowFootage", "Film.ShowFootageTick", "Film.ShowElements", "Film.MoveSweep"],
             [typeof(Film.SceneClip), typeof(Film.CaptionClip), typeof(Film.VoiceClip), typeof(Film.FootageClip), typeof(Film.RevealClip), typeof(Film.SweepClip), typeof(Film.BeatClip)], null,
             static () => new Columns<Film.OnScreen, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_FilmTl { C0_OnScreen = a };
+                var system = new Tl.Generated.TlAuto_FilmTl { OnScreen = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["ability"] = new(["HelloAbility.DoubleJumpKind"], [typeof(HelloAbility.DoubleJumpWindowClip)], null, static () => new Columns<HelloAbility.Abilities, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_HelloAbility { C0_Abilities = a };
+                var system = new Tl.Generated.TlAuto_HelloAbility { Abilities = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["hello"] = new([], [typeof(HelloTl.TeleportClip)], null, static () => new Columns<HelloTl.Teleported, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_HelloTl { C0_Teleported = a };
+                var system = new Tl.Generated.TlAuto_HelloTl { Teleported = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
         ["side"] = new([], [typeof(HelloSide.TeleportClip)], null, static () => new Columns<HelloSide.Teleported, byte>(static (a, _, world, players, forward, workers) =>
             {
-                var system = new Tl.Generated.TlAuto_HelloSide { C0_Teleported = a };
+                var system = new Tl.Generated.TlAuto_HelloSide { Teleported = a };
                 if (workers == null) system.Run(world, players, forward); else system.Run(world, players, forward, workers);
             })),
     };

@@ -82,8 +82,8 @@ public sealed class EditedStructTests
                 for (var step = 0; step < 20; step++)
                 {
                     world.Tick(players, true);
-                    if (workers) new Tl.Generated.TlAuto_SYSTEM { E0_Hit = hits.Writer }.Run(world, players, true, pool);
-                    else new Tl.Generated.TlAuto_SYSTEM { E0_Hit = hits.Writer }.Run(world, players, true);
+                    if (workers) new Tl.Generated.TlAuto_SYSTEM { Hit = hits.Writer }.Run(world, players, true, pool);
+                    else new Tl.Generated.TlAuto_SYSTEM { Hit = hits.Writer }.Run(world, players, true);
                     foreach (var hit in hits.Drain()) value += hit.Value.Value;
                 }
                 return value * 100 + total[0].Marks;

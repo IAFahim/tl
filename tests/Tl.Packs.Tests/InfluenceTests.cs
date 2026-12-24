@@ -90,7 +90,7 @@ public sealed class InfluenceTests
         {
             var forward = step < forwardSteps;
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Influence { C0_Emission = emission }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Influence { Emission = emission }.Run(world, players, forward);
         }
         return emission;
     }
@@ -166,7 +166,7 @@ public sealed class InfluenceTests
                 }
             }
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Influence { C0_Emission = emission }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Influence { Emission = emission }.Run(world, players, forward);
             var delta = GC.GetAllocatedBytesForCurrentThread() - before;
             if (step >= 100) warm += delta;
             for (var e = 0; e < rows; e++)

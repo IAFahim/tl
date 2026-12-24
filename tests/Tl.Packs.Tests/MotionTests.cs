@@ -99,7 +99,7 @@ public sealed class MotionTests
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = poses, C1_Tint = tints }.Run(world, players, true);
+            new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = poses, Tint = tints }.Run(world, players, true);
             var delta = GC.GetAllocatedBytesForCurrentThread() - before;
             if (step >= 10) warm += delta;
             for (var e = 0; e < 3; e++) h = Mix(h, poses[e], tints[e]);
@@ -178,7 +178,7 @@ public sealed class MotionTests
         void Step(bool forward)
         {
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Motion { C0_Pose = poses, C1_Tint = tints }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Motion { Pose = poses, Tint = tints }.Run(world, players, forward);
         }
 
         var seen = new List<float3[]>();

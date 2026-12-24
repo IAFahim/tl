@@ -405,12 +405,10 @@ public sealed class IncrementalTests
         var driver = NewDriver();
         var (_, zedFirst) = Step(ref driver, Compile(("Z.cs", zed), ("A.cs", amp)));
         var auto = Assert.Single(zedFirst, tree => tree.StartsWith("Tl.Gen.CSharp/Tl.Gen.CSharp.TimelineIncrementalGenerator/TlSystemsPortable_Pack.Auto.g.cs", StringComparison.Ordinal) || tree.Contains("Auto.g.cs\n"));
-        Assert.Contains("C0_Zed", auto);
-        Assert.Contains("C1_Amp", auto);
+        Assert.Matches(@"> Zed;\n.*> Amp;", auto);
         driver = NewDriver();
         var (_, ampFirst) = Step(ref driver, Compile(("A.cs", amp), ("Z.cs", zed)));
         var swapped = Assert.Single(ampFirst, tree => tree.Contains("Auto.g.cs\n"));
-        Assert.Contains("C0_Amp", swapped);
-        Assert.Contains("C1_Zed", swapped);
+        Assert.Matches(@"> Amp;\n.*> Zed;", swapped);
     }
 }

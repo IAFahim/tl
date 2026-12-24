@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -71,18 +72,41 @@ internal static class NewStyle
         columns.Add((type, writable));
     }
 
-    internal static string Simple(string type)
+    internal static List<string> FieldNames(List<string> types)
     {
-        var bare = type.StartsWith("global::", StringComparison.Ordinal) ? type.Substring(8) : type;
-        var angle = bare.IndexOf('<');
-        if (angle >= 0)
-            bare = bare.Substring(0, angle);
-        var dot = bare.LastIndexOf('.');
-        var name = dot < 0 ? bare : bare.Substring(dot + 1);
+        var names = types.ConvertAll(Simple);
+        var used = new HashSet<string>(StringComparer.Ordinal) { "Run", "Tl", "TlSystems", "System" };
+        var clashes = new HashSet<string>(used, StringComparer.Ordinal); var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in names) if (!seen.Add(name)) clashes.Add(name);
+        used.UnionWith(seen);
+        for (var i = 0; i < names.Count; i++)
+        {
+            if (!clashes.Contains(names[i])) continue;
+            var full = Identifier(types[i]); var name = full;
+            for (var n = 2; !used.Add(name); n++) name = full + "_" + n;
+            names[i] = name;
+        }
+        return names;
+    }
+
+    static string Simple(string type)
+    {
+        var bare = new StringBuilder(); var depth = 0;
+        foreach (var c in type)
+            if (c == '<') depth++;
+            else if (c == '>') depth--;
+            else if (depth == 0 && c is '.' or ':') bare.Clear();
+            else if (depth == 0) bare.Append(c);
+        return Identifier(bare.ToString());
+    }
+
+    static string Identifier(string type)
+    {
         var builder = new StringBuilder();
-        foreach (var c in name)
-            builder.Append(char.IsLetterOrDigit(c) ? c : '_');
-        return builder.ToString();
+        foreach (var c in type.Replace("global::", "").Replace("@", ""))
+            builder.Append(char.IsLetterOrDigit(c) || c == '_' ? c : '_');
+        var name = type.EndsWith(">", StringComparison.Ordinal) ? builder.ToString().TrimEnd('_') : builder.ToString();
+        return SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : char.ToUpperInvariant(name[0]) + name.Substring(1);
     }
 
     static bool Same(ISymbol? a, ISymbol? b) => a is not null && b is not null && SymbolEqualityComparer.Default.Equals(a, b);

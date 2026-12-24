@@ -20,7 +20,7 @@ public static class Host
         for (var step = 0; step < Steps; step++)
         {
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_HelloSide { C0_Teleported = player }.Run(world, players, true);
+            new Tl.Generated.TlAuto_HelloSide { Teleported = player }.Run(world, players, true);
             if (player[0].Offset != last || player[0].Side != lastSide)
             {
                 changes.Add((step, player[0].Offset, player[0].Side));

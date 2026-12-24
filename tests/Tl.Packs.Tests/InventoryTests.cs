@@ -63,7 +63,7 @@ public sealed unsafe class InventoryTests
             var direction = step < forward;
             var before = GC.GetAllocatedBytesForCurrentThread();
             world.Tick(players, direction);
-            new Tl.Generated.TlAuto_Tl_Pack_Inventory { C0_Bag = bags }.Run(world, players, direction);
+            new Tl.Generated.TlAuto_Tl_Pack_Inventory { Bag = bags }.Run(world, players, direction);
             var delta = GC.GetAllocatedBytesForCurrentThread() - before;
             if (step >= 10) warm += delta;
             h = Mix(h, bags[0]);
@@ -108,7 +108,7 @@ public sealed unsafe class InventoryTests
                 players.Reverse(0, 1, false);
             }
             world.Tick(players);
-            new Tl.Generated.TlAuto_Tl_Pack_Inventory { C0_Bag = bags }.Run(world, players, true);
+            new Tl.Generated.TlAuto_Tl_Pack_Inventory { Bag = bags }.Run(world, players, true);
         }
         Assert.Equal(599, players.View.SlotOf(0, 0)->Tick);
         Assert.Equal(Show(new Bag { Wood = 1, Stone = 3, Plank = 2, Potion = 1, Sword = 1, Coin = 10, Key = 0, Gem = 1 }), Show(bags[0]));

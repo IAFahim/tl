@@ -67,7 +67,7 @@ public sealed class StatsTests
             if (step == 100 || step == 250) players.Start(0, Haste);
             var before = GC.GetAllocatedBytesForCurrentThread();
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_Tl_Pack_Stats { C0_Health = health, C1_Attack = attack }.Run(world, players, true);
+            new Tl.Generated.TlAuto_Tl_Pack_Stats { Health = health, Attack = attack }.Run(world, players, true);
             var delta = GC.GetAllocatedBytesForCurrentThread() - before;
             if (step >= 10) warm += delta;
             h = Mix(Mix(Mix(h, health[0].Value), attack[0].Base), attack[0].Bonus);

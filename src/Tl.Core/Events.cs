@@ -78,6 +78,7 @@ public unsafe struct Events<T> : IDisposable
     public void Raise(in T value)
     {
         var header = _header;
+        if (header == null) return;
         if (header->Count == header->Capacity)
         {
             if (header->Fixed == 0) Grow(header, header->Capacity == 0 ? 16 : header->Capacity * 2);
