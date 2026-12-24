@@ -191,6 +191,22 @@ public sealed partial class PackStressTests
         Assert.Equal(packed, tally.Packed - last.Packed);
     }
 
+    [Theory]
+    [InlineData(16, 1, 8)]
+    [InlineData(16, 1, 9)]
+    [InlineData(1, 64, 8)]
+    [InlineData(1, 64, 9)]
+    public void EntitiesThatLeaveThePackAsTimeTurnsStillTurn(int few, int crowd, int stop) => Same(new PackScript
+    {
+        Own = Of(Loop(40, Track("Coin", (3, 30, [4, 5])))), Rows = 100, Steps = 40, Few = few, Crowd = crowd,
+        Acts =
+        [
+            .. Enumerable.Range(0, 100).Select(static e => new PackAct(PackOp.Start) { Entity = e, A = 1, B = e % 40 }),
+            .. Enumerable.Range(0, 100).Where(static e => e % 10 > 0).Select(e => new PackAct(PackOp.StopAll) { Step = stop, Entity = e }),
+            new(PackOp.Flip) { Step = 10 }, new(PackOp.Flip) { Step = 25 },
+        ],
+    });
+
     [Fact]
     public void AStepCostsWhatIsPlayedAndNotHowLongItsTimelinesAre()
     {

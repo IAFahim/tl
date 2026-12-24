@@ -383,6 +383,9 @@ public static unsafe partial class PackStressHost
                     case PackOp.Flip:
                         forward = !forward;
                         continue;
+                    case PackOp.Crowd:
+                        foreach (var arm in lead) PackScript.Crowds(arm.Kinds, act.A, act.B);
+                        continue;
                     case PackOp.Peek:
                         if (frame == 0 && (Slots() ?? Found(act.Entity)) is { } seen) return seen;
                         continue;

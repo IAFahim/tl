@@ -550,8 +550,10 @@ public sealed unsafe partial class KindStore
             {
                 for (var bits = packed; bits != 0; bits &= bits - 1)
                 {
-                    Settle((w << 6) + Tz(bits));
-                    Leave((w << 6) + Tz(bits));
+                    var e = (w << 6) + Tz(bits);
+                    Settle(e);
+                    if (_packLead == 0 && (_sides[w].Fixed >> e & 1) == 0) _players.Turn(e);
+                    Leave(e);
                 }
                 continue;
             }
