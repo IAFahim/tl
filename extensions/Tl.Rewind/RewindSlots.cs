@@ -37,6 +37,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     readonly ulong* _done;
     readonly ulong* _back;
     readonly ulong* _played;
+    readonly ulong* _lit;
     readonly ulong* _rated;
     SparseRows<RewindSide> _sides;
     RewindLog _log;
@@ -59,12 +60,13 @@ internal sealed unsafe class RewindSlots : IDisposable
         _done = KindStore.Zeroed<ulong>(_words);
         _back = KindStore.Zeroed<ulong>(_words);
         _played = KindStore.Zeroed<ulong>(_words);
+        _lit = KindStore.Zeroed<ulong>(_words);
         _rated = KindStore.Zeroed<ulong>(_words);
     }
 
     internal long LogBytes => _log.Bytes;
 
-    internal long Bytes => _log.Bytes + _ring * 8L + (long)_entities * (sizeof(RewindBase) + _stride * Playback.Bytes) + _words * 40L + _spilled + (long)_sides.Capacity * sizeof(SparseRows<RewindSide>.Record);
+    internal long Bytes => _log.Bytes + _ring * 8L + (long)_entities * (sizeof(RewindBase) + _stride * Playback.Bytes) + _words * 48L + _spilled + (long)_sides.Capacity * sizeof(SparseRows<RewindSide>.Record);
 
     Playback* Run(int entity)
     {
@@ -99,17 +101,21 @@ internal sealed unsafe class RewindSlots : IDisposable
         var moved = (flags & Reverse) != 0 ? -passed.Time : passed.Time;
         if (s.Rate != 0)
         {
-            if (Math.Abs(passed.Time) != passed.Steps) return ~Word(s);
+            if (Math.Abs(passed.Time) != Math.Abs(passed.Steps)) return ~Word(s);
             var sum = s.Phase + (long)s.Rate * passed.Steps;
             s.Phase = (byte)(sum & 15);
-            moved = (int)Math.Min(sum >> 4, int.MaxValue) * Math.Sign(moved);
+            moved = (int)Math.Clamp(sum >> 4, -int.MaxValue, int.MaxValue) * (moved < 0 == passed.Steps < 0 ? 1 : -1);
         }
         var timeline = timelines + (s.Timeline - 1);
         var duration = (int)timeline->Duration;
         if (duration == 0) return ~Word(s);
         var tick = (long)s.Tick + moved;
-        if (timeline->Loop != 0) tick = (tick % duration + duration) % duration;
-        else if ((ulong)tick >= (ulong)duration) return ~Word(s);
+        if ((ulong)tick >= (ulong)duration)
+        {
+            if (timeline->Loop == 0) return ~Word(s);
+            tick %= duration;
+            if (tick < 0) tick += duration;
+        }
         s.Tick = (ushort)tick;
         return Word(s);
     }
@@ -147,6 +153,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal void Record(RewindClock now, bool keep, bool keys)
     {
         if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
@@ -180,6 +187,7 @@ internal sealed unsafe class RewindSlots : IDisposable
 
     static bool Same(in RewindSide a, in RewindSide b) => MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in a)).SequenceEqual(MemoryMarshal.AsBytes(new ReadOnlySpan<RewindSide>(in b)));
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     bool Matches(int entity, RewindClock now)
     {
         ref var held = ref _bases[entity];
@@ -196,6 +204,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return true;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void Take(int entity, RewindClock now)
     {
         var n = _players.CountOf(entity);
@@ -230,6 +239,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         KindStore.SetBit(_rated, entity, rated);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void Write(int entity)
     {
         ref var held = ref _bases[entity];
@@ -248,6 +258,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         _since += bytes;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     static int SizeOf(byte* record)
     {
         var held = *(RewindBase*)(record + 4);
@@ -257,6 +268,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         return bytes;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     bool IsPresent(int entity, byte* record)
     {
         ref var held = ref _bases[entity];
@@ -270,45 +282,54 @@ internal sealed unsafe class RewindSlots : IDisposable
         return true;
     }
 
-    internal void Stray(RewindClock now, RewindClock shown)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal bool Stray(RewindClock now, RewindClock shown)
     {
         if (_players.Viewed && _players.Settled) _players.Kinds?.Compare();
         var all = _players.Viewed || now.Time != shown.Time || now.Steps != shown.Steps;
+        var any = all;
         for (var w = 0; w < _words; w++)
+        {
+            any |= _players.Stirred[w] != 0 || _players.PlayingBits[w] != _lit[w];
             for (var rows = (all ? ~0ul : _players.Stirred[w] | _players.PlayingBits[w] ^ _played[w]) & ~_away[w]; rows != 0; rows &= rows - 1)
             {
                 var entity = (w << 6) + KindStore.Tz(rows);
                 if (entity >= _entities) break;
                 _players.Settle(entity);
                 if (!Matches(entity, now)) _away[w] |= rows & 0ul - rows;
+                any |= (_away[w] & rows & 0ul - rows) != 0;
             }
+        }
+        return any;
     }
 
-    internal void Land(RewindClock at, long frame, long latest)
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    internal void Land(RewindClock at, RewindClock shown, long frame, long from, long latest)
     {
         var none = stackalloc byte[Head];
         new Span<byte>(none, Head).Clear();
-        for (var w = 0; w < _words; w++) _done[w] = 0;
+        var step = frame < from && from < latest;
+        var back = new RewindClock { Time = at.Time - shown.Time, Steps = at.Steps - shown.Steps };
         var now = _back;
-        for (var w = 0; w < _words; w++) now[w] = 0;
+        for (var w = 0; w < _words; w++) (_done[w], now[w]) = (0, step ? _away[w] : 0);
         if (frame < latest)
         {
-            var end = _log.End;
+            var end = step ? _marks[(from + 1) % _ring] : _log.End;
             for (var cursor = _marks[(frame + 1) % _ring]; _log.Next(ref cursor, end, out var record);)
             {
                 var entity = *(int*)record;
                 if (entity < 0)
                 {
                     for (entity = 0; entity < _entities; entity++)
-                        if ((_done[entity >> 6] >> entity & 1) == 0 && !IsPresent(entity, none)) Put(entity, none);
+                        if ((_done[entity >> 6] >> entity & 1) == 0) Put(entity, none);
                     break;
                 }
                 cursor += (uint)SizeOf(record);
                 if ((_done[entity >> 6] >> entity & 1) != 0) continue;
-                _done[entity >> 6] |= 1ul << entity;
-                if (!IsPresent(entity, record)) Put(entity, record);
+                Put(entity, record);
             }
         }
+        if (step) Step(back);
         for (var w = 0; w < _words; w++)
         {
             for (var rows = _away[w] & ~now[w]; rows != 0; rows &= rows - 1)
@@ -321,17 +342,22 @@ internal sealed unsafe class RewindSlots : IDisposable
                 var entity = (w << 6) + KindStore.Tz(rows);
                 if ((_rated[w] >> entity & 1) != 0) _players.Kinds?.Yield(entity);
                 var held = _bases[entity];
-                var from = Run(entity);
+                var old = Run(entity);
                 var to = (ulong*)_players.SlotsOf(entity);
                 var passed = new RewindClock { Time = at.Time - held.At.Time, Steps = at.Steps - held.At.Steps };
-                for (var i = 0; i < held.Count; i++) to[i] = Expect(from[i], passed, _timelines, _count);
+                for (var i = 0; i < held.Count; i++) to[i] = Expect(old[i], passed, _timelines, _count);
             }
             _away[w] = now[w];
+            _lit[w] = _players.PlayingBits[w];
             _players.Stirred[w] = 0;
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         void Put(int entity, byte* record)
         {
+            _done[entity >> 6] |= 1ul << entity;
+            now[entity >> 6] &= ~(1ul << entity);
+            if (IsPresent(entity, record)) return;
             now[entity >> 6] |= 1ul << entity;
             var held = *(RewindBase*)(record + 4);
             var slots = (Playback*)(record + Head);
@@ -339,6 +365,30 @@ internal sealed unsafe class RewindSlots : IDisposable
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    void Step(RewindClock back)
+    {
+        var counts = _players.Counts;
+        var timelines = _timelines;
+        var count = _count;
+        for (var w = 0; w < _words; w++)
+            for (var rows = _away[w] & ~_done[w]; rows != 0; rows &= rows - 1)
+            {
+                var entity = (w << 6) + KindStore.Tz(rows);
+                var slots = _players.SlotsOf(entity);
+                for (int i = 0, n = counts[entity]; i < n; i++)
+                {
+                    var s = slots + i;
+                    if ((s->Flags & ~(Reverse | HasSideState)) != 0 || (uint)(s->Timeline - 1) >= (uint)count) continue;
+                    var duration = (int)timelines[s->Timeline - 1].Duration;
+                    var tick = s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time);
+                    if (s->Rate != 0 || (uint)tick >= (uint)duration) ((ulong*)slots)[i] = Expect(*s, back, timelines, count);
+                    else s->Tick = (ushort)tick;
+                }
+            }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void Show(int entity, RewindBase held, Playback* slots, RewindSide* sides, RewindClock at)
     {
         _players.Kinds?.Yield(entity);
@@ -408,6 +458,6 @@ internal sealed unsafe class RewindSlots : IDisposable
         NativeMemory.Free(_marks);
         NativeMemory.Free(_timelines);
         KindStore.Free4(_bases, _slots, _away, _done);
-        KindStore.Free4(_back, _played, _rated);
+        KindStore.Free4(_back, _played, _rated, _lit);
     }
 }

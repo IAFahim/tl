@@ -9,7 +9,7 @@ public sealed unsafe partial class UseTests
 {
     const int Rows = 90;
 
-    static readonly byte[] Library = Bake();
+    internal static readonly byte[] Library = Bake();
 
     static byte[] Bake()
     {
