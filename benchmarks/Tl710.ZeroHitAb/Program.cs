@@ -119,7 +119,7 @@ unsafe ulong Hash(PlaybackTable players, KindStore store)
         if (view.CountOf(entity) != 1)
             throw new InvalidDataException($"Entity {entity} did not retain its one Stomp.");
         var slot = view.SlotOf(entity, 0);
-        if (slot->Timeline != stomp || slot->Tick != 0 || table->LengthOf(entity) != 0)
+        if (slot->Timeline != stomp || slot->Tick != 0 || table->Length[entity] != 0)
             throw new InvalidDataException($"Entity {entity} was not Stomp at tick zero with an empty kind row.");
         hash.Slots(in view, players, entity);
     }
