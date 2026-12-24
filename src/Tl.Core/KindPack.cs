@@ -296,7 +296,7 @@ internal unsafe struct KindPack
     {
         ref readonly var k = ref Kind[kind];
         var has = 0ul;
-        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i]);
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i], PackKernels.Used(rows));
         return has & rows;
     }
 

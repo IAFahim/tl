@@ -85,7 +85,7 @@ public sealed unsafe partial class KindStore
         if (mark == 0) return 0;
         var rows = _b.Packed[word];
         if (side == 1) rows = PulseRows(kind, word, rows);
-        return rows == 0 ? 0 : rows & PackKernels.Marks(totals, mark);
+        return rows == 0 ? 0 : rows & PackKernels.Marks(totals, mark, 64);
     }
 
     [EditorBrowsable(Hide)]

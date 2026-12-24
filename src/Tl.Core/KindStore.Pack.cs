@@ -106,10 +106,9 @@ public sealed unsafe partial class KindStore
 
     void ReleaseLanes()
     {
-        NativeMemory.AlignedFree(_ears);
+        Free4(_ears, _shapes, _unpacked);
         _ears = null;
         _earCount = 0;
-        Free4(_shapes, _unpacked, null, null);
         _shapes = null;
         _unpacked = null;
         _laneKinds = 0;
@@ -197,7 +196,11 @@ public sealed unsafe partial class KindStore
             for (; far != 0; far &= far - 1) _b.Leave(Here, (w << 6) + Tz(far));
         }
         if (!m.Installing) return;
-        if (counts != _b.Counts) _b.Recount(Here);
+        if (counts != _b.Counts)
+        {
+            _b.Unmark();
+            for (var w = 0; w < words; w++) _b.Remark(Here, w);
+        }
         _b.Pack->Spread();
     }
 
@@ -331,6 +334,9 @@ public sealed unsafe partial class KindStore
         _b.Tls = _tls;
         _b.Playing = _players.PlayingBits;
         _b.Stirred = _players.Stirred;
+        var crowd = 0;
+        for (var w = 0; w < words; w++) crowd += Pop(_b.Playing[w]);
+        _b.Fill(crowd);
         _b.Begin(Here, step, by);
         var p = _b.Pack;
         for (var m = p->Pulses; m != 0; m &= m - 1)
