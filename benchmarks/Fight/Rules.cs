@@ -154,6 +154,7 @@ public unsafe struct Brain
         rows.Health(e).Value = moves.Health;
         rows.Purse(e) = new Purse { Stamina = Stamina, Mana = Mana };
         rows.Boons(e) = default;
+        rows.Guarded(e).Flags = Flags.Invulnerable;
         me.X = (int)(Next(ref me) % (16 * Metre)) - 8 * Metre;
         me.Z = (me.Hero != 0 ? -1 : 1) * (int)(Next(ref me) % (6 * Metre));
         (me.SlideX, me.SlideZ, me.FaceX, me.FaceZ) = (0, 0, Metre, 0);
