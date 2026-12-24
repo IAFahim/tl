@@ -293,9 +293,20 @@ namespace Tl.Gen.Unity
                 if (exact.Length == 0 && why.Length != 0) exact = "system '" + model.SystemTypeName + "' can't join it: " + why;
                 fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Kinds = own });
             }
+            var asked = compilation.Assembly.GetAttributes().Any(static a => a.AttributeClass?.ToDisplayString() == "Tl.Unity.TlPackedRowsAttribute");
+            var packs = false;
+            if (asked && auto is not null && fused.Count == 0)
+            {
+                var index = UnityKindPlan.AssignmentOf(assignments, auto);
+                var own = kinds.Where(info => !info.Foreign && index >= 0 && assignments[index].Kinds.Any(kind => kind.Id == info.Key)).ToList();
+                exact = index < 0 ? "it has no kinds of its own" : UnityKindJobEmitter.WhyExact(auto, assignments[index], own);
+                packs = exact.Length == 0;
+                if (packs) fused.Add(new UnityKindJobEmitter.FusedSystem { Model = auto, Kinds = own });
+                else exact = "the system Tl generates can't pack: " + exact;
+            }
             if (exact.Length == 0 && fused.Count != 0)
                 context.AddSource(UnityKindJobEmitter.FusedFileName, SourceText.From(UnityKindJobEmitter.EmitFused(fused), System.Text.Encoding.UTF8));
-            else if (exact.Length != 0 && compilation.SyntaxTrees.Any(static tree => tree.GetText().ToString().Contains("TimelineJobs.Fused")))
+            else if (exact.Length != 0 && (asked || compilation.SyntaxTrees.Any(static tree => tree.GetText().ToString().Contains("TimelineJobs.Fused"))))
                 context.ReportDiagnostic(Diagnostic.Create(
                     new DiagnosticDescriptor("TLUNITY9110", "TimelineJobs.Fused is not generated", "TimelineJobs.Fused is not generated, so the rows of this assembly are not packed: {0}. Schedule each system's own jobs, or change that system.", "Tl.Unity", DiagnosticSeverity.Warning, true),
                     Microsoft.CodeAnalysis.Location.None, exact));
@@ -322,10 +333,10 @@ namespace Tl.Gen.Unity
                             Microsoft.CodeAnalysis.Location.None, model.SystemTypeName));
                     var text = own.Count == 0 && !autoEvents
                         ? UnitySystemEmitter.Emit(model)
-                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id, !isAuto && UnityKindJobEmitter.Fusable(model, assignments[index], own));
+                        : UnityKindJobEmitter.Emit(model, assignments[index], index, own, id, (packs || !isAuto) && UnityKindJobEmitter.Fusable(model, assignments[index], own));
                     context.AddSource(UnitySystemEmitter.FileName(model), SourceText.From(text, System.Text.Encoding.UTF8));
                     if (isAuto)
-                        context.AddSource(UnityAutoSystemEmitter.FileName, SourceText.From(UnityAutoSystemEmitter.Emit(model), System.Text.Encoding.UTF8));
+                        context.AddSource(UnityAutoSystemEmitter.FileName, SourceText.From(UnityAutoSystemEmitter.Emit(model, packs), System.Text.Encoding.UTF8));
                 }
                 if (fed.Count != 0)
                 {

@@ -11,6 +11,11 @@ namespace Tl.Unity
         JobHandle Schedule(ref SystemState state, LibraryView view, KindIndex index, bool forward, JobHandle dependsOn);
     }
 
+    [System.AttributeUsage(System.AttributeTargets.Assembly)]
+    public sealed class TlPackedRowsAttribute : System.Attribute
+    {
+    }
+
     [UpdateInGroup(typeof(TlSimulationGroup))]
     [UpdateAfter(typeof(TimelineSimulationGroup))]
     public partial class TlFeedGroup : ComponentSystemGroup

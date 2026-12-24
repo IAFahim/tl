@@ -180,11 +180,17 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 
 ## Packed rows
 
-Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
-whole chunk with a few vector loads instead of walking each row's playbacks. The generated `TlKindSystem` and a system's own
-`TimelineJobs.<System>` jobs keep the exact path, because packing changes what a raw `Playback.Tick` holds.
+There are two ways to turn it on. The kind tick then packs every row it can, and the generated jobs read a whole chunk with a few vector
+loads instead of walking each row's playbacks.
 
-The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
+- **Kinds without a system of your own:** write `[assembly: Tl.Unity.TlPackedRows]` in the assembly that holds them. The system Tl
+  generates then schedules the packed jobs. Nothing else changes.
+- **Your own `[TimelineSystem]` structs:** schedule one generated `TimelineJobs.Fused` job set per library.
+
+It is not on by itself, because packing changes what a raw `Playback.Tick` holds: read ticks with `TimelineTicks.Read`. Without the
+attribute, the generated `TlKindSystem` and a system's own `TimelineJobs.<System>` jobs keep the exact path.
+
+Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
 `OnCreate`, the same `_jobs.Schedule(...)` call in `OnUpdate`. It replaces the systems that schedule the assembly's own job sets.
 `KindPure.PureFusedSystem` in `Tests/KindsPure/Harness/PureWorld.cs` is the tested one.
 
@@ -210,8 +216,8 @@ The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in
   can't is enough for the generator to make no `TimelineJobs.Fused`: a system with a context, event methods, more than 10 span kinds or
   another namespace than the first, or a kind with `Idle`, a group, both spans and pulses, spans without `Associative` or a named `Combine`,
   values that depend on the entity, or a kind made by tl (`Sum<T>` and the like). Code that names `TimelineJobs.Fused` then gets warning
-  `TLUNITY9110`, which says which system and why. An assembly without a `[TimelineSystem]` struct has no `Fused` either: its kinds run in
-  `TlKindSystem`.
+  `TLUNITY9110`, which says which system and why. The same rules and the same warning hold for the system Tl generates when the assembly
+  has `TlPackedRows`; it then keeps the exact path. The attribute does nothing in an assembly whose `[TimelineSystem]` structs run its kinds.
 - Measured at `179c0bf` against `06a87de` (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
   before against packed, 11 workers: 10,000 x 40 0.603 -> 0.080, 50,000 x 100 6.30 -> 0.22, 1,000,000 x 2 6.96 -> 2.05, 1,000,000 x 4 9.83 -> 2.21, 20,000 x 4 0.225 -> 0.093. Main
   thread only: 2.92 -> 0.12, 34.5 -> 0.78, 39.9 -> 10.6, 56.7 -> 11.5, 0.93 -> 0.17. At a million rows most of what remains is reading and writing the game's own components.
