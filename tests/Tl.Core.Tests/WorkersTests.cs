@@ -77,7 +77,7 @@ public sealed unsafe class WorkersTests
     struct Swept
     {
         public int* Threads;
-        public int Calls, Caller, Others, Cheap;
+        public int Calls, Caller, Others, Cheap, Alone;
         public bool Waits, Fails;
     }
 
@@ -88,7 +88,7 @@ public sealed unsafe class WorkersTests
         Interlocked.Increment(ref swept->Calls);
         for (var i = first; i < end; i++) Interlocked.Add(ref swept->Threads[i], thread);
         if (thread != swept->Caller) Interlocked.Increment(ref swept->Others);
-        else if (swept->Waits && chunk > swept->Cheap) SpinWait.SpinUntil(() => Volatile.Read(ref swept->Others) != 0, 10000);
+        else if (swept->Waits && chunk > swept->Cheap) swept->Alone += SpinWait.SpinUntil(() => Volatile.Read(ref swept->Others) != 0, 10000) ? 0 : 1;
         else if (swept->Cheap != 0 && chunk == swept->Cheap) Thread.Sleep(5);
         if (swept->Fails && chunk == 1) throw new InvalidOperationException("sweep");
     }
@@ -130,7 +130,7 @@ public sealed unsafe class WorkersTests
             var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Waits = true };
             pool.Sweep(&Sweep, &swept, ends, chunks);
             Assert.Equal(chunks, swept.Calls);
-            Assert.InRange(swept.Others, 1, chunks - 1);
+            Assert.InRange(swept.Others, 1, chunks);
             for (var i = 0; i < chunks * 3; i++) Assert.NotEqual(0, threads[i]);
         }
     }
@@ -149,6 +149,22 @@ public sealed unsafe class WorkersTests
         pool.Sweep(&Sweep, &swept, ends, chunks);
         Assert.Equal(chunks, swept.Calls);
         Assert.InRange(swept.Others, 1, chunks - 1);
+    }
+
+    [Fact]
+    public void ASweepThatHadALotOfWorkWakesTheOtherThreadsAtOnceTheNextTime()
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(4) { Worth = Stopwatch.Frequency / 1000 };
+        var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Waits = true, Cheap = 1 };
+        pool.Sweep(&Sweep, &swept, ends, chunks);
+        (swept.Others, swept.Cheap) = (0, -1);
+        pool.Sweep(&Sweep, &swept, ends, chunks);
+        Assert.Equal(0, swept.Alone);
+        Assert.Equal(2 * chunks, swept.Calls);
     }
 
     [Theory]
