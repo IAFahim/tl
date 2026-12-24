@@ -31,6 +31,7 @@ dotnet run -c Release --project benchmarks/Fight -- verify --steps 3000 --worker
 - `measure` times each shape packed and with the per-slot rules (`exact`), in turn, and stops if they don't end in the same state. A run repeats the same fight, so the time of a step is its median over the runs. "Slowest step" is the highest of those, which is a step that really costs more; "slowest seen" is the highest single time and includes the noise of the machine. `--runs`, `--steps` and `--warm` set the length. `--json <file>` appends one object per shape with the printed figures, and `--out <folder>` writes one CSV per shape with every step.
 - tl's cost is `send` (the requests of the game), `tick` and `systems` (all kinds, events included). `game code` is this fight's own decisions, hits and movement. Animation sampling and physics are not here at all: tl hands them values.
 - `--between <MB>` touches that much memory between two steps, as the rest of a frame would. Without it the caches stay warm, which is kinder than a game is.
+- `--pace 60` plays 60 steps a second and sleeps in between, as a game with little else to do. The processor clocks down and forgets, so a small fight costs several times more than back to back.
 - `--without hitstop,speed,hits` leaves parts of the fight out, to see what each costs.
 - `verify` runs the packed and the per-slot path in lockstep and compares every byte of every column after every step.
 - `trace` prints a hash per column and step, and with `--show <step>` the requests and columns around it.
