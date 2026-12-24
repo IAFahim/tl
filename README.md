@@ -284,17 +284,17 @@ One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and oth
 <!-- measured: readme. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | tl in one step | The same at 60 steps a second | tl's memory for them | Memory to go back 1,000 steps |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `duel`: one against one | 2 | 0.005 ms | 0.051 ms | 13 KB | 674 KB |
-| `pack`: a hero against a pack | 24 | 0.009 ms | 0.073 ms | 25 KB | 1.5 MB |
-| `arena`: five brawls of heroes and minions | 120 | 0.038 ms | 0.156 ms | 144 KB | 5.8 MB |
-| `horde`: ten hordes with two heroes each | 500 | 0.142 ms | 0.326 ms | 567 KB | 19 MB |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.994 ms | 1.77 ms | 5.0 MB | 82 MB |
-| `battle`: five against five, a thousand times | 10,000 | 2.86 ms | 3.38 ms | 7.5 MB | 287 MB |
+| `duel`: one against one | 2 | 0.002 ms | 0.047 ms | 12 KB | 674 KB |
+| `pack`: a hero against a pack | 24 | 0.006 ms | 0.064 ms | 22 KB | 1.5 MB |
+| `arena`: five brawls of heroes and minions | 120 | 0.036 ms | 0.178 ms | 47 KB | 5.8 MB |
+| `horde`: ten hordes with two heroes each | 500 | 0.120 ms | 0.382 ms | 192 KB | 19 MB |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.949 ms | 1.58 ms | 4.1 MB | 82 MB |
+| `battle`: five against five, a thousand times | 10,000 | 3.32 ms | 3.13 ms | 2.9 MB | 287 MB |
 
-4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `37aa67a4`, 2026-12-24.
+4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `caeed11d`, 2026-12-24.
 <!-- /measured -->
 
-The memory leaves out the tables that all fighters share, which are made once per library. Today's engine takes less memory than this table shows, and the table is measured again for 5.0.0. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. The same fight in Unity, on a PC and on a phone, is not measured yet.
+The memory leaves out the tables that all fighters share, which are made once per library. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. It also has the same fight in Unity on a PC and an Android phone.
 
 ## Migrating 3.x → 5.0
 

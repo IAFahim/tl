@@ -1,5 +1,5 @@
 {
- "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "engine": "caeed11d37ba9f1cdee018f17f7eaadb30c1da9e",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -37,12 +37,6 @@
     },
     {
      "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 480080,
-     "shared": false
-    },
-    {
-     "where": "entity",
      "name": "kinds each entity can reach",
      "bytes": 80008,
      "shared": false
@@ -126,12 +120,12 @@
      "shared": true
     }
    ],
-   "allocated": 29686112,
-   "resident": 26050560,
+   "allocated": 29206560,
+   "resident": 25690112,
    "gameColumns": 160000,
-   "named": 29573912,
-   "unnamed": 112200,
-   "each": 1096368,
+   "named": 29093832,
+   "unnamed": 112728,
+   "each": 616288,
    "once": 28477544
   },
   {
@@ -168,12 +162,6 @@
     },
     {
      "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 480080,
-     "shared": false
-    },
-    {
-     "where": "entity",
      "name": "kinds each entity can reach",
      "bytes": 80008,
      "shared": false
@@ -257,12 +245,12 @@
      "shared": true
     }
    ],
-   "allocated": 35863024,
-   "resident": 32296960,
+   "allocated": 35382560,
+   "resident": 31985664,
    "gameColumns": 160000,
-   "named": 35750912,
-   "unnamed": 112112,
-   "each": 7273368,
+   "named": 35270832,
+   "unnamed": 111728,
+   "each": 6793288,
    "once": 28477544
   },
   {
@@ -276,7 +264,7 @@
     {
      "where": "slots",
      "name": "playback slots",
-     "bytes": 40001472,
+     "bytes": 40000008,
      "shared": false
     },
     {
@@ -295,12 +283,6 @@
      "where": "ahead",
      "name": "values kept for the next system",
      "bytes": 100104,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 2400080,
      "shared": false
     },
     {
@@ -388,12 +370,12 @@
      "shared": true
     }
    ],
-   "allocated": 94889872,
-   "resident": 88694784,
+   "allocated": 92490976,
+   "resident": 85774336,
    "gameColumns": 800000,
-   "named": 94767880,
-   "unnamed": 121992,
-   "each": 66290336,
+   "named": 92366336,
+   "unnamed": 124640,
+   "each": 63888792,
    "once": 28477544
   },
   {
@@ -420,12 +402,6 @@
      "where": "ahead",
      "name": "values kept for the next system",
      "bytes": 2000008,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 48000080,
      "shared": false
     },
     {
@@ -513,12 +489,12 @@
      "shared": true
     }
    ],
-   "allocated": 107816688,
-   "resident": 138842112,
+   "allocated": 59828176,
+   "resident": 87715840,
    "gameColumns": 16000000,
-   "named": 107589232,
-   "unnamed": 227456,
-   "each": 79130128,
+   "named": 59589152,
+   "unnamed": 239024,
+   "each": 31130048,
    "once": 28459104
   },
   {
@@ -545,12 +521,6 @@
      "where": "ahead",
      "name": "values kept for the next system",
      "bytes": 2000008,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 48000080,
      "shared": false
     },
     {
@@ -638,12 +608,12 @@
      "shared": true
     }
    ],
-   "allocated": 137835872,
-   "resident": 163745792,
+   "allocated": 89845456,
+   "resident": 111734784,
    "gameColumns": 16000000,
-   "named": 137607672,
-   "unnamed": 228200,
-   "each": 109130128,
+   "named": 89607592,
+   "unnamed": 237864,
+   "each": 61130048,
    "once": 28477544
   }
  ]

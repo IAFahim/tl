@@ -1,7 +1,7 @@
 {
- "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "engine": "caeed11d37ba9f1cdee018f17f7eaadb30c1da9e",
  "extension": "Tl.Rewind",
- "extensionEngine": "3acdf8fcdb481b94b7687095462441c3fb426c76",
+ "extensionEngine": "caeed11d37ba9f1cdee018f17f7eaadb30c1da9e",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -17,19 +17,19 @@
    "playing": 4.031,
    "ticks": 1000,
    "step": {
-    "median": 0.1139,
-    "p99": 0.3249,
-    "slowest": 0.787
+    "median": 0.1752,
+    "p99": 0.493,
+    "slowest": 2.2511
    },
    "stepKept": {
-    "median": 0.1264,
-    "p99": 0.3906,
-    "slowest": 0.8531
+    "median": 0.2026,
+    "p99": 0.3896,
+    "slowest": 1.5649
    },
    "record": {
-    "median": 0.0596,
-    "p99": 0.1706,
-    "slowest": 8.7789
+    "median": 0.0837,
+    "p99": 0.2463,
+    "slowest": 14.3407
    },
    "fixedBytes": 900000,
    "bytes": 110407064,
@@ -44,46 +44,46 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.0521,
-     "returnMs": 0.0314,
-     "replayMs": 0.9858
+     "goBackMs": 0.0514,
+     "returnMs": 0.0331,
+     "replayMs": 0.9449
     },
     {
      "ticks": 40,
-     "goBackMs": 0.3249,
-     "returnMs": 0.1091,
-     "replayMs": 6.3456
+     "goBackMs": 0.3463,
+     "returnMs": 0.1111,
+     "replayMs": 9.5588
     },
     {
      "ticks": 500,
-     "goBackMs": 1.0875,
-     "returnMs": 0.3121,
-     "replayMs": 81.3851
+     "goBackMs": 1.3521,
+     "returnMs": 0.4176,
+     "replayMs": 108.7383
     },
     {
      "ticks": 1000,
-     "goBackMs": 1.3036,
-     "returnMs": 0.4204,
-     "replayMs": 151.9659
+     "goBackMs": 1.7969,
+     "returnMs": 0.5797,
+     "replayMs": 224.5742
     }
    ],
    "stepBack": {
-    "median": 0.0578,
-    "p99": 0.7627,
-    "slowest": 2.4018
+    "median": 0.0569,
+    "p99": 0.8715,
+    "slowest": 2.2501
    },
-   "snapshotBytes": 940191,
+   "snapshotBytes": 775183,
    "snapshotSave": {
-    "median": 0.6601,
-    "p99": 0.8097,
-    "slowest": 0.8097
+    "median": 0.4169,
+    "p99": 0.538,
+    "slowest": 0.538
    },
    "snapshotLoad": {
-    "median": 0.626,
-    "p99": 2.4834,
-    "slowest": 2.4834
+    "median": 0.2384,
+    "p99": 2.0711,
+    "slowest": 2.0711
    },
-   "snapshotReplayMs": 27.5368,
+   "snapshotReplayMs": 26.8326,
    "bytesPerTick": 109507.064,
    "changing": 0.1
   },
@@ -93,19 +93,19 @@
    "playing": 4.3088,
    "ticks": 1000,
    "step": {
-    "median": 0.2214,
-    "p99": 0.6959,
-    "slowest": 0.9837
+    "median": 0.2314,
+    "p99": 0.7404,
+    "slowest": 1.4431
    },
    "stepKept": {
-    "median": 0.2627,
-    "p99": 0.7352,
-    "slowest": 1.7107
+    "median": 0.2829,
+    "p99": 0.7248,
+    "slowest": 1.7033
    },
    "record": {
-    "median": 0.1489,
-    "p99": 0.4677,
-    "slowest": 10.3946
+    "median": 0.1471,
+    "p99": 0.4734,
+    "slowest": 10.2005
    },
    "fixedBytes": 934024,
    "bytes": 142926128,
@@ -120,46 +120,46 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.0774,
-     "returnMs": 0.0427,
-     "replayMs": 0.9051
+     "goBackMs": 0.0748,
+     "returnMs": 0.04,
+     "replayMs": 0.9823
     },
     {
      "ticks": 40,
-     "goBackMs": 1.1791,
-     "returnMs": 0.4758,
-     "replayMs": 17.0281
+     "goBackMs": 1.3033,
+     "returnMs": 0.5035,
+     "replayMs": 16.3582
     },
     {
      "ticks": 500,
-     "goBackMs": 1.8783,
-     "returnMs": 0.9109,
-     "replayMs": 183.2611
+     "goBackMs": 1.8938,
+     "returnMs": 0.8776,
+     "replayMs": 179.2793
     },
     {
      "ticks": 1000,
-     "goBackMs": 1.7386,
-     "returnMs": 0.95,
-     "replayMs": 356.0113
+     "goBackMs": 1.7567,
+     "returnMs": 0.9007,
+     "replayMs": 351.0672
     }
    ],
    "stepBack": {
-    "median": 0.2142,
-    "p99": 0.7274,
-    "slowest": 2.3673
+    "median": 0.2018,
+    "p99": 0.7525,
+    "slowest": 1.9887
    },
-   "snapshotBytes": 1200079,
+   "snapshotBytes": 1035071,
    "snapshotSave": {
-    "median": 0.5783,
-    "p99": 0.8647,
-    "slowest": 0.8647
+    "median": 0.4757,
+    "p99": 0.5815,
+    "slowest": 0.5815
    },
    "snapshotLoad": {
-    "median": 0.4247,
-    "p99": 3.6086,
-    "slowest": 3.6086
+    "median": 0.2168,
+    "p99": 4.2193,
+    "slowest": 4.2193
    },
-   "snapshotReplayMs": 30.979,
+   "snapshotReplayMs": 28.5383,
    "bytesPerTick": 141992.104,
    "changing": 1
   },
@@ -169,19 +169,19 @@
    "playing": 4.03098,
    "ticks": 1000,
    "step": {
-    "median": 1.1487,
-    "p99": 1.9788,
-    "slowest": 3.4595
+    "median": 1.4767,
+    "p99": 2.186,
+    "slowest": 2.9657
    },
    "stepKept": {
-    "median": 1.163,
-    "p99": 1.8575,
-    "slowest": 2.5841
+    "median": 1.4482,
+    "p99": 2.0217,
+    "slowest": 2.9792
    },
    "record": {
-    "median": 0.6778,
-    "p99": 1.1361,
-    "slowest": 9.6411
+    "median": 0.7707,
+    "p99": 1.8515,
+    "slowest": 11.9826
    },
    "fixedBytes": 7945768,
    "bytes": 1086143088,
@@ -196,46 +196,46 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.501,
-     "returnMs": 0.2575,
-     "replayMs": 6.3959
+     "goBackMs": 0.5121,
+     "returnMs": 0.2503,
+     "replayMs": 8.2995
     },
     {
      "ticks": 40,
-     "goBackMs": 2.736,
-     "returnMs": 0.9184,
-     "replayMs": 79.6019
+     "goBackMs": 2.6685,
+     "returnMs": 0.8983,
+     "replayMs": 80.5819
     },
     {
      "ticks": 500,
-     "goBackMs": 14.0803,
-     "returnMs": 2.8935,
-     "replayMs": 913.2084
+     "goBackMs": 17.1507,
+     "returnMs": 4.2533,
+     "replayMs": 933.6628
     },
     {
      "ticks": 1000,
-     "goBackMs": 23.1242,
-     "returnMs": 6.1766,
-     "replayMs": 1710.6008
+     "goBackMs": 20.6211,
+     "returnMs": 4.2264,
+     "replayMs": 1857.7158
     }
    ],
    "stepBack": {
-    "median": 0.7008,
-    "p99": 0.9743,
-    "slowest": 2.8087
+    "median": 0.8594,
+    "p99": 1.1495,
+    "slowest": 3.3966
    },
-   "snapshotBytes": 9394447,
+   "snapshotBytes": 7744447,
    "snapshotSave": {
-    "median": 4.6963,
-    "p99": 6.4158,
-    "slowest": 6.4158
+    "median": 4.7989,
+    "p99": 5.2173,
+    "slowest": 5.2173
    },
    "snapshotLoad": {
-    "median": 4.8758,
-    "p99": 7.027,
-    "slowest": 7.027
+    "median": 1.4463,
+    "p99": 4.1512,
+    "slowest": 4.1512
    },
-   "snapshotReplayMs": 223.7336,
+   "snapshotReplayMs": 204.5811,
    "bytesPerTick": 1078197.32,
    "changing": 0.1
   },
@@ -245,19 +245,19 @@
    "playing": 4.30907,
    "ticks": 1000,
    "step": {
-    "median": 2.9869,
-    "p99": 5.2532,
-    "slowest": 6.2788
+    "median": 2.9604,
+    "p99": 5.5668,
+    "slowest": 7.3163
    },
    "stepKept": {
-    "median": 3.1293,
-    "p99": 5.0627,
-    "slowest": 6.4906
+    "median": 3.1353,
+    "p99": 5.5495,
+    "slowest": 8.834
    },
    "record": {
-    "median": 2.0125,
-    "p99": 4.9097,
-    "slowest": 10.221
+    "median": 2.3565,
+    "p99": 6.0915,
+    "slowest": 14.3277
    },
    "fixedBytes": 8287010,
    "bytes": 1406717688,
@@ -272,46 +272,46 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 1.3724,
-     "returnMs": 0.7933,
-     "replayMs": 11.6332
+     "goBackMs": 1.488,
+     "returnMs": 0.9412,
+     "replayMs": 13.4727
     },
     {
      "ticks": 40,
-     "goBackMs": 15.5637,
-     "returnMs": 5.8024,
-     "replayMs": 257.7773
+     "goBackMs": 17.2843,
+     "returnMs": 6.8887,
+     "replayMs": 330.1974
     },
     {
      "ticks": 500,
-     "goBackMs": 23.1856,
-     "returnMs": 13.6239,
-     "replayMs": 2573.2987
+     "goBackMs": 33.7618,
+     "returnMs": 11.5296,
+     "replayMs": 3250.6742
     },
     {
      "ticks": 1000,
-     "goBackMs": 21.216,
-     "returnMs": 10.0369,
-     "replayMs": 5091.0828
+     "goBackMs": 30.5047,
+     "returnMs": 14.3501,
+     "replayMs": 5517.3891
     }
    ],
    "stepBack": {
-    "median": 2.9489,
-    "p99": 4.0448,
-    "slowest": 7.3706
+    "median": 2.7349,
+    "p99": 3.9029,
+    "slowest": 8.4754
    },
-   "snapshotBytes": 11965103,
+   "snapshotBytes": 10315103,
    "snapshotSave": {
-    "median": 6.3231,
-    "p99": 7.4026,
-    "slowest": 7.4026
+    "median": 5.967,
+    "p99": 7.6082,
+    "slowest": 7.6082
    },
    "snapshotLoad": {
-    "median": 6.0227,
-    "p99": 8.024,
-    "slowest": 8.024
+    "median": 2.0074,
+    "p99": 4.1524,
+    "slowest": 4.1524
    },
-   "snapshotReplayMs": 358.9275,
+   "snapshotReplayMs": 345.8698,
    "bytesPerTick": 1398430.678,
    "changing": 1
   }

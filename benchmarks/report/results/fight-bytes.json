@@ -1,5 +1,5 @@
 {
- "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "engine": "caeed11d37ba9f1cdee018f17f7eaadb30c1da9e",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -24,33 +24,15 @@
      "shared": false
     },
     {
-     "where": "cells",
-     "name": "cells and due ticks",
-     "bytes": 1800,
-     "shared": false
-    },
-    {
-     "where": "ahead",
-     "name": "values kept for the next system",
-     "bytes": 2056,
+     "where": "rows",
+     "name": "kind entries",
+     "bytes": 3040,
      "shared": false
     },
     {
      "where": "entity",
      "name": "bits per entity",
-     "bytes": 4104,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 1728,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "chunk headers",
-     "bytes": 144,
+     "bytes": 3888,
      "shared": false
     },
     {
@@ -67,14 +49,14 @@
     },
     {
      "where": "waiting",
-     "name": "requests",
-     "bytes": 1896,
+     "name": "queued pulses",
+     "bytes": 2928,
      "shared": false
     },
     {
      "where": "waiting",
-     "name": "queued pulses",
-     "bytes": 600,
+     "name": "requests",
+     "bytes": 1896,
      "shared": false
     },
     {
@@ -110,7 +92,7 @@
     {
      "where": "values",
      "name": "which clips play at each tick",
-     "bytes": 1090048,
+     "bytes": 1089264,
      "shared": true
     },
     {
@@ -124,33 +106,15 @@
      "name": "values listed one by one",
      "bytes": 208248,
      "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "values listed one by one",
-     "bytes": 959304,
-     "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "values of each tick as 16-bit words",
-     "bytes": 876648,
-     "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "this tick's words",
-     "bytes": 393672,
-     "shared": true
     }
    ],
-   "allocated": 9320976,
-   "resident": 9019392,
+   "allocated": 7086672,
+   "resident": 6787072,
    "gameColumns": 444,
-   "named": 9340368,
-   "unnamed": -19392,
-   "each": 12864,
-   "once": 9325352
+   "named": 7109384,
+   "unnamed": -22712,
+   "each": 12288,
+   "once": 7094944
   },
   {
    "scene": "pack",
@@ -173,39 +137,21 @@
      "shared": false
     },
     {
-     "where": "cells",
-     "name": "cells and due ticks",
-     "bytes": 2568,
-     "shared": false
-    },
-    {
-     "where": "ahead",
-     "name": "values kept for the next system",
-     "bytes": 2056,
+     "where": "rows",
+     "name": "kind entries",
+     "bytes": 3944,
      "shared": false
     },
     {
      "where": "entity",
      "name": "bits per entity",
-     "bytes": 4104,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 3520,
+     "bytes": 3888,
      "shared": false
     },
     {
      "where": "entity",
      "name": "kinds each entity can reach",
      "bytes": 200,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "chunk headers",
-     "bytes": 144,
      "shared": false
     },
     {
@@ -223,7 +169,7 @@
     {
      "where": "waiting",
      "name": "queued pulses",
-     "bytes": 1376,
+     "bytes": 2928,
      "shared": false
     },
     {
@@ -265,7 +211,7 @@
     {
      "where": "values",
      "name": "which clips play at each tick",
-     "bytes": 1090048,
+     "bytes": 1089264,
      "shared": true
     },
     {
@@ -279,33 +225,15 @@
      "name": "values listed one by one",
      "bytes": 208248,
      "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "values listed one by one",
-     "bytes": 959304,
-     "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "values of each tick as 16-bit words",
-     "bytes": 876648,
-     "shared": true
-    },
-    {
-     "where": "packed",
-     "name": "this tick's words",
-     "bytes": 394384,
-     "shared": true
     }
    ],
-   "allocated": 9342880,
-   "resident": 9035776,
+   "allocated": 7118784,
+   "resident": 6840320,
    "gameColumns": 5328,
-   "named": 9366952,
-   "unnamed": -24072,
-   "each": 25680,
-   "once": 9326064
+   "named": 7132824,
+   "unnamed": -14040,
+   "each": 22672,
+   "once": 7094944
   },
   {
    "scene": "arena",
@@ -342,13 +270,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 49360,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 14272,
+     "bytes": 11728,
      "shared": false
     },
     {
@@ -377,14 +299,14 @@
     },
     {
      "where": "waiting",
-     "name": "requests",
-     "bytes": 51432,
+     "name": "events",
+     "bytes": 5856,
      "shared": false
     },
     {
      "where": "waiting",
-     "name": "events",
-     "bytes": 5856,
+     "name": "requests",
+     "bytes": 3816,
      "shared": false
     },
     {
@@ -456,17 +378,17 @@
     {
      "where": "packed",
      "name": "this tick's words",
-     "bytes": 395728,
+     "bytes": 395408,
      "shared": true
     }
    ],
-   "allocated": 9525280,
-   "resident": 9146368,
+   "allocated": 9430224,
+   "resident": 9052160,
    "gameColumns": 26640,
-   "named": 9548664,
-   "unnamed": -23384,
-   "each": 147872,
-   "once": 9327408
+   "named": 9448824,
+   "unnamed": -18600,
+   "each": 48352,
+   "once": 9327088
   },
   {
    "scene": "horde",
@@ -503,13 +425,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 198000,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 57280,
+     "bytes": 61080,
      "shared": false
     },
     {
@@ -538,14 +454,14 @@
     },
     {
      "where": "waiting",
-     "name": "requests",
-     "bytes": 205032,
+     "name": "events",
+     "bytes": 36096,
      "shared": false
     },
     {
      "where": "waiting",
-     "name": "events",
-     "bytes": 36096,
+     "name": "requests",
+     "bytes": 14568,
      "shared": false
     },
     {
@@ -617,17 +533,17 @@
     {
      "where": "packed",
      "name": "this tick's words",
-     "bytes": 402000,
+     "bytes": 401872,
      "shared": true
     }
    ],
-   "allocated": 10197360,
-   "resident": 9809920,
+   "allocated": 9815920,
+   "resident": 9412608,
    "gameColumns": 111000,
-   "named": 10218416,
-   "unnamed": -21056,
-   "each": 580952,
-   "once": 9333680
+   "named": 9833624,
+   "unnamed": -17704,
+   "each": 196288,
+   "once": 9333552
   },
   {
    "scene": "raid",
@@ -670,13 +586,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 936424,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 224192,
+     "bytes": 205816,
      "shared": false
     },
     {
@@ -788,12 +698,12 @@
      "shared": true
     }
    ],
-   "allocated": 15784608,
-   "resident": 15523840,
+   "allocated": 14835968,
+   "resident": 14700544,
    "gameColumns": 444000,
-   "named": 15800400,
-   "unnamed": -15792,
-   "each": 5244728,
+   "named": 14845600,
+   "unnamed": -9632,
+   "each": 4289928,
    "once": 9343152
   },
   {
@@ -831,13 +741,7 @@
     {
      "where": "rows",
      "name": "kind entries",
-     "bytes": 4638480,
-     "shared": false
-    },
-    {
-     "where": "entity",
-     "name": "kind rows, fixed part",
-     "bytes": 1120192,
+     "bytes": 961480,
      "shared": false
     },
     {
@@ -949,12 +853,12 @@
      "shared": true
     }
    ],
-   "allocated": 23228080,
-   "resident": 23003136,
+   "allocated": 18433024,
+   "resident": 18296832,
    "gameColumns": 2220000,
-   "named": 23216064,
-   "unnamed": 12016,
-   "each": 7812392,
+   "named": 18418872,
+   "unnamed": 14152,
+   "each": 3015200,
    "once": 9343152
   }
  ]

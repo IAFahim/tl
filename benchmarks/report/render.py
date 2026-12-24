@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = Path(__file__).resolve().parent / "results"
 PAGES = ("docs/performance.md", "README.md")
 BLOCK = re.compile(r"(<!-- measured: ([\w-]+)\. Written by benchmarks/report/render\.py, don't edit -->\n).*?(<!-- /measured -->)", re.DOTALL)
+PACED = "60 steps a second"
+BACK_TO_BACK = "back to back"
 
 GAMES = {
     "duel": "`duel`: one against one",
@@ -248,6 +250,59 @@ def unity_rollback(results):
     return table(head, rows, left=0) + source(receipt)
 
 
+def fight_player(results, name, mode):
+    receipt = results[f"unity-{name}"]
+    found = {(row["shape"], row["route"], row["workers"]): row for row in receipt["rows"] if row["mode"] == mode}
+    shapes = list(dict.fromkeys(shape for shape, _, _ in found))
+    columns = [(route, workers) for route in ("automatic", "fused", "fused-exact") for workers in sorted({workers for _, _, workers in found})]
+    rows = []
+    for shape in shapes:
+        fighters = next(row["fighters"] for key, row in found.items() if key[0] == shape)
+        rows.append([shape, number(fighters)] + [f"{ms(found[(shape, *column)]['medianMs'])} ({ms(found[(shape, *column)]['p99Ms'])})" for column in columns])
+    names = {"automatic": "`automatic`", "fused": "`fused`", "fused-exact": "`fused`, nothing packed"}
+    head = ["Fight", "Fighters"] + [f"{names[route]}, {'no' if workers == 0 else workers} workers" for route, workers in columns]
+    how = "the middle of three stretches of 10 seconds" if mode == PACED else f"{receipt['runs']} runs of {receipt['steps']:,} steps"
+    return table(head, rows) + stamp(receipt, f"{receipt['command']}, {how}")
+
+
+def stamp(receipt, how):
+    return f"\nEngine `{receipt['engine'][:8]}`, {receipt['machine']}, {receipt['os']}, {receipt['host']}, {receipt['date']}: {how}\n"
+
+
+def unity_pc_paced(results):
+    return fight_player(results, "pc", PACED)
+
+
+def unity_pc(results):
+    return fight_player(results, "pc", BACK_TO_BACK)
+
+
+def against_net(results, mode):
+    receipt = results["unity-pc"]
+    net = receipt["net"]
+    columns = ((".NET", net["rows"], "automatic", 1), ("Unity `automatic`", receipt["rows"], "automatic", 0), (".NET, no `Idle` or events", net["rows"], "fused", 1), ("Unity `fused`", receipt["rows"], "fused", 0))
+    found = [{row["shape"]: row for row in rows if (row["mode"], row["route"], row["workers"]) == (mode, route, workers)} for _, rows, route, workers in columns]
+    head = [f"{mode.capitalize() if mode == BACK_TO_BACK else 'At ' + mode}, ms"] + [name for name, *_ in columns]
+    rows = [[shape] + [ms(column[shape]["medianMs"]) for column in found] for shape in found[1]]
+    return table(head, rows) + stamp(receipt, f"{receipt['command']}. .NET is `benchmarks/Fight` on the same PC with {net['host']}")
+
+
+def unity_pc_net_paced(results):
+    return against_net(results, PACED)
+
+
+def unity_pc_net(results):
+    return against_net(results, BACK_TO_BACK)
+
+
+def unity_phone_paced(results):
+    return fight_player(results, "phone", PACED)
+
+
+def unity_phone(results):
+    return fight_player(results, "phone", BACK_TO_BACK)
+
+
 def steps(receipt):
     workers = sorted({row["workers"] for row in receipt["rows"]})
     cells = {}
@@ -327,6 +382,12 @@ BLOCKS = {
     "fight-rollback": fight_rollback,
     "loops-rollback": loops_rollback,
     "snapshot": snapshot,
+    "unity-pc-paced": unity_pc_paced,
+    "unity-pc": unity_pc,
+    "unity-pc-net-paced": unity_pc_net_paced,
+    "unity-pc-net": unity_pc_net,
+    "unity-phone-paced": unity_phone_paced,
+    "unity-phone": unity_phone,
     "unity-loops": unity_loops,
     "unity-rollback": unity_rollback,
     "loops": loops,
