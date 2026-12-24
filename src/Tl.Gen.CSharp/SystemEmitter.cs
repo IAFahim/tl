@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using Tl.Gen.CSharp.Analysis;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp;

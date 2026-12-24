@@ -1,9 +1,4 @@
 using System.Collections.Immutable;
-using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Analysis.NewStyle;
 using static Tl.Gen.CSharp.Model.SystemFieldKind;
 using static Tl.Gen.CSharp.Analysis.SystemModelKind;

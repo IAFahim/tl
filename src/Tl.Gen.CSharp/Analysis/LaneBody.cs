@@ -1,10 +1,4 @@
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Tl.Gen.CSharp.Model;
 
 namespace Tl.Gen.CSharp.Analysis;
 

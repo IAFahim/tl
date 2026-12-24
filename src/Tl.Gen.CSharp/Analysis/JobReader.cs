@@ -1,8 +1,3 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Tl.Gen.CSharp.Model;
-
 namespace Tl.Gen.CSharp.Analysis;
 
 public static class JobReader
