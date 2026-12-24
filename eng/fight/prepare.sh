@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-usage() { echo "usage: prepare.sh <clone of tl> <Unity project> [--package <clone of tl.unity>] [--lean]" >&2; exit 2; }
+usage() { echo "usage: prepare.sh <clone of tl> <Unity project> [--package <clone of tl.unity>] [--lean] [--tracks]" >&2; exit 2; }
 [ "$#" -ge 2 ] || usage
 tl="$(cd "$1" && pwd)"
 project="$2"
 shift 2
 unity="$here/../.."
 lean=0
+tracks=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --package) [ "$#" -ge 2 ] || usage; unity="$2"; shift 2 ;;
     --lean) lean=1; shift ;;
+    --tracks) tracks=1; shift ;;
     *) usage ;;
   esac
 done
@@ -54,7 +56,30 @@ rm -rf "$engine/benchmarks/Fight"
 mkdir -p "$engine/benchmarks/Fight/Fused"
 cp "$tl"/benchmarks/Fight/*.cs "$tl"/benchmarks/Fight/*.csproj "$engine/benchmarks/Fight/"
 cp "$tl"/benchmarks/Fight/Fused/*.csproj "$engine/benchmarks/Fight/Fused/"
-for source in Fight.csproj Fused/Fight.Fused.csproj; do (cd "$engine" && dotnet run -c Release --project "benchmarks/Fight/$source" -- export --out "$(native "$assets/Resources")"); done
+bake() {
+  local source="$1" out="$2"
+  shift 2
+  (cd "$engine" && dotnet run -c Release --project "benchmarks/Fight/$source" -- export --out "$(native "$out")" "$@")
+}
+
+change() {
+  local source="$1" version="$2" change="$3" kind="$4"
+  bake "$source" "$engine/changed" "--$change" "$kind"
+  for file in library.bytes rules.bytes expected.txt; do mv "$engine/changed/$version-$file" "$assets/Resources/$version-$change-$kind-$file"; done
+}
+
+bake Fight.csproj "$assets/Resources"
+bake Fused/Fight.Fused.csproj "$assets/Resources"
+if [ "$tracks" = 1 ]; then
+  for kind in animation motion impulse blow window guard harm boon cost cue glow footstep; do
+    change Fight.csproj written twice "$kind"
+    [ "$kind" = footstep ] || change Fused/Fight.Fused.csproj fused twice "$kind"
+  done
+  for kind in animation cue glow footstep; do
+    change Fight.csproj written without "$kind"
+    [ "$kind" = footstep ] || change Fused/Fight.Fused.csproj fused without "$kind"
+  done
+fi
 
 cat > "$project/Packages/manifest.json" <<JSON
 {
