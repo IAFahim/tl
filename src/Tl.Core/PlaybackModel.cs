@@ -227,7 +227,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal void Unview()
     {
-        if (Viewed && Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
+        if (Viewed && Stirred != null) new Span<ulong>(Stirred, PlayingWords).Fill(ulong.MaxValue);
         Viewed = false;
     }
 
@@ -475,10 +475,10 @@ public sealed unsafe class PlaybackTable : IDisposable
         _kinds?.ResetEntity(entity);
         var slots = SlotsOf(entity);
         for (var i = 0; i < _counts[entity]; i++) if ((slots[i].Flags & HasSideState) != 0) ClearSlot(entity, i);
-        Flood(slots, default, _counts[entity]);
+        new Span<Playback>(slots, _counts[entity]).Clear();
         _counts[entity] = 0;
         if (IsSpilled(entity)) Unspill(entity, InlineRun(entity));
-        Flood(InlineRun(entity), default, _slotsPerEntity);
+        new Span<Playback>(InlineRun(entity), _slotsPerEntity).Clear();
         SetPlaying(entity, false);
     }
 
@@ -634,8 +634,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         else if (!reserving)
         {
             Frozen = false;
-            if (_dense != null) Flood(_dense, default, _playingWords);
-            if (Stirred != null) Flood(Stirred, ~0ul, _playingWords);
+            if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
+            if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
             _kinds?.Forget();
         }
         var back = m.Of(Back);

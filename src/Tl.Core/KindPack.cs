@@ -146,7 +146,6 @@ internal unsafe struct KindPack
 
     internal readonly bool Backward => _back;
     bool _back;
-    int _gate;
 
     internal readonly int CellOf(int timeline, bool reverse, int tick, int lead)
     {
@@ -181,7 +180,7 @@ internal unsafe struct KindPack
         var now = (int)(Clock % Duration[timeline]);
         Now[timeline] = now < 0 ? now + Duration[timeline] : now;
         if (Used[timeline] != 0) return;
-        Runs.Push(timeline);
+        Runs.Add(timeline);
         Volatile.Write(ref Used[timeline], 1);
     }
 
@@ -196,37 +195,18 @@ internal unsafe struct KindPack
     internal void Mark(int v, int cell)
     {
         if (Marks(v, cell)) return;
-        Few.Push((long)v << 32 | (uint)cell);
+        Few.Add((long)v << 32 | (uint)cell);
         Marked[cell >> 6] |= 1ul << cell;
         if (++Cast[v] <= Duration[v < Timelines ? v : v - Timelines] / Thin) return;
-        Whole.Push(v);
+        Whole.Add(v);
         (Cast[v], Joined) = (-1, true);
-    }
-
-    internal void Use(int timeline)
-    {
-        Enter();
-        Set(timeline);
-        Volatile.Write(ref _gate, 0);
-    }
-
-    internal void Claim(int v, int cell)
-    {
-        Enter();
-        Mark(v, cell);
-        Volatile.Write(ref _gate, 0);
-    }
-
-    void Enter()
-    {
-        while (Interlocked.CompareExchange(ref _gate, 1, 0) != 0) { }
     }
 
     internal void Unmark()
     {
-        Flood(Cast, default, 2 * Timelines);
-        Flood(Marked, default, Cells / 64);
-        Flood(Used, default, Timelines);
+        new Span<int>(Cast, 2 * Timelines).Clear();
+        new Span<ulong>(Marked, Cells / 64).Clear();
+        new Span<byte>(Used, Timelines).Clear();
         Few.Count = Runs.Count = Whole.Count = 0;
     }
 
@@ -296,7 +276,7 @@ internal unsafe struct KindPack
     {
         ref readonly var k = ref Kind[kind];
         var has = 0ul;
-        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i], PackKernels.Used(rows));
+        for (var i = 0; i < k.Marks; i++) has |= PackKernels.Marks(record, k.Mark[i]);
         return has & rows;
     }
 
