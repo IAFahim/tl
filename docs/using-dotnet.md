@@ -343,7 +343,7 @@ Save the columns together with the image. To go back any number of ticks without
 
 ### Save the game to disk
 
-A `PlaybackImage` can't be written to a file. Between two steps, write down your columns, what plays and at which tick. To load, start each timeline at that tick, play one step and then put the columns back. That step plays the saved tick once more, and the columns undo what it did:
+A `PlaybackImage` can't be written to a file. After a step and before you ask for new starts, write down your columns, what plays and at which tick. To load, start each timeline at that tick, play one step and then put the columns back. That step plays the saved tick once more, and the columns undo what it did:
 
 `Program.cs`:
 
@@ -356,7 +356,7 @@ unsafe
     for (var slot = 0; slot < view.CountOf(hero); slot++)
     {
         var playback = view.SlotOf(hero, slot);
-        if (playback->Timeline != 0)
+        if (playback->Timeline != 0 && (playback->Flags & PlaybackFlags.Stopping) == 0)
             file.Add((names.First(name => world.Find(name) == playback->Timeline), view.TickOf(playback)));
     }
 }
@@ -374,7 +374,9 @@ Console.WriteLine($"{file[0].Timeline} from tick {file[0].Tick}, health {health[
 poison from tick 14, health 94
 ```
 
-Start every entity before that one step, and put all columns back after it. Its events are repeats, so don't act on them. This works for timelines that loop, hold or hand over to a `next`, too. It keeps neither pauses nor speeds: save those as well if your game uses them. They are `playback->Flags` and `playback->Rate`. Reading `View` costs time, so don't do it on every step.
+Start every entity before that one step, and put all columns back after it. Its events are repeats, so don't act on them. This works for timelines that loop, hold or hand over to a `next`, too. A timeline that was stopped or replaced stays in its slot for one more step, marked `Stopping`, so the code leaves it out.
+
+It keeps no pauses, speeds or directions. If your game uses them, save `playback->Flags` and `playback->Rate` too. When you load, call `Reverse` before that one step, and `Pause` and `SetSpeed` after it. A speed that isn't a whole number can then be one tick off. Reading `View` costs time, so don't do it on every step.
 
 ### Change a timeline while the game runs
 
@@ -426,7 +428,7 @@ A clip field can take its value from each entity: see [`Tl.Params`](../tools/Tl.
 | `Timelines` or a kind's sender class doesn't exist yet | `tl library` writes `Timelines.g.cs`, which the first build doesn't have. Use `world.Find`. A sender exists for kinds that accept pulses. |
 | "rebake the library" | The library is older than the code. Build again. |
 | Two clips on one track don't add up | They blend, or the first one counts. Put them on two tracks. |
-| A start in the middle plays too much or too little | A clip that covers the tick you start at plays its start there. A clip that is already over doesn't play at all. |
+| A start in the middle plays too much or too little | A clip that covers the tick you start at sends its start pulse there, but raises no `OnClipStart`. A clip that is already over doesn't play at all. |
 | A value stays after its clip | A kind writes only when a clip feeds it. Use `While<T>`, or give the kind an `Idle(ref Column column)`. |
 | A `NullReferenceException` in `Events.Raise` | An event field of the generated system has no writer. |
 | A start does nothing | `Find` gave 0 because no timeline has that name, or the entity already plays 256: look at `players.DroppedStarts`. |

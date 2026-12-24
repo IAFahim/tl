@@ -907,6 +907,12 @@ class EverydayClipTests(unittest.TestCase):
             self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "Game", "Hop"), ("B", "Game", "Hop")))
         with self.assertRaisesRegex(MAPPING.MappingError, "strip 'hit' .*clip type 'Hop' .*A.Hop, B.Hop"):
             self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "A", "Hop"), ("B", "B", "Hop")))
+        outside = self.track({"tl_clip": "Hop"}, prefs=pairs(("", "", "Hop"), ("B", "B", "Hop")))
+        self.assertEqual(("", "Arc", ""), (outside["namespace"], outside["type"], outside["clips"][0]["namespace"]))
+
+    def test_namespace_preference_keeps_the_namespace_of_a_track_it_found(self):
+        track = self.track({"tl_clip": "Hop"}, prefs=MAPPING.Prefs(namespace="Game", pairs=GAME_PAIRS))
+        self.assertEqual(("Game.Moves", "Arc"), (track["namespace"], track["type"]))
 
     def test_namespace_preference_leaves_the_track_without_settings_in_tl(self):
         track = self.track({"tl_clip": "GoClip"}, prefs=MAPPING.Prefs(namespace="Game", pairs=GAME_PAIRS))
