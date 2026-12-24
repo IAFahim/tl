@@ -358,7 +358,7 @@ public sealed class EventSpeedTests
             static m => m.Identifier.ValueText == "Run" && m.ParameterList.Parameters.Any(p => p.Identifier.ValueText == "workers"));
         var cleanup = Assert.Single(run.DescendantNodes().OfType<TryStatementSyntax>(),
             static t => t.Finally?.Block.ToString().Contains("__segs0", StringComparison.Ordinal) == true);
-        Assert.Contains("workers.Run", cleanup.Block.ToString());
+        Assert.Contains("workers.Sweep", cleanup.Block.ToString());
         foreach (var segment in new[] { "__segs0", "__segs1", "__segs2" })
         {
             Assert.Contains(segment + "[__i] = new", cleanup.Block.ToString());

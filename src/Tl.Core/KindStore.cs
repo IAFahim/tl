@@ -918,7 +918,8 @@ public sealed unsafe partial class KindStore : IDisposable
         if (packs) PackPass(step, by, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
-        if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
+        _packs = _pack != null && Packs(words);
+        if (_pack != null) (_packLive, _packLists, _packOwed) = _packs ? (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses) : default;
         _players.DenseClock = (ushort)(_players.DenseClock + by);
         _players.Time += by;
         _players.Steps++;
