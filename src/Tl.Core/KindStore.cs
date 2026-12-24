@@ -1345,7 +1345,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static void Copy<T>(T* source, T* target, int count) where T : unmanaged
     {
-#if TL_SIMD
+#if TL_JIT
         Buffer.MemoryCopy(source, target, (long)count * sizeof(T), (long)count * sizeof(T));
 #else
         for (var i = 0; target <= source && i < count; i++) target[i] = source[i];
@@ -1355,7 +1355,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static void Flood<T>(T* at, T value, int count) where T : unmanaged
     {
-#if TL_SIMD
+#if TL_JIT
         new Span<T>(at, count).Fill(value);
 #else
         for (var i = 0; i < count; i++) at[i] = value;
@@ -1468,7 +1468,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static int Pop(ulong v)
     {
-#if TL_SIMD
+#if TL_JIT
         return System.Numerics.BitOperations.PopCount(v);
 #else
         v -= (v >> 1) & 0x5555555555555555ul;
@@ -1479,10 +1479,10 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static int Tz(ulong v)
     {
-#if TL_SIMD
+#if TL_JIT
         return System.Numerics.BitOperations.TrailingZeroCount(v);
 #else
-        return Pop((v & (ulong)-(long)v) - 1);
+        return Pop(~v & v - 1);
 #endif
     }
 }

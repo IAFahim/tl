@@ -1,4 +1,4 @@
-#if NET || TL_SIMD
+#if NET
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 #endif
@@ -62,7 +62,7 @@ internal static unsafe class PackKernels
         else Ahead<long>(starts, count, in word, spans, row);
     }
 
-#if TL_SIMD
+#if TL_JIT
     [MethodImpl(Inline)]
     static Vector512<ushort> Top<T>(Vector512<ushort> best, Vector512<ushort> next, Vector512<ushort> rank) where T : unmanaged
     {
@@ -70,7 +70,9 @@ internal static unsafe class PackKernels
         if (sizeof(T) == 4) return best | next;
         return Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(next & rank, best & rank), next, best);
     }
+#endif
 
+#if TL_SIMD
     [MethodImpl(Inline)]
     static Vector256<ushort> Top<T>(Vector256<ushort> best, Vector256<ushort> next, Vector256<ushort> rank) where T : unmanaged
     {
@@ -92,7 +94,7 @@ internal static unsafe class PackKernels
     static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
-#if TL_SIMD
+#if TL_JIT
         if (Avx512BW.IsSupported)
         {
             var sums = Vector512.Create(word.Sums);
@@ -116,6 +118,8 @@ internal static unsafe class PackKernels
             }
             return;
         }
+#endif
+#if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
             var sums = Vector256.Create(word.Sums);
