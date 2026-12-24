@@ -8,7 +8,7 @@ v5.0.0: a new engine, three new packages, and a [promise](versions.md) about wha
 - New package `Tl.Rewind`: `RewindBuffer` puts any of the last ticks back, steps through them and plays on from there. See docs/rewind.md.
 - New package `Tl.Params`: the tool `tl-params` bakes timelines whose clip fields take their value from each entity, read through `ParamTable`. See its readme.
 - The fields of a generated system are named after their type: `Health` and `Struck`, not `C0_Health` and `E0_Struck`. When two types share a name, both get their namespace in front.
-- `PlaybackTable.CountOf` counts the timelines an entity plays now, as `OnDemandTable.CountOf` does. The number of slots, finished ones included, is `SlotCountOf` on the table and on its `View`.
+- `PlaybackTable.CountOf` counts the timelines an entity plays now, as `OnDemandTable.CountOf` does. The number of slots, finished ones included, is `SlotCountOf` on the table and on its `View`. Use `SlotCountOf` in a loop over slots: one that takes `players.CountOf` still compiles and now misses slots behind a finished timeline.
 - `Events<T>.Raise` on an event field left empty drops the event. Before, it stopped the game in the middle of a tick.
 - N steps back now undo exactly the last N steps, the tick the playback stands on included. A game that took one extra step back to make up for it should drop that step.
 - A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`.
@@ -20,7 +20,7 @@ v5.0.0: a new engine, three new packages, and a [promise](versions.md) about wha
 - `tl` runs on the newest released .NET you have. Before, it couldn't bake a game built for .NET 11, and didn't start without .NET 10.
 - `tl` finds tracks without settings, and says what a scene run skips.
 - Every package page has an icon and links that work. `Tl.Runtime`, `Tl.OnDemand` and `Tl.Rewind` have symbol packages.
-- Values that wait for a system take memory only while they wait. A fight with 10,000 fighters needs 316 bytes per fighter where it needed 928 before. `KindStats` has `Rows`, `MaxLength` and `Bytes`; `KindTable` lost its raw fields.
+- Values that wait for a system take memory only while they wait. A fight with 10,000 fighters needs 302 bytes per fighter. `KindStats` has `Rows`, `MaxLength` and `Bytes`; `KindTable` lost its raw fields.
 - Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.
 
 v4.0.0-preview.3: no code changes in this package; the package readme has a Get started that compiles and runs as written.
