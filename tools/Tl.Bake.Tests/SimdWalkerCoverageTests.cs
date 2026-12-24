@@ -1,4 +1,3 @@
-using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -56,13 +55,9 @@ public class SimdWalkerCoverageTests
 
     private static string Receipt(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
-    private static bool Avx2Available => Avx2.IsSupported;
-
     [Fact]
     public void LargeTrackArray_PartitionsAcrossSlices_AndBakesIdentically()
     {
-        if (!Avx2Available)
-            return;
         var json = PaddedTracksDoc(12, 90 * 1024, ",");
         Assert.True(Encoding.UTF8.GetByteCount(json) > (1 << 20) + 1024);
 
@@ -77,8 +72,6 @@ public class SimdWalkerCoverageTests
     [Fact]
     public void Partitioned_MissingCommaBetweenTracks_FailsFast()
     {
-        if (!Avx2Available)
-            return;
         var json = PaddedTracksDoc(10, 110 * 1024, "");
         Assert.ThrowsAny<JsonException>(() => BakeWithPartitions(json, 2));
     }
@@ -86,8 +79,6 @@ public class SimdWalkerCoverageTests
     [Fact]
     public void Partitioned_LeadingComma_FailsFast()
     {
-        if (!Avx2Available)
-            return;
         var json = PaddedTracksDoc(10, 110 * 1024, ",", head: " , ");
         Assert.ThrowsAny<JsonException>(() => BakeWithPartitions(json, 2));
     }
@@ -95,8 +86,6 @@ public class SimdWalkerCoverageTests
     [Fact]
     public void Partitioned_StrayColonAfterLastTrack_FailsFast()
     {
-        if (!Avx2Available)
-            return;
         var json = PaddedTracksDoc(10, 110 * 1024, ",");
         var colonBetweenLastTrackAndClose = json.Insert(json.Length - 3, " : ");
         Assert.ThrowsAny<JsonException>(() => BakeWithPartitions(colonBetweenLastTrackAndClose, 2));
@@ -105,8 +94,6 @@ public class SimdWalkerCoverageTests
     [Fact]
     public void UnclosedTracksArray_TrackElementsExhausts_FailsFast()
     {
-        if (!Avx2Available)
-            return;
         var builder = new StringBuilder("{\"duration\":40,\"loop\":false,\"tracks\":[");
         var pad = new string(' ', 110 * 1024);
         for (var i = 0; i < 9; i++)
