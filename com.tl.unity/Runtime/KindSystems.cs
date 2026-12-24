@@ -114,6 +114,7 @@ namespace Tl.Unity
         ComponentTypeHandle<TimelineDenseChunk> _denseChunkHandle;
         ComponentTypeHandle<TimelineParamRow> _paramRowHandle;
         EntityQuery _params;
+        const int AloneSeats = 16, RefillBatch = 32;
         NativeQueue<Entity> _resets;
         NativeHashSet<Entity> _resetSet;
 
@@ -219,7 +220,7 @@ namespace Tl.Unity
             _isBound = true;
         }
 
-        PackWorld* Pack(ref SystemState state, in KindIndex index, long clock)
+        PackWorld* Pack(ref SystemState state, in KindIndex index, in TimelineDense dense)
         {
             var world = _denseState->World;
             if (index.Dense == null || !index.Dense->Ready || _denseState->Space == null || _denseState->Stale)
@@ -233,10 +234,10 @@ namespace Tl.Unity
             if (!world->Binds(in index))
             {
                 state.CompleteDependency();
-                world->Bind(in index, clock);
+                world->Bind(in index, in dense);
             }
             var chunks = _query.CalculateChunkCountWithoutFiltering();
-            if (chunks > world->BlockCapacity)
+            if (chunks > world->Capacity)
             {
                 state.CompleteDependency();
                 world->Reserve(chunks + chunks / 8 + 8);
@@ -308,7 +309,7 @@ namespace Tl.Unity
             }
             if (index.Dense != null)
             {
-                if (_denseState->World != null && _denseState->World->WantsMixed != 0 && _denseState->World->Tables == index.Dense->Tables && !index.Dense->Mixed)
+                if (_denseState->World != null && _denseState->World->Blocks.Mixes && _denseState->World->Tables == index.Dense->Tables && !index.Dense->Mixed)
                 {
                     index.Dense->Mixed = true;
                     index.Dense->TableEpoch++;
@@ -327,7 +328,7 @@ namespace Tl.Unity
                 _denseState->Index = identity;
                 _denseState->Generation = library.Generation;
             }
-            var pack = Pack(ref state, in index, dense.Clock);
+            var pack = Pack(ref state, in index, in dense);
             var stepDir = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
             _sideHandle.Update(ref state);
             var keeps = !_keeps.IsEmptyIgnoreFilter;
@@ -382,7 +383,7 @@ namespace Tl.Unity
             _requestOrderVersion = orderVer;
             dependency = new KindPulseClearJob { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage, Handles = handles,
                 Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation, EnableHandles = _enableHandles,
-                Pack = pack, Step = stepDir, Stays = turns, Sequence = dense.Sequence + 1u, Moved = moved, Trim = (now & 31) == 0 }.Schedule(dependency);
+                Pack = pack, Step = stepDir, Stays = turns, Clock = dense.Clock, Handovers = keeps, Sequence = dense.Sequence + 1u, Moved = moved, Trim = (now & 31) == 0 }.Schedule(dependency);
             var tick = new KindTickJob
             {
                 Index = index,
@@ -423,6 +424,12 @@ namespace Tl.Unity
                 Turning = turns,
             };
             dependency = tick.ScheduleParallel(_query, dependency);
+            if (pack != null)
+            {
+                var alone = pack->Capacity <= AloneSeats;
+                dependency = new PackSpreadJob { World = pack, Seats = alone ? pack->Capacity : 0 }.Schedule(dependency);
+                if (!alone) dependency = new PackRefillJob { World = pack }.Schedule(pack->Capacity, RefillBatch, dependency);
+            }
             if (senders->Length != 0)
             {
                 dependency = new KindResetsJob { Queue = _resets, Set = _resetSet }.Schedule(dependency);

@@ -37,7 +37,7 @@ namespace Tl
         public static void* AllocZeroed(nuint size)
         {
             var block = AlignedAlloc(size, 16);
-            new Span<byte>(block, (int)size).Clear();
+            Clear(block, size);
             return block;
         }
 
@@ -56,7 +56,13 @@ namespace Tl
         }
 
         public static void Free(void* ptr) => AlignedFree(ptr);
-        public static void Clear(void* ptr, nuint bytes) => new Span<byte>(ptr, (int)bytes).Clear();
+        public static void Clear(void* ptr, nuint bytes)
+        {
+            var end = (byte*)ptr + bytes;
+            var at = (byte*)ptr;
+            for (; end - at >= 8; at += 8) *(ulong*)at = 0;
+            for (; at != end; at++) *at = 0;
+        }
     }
 
     internal static unsafe class UPoly

@@ -15,6 +15,7 @@ public sealed unsafe class TlWorkers : IDisposable
     int _chunks, _open, _left;
     internal static long Patience = Stopwatch.Frequency / 10000;
     internal long Worth = Patience;
+    readonly (long Sweep, long Work)[] _last = new (long, long)[64];
     Exception? _error;
     bool _disposed;
     public TlWorkers(int workers)
@@ -70,15 +71,21 @@ public sealed unsafe class TlWorkers : IDisposable
         _error = null; _body = body; _state = state; _ends = ends; _chunks = chunks;
         Volatile.Write(ref _left, chunks + 1);
         Volatile.Write(ref _open, chunks);
+        var sweep = (long)body ^ (long)ends[chunks - 1] << 40 ^ chunks;
+        ref var last = ref _last[(ulong)(sweep * -7046029254386353131) >> 58];
+        var sweeps = waits && _w > 1;
+        waits &= last.Sweep != sweep || last.Work / 4 < Worth;
         if (!waits) Wake(chunks);
         var ran = 0;
-        for (var from = Stopwatch.GetTimestamp(); Claim();)
+        var from = Stopwatch.GetTimestamp();
+        while (Claim())
         {
             var open = chunks - ++ran;
             if (!waits || open == 0 || _w == 1 || (Stopwatch.GetTimestamp() - from) * open < Worth * ran) continue;
             waits = false;
             Wake(open);
         }
+        if (sweeps && ran != 0) last = (sweep, (Stopwatch.GetTimestamp() - from) / ran * chunks);
         if (Interlocked.Add(ref _left, -ran - 1) != 0) _done.Wait();
         if (_error != null) ExceptionDispatchInfo.Capture(_error).Throw();
     }

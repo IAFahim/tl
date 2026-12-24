@@ -84,7 +84,7 @@ namespace Tl.Unity
         internal static void Settle(DenseSpace* space, global::Tl.Playback* slots, int count, long clock)
         {
             for (var i = 0; i < count; i++)
-                if (slots[i].Timeline != 0) slots[i].Tick = space->TickAt(slots + i, clock);
+                if (global::Tl.KindBlocks.Shows(slots + i)) slots[i].Tick = space->TickAt(slots + i, clock);
             slots->Phase = 0;
         }
 
@@ -96,7 +96,7 @@ namespace Tl.Unity
 
         internal static int PulseCell(DenseSpace* space, in KindIndex index, global::Tl.Playback* slot, long clock, bool back)
         {
-            if (slot->Timeline == 0 || slot->Timeline > index.TimelineCount) return -1;
+            if (!global::Tl.KindBlocks.Shows(slot) || (slot->Flags & global::Tl.PlaybackFlags.ReenterPending) != 0 || slot->Timeline > index.TimelineCount) return -1;
             var first = index.PulseBase[slot->Timeline - 1];
             if (first < 0) return -1;
             var at = first + space->TickAt(slot, clock);
@@ -123,7 +123,7 @@ namespace Tl.Unity
             for (var i = 0; i < count; i++)
             {
                 var slot = slots + i;
-                if (slot->Timeline == 0) continue;
+                if (!global::Tl.KindBlocks.Shows(slot)) continue;
                 int duration = space->Duration[slot->Timeline - 1];
                 if (duration == 0) continue;
                 var at = ((slot->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? duration - 1 - slot->Tick : slot->Tick) - DenseSpace.Wrap(clock, duration);
