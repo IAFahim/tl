@@ -393,7 +393,7 @@ python3 benchmarks/report/measure.py --machine "my PC"
 python3 benchmarks/report/render.py
 ```
 
-The first command measures every .NET table on this page, one after the other, in about half an hour. It starts each test several times in turn and keeps the middle result, because a machine can be slow for a minute. It refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it.
+The first command measures every .NET table on this page, one after the other, in about an hour. It starts each test several times in turn and keeps the middle result, because a machine can be slow for a minute. It refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it.
 
 - Close other programs. A shared machine gives times up to twice as long from one run to the next.
 - Compare two versions of tl only when both run on the same machine at the same time. `benchmarks/KindDuel/duel.py` does that.
