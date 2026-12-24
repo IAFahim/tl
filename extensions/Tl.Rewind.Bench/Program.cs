@@ -97,7 +97,7 @@ unsafe
             if (!warm) Console.WriteLine($"  back {back,4}: go back {go:0.000} ms, return {home:0.000} ms, go back and play all {back} again {again:0.00} ms");
         }
         buffer.GoTo(buffer.Latest);
-        var step = game.Median(200, () => { if (!buffer.Back()) throw new InvalidOperationException(); });
+        var step = game.Median((int)Math.Min(200, buffer.Latest - buffer.Oldest), () => { if (!buffer.Back()) throw new InvalidOperationException(); });
         buffer.Return();
         buffer.Dispose();
         for (var i = 0; i < 40; i++) game.Tick(true);

@@ -245,7 +245,10 @@ public sealed unsafe class RewindBuffer : IDisposable
         _late = false;
         Compare(true);
         if (Latest - Oldest > RewindTicks) Shorten(Latest - RewindTicks);
-        while (_limit != 0 && Oldest < Latest && NativeBytes > _limit) Shorten(Oldest + Math.Max(1, (Latest - Oldest) / 16));
+        if (_limit == 0 || NativeBytes <= _limit) return;
+        foreach (var column in _columns) column.Spare();
+        foreach (var column in _params) column?.Spare();
+        while (Oldest < Latest && NativeBytes > _limit) Shorten(Oldest + Math.Max(1, (Latest - Oldest) / 16));
     }
 
     void Mark()
@@ -297,11 +300,12 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         Alive();
         if (tick < Oldest || tick > Latest) return false;
+        _players.Thaw();
         if (!Looking)
         {
             if (Stale) return tick == Latest;
-            _players.Thaw();
             Gather(true);
+            if (tick < Oldest) return false;
             Mark();
             Compare(true);
         }
@@ -314,11 +318,14 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         ref var frame = ref _frames[(tick == Latest ? Newest : tick) % _ring];
         var at = frame.At;
-        if (Looking) _slots.Stray(Clock, _frames[Now % _ring].At);
+        var shown = Clock;
+        var from = Now;
+        var strayed = Looking && _slots.Stray(shown, _frames[from % _ring].At);
+        (Now, Looking) = (Latest, true);
         _players.Move(at.Time, at.Steps);
-        _slots.Land(at, tick, Latest);
-        foreach (var column in _columns) column.Land(tick, Latest);
-        foreach (var column in _params) column?.Land(tick, Latest);
+        _slots.Land(at, shown, tick, strayed ? Latest : from, Latest);
+        foreach (var column in _columns) column.Land(tick, from, Latest, Fits(column));
+        foreach (var column in _params) column?.Land(tick, from, Latest, Fits(column));
         var rest = _rests.Record(frame.Rest);
         _image.Begin(true);
         _image.Io(rest + 8, *(long*)rest);
@@ -351,6 +358,8 @@ public sealed unsafe class RewindBuffer : IDisposable
         Looking = tick != Latest;
     }
 
+    bool Fits(RewindColumn column) => _limit == 0 || column.Missing == 0 || NativeBytes + column.Missing <= _limit;
+
     public bool Back(long ticks = 1) => GoTo(Now - ticks);
 
     public bool Forward(long ticks = 1) => Looking && GoTo(Math.Min(Now + ticks, Latest));
@@ -370,6 +379,7 @@ public sealed unsafe class RewindBuffer : IDisposable
             Restart();
             return;
         }
+        _players.Thaw();
         _slots.Resume(Now, Latest);
         foreach (var column in _columns) column.Resume(Now, Latest);
         foreach (var column in _params) column?.Resume(Now, Latest);
