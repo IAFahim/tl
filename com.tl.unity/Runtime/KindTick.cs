@@ -793,11 +793,12 @@ namespace Tl.Unity
                 var row = (word << 6) + global::Unity.Mathematics.math.tzcnt(bits);
                 var slots = host.SlotsOf(host.First + row);
                 var n = host.CountOf(host.First + row);
-                var fits = true;
+                bool fits = true, cold = anyClosed && ctx.IsClosed(row);
                 for (var i = 0; i < n; i++)
                 {
                     if (slots[i].Rate == 0) slots[i].Phase = 0;
                     fits &= Stays(slots + i);
+                    cold |= slots[i].Timeline != 0 && (slots[i].Flags & (global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending)) == global::Tl.PlaybackFlags.Began;
                 }
                 if ((packed & bit) == 0)
                 {
@@ -811,17 +812,17 @@ namespace Tl.Unity
                 if (fresh && !fits)
                 {
                     Leave(ref ctx, seat, row);
-                    Speak(in tables, ref ctx, ref sink, row, slots, n, anyClosed);
+                    Speak(in tables, ref ctx, ref sink, row, slots, n, cold);
                     continue;
                 }
                 for (var i = 0; fresh && i < n; i++)
                     if (global::Tl.KindBlocks.Shows(slots + i)) slots[i].Tick = Pack->PhaseOf(host.First + row, i, slots + i);
                 slots->Phase = DenseSlots.Marker;
-                var speaks = (tells & bit) != 0 || (held & bit) != 0 && Meets(slots, n, holds, ClockTo) || (waits & bit) != 0 && Meets(slots, n, pulses, ClockTo);
+                var speaks = (tells & bit) != 0 || (held & bit) != 0 && Meets(slots, n, holds, ClockTo) || (cold || (waits & bit) != 0) && Meets(slots, n, pulses, ClockTo);
                 if (speaks)
                 {
                     DenseSlots.Read(Space, ClockTo, slots, n, copy);
-                    Speak(in tables, ref ctx, ref sink, row, copy, n, anyClosed);
+                    Speak(in tables, ref ctx, ref sink, row, copy, n, cold);
                 }
                 else if ((waits & bit) == 0) continue;
                 if (ctx.HasEntries(row, ~pulses))
@@ -840,11 +841,8 @@ namespace Tl.Unity
             return packed | ended;
         }
 
-        void Speak(in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, int row, global::Tl.Playback* slots, int n, bool anyClosed)
+        void Speak(in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, int row, global::Tl.Playback* slots, int n, bool cold)
         {
-            var cold = anyClosed && ctx.IsClosed(row);
-            for (var i = 0; i < n && !cold; i++)
-                cold = slots[i].Timeline != 0 && (slots[i].Flags & (global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending)) == global::Tl.PlaybackFlags.Began;
             for (var i = 0; i < n; i++)
                 if (global::Tl.KindBlocks.Shows(slots + i) && (slots[i].Flags & global::Tl.PlaybackFlags.ReenterPending) == 0)
                     global::Tl.KindRules.Speak(in tables, ref ctx, row, i, ref slots[i], StepDir, 0, ~0ul, cold ? 0ul : tables.FastPulseMask, ref sink);

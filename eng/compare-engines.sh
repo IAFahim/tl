@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -uo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+base="${TL_COMPARE_BASE:?set TL_COMPARE_BASE to the commit to compare with}"
+unity="${UNITY:-$(python3 -c "import sys; sys.path.insert(0, '$root/eng'); import unity_editor as u; f = u.installed(); print(f[max(f, key=u.order)].as_posix() if f else '')")}"
+[ -x "$unity" ] || { echo "no installed Unity editor; set UNITY" >&2; exit 1; }
+out="$root/artifacts/compare-engines"
+mkdir -p "$out"
+platform=""
+if [ "$(uname -s)" = Linux ]; then
+  platform=$',\n    "com.unity.sdk.linux-x86_64": "1.1.1",\n    "com.unity.toolchain.linux-x86_64-linux": "1.1.1"'
+fi
+prepare() {
+  local probe="$1" package="$2"
+  if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
+    rm -rf "$probe"
+    "$unity" -batchmode -nographics -quit -createProject "$probe" -logFile "$probe.create.log" || { echo "project creation failed: $probe" >&2; return 1; }
+  fi
+  cat > "$probe/Packages/manifest.json" <<JSON
+{
+  "dependencies": {
+    "com.tl.unity": "file:$package",
+    "com.unity.burst": "1.8.25",
+    "com.unity.collections": "6.7.0",
+    "com.unity.entities": "6.7.0",
+    "com.unity.test-framework": "1.6.0",
+    "com.unity.test-framework.performance": "6.7.0"$platform
+  },
+  "testables": ["com.tl.unity"]
+}
+JSON
+  "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
+}
+rm -rf "$out/base-src"; git -C "$root" worktree prune
+git -C "$root" worktree add --detach "$out/base-src" "$base" >/dev/null && git -C "$out/base-src" submodule update --init --recursive >/dev/null || exit 1
+prepare "$out/probe-base" "$out/base-src/com.tl.unity" || exit 1
+prepare "$out/probe-head" "$root/com.tl.unity" || exit 1
+bench="$out/bench.log"
+rm -f "$bench"
+for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
+  for n in ${TL_COMPARE_WORKERS:-1 8}; do
+    for arm in base head; do
+      for mode in "" -pureSplit; do
+        echo "TlCompare: arm=$arm run=$run workers=$n mode=${mode:-cell}" >> "$bench"
+        "$unity" -batchmode -nographics -quit -projectPath "$out/probe-$arm" -job-worker-count "$n" -executeMethod KindPure.PureShapeBench.RunBatch $mode \
+          -pureLog "$bench" -pureRows "${TL_COMPARE_ROWS:-100,1000,10000}" -pureActive "${TL_COMPARE_ACTIVE:-4,40,100}" -pureWarmup 80 -pureMeasure 128 -pureRuns 3 \
+          -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
+      done
+    done
+  done
+done
+cat "$bench"

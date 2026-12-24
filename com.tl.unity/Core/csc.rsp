@@ -1,3 +1,4 @@
 -langversion:latest
 -nullable:enable
+-define:TL_SIMD
 -nowarn:UAL0010,UAL0013,UAC0005

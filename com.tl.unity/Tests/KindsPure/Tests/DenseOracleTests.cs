@@ -167,7 +167,7 @@ namespace KindPure
 
         [TestCase(PureRows.Eager)]
         [TestCase(PureRows.Glide)]
-        public void TheFirstOrdinaryStepAfterBeginCanCertifyTheRow(PureRows rows)
+        public void ARowPacksInTheStepThatBeginsItsPlayback(PureRows rows)
         {
             using var dense = new PureWorld(1, _first, null, false, rows, true);
             using var plain = new PureWorld(1, _first, null, false, rows, false);
@@ -181,7 +181,7 @@ namespace KindPure
             dense.Step(true);
             plain.Step(true);
             Assert.AreEqual("", FirstDifference(dense, plain, 0));
-            Assert.AreEqual(0, dense.DenseRows());
+            Assert.AreEqual(1, dense.DenseRows());
 
             dense.Step(true);
             plain.Step(true);
