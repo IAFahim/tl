@@ -394,7 +394,7 @@ Console.WriteLine($"still poisoned {players.IsPlaying(hero, poison)}");
 still poisoned True
 ```
 
-Look the timeline numbers up again after a reload that added or removed one. Rebuild when you changed a clip struct: a library from before the change loads, but its values are read wrongly.
+Look the timeline numbers up again after a reload that added or removed one. After changing the fields of a clip struct, bake again: with an older library the first `Run` throws and names the struct.
 
 ### Look inside
 

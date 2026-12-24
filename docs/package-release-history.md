@@ -9,6 +9,8 @@ v4.0.0-preview.4: a new engine and three new packages. Update `Tl.CSharp`, `Tl.B
 - N steps back now undo exactly the last N steps, the tick the playback stands on included. A game that took one extra step back to make up for it should drop that step.
 - A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`.
 - New: instance keys, `Start(..., instanceKey)` and `StopInstance(key)`, to stop one of several plays of the same timeline.
+- A game stops with a message when the fields of a clip, track or marker struct changed after the bake. Before, it played wrong values. Libraries from before this version still load; bake them again to get the check.
+- A consumer with only `ExecuteActive` or `Fold`, which never runs, gets the warning TLGEN98. A disposed `PlaybackTable` throws an `ObjectDisposedException`.
 - Fixed: a pulse of a playback that starts and turns or pauses, pulses across a library reload, rewinding across `Next`, and restoring an image saved before the first tick.
 - New guide to the everyday tasks in .NET: docs/using-dotnet.md.
 - `tl` runs on the newest released .NET you have. Before, it couldn't bake a game built for .NET 11, and didn't start without .NET 10.
