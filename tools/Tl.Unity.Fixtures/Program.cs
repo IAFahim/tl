@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.Unity;
 
 var repository = Path.GetFullPath(args[0]);
@@ -112,12 +113,47 @@ IEnumerable<string> GlobalNamespaceProblems()
         }
         [TimelineSystem]
         public ref partial struct Battle { public Span<Health> Health; }
+        [TlState] public partial struct Clock { public int Value; }
+        [TlState] public partial struct Playing { public int Value; }
+        [TlKind]
+        public struct Wind
+        {
+            public static void Combine(ref int total, in int next) => total += next;
+            public static void Apply(in int total, ref Clock clock, ref Playing playing) => clock.Value += playing.Value += total;
+        }
+        public struct WindClip { public int Turns; }
+        public struct WindTrack : ITlTrack<WindClip>
+        {
+            [Feeds(typeof(Wind))]
+            public static int Feed(in TlFrame<WindClip> frame) => frame.Clip.Turns;
+        }
+        public struct Stopwatch : Unity.Entities.IComponentData { public int Value; }
+        [TlKind]
+        public struct Count
+        {
+            public static void Combine(ref int total, in int next) => total += next;
+            public static void Apply(in int total, ref Stopwatch watch) => watch.Value += total;
+        }
+        [TimelineSystemMember(typeof(Timer))]
+        public struct Tock : ITrack<HitTrack, HitClip>
+        {
+            [Feeds(typeof(Count))]
+            public static int Feed(in Frame<HitTrack, HitClip> frame) => frame.Clip.Amount;
+        }
+        [TimelineSystem]
+        public ref partial struct Timer { public Span<Stopwatch> Clock; }
         """, parse, "Global.cs");
     var world = CSharpCompilation.Create("Global", [source, inputs.Last()], references, compilation.Options);
     foreach (var error in world.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)) yield return error.ToString();
     var run = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(world).GetRunResult();
     var job = run.Results.Single().GeneratedSources.Single(s => s.HintName == "TlUnity.Battle.g.cs").SourceText.ToString();
     if (!job.Contains("global::Damage.Apply(")) yield return "A [TimelineSystem] outside a namespace gets a job that does not run its kinds.";
+    foreach (var file in run.Results.Single().GeneratedSources)
+        foreach (var type in file.SyntaxTree.GetRoot().DescendantNodes().OfType<StructDeclarationSyntax>())
+            foreach (var twice in type.Members.OfType<FieldDeclarationSyntax>().SelectMany(f => f.Declaration.Variables).GroupBy(v => v.Identifier.Text).Where(g => g.Count() > 1))
+                yield return $"{file.HintName}: {type.Identifier.Text} has two fields named {twice.Key}.";
+    foreach (var system in new[] { "Timer", "TlAuto_Global" })
+        if (!run.Results.Single().GeneratedSources.Any(s => s.HintName == "TlUnity." + system + ".g.cs" && s.SourceText.ToString().Contains("ClockColumnHandle"))) yield return system + " has no handle for its column Clock.";
     foreach (var id in new[] { "TLUNITY9108", "TLUNITY9111" })
         if (run.Diagnostics.Count(d => d.Id == id) != 1) yield return id + " is not reported once: " + string.Join(", ", run.Diagnostics);
 }

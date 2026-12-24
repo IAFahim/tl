@@ -62,7 +62,7 @@ namespace PlainGame
         {
             var count = 0;
             var slots = _players.View.SlotOf(row, 0);
-            for (var slot = 0; slot < _players.CountOf(row); slot++)
+            for (var slot = 0; slot < _players.SlotCountOf(row); slot++)
                 if (slots[slot].Timeline != 0 && (slots[slot].Flags & PlaybackFlags.Stopping) == 0)
                     count++;
             return count;
@@ -71,7 +71,7 @@ namespace PlainGame
         public bool TryTick(int row, ushort timeline, out int tick)
         {
             var slots = _players.View.SlotOf(row, 0);
-            for (var slot = 0; slot < _players.CountOf(row); slot++)
+            for (var slot = 0; slot < _players.SlotCountOf(row); slot++)
                 if (slots[slot].Timeline == timeline)
                 {
                     tick = slots[slot].Tick;
@@ -84,7 +84,7 @@ namespace PlainGame
         public bool IsPaused(int row, ushort timeline)
         {
             var slots = _players.View.SlotOf(row, 0);
-            for (var slot = 0; slot < _players.CountOf(row); slot++)
+            for (var slot = 0; slot < _players.SlotCountOf(row); slot++)
                 if (slots[slot].Timeline == timeline)
                     return (slots[slot].Flags & PlaybackFlags.Paused) != 0;
             return false;
@@ -98,7 +98,7 @@ namespace PlainGame
                 return;
             }
             var slots = _players.View.SlotOf(row, 0);
-            for (var slot = 0; slot < _players.CountOf(row); slot++)
+            for (var slot = 0; slot < _players.SlotCountOf(row); slot++)
                 if (slots[slot].Timeline == timeline)
                     slots[slot].Flags |= PlaybackFlags.Paused;
         }
