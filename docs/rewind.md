@@ -161,7 +161,7 @@ The buffer brings back every value it keeps. Backward play brings back what your
 
 ### Going back through a handover
 
-A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a rewind buffer, which turns it on. Without it the playback parks at tick zero of the timeline it is on.
+A playback that runs backward past the start of a `Next` timeline returns to the timeline before it only when the table remembers handovers. That is off by default, because most games never go back through one: set `PlaybackTable.KeepHandovers = true`, or make a rewind buffer, which turns it on. Without it, tick zero of the timeline it is on is a start like any other, see [above](#at-the-start-of-a-timeline).
 
 With it, a slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
 

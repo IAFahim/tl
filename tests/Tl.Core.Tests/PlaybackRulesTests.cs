@@ -281,6 +281,14 @@ public unsafe class PlaybackRulesTests
         Assert.Equal(0, players.View.CountOf(0));
     }
 
+    [Fact]
+    public void ATurnThatWaitsForItsStepDoesNotCountAsACrossing()
+    {
+        for (var rate = 1; rate < 256; rate++)
+            for (var phase = 0; phase < 16; phase++)
+                Assert.Equal((phase + rate) / 16, PlaybackRules.Crossings(new Playback { Timeline = 1, Rate = (byte)rate, Phase = (byte)(phase | 0x40) }));
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(16, 1)]
