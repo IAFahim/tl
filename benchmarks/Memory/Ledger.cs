@@ -132,7 +132,7 @@ public sealed unsafe class Ledger
         {
             var chunk = Item(blocks, "Chunks", w);
             Add(Where.Cells, "cells and due ticks", chunk, "Due");
-            Add(Where.Ahead, "values read 32 ticks ahead", chunk, "Window");
+            Add(Where.Ahead, Get<bool>(chunk, "Live") ? "values read 32 ticks ahead" : "where the values of each slot start", chunk, "Window");
             Add(Where.Cells, "cells of other speeds", Item(blocks, "Sides", w), "Below");
         }
         Add(Where.Ahead, "values kept for the next system", blocks, "_kept");
@@ -181,9 +181,9 @@ public sealed unsafe class Ledger
 
     void Pack(object pack)
     {
-        const string Coded = "values of each tick as 16-bit words", Now = "this tick's words", Listed = "values listed one by one";
+        const string Coded = "values of each tick as 16-bit words", Now = "where each timeline stands", Listed = "values listed one by one";
         Add(Where.Packed, Coded, pack, "Spans", "Lifts", "Calm", "Edges", "CalmAt", "Span", "Duration", "Word", "Fields", "Kind", "Ear", "EarBit", "Ticks");
-        Add(Where.Packed, Now, pack, "Frame", "First");
+        Add(Where.Packed, Now, pack, "Laps", "First", "Owner");
         for (var k = 0; k < 64; k++)
         {
             var kind = Item(pack, "Kind", k);
