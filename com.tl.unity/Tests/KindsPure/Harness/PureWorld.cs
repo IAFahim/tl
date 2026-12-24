@@ -288,6 +288,7 @@ namespace KindPure
         {
             World = world ?? new World("TlKindsPure");
             Entities = World.EntityManager;
+            Entities.CreateEntity(typeof(TlKeepHandovers));
             _library = published ?? TlLibrary.FromBytes(library);
             if (published == null) _library.Publish(Entities);
             if (second != null)
@@ -316,7 +317,7 @@ namespace KindPure
                 Rows[i] = Spawn(rows);
         }
 
-        Entity Spawn(PureRows rows)
+        public Entity Spawn(PureRows rows)
         {
             var types = new List<ComponentType>
             {

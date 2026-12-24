@@ -22,7 +22,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 ## State of the work
 
 - **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). A kind runs on it when the generated `TimelineJobs.Fused` is scheduled; everything else stays on the exact path. [KINDS.md](KINDS.md) has the rules.
-- **Going back in time:** tl pull request #763 and the branch `claude/tl-rewind-buffer-d09kbm` in both repositories. tl#756 is the handoff. Neither is merged.
+- **Going back in time:** merged in both repositories (tl#763). The guide for both is [rewind.md](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) in tl. `eng/rewind-bench.sh` measures the buffer in Unity.
 - **One engine for .NET and Unity:** tl#759. The packed loops exist twice today (tl `PackKernels.cs`, here `KindPackKernels.cs`); the issue lists the steps and the gate for each.
 - **Values on demand (`Tl.OnDemand`):** in tl `main` for .NET. The Unity side is not started (tl#755).
 
@@ -34,7 +34,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 
 ## Pinned numbers (must not move without a decision)
 
-- State hashes: `2316599254021897917`, `11390137040212972464`, `12528489467549969144`, bullets `3081412629212866412`.
+- State hashes: `15725445039105234513`, `11390137040212972464`, `17113213892149364975`, bullets `3081412629212866412`.
 - Packs: Force `16993713455929553462`, Influence `11919029966980232776`, Stats `12183504288633381751`, Inventory `5645869165897381019`, Motion `14881653450773647005`.
 - Scenes: inventory `3685127046838425096` (1500 steps), inventory-fast `12868531973391114407` (300), inventory-mixed `3868938547492460125` (700), stats `17066186686448159530` (600), crowd `17890254663916712984` (600), hello `13966574682605917409` (150).
 - tl's tests hold every pin except `11390137040212972464`, which this package's kind and plain host tests hold. The **Scene player** sample carries the inventory and stats scenes, the **Bullets** and **Kinds** player samples their own hashes.
@@ -51,7 +51,6 @@ Install for users: Package Manager > Install package from git URL `https://githu
 ## Open items
 
 - **Naming review** (see the main README, chapter 13, for the list of inconsistencies).
-- Per-tick sums come back **one tick short** on rewind. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
 - Kind `Order` across groups and assemblies is untested on the Unity host. So is a span feeder from another assembly at another speed; a pulse feeder is covered by `DeferredPulseResultsMatchImmediateDispatchAndDotNet`.
 - Bug 3 of #24 (load context not unloaded) was never reproduced. The Inspector now unsubscribes before a reload.
 - Clicks in the real Timeline window ([FORCE-DEMO-CHECK.md](FORCE-DEMO-CHECK.md)) and `unity.sh` on macOS need a person. `installer.yml` runs `unity.sh` on Linux every week.

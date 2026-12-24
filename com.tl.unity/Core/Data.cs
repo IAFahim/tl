@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using static System.Runtime.InteropServices.MemoryMarshal;
 
 namespace Tl;
 
@@ -37,13 +38,7 @@ struct NativeHeader
 struct NativePair
 {
     public ulong Key;
-    public uint SlotStride;
-    public uint TrackPoolOffset;
-    public uint TrackPoolCount;
-    public uint TrackValueBytes;
-    public uint ClipPoolOffset;
-    public uint ClipPoolCount;
-    public uint ClipValueBytes;
+    public uint SlotStride, TrackPoolOffset, TrackPoolCount, TrackValueBytes, ClipPoolOffset, ClipPoolCount, ClipValueBytes;
     public ulong Layout;
 }
 
@@ -55,14 +50,9 @@ struct NativeStep { public uint Slot, Pair; }
 	internal const ushort NoClipValue = 0xFFFF;
 	internal const uint RowBytes = 24u;
 
-	public ushort TrackValueIndex;
-	public ushort FirstValueIndex;
-	public ushort SecondValueIndex;
+	public ushort TrackValueIndex, FirstValueIndex, SecondValueIndex;
 	public byte TrackIndex;
-	public uint WindowStart;
-	public uint WindowEnd;
-	public uint FactorStart;
-	public uint FactorSpan;
+	public uint WindowStart, WindowEnd, FactorStart, FactorSpan;
 }
 public readonly unsafe struct TimelineRef
 {
@@ -73,7 +63,7 @@ public readonly unsafe struct TimelineRef
 	internal static void Validate(ReadOnlySpan<byte> baked)
 	{
 		if (baked.Length < 64) Fail("TLB truncated.");
-		var h = MemoryMarshal.Read<NativeHeader>(baked);
+		var h = Read<NativeHeader>(baked);
 		if (h.Magic != 0x31424C54 || (h.Version != 5 && h.Version != 6)) Fail("TLB magic or version invalid; rebake the asset with the current toolchain.");
 		if (h.Version == 6 && baked.Length < 80) Fail("TLB truncated.");
 		if (h.Duration > ushort.MaxValue) Fail("TLB duration exceeds the 65,535-tick position domain.");
@@ -104,7 +94,7 @@ public readonly unsafe struct TimelineRef
 			}
 			ValidateTexts(baked, U32(baked, 72), U32(baked, 76), h);
 		}
-		var pairs = MemoryMarshal.Cast<byte, NativePair>(baked.Slice((int)h.PairOffset, 48 * (int)h.PairCount));
+		var pairs = Cast<byte, NativePair>(baked.Slice((int)h.PairOffset, 48 * (int)h.PairCount));
 		for (var i = 1; i < pairs.Length; i++) if (pairs[i - 1].Key >= pairs[i].Key) Fail("TLB pair keys must be sorted.");
 		for (var i = 0; i < pairs.Length; i++)
 		{
@@ -113,14 +103,14 @@ public readonly unsafe struct TimelineRef
 			ValidatePool(h, h.PairOffset + 48ul * (uint)i + pair.TrackPoolOffset, pair.TrackPoolCount, pair.TrackValueBytes);
 			ValidatePool(h, h.PairOffset + 48ul * (uint)i + pair.ClipPoolOffset, pair.ClipPoolCount, pair.ClipValueBytes);
 		}
-		var stages = MemoryMarshal.Cast<byte, NativeStage>(baked.Slice((int)h.StageOffset, 16 * (int)h.StageCount));
+		var stages = Cast<byte, NativeStage>(baked.Slice((int)h.StageOffset, 16 * (int)h.StageCount));
 		var programs = h.StageOffset + 16ul * h.StageCount;
 		uint edge = 0;
 		foreach (var stage in stages)
 		{
 			if (stage.End <= stage.Start) Fail("TLB stages must partition [0, Duration) into non-empty ranges.");
 			if (stage.Start != edge || stage.ProgramOffset < programs || stage.ProgramOffset % 8 != 0 || stage.ProgramOffset + 8ul * stage.ProgramCount > h.PoolOffset) Fail("TLB stages must be monotonic.");
-			var steps = MemoryMarshal.Cast<byte, NativeStep>(baked.Slice((int)stage.ProgramOffset, 8 * (int)stage.ProgramCount));
+			var steps = Cast<byte, NativeStep>(baked.Slice((int)stage.ProgramOffset, 8 * (int)stage.ProgramCount));
 			foreach (var step in steps)
 			{
 				if (step.Pair >= h.PairCount) Fail("TLB step pair out of bounds.");
@@ -156,17 +146,17 @@ public readonly unsafe struct TimelineRef
 
 	internal static uint ParameterClipBytes(ReadOnlySpan<byte> baked, byte track, uint start)
 	{
-		var h = MemoryMarshal.Read<NativeHeader>(baked);
-		var stages = MemoryMarshal.Cast<byte, NativeStage>(baked.Slice((int)h.StageOffset, 16 * (int)h.StageCount));
+		var h = Read<NativeHeader>(baked);
+		var stages = Cast<byte, NativeStage>(baked.Slice((int)h.StageOffset, 16 * (int)h.StageCount));
 		foreach (var stage in stages)
 		{
 			if (stage.Start < start) continue;
 			if (stage.Start != start) break;
-			var steps = MemoryMarshal.Cast<byte, NativeStep>(baked.Slice((int)stage.ProgramOffset, 8 * (int)stage.ProgramCount));
+			var steps = Cast<byte, NativeStep>(baked.Slice((int)stage.ProgramOffset, 8 * (int)stage.ProgramCount));
 			uint size = 0;
 			foreach (var step in steps)
 			{
-				var row = MemoryMarshal.Read<SlotRow>(baked.Slice((int)step.Slot));
+				var row = Read<SlotRow>(baked.Slice((int)step.Slot));
 				if (row.TrackIndex != track) continue;
 				var first = row.WindowStart == start;
 				var second = row.FactorSpan != 0 && row.FactorStart == start;

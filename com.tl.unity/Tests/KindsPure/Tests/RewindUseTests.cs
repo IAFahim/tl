@@ -1,0 +1,482 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using Tl.Unity;
+using Unity.Collections;
+using Unity.Entities;
+
+namespace KindPure
+{
+    [TestFixture]
+    public class RewindUseTests
+    {
+        static byte[] s_library;
+
+        [OneTimeSetUp]
+        public void Bake() => s_library = PureControls.Library(false);
+
+        sealed class Host : IDisposable
+        {
+            public readonly PureWorld Game;
+            public readonly EntityManager Entities;
+            readonly ComponentSystemGroup _fixed;
+
+            public Host(int rows)
+            {
+                Game = new PureWorld(rows, s_library);
+                Entities = Game.Entities;
+                var world = Game.World;
+                _fixed = world.CreateSystemManaged<FixedStepSimulationSystemGroup>();
+                _fixed.RateManager = null;
+                var outer = world.CreateSystemManaged<global::Tl.TlSimulationGroup>();
+                var inner = world.CreateSystemManaged<TimelineSimulationGroup>();
+                _fixed.AddSystemToUpdateList(world.CreateSystem<TlRewindSystem>());
+                _fixed.AddSystemToUpdateList(world.CreateSystemManaged<BeginFixedStepSimulationEntityCommandBufferSystem>());
+                _fixed.AddSystemToUpdateList(outer);
+                _fixed.AddSystemToUpdateList(world.CreateSystemManaged<EndFixedStepSimulationEntityCommandBufferSystem>());
+                _fixed.AddSystemToUpdateList(world.CreateSystem<TlRewindRecordSystem>());
+                outer.AddSystemToUpdateList(inner);
+                inner.AddSystemToUpdateList(Game.TickHandle);
+                inner.AddSystemToUpdateList(Game.MovementHandle);
+                _fixed.SortSystems();
+                outer.SortSystems();
+                inner.SortSystems();
+                for (var r = 0; r < rows; r++) Game.Start(r, (ushort)(1 + r % 5), 0);
+            }
+
+            public ulong Tick()
+            {
+                _fixed.Update();
+                return Game.Hash();
+            }
+
+            public void Ask(TlRewindRequest request)
+            {
+                using var asked = Entities.CreateEntityQuery(typeof(TlRewindRequest));
+                asked.GetSingletonBuffer<TlRewindRequest>().Add(request);
+            }
+
+            public TlRewindBuffer Buffer
+            {
+                get
+                {
+                    using var open = Entities.CreateEntityQuery(typeof(TlRewindBuffer));
+                    return open.IsEmptyIgnoreFilter ? default : open.GetSingleton<TlRewindBuffer>();
+                }
+            }
+
+            public void Dispose() => Game.Dispose();
+        }
+
+        static ulong[] Straight(int rows, int ticks)
+        {
+            using var host = new Host(rows);
+            var hashes = new ulong[ticks + 1];
+            hashes[0] = host.Game.Hash();
+            for (var t = 1; t <= ticks; t++) hashes[t] = host.Tick();
+            Assert.IsFalse(host.Buffer.IsCreated);
+            return hashes;
+        }
+
+        [Test]
+        public void AGameThatNeverAsksForABufferGetsNone()
+        {
+            var right = Straight(40, 30);
+            using var plain = new PureWorld(40, s_library);
+            for (var r = 0; r < 40; r++) plain.Start(r, (ushort)(1 + r % 5), 0);
+            for (var t = 1; t <= 30; t++)
+            {
+                plain.Step(true);
+                Assert.AreEqual(right[t], plain.Hash(), "tick " + t);
+            }
+        }
+
+        [Test]
+        public void ARequestGoesBackAndTheGameStandsStillUntilItPlaysOn()
+        {
+            const int rows = 40;
+            var right = Straight(rows, 80);
+            using var host = new Host(rows);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 60; t++) Assert.AreEqual(right[t], host.Tick(), "tick " + t);
+            Assert.AreEqual(60, host.Buffer.Now);
+            Assert.AreEqual(10, host.Buffer.Oldest);
+
+            host.Ask(TlRewindRequest.GoTo(20));
+            for (var i = 0; i < 4; i++) Assert.AreEqual(right[20], host.Tick());
+            Assert.IsTrue(host.Buffer.Looking);
+            for (var t = 19; t >= 10; t--)
+            {
+                host.Ask(TlRewindRequest.Back());
+                Assert.AreEqual(right[t], host.Tick(), "one back to " + t);
+            }
+            host.Ask(TlRewindRequest.Back());
+            Assert.AreEqual(right[10], host.Tick());
+            host.Ask(TlRewindRequest.Forward(5));
+            Assert.AreEqual(right[15], host.Tick());
+            host.Ask(TlRewindRequest.Return());
+            Assert.AreEqual(right[61], host.Tick());
+
+            host.Ask(TlRewindRequest.Rewind(21));
+            for (var t = 22; t <= 80; t++) Assert.AreEqual(right[t], host.Tick(), "playing on at " + t);
+            host.Ask(TlRewindRequest.GoTo(40));
+            Assert.AreEqual(right[40], host.Tick());
+            host.Ask(TlRewindRequest.Resume());
+            Assert.AreEqual(right[41], host.Tick());
+            Assert.AreEqual(41, host.Buffer.Latest);
+        }
+
+        [Test]
+        public void TakingTheSwitchAwayClosesTheBuffer()
+        {
+            const int rows = 20;
+            var right = Straight(rows, 40);
+            using var host = new Host(rows);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 20; t++) host.Tick();
+            host.Ask(TlRewindRequest.GoTo(5));
+            Assert.AreEqual(right[5], host.Tick());
+            host.Entities.RemoveComponent<TlRewind>(entity);
+            for (var t = 21; t <= 40; t++) Assert.AreEqual(right[t], host.Tick(), "tick " + t);
+            Assert.IsFalse(host.Buffer.IsCreated);
+            Assert.IsFalse(host.Entities.HasComponent<TlKeepHandovers>(entity));
+        }
+
+        [Test]
+        public void TheHandoverSwitchAGameSetItselfStaysOn()
+        {
+            using var host = new Host(1);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlKeepHandovers));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 5 });
+            host.Tick();
+            Assert.IsTrue(host.Buffer.IsCreated);
+            host.Entities.RemoveComponent<TlRewind>(entity);
+            host.Tick();
+            Assert.IsTrue(host.Entities.HasComponent<TlKeepHandovers>(entity));
+        }
+
+        [Test]
+        public void AHitWaitingForTheNextTickStaysInThePresent()
+        {
+            using var host = new Host(1);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 20; t++) host.Tick();
+            var row = host.Game.Rows[0];
+            int Health() => host.Entities.GetComponentData<Vitals_HealthData>(row).Value.Value;
+            using var plain = new Host(1);
+            for (var t = 1; t <= 21; t++) plain.Tick();
+            var unhurt = plain.Entities.GetComponentData<Vitals_HealthData>(plain.Game.Rows[0]).Value.Value;
+
+            host.Game.Damage(0, 7);
+            host.Ask(TlRewindRequest.GoTo(8));
+            host.Tick();
+            host.Ask(TlRewindRequest.Return());
+            host.Tick();
+            Assert.AreEqual(unhurt - 7, Health());
+
+            host.Ask(TlRewindRequest.Rewind(20));
+            host.Game.Damage(0, 7);
+            host.Tick();
+            Assert.AreEqual(unhurt, Health());
+        }
+
+        [Test]
+        public void EditsInThePresentStayAndEditsInThePastDoNot()
+        {
+            using var host = new Host(3);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100).Keep<RewindPlace>();
+            var row = host.Game.Rows[1];
+            float At() => host.Entities.GetComponentData<RewindPlace>(row).X;
+            void Put(float x) => host.Entities.SetComponentData(row, new RewindPlace { X = x });
+            host.Entities.AddComponentData(row, new RewindPlace { X = 1 });
+            for (var t = 1; t <= 10; t++) host.Tick();
+            Put(2);
+            for (var t = 11; t <= 20; t++) host.Tick();
+            Put(3);
+            Assert.IsTrue(buffer.GoTo(host.Entities, 15));
+            Assert.AreEqual(2, At());
+            Put(9);
+            Assert.IsTrue(buffer.GoTo(host.Entities, 14));
+            Assert.AreEqual(2, At());
+            Put(9);
+            Assert.IsTrue(buffer.GoTo(host.Entities, 5));
+            Assert.AreEqual(1, At());
+            Put(9);
+            buffer.Return(host.Entities);
+            Assert.AreEqual(3, At());
+            Assert.IsTrue(buffer.GoTo(host.Entities, 15));
+            Put(4);
+            buffer.Resume(host.Entities);
+            Assert.AreEqual(4, At());
+            host.Tick();
+            Assert.IsTrue(buffer.GoTo(host.Entities, 15));
+            Assert.AreEqual(4, At());
+            Assert.IsTrue(buffer.GoTo(host.Entities, 14));
+            Assert.AreEqual(2, At());
+        }
+
+        [Test]
+        public void AnOldValueCanBeReadWithoutGoingBack()
+        {
+            using var host = new Host(3);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            var row = host.Game.Rows[1];
+            var seen = new List<float> { host.Entities.GetComponentData<Movement_MotionData>(row).Value.X };
+            for (var t = 1; t <= 40; t++)
+            {
+                host.Tick();
+                seen.Add(host.Entities.GetComponentData<Movement_MotionData>(row).Value.X);
+            }
+            for (var t = 0; t <= 40; t++)
+            {
+                Assert.IsTrue(buffer.TryRead<Movement_MotionData>(row, t, out var motion));
+                Assert.AreEqual(seen[t], motion.Value.X, "tick " + t);
+            }
+            Assert.IsFalse(buffer.TryRead<Movement_MotionData>(row, 41, out _));
+            Assert.IsFalse(buffer.TryRead<Movement_MotionData>(Entity.Null, 5, out _));
+            Assert.IsFalse(buffer.TryRead<RewindShield>(row, 5, out _));
+        }
+
+        [Test]
+        public void ADestroyedGroupComesBackWhole()
+        {
+            using var host = new Host(4);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            for (var t = 1; t <= 5; t++) host.Tick();
+            var root = host.Game.Rows[2];
+            var sword = host.Entities.CreateEntity(typeof(RewindPlace));
+            var group = host.Entities.AddBuffer<LinkedEntityGroup>(root);
+            group.Add(root);
+            group.Add(sword);
+            host.Tick();
+            var before = host.Game.Hash();
+            using (var commands = new EntityCommandBuffer(Allocator.Temp))
+            {
+                commands.TlDestroy(root);
+                commands.Playback(host.Entities);
+            }
+            host.Tick();
+            using var seen = host.Entities.CreateEntityQuery(typeof(RewindPlace));
+            Assert.AreEqual(0, seen.CalculateEntityCount());
+            Assert.IsFalse(host.Entities.IsEnabled(root));
+            Assert.IsTrue(buffer.GoTo(host.Entities, 6));
+            Assert.IsTrue(host.Entities.IsEnabled(root));
+            Assert.AreEqual(1, seen.CalculateEntityCount());
+            Assert.AreEqual(before, host.Game.Hash());
+            buffer.Return(host.Entities);
+            Assert.IsFalse(host.Entities.IsEnabled(root));
+            Assert.AreEqual(0, seen.CalculateEntityCount());
+            for (var t = 0; t < 101; t++) host.Entities.CompleteAllTrackedJobs();
+            for (var t = 8; t <= 110; t++) Step(host);
+            Assert.IsFalse(host.Entities.Exists(root));
+            Assert.IsFalse(host.Entities.Exists(sword));
+        }
+
+        static void Step(Host host)
+        {
+            host.Game.TickHandle.Update(host.Game.World.Unmanaged);
+            host.Game.MovementHandle.Update(host.Game.World.Unmanaged);
+            host.Game.World.GetExistingSystem<TlRewindRecordSystem>().Update(host.Game.World.Unmanaged);
+        }
+
+        [Test]
+        public void ThePlainDestroyIsCountedAsMissing()
+        {
+            using var host = new Host(4);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            for (var t = 1; t <= 5; t++) host.Tick();
+            host.Entities.DestroyEntity(host.Game.Rows[3]);
+            Step(host);
+            var later = host.Game.Spawn(PureRows.Eager);
+            Step(host);
+            Assert.IsTrue(buffer.GoTo(host.Entities, 5));
+            Assert.AreEqual(1, buffer.Missing);
+            Assert.IsFalse(host.Entities.IsEnabled(later));
+            Assert.IsTrue(buffer.GoTo(host.Entities, 7));
+            Assert.IsTrue(host.Entities.IsEnabled(later));
+            Assert.IsTrue(buffer.GoTo(host.Entities, 6));
+            Assert.AreEqual(0, buffer.Missing);
+        }
+
+        [Test]
+        public void TheSpeedTestEndsWhereItStarted()
+        {
+            var line = RewindShapeBench.Cell(PureShapeBench.Library(PureShapeBench.LiveTracks), 1000, 4, 20, 2, 600);
+            TestContext.WriteLine(line);
+            System.Console.WriteLine(line);
+            StringAssert.Contains("same=True", line);
+            StringAssert.Contains("exact=True", line);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ALibraryPublishedWhileLookingComesBackToThePresentFirst(bool sameLibrary)
+        {
+            const int rows = 20;
+            using var other = TlLibrary.FromBytes(sameLibrary ? s_library : PureControls.Library(true));
+            using var straightOther = TlLibrary.FromBytes(sameLibrary ? s_library : PureControls.Library(true));
+            using var straight = new Host(rows);
+            for (var t = 1; t <= 20; t++) straight.Tick();
+            Publish(straight, straightOther);
+            using var host = new Host(rows);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 20; t++) host.Tick();
+            host.Ask(TlRewindRequest.GoTo(6));
+            host.Tick();
+            Assert.IsTrue(host.Buffer.Looking);
+            Publish(host, other);
+            Assert.IsFalse(host.Buffer.Looking);
+            Assert.AreEqual(straight.Game.Hash(), host.Game.Hash());
+            for (var t = 0; t < 30; t++) Assert.AreEqual(straight.Tick(), host.Tick(), "tick " + t);
+            var seen = host.Game.Hash();
+            host.Ask(TlRewindRequest.Back(3));
+            host.Tick();
+            Assert.IsTrue(host.Buffer.Looking);
+            host.Ask(TlRewindRequest.Return());
+            host.Ask(TlRewindRequest.GoTo(host.Buffer.Latest));
+            Assert.AreEqual(straight.Tick(), host.Tick());
+            Assert.AreNotEqual(seen, host.Game.Hash());
+        }
+
+        static void Publish(Host host, TlLibrary library)
+        {
+            using var libraries = host.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            library.Publish(host.Entities, libraries.GetSingletonEntity());
+        }
+
+        [TestCase(300)]
+        [TestCase(500)]
+        public unsafe void AParameterTableReplacedWhileLookingIsNeverReadAgain(int count)
+        {
+            foreach (var resumes in new[] { false, true })
+            {
+                using var host = new Host(1);
+                var old = new global::Tl.ParamTable(3, 2, 300);
+                using var next = new global::Tl.ParamTable(3, 2, count);
+                using var libraries = host.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+                var kinds = libraries.GetSingleton<TimelineLibrary>().Kinds;
+                var holder = host.Entities.CreateEntity(typeof(TimelineParams));
+                host.Entities.SetComponentData(holder, TimelineParams.For(kinds, old.Rows));
+                var buffer = TlRewindBuffer.Create(host.Entities, 100);
+                for (var t = 1; t <= 20; t++)
+                {
+                    old.ValuesOf(t)[0] = t;
+                    host.Tick();
+                }
+                Assert.IsTrue(buffer.GoTo(host.Entities, 8));
+                host.Entities.SetComponentData(holder, TimelineParams.For(kinds, next.Rows));
+                old.Dispose();
+                if (count != 300)
+                {
+                    Assert.Throws<InvalidOperationException>(() => buffer.Return(host.Entities));
+                    Assert.IsFalse(buffer.GoTo(host.Entities, 6));
+                    Assert.IsTrue(buffer.Looking);
+                }
+                if (resumes || count != 300) buffer.Resume(host.Entities);
+                else
+                {
+                    buffer.Return(host.Entities);
+                    for (var t = 1; t <= 20; t++) Assert.AreEqual(t, next.ValuesOf(t)[0]);
+                }
+                Assert.IsFalse(buffer.Looking);
+                for (var t = 0; t < 10; t++)
+                {
+                    next.ValuesOf(5)[1] = 100 + t;
+                    host.Tick();
+                }
+                Assert.IsTrue(buffer.GoTo(host.Entities, buffer.Latest - 2));
+                Assert.AreEqual(107, next.ValuesOf(5)[1]);
+                buffer.Return(host.Entities);
+                Assert.AreEqual(109, next.ValuesOf(5)[1]);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AWorldThatGoesAwayTakesItsBufferWithIt(bool looks)
+        {
+            for (var n = 0; n < 5; n++)
+            {
+                using var host = new Host(10);
+                var entity = host.Entities.CreateEntity(typeof(TlRewind));
+                host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+                for (var t = 1; t <= 12; t++) host.Tick();
+                if (!looks) continue;
+                host.Ask(TlRewindRequest.GoTo(4));
+                host.Tick();
+                Assert.IsTrue(host.Buffer.Looking);
+            }
+        }
+
+        [Test]
+        public void TicksPlayedInThePastAreUndoneByAReturn()
+        {
+            using var host = new Host(20);
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            for (var t = 1; t <= 15; t++) host.Tick();
+            var present = host.Game.Hash();
+            Assert.IsTrue(buffer.GoTo(host.Entities, 14));
+            for (var n = 0; n < 6; n++) host.Game.Step(true);
+            host.Entities.CompleteAllTrackedJobs();
+            buffer.Return(host.Entities);
+            Assert.AreEqual(present, host.Game.Hash());
+        }
+
+        [Test]
+        public unsafe void TheParameterTableGoesBackToo()
+        {
+            using var host = new Host(1);
+            using var table = new global::Tl.ParamTable(3, 2, 300);
+            var layout = table.AddLayout(new ushort[] { 0, 2 });
+            using var libraries = host.Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            var holder = host.Entities.CreateEntity(typeof(TimelineParams));
+            host.Entities.SetComponentData(holder, TimelineParams.For(libraries.GetSingleton<TimelineLibrary>().Kinds, table.Rows));
+            var buffer = TlRewindBuffer.Create(host.Entities, 100);
+            var random = new Random(5);
+            var seen = new List<int[]>();
+
+            int[] Look()
+            {
+                var rows = new int[300 * 3 + 6];
+                var header = table.Rows.Header;
+                for (var i = 0; i < 300; i++) (rows[i * 3], rows[i * 3 + 1], rows[i * 3 + 2]) = (header->Layouts[i], header->Values[i * 2], header->Values[i * 2 + 1]);
+                for (var i = 0; i < 5; i++) rows[900 + i] = header->Words[i].GetHashCode();
+                rows[905] = header->Bound;
+                return rows;
+            }
+
+            seen.Add(Look());
+            for (var t = 1; t <= 60; t++)
+            {
+                for (var n = random.Next(t % 9 == 0 ? 200 : 4); n > 0; n--)
+                {
+                    var row = random.Next(300);
+                    if (random.Next(3) == 0) table.SetLayout(row, random.Next(2) == 0 ? layout : 0);
+                    else table.ValuesOf(row)[random.Next(2)] = random.Next(5);
+                }
+                host.Tick();
+                seen.Add(Look());
+            }
+            for (var n = 0; n < 60; n++)
+            {
+                var tick = random.Next(61);
+                Assert.IsTrue(buffer.GoTo(host.Entities, tick));
+                CollectionAssert.AreEqual(seen[tick], Look(), "tick " + tick);
+            }
+            buffer.Return(host.Entities);
+            CollectionAssert.AreEqual(seen[60], Look());
+            buffer.Rewind(host.Entities, 30);
+            CollectionAssert.AreEqual(seen[30], Look());
+            table.ValuesOf(7)[0] = 77;
+            host.Tick();
+            Assert.IsTrue(buffer.GoTo(host.Entities, 30));
+            CollectionAssert.AreEqual(seen[30], Look());
+            Assert.IsTrue(buffer.GoTo(host.Entities, 31));
+            Assert.AreEqual(77, table.ValuesOf(7)[0]);
+        }
+    }
+}

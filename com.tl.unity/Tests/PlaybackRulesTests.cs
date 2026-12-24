@@ -300,9 +300,12 @@ namespace Tl.Unity.Tests
             global::Tl.PlaybackRules.Apply(ref slots, _view.Timelines, _view.TimelineCount, global::Tl.RequestOp.ReverseChannel, 3, 0);
             Assert.AreEqual(global::Tl.PlaybackFlags.Ended, slots[0].Flags);
             global::Tl.PlaybackRules.Apply(ref slots, _view.Timelines, _view.TimelineCount, global::Tl.RequestOp.Reverse, HoldId, 1);
-            Assert.AreEqual(global::Tl.PlaybackFlags.Reverse | global::Tl.PlaybackFlags.StartPending, slots[0].Flags);
+            Assert.AreEqual(global::Tl.PlaybackFlags.Reverse, slots[0].Flags);
+            Assert.AreEqual(64, slots[0].Phase);
             Assert.AreEqual(3, slots[0].Tick);
             var slot = slots[0];
+            Assert.AreEqual(global::Tl.AdvanceResult.Kept, global::Tl.PlaybackRules.Advance(ref slot, _view.Timelines, _view.TimelineCount, true));
+            Assert.AreEqual(3, slot.Tick);
             Assert.AreEqual(global::Tl.AdvanceResult.Kept, global::Tl.PlaybackRules.Advance(ref slot, _view.Timelines, _view.TimelineCount, true));
             Assert.AreEqual(2, slot.Tick);
             slots[0] = slot;

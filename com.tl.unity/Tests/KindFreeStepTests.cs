@@ -32,6 +32,7 @@ namespace Tl.Unity.Tests
             _library = _entities.CreateEntity();
             _entities.AddComponentData(_library, new TimelineLibrary { View = view });
             _entities.AddComponentData(_library, new TimelineStep { Forward = true });
+            _entities.AddComponentData(_library, new TlKeepHandovers());
             _row = _entities.CreateEntity(typeof(Playback), typeof(TimelineRequest));
             _requests = _world.CreateSystem<TimelineRequestSystem>();
             _advance = _world.CreateSystem<TimelineAdvanceSystem>();
@@ -99,7 +100,7 @@ namespace Tl.Unity.Tests
             Assert.AreEqual(20, TickOf(Loop));
             _entities.GetBuffer<TimelineRequest>(_row).Reverse(Loop, true);
             Steps(1);
-            Assert.AreEqual(19, TickOf(Loop));
+            Assert.AreEqual(20, TickOf(Loop));
             _entities.GetBuffer<TimelineRequest>(_row).Reverse(Loop, false);
             _entities.GetBuffer<TimelineRequest>(_row).SetSpeed(Loop, 32);
             Steps(1);

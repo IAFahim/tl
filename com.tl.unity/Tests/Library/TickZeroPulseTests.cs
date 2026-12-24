@@ -17,7 +17,7 @@ namespace Tl.Unity.Library.Tests
         [TestCase(ClipEvent.Start)]
         [TestCase(ClipEvent.End)]
         [TestCase(ClipEvent.Marker)]
-        public void FiniteBackwardExitKeepsOnlyTheDeliveredPulse(ClipEvent trigger)
+        public void FiniteBackwardExitUndoesTheDeliveredPulse(ClipEvent trigger)
         {
             using var game = new Trial(trigger);
             game.Start(Source);
@@ -26,12 +26,15 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step(false);
             game.AssertSlot(0, 0, 0);
-            game.AssertEffects(3, 1);
+            game.AssertEffects(0, 2);
         }
 
         [Test]
-        public void BackwardWrapKeepsThePulseFromTickZero()
+        public void BackwardWrapUndoesThePulseFromTickZero()
         {
             using var game = new Trial(loops: true);
             game.Start(Source);
@@ -40,12 +43,15 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step(false);
             game.AssertSlot(0, Source, 3);
-            game.AssertEffects(3, 1);
+            game.AssertEffects(0, 2);
         }
 
         [Test]
-        public void BackwardNextReturnKeepsTheSuccessorsTickZeroPulse()
+        public void BackwardNextReturnUndoesTheSuccessorsTickZeroPulse()
         {
             using var game = new Trial(next: true);
             game.Start(Predecessor);
@@ -59,12 +65,15 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(3, 1);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step(false);
             game.AssertSlot(0, Predecessor, 1);
-            game.AssertEffects(3, 1);
+            game.AssertEffects(0, 2);
         }
 
         [Test]
-        public void ReverseBeforeFirstAdvanceParksWithThePulseStillApplied()
+        public void ReverseBeforeFirstAdvanceParksWithThePulseUndone()
         {
             using var game = new Trial();
             game.Start(Source);
@@ -75,8 +84,11 @@ namespace Tl.Unity.Library.Tests
             game.Reverse(Source);
             game.Step();
             game.AssertSlot(0, Source, 0);
+            game.AssertEffects(0, 2);
+            game.Step();
+            game.AssertSlot(0, Source, 0);
             Assert.IsTrue(PlaybackRules.IsParked(game.Slot(0).Flags));
-            game.AssertEffects(3, 1);
+            game.AssertEffects(0, 2);
         }
 
         [Test]
@@ -95,15 +107,19 @@ namespace Tl.Unity.Library.Tests
             game.AssertEffects(6, 2);
 
             game.Step(false);
+            game.AssertSlot(0, Source, 2, 42);
+            game.AssertSlot(1, Source, 0, 7);
+            game.AssertEffects(3, 3);
+            game.Step(false);
             game.AssertSlot(0, Source, 1, 42);
             game.AssertSlot(1, 0, 0);
-            game.AssertEffects(6, 2);
+            game.AssertEffects(3, 3);
 
             game.Start(Source, 9);
             game.Step();
-            game.AssertSlot(0, Source, 2, 42);
+            game.AssertSlot(0, Source, 1, 42);
             game.AssertSlot(1, Source, 0, 9);
-            game.AssertEffects(9, 3);
+            game.AssertEffects(6, 4);
         }
 
         public enum Edit { FullPublish, SwapSource, SwapWitness, ReplaceMarker, RemoveMarker, RebindParameter, RemoveSecondKind }
@@ -122,7 +138,7 @@ namespace Tl.Unity.Library.Tests
         [TestCase(Edit.RebindParameter, true)]
         [TestCase(Edit.RemoveSecondKind, false)]
         [TestCase(Edit.RemoveSecondKind, true)]
-        public void BackwardExitKeepsEffectsAfterSourceOrReachChanges(Edit edit, bool secondDisabled)
+        public void BackwardExitCrossesTickZeroWithTheCurrentSourceUnlessAReloadCameBetween(Edit edit, bool secondDisabled)
         {
             var trigger = edit is Edit.ReplaceMarker or Edit.RemoveMarker ? ClipEvent.Marker : ClipEvent.Start;
             var reenters = edit is Edit.FullPublish or Edit.SwapSource or Edit.ReplaceMarker or Edit.RemoveMarker or Edit.RemoveSecondKind;
@@ -148,16 +164,22 @@ namespace Tl.Unity.Library.Tests
                 Assert.AreEqual(PlaybackFlags.ReenterPending | PlaybackFlags.Began, game.Slot(0).Flags);
                 game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
                 game.Step(false);
+                game.AssertSlot(0, 0, 0);
+                game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
+                return;
             }
+            game.AssertSlot(0, Source, 0);
+            game.AssertEffects(edit == Edit.RebindParameter ? -2 : 0, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
+            game.Step(false);
             game.AssertSlot(0, 0, 0);
-            game.AssertEffects(3, 1, expectedSecondary, expectedSecondaryCalls);
+            game.AssertEffects(edit == Edit.RebindParameter ? -2 : 0, 2, expectedSecondary - 3, expectedSecondaryCalls + 1);
 
             if (edit == Edit.RebindParameter)
             {
                 game.Start(Source);
                 game.Step();
                 game.AssertSlot(0, Source, 0);
-                game.AssertEffects(8, 2, secondDisabled ? 3 : 6, secondDisabled ? 1 : 2);
+                game.AssertEffects(3, 3, expectedSecondary, expectedSecondaryCalls + 2);
             }
         }
 
@@ -179,6 +201,7 @@ namespace Tl.Unity.Library.Tests
             public Trial(ClipEvent trigger = ClipEvent.Start, bool loops = false, bool next = false, bool second = false, bool bound = false)
             {
                 _entities = _world.EntityManager;
+                _entities.CreateEntity(typeof(TlKeepHandovers));
                 _predecessor = new TypedTimeline { Name = "predecessor", Duration = 2, Next = next ? "source" : null };
                 _source = PulseTimeline(trigger, loops, second);
                 _witness = WitnessTimeline(4);

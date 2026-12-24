@@ -38,9 +38,7 @@ public readonly unsafe struct KindPulses<T, TFold> where T : unmanaged where TFo
 internal unsafe struct PulseQueue
 {
     public byte* Items;
-    public int Count;
-    public int Capacity;
-    public int Stride;
+    public int Count, Capacity, Stride;
 }
 
 public sealed unsafe partial class KindStore : IDisposable
@@ -52,16 +50,14 @@ public sealed unsafe partial class KindStore : IDisposable
     ulong _generation;
     KindSectionView _sec;
     LibraryTimeline* _tls;
-    int _timelineCount;
-    int _kindCount;
+    int _timelineCount, _kindCount;
     KindTable** _tables;
     PulseQueue* _queues;
     ulong* _mask;
     ulong** _ranks;
     ulong* _closure;
     uint* _pairs;
-    int* _pairStart;
-    int* _windowBase;
+    int* _pairStart, _windowBase;
     [StructLayout(LayoutKind.Sequential, Size = 16)]
     internal readonly unsafe struct WindowSteps(LibraryStep** steps, int firstStage, int stageCount)
     {
@@ -84,14 +80,10 @@ public sealed unsafe partial class KindStore : IDisposable
     byte* _pulseBits;
     ulong* _pulseMasks;
     KindPulseBuffer* _pulseHits;
-    KindPulseValues* _pulseValues;
-    KindPulseValues* _capturedPulses;
+    KindPulseValues* _pulseValues, _capturedPulses;
     ulong _capturedPulseMask;
     ulong* _closedEntity;
-    ulong _tablePulses;
-    ulong _boundKinds, _reachable;
-    ulong _tickTablePulses;
-    ulong _slowPulseMask;
+    ulong _tablePulses, _boundKinds, _reachable, _tickTablePulses, _slowPulseMask;
     bool _hasClosed;
     readonly Dictionary<(string, int), (nint Routes, int Part)> _joined = new();
     readonly HashSet<string> _feeding = new(StringComparer.Ordinal);
@@ -101,7 +93,7 @@ public sealed unsafe partial class KindStore : IDisposable
     bool _disposed;
     string[] _kindNames = [];
     Dictionary<string, int> _kindIndex = new(StringComparer.Ordinal);
-    readonly Dictionary<Type, nint> _columns = new();
+    internal readonly Dictionary<Type, nint> _columns = new();
     int[] _valueBytes = [];
     byte[] _pulseModes = [];
     int[] _owner = [];
@@ -326,7 +318,7 @@ public sealed unsafe partial class KindStore : IDisposable
         return PendingHits(kind);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindPulseBuffer* PendingHits(int kind) => (uint)kind < (uint)_kindCount ? _pulseHits + kind : null;
 
     public void ClearPulseHits(int kind, int limit)
@@ -352,7 +344,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public int SamplesOf(int entity) => _sampled ? _crossings.Get((uint)entity + 1).Count : 0;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public KindCrossing* CrossingsOf(int entity) => _crossings.Get((uint)entity + 1).Items;
 
     public ulong* ListedOf(int kind) => _listed[kind];
@@ -406,7 +398,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part) => Join(kind, valueBytes, signature, key, out part, false);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ushort* Join(string kind, int valueBytes, string signature, int key, out int part, bool packs)
     {
         lock (_joinGate)
@@ -877,7 +869,7 @@ public sealed unsafe partial class KindStore : IDisposable
         hits->Count = 0;
     }
 
-    void ClearSamples()
+    internal void ClearSamples()
     {
         if (!_sampled) return;
         for (var i = 0; i < _crossings.Capacity; i++) _crossings.Items[i].Value.Count = 0;
@@ -899,7 +891,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         var words = _players.PlayingWords;
         if (_players.Viewed && _players.Settled) Compare();
-        _players.Viewed = false;
+        _players.Unview();
         ClearSamples();
         var h = _players.Params.Header;
         if (_boundKinds != 0 && h != null && h->Bound != 0)
@@ -927,12 +919,17 @@ public sealed unsafe partial class KindStore : IDisposable
         _tickTablePulses = fast;
         _t.FastPulseMask = fast;
         _t.DisabledPulses = disabled;
+        _t.Handovers = _players.KeepHandovers;
         var step = forward ? 1 : -1;
-        if (PackBegin()) PackPass(step, words, workers);
+        var packs = PackBegin();
+        var by = _players.Face(forward) ? 0 : step;
+        if (packs) PackPass(step, by, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
         if (_pack != null) (_packLive, _packLists, _packOwed) = (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses);
-        _players.DenseClock = (ushort)(_players.DenseClock + step);
+        _players.DenseClock = (ushort)(_players.DenseClock + by);
+        _players.Time += by;
+        _players.Steps++;
         _players.Settled = false;
         if (_hasClosed)
         {

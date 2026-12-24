@@ -25,7 +25,7 @@ Needs the Inventory pack next to `com.tl.unity`: Package Manager > **+** > **Add
 
 The **Tl Panel** under the readout (Game view) controls the Backpack: **Pause**, **Resume**, **Reverse**, **-1 s / +1 s**, and **Speed** 0.25x to 4x
 (try **4x**: the bag fills four times as fast and ends the same). Click **World: forward**: it turns into **World: rewinding** and the bag
-changes item by item. Click it again to play forward. A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+changes item by item. Click it again to play forward. One step back undoes exactly what the last step played, tick zero included.
 
 ## What the designer builds
 

@@ -97,15 +97,15 @@ namespace KindGame
             Expect(6, 7f, 42f, 9);
             Send(0, TimelineRequest.Reverse(0, KindWorld.Jump, true));
             Steps(1);
-            Expect(5, 6f, 36f, 9);
+            Expect(6, 6f, 36f, 19);
             Assert.AreEqual(7, _game.Slots(1)[0].Tick);
-            Steps(5);
-            Expect(0, 1f, 6f, 10);
+            Steps(6);
+            Expect(0, 0f, 0f, 20);
             _game.StopAll(1);
             Steps(3);
             Assert.AreEqual(KindWorld.Jump, _game.Slots(0)[0].Timeline);
             Assert.AreEqual(global::Tl.PlaybackRules.Parked | global::Tl.PlaybackFlags.Reverse, _game.Slots(0)[0].Flags);
-            Expect(0, 1f, 6f, 10);
+            Expect(0, 0f, 0f, 20);
             var other = _game.Slots(1);
             Assert.IsTrue(other.Length == 0 || other[0].Timeline == 0);
             _game.Entities.SetComponentData(_game.Rows[1], _game.Entities.GetComponentData<Movement_MotionData>(_game.Rows[0]));
@@ -120,7 +120,7 @@ namespace KindGame
                 Assert.AreEqual(_game.Motion(1).Y, _game.Motion(0).Y);
                 Assert.AreEqual(_game.Stamina(1), _game.Stamina(0));
             }
-            Expect(6, 8f, 48f, 19);
+            Expect(6, 7f, 42f, 29);
         }
 
         [Test]
@@ -144,7 +144,7 @@ namespace KindGame
             Expect(8, 6f, 36f, -1);
             Send(0, TimelineRequest.ReverseChannel(0, Locomotion, true));
             Steps(1);
-            Expect(7, 5f, 30f, -1);
+            Expect(8, 5f, 30f, -1);
         }
     }
 }

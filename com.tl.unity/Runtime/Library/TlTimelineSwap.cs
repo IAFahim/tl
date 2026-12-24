@@ -76,6 +76,22 @@ namespace Tl.Unity
                 Swapped = ids,
                 NextKinds = remap ? nextKinds : default,
             }.Run(targets);
+            new ForgetHorizons { HorizonHandle = manager.GetComponentTypeHandle<TimelineHorizon>(false), DueHandle = manager.GetBufferTypeHandle<PlaybackDue>(false) }.Run(targets);
+        }
+
+        [BurstCompile]
+        struct ForgetHorizons : IJobChunk
+        {
+            public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
+            public BufferTypeHandle<PlaybackDue> DueHandle;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                if (chunk.Has(ref HorizonHandle)) UnsafeUtility.MemClear(chunk.GetComponentDataPtrRW(ref HorizonHandle), chunk.Count);
+                if (!chunk.Has(ref DueHandle)) return;
+                var dues = chunk.GetBufferAccessor(ref DueHandle);
+                for (var row = 0; row < chunk.Count; row++) dues[row].Clear();
+            }
         }
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)

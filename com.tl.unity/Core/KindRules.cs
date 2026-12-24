@@ -11,8 +11,7 @@ namespace Tl;
 [StructLayout(LayoutKind.Sequential, Size = 12)]
 public struct KindPulseHit
 {
-    public int Entity;
-    public int Cell;
+    public int Entity, Cell;
     internal byte Slot, Substep;
 }
 
@@ -80,6 +79,7 @@ public unsafe struct KindTables
     internal ulong* EntryPulse;
     internal ulong DisabledPulses;
     public ulong FastPulseMask;
+    public bool Handovers;
     internal bool HasPulseLookup => PulseBase != null && PulseBits != null && PulseMasks != null;
 
     [MethodImpl(Inline)]
@@ -153,6 +153,7 @@ public static unsafe class KindRules
             Boundary(in t, ref rows, row, slot, ref s, Direction(s.Flags, stepDir), 0, true);
         if ((s.Flags & HasSideState) != 0) rows.ClearSlot(row, slot);
         s.Flags = (s.Flags & (Reverse | Paused | Ended | StartPending)) | Stopping;
+        PlaybackRules.Forgive(ref s);
     }
 
     static int Direction(PlaybackFlags flags, int step) => (flags & Reverse) == 0 ? step : -step;
@@ -213,7 +214,7 @@ public static unsafe class KindRules
                 live = true;
                 continue;
             }
-            else if (s->Rate != 0)
+            else if (s->Rate != 0 && !PlaybackRules.Once(in *s))
             {
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 return TickRatedFrom(in t, slots, count, ref rows, row, i, stepDir, live);
@@ -237,7 +238,7 @@ public static unsafe class KindRules
             var s = slots + i;
             used[i] = 0;
             starts[i] = capacity;
-            var rated = s->Timeline != 0 && s->Rate != 0 && PlaybackRules.Moves(s->Flags, stepDir > 0);
+            var rated = s->Timeline != 0 && s->Rate != 0 && !PlaybackRules.Once(in *s) && PlaybackRules.Moves(s->Flags, stepDir > 0);
             var crossings = rated ? PlaybackRules.Cross(ref *s) : 0;
             capacity += (ushort)crossings;
             limits[i] = rated ? (byte)crossings : byte.MaxValue;
@@ -293,6 +294,20 @@ public static unsafe class KindRules
             s->Flags |= Began;
             return true;
         }
+        if ((s->Flags & (StartPending | Ended | Paused)) == (StartPending | Paused)) return true;
+        if (PlaybackRules.Turns(ref *s))
+        {
+            if ((s->Flags & StartPending) != 0)
+            {
+                s->Flags &= ~StartPending;
+                goto moves;
+            }
+            if ((s->Flags & ReenterPending) != 0) return true;
+            s->Flags &= ~Began;
+            QueueCrossing(in t, ref rows, row, i, s, Direction(s->Flags, stepDir), substep, fastMask, ref hits, ref pulse);
+            return true;
+        }
+    moves:
         if ((s->Flags & (Began | ReenterPending)) == (Began | ReenterPending)) s->Flags &= ~ReenterPending;
         s->Flags &= ~Began;
         if (PlaybackRules.IsParked(s->Flags) && !PlaybackRules.Unpark(ref *s, stepDir > 0)) return true;
@@ -310,20 +325,20 @@ public static unsafe class KindRules
         }
         if ((s->Flags & Paused) != 0) return false;
         if ((s->Flags & Ended) != 0) return false;
-        var motion = PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
+        var motion = t.Handovers && PlaybackRules.NeedsHistory(in *s, t.Timelines, t.TimelineCount)
             ? MoveWithHistory(in t, ref rows, row, i, s, stepDir)
             : PlaybackRules.Move(ref *s, t.Timelines, t.TimelineCount, stepDir > 0);
         switch (motion)
         {
             case Stepped:
             case Wrapped:
+            case Returned:
                 QueueCrossing(in t, ref rows, row, i, s, dir, substep, fastMask, ref hits, ref pulse);
                 return true;
             case Handed:
                 if (fastMask != 0) Promote(in t, ref rows, row, ref fastMask, in hits, ref pulse);
                 Begin(in t, ref rows, row, i, s, dir, substep);
                 return true;
-            case Returned:
             case Parked:
                 return true;
             case Removed:

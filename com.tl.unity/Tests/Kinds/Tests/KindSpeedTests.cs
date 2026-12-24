@@ -101,11 +101,11 @@ namespace KindGame
             for (var s = 0; s < 4; s++)
                 game.Step();
             Send(game, 0, TimelineRequest.Reverse(0, KindWorld.Jump, true));
-            for (var s = 0; s < 4; s++)
+            for (var s = 0; s < 5; s++)
                 game.Step();
             Assert.AreEqual(global::Tl.PlaybackRules.Parked | global::Tl.PlaybackFlags.Reverse, game.Slots(0)[0].Flags);
-            Assert.AreEqual(1f, game.Motion(0).X);
-            Assert.AreEqual(6f, game.Motion(0).Y);
+            Assert.AreEqual(0f, game.Motion(0).X);
+            Assert.AreEqual(0f, game.Motion(0).Y);
         }
 
         [Test]

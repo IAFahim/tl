@@ -20,10 +20,8 @@ public enum KindEntryFlags : byte
 [StructLayout(LayoutKind.Sequential, Size = 8)]
 public struct KindEntry
 {
-    public ushort Timeline;
-    public ushort Step;
-    public byte Slot;
-    public byte Feeder;
+    public ushort Timeline, Step;
+    public byte Slot, Feeder;
     public KindEntryFlags Flags;
     public byte Owner;
     internal const int Bytes = 8, GroupBytes = 12;
@@ -61,26 +59,19 @@ public struct KindBatch(int entries)
 
 public unsafe struct KindTable
 {
-    public int Kind;
-    public int ValueAt;
+    public int Kind, ValueAt;
     public bool Grouped;
-    public int Rows;
-    public int Inline;
-    public int Stride;
-    public int Words;
+    public int Rows, Inline, Stride, Words;
     public int* Entity;
     byte** _pages;
     int _rowBytes;
-    public ushort* Length;
-    public ushort* Deferred;
+    public ushort* Length, Deferred;
     public ulong* Spilled;
     byte** _heap;
     KindProvenance** _provenance;
-    public ulong* Active;
-    public ulong* Enabled;
+    public ulong* Active, Enabled;
     internal int Disabled;
-    public int MaxLength;
-    public int Overflows;
+    public int MaxLength, Overflows;
 
     internal static KindTable* Create(int kind, ReadOnlySpan<int> entities, int inlineCapacity, int entryBytes, bool grouped = false)
     {
@@ -273,6 +264,40 @@ public unsafe struct KindTable
             var row = ReserveProvenance(r, count, m);
             m.Io(row + 1, (long)count * sizeof(KindProvenance));
         }
+    }
+
+    internal void Rest(PlaybackImage m)
+    {
+        var row = -1;
+        if (m.Saving)
+        {
+            for (var w = 0; w < Words; w++)
+                for (var bits = Active[w]; bits != 0; bits &= bits - 1) Rest(m, (w << 6) + Tz(bits));
+            m.Io(ref row);
+            return;
+        }
+        for (var w = 0; m.Installing && w < Words; w++)
+            for (; Active[w] != 0;) Clear((w << 6) + Tz(Active[w]));
+        while ((row = m.Of(0)) >= 0) Rest(m, row);
+    }
+
+    void Rest(PlaybackImage m, int row)
+    {
+        if (m.Saving) m.Io(ref row);
+        var n = m.Of(Length[row]);
+        var deferred = m.Of(Deferred[row]);
+        if (!m.Saving) Grow(row, n);
+        if (m.Installing)
+        {
+            Length[row] = n;
+            Deferred[row] = deferred;
+            SetBit(Active, row, true);
+        }
+        m.Io(Data(row), (long)n * Stride);
+        m.Io(Firing(row), n * 4L);
+        if (deferred == 0) return;
+        var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[row]) : 0);
+        m.Io(ReserveProvenance(row, count, m) + 1, (long)count * sizeof(KindProvenance));
     }
 
     internal KindStats Stats()

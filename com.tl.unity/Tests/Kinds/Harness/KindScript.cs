@@ -4,11 +4,11 @@ namespace KindGame
 {
     public static class KindScript
     {
-        public const ulong Pinned = 2316599254021897917UL;
+        public const ulong Pinned = 15725445039105234513UL;
         public const int Rows = 4;
         public const int Steps = 600;
         public const ulong EventsPinned = 11390137040212972464UL;
-        public const ulong CrossPinned = 993401821522480044UL;
+        public const ulong CrossPinned = 11056694417020996524UL;
 
         static uint Next(ref uint state)
         {

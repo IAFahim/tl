@@ -2,8 +2,7 @@ namespace Tl;
 
 public unsafe struct KindCalm
 {
-    public byte* Forward;
-    public byte* Backward;
+    public byte* Forward, Backward;
     public int* Start;
 
     [MethodImpl(KindStore.Inline)]

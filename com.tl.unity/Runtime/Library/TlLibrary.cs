@@ -113,6 +113,7 @@ namespace Tl.Unity
             var replacing = !libraries.IsEmptyIgnoreFilter;
             var entity = replacing ? libraries.GetSingletonEntity() : holder;
             manager.CompleteAllTrackedJobs();
+            if (replacing) RewindRun.ComeBack(manager);
             var previous = replacing ? manager.GetComponentData<TimelineLibrary>(entity) : default;
             var continuing = _publisher == manager.World && previous.Kinds.Stamp == _kinds.Stamp;
             if (_publisher != null && !continuing)

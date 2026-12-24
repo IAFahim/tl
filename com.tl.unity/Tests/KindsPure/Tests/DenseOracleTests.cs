@@ -38,7 +38,7 @@ namespace KindPure
     [TestFixture]
     public class DenseOracleTests
     {
-        const int MixedDenseRowStepFloor = 839;
+        const int MixedDenseRowStepFloor = 832;
         byte[] _first;
         byte[] _second;
         byte[] _shapeFirst;
@@ -109,8 +109,8 @@ namespace KindPure
             return "";
         }
 
-        [TestCase(PromotionMotion.Returned, 28)]
-        [TestCase(PromotionMotion.Parked, 20)]
+        [TestCase(PromotionMotion.Returned, 14)]
+        [TestCase(PromotionMotion.Parked, 3)]
         [TestCase(PromotionMotion.Handed, 31)]
         public void PromotionCreditsOnlyCrossingsAndTheForwardBegin(PromotionMotion motion, int expected)
         {
@@ -253,12 +253,13 @@ namespace KindPure
                 Assert.AreEqual(0, plain.DenseRows());
                 if (step == 4 || step == 5 || step == 11)
                     Assert.AreEqual(1, dense.DenseRowsWiderThan(4));
-                if (step == 5 || step == 10 || step == 13 || step == 16)
+                if (step == 5 || step == 10 || step == 13 || step == 14 || step == 16)
                 {
                     var count = TimelineTicks.Read(dense.Entities, dense.Rows[0], slots, 5);
-                    Assert.AreEqual(step == 10 ? 2 : 1, slots[0].Timeline);
+                    Assert.AreEqual(step == 10 || step == 13 ? 2 : 1, slots[0].Timeline);
                     if (step == 5) Assert.AreEqual(3, slots[0].Tick);
-                    if (step == 13) Assert.AreEqual(7, slots[0].Tick);
+                    if (step == 13) Assert.AreEqual(0, slots[0].Tick);
+                    if (step == 14) Assert.AreEqual(7, slots[0].Tick);
                     if (step == 16)
                         for (var i = 1; i < count; i++) Assert.AreEqual(0, slots[i].Timeline);
                 }
@@ -439,8 +440,9 @@ namespace KindPure
                 for (var i = 0; i < 4; i++) world.Step(true);
                 var requests = world.Entities.GetBuffer<TimelineRequest>(world.Row);
                 requests.Add(TimelineRequest.Start(0, 1, 4, 1));
-                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 5, key));
-                for (var i = 0; i < 3; i++) world.Step(false);
+                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 2, key));
+                for (var i = 0; i < 5; i++) world.Step(false);
+                for (var i = 0; i < 3; i++) world.Step(true);
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(2, playback[0].Tick);
                 Assert.AreEqual(world == dense, world.IsDense);
@@ -559,9 +561,10 @@ namespace KindPure
                 for (var i = 0; i < 4; i++) world.Step(true);
                 var requests = world.Entities.GetBuffer<TimelineRequest>(world.Row);
                 requests.Add(TimelineRequest.Start(0, 1, 4, 1));
-                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 5, key));
+                for (uint key = 2; key <= 5; key++) requests.Add(TimelineRequest.Start(0, 1, 2, key));
                 world.Entities.GetBuffer<TimelineRequest>(warmRow).Add(TimelineRequest.Start(0, 1, 0, 10));
-                for (var i = 0; i < 3; i++) world.Step(false);
+                for (var i = 0; i < 5; i++) world.Step(false);
+                for (var i = 0; i < 3; i++) world.Step(true);
                 Assert.AreEqual(5, TimelineTicks.Read(world.Entities, world.Row, playback, 5));
                 Assert.AreEqual(2, playback[0].Tick);
                 Assert.AreEqual(world == dense, world.IsDense);
@@ -949,7 +952,7 @@ namespace KindPure
             var row = world.Rows[0];
             world.Start(0, PureControls.Loop, 0);
             for (var i = 0; i < 5; i++) world.Step(true);
-            for (var i = 0; i < 3; i++) world.Step(false);
+            for (var i = 0; i < 4; i++) world.Step(false);
             Assert.AreEqual(1, world.DenseRows());
             var slot = default(global::Tl.Playback);
             Assert.AreEqual(1, TimelineTicks.Read(entities, row, &slot, 1));
@@ -1571,6 +1574,71 @@ namespace KindPure
                     shots[i].Dispose();
                 }
             }
+        }
+
+        [Test]
+        public void RowsThatStayPackedWhenTheWorldTurnsMatchExplicitRows([Values] PureRows rows, [Values(1, 4, 24)] int slots, [Values(0, 1, 2, 3)] int between, [Values(1u, 2u)] uint seed)
+        {
+            const int Rows = 150, Steps = 240;
+            var wideRows = slots > 16;
+            var timelines = wideRows ? 40 : 5;
+            var library = wideRows ? _shapeFirst : _first;
+            var other = wideRows ? _shapeSecond : _second;
+            using var dense = new PureWorld(Rows, library, other, false, rows, true);
+            using var plain = new PureWorld(Rows, library, other, false, rows, false);
+            var worlds = new[] { dense, plain };
+            var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var snapshotters = new TimelineSnapshotter[2];
+            var snapshots = new[] { TimelineSnapshot.Create(Allocator.Persistent, 4096), TimelineSnapshot.Create(Allocator.Persistent, 4096) };
+            var rng = 0x7A11u * seed + (uint)slots;
+            for (var r = 0; r < Rows; r++)
+                for (var k = 1 + (int)(Next(ref rng) % (uint)slots); k > 0; k--)
+                    both.Request(r, global::Tl.RequestOp.Start, wideRows || k > 1 ? (ushort)(1 + Next(ref rng) % (uint)timelines) : PureControls.Loop, (ushort)(Next(ref rng) % 40));
+            var forward = true;
+            var second = false;
+            var turned = 0;
+            try
+            {
+                for (var step = 0; step < Steps; step++)
+                {
+                    var flips = step > 5 && Next(ref rng) % 4 == 0;
+                    if (flips) forward = !forward;
+                    for (var r = 0; r < Rows; r++)
+                        if (Next(ref rng) % 60 == 0) RandomControl(both, r, Next(ref rng), timelines);
+                    foreach (var world in worlds) world.Step(forward, true, runKinds: between == 0);
+                    if (flips) turned += dense.DenseRows();
+                    if (between != 0)
+                    {
+                        var row = (int)(Next(ref rng) % Rows);
+                        for (var w = 0; w < 2; w++)
+                        {
+                            var entities = worlds[w].Entities;
+                            entities.CompleteAllTrackedJobs();
+                            var entity = worlds[w].Rows[row];
+                            if (between == 1 && entities.HasComponent<MovedRow>(entity)) entities.RemoveComponent<MovedRow>(entity);
+                            else if (between == 1) entities.AddComponent<MovedRow>(entity);
+                            else if (between == 2 && flips)
+                            {
+                                Assert.IsTrue(snapshotters[w].Capture(entities, ref snapshots[w]));
+                                Assert.IsTrue(snapshotters[w].Restore(entities, in snapshots[w]));
+                            }
+                            else if (between == 3 && flips) worlds[w].HotSwapLibrary(!second);
+                            worlds[w].MovementHandle.Update(worlds[w].World.Unmanaged);
+                        }
+                        if (between == 3 && flips) second = !second;
+                    }
+                    Assert.AreEqual("", FirstDifference(dense, plain, step));
+                }
+            }
+            finally
+            {
+                for (var w = 0; w < 2; w++)
+                {
+                    snapshotters[w].Dispose();
+                    snapshots[w].Dispose();
+                }
+            }
+            if (rows != PureRows.Lazy) Assert.Greater(turned, 10 * Rows);
         }
 
         [Test]
@@ -2215,7 +2283,7 @@ namespace KindPure
             Assert.AreEqual(8, dense.Clock);
             Assert.AreEqual(8u, dense.Sequence);
             Assert.AreEqual("", FirstDifference(recreated, uninterrupted, 0));
-            var expectedTicks = new[] { 5, 4, 3, 2, 1, 0, 19, 18 };
+            var expectedTicks = new[] { 5, 5, 4, 3, 2, 1, 0, 19 };
             var actual = default(global::Tl.Playback);
             for (var step = 0; step < expectedTicks.Length; step++)
             {
@@ -2229,7 +2297,7 @@ namespace KindPure
                 Assert.AreEqual("", FirstDifference(recreated, uninterrupted, step + 1));
                 Assert.AreEqual(uninterrupted.Hash(), recreated.Hash());
                 Assert.AreEqual(1, TimelineTicks.Read(recreated.Entities, recreated.Rows[0], &actual, 1));
-                Assert.AreEqual(step < 6 ? PureControls.Walk : PureControls.Arc, actual.Timeline);
+                Assert.AreEqual(step < 7 ? PureControls.Walk : PureControls.Arc, actual.Timeline);
                 Assert.AreEqual(expectedTicks[step], actual.Tick);
             }
         }
@@ -2707,7 +2775,7 @@ namespace KindPure
             Assert.IsTrue(dense.PulsesPrecombined("KindPure.StatChange"));
             Assert.AreEqual(initial + 3, Stamina());
 
-            for (var i = 0; i < 3; i++) dense.Step(false);
+            for (var i = 0; i < 4; i++) dense.Step(false);
             Assert.AreEqual(1, dense.DenseRows());
             var slot = default(global::Tl.Playback);
             Assert.AreEqual(1, TimelineTicks.Read(dense.Entities, entity, &slot, 1));

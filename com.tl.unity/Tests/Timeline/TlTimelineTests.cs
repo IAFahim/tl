@@ -1393,7 +1393,7 @@ namespace Tl.Unity.Tracks.Tests
                 live.Step(3);
                 var back = panel.State();
                 Assert.IsTrue(back.Reverse);
-                Assert.AreEqual(before - 3, back.Tick, "reverse walks backward");
+                Assert.AreEqual(before - 2, back.Tick, "reverse undoes the tick it stands on, then walks backward");
                 Assert.IsTrue(panel.ToggleReverse());
                 live.Step(2);
                 Assert.IsFalse(panel.State().Reverse);
@@ -1403,7 +1403,7 @@ namespace Tl.Unity.Tracks.Tests
                 Assert.IsFalse(panel.WorldForward);
                 var rewound = panel.State().Tick;
                 live.Step(2);
-                Assert.AreEqual(rewound - 2, panel.State().Tick, "the world rewinds every timeline");
+                Assert.AreEqual(rewound - 1, panel.State().Tick, "the world undoes the tick it stands on, then rewinds every timeline");
                 panel.WorldForward = true;
 
                 Assert.IsTrue(panel.Stop());

@@ -152,7 +152,7 @@ Goal: while the player jumps 5 forward, it also moves 2 to the side, so the posi
      }
 ```
 
-**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` signs the move for the direction of travel. See chapter 10 for the tick-zero limit.
+**3. Make the track send a `Move`.** Gives you: the jump at the start of a clip and, when `ComeBack` is on, the same move undone at the end. `frame.Direction` signs the move for the direction of travel. Chapter 10 says what rewind brings back.
 
 ```diff
 -        public static float JumpAtClipStart(in TlFrame<TeleportClip> frame)
@@ -431,7 +431,7 @@ Author a pulse at the clip’s first tick or last tick. It can fire again on eac
 That is exactly the teleport in chapter 1. Why each part is there:
 
 - `Mode = Each`: every jump must happen exactly once, so no merging.
-- `frame.Direction * ...`: uses the direction of travel to sign the move. See chapter 10 for the tick-zero limit.
+- `frame.Direction * ...`: uses the direction of travel to sign the move. Chapter 10 says what rewind brings back.
 - The second pulse returns `0` when `ComeBack` is off, so the player stays.
 
 Result you will see: `0 → 5` at tick 30, `5 → 13` at tick 90, `13 → 5` at tick 119.
@@ -988,12 +988,14 @@ Open the SubScene (tick the checkbox next to it in the Hierarchy) and press Play
 
 Three controls: **Reverse** one timeline, **World rewind** (everything runs backward one tick per step), **Speed** per timeline or channel.
 
-A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state.
+When time turns around, the first step undoes the tick it turned on, tick zero included. Each step back undoes one step: seven up and six back leaves your sums and one-shots as they were after one step.
+
+To go back whatever your code does, and to bring back destroyed entities, add a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#in-unity): it remembers the last 1,000 ticks, or as many as you ask for.
 
 | Your change | Comes back on rewind? |
 |---|---|
-| Pulse that returns a signed value (`frame.Direction * x`) | a pulse delivered at tick zero stays applied on backward exit |
-| Per-tick `[Feeds]` sum signed with `frame.Direction` | yes, **one tick short** |
+| Pulse that returns a signed value (`frame.Direction * x`) | yes |
+| Per-tick `[Feeds]` sum signed with `frame.Direction` | yes |
 | Per-tick `[Feeds]` sum **without** `frame.Direction` | **no**, it keeps adding |
 | Your own per-frame integration (`position += v * dt`) | close, not exact |
 | A clamp / min / max in `Apply` | no (a clamp forgets what it cut) |
@@ -1001,11 +1003,10 @@ A pulse delivered at tick zero stays applied when playback exits tick zero backw
 
 So: **always multiply by `frame.Direction`** when your kind adds, and write health as an unclamped sum (clamp when you draw it).
 
-Measured: a per-tick sum walks back step by step, but after a full rewind to tick 0 it is left with the contribution of the tick where time turned around (0.5714 left of 7.714).
-
 Other facts you need:
 
 - A non-looping timeline reversed per playback (`Reverse`, with the world stepping forward) **parks** at tick 0 when it has no retained return point, and stays parked while it faces backward. A reversed looping timeline still wraps at tick 0, and a valid **Next** return point takes precedence over parking.
+- A world remembers handovers only with a `TlKeepHandovers` component on any entity, or with a rewind buffer, which adds it. Without it, a playback that runs backward past the start of a **Next** timeline parks at tick 0 of that timeline.
 - Rewinding past the retained history also parks at tick 0: once a fifth motion record drops the oldest and backward movement unwinds all four retained records, the slot parks at tick 0 instead of wrapping, holding or stopping.
 - Moving backward can step back through a **Next** handover into the previous timeline. Each slot remembers four motion records to bound storage even in cyclic chains. Consecutive wraps share a count. Seek, reset and every successful start clear the slot’s history and deferred pulses. Publishing, reloading or swapping the library clears its return points. Markers and parameter bindings leave return points intact.
 - Pass a nonzero instance key with `requests.Start(timeline, atTick, instanceKey)` and stop that slot with `requests.StopInstance(instanceKey)`, including after a handover.
@@ -1069,7 +1070,7 @@ Things to know:
 | Columns | any unmanaged struct; a kind column that is not a `[TlState]` struct warns `TLGEN117`, and a later version requires it | a partial top-level `[TlState]` struct or an `IComponentData`; a kind that writes anything else does not compile: error `TLGEN105` and warning `TLGEN117` | ECS components |
 | A declared `[TimelineSystem]` with events and no kinds of its own | its event methods run | not run (the generated job calls an empty `RunStep`); warns `TLUNITY9109`. Consumers outside `[TimelineSystem]` run in the generated system | not built in Unity |
 | `TLGEN107` (context taken by `ref`) | warning; the system runs sequentially | not reported | ECS schedules the job |
-| `FoldsPulses` | game pulses fold | accepted, not folded; `[TimelineKind]` warns `TLUNITY9108`, `[TlKind]` says nothing | Unity has no folding sender yet |
+| `FoldsPulses` | game pulses fold | accepted, not folded; warns `TLUNITY9108` | Unity has no folding sender yet |
 | A marker with no data, or a clip whose bake throws | the bake throws | skipped with a warning, so the rest of the timeline still bakes | by design: the Editor keeps baking the scene |
 | Kind `Group` | the kinds share one table per entity | each kind keeps its own buffer; no Unity test covers it | it changes where values are stored, not which kinds run |
 | A start that needs kinds the object was not baked with | the row has every kind | the object gets those kinds' components on that start, in the same step, and moves to another chunk once | per-object kind archetypes |
@@ -1090,6 +1091,7 @@ Things to know:
 | Unity's Wrap Mode does nothing | Tl ignores it | use **When it ends** on the Timeline asset (8.1) |
 | Pressing Play twice gives two copies | no channel set: playbacks stack | set a **Channel**, or Stop first |
 | `TLUNITY9107` | `[TlState]` struct not `partial`, or nested in another type | make it a `partial struct` that is not inside another type |
+| `TLUNITY9111` | `[TlKind(Inline = ...)]` is below 1, which Unity ignores | use `Inline = 1` for the smallest buffer, or remove `Inline` |
 | Warning "plays a timeline that feeds X, but no Unity system runs it" | the kind's code did not compile | fix the compile errors; check the **Console** |
 | Object invisible | project is Built-in render pipeline; SubScene objects need URP/HDRP | create the project from **Universal 3D** |
 | Nothing plays | the object with the Playable Director is not inside a **SubScene** | put it in a SubScene |
@@ -1113,7 +1115,6 @@ Honest list. Some of these are design decisions still to be made.
 - **Blending is linear.** The factor is a straight line across the overlap (0.5 for a one-tick overlap); Timeline's ease curves are not read. Pulses on one track treat overlapping clips as one long clip (7.3).
 - **No Unity track bindings.** A clip cannot hold a reference to a scene object. Put the reference on your own authoring component and bake it (the Events demo does).
 - **Names are not fully consistent yet.** Examples: both `TlKindAttribute` and `TimelineKindAttribute` exist; `TlClip`, `TlKind` have the `Tl` prefix but `Pulse`, `Feeds`, `ClipEvent`, `KindMode`, `Events<T>` do not; `Playback` exists in both `Tl` and `Tl.Unity`; scene JSON says `"states"` where the code says `[TlState]` and the hash is `TlStateHash`; Unity's Wrap Mode is ignored while Tl's own setting hides in a marker. A naming review is planned; expect renames before 1.0 with no compatibility aliases.
-- **Rewind:** per-tick sums come back one tick short. Tick-zero pulses stay applied on backward exit (chapter 10).
 - **Kind `Order` across different groups or assemblies, and `Order` in Unity,** are not covered by tests here.
 - **Version:** preview. CI runs the EditMode and PlayMode suites on Linux with the newest Unity 7 (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). Both suites passed on Linux and on Windows with 7000.0.0b2 on 23 December 2026. The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
 - **The packed engine is opt-in.** The system Tl generates for you takes the exact path. Rows are packed, which is several times faster in large worlds, only when you declare your own `[TimelineSystem]` structs and schedule the generated `TimelineJobs.Fused` job set. Numbers and rules: **Packed rows** in [docs/KINDS.md](docs/KINDS.md#packed-rows).
@@ -1139,7 +1140,7 @@ Why it is fun: the designer shapes the motion with a curve in the Inspector, and
 
 ### 14.2 Buffs and debuffs that stack
 
-**Pattern C** with separate tracks. Haste, poison, shield: each is a clip, the designer drops them on **different tracks** to stack, and `Combine` adds them. The Stats pack does this, including a buff that gives a bonus at clip start and takes it back at clip end (two pulses subject to the tick-zero limit in chapter 10).
+**Pattern C** with separate tracks. Haste, poison, shield: each is a clip, the designer drops them on **different tracks** to stack, and `Combine` adds them. The Stats pack does this, including a buff that gives a bonus at clip start and takes it back at clip end (two pulses, and rewind takes both back).
 
 ### 14.3 A time machine (hold a key to rewind the world)
 
@@ -1167,7 +1168,7 @@ public sealed class TimeMachine : MonoBehaviour
 
 Not run as written. The Tl Panel's "World: rewinding" button does the same thing with the same singleton, and the Force and Inventory demos rewind with it.
 
-For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. Account for tick-zero effects and the per-tick sum boundary in chapter 10. Supply restoration logic for state your own systems overwrite.
+For a rewind mechanic, use signed pulses for additive gameplay state such as health, inventory and door positions. For state that your own systems overwrite, add a [rewind buffer](https://github.com/IAFahim/tl/blob/main/docs/rewind.md#in-unity): it puts any value back.
 
 ### 14.4 Bullet time in a zone
 
@@ -1219,7 +1220,7 @@ Kind    [TlKind(Accepts = Spans|Pulses|Both, Mode = Combine|Each, Order = n)]
           Apply(in T total, ref Column col)     write the result
 Column  [TlState] partial struct, not nested, starts at 0, added only where a kind reaches it
 Order   per tick: tracks, then kinds (by Order), then your systems (OrderLast)
-Rewind  sign values with frame.Direction. Tick-zero pulses stay applied on backward exit.
+Rewind  sign values with frame.Direction, or add TlRewind to go back whatever you do
 Stack   clips on different tracks or timelines: Combine adds them
 Blend   clips overlapping on ONE track: MyClip : IBlend<MyClip> crossfades, else the first counts
 Start   Play On Awake starts the Playable; Also Plays rows ticked Play On Awake start with it
@@ -1270,7 +1271,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 | Motion, Stats, Inventory | the same ideas as packs: animation, health and buffs, a bag with signed pulses |
 | Demo hub | one scene with a button per demo |
 
-**Guides:** [docs/USING-ECS.md](docs/USING-ECS.md), [docs/UNITY-TIMELINE.md](docs/UNITY-TIMELINE.md), [docs/USING-PLAIN-CSHARP.md](docs/USING-PLAIN-CSHARP.md), [docs/KINDS.md](docs/KINDS.md), [docs/FORCE-DEMO-CHECK.md](docs/FORCE-DEMO-CHECK.md), [docs/COMPARISON.md](docs/COMPARISON.md); words in plain language: [Glossary](com.tl.unity/Documentation~/GLOSSARY.md); what comes back on rewind: [REWIND-AND-SPEED.md](com.tl.unity/Documentation~/REWIND-AND-SPEED.md); plans: [docs/design/](docs/design/).
+**Guides:** [docs/USING-ECS.md](docs/USING-ECS.md), [docs/UNITY-TIMELINE.md](docs/UNITY-TIMELINE.md), [docs/USING-PLAIN-CSHARP.md](docs/USING-PLAIN-CSHARP.md), [docs/KINDS.md](docs/KINDS.md), [docs/FORCE-DEMO-CHECK.md](docs/FORCE-DEMO-CHECK.md), [docs/COMPARISON.md](docs/COMPARISON.md); words in plain language: [Glossary](com.tl.unity/Documentation~/GLOSSARY.md); what comes back on rewind: [Go back in time](https://github.com/IAFahim/tl/blob/main/docs/rewind.md); plans: [docs/design/](docs/design/).
 
 **Repository**
 

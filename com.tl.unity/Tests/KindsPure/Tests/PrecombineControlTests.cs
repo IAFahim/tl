@@ -60,16 +60,16 @@ namespace KindPure
         {
             switch (control)
             {
-                case PureControl.PauseResume: return 0xEEEDD7E633288DF3UL;
-                case PureControl.Reverse: return 0x7761CFF143A233BEUL;
-                case PureControl.WorldRewind: return 0xC716AB32D9ABDAB9UL;
-                case PureControl.Rates: return 0xF13FADDBE4C91692UL;
-                case PureControl.Seek: return 0xACFCB48118D71CEEUL;
-                case PureControl.Handover: return 0x349B466DE8A0CD66UL;
-                case PureControl.Loop: return 0xC7D9EDBF1CA8A407UL;
-                case PureControl.Stop: return 0x5984392BE60FF5B1UL;
-                case PureControl.Republish: return 0xF466A78B946CA864UL;
-                default: return 0xCA840499B24EF729UL;
+                case PureControl.PauseResume: return 0x254AFAB410B27D9FUL;
+                case PureControl.Reverse: return 0xBCBBA053126DB6F7UL;
+                case PureControl.WorldRewind: return 0xEA6C234CEB108D37UL;
+                case PureControl.Rates: return 0x8EE25F112B25D212UL;
+                case PureControl.Seek: return 0xC7322EFB6F816E6BUL;
+                case PureControl.Handover: return 0xECEB86588119DB6BUL;
+                case PureControl.Loop: return 0xE5C6C368586A1F33UL;
+                case PureControl.Stop: return 0xF277B5EBE4FE9FE0UL;
+                case PureControl.Republish: return 0x7081DC8213ABA316UL;
+                default: return 0xA3E9B127B6F48913UL;
             }
         }
 

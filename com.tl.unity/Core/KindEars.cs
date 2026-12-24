@@ -10,10 +10,10 @@ public sealed unsafe partial class KindStore
     ulong* _ears;
     int _earCount;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public int EarRoom => _pack == null ? 64 : 2 * _pack->Record + 64;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public int Listen(ulong* keys, int count, bool forward)
     {
         if (count > EarKeys || !DenseEnabled) return -1;
@@ -45,7 +45,7 @@ public sealed unsafe partial class KindStore
         return -1;
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public ulong Heard(int ear, int word, ulong playing, byte* scratch, out ulong own)
     {
         var packed = _packed[word];
@@ -56,7 +56,7 @@ public sealed unsafe partial class KindStore
         return playing & (~own | PackKernels.Marks(PackTotals(word, Share(1ul << (ushort)mark / 64), scratch), mark));
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [EditorBrowsable(Hide)]
     public bool Hears(int ear, int entity, int slot)
     {
         return (_pack->Spans[(nint)((ushort)_pack->Ear[ear] >> 8) * _pack->SpanCells + _pack->Where[CellOf(entity, slot)]] & _pack->EarBit[ear]) != 0;

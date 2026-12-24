@@ -230,7 +230,7 @@ namespace Tl.Unity
             BlockCapacity = capacity;
         }
 
-        internal void Turn(int step, uint to, bool moved)
+        internal void Turn(int step, bool stays, uint to, bool moved)
         {
             FreeCount = math.max(0, FreeCount);
             BlockCount = Held;
@@ -247,7 +247,7 @@ namespace Tl.Unity
             if (Tables == null) return;
             if (Back != step < 0) Epoch++;
             Back = step < 0;
-            for (var t = 0; t < Tables->Timelines; t++)
+            for (var t = 0; !stays && t < Tables->Timelines; t++)
             {
                 var duration = Tables->Duration[t];
                 if (duration == 0) continue;

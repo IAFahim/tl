@@ -190,7 +190,7 @@ namespace Tl.Unity.Library.Tests
             Assert.AreEqual(kept, previous.Generation == current.Generation, "published generation");
             Assert.AreEqual(kept, game.Entities.GetBuffer<PlaybackSideState>(row, true).Length != 0, "saved history");
 
-            if (edit == "successor") game.Step(false);
+            if (edit == "successor" || kept) game.Step(false);
             game.Step(false);
             Assert.AreEqual(kept, Array.Exists(game.Slots(0), slot => slot.Timeline == KindWorld.Vault));
             for (var i = 0; i < 3; i++) game.Step(false);
@@ -311,6 +311,8 @@ namespace Tl.Unity.Library.Tests
             if (removeParameters) game.Entities.SetComponentData(holder, default(TimelineParams));
             else parameters.SetLayout(0, 0);
             game.Step(false);
+            Assert.AreEqual(KindWorld.Waltz, game.Slots(0)[0].Timeline);
+            game.Step(false);
             Assert.AreEqual(KindWorld.Vault, game.Slots(0)[0].Timeline);
             Assert.AreEqual(3, game.Slots(0)[0].Tick);
             Assert.AreEqual(3, game.Stamina(0));
@@ -351,6 +353,7 @@ namespace Tl.Unity.Library.Tests
                 new LibraryPart { Name = names[1], Tlb = global::Tl.Gen.Tlb.LibraryBake.BakeTyped(second, manifest) },
             }, 60, LibrarySettings.Default));
             using var world = new World("kind-free return point");
+            world.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             using var parameters = new ParamTable(1, 1, 1);
             var manager = world.EntityManager;
             var holder = library.Publish(manager);
@@ -510,7 +513,8 @@ namespace Tl.Unity.Library.Tests
             for (var step = 0; step < 6; step++)
             {
                 game.Step(false);
-                CollectionAssert.AreEqual(game.Slots(1), game.Slots(0));
+                if (step != 0) CollectionAssert.AreEqual(game.Slots(1), game.Slots(0));
+                Assert.AreEqual(SlotHash(game.Rows[1]), SlotHash(game.Rows[0]));
                 Assert.AreEqual(game.Motion(1), game.Motion(0));
                 Assert.AreEqual(game.Stamina(1), game.Stamina(0));
                 Assert.AreEqual(KindWorld.Waltz, game.Slots(0)[0].Timeline);
@@ -566,6 +570,8 @@ namespace Tl.Unity.Library.Tests
             using var changed = new KindGameBlobs(vaultDuration: 5, omitAllKinds: true);
             using var source = new World("source");
             using var destination = new World("destination");
+            source.EntityManager.CreateEntity(typeof(TlKeepHandovers));
+            destination.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             using var sourceLibrary = TlLibrary.FromBytes(first.GameTlib);
             using var library = new TlLibrary(changed.Settings);
             var errors = new List<string>();
@@ -642,6 +648,8 @@ namespace Tl.Unity.Library.Tests
             using var sourceLibrary = TlLibrary.FromBytes(blobs.GameTlib);
             using var source = new World("source");
             using var destination = new World("destination");
+            source.EntityManager.CreateEntity(typeof(TlKeepHandovers));
+            destination.EntityManager.CreateEntity(typeof(TlKeepHandovers));
             var from = source.EntityManager;
             var into = destination.EntityManager;
             var scheduling = source.CreateSystem<TimelineAdvanceSystem>();
@@ -1411,7 +1419,7 @@ namespace Tl.Unity.Library.Tests
         }
 
         [Test]
-        public void AForwardMarkerPulseStaysAppliedAfterExitingTickZero()
+        public void AMarkerPulseAtTickZeroIsCrossedBackwardWhenTheWorldTurns()
         {
             using var blobs = new KindGameBlobs(vaultMarker: 3);
             using var game = new KindWorld(1, false, world => FromBlobs(world, blobs));
@@ -1420,7 +1428,7 @@ namespace Tl.Unity.Library.Tests
             Assert.AreEqual(3, game.Stamina(0));
 
             game.Step(false);
-            Assert.AreEqual(3, game.Stamina(0));
+            Assert.AreEqual(6, game.Stamina(0));
         }
 
         [TestCase(false, false)]
@@ -1516,6 +1524,7 @@ namespace Tl.Unity.Library.Tests
             var library = world.CreateSystem<TlLibrarySystem>();
             var register = world.CreateSystem<TlTimelineRegisterSystem>();
             var manager = world.EntityManager;
+            manager.CreateEntity(typeof(TlKeepHandovers));
             var holders = new Entity[3];
             for (var h = 0; h < holders.Length; h++)
             {

@@ -3,9 +3,7 @@ namespace Tl.Mathematics;
 [global::System.Serializable]
 public struct float3
 {
-    public float x;
-    public float y;
-    public float z;
+    public float x, y, z;
 
     public float3(float value) : this(value, value, value) { }
 

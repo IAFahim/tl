@@ -23,9 +23,8 @@ Needs the Motion pack next to `com.tl.unity`: Package Manager > **+** > **Add pa
 
 The **Tl Panel** (Game view) has one button per object (**Target 1, 2, 3**): **Pause**, **Reverse**, **Speed** 0.25x to 4x, **World: rewinding**.
 Motion *sets* a position, scale, yaw or colour from the clip, so rewind plays each animation backward while its clip is active. It cannot
-restore a value from before a clip, because a set value forgets what it replaced. Even signed pulses and sums have rewind limits: a pulse
-delivered at tick zero stays applied on backward exit, and per-tick sums come back one tick short. Coupled snapshot restore is the way to
-recover earlier gameplay state.
+restore a value from before a clip, because a set value forgets what it replaced. The rewind buffer (`TlRewind`) can: it remembers every
+value for as many ticks as you ask for.
 
 ## What the designer builds
 

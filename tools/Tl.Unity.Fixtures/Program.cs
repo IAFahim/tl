@@ -47,6 +47,11 @@ if (result.Diagnostics.Any(d => d.Severity >= DiagnosticSeverity.Warning))
     foreach (var diagnostic in result.Diagnostics) Console.Error.WriteLine(diagnostic);
     return 1;
 }
+foreach (var problem in GlobalNamespaceProblems())
+{
+    Console.Error.WriteLine(problem);
+    return 1;
+}
 var generated = result.Results.Single().GeneratedSources
     .Where(source => source.HintName != "TlUnity.Registration.g.cs")
     .ToDictionary(
@@ -84,6 +89,38 @@ foreach (var (file, source) in generated.OrderBy(entry => entry.Key, StringCompa
 
 if (ok) Console.WriteLine($"{generated.Count} Unity generator fixtures {(check ? "match the generator" : "regenerated")}");
 return ok ? 0 : 1;
+
+IEnumerable<string> GlobalNamespaceProblems()
+{
+    var source = CSharpSyntaxTree.ParseText("""
+        using System;
+        using Tl;
+        public struct Health : Unity.Entities.IComponentData { public int Value; }
+        public struct HitClip { public int Amount; }
+        public struct HitTrack { public float Scale; }
+        [TlKind(FoldsPulses = true, Inline = 0)]
+        public struct Damage
+        {
+            public static void Combine(ref int total, in int next) => total += next;
+            public static void Apply(in int total, ref Health health) => health.Value -= total;
+        }
+        [TimelineSystemMember(typeof(Battle))]
+        public struct Hit : ITrack<HitTrack, HitClip>
+        {
+            [Feeds(typeof(Damage))]
+            public static int Feed(in Frame<HitTrack, HitClip> frame) => frame.Clip.Amount;
+        }
+        [TimelineSystem]
+        public ref partial struct Battle { public Span<Health> Health; }
+        """, parse, "Global.cs");
+    var world = CSharpCompilation.Create("Global", [source, inputs.Last()], references, compilation.Options);
+    foreach (var error in world.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)) yield return error.ToString();
+    var run = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(world).GetRunResult();
+    var job = run.Results.Single().GeneratedSources.Single(s => s.HintName == "TlUnity.Battle.g.cs").SourceText.ToString();
+    if (!job.Contains("global::Damage.Apply(")) yield return "A [TimelineSystem] outside a namespace gets a job that does not run its kinds.";
+    foreach (var id in new[] { "TLUNITY9108", "TLUNITY9111" })
+        if (run.Diagnostics.Count(d => d.Id == id) != 1) yield return id + " is not reported once: " + string.Join(", ", run.Diagnostics);
+}
 
 IEnumerable<string> AssemblySources(string directory)
 {
