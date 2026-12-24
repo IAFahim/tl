@@ -314,7 +314,7 @@ world.Tick(players, forward: true, workers);
 new Tl.Generated.TlAuto_Arena { Struck = struck.Writer }.Run(world, players, forward: true, workers);
 ```
 
-The result is the same with any number of workers. It pays off from some thousands of entities. Use one set for the whole game, and call `Tick`, `Run` and the verbs from one thread.
+The result is the same with any number of workers. The other threads wake up only when more than about 0.1 ms of work is left, so a small world doesn't pay for them. Use one set for the whole game, and call `Tick`, `Run` and the verbs from one thread.
 
 ### Go back in time
 

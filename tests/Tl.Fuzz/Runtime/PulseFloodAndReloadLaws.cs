@@ -16,6 +16,8 @@ public sealed unsafe class PulseFloodAndReloadLaws
     static readonly BakeKinds AllKinds = LibraryBake.Kinds([typeof(LibraryGen).Assembly]);
     static readonly (Assembly Asm, Type Track, Type Clip) ReloadSubset = BuildReloadSubset();
 
+    static int Shown(KindEntry* entry, int valueAt) => (entry->Flags & (KindEntryFlags.Ready | KindEntryFlags.Pulse)) != 0 ? *(int*)((byte*)entry + valueAt) : 0;
+
     sealed class ReloadSubsetContext : AssemblyLoadContext
     {
         public ReloadSubsetContext() : base("B8ReloadSubset", isCollectible: false) { }
@@ -304,7 +306,7 @@ namespace Tl.Fuzz.RuntimeDomain
                 if (eachTbl == null || floodEachRow < 0)
                     FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} missing flood each row");
 
-                var actualLen = eachTbl->Length[floodEachRow];
+                var actualLen = eachTbl->LengthOf(floodEachRow);
                 var clipEntries = actualLen - expectedEachSeq.Count;
                 if (clipEntries is < 0 or > 1)
                     FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} rowLen={actualLen} flood={expectedEachSeq.Count}");
@@ -318,8 +320,8 @@ namespace Tl.Fuzz.RuntimeDomain
 
                 var foldTbl = store.Table(foldK);
                 var floodFoldRow = store.RowOf(floodEntity, foldK);
-                if (foldTbl == null || floodFoldRow < 0 || foldTbl->Length[floodFoldRow] is < 1 or > 2)
-                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} folded burst did not collapse into 1 pulse entry len={(foldTbl == null ? -1 : foldTbl->Length[floodFoldRow])}");
+                if (foldTbl == null || floodFoldRow < 0 || foldTbl->LengthOf(floodFoldRow) is < 1 or > 2)
+                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} folded burst did not collapse into 1 pulse entry len={(foldTbl == null ? -1 : foldTbl->LengthOf(floodFoldRow))}");
 
                 for (var e = 0; e < entities; e++)
                 {
@@ -330,8 +332,8 @@ namespace Tl.Fuzz.RuntimeDomain
                         var rowSum = 0;
                         if (tblC != null && rowC >= 0)
                         {
-                            for (var j = 0; j < tblC->Length[rowC]; j++)
-                                rowSum += *(int*)((byte*)tblC->At(rowC, j) + tblC->ValueAt);
+                            for (var j = 0; j < tblC->LengthOf(rowC); j++)
+                                rowSum += Shown(tblC->At(rowC, j), tblC->ValueAt);
                         }
                         if (rowSum != expectedCombSum[e])
                             FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} e={e} comb rowSum={rowSum} != {expectedCombSum[e]}");
@@ -340,22 +342,22 @@ namespace Tl.Fuzz.RuntimeDomain
                         var foldRowSum = 0;
                         if (foldTbl != null && rowF >= 0)
                         {
-                            for (var j = 0; j < foldTbl->Length[rowF]; j++)
-                                foldRowSum += *(int*)((byte*)foldTbl->At(rowF, j) + foldTbl->ValueAt);
+                            for (var j = 0; j < foldTbl->LengthOf(rowF); j++)
+                                foldRowSum += Shown(foldTbl->At(rowF, j), foldTbl->ValueAt);
                         }
                         if (foldRowSum != expectedFoldSum[e])
                             FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} e={e} fold rowSum={foldRowSum} != {expectedFoldSum[e]}");
                     }
                 }
 
-                if (floodCount > inlineCap + 1 && store.GetStats(eachK).Overflows == 0)
-                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} expected Overflows > 0 for floodCount={floodCount} inline={inlineCap}");
+                if (store.GetStats(eachK).MaxLength != actualLen)
+                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} longest row {store.GetStats(eachK).MaxLength} != {actualLen}");
 
                 sysK.Run(world, players, true);
                 sysF.Run(world, players, true);
 
-                if (eachTbl->Length[floodEachRow] != 0 || foldTbl->Length[floodFoldRow] != 0)
-                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} post-run trim left pulses each={eachTbl->Length[floodEachRow]} fold={foldTbl->Length[floodFoldRow]}");
+                if (eachTbl->LengthOf(floodEachRow) != 0 || foldTbl->LengthOf(floodFoldRow) != 0)
+                    FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} post-run trim left pulses each={eachTbl->LengthOf(floodEachRow)} fold={foldTbl->LengthOf(floodFoldRow)}");
 
                 if (comb[floodEntity].Sum != expectedCombTotal[floodEntity] || each[floodEntity].Sum != expectedEachTotal[floodEntity] || folded[floodEntity].Value != expectedFoldTotal[floodEntity])
                     FuzzRunner.Fail("B8-PulseFloodSpill", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380001UL, iter, $"round={round} system sum mismatch comb={comb[floodEntity].Sum}!={expectedCombTotal[floodEntity]} each={each[floodEntity].Sum}!={expectedEachTotal[floodEntity]} fold={folded[floodEntity].Value}!={expectedFoldTotal[floodEntity]}");
@@ -422,9 +424,9 @@ namespace Tl.Fuzz.RuntimeDomain
                     var cr = sA.RowOf(e, combK);
                     var fr = sA.RowOf(e, foldK);
                     var cs = 0;
-                    for (var j = 0; j < cTbl->Length[cr]; j++) cs += *(int*)((byte*)cTbl->At(cr, j) + cTbl->ValueAt);
+                    for (var j = 0; j < cTbl->LengthOf(cr); j++) cs += Shown(cTbl->At(cr, j), cTbl->ValueAt);
                     var fs = 0;
-                    for (var j = 0; j < fTbl->Length[fr]; j++) fs += *(int*)((byte*)fTbl->At(fr, j) + fTbl->ValueAt);
+                    for (var j = 0; j < fTbl->LengthOf(fr); j++) fs += Shown(fTbl->At(fr, j), fTbl->ValueAt);
                     if (cs != expectedKept[e] || fs != expectedKept[e])
                         FuzzRunner.Fail("B8-QueuedPulsesReload", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380002UL, iter, $"kept reload mismatch e={e} comb={cs} fold={fs} exp={expectedKept[e]}");
                 }
@@ -485,7 +487,7 @@ namespace Tl.Fuzz.RuntimeDomain
                 {
                     var cr = sB.RowOf(e, combK);
                     var cs = 0;
-                    for (var j = 0; j < cTbl->Length[cr]; j++) cs += *(int*)((byte*)cTbl->At(cr, j) + cTbl->ValueAt);
+                    for (var j = 0; j < cTbl->LengthOf(cr); j++) cs += Shown(cTbl->At(cr, j), cTbl->ValueAt);
                     if (cs != combExpected[e])
                         FuzzRunner.Fail("B8-QueuedPulsesReload", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42380002UL, iter, $"subset kept e={e} comb={cs} != {combExpected[e]}");
                 }

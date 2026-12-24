@@ -58,7 +58,7 @@ sealed unsafe class FightWorld : IDisposable
     public ReadOnlySpan<Order> LastOrders => new(_orders.Items, _orders.Count);
     public ref readonly Tally Tally => ref _brain.Tally;
     public long Dropped => Players.DroppedStarts + Kinds.DroppedPulses;
-    public bool Full => _orders.Count == _orders.Capacity;
+    public bool Full => _orders.Full;
 
     public FightWorld(Library library, Shape shape, Options options)
     {

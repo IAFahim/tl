@@ -46,7 +46,7 @@ unsafe ulong Hash(PlaybackTable players, KindStore store)
     for (var entity = 0; entity < entities; entity++)
     {
         var slot = view.SlotOf(entity, 0);
-        if (view.SlotCountOf(entity) != 1 || slot->Timeline != stomp || slot->Tick != 0 || table->Length[entity] != 0)
+        if (view.SlotCountOf(entity) != 1 || slot->Timeline != stomp || slot->Tick != 0 || table->LengthOf(entity) != 0)
             throw new InvalidOperationException($"Expected only Stomp at tick zero and an empty kind row for entity {entity}.");
         hash.Slots(in view, players, entity);
     }

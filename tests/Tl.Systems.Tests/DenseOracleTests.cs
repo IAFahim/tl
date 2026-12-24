@@ -185,7 +185,7 @@ public sealed class DenseOracleTests
                 for (var i = 0; i < ushort.MaxValue; i++) *table->Append(0) = default;
                 arm.Players.Seek(0, 5, 2);
                 arm.World.ApplyRequests(arm.Players);
-                return table->Length[0] == ushort.MaxValue && arm.Kinds.PulseHitsOf(ping)->Count == 0;
+                return table->LengthOf(0) == ushort.MaxValue && arm.Kinds.PulseHitsOf(ping)->Count == 0;
             }
 
             public static bool ResetReturnsTheCrossingBuffer(byte[] library)
@@ -233,7 +233,7 @@ public sealed class DenseOracleTests
                 arm.Step(true, null, true, true);
                 var after = arm.Bodies[0].Pings;
                 new PingSystem { Body = arm.Bodies }.Run(arm.World, arm.Players, true);
-                return [arm.Kinds.PulseValueBytes(ping) > 0 ? 1 : 0, before, after, arm.Bodies[0].Pings, table->Length[0]];
+                return [arm.Kinds.PulseValueBytes(ping) > 0 ? 1 : 0, before, after, arm.Bodies[0].Pings, table->LengthOf(0)];
             }
 
             public static string FlushOrder(byte[] library, int rows, int steps, Action<KindStore> entries, long[] stats)

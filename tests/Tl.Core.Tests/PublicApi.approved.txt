@@ -306,9 +306,8 @@ type Tl.KindSpan
   Field Tl.LibraryStep* Step
   Field UInt16 Window
 type Tl.KindStats
-  Field Int64 BytesPerRow
+  Field Int64 Bytes
   Field Int32 MaxLength
-  Field Int32 Overflows
   Field Int32 Rows
 type Tl.KindStore
   Method Void ClearPulseHits(Int32, Int32)
@@ -346,23 +345,16 @@ type Tl.KindTable
   Method Tl.KindEntry* Append(Int32)
   Method Tl.KindEntry* At(Int32, Int32)
   Method Void Clear(Int32)
-  Method Byte* Data(Int32)
-  Field UInt16* Deferred
   Field UInt64* Enabled
-  Field Int32* Entity
+  Method Int32 EntityOf(Int32)
   Field Boolean Grouped
-  Field Int32 Inline
   Method Boolean IsActive(Int32)
   Field Int32 Kind
   Method UInt16 KindOf(Tl.KindEntry*)
-  Field UInt16* Length
-  Field Int32 MaxLength
-  Field Int32 Overflows
+  Method Int32 LengthOf(Int32)
   Method Void Purge(Int32, Byte, UInt16)
   Field Int32 Rows
   Method Void SetEnabled(Int32, Boolean)
-  Field UInt64* Spilled
-  Property Int64 StorageBytesPerRow
   Field Int32 Stride
   Field Int32 ValueAt
   Field Int32 Words

@@ -445,17 +445,34 @@ public sealed unsafe partial class UseTests
             buffer.Record();
         }
         Assert.Equal((0L, 150L), (buffer.Oldest, buffer.Latest));
-        for (var t = 1; buffer.Oldest == 0; t++)
+    }
+
+    [Fact]
+    public void LookingBackLeavesAsManyTicksUnderAByteLimitAsNotLooking()
+    {
+        var (looked, stayed) = (Oldest(true), Oldest(false));
+        for (var t = 0; t < looked.Length; t++) Assert.InRange(looked[t], stayed[t] - 20, stayed[t] + 20);
+        Assert.InRange(stayed[^1], 20, 190);
+
+        static long[] Oldest(bool look)
         {
-            Assert.InRange(t, 1, 5000);
-            for (var n = 0; n < 100; n++) big[(t * 100 + n) * 97 % big.Length]++;
-            buffer.Back(2);
-            buffer.Back();
-            buffer.Return();
-            buffer.Record();
-            Assert.InRange(buffer.NativeBytes, 0, limit);
+            using var game = new Game();
+            var big = new int[100_000];
+            long still;
+            using (var empty = new RewindBuffer(game.Players, 2000).Keep(big)) still = empty.NativeBytes;
+            var limit = still + 2L * big.Length * sizeof(int);
+            using var buffer = new RewindBuffer(game.Players, 2000, limit).Keep(big);
+            var oldest = new long[200];
+            for (var t = 0; t < oldest.Length; t++)
+            {
+                for (var n = 0; n < 300; n++) big[(t * 300 + n) * 97 % big.Length]++;
+                buffer.Record();
+                oldest[t] = buffer.Oldest;
+                Assert.InRange(buffer.NativeBytes, 0, limit);
+                if (look) { buffer.Back(2); buffer.Back(); buffer.Return(); }
+            }
+            return oldest;
         }
-        Assert.InRange(buffer.Latest - buffer.Oldest, 100, 200);
     }
 
     [Fact]

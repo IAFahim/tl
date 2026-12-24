@@ -165,7 +165,7 @@ public unsafe class KindBenchmarks
     {
         long bytes = 0;
         var seen = new HashSet<nint>();
-        for (var k = 0; k < s.KindCount; k++) if (s.RowOf(0, k) >= 0 && seen.Add((nint)s.Table(k))) bytes += s.GetStats(k).BytesPerRow;
+        for (var k = 0; k < s.KindCount; k++) if (s.RowOf(0, k) >= 0 && seen.Add((nint)s.Table(k))) bytes += s.GetStats(k).Bytes / N;
         return bytes;
     }
 
@@ -176,9 +176,9 @@ public unsafe class KindBenchmarks
         return n;
     }
 
-    public (int Max, int Overflows) Damage1() => (_sF1.GetStats(_sF1.IndexOf("KindBench.Dmg")).MaxLength, _sF1.GetStats(_sF1.IndexOf("KindBench.Dmg")).Overflows);
+    public int Damage1() => _sF1.GetStats(_sF1.IndexOf("KindBench.Dmg")).MaxLength;
 
-    public (int Max, int Overflows) Damage8() => (_sF8.GetStats(_sF8.IndexOf("KindBench.Dmg")).MaxLength, _sF8.GetStats(_sF8.IndexOf("KindBench.Dmg")).Overflows);
+    public int Damage8() => _sF8.GetStats(_sF8.IndexOf("KindBench.Dmg")).MaxLength;
 }
 
 public static class Smoke

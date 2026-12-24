@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading;
 using Xunit;
 
@@ -71,5 +72,104 @@ public sealed unsafe class WorkersTests
         pool.Run(&Visit,&receipt,ends,chunks);
         Assert.Equal(0,Volatile.Read(ref receipt.Running));
         for (var i = 0; i < chunks; i++) Assert.Equal(2,Volatile.Read(ref visits[i]));
+    }
+
+    struct Swept
+    {
+        public int* Threads;
+        public int Calls, Caller, Others, Cheap;
+        public bool Waits, Fails;
+    }
+
+    static void Sweep(void* state, int first, int end, int chunk)
+    {
+        var swept = (Swept*)state;
+        var thread = Environment.CurrentManagedThreadId;
+        Interlocked.Increment(ref swept->Calls);
+        for (var i = first; i < end; i++) Interlocked.Add(ref swept->Threads[i], thread);
+        if (thread != swept->Caller) Interlocked.Increment(ref swept->Others);
+        else if (swept->Waits && chunk > swept->Cheap) SpinWait.SpinUntil(() => Volatile.Read(ref swept->Others) != 0, 10000);
+        else if (swept->Cheap != 0 && chunk == swept->Cheap) Thread.Sleep(5);
+        if (swept->Fails && chunk == 1) throw new InvalidOperationException("sweep");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ASweepWithLittleWorkStaysOnTheCallingThread(int workers)
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(workers) { Worth = long.MaxValue / chunks };
+        for (var count = 1; count <= chunks; count++)
+        {
+            new Span<int>(threads, chunks * 3).Clear();
+            var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId };
+            pool.Sweep(&Sweep, &swept, ends, count);
+            Assert.Equal(count, swept.Calls);
+            for (var i = 0; i < chunks * 3; i++) Assert.Equal(i < count * 3 ? swept.Caller : 0, threads[i]);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ASweepWithALotOfWorkWakesTheOtherThreads(int workers)
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(workers) { Worth = 0 };
+        for (var round = 0; round < 64; round++)
+        {
+            new Span<int>(threads, chunks * 3).Clear();
+            var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Waits = true };
+            pool.Sweep(&Sweep, &swept, ends, chunks);
+            Assert.Equal(chunks, swept.Calls);
+            Assert.InRange(swept.Others, 1, chunks - 1);
+            for (var i = 0; i < chunks * 3; i++) Assert.NotEqual(0, threads[i]);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void ASweepThatStartsCheapWakesTheOtherThreadsOnceItCosts(int cheap)
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(4) { Worth = Stopwatch.Frequency / 1000 };
+        var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Waits = true, Cheap = cheap };
+        pool.Sweep(&Sweep, &swept, ends, chunks);
+        Assert.Equal(chunks, swept.Calls);
+        Assert.InRange(swept.Others, 1, chunks - 1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(long.MaxValue / 9)]
+    public void ASweepThatFailsThrowsAndCanRunAgain(long worth)
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(3) { Worth = worth };
+        var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Fails = true };
+        var failed = "";
+        try { pool.Sweep(&Sweep, &swept, ends, chunks); }
+        catch (InvalidOperationException error) { failed = error.Message; }
+        Assert.Equal("sweep", failed);
+        for (var i = 0; i < chunks * 3; i++) Assert.NotEqual(0, threads[i]);
+        swept.Fails = false;
+        swept.Calls = 0;
+        pool.Sweep(&Sweep, &swept, ends, chunks);
+        Assert.Equal(chunks, swept.Calls);
     }
 }
