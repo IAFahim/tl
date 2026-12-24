@@ -380,7 +380,7 @@ namespace KindPure
                 plain.Step(step % 97 != 96);
                 dense.Entities.CompleteAllTrackedJobs();
                 if (step is > 5 and < 30) all += TimelineTicks.Dense(dense.Entities).World->Moved;
-                if (step is > 305 and < 330) later += TimelineTicks.Dense(dense.Entities).World->Moved;
+                if (step is > 305 and < 345) later += TimelineTicks.Dense(dense.Entities).World->Moved;
                 if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
                 Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
                 if (step is not (29 or 320 or 528 or 559)) continue;
