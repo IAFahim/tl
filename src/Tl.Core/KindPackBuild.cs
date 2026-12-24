@@ -777,4 +777,82 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 else calm[i] = (ushort)Min(ushort.MaxValue, calm[next] == ushort.MaxValue ? ushort.MaxValue : calm[next] + 1);
             }
     }
+
+    [MethodImpl(Optimized)]
+    void Edges(KindPack* p)
+    {
+        p->Edges = Zeroed<byte>(2 * _half);
+        ulong cues = 0, idles = 0;
+        for (var m = _kinds; m != 0; m &= m - 1)
+        {
+            if ((lanes[Tz(m)].Lists & KindLists.Cues) != 0) cues |= m & (0ul - m);
+            if (lanes[Tz(m)].Idles) idles |= m & (0ul - m);
+        }
+        var sec = tables.Sec;
+        var ties = 0ul;
+        for (var m = _pulseKinds; m != 0; m &= m - 1)
+        {
+            ref var l = ref lanes[Tz(m)];
+            var plain = l.Pulses && (_listed & m & (0ul - m)) == 0 && l.Combine != 5;
+            for (var i = 0; plain && i < l.Count; i++) plain = l.List.Type[i] is not (KindLanes.Float or KindLanes.Double);
+            if (!plain) ties |= m & (0ul - m);
+        }
+        p->Ties = ties;
+        var fires = new PackBag<uint>();
+        for (var t = 0; t < tables.TimelineCount; t++)
+        {
+            if (!_fits[t] || tables.KindCount == 0 || sec.Timelines[t].KindMask == 0) continue;
+            var tk = sec.Timelines + t;
+            var windows = sec.Windows(tk);
+            var events = sec.Events(tk);
+            fires.Count = 0;
+            for (var k = tables.PairStart[t]; k < tables.PairStart[t + 1]; k++)
+                if (sec.Feeders[tables.Pairs[k] & 0xffff].Trigger != 0) fires.Add(tables.Pairs[k]);
+            var duration = (int)tables.Timelines[t].Duration;
+            for (var tick = 0; tick < duration; tick++)
+                for (var d = 0; d < 2; d++)
+                {
+                    PackEdge edge = 0;
+                    var cell = tables.PulseCell(t, tick, d);
+                    int n = 0, to = 0;
+                    if (cell >= 0)
+                    {
+                        (n, to) = ((int)sec.EventStart(tk, tick, d), (int)sec.EventEnd(tk, tick, d));
+                        edge |= PackEdge.Fires;
+                        if ((tables.PulseMasks[cell] & _pulseKinds) != 0) edge |= PackEdge.Reenters;
+                        if ((tables.PulseMasks[cell] & ~_pulseKinds) != 0) edge |= PackEdge.Outside;
+                        if ((tables.PulseMasks[cell] & ties) != 0) edge |= PackEdge.Ties;
+                    }
+                    for (var f = 0; f < fires.Count; f++)
+                    {
+                        var pair = fires[f];
+                        var window = windows[pair >> 16];
+                        var trigger = sec.Feeders[pair & 0xffff].Trigger;
+                        if (!(trigger == 1 ? tick >= window.Start && tick < window.End : tick == (trigger == 2 ? window.End - 1 : window.Start))) continue;
+                        if (trigger == 1 && tick != window.Start)
+                        {
+                            edge |= PackEdge.Fires | ((ties >> sec.Feeders[pair & 0xffff].Kind & 1) != 0 ? PackEdge.Begins : PackEdge.Extra);
+                            continue;
+                        }
+                        while (n < to && events[n].Op < (byte)KindEventOp.PulseStart) n++;
+                        if (n >= to || events[n].Window != pair >> 16 || events[n].Feeder != (pair & 0xffff)) edge |= PackEdge.Begins | PackEdge.Fires;
+                        else n++;
+                    }
+                    for (; n < to; n++)
+                        if (events[n].Op >= (byte)KindEventOp.PulseStart) edge |= PackEdge.Begins;
+                    for (var m = cues | idles; m != 0; m &= m - 1)
+                    {
+                        var at = score.CellOf((ushort)(t + 1), tick, Tz(m));
+                        if (at < 0 || score.Start[at] == score.Start[at + 1]) continue;
+                        if ((idles >> Tz(m) & 1) != 0) edge |= PackEdge.Idles;
+                        if ((cues >> Tz(m) & 1) == 0) continue;
+                        edge |= PackEdge.Reenters;
+                        for (var s = score.Start[at]; s < score.Start[at + 1]; s++)
+                            if (score.Spans[s].Step != null && tick != (d != 0 ? score.Spans[s].Step->WindowEnd - 1 : score.Spans[s].Step->WindowStart)) edge |= PackEdge.Begins;
+                    }
+                    p->Edges[Row(_half, _at[t], duration, tick, d)] = (byte)edge;
+                }
+        }
+        fires.Free();
+    }
 }

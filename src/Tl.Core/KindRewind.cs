@@ -4,25 +4,25 @@ public sealed unsafe partial class KindStore
 {
     internal bool IsStale => _generation != _world.PlaybackEpoch;
 
-    internal ulong CalmRows(int word) => _packed == null ? 0 : _packed[word] & ~_sides[word].Fixed;
+    internal ulong CalmRows(int word) => _b.Packed == null ? 0 : _b.Packed[word] & ~_b.Sides[word].Fixed;
 
     internal void Yield(int entity)
     {
-        if (_packed == null) return;
-        if (_players.IsDense(entity)) Leave(entity);
-        _tries[entity >> 6] |= 1ul << entity;
+        if (_b.Packed == null) return;
+        if (_players.IsDense(entity)) _b.Leave(Here, entity);
+        _b.Tries[entity >> 6] |= 1ul << entity;
     }
 
     internal void Turn(int by)
     {
-        if (_pack == null) return;
-        _pack->Return(_pack->Clock + by, _pack->Backward);
-        _packTurned = _packStep + 1;
+        if (_b.Pack == null) return;
+        _b.Pack->Return(_b.Pack->Clock + by, _b.Pack->Backward);
+        _b.Turned = _b.Step + 1;
         _packLive = _packLists = _packOwed = 0;
         for (var w = 0; w < _players.PlayingWords; w++)
         {
-            _chunks[w].Live = false;
-            for (var rows = _packed[w] & _sides[w].Fixed; rows != 0; rows &= rows - 1) Yield((w << 6) + Tz(rows));
+            _b.Chunks[w].Live = false;
+            for (var rows = _b.Packed[w] & _b.Sides[w].Fixed; rows != 0; rows &= rows - 1) Yield((w << 6) + Tz(rows));
         }
     }
 

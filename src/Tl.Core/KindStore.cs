@@ -918,8 +918,8 @@ public sealed unsafe partial class KindStore : IDisposable
         if (packs) PackPass(step, by, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
-        _packs = _pack != null && Packs(words);
-        if (_pack != null) (_packLive, _packLists, _packOwed) = _packs ? (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses) : default;
+        _packs = _b.Pack != null && _b.Any();
+        if (_b.Pack != null) (_packLive, _packLists, _packOwed) = _packs ? (_b.Pack->Kinds & ~_b.Pack->Listed, _b.Pack->Listed, _b.Pack->Pulses) : default;
         _players.DenseClock = (ushort)(_players.DenseClock + by);
         _players.Time += by;
         _players.Steps++;
@@ -939,19 +939,19 @@ public sealed unsafe partial class KindStore : IDisposable
         var view = _players.RawView;
         var pulse = default(BufferPulseSink);
         for (var w = 0; w < words; w++)
-            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w] | _tells[w]; bits != 0; bits &= bits - 1)
+            for (var bits = _b.Packed == null ? playing[w] : playing[w] & ~_b.Packed[w] | _b.Tells[w]; bits != 0; bits &= bits - 1)
             {
                 var bit = Tz(bits);
                 var e = (w << 6) | bit;
-                if (_packed != null)
+                if (_b.Packed != null)
                 {
-                    if ((_tells[w] >> bit & 1) != 0)
+                    if ((_b.Tells[w] >> bit & 1) != 0)
                     {
-                        _tells[w] &= ~(1ul << bit);
+                        _b.Tells[w] &= ~(1ul << bit);
                         Tell(e, step);
                         continue;
                     }
-                    _tries[w] |= 1ul << bit;
+                    _b.Tries[w] |= 1ul << bit;
                 }
                 var run = view.RunOf(e);
                 var count = view.SlotCountOf(e);
