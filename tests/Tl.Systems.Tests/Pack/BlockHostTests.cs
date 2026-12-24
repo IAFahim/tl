@@ -72,7 +72,7 @@ public sealed unsafe class BlockHostTests
         void Free()
         {
             if (_pack == null) return;
-            NativeMemory.AlignedFree(_pack->Frame);
+            NativeMemory.AlignedFree(_pack->Laps);
             NativeMemory.Free(_pack);
             Blocks.Release(new Host(this));
             Blocks.Playing = _bits + Words;

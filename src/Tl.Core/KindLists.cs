@@ -8,6 +8,7 @@ public unsafe struct KindLists
 {
     internal const int Values = 1, Cues = 2, Pulses = 4;
     internal byte* Cells;
+    internal int* Places;
     internal int Lanes;
     internal KindPack* Pack;
     internal int* At;
@@ -18,7 +19,7 @@ public unsafe struct KindLists
     public readonly byte* Of(int lane, int slot, out int count)
     {
         count = 0;
-        if (Cells == null || At == null) return null;
+        if (Cells == null && Places == null || At == null) return null;
         var at = At[Place(lane, slot)];
         count = at > 0 ? 1 : 0;
         if (at >= 0) return Data + at;
@@ -30,7 +31,7 @@ public unsafe struct KindLists
     public readonly ushort TickOf(int lane, int slot) => Ticks[Place(lane, slot)];
 
     [MethodImpl(Inline)]
-    readonly int Place(int lane, int slot) => Pack->PlaceOf(Pack->Wide ? ((int*)Cells)[slot * Lanes + lane] : ((ushort*)Cells)[slot * Lanes + lane]);
+    readonly int Place(int lane, int slot) => Places != null ? Places[slot * Lanes + lane] : Pack->PlaceOf(Pack->CellAt(Cells, slot * Lanes + lane));
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -97,7 +98,8 @@ public sealed unsafe partial class KindStore
         var list = _b.Pack->Lists[Listing(kind, side)];
         var c = _b.Chunks + word;
         var d = _b.Sides + word;
-        list.Cells = level == 0 ? c->Cells : DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (nint)(level - 1) * c->Columns * c->Lanes * (_b.Pack->Wide ? 4 : 2);
+        list.Cells = level == 0 ? c->Cells : null;
+        list.Places = level == 0 || DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (level - 1) * c->Columns * c->Lanes;
         list.Lanes = c->Lanes;
         list.Pack = _b.Pack;
         list.Ticks = _b.Pack->Ticks;

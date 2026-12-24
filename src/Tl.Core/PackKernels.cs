@@ -11,42 +11,10 @@ internal static unsafe class PackKernels
     const int Lanes = 64, Ticks = KindPack.Ahead;
 
     [MethodImpl(Inline)]
-    static void Slide<T>(T* from, T* to, int count) where T : unmanaged
-    {
-#if TL_SIMD
-        var run = 32 / sizeof(T);
-        if (Vector128.IsHardwareAccelerated && count >= run)
-        {
-            for (var i = 0; i < count - run; i += run) Vector256.Load(from + i).Store(to + i);
-            Vector256.Load(from + count - run).Store(to + count - run);
-            return;
-        }
-#endif
-        for (var i = 0; i < count; i++) to[i] = from[i];
-    }
-
-    [MethodImpl(Optimized)]
-    internal static void Rotate<T>(T* from, T* to, int duration, int now, bool backward) where T : unmanaged
-    {
-        if (!backward)
-        {
-            Slide(from + now, to, duration - now);
-            Slide(from, to + duration - now, now);
-            return;
-        }
-        var x = duration - 1 - now;
-        for (var i = 0; i < duration; i++)
-        {
-            to[i] = from[x];
-            x = x == 0 ? duration - 1 : x - 1;
-        }
-    }
-
-    [MethodImpl(Inline)]
     internal static int Used(ulong rows) => rows >> 32 != 0 ? rows >> 48 != 0 ? 64 : 48 : rows >> 16 != 0 ? 32 : 16;
 
     [MethodImpl(Optimized)]
-    internal static int Starts(Playback* slots, int count, PackLap* laps, int timelines, bool back, int* to)
+    internal static int Starts(KindPack* p, Playback* slots, int count, int* to)
     {
         int n = 0, i = 0;
 #if TL_SIMD
@@ -56,20 +24,31 @@ internal static unsafe class PackKernels
             var hides = Vector256.Create(0xFF0000 | (int)(PlaybackFlags.Paused | PlaybackFlags.StartPending | PlaybackFlags.Ended | PlaybackFlags.Stopping) << 8);
             var enters = Vector256.Create((int)PlaybackFlags.ReenterPending << 8);
             var again = Vector256.Create((int)(PlaybackFlags.ReenterPending | PlaybackFlags.Began) << 8);
-            var flip = Vector256.Create(back ? -1 : 0);
+            var flip = Vector256.Create(p->Backward ? -1 : 0);
             for (; i + 8 <= count; i += 8)
             {
                 Vector256<float> x = Vector256.Load((float*)(slots + i)), y = Vector256.Load((float*)(slots + i + 4));
                 Vector256<int> at = Avx.Shuffle(x, y, 0x88).AsInt32(), flags = Avx.Shuffle(x, y, 0xDD).AsInt32();
                 var id = at & Vector256.Create(0xFFFF);
                 var hidden = Vector256.Equals(id, default) | ~Vector256.Equals(flags & hides, default) | Vector256.Equals(flags & again, enters);
-                id += flags << 23 >> 31 & Vector256.Create(timelines);
+                id += flags << 23 >> 31 & Vector256.Create(p->Timelines);
                 Avx2.AndNot(hidden, id).Store(ids);
-                Vector256<int> a = Two(laps, ids), b = Two(laps, ids + 1), c = Two(laps, ids + 2), d = Two(laps, ids + 3);
-                Vector256<long> ab = Avx2.UnpackLow(a, b).AsInt64(), cd = Avx2.UnpackLow(c, d).AsInt64(), ba = Avx2.UnpackHigh(a, b).AsInt64(), dc = Avx2.UnpackHigh(c, d).AsInt64();
-                at = Vector256.ShiftRightLogical(at, 16) + Avx2.UnpackHigh(ba, dc).AsInt32();
-                at = Vector256.Min(at.AsUInt32(), (at - Avx2.UnpackHigh(ab, cd).AsInt32()).AsUInt32()).AsInt32() ^ flip;
-                Avx2.Permute4x64((at + Avx2.UnpackLow(ba, dc).AsInt32()).AsInt64(), 0xD8).AsInt32().Store(to + n);
+                Vector256<long> times, ends;
+                while (true)
+                {
+                    Vector256<int> a = Two(p->Laps, ids), b = Two(p->Laps, ids + 1), c = Two(p->Laps, ids + 2), d = Two(p->Laps, ids + 3);
+                    Vector256<long> ab = Avx2.UnpackLow(a, b).AsInt64(), cd = Avx2.UnpackLow(c, d).AsInt64();
+                    (times, ends) = (Avx2.UnpackLow(ab, cd), Avx2.UnpackLow(Avx2.UnpackHigh(a, b).AsInt64(), Avx2.UnpackHigh(c, d).AsInt64()));
+                    if (Vector256.EqualsAll(Avx2.UnpackHigh(ab, cd).AsInt32(), Vector256.Create((int)p->Clock)))
+                    {
+                        id = Avx2.UnpackHigh(Avx2.UnpackHigh(a, b).AsInt64(), Avx2.UnpackHigh(c, d).AsInt64()).AsInt32();
+                        break;
+                    }
+                    for (var j = 0; j < 8; j++) p->NowOf(ids[j]);
+                }
+                at = Vector256.ShiftRightLogical(at, 16) + times.AsInt32();
+                at = at - Avx2.AndNot(Avx2.CompareGreaterThan(ends.AsInt32(), at), ends.AsInt32()) ^ flip;
+                Avx2.Permute4x64((at + id).AsInt64(), 0xD8).AsInt32().Store(to + n);
                 if (hidden == default)
                 {
                     n += 8;
@@ -81,14 +60,7 @@ internal static unsafe class PackKernels
         }
 #endif
         for (; i < count; i++)
-        {
-            var s = slots + i;
-            if (!KindBlocks.Shows(s)) continue;
-            var lap = laps + s->Timeline + ((s->Flags & PlaybackFlags.Reverse) != 0 ? timelines : 0);
-            var x = s->Tick + lap->Now;
-            if (x >= lap->Length) x -= lap->Length;
-            to[n++] = lap->From + (back ? ~x : x);
-        }
+            if (KindBlocks.Shows(slots + i)) to[n++] = p->PlaceOf(p->LineOf(slots + i), slots[i].Tick);
         return n;
     }
 
@@ -294,15 +266,15 @@ internal static unsafe class PackKernels
 #endif
 
     [MethodImpl(Inline)]
-    internal static void Gather<TCell>(TCell* cells, int columns, int stride, in PackWord word, ushort* frame, ushort* record, int lanes) where TCell : unmanaged
+    internal static void Gather(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes)
     {
-        if (word.Top == PackTop.Most) Gather<byte, TCell>(cells, columns, stride, in word, frame, record, lanes);
-        else if (word.Top == PackTop.Any) Gather<int, TCell>(cells, columns, stride, in word, frame, record, lanes);
-        else Gather<long, TCell>(cells, columns, stride, in word, frame, record, lanes);
+        if (word.Top == PackTop.Most) Gather<byte>(starts, columns, stride, in word, values, record, lanes);
+        else if (word.Top == PackTop.Any) Gather<int>(starts, columns, stride, in word, values, record, lanes);
+        else Gather<long>(starts, columns, stride, in word, values, record, lanes);
     }
 
     [MethodImpl(Optimized)]
-    static void Gather<T, TCell>(TCell* cells, int columns, int stride, in PackWord word, ushort* frame, ushort* record, int lanes) where T : unmanaged where TCell : unmanaged
+    static void Gather<T>(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if TL_SIMD
@@ -313,10 +285,10 @@ internal static unsafe class PackKernels
             for (var i = 0; i < lanes; i += 16)
             {
                 Vector256<ushort> a = default, b = default, c = default, best = default;
-                var p = cells + i;
+                var p = starts + i;
                 for (var k = 0; k < columns; k++, p += stride)
                 {
-                    var x = Vector256.Create(Four(p, frame), Four(p + 4, frame), Four(p + 8, frame), Four(p + 12, frame)).AsUInt16();
+                    var x = Vector256.Create(Four(p, values), Four(p + 4, values), Four(p + 8, values), Four(p + 12, values)).AsUInt16();
                     best = Top<T>(best, x, rank);
                     x &= sums;
                     a += x;
@@ -328,24 +300,24 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < lanes; i++) One<T, TCell>(cells + i, columns, stride, in word, frame, record + i);
+        for (var i = 0; i < lanes; i++) One<T>(starts + i, columns, stride, in word, values, record + i);
     }
 
-    internal static void One<TCell>(TCell* cells, int columns, int stride, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    internal static void One(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record)
     {
-        if (word.Top == PackTop.Most) One<byte, TCell>(cells, columns, stride, in word, frame, record);
-        else if (word.Top == PackTop.Any) One<int, TCell>(cells, columns, stride, in word, frame, record);
-        else One<long, TCell>(cells, columns, stride, in word, frame, record);
+        if (word.Top == PackTop.Most) One<byte>(starts, columns, stride, in word, values, record);
+        else if (word.Top == PackTop.Any) One<int>(starts, columns, stride, in word, values, record);
+        else One<long>(starts, columns, stride, in word, values, record);
     }
 
     [MethodImpl(Optimized)]
-    static void One<T, TCell>(TCell* cells, int columns, int stride, in PackWord word, ushort* frame, ushort* record) where T : unmanaged where TCell : unmanaged
+    static void One<T>(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record) where T : unmanaged
     {
         int a = 0, b = 0, c = 0;
         ushort best = 0;
         for (var k = 0; k < columns; k++)
         {
-            var x = frame[At(cells + k * stride)];
+            var x = values[starts[k * stride]];
             best = Top<T>(best, x, word.Rank);
             var sum = x & word.Sums;
             a += sum;
@@ -359,31 +331,19 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Inline)]
-    static ulong Four<TCell>(TCell* cells, ushort* frame) where TCell : unmanaged
-    {
-        if (sizeof(TCell) == 2)
-        {
-            var at = *(ulong*)cells;
-            return frame[(ushort)at] | (ulong)frame[(ushort)(at >> 16)] << 16 | (ulong)frame[(ushort)(at >> 32)] << 32 | (ulong)frame[at >> 48] << 48;
-        }
-        var wide = (int*)cells;
-        return frame[wide[0]] | (ulong)frame[wide[1]] << 16 | (ulong)frame[wide[2]] << 32 | (ulong)frame[wide[3]] << 48;
-    }
-
-    [MethodImpl(Inline)]
-    static int At<TCell>(TCell* cell) where TCell : unmanaged => sizeof(TCell) == 2 ? *(ushort*)cell : *(int*)cell;
+    static ulong Four(int* starts, ushort* values) => values[starts[0]] | (ulong)values[starts[1]] << 16 | (ulong)values[starts[2]] << 32 | (ulong)values[starts[3]] << 48;
 
     [MethodImpl(Optimized)]
-    internal static void Gather<TCell>(TCell* cells, int columns, int stride, float* rise, float* record, int lanes) where TCell : unmanaged
+    internal static void Gather(int* starts, int columns, int stride, float* values, float* record, int lanes)
     {
-        for (var i = 0; i < lanes; i++) One(cells + i, columns, stride, rise, record + i);
+        for (var i = 0; i < lanes; i++) One(starts + i, columns, stride, values, record + i);
     }
 
     [MethodImpl(Inline)]
-    internal static void One<TCell>(TCell* cells, int columns, int stride, float* rise, float* record) where TCell : unmanaged
+    internal static void One(int* starts, int columns, int stride, float* values, float* record)
     {
         var a = -0f;
-        for (var k = 0; k < columns; k++) a += rise[At(cells + k * stride)];
+        for (var k = 0; k < columns; k++) a += values[starts[k * stride]];
         *record = a;
     }
 

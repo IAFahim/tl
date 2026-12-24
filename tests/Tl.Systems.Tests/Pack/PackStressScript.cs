@@ -101,7 +101,14 @@ public sealed class PackScript
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; Crowds(kinds, Few, Crowd); };
     public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.Blocks.FewRows, kinds.Blocks.CrowdRows) = (few, crowd);
     public int Packed(KindStore kinds) => kinds.PackedEntities;
-    public long Work(KindStore kinds) => kinds.PackWork;
+    public unsafe long Work(KindStore kinds)
+    {
+        var pack = kinds.Blocks.Pack;
+        var work = 0;
+        for (var line = 1; pack != null && line <= (pack->Mixed ? 2 : 1) * pack->Timelines; line++)
+            if (pack->Laps[line].Time == (int)pack->Clock) work++;
+        return work;
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public unsafe void Dirty()
