@@ -146,6 +146,7 @@ internal unsafe struct KindPack
 
     internal readonly bool Backward => _back;
     bool _back;
+    int _gate;
 
     internal readonly int CellOf(int timeline, bool reverse, int tick, int lead)
     {
@@ -200,6 +201,25 @@ internal unsafe struct KindPack
         if (++Cast[v] <= Duration[v < Timelines ? v : v - Timelines] / Thin) return;
         Whole.Add(v);
         (Cast[v], Joined) = (-1, true);
+    }
+
+    internal void Use(int timeline)
+    {
+        Enter();
+        Set(timeline);
+        Volatile.Write(ref _gate, 0);
+    }
+
+    internal void Claim(int v, int cell)
+    {
+        Enter();
+        Mark(v, cell);
+        Volatile.Write(ref _gate, 0);
+    }
+
+    void Enter()
+    {
+        while (Interlocked.CompareExchange(ref _gate, 1, 0) != 0) Thread.SpinWait(8);
     }
 
     internal void Unmark()

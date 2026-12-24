@@ -99,7 +99,7 @@ public sealed class PackScript
     public PackReference[] References => Slow && !BindsWithinAStep ? [Plain, Slowest] : [Plain];
     bool BindsWithinAStep => Acts.Any(static act => act.Op == PackOp.Bind && act.At > 0);
     public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; Crowds(kinds, Few, Crowd); };
-    public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.FewRows, kinds.CrowdRows) = (few, crowd);
+    public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.Blocks.FewRows, kinds.Blocks.CrowdRows) = (few, crowd);
     public int Packed(KindStore kinds) => kinds.PackedEntities;
     public long Work(KindStore kinds) => kinds.PackWork;
 
