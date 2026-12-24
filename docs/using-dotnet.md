@@ -7,10 +7,10 @@ Unity has [its own course](https://github.com/IAFahim/tl.unity#readme). The clip
 ## The project
 
 ```sh
-dotnet tool install --global Tl.Bake --prerelease
+dotnet tool install --global Tl.Bake
 dotnet new console -n Arena
 cd Arena
-dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.CSharp
 mkdir timelines
 ```
 
@@ -32,7 +32,7 @@ This file bakes the timelines after every build that changed a timeline or the c
 </Project>
 ```
 
-Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
+Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake`) and write `dotnet tl` instead of `tl`.
 
 ## The code a clip needs
 

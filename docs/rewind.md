@@ -14,8 +14,8 @@ This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer
 The package is on NuGet from `5.0.0` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs.
 
 ```sh
-dotnet add package Tl.CSharp --prerelease
-dotnet add package Tl.Rewind --prerelease
+dotnet add package Tl.CSharp
+dotnet add package Tl.Rewind
 ```
 
 ```csharp

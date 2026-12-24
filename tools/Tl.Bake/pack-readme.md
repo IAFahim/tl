@@ -3,7 +3,7 @@
 The `tl` command (package `Tl.Bake`) compiles designer-authored timeline JSON into a `game.tlib` library for the [tl](https://github.com/IAFahim/tl) runtime. For `bake`, `decode`, `run` and `inspect` see [JSON format](https://github.com/IAFahim/tl/blob/main/docs/json-format.md).
 
 ```sh
-dotnet tool install --global Tl.Bake --prerelease
+dotnet tool install --global Tl.Bake
 tl library timelines --assembly MyGame.dll --out game.tlib --ids Timelines.g.cs
 tl boss.json boss.tlb --assembly MyGame.Domain.dll
 tl boss.json              # output defaults to boss.tlb; assembly discovered from the JSON's types
