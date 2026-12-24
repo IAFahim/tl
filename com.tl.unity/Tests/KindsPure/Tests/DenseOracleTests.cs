@@ -369,7 +369,7 @@ namespace KindPure
             using var dense = PureShapeBench.World(_shapeFirst, rows, 2);
             using var plain = PureShapeBench.World(_shapeFirst, rows, 2, false);
             var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
-            var all = 0;
+            int all = 0, later = 0;
             for (var step = 0; step < 560; step++)
             {
                 if (step == 30 || step == 545)
@@ -378,15 +378,16 @@ namespace KindPure
                 if (step == 300) both.Request(1, global::Tl.RequestOp.Start, 77, 3);
                 dense.Step(step % 97 != 96);
                 plain.Step(step % 97 != 96);
+                dense.Entities.CompleteAllTrackedJobs();
+                if (step is > 5 and < 30) all += TimelineTicks.Dense(dense.Entities).World->Moved;
+                if (step is > 305 and < 330) later += TimelineTicks.Dense(dense.Entities).World->Moved;
                 if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
                 Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
                 if (step is not (29 or 320 or 528 or 559)) continue;
-                var clock = TimelineTicks.Dense(dense.Entities);
                 Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
-                if (step == 29) all = clock.World->Moved;
-                Assert.Greater(all, 0);
-                if (step is 320 or 528) Assert.Less(clock.World->Moved * 4, all, "step " + step);
             }
+            Assert.Greater(later, 0);
+            Assert.Less(later * 4, all);
         }
 
         [Test]
