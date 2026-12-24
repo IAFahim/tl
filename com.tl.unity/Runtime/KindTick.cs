@@ -81,7 +81,8 @@ namespace Tl.Unity
             for (var row = 0; row < chunk.Count && !loose; row++)
                 loose = read[row].Length != 0 && !DenseSlots.IsDense((global::Tl.Playback*)read[row].GetUnsafeReadOnlyPtr(), read[row].Length);
             if (!loose) return;
-            var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
+            var packs = ticks && !chunk.Has(ref ClockHandle);
+            var playbacks = packs ? read : chunk.GetBufferAccessor(ref PlaybackHandle);
             var horizons = chunk.Has(ref HorizonHandle) ? (byte*)chunk.GetComponentDataPtrRW(ref HorizonHandle) : null;
             var clocks = chunk.Has(ref ClockHandle) ? (ushort*)chunk.GetComponentDataPtrRW(ref ClockHandle) : null;
             var dues = clocks != null && chunk.Has(ref DueHandle) ? chunk.GetBufferAccessor(ref DueHandle) : default;
@@ -89,7 +90,7 @@ namespace Tl.Unity
             {
                 var n = playbacks[row].Length;
                 if (n == 0) continue;
-                var slots = (global::Tl.Playback*)playbacks[row].GetUnsafePtr();
+                var slots = (global::Tl.Playback*)(packs ? playbacks[row].GetUnsafeReadOnlyPtr() : playbacks[row].GetUnsafePtr());
                 if (DenseSlots.IsDense(slots, n))
                 {
                     if (ticks) continue;
