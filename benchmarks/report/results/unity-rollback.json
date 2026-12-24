@@ -1,0 +1,240 @@
+{
+ "engine": "68219cdda1cc05a36bca00816e7fe16575cbd873",
+ "date": "2026-12-24",
+ "machine": "AMD Ryzen 5 8500G, 6 cores",
+ "os": "Windows 11",
+ "host": "tl.unity `2f83b4f`, Unity 7000.0.0b2 with Burst, up to 11 workers",
+ "command": "Unity -batchmode -nographics -quit -executeMethod RewindBench.Bench.Run -rewindWorkers 11",
+ "rows": [
+  {
+   "entities": 10000,
+   "active": 4,
+   "playing": 500,
+   "starts": 100,
+   "workers": 11,
+   "ticks": 2001,
+   "runs": 3,
+   "tick": 0.185,
+   "tickKept": 0.178,
+   "record": 0.191,
+   "recordP99": 0.408,
+   "fixedBytes": 1750000.0,
+   "bytes": 167010000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 13.559,
+   "bytesPerTick": 81800.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.229,
+     "returnMs": 0.165
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.239,
+     "returnMs": 0.155
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.223,
+     "returnMs": 0.149
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.22,
+     "returnMs": 0.14
+    },
+    {
+     "ticks": 2000,
+     "goBackMs": 0.219,
+     "returnMs": 0.131
+    }
+   ]
+  },
+  {
+   "entities": 10000,
+   "active": 4,
+   "playing": 10000,
+   "starts": 100,
+   "workers": 11,
+   "ticks": 2001,
+   "runs": 3,
+   "tick": 0.174,
+   "tickKept": 0.18,
+   "record": 0.217,
+   "recordP99": 0.369,
+   "fixedBytes": 1750000.0,
+   "bytes": 310580000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 18.91,
+   "bytesPerTick": 152200.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.204,
+     "returnMs": 0.146
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.237,
+     "returnMs": 0.134
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.269,
+     "returnMs": 0.151
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.241,
+     "returnMs": 0.136
+    },
+    {
+     "ticks": 2000,
+     "goBackMs": 0.234,
+     "returnMs": 0.157
+    }
+   ]
+  },
+  {
+   "entities": 100000,
+   "active": 4,
+   "playing": 5000,
+   "starts": 1000,
+   "workers": 11,
+   "ticks": 1001,
+   "runs": 3,
+   "tick": 1.22,
+   "tickKept": 1.321,
+   "record": 1.17,
+   "recordP99": 1.477,
+   "fixedBytes": 15070000.0,
+   "bytes": 823860000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 119.467,
+   "bytesPerTick": 796200.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 1.072,
+     "returnMs": 0.93
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 1.529,
+     "returnMs": 0.984
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 1.51,
+     "returnMs": 1.015
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 1.604,
+     "returnMs": 1.007
+    }
+   ]
+  },
+  {
+   "entities": 100000,
+   "active": 4,
+   "playing": 100000,
+   "starts": 1000,
+   "workers": 11,
+   "ticks": 1001,
+   "runs": 3,
+   "tick": 1.191,
+   "tickKept": 1.255,
+   "record": 1.829,
+   "recordP99": 2.355,
+   "fixedBytes": 15070000.0,
+   "bytes": 1556290000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 151.275,
+   "bytesPerTick": 1520700.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 1.727,
+     "returnMs": 1.45
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 2.732,
+     "returnMs": 1.587
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 2.885,
+     "returnMs": 1.546
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 2.468,
+     "returnMs": 1.498
+    }
+   ]
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "playing": 10000,
+   "starts": 0,
+   "workers": 11,
+   "ticks": 301,
+   "runs": 1,
+   "tick": 1.897,
+   "tickKept": 1.979,
+   "record": 3.639,
+   "recordP99": 6.872,
+   "fixedBytes": 137570000.0,
+   "bytes": 499570000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 257.361,
+   "bytesPerTick": 1338400.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 7.087,
+     "returnMs": 6.527
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 8.636,
+     "returnMs": 7.073
+    }
+   ]
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "playing": 50000,
+   "starts": 10000,
+   "workers": 11,
+   "ticks": 151,
+   "runs": 1,
+   "tick": 12.819,
+   "tickKept": 13.576,
+   "record": 11.441,
+   "recordP99": 20.934,
+   "fixedBytes": 148690000.0,
+   "bytes": 1693020000.0,
+   "chunkBytes": 226.0,
+   "replay40Ms": 1284.851,
+   "bytesPerTick": 12070900.0,
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 12.41,
+     "returnMs": 11.155
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 16.896,
+     "returnMs": 11.556
+    }
+   ]
+  }
+ ]
+}

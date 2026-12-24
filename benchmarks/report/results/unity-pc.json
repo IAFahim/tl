@@ -1,0 +1,864 @@
+{
+ "engine": "ac7b62e6b3ec46514e57177dc50e373141517d4c",
+ "date": "2026-12-24",
+ "machine": "AMD Ryzen 5 8500G, 6 cores and 12 threads",
+ "os": "Windows 11",
+ "host": "tl.unity `5ab2d6ff`, Unity 7000.0.0b2 with the CoreCLR player and Burst",
+ "command": "`eng/fight` of tl.unity at `2b40d09d`",
+ "runs": 5,
+ "steps": 1200,
+ "checks": 18,
+ "rows": [
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0081,
+   "p99Ms": 0.011001,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0101,
+   "p99Ms": 0.0149,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0101,
+   "p99Ms": 0.0136,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.0289,
+   "p99Ms": 0.0448,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.0402,
+   "p99Ms": 0.049404,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.0393,
+   "p99Ms": 0.049901,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.0122,
+   "p99Ms": 0.018002,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.0123,
+   "p99Ms": 0.018001,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.0117,
+   "p99Ms": 0.016601,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.0395,
+   "p99Ms": 0.052302,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.0437,
+   "p99Ms": 0.062706,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.0411,
+   "p99Ms": 0.054305,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.0422,
+   "p99Ms": 0.053302,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.0386,
+   "p99Ms": 0.047602,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 0,
+   "medianMs": 0.0275,
+   "p99Ms": 0.034001,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 11,
+   "medianMs": 0.05815,
+   "p99Ms": 0.080201,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 11,
+   "medianMs": 0.0775,
+   "p99Ms": 0.095416,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "arena",
+   "fighters": 120,
+   "workers": 11,
+   "medianMs": 0.0649,
+   "p99Ms": 0.078002,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.18625,
+   "p99Ms": 0.212803,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.106,
+   "p99Ms": 0.1281,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.091,
+   "p99Ms": 0.108902,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.0942,
+   "p99Ms": 0.121505,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.1114,
+   "p99Ms": 0.132515,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.0889,
+   "p99Ms": 0.106902,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 0,
+   "medianMs": 1.2462,
+   "p99Ms": 1.326741,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 0,
+   "medianMs": 0.5697,
+   "p99Ms": 0.649107,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 0,
+   "medianMs": 0.6108,
+   "p99Ms": 0.666403,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 11,
+   "medianMs": 0.2868,
+   "p99Ms": 0.339316,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 11,
+   "medianMs": 0.1856,
+   "p99Ms": 0.219223,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "raid",
+   "fighters": 2000,
+   "workers": 11,
+   "medianMs": 0.19225,
+   "p99Ms": 0.229206,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 5.6013,
+   "p99Ms": 6.419649,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 1.9911,
+   "p99Ms": 2.392943,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 2.15915,
+   "p99Ms": 2.481114,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "automatic",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 0.95025,
+   "p99Ms": 1.142753,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 0.49145,
+   "p99Ms": 0.61271,
+   "managedBytes": 0
+  },
+  {
+   "mode": "back to back",
+   "route": "fused-exact",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 0.47735,
+   "p99Ms": 0.579077,
+   "managedBytes": 0
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0386,
+   "p99Ms": 0.0678
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.0806,
+   "p99Ms": 0.3097
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0485,
+   "p99Ms": 0.1142
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.09075,
+   "p99Ms": 0.176836
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 0,
+   "medianMs": 0.0476,
+   "p99Ms": 0.07973
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "duel",
+   "fighters": 2,
+   "workers": 11,
+   "medianMs": 0.0928,
+   "p99Ms": 0.208511
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.0657,
+   "p99Ms": 0.1155
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.1027,
+   "p99Ms": 0.185493
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.06325,
+   "p99Ms": 0.111015
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.1062,
+   "p99Ms": 0.2277
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 0,
+   "medianMs": 0.05575,
+   "p99Ms": 0.106407
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "pack",
+   "fighters": 24,
+   "workers": 11,
+   "medianMs": 0.0945,
+   "p99Ms": 0.1891
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.44885,
+   "p99Ms": 0.635319
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.20385,
+   "p99Ms": 0.316694
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.28275,
+   "p99Ms": 0.394665
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.21485,
+   "p99Ms": 0.368804
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 0,
+   "medianMs": 0.277,
+   "p99Ms": 0.386714
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "horde",
+   "fighters": 500,
+   "workers": 11,
+   "medianMs": 0.1951,
+   "p99Ms": 0.376933
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 6.3047,
+   "p99Ms": 7.585295
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "automatic",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 1.2515,
+   "p99Ms": 1.620418
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 2.81685,
+   "p99Ms": 3.7806
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 0.71065,
+   "p99Ms": 0.979824
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 0,
+   "medianMs": 2.9619,
+   "p99Ms": 4.424452
+  },
+  {
+   "mode": "60 steps a second",
+   "route": "fused-exact",
+   "shape": "battle",
+   "fighters": 10000,
+   "workers": 11,
+   "medianMs": 0.71125,
+   "p99Ms": 1.009098
+  }
+ ],
+ "net": {
+  "host": ".NET 10.0.15",
+  "rows": [
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.0022,
+    "p99Ms": 0.0036
+   },
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.0097,
+    "p99Ms": 0.020812999999999988
+   },
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "arena",
+    "fighters": 120,
+    "workers": 1,
+    "medianMs": 0.0386,
+    "p99Ms": 0.07001299999999999
+   },
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.15255,
+    "p99Ms": 0.23223399999999997
+   },
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "raid",
+    "fighters": 2000,
+    "workers": 1,
+    "medianMs": 0.6959,
+    "p99Ms": 0.827421
+   },
+   {
+    "mode": "back to back",
+    "route": "automatic",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 2.10065,
+    "p99Ms": 2.433271
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.0033,
+    "p99Ms": 0.0052
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.0033,
+    "p99Ms": 0.005300999999999999
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.0077,
+    "p99Ms": 0.019502
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.0078,
+    "p99Ms": 0.019
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "arena",
+    "fighters": 120,
+    "workers": 1,
+    "medianMs": 0.0285,
+    "p99Ms": 0.051004
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "arena",
+    "fighters": 120,
+    "workers": 1,
+    "medianMs": 0.05275,
+    "p99Ms": 0.080704
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.10105,
+    "p99Ms": 0.173809
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.2111,
+    "p99Ms": 0.332908
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "raid",
+    "fighters": 2000,
+    "workers": 1,
+    "medianMs": 0.34025,
+    "p99Ms": 0.425911
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "raid",
+    "fighters": 2000,
+    "workers": 1,
+    "medianMs": 1.6269,
+    "p99Ms": 1.825032
+   },
+   {
+    "mode": "back to back",
+    "route": "fused",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 0.9876,
+    "p99Ms": 1.165414
+   },
+   {
+    "mode": "back to back",
+    "route": "fused-exact",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 4.6801,
+    "p99Ms": 5.230862
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "automatic",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.0328,
+    "p99Ms": 0.043404
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "automatic",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.04755,
+    "p99Ms": 0.078103
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "automatic",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.26725,
+    "p99Ms": 0.374316
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "automatic",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 2.56735,
+    "p99Ms": 2.974324
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.0303,
+    "p99Ms": 0.041402
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused-exact",
+    "shape": "duel",
+    "fighters": 2,
+    "workers": 1,
+    "medianMs": 0.03,
+    "p99Ms": 0.041201
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.0408,
+    "p99Ms": 0.073501
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused-exact",
+    "shape": "pack",
+    "fighters": 24,
+    "workers": 1,
+    "medianMs": 0.0386,
+    "p99Ms": 0.073008
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.21855,
+    "p99Ms": 0.316011
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused-exact",
+    "shape": "horde",
+    "fighters": 500,
+    "workers": 1,
+    "medianMs": 0.43205,
+    "p99Ms": 0.54931
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 1.43055,
+    "p99Ms": 1.6558649999999997
+   },
+   {
+    "mode": "60 steps a second",
+    "route": "fused-exact",
+    "shape": "battle",
+    "fighters": 10000,
+    "workers": 1,
+    "medianMs": 5.1598,
+    "p99Ms": 5.756249999999999
+   }
+  ]
+ }
+}

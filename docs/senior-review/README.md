@@ -33,6 +33,6 @@ In November 2026 an outside developer was asked whether tl 4.0 should be replace
 
 The plan kept the layout of 4.0 and expected 1.6x on the tick at most. Later work went another way: the packed engine (#758, 23 December 2026) stores a playback as two bytes against a shared clock and reads values from tables built per library. The plan also allowed no more than 520,000 bytes of source; the owner has since raised the limit to 715,000 (#747).
 
-- Current speed, memory and slower cases: [Performance](../perf-progress.md)
+- Current speed, memory and slower cases: [Performance and memory](../performance.md)
 - Current layout and rules: [Playback control](../playback-control.md)
 - One engine for .NET and Unity, which takes up the idea of 7a: #759
