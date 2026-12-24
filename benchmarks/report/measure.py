@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
-ENGINE = ("src", "extensions/Tl.Rewind", "extensions/Tl.OnDemand")
+ENGINE = ("src/*.cs", "extensions/Tl.Rewind/*.cs", "extensions/Tl.OnDemand/*.cs")
 SHAPES = "10000x4,10000x40,50000x100,1000000x1,1000000x4"
 FIGHTS = "duel,pack,arena,horde,raid,battle"
 
@@ -30,13 +30,18 @@ def cpu():
     return platform.processor() or platform.machine()
 
 
+def engine():
+    main = text("git", "merge-base", "HEAD", "origin/main")
+    return main if not text("git", "diff", "--name-only", main, "HEAD", "--", *ENGINE) else text("git", "rev-parse", "HEAD")
+
+
 def machine(name):
     changed = text("git", "status", "--porcelain", "--", *ENGINE)
     if changed:
         sys.exit("The engine has changes that are not committed, so its version has no name:\n" + changed)
     system = platform.freedesktop_os_release()["PRETTY_NAME"] if sys.platform == "linux" else platform.platform()
     return {
-        "engine": text("git", "log", "-1", "--format=%H", "--", *ENGINE),
+        "engine": engine(),
         "date": date.today().isoformat(),
         "machine": name or f"{os.cpu_count()}-core {cpu()}",
         "cpu": cpu(),
