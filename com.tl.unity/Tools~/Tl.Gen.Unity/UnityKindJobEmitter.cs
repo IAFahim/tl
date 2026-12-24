@@ -33,18 +33,18 @@ namespace Tl.Gen.Unity
         static void EmitColumnHandles(StringBuilder writer, UnitySystemModel model, UnityColumn column, string extraAttributes = "")
         {
             var attributes = (column.ReadOnly ? "[ReadOnly] " : "") + extraAttributes;
-            W(writer, attributes + "public ComponentTypeHandle<" + PublicColumnType(model, column) + "> " + column.Name + "Handle;");
+            W(writer, attributes + "public ComponentTypeHandle<" + PublicColumnType(model, column) + "> " + column.Handle + "Handle;");
             if (HasWrapperFallback(model, column))
-                W(writer, attributes + "internal ComponentTypeHandle<" + column.ElementTypeName + "> " + column.Name + "DirectHandle;");
+                W(writer, attributes + "internal ComponentTypeHandle<" + column.ElementTypeName + "> " + column.Handle + "DirectHandle;");
         }
 
         static string ColumnPointer(UnitySystemModel model, UnityColumn column, string chunk)
         {
-            var handle = column.Name + "Handle";
+            var handle = column.Handle + "Handle";
             var ptr = "(" + column.ElementTypeName + "*)" + chunk + ".GetComponentDataPtr" + (column.ReadOnly ? "RO" : "RW");
             if (!HasWrapperFallback(model, column))
                 return ptr + "(ref " + handle + ")";
-            return "(" + chunk + ".Has(ref " + handle + ") ? " + ptr + "(ref " + handle + ") : " + ptr + "(ref " + column.Name + "DirectHandle))";
+            return "(" + chunk + ".Has(ref " + handle + ") ? " + ptr + "(ref " + handle + ") : " + ptr + "(ref " + column.Handle + "DirectHandle))";
         }
 
         internal static IReadOnlyList<string> ColumnsOf(UnitySystemModel model)
@@ -963,9 +963,9 @@ namespace Tl.Gen.Unity
             foreach (var column in model.Columns)
             {
                 var component = PublicColumnType(model, column);
-                handles.Add((column.Name + "Handle", "ComponentTypeHandle<" + component + ">", "GetComponentTypeHandle<" + component + ">", column.ReadOnly));
+                handles.Add((column.Handle + "Handle", "ComponentTypeHandle<" + component + ">", "GetComponentTypeHandle<" + component + ">", column.ReadOnly));
                 if (HasWrapperFallback(model, column))
-                    handles.Add((column.Name + "DirectHandle", "ComponentTypeHandle<" + column.ElementTypeName + ">", "GetComponentTypeHandle<" + column.ElementTypeName + ">", column.ReadOnly));
+                    handles.Add((column.Handle + "DirectHandle", "ComponentTypeHandle<" + column.ElementTypeName + ">", "GetComponentTypeHandle<" + column.ElementTypeName + ">", column.ReadOnly));
             }
             foreach (var evented in events)
                 handles.Add((evented.Name + "EventHandle", "BufferTypeHandle<global::Tl.Unity.TimelineEvent<" + evented.TypeName + ">>", "GetBufferTypeHandle<global::Tl.Unity.TimelineEvent<" + evented.TypeName + ">>", false));
@@ -1103,12 +1103,12 @@ namespace Tl.Gen.Unity
                     foreach (var ci in ApplyColumnIndices(shape, info.Decl.ApplyParams))
                     {
                         var col = shape.Columns[ci];
-                        var item = col.Name + "Handle = _" + col.Name + "Handle";
+                        var item = col.Handle + "Handle = _" + col.Handle + "Handle";
                         pArgs.Add(item);
                         fArgs.Add(item);
                         if (HasWrapperFallback(model, col))
                         {
-                            var direct = col.Name + "DirectHandle = _" + col.Name + "DirectHandle";
+                            var direct = col.Handle + "DirectHandle = _" + col.Handle + "DirectHandle";
                             pArgs.Add(direct);
                             fArgs.Add(direct);
                         }

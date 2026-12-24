@@ -41,7 +41,7 @@ namespace Tl.Gen.Unity
                 writer.Append(column.ReadOnly ? "[ReadOnly] public ComponentTypeHandle<" : "public ComponentTypeHandle<");
                 writer.Append(WrapperName(model, column));
                 writer.Append("> ");
-                writer.Append(column.Name);
+                writer.Append(column.Handle);
                 writer.Append("Handle;\n");
             }
             writer.Append("public unsafe void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)\n{\n");
@@ -62,7 +62,7 @@ namespace Tl.Gen.Unity
             writer.Append("EntityQuery _query;\n");
             writer.Append("BufferTypeHandle<global::Tl.Unity.Playback> _PlaybackHandle;\n");
             foreach (var column in model.Columns)
-                writer.Append("ComponentTypeHandle<").Append(WrapperName(model, column)).Append("> _").Append(column.Name).Append("Handle;\n");
+                writer.Append("ComponentTypeHandle<").Append(WrapperName(model, column)).Append("> _").Append(column.Handle).Append("Handle;\n");
             writer.Append("public static ").Append(name).Append(" Create(ref SystemState state)\n{\n");
             writer.Append("var jobs = default(").Append(name).Append(");\n");
             writer.Append("var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();\n");
@@ -72,7 +72,7 @@ namespace Tl.Gen.Unity
             writer.Append("builder.Dispose();\n");
             writer.Append("jobs._PlaybackHandle = state.GetBufferTypeHandle<global::Tl.Unity.Playback>(true);\n");
             foreach (var column in model.Columns)
-                writer.Append("jobs._").Append(column.Name).Append("Handle = state.GetComponentTypeHandle<").Append(WrapperName(model, column)).Append(">(").Append(column.ReadOnly ? "true" : "false").Append(");\n");
+                writer.Append("jobs._").Append(column.Handle).Append("Handle = state.GetComponentTypeHandle<").Append(WrapperName(model, column)).Append(">(").Append(column.ReadOnly ? "true" : "false").Append(");\n");
             writer.Append("return jobs;\n}\n");
             writer.Append("public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view");
             foreach (var context in model.Contexts)
@@ -80,10 +80,10 @@ namespace Tl.Gen.Unity
             writer.Append(", JobHandle dependsOn)\n{\n");
             writer.Append("_PlaybackHandle.Update(ref state);\n");
             foreach (var column in model.Columns)
-                writer.Append("_").Append(column.Name).Append("Handle.Update(ref state);\n");
+                writer.Append("_").Append(column.Handle).Append("Handle.Update(ref state);\n");
             writer.Append("var job = new ").Append(name).Append("ChunkJob { View = view, PlaybackHandle = _PlaybackHandle");
             foreach (var column in model.Columns)
-                writer.Append(", ").Append(column.Name).Append("Handle = _").Append(column.Name).Append("Handle");
+                writer.Append(", ").Append(column.Handle).Append("Handle = _").Append(column.Handle).Append("Handle");
             writer.Append(" };\n");
             writer.Append("return job.ScheduleParallel(_query, dependsOn);\n");
             writer.Append("}\n}\n}\n}\n");

@@ -30,6 +30,8 @@ namespace Tl.Gen.Unity
         public readonly string ElementTypeName;
         public readonly bool ReadOnly;
         public readonly bool Direct;
+
+        internal string Handle => Name is "Playback" or "Clock" or "Crossing" or "Provenance" or "Playing" or "ParamRow" or "DenseChunk" or "Entity" ? Name + "Column" : Name;
     }
 
     public sealed class UnityContext

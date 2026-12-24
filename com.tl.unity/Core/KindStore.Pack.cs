@@ -37,10 +37,10 @@ public sealed unsafe partial class KindStore
     PackSide* _sides;
     ulong* _packed, _unpacked, _tries;
     ulong** _allowed;
-    bool _mixes, _mixing, _deep, _waited, _plain;
+    bool _mixes, _mixing, _deep, _waited;
     int _packEpoch = -1, _valuesEpoch;
     static long _serials;
-    int _packStep, _packTurned, _packLead, _packFresh, _counts;
+    int _packStep, _packTurned, _packLead, _counts;
     ulong _packLive, _packOwed, _packFirst, _packLater, _packKeep;
     int* _packFrom;
     byte* _kept;
@@ -214,7 +214,6 @@ public sealed unsafe partial class KindStore
 
     void Retry()
     {
-        _packFresh = _packStep + 32;
         if (_tries != null) new Span<ulong>(_tries, _players.PlayingWords).Fill(~0ul);
     }
 
@@ -369,7 +368,7 @@ public sealed unsafe partial class KindStore
         for (var i = 0; i < hits.Count;)
         {
             var row = hits.Items[i].Entity;
-            var old = (int)table->Length[row];
+            var old = table->LengthOf(row);
             for (var first = i; i < hits.Count && hits.Items[i].Entity == hits.Items[first].Entity; i++)
             {
                 var firing = Firing(null, hits.Items[i].Cell);
@@ -377,15 +376,15 @@ public sealed unsafe partial class KindStore
                 {
                     var entry = table->Append(row);
                     *entry = new() { Flags = KindEntryFlags.Pulse, Timeline = firing.Timeline, Slot = (byte)hits.Items[i].Slot, Step = (ushort)(values->Origin[n] >> 16), Feeder = (byte)values->Origin[n] };
-                    table->SetProvenance(row, table->Length[row] - 1, new KindProvenance(firing.Tick, firing.Direction, hits.Items[i].Substep));
+                    table->SetProvenance(row, table->LengthOf(row) - 1, new KindProvenance(firing.Tick, firing.Direction, hits.Items[i].Substep));
                     if (table->Grouped) *(ushort*)((byte*)entry + KindEntry.Bytes) = (ushort)kind;
                 }
             }
-            int all = table->Length[row], kept = table->Deferred[row], late = old - kept;
+            int all = table->LengthOf(row), kept = table->DeferredOf(row), late = old - kept;
             for (var n = 0; n < late; n++) table->Append(row);
             for (var n = 0; n < late; n++) table->CopyEntry(row, kept + n, all + n);
             for (var n = kept; late != 0 && n < all; n++) table->CopyEntry(row, late + n, n);
-            table->Length[row] = (ushort)all;
+            table->Keep(row, all);
         }
         _slowPulseMask |= 1ul << kind;
     }
@@ -404,7 +403,7 @@ public sealed unsafe partial class KindStore
 
     bool PackBegin()
     {
-        if (_plain || !DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
+        if (!DenseEnabled || !PulseHitsEnabled || !SpanValuesEnabled)
         {
             Unpack();
             _packLive = _packLists = 0;
@@ -518,7 +517,6 @@ public sealed unsafe partial class KindStore
     void Repack(int step, int first, int end)
     {
         var to = (ushort)(_players.DenseClock + _packLead);
-        var rest = _packStep - _packFresh > 0 ? 255 : 31;
         for (var w = first; w < end; w++)
         {
             var c = _chunks + w;
@@ -537,9 +535,6 @@ public sealed unsafe partial class KindStore
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
                 todo |= d->Fixed & packed;
             }
-            if ((_packStep - w & rest) == 0 && packed != 0 && packed == _players.PlayingBits[w])
-                for (var k = 0; k < _kindCount; k++)
-                    if (_owner[k] == k && RowsAreEntities(k)) _tables[k]->Trim(w);
             if (todo == 0) continue;
             if (_players.Stirred != null) _players.Stirred[w] |= todo;
             for (var bits = todo; bits != 0; bits &= bits - 1)

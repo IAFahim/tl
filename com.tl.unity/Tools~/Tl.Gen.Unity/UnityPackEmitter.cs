@@ -44,8 +44,8 @@ namespace Tl.Gen.Unity
             {
                 var column = shape.Columns[c];
                 checks.Add(HasWrapperFallback(model, column)
-                    ? "(chunk.Has(ref " + column.Name + "Handle) || chunk.Has(ref " + column.Name + "DirectHandle))"
-                    : "chunk.Has(ref " + column.Name + "Handle)");
+                    ? "(chunk.Has(ref " + column.Handle + "Handle) || chunk.Has(ref " + column.Handle + "DirectHandle))"
+                    : "chunk.Has(ref " + column.Handle + "Handle)");
             }
             return checks.Count == 1 && checks[0][0] == '(' ? checks[0] : "(" + string.Join(" && ", checks) + ")";
         }

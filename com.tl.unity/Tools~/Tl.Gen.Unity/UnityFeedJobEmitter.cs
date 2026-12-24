@@ -86,7 +86,7 @@ namespace Tl.Gen.Unity
             W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;");
             for (var i = 0; i < shape.Columns.Count; i++)
                 if (shape.UsedColumns[i])
-                    W(writer, "[ReadOnly] public ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + "> " + shape.Columns[i].Name + "Handle;");
+                    W(writer, "[ReadOnly] public ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + "> " + shape.Columns[i].Handle + "Handle;");
             foreach (var context in model.Contexts)
                 W(writer, "public " + context.TypeName + " " + context.Name + ";");
             foreach (var kind in kinds)
@@ -101,7 +101,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);");
             for (var i = 0; i < shape.Columns.Count; i++)
                 if (shape.UsedColumns[i])
-                    W(writer, "var __c" + i + " = (" + shape.Columns[i].ElementTypeName + "*)chunk.GetRequiredComponentDataPtrRO(ref " + shape.Columns[i].Name + "Handle);");
+                    W(writer, "var __c" + i + " = (" + shape.Columns[i].ElementTypeName + "*)chunk.GetRequiredComponentDataPtrRO(ref " + shape.Columns[i].Handle + "Handle);");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "Feed_" + k + "(chunk, __playbacks" + ColumnArgs(shape, false) + ");");
             W(writer, "}");
@@ -130,7 +130,7 @@ namespace Tl.Gen.Unity
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
             for (var i = 0; i < shape.Columns.Count; i++)
                 if (shape.UsedColumns[i])
-                    handles.Add((shape.Columns[i].Name + "Handle", "ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", "GetComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", true));
+                    handles.Add((shape.Columns[i].Handle + "Handle", "ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", "GetComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", true));
             foreach (var kind in kinds)
             {
                 handles.Add((kind.Name + "EntryHandle", "BufferTypeHandle<" + kind.Entry + ">", "GetBufferTypeHandle<" + kind.Entry + ">", false));
