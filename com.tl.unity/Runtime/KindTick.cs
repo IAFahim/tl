@@ -731,20 +731,19 @@ namespace Tl.Unity
             for (var word = 0; word < 2; word++)
             {
                 var rows = word == 0 ? plays.ULong0 : plays.ULong1;
-                var free = word == 0 ? ~pending.ULong0 : ~pending.ULong1;
                 var packed = seat >= 0 ? Pack->Blocks.Packed[2 * seat + word] : 0ul;
-                for (var bits = packed & ~(rows & free); bits != 0; bits &= bits - 1)
+                for (var bits = packed & ~rows; bits != 0; bits &= bits - 1)
                 {
                     var row = (word << 6) + global::Unity.Mathematics.math.tzcnt(bits);
                     Leave(ref ctx, seat, row);
                     Unpack(playbacks[row], horizons, row);
                 }
                 var fits = 0ul;
-                for (var bits = rows & ~(packed & free); bits != 0; bits &= bits - 1)
+                for (var bits = rows & ~packed; bits != 0; bits &= bits - 1)
                 {
                     var row = (word << 6) + global::Unity.Mathematics.math.tzcnt(bits);
                     if (ctx.CopiesRO != null && ctx.CopiesRO[row].Copies != 0) ctx.Sampled(row, 0);
-                    if (ready && (free & bits & (0ul - bits)) != 0 && Fits((global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr(), playbacks[row].Length)) fits |= bits & (0ul - bits);
+                    if (ready && Fits((global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr(), playbacks[row].Length)) fits |= bits & (0ul - bits);
                 }
                 tries = word == 0 ? new v128(fits, 0ul) : new v128(tries.ULong0, fits);
             }
@@ -760,7 +759,7 @@ namespace Tl.Unity
                     blocks.Stirred[at + word] = 0;
                 }
                 blocks.Repack(Host(ref ctx, seat), StepDir, at, at + 2);
-                done = new v128(Finish(in tables, ref ctx, ref sink, seat, 0, held.ULong0, holds, pulses, anyClosed, horizons), Finish(in tables, ref ctx, ref sink, seat, 1, held.ULong1, holds, pulses, anyClosed, horizons));
+                done = new v128(Finish(in tables, ref ctx, ref sink, seat, 0, held.ULong0, pending.ULong0, holds, pulses, anyClosed, horizons), Finish(in tables, ref ctx, ref sink, seat, 1, held.ULong1, pending.ULong1, holds, pulses, anyClosed, horizons));
                 var kept = Pack->Seats + seat;
                 kept->Known = true;
                 kept->Seen = DenseTo;
@@ -778,7 +777,7 @@ namespace Tl.Unity
         }
 
         [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-        ulong Finish(in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, int seat, int word, ulong held, ulong holds, ulong pulses, bool anyClosed, byte* horizons)
+        ulong Finish(in global::Tl.KindTables tables, ref KindCursor ctx, ref UnityPulseSink sink, int seat, int word, ulong held, ulong waits, ulong holds, ulong pulses, bool anyClosed, byte* horizons)
         {
             ref var blocks = ref Pack->Blocks;
             var host = Host(ref ctx, seat);
@@ -788,16 +787,18 @@ namespace Tl.Unity
             var before = word == 0 ? Pack->Seats[seat].Exact0 : Pack->Seats[seat].Exact1;
             if (blocks.Turned == blocks.Step) stirred |= packed;
             var copy = stackalloc global::Tl.Playback[KindDense.MaxSlots];
-            for (var bits = stirred | packed & (tells | held | before); bits != 0; bits &= bits - 1)
+            for (var bits = stirred | packed & (tells | held | waits | before); bits != 0; bits &= bits - 1)
             {
                 var bit = bits & (0ul - bits);
                 var row = (word << 6) + global::Unity.Mathematics.math.tzcnt(bits);
                 var slots = host.SlotsOf(host.First + row);
                 var n = host.CountOf(host.First + row);
-                var rated = false;
+                var fits = true;
                 for (var i = 0; i < n; i++)
+                {
                     if (slots[i].Rate == 0) slots[i].Phase = 0;
-                    else rated = true;
+                    fits &= Stays(slots + i);
+                }
                 if ((packed & bit) == 0)
                 {
                     if ((blocks.Playing[at] & bit) != 0) continue;
@@ -807,7 +808,7 @@ namespace Tl.Unity
                 }
                 if (horizons != null) horizons[row] = 0;
                 var fresh = (stirred & bit) != 0;
-                if (fresh && rated)
+                if (fresh && !fits)
                 {
                     Leave(ref ctx, seat, row);
                     Speak(in tables, ref ctx, ref sink, row, slots, n, anyClosed);
@@ -816,15 +817,19 @@ namespace Tl.Unity
                 for (var i = 0; fresh && i < n; i++)
                     if (global::Tl.KindBlocks.Shows(slots + i)) slots[i].Tick = Pack->PhaseOf(host.First + row, i, slots + i);
                 slots->Phase = DenseSlots.Marker;
-                if ((tells & bit) == 0 && ((held & bit) == 0 || !Meets(slots, n, holds, ClockTo))) continue;
-                DenseSlots.Read(Space, ClockTo, slots, n, copy);
-                Speak(in tables, ref ctx, ref sink, row, copy, n, anyClosed);
+                var speaks = (tells & bit) != 0 || (held & bit) != 0 && Meets(slots, n, holds, ClockTo) || (waits & bit) != 0 && Meets(slots, n, pulses, ClockTo);
+                if (speaks)
+                {
+                    DenseSlots.Read(Space, ClockTo, slots, n, copy);
+                    Speak(in tables, ref ctx, ref sink, row, copy, n, anyClosed);
+                }
+                else if ((waits & bit) == 0) continue;
                 if (ctx.HasEntries(row, ~pulses))
                 {
                     Leave(ref ctx, seat, row);
                     DenseSlots.Settle(Space, slots, n, ClockTo);
                 }
-                else if (Meets(slots, n, pulses, ClockTo))
+                else if (speaks && Meets(slots, n, pulses, ClockTo))
                 {
                     slots->Phase |= DenseSlots.ExactPulses;
                     exact |= bit;
@@ -857,9 +862,11 @@ namespace Tl.Unity
             if (n == 0 || n > KindDense.MaxSlots) return false;
             ref var pack = ref Pack->Pack;
             for (var i = 0; i < n; i++)
-                if (slots[i].Timeline != 0 && (slots[i].Rate != 0 || slots[i].Timeline > pack.Timelines || slots[i].Tick >= pack.Duration[slots[i].Timeline - 1])) return false;
+                if (slots[i].Timeline != 0 && (!Stays(slots + i) || slots[i].Timeline > pack.Timelines || slots[i].Tick >= pack.Duration[slots[i].Timeline - 1])) return false;
             return true;
         }
+
+        static bool Stays(global::Tl.Playback* s) => s->Timeline == 0 || s->Rate == 0 && ((s->Flags & global::Tl.PlaybackFlags.Paused) == 0 || !global::Tl.KindScore.Listed(s->Flags));
 
         void Loosen(global::Tl.Playback* raw, int n)
         {

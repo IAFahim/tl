@@ -73,6 +73,8 @@ failed = [case for case in tree.parse(sys.argv[1]).iter("test-case") if case.get
 for case in failed[:40]:
     text = " / ".join(line.strip() for tag in ("message", "stack-trace") for line in (case.findtext("failure/" + tag) or "").splitlines() if line.strip())
     print("failed:", case.get("fullname"), "::", text[:600])
+for case in failed[40:]:
+    print("failed:", case.get("fullname"))
 ' "$xml" >&2
     grep -E 'error CS|error BC[0-9]+|Failed|Exception' "$log" | sort -u | head -20 >&2
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi

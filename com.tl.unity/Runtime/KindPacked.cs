@@ -199,7 +199,12 @@ namespace Tl.Unity
             }
             Sweep = moved;
             Sequence = sequence;
-            if (Tables == null || Blocks.Chunks == null) return;
+            if (Tables == null) return;
+            if (Blocks.Chunks == null)
+            {
+                Pack.Return(clock + (stays ? 0 : step), step < 0);
+                return;
+            }
             Blocks.Still = index.Tables;
             Blocks.Still.Handovers = handovers;
             Blocks.Tls = index.Timelines;
