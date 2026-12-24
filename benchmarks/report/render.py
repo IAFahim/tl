@@ -170,6 +170,64 @@ def fight_parts(results):
     return table(head, rows) + source(results["fight-parts"])
 
 
+TRACKS = {
+    "animation": "Animation: asks for a clip when it starts and when it ends",
+    "motion": "Root motion: a curve that adds up on every tick",
+    "impulse": "Impulse: one push when it starts",
+    "blow": "Blow: the strike that counts on every tick",
+    "window": "Input window: an event on every tick",
+    "guard": "Guard: flags on every tick",
+    "harm": "Damage over time: a number on some ticks",
+    "boon": "Buff: a change when it starts and when it ends",
+    "cost": "Cost: one payment when it starts",
+    "cue": "Sound: one event when it starts",
+    "glow": "Glow: a curve that adds up on every tick",
+    "footstep": "Footstep: a marker",
+}
+
+
+def signed(value, digits=0):
+    text = number(abs(value), digits)
+    return text if float(text.replace(",", "")) == 0 else ("+" if value > 0 else "-") + text
+
+
+def track_noise(receipt):
+    return {row["shape"]: max(abs(row["gainNsLeast"]), abs(row["gainNsMost"])) for row in receipt["rows"] if row["change"] == "same"}
+
+
+def track_table(results, change, first):
+    receipt = results["fight-tracks"]
+    noise = track_noise(receipt)
+    found = {}
+    for row in receipt["rows"]:
+        if row["change"] == change:
+            found.setdefault(row["kind"], {})[row["shape"]] = row
+    shapes, last = list(noise), list(noise)[-1]
+
+    def clear(row):
+        return row["gainNsLeast"] * row["gainNsMost"] > 0 and abs(row["gainNs"]) > noise[row["shape"]]
+
+    rows = []
+    for kind, cells in found.items():
+        row = cells[last]
+        rows.append([TRACKS[kind], number(row["playing"], 1)] + [signed(cells[shape]["gainNs"], 1) if clear(cells[shape]) else "noise" for shape in shapes] + [
+            number(abs(row["gainNs"]) / row["playing"], 1) if clear(row) else "",
+            signed((row["libraryBytes"] - row["libraryBytesBefore"]) / 1024, 1),
+            signed((row["once"] - row["onceBefore"]) / 1024),
+            signed((row["each"] - row["eachBefore"]) / row["fighters"]),
+        ])
+    head = [first, f"Such tracks playing on a fighter, {last}"] + [f"{shape}, ns per fighter" for shape in shapes] + [f"One such track that plays, {last}, ns", "Library file, KB", "Shared tables, KB", f"Per fighter, {last}, bytes"]
+    return table(head, rows)
+
+
+def fight_tracks(results):
+    receipt = results["fight-tracks"]
+    noise = track_noise(receipt)
+    steps = {row["shape"]: row["msBefore"] * 1e6 / row["fighters"] for row in receipt["rows"] if row["change"] == "same"}
+    whole = "; ".join(f"{shape} {number(steps[shape])} ns, noise {number(noise[shape], 1)} ns" for shape in noise)
+    return track_table(results, "twice", "One more track of") + "\n" + track_table(results, "without", "Leaving out") + f"\nOne step of the whole fight, per fighter: {whole}.\n" + source(receipt)
+
+
 def entity_bytes(results):
     fights = [row for row in results["fight-bytes"]["rows"] if row["scene"] in ("horde", "raid", "battle")]
     loops = [row for row in results["loops-bytes"]["rows"]]
@@ -379,6 +437,7 @@ BLOCKS = {
     "fight": fight,
     "fight-paced": fight_paced,
     "fight-parts": fight_parts,
+    "fight-tracks": fight_tracks,
     "entity-bytes": entity_bytes,
     "shared-bytes": shared_bytes,
     "fight-rollback": fight_rollback,

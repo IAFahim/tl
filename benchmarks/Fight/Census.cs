@@ -61,4 +61,16 @@ sealed unsafe class Census(FightWorld world)
         }
         return facts;
     }
+
+    public int Playing(int[] tracks)
+    {
+        var count = 0;
+        for (var e = 0; e < world.Fighters; e++)
+        {
+            var slots = world.Players.SlotsOf(e);
+            for (var i = 0; i < world.Players.SlotCountOf(e); i++)
+                if (slots[i].Timeline != 0) count += tracks[slots[i].Timeline - 1];
+        }
+        return count;
+    }
 }

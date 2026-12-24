@@ -9,7 +9,7 @@ namespace Fight;
 
 sealed record Result
 {
-    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public string Version { get; init; } = Name;
     public string Machine { get; init; } = Host.Processor;
@@ -26,6 +26,7 @@ sealed record Result
     public required int BetweenMegabytes { get; init; }
     public required int StepsPerSecond { get; init; }
     public required string Without { get; init; }
+    public required string Twice { get; init; }
     public required int Kinds { get; init; }
     public required int SlotsPerFighter { get; init; }
     public required int LibraryBytes { get; init; }
@@ -70,6 +71,46 @@ sealed record Result
     ]);
 
     static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+}
+
+sealed record TrackResult
+{
+    public string Version { get; init; } = Result.Name;
+    public string Machine { get; init; } = Host.Processor;
+    public int Processors { get; init; } = Environment.ProcessorCount;
+    public string Runtime { get; init; } = Host.Runtime;
+    public int VectorBits { get; init; } = Host.VectorBits;
+    public required string Kind { get; init; }
+    public required string Change { get; init; }
+    public required string Shape { get; init; }
+    public required int Fighters { get; init; }
+    public required int Workers { get; init; }
+    public required int Runs { get; init; }
+    public required int Steps { get; init; }
+    public required int WarmSteps { get; init; }
+    public required int BetweenMegabytes { get; init; }
+    public required int StepsPerSecond { get; init; }
+    public required int Timelines { get; init; }
+    public required int Tracks { get; init; }
+    public required double Playing { get; init; }
+    public required double Packed { get; init; }
+    public required double PackedBefore { get; init; }
+    public required int LibraryBytes { get; init; }
+    public required int LibraryBytesBefore { get; init; }
+    public required double Ms { get; init; }
+    public required double MsBefore { get; init; }
+    public required double SendMs { get; init; }
+    public required double TickMs { get; init; }
+    public required double SystemsMs { get; init; }
+    public required double GameMs { get; init; }
+
+    public string ToJson() => JsonSerializer.Serialize(this, Result.Json);
+
+    public string ToText()
+    {
+        var gained = (Ms - MsBefore) * 1e6;
+        return string.Create(CultureInfo.InvariantCulture, $"{Shape,-7}{Kind,-10}{Change,-8} {Ms:F4} ms, before {MsBefore:F4}: {gained / Fighters:+0.0;-0.0;0.0} ns per fighter{(Playing == 0 ? "" : string.Create(CultureInfo.InvariantCulture, $", {gained / Fighters / Playing:+0.0;-0.0;0.0} per playing track"))}; send {SendMs * 1e6 / Fighters:+0.0;-0.0;0.0}, tick {TickMs * 1e6 / Fighters:+0.0;-0.0;0.0}, systems {SystemsMs * 1e6 / Fighters:+0.0;-0.0;0.0}, game {GameMs * 1e6 / Fighters:+0.0;-0.0;0.0}; {Playing:F2} tracks playing per fighter, {Tracks} tracks on {Timelines} timelines, library {LibraryBytes - LibraryBytesBefore:+0;-0;0} B, packed {Packed:P1} from {PackedBefore:P1}");
+    }
 }
 
 sealed record ArmResult

@@ -12,20 +12,16 @@ static int Run(string[] args)
 {
     var mode = args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal) ? args[0] : "measure";
     var shapes = Arg("--shapes", "all") is var list && list == "all" ? Shape.All : list.Split(',').Select(Shape.Of).ToArray();
-    var without = Arg("--without", "").Split(',');
-    var options = new Options
-    {
-        Workers = Number("--workers", 1), Exact = args.Contains("--exact"),
-        WithoutHitStop = without.Contains("hitstop"), WithoutSpeed = without.Contains("speed"), WithoutHits = without.Contains("hits"),
-    };
-    var library = Library.Bake();
+    var options = Options.Of(args);
+    var library = Library.Bake(options);
     switch (mode)
     {
         case "verify": return Verify(library, shapes, options, Number("--steps", 1200));
         case "measure": return Time(library, shapes, options, Number("--runs", 5), Number("--steps", 1200), Number("--warm", 300), Number("--between", 0), Number("--pace", 0), Arg("--out", ""), Arg("--json", ""));
+        case "tracks": return EachTrack(library, shapes, options, Arg("--kinds", "all") is var names && names == "all" ? Tracks.All : Tracks.Of(names.Split(',')), Number("--runs", 5), Number("--steps", 1200), Number("--warm", 300), Number("--between", 0), Number("--pace", 0), Arg("--json", ""));
         case "export": return Export(library, shapes, options, Arg("--out", "."));
         case "trace": return Trace(library, shapes[0], options, Number("--steps", 600), Number("--show", -1));
-        default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, verify, trace and export.");
+        default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, tracks, verify, trace and export.");
     }
 
     string Arg(string name, string fallback)
@@ -61,7 +57,7 @@ static int Verify(Library library, Shape[] shapes, Options options, int steps)
 static int Time(Library library, Shape[] shapes, Options options, int runs, int steps, int warm, int between, int pace, string folder, string json)
 {
     var measure = new Measure(library, options, runs, warm, between, pace);
-    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; {(pace == 0 ? "back to back" : pace + " steps a second")}; without: {options.Left}");
+    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; {(pace == 0 ? "back to back" : pace + " steps a second")}; without: {options.Left}; twice: {options.Doubled}");
     Console.WriteLine($"{Host.Processor}; {Environment.ProcessorCount} processors; {Host.Runtime}; vectors of {Host.VectorBits} bits");
     measure.Warm(Shape.Of("horde"), 3);
     foreach (var shape in shapes)
@@ -69,6 +65,27 @@ static int Time(Library library, Shape[] shapes, Options options, int runs, int 
         var result = measure.Report(shape, steps, folder.Length == 0 ? null : folder);
         Console.WriteLine(result.ToText());
         if (json.Length != 0) File.AppendAllText(json, result.ToJson() + "\n");
+    }
+    return 0;
+}
+
+static int EachTrack(Library library, Shape[] shapes, Options options, TrackKind[] kinds, int runs, int steps, int warm, int between, int pace, string json)
+{
+    var measure = new Measure(library, options, runs, warm, between, pace);
+    var cases = new List<(string Kind, string Change, Options Options)> { ("none", "same", options) };
+    cases.AddRange(kinds.Select(k => (k.Name, "twice", options with { Twice = [.. options.Twice, k] })));
+    cases.AddRange(kinds.Where(static k => !k.Decides).Select(k => (k.Name, "without", options with { Without = [.. options.Without, k] })));
+    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; {(pace == 0 ? "back to back" : pace + " steps a second")}");
+    Console.WriteLine($"{Host.Processor}; {Environment.ProcessorCount} processors; {Host.Runtime}; vectors of {Host.VectorBits} bits");
+    measure.Warm(Shape.Of("horde"), 3);
+    foreach (var shape in shapes)
+    {
+        foreach (var (kind, change, changed) in cases)
+        {
+            var result = measure.Against(Library.Bake(changed), kind, change, shape, steps);
+            Console.WriteLine(result.ToText());
+            if (json.Length != 0) File.AppendAllText(json, result.ToJson() + "\n");
+        }
     }
     return 0;
 }
