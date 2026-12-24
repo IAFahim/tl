@@ -282,6 +282,16 @@ The output is content-stable. Tests compare it with checked-in snapshots for the
 One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, footsteps and sounds all run on timelines. At 60 steps a second a step has 16.7 ms for the whole game.
 
 <!-- measured: readme. Written by benchmarks/report/render.py, don't edit -->
+| Fight | Fighters | tl in one step | tl's memory for them | Memory to go back 1,000 steps |
+| --- | ---: | ---: | ---: | ---: |
+| `duel`: one against one | 2 | 0.007 ms | 13 KB | 674 KB |
+| `pack`: a hero against a pack | 24 | 0.009 ms | 25 KB | 1.5 MB |
+| `arena`: five brawls of heroes and minions | 120 | 0.042 ms | 144 KB | 5.8 MB |
+| `horde`: ten hordes with two heroes each | 500 | 0.133 ms | 568 KB | 19 MB |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 1.12 ms | 5.0 MB | 85 MB |
+| `battle`: five against five, a thousand times | 10,000 | 2.83 ms | 7.4 MB | 285 MB |
+
+4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `babfac92`, 2026-12-24.
 <!-- /measured -->
 
 The memory leaves out the tables that all fighters share, which are made once per library. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. The same fight in Unity, on a PC and on a phone, is not measured yet.

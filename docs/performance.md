@@ -9,16 +9,18 @@ Every table names its engine commit, machine and command. A script writes the ta
 One step of a fight in .NET on one core. Attacks, combos from input windows, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, impulses, footsteps, sounds and cooldowns all run on timelines. The time is everything tl does in the step: taking the requests of the game, moving the timelines, and running every kind and event.
 
 <!-- measured: in-short. Written by benchmarks/report/render.py, don't edit -->
-| Fight | Fighters | Timelines on each | One step | tl's memory for them | Remember one step | Memory to go back 1,000 steps | Go back 40 steps and play them again |
+| Fight | Fighters | Timelines on each | tl in one step | tl's memory for them | Remember one step | Memory to go back 1,000 steps | Go back 40 steps and play them again |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| A duel | 2 | 9.5 | 0.009 ms | 15 KB | 0.004 ms | 674 KB | 0.714 ms |
-| A hero against a pack | 24 | 5.1 | 0.022 ms | 26 KB | 0.006 ms | 1.5 MB | 1.44 ms |
-| Heroes and minions | 120 | 5.3 | 0.086 ms | 146 KB | 0.016 ms | 5.8 MB | 4.72 ms |
-| Heroes in a horde | 500 | 6.0 | 0.251 ms | 571 KB | 0.040 ms | 19 MB | 8.88 ms |
-| Ten against ten, many buffs | 2,000 | 16.7 | 1.09 ms | 5.1 MB | 0.275 ms | 85 MB | 64.6 ms |
-| Many small fights | 10,000 | 5.7 | 3.00 ms | 7.5 MB | 0.547 ms | 285 MB | 153 ms |
+| `duel`: one against one | 2 | 8.5 | 0.007 ms | 13 KB | 0.004 ms | 674 KB | 0.714 ms |
+| `pack`: a hero against a pack | 24 | 2.1 | 0.009 ms | 25 KB | 0.006 ms | 1.5 MB | 1.44 ms |
+| `arena`: five brawls of heroes and minions | 120 | 2.6 | 0.042 ms | 144 KB | 0.016 ms | 5.8 MB | 4.72 ms |
+| `horde`: ten hordes with two heroes each | 500 | 3.3 | 0.133 ms | 568 KB | 0.040 ms | 19 MB | 8.88 ms |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 13.4 | 1.12 ms | 5.0 MB | 0.275 ms | 85 MB | 64.6 ms |
+| `battle`: five against five, a thousand times | 10,000 | 3.6 | 2.83 ms | 7.4 MB | 0.547 ms | 285 MB | 153 ms |
 
-Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all` and `dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all`
+Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs; `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
+
+Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all`
 <!-- /measured -->
 
 At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 steps are 17 seconds of game. MB means 1,048,576 bytes. The memory leaves out the tables that every fighter shares. They are made once per library: [see below](#what-the-library-takes-once).
@@ -32,6 +34,16 @@ At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 s
 `benchmarks/Fight` plays whole fights with a library of eight classes. Fighters choose attacks, chain them inside input windows, hit each other, freeze in hit stop, bleed, heal, dodge, die and come back. One attack timeline holds its animation layers, root motion, the ticks on which the blade is active, input windows, a stamina cost, swing sounds and super armor. [Its README](../benchmarks/Fight/README.md) lists all of it. Sampling animation curves and simulating physics are the engine's work and are not in here. No clip in this fight reads the fighter's own components: [that costs much more](#what-makes-a-step-slower).
 
 <!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
+| Fight | Fighters | tl in one step, ms | The slowest of 100, ms | Per fighter, ns | Per playing timeline, ns | With cold caches, ms | On 4 cores, ms | With nothing packed, ms | The game's own code, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `duel`: one against one | 2 | 0.007 | 0.018 | 3,677 | 432 | 0.031 |  | 0.003 | 0.000 |
+| `pack`: a hero against a pack | 24 | 0.009 | 0.033 | 364 | 171 | 0.049 |  | 0.007 | 0.001 |
+| `arena`: five brawls of heroes and minions | 120 | 0.042 | 0.107 | 352 | 138 | 0.118 |  | 0.058 | 0.004 |
+| `horde`: ten hordes with two heroes each | 500 | 0.133 | 0.240 | 266 | 80 | 0.285 | 0.333 | 0.316 | 0.017 |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 1.12 | 1.74 | 561 | 42 | 1.16 | 0.925 | 2.67 | 0.066 |
+| `battle`: five against five, a thousand times | 10,000 | 2.83 | 4.30 | 283 | 78 | 2.94 | 2.13 | 8.93 | 0.311 |
+
+Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
 <!-- /measured -->
 
 - **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs several times more, because nothing it needs is in the cache any more. A large one costs about the same as before.
@@ -42,6 +54,15 @@ At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 s
 What costs the time, in the horde and in the battle:
 
 <!-- measured: fight-parts. Written by benchmarks/report/render.py, don't edit -->
+|  | horde, 500, ms | Packed | battle, 10,000, ms | Packed |
+| --- | ---: | ---: | ---: | ---: |
+| The whole fight | 0.133 | 89% | 2.83 | 83% |
+| Without hit stop | 0.125 | 90% | 2.17 | 93% |
+| Without fighters at another speed | 0.126 | 90% | 2.69 | 85% |
+| Without both, and without hits | 0.115 | 97% | 1.90 | 99% |
+| The whole fight, with kinds that don't use `Idle` or events | 0.098 | 94% | 2.24 | 95% |
+
+Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
 <!-- /measured -->
 
 *Packed* is the share of the fighters that tl could step in the short form. A fighter leaves it for a step when it starts or stops something or plays at another speed. While it is frozen in hit stop it stays out as long as one of its kinds has an `Idle`. The last row is the same fight written without `Idle` and without events: the game clears those columns itself before the step. If a kind only needs `Idle` to go back to zero, that is the faster way to write it.
@@ -86,17 +107,19 @@ The fights give each fighter 4 to 16 slots, which is enough for most of them. A 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Timelines playing | 4.8 | 16.0 | 4.9 | 4.0 | 40.0 | 100.0 | 1.0 | 4.0 |
 | Kinds they reach | 10 | 10 | 10 | 4 | 4 | 4 | 4 | 4 |
-| Playback slots, used or not | 72 | 326 | 65 | 32 | 320 | 800 | 8 | 32 |
+| Playback slots, used or not | 65 | 259 | 55 | 32 | 320 | 800 | 8 | 32 |
 | Positions and due ticks | 42 | 47 | 21 | 10 | 83 | 202 | 4 | 10 |
 | Values worked out ahead | 33 | 1,606 | 32 | 2 | 259 | 258 | 2 | 2 |
 | Room for pulses | 397 | 468 | 463 | 0 | 0 | 0 | 0 | 0 |
 | A fixed part per kind | 115 | 112 | 112 | 48 | 48 | 48 | 48 | 48 |
 | Other fixed parts | 22 | 21 | 21 | 17 | 17 | 17 | 17 | 17 |
 | Requests, events and pulses on their way | 490 | 109 | 77 | 0 | 0 | 0 | 0 | 0 |
-| **All of tl, per entity** | **1,170** | **2,690** | **790** | **110** | **727** | **1,326** | **79** | **109** |
+| **All of tl, per entity** | **1,163** | **2,623** | **780** | **110** | **727** | **1,326** | **79** | **109** |
 | The game's own components, not tl's | 222 | 222 | 222 | 16 | 16 | 16 | 16 | 16 |
 
-Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all` and `dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all`
+Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
+
+Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all`
 <!-- /measured -->
 
 The tool adds up every block that tl holds and compares the sum with what the system says was allocated. They differ by less than 0.5% in every column.
@@ -121,7 +144,9 @@ To guess the memory of your own game in bytes per entity, add these up:
 | The same, packed for many entities at once | 2.1 MB | 492 KB |
 | **Once per library** | **8.9 MB** | **27 MB** |
 
-Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all` and `dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all`
+Engine `babfac92`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
+
+Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all`
 <!-- /measured -->
 
 The size follows the number of timelines, their length and the number of kinds, not the number of entities. Earlier pages divided these tables by the number of entities and called the result bytes per entity. That made 10,000 entities with 40 timelines each look like 3,751 bytes per entity, which was mostly the shared tables.
@@ -261,6 +286,8 @@ Three habits make tl slower whatever you play:
 A `PlaybackTable` without a `KindStore` only moves timelines and reports events. It is not packed. With lazy ticks, the third argument of its constructor, it steps a timeline only when something happens on it. 10,000 entities play 40 loops each, on one core.
 
 <!-- measured: lazy. Written by benchmarks/report/render.py, don't edit -->
+
+Being measured.
 <!-- /measured -->
 
 Very short timelines gain nothing, because something happens on every other tick. The table notices and steps all of them. [Playback control](playback-control.md#lazy-ticks-without-kinds) has the rules.
@@ -277,6 +304,16 @@ Unity runs the same rules. Each entity holds its timelines in a `Playback` buffe
 The same synthetic loops as [in .NET](#speed-of-looping-timelines), scheduled through `TimelineJobs.Fused`. The engine is a little older than the one in the .NET tables.
 
 <!-- measured: unity-loops. Written by benchmarks/report/render.py, don't edit -->
+| Entities x timelines on each | One step, main thread only | Per entity | One step, 11 workers | Per entity |
+| --- | ---: | ---: | ---: | ---: |
+| 10,000 x 40 | 0.116 ms | 11.6 ns | 0.080 ms | 8.0 ns |
+| 20,000 x 2 | 0.168 ms | 8.4 ns | 0.121 ms | 6.0 ns |
+| 20,000 x 4 | 0.174 ms | 8.7 ns | 0.093 ms | 4.7 ns |
+| 50,000 x 100 | 0.778 ms | 15.6 ns | 0.216 ms | 4.3 ns |
+| 1,000,000 x 2 | 10.6 ms | 10.6 ns | 2.05 ms | 2.1 ns |
+| 1,000,000 x 4 | 11.5 ms | 11.5 ns | 2.21 ms | 2.2 ns |
+
+Engine `545050a1`, AMD Ryzen 5 8500G, 6 cores, Linux, tl.unity `179c0bf`, Unity 7000.0.0b2 with Burst, up to 11 workers, 2026-12-22: `TL_BENCH_ROUNDS=5 bash eng/pure-bench.sh`
 <!-- /measured -->
 
 ### Going back in time in Unity
@@ -293,7 +330,7 @@ The `TlRewind` component remembers the last ticks. This is a looping test, not a
 | 1,000,000 | 10,000 | 0 | 1.90 | 3.64 | 1.3 MB | 476 MB for 301 | 8.64 | 7.07 | 257 |
 | 1,000,000 | 50,000 | 10,000 | 12.8 | 11.4 | 12 MB | 1,615 MB for 151 | 16.9 | 11.6 | 1,285 |
 
-Engine `68219cdd`, AMD Ryzen 5 8500G, 6 cores, Windows 11, tl.unity `2f83b4f`, Unity 7000.0.0b2 with Burst, 11 workers, 2026-12-24: `Unity -batchmode -nographics -quit -executeMethod RewindBench.Bench.Run -rewindWorkers 11`
+Engine `68219cdd`, AMD Ryzen 5 8500G, 6 cores, Windows 11, tl.unity `2f83b4f`, Unity 7000.0.0b2 with Burst, up to 11 workers, 2026-12-24: `Unity -batchmode -nographics -quit -executeMethod RewindBench.Bench.Run -rewindWorkers 11`
 <!-- /measured -->
 
 The figures are the middle of three runs, and one run for a million entities. `TlRewind` adds nothing to the entities themselves. It takes about 150 bytes for each entity before the first tick, and then what each tick adds.
@@ -305,6 +342,8 @@ The speed and the memory of a fight in Unity, on a PC and on a phone, are not me
 `OnDemandTable` works a value out when you read it, instead of stepping every timeline. [On-demand values](on-demand.md#when-not-to-use-it) says when to choose it. The loops feed four kinds. `Health` is a plain sum. `Motion` is the slowest case to read, because on every tick the timeline with the highest priority sets the speed that is added.
 
 <!-- measured: on-demand. Written by benchmarks/report/render.py, don't edit -->
+
+Being measured.
 <!-- /measured -->
 
 The last two rows say when the table stops paying: from that share of the entities on, reading them on every tick takes as long as a whole tick of a `PlaybackTable`, which has every value ready.
