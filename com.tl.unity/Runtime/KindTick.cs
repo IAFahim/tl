@@ -276,28 +276,6 @@ namespace Tl.Unity
     }
 
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-    internal unsafe struct PackSpreadJob : IJob
-    {
-        [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
-        internal int Seats;
-
-        public void Execute()
-        {
-            World->Pack.Spread();
-            World->Blocks.Lead = 0;
-            for (var i = 0; i < Seats; i++) World->Refill(i);
-        }
-    }
-
-    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-    internal unsafe struct PackRefillJob : IJobParallelFor
-    {
-        [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
-
-        public void Execute(int index) => World->Refill(index);
-    }
-
-    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
     public unsafe partial struct KindTickJob : IJobChunk
     {
         [NativeDisableUnsafePtrRestriction] public KindIndex Index;
@@ -672,6 +650,7 @@ namespace Tl.Unity
                 if (((rows0 & ~enabled.ULong0) | (rows1 & ~enabled.ULong1)) != 0) return false;
             }
             if (Pack->Sweep) seat->Seen = DenseTo;
+            Pack->Refill(at);
             return true;
         }
 
@@ -766,6 +745,7 @@ namespace Tl.Unity
                 kept->Reach = ctx.Reach;
                 kept->OrderVersion = chunk.GetOrderVersion();
                 kept->PlaybackVersion = chunk.GetChangeVersion(ref PlaybackHandle);
+                Pack->Refill(seat);
             }
             for (var word = 0; word < 2; word++)
                 for (var bits = word == 0 ? plays.ULong0 & ~done.ULong0 : plays.ULong1 & ~done.ULong1; bits != 0; bits &= bits - 1)

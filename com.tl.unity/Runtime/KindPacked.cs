@@ -216,10 +216,7 @@ namespace Tl.Unity
         internal readonly ushort PhaseOf(int row, int slot, global::Tl.Playback* s)
             => (ushort)(Blocks.CellOf(row, slot) - Pack.First[(s->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? s->Timeline - 1 + Pack.Timelines : s->Timeline - 1]);
 
-        internal void Refill(int seat)
-        {
-            if (Seats[seat].Taken) Blocks.Refill(default(ChunkHost), 2 * seat, 2 * seat + 2);
-        }
+        internal void Refill(int seat) => Blocks.Refill(default(ChunkHost), 2 * seat, 2 * seat + 2);
 
         internal readonly int Find(in ArchetypeChunk chunk, in TimelineDenseChunk info)
             => info.Pool == Pool && info.Block < _capacity && Seats[info.Block].Taken && Seats[info.Block].Chunk.Equals(chunk) ? info.Block : -1;
@@ -393,7 +390,7 @@ namespace Tl.Unity
             return true;
         }
 
-        readonly bool Ready(int word) => Word >= 0 && World->Blocks.Chunks[Word + word].Live;
+        readonly bool Ready(int word) => Word >= 0 && World->Blocks.Leads(Word + word);
 
         public int Room => World->Pack.Record * ((Rows0 == 0 || Ready(0) ? 0 : 1) + (Rows1 == 0 || Ready(1) ? 0 : 1)) + 64;
 

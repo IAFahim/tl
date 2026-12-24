@@ -59,7 +59,7 @@ public sealed unsafe partial class KindStore
     [EditorBrowsable(Hide)]
     public bool Hears(int ear, int entity, int slot)
     {
-        return (_b.Pack->Spans[(nint)((ushort)_b.Pack->Ear[ear] >> 8) * _b.Pack->SpanCells + _b.Pack->Where[_b.CellOf(entity, slot)]] & _b.Pack->EarBit[ear]) != 0;
+        return (_b.Pack->Spans[(nint)((ushort)_b.Pack->Ear[ear] >> 8) * _b.Pack->SpanCells + _b.Pack->PlaceOf(_b.CellOf(entity, slot))] & _b.Pack->EarBit[ear]) != 0;
     }
 }
 

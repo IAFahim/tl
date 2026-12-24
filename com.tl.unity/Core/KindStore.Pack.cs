@@ -202,7 +202,6 @@ public sealed unsafe partial class KindStore
             _b.Unmark();
             for (var w = 0; w < words; w++) _b.Remark(Here, w);
         }
-        _b.Pack->Spread();
     }
 
     internal void Settle(int entity)
@@ -359,7 +358,6 @@ public sealed unsafe partial class KindStore
             try
             {
                 workers.Sweep(&Repack, state, ends, parts);
-                p->Spread();
                 workers.Sweep(&Refill, state, ends, parts);
             }
             finally
@@ -371,7 +369,6 @@ public sealed unsafe partial class KindStore
         else
         {
             _b.Repack(Here, step, 0, words);
-            p->Spread();
             _b.Refill(Here, 0, words);
         }
         _b.Lead = 0;

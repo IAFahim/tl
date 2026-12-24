@@ -114,7 +114,6 @@ namespace Tl.Unity
         ComponentTypeHandle<TimelineDenseChunk> _denseChunkHandle;
         ComponentTypeHandle<TimelineParamRow> _paramRowHandle;
         EntityQuery _params;
-        const int AloneSeats = 16, RefillBatch = 32;
         NativeQueue<Entity> _resets;
         NativeHashSet<Entity> _resetSet;
 
@@ -424,12 +423,6 @@ namespace Tl.Unity
                 Turning = turns,
             };
             dependency = tick.ScheduleParallel(_query, dependency);
-            if (pack != null)
-            {
-                var alone = pack->Capacity <= AloneSeats;
-                dependency = new PackSpreadJob { World = pack, Seats = alone ? pack->Capacity : 0 }.Schedule(dependency);
-                if (!alone) dependency = new PackRefillJob { World = pack }.Schedule(pack->Capacity, RefillBatch, dependency);
-            }
             if (senders->Length != 0)
             {
                 dependency = new KindResetsJob { Queue = _resets, Set = _resetSet }.Schedule(dependency);
