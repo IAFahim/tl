@@ -263,7 +263,7 @@ public static unsafe partial class PackStressHost
                 }
                 default:
                 {
-                    var run = new Tl.Generated.TlAuto_PackGame { C0_Purse = _purse.AsSpan(0, rows), C1_Heading = _heading.AsSpan(0, rows), C2_Armed = _armed.AsSpan(0, rows) };
+                    var run = new Tl.Generated.TlAuto_PackGame { Purse = _purse.AsSpan(0, rows), Heading = _heading.AsSpan(0, rows), Armed = _armed.AsSpan(0, rows) };
                     if (Workers == null) run.Run(World, Players, forward);
                     else run.Run(World, Players, forward, Workers);
                     return;

@@ -51,7 +51,7 @@ internal sealed class TestDomain
         var at = generated.IndexOf("ref partial struct TlAuto_" + id, StringComparison.Ordinal);
         Assert.True(at >= 0, "no auto system for " + id);
         var end = generated.IndexOf('}', at);
-        return Regex.Matches(generated.Substring(at, end - at), @"Span<([^>]+)> (C\d+_\w+);").Select(static m => (m.Groups[1].Value, m.Groups[2].Value)).ToArray();
+        return Regex.Matches(generated.Substring(at, end - at), @"Span<([^>]+)> (\w+);").Select(static m => (m.Groups[1].Value, m.Groups[2].Value)).ToArray();
     }
 
     public static TestDomain Build(string name, string source, string id, string hostTemplate, params MetadataReference[] extra)

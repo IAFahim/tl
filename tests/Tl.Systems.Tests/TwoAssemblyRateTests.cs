@@ -33,8 +33,8 @@ public sealed partial class TwoAssemblyTests
                     for (var g = 0; g < groups[i]; g++)
                     {
                         world.Tick(players, forward[i]);
-                        new Tl.Generated.TlAuto_Tl_Unity_PushGame { C0_Wind = wind }.Run(world, players, forward[i]);
-                        new Tl.Generated.TlAuto_Tl_Unity_PushPack { C0_Push = push }.Run(world, players, forward[i]);
+                        new Tl.Generated.TlAuto_Tl_Unity_PushGame { Wind = wind }.Run(world, players, forward[i]);
+                        new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }.Run(world, players, forward[i]);
                     }
                     var view = players.View;
                     var count = view.CountOf(0);

@@ -88,7 +88,7 @@ public sealed class CrossEntityControlTests
                 {
                     if (step == pulseStep) mend.To(0, pulse);
                     world.Tick(players);
-                    new Tl.Generated.TlAuto_Cross { C0_Health = health, E0_Cast = casts.Writer }.Run(world, players);
+                    new Tl.Generated.TlAuto_Cross { Health = health, Cast = casts.Writer }.Run(world, players);
                     var drained = casts.Drain();
                     var raised = 0;
                     for (var caster = 0; caster < rows; caster++)

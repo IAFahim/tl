@@ -125,6 +125,40 @@ public sealed unsafe class KindTableTests
         Assert.Equal(3200, table->Stats().Bytes);
     });
 
+    [Fact]
+    public void ABlockTakesThePageThatAnotherOneEmptied() => With(256, 40, p =>
+    {
+        var table = (KindTable*)p;
+        for (var row = 0; row < 64; row++) Add(table, row, 1, (ushort)row);
+        var bytes = table->Stats().Bytes;
+        for (var step = 1; step < 40; step++)
+        {
+            for (var row = 0; row < 256; row++) table->Clear(row);
+            TrimAll(table);
+            var first = 64 * (step & 3);
+            for (var row = first; row < first + 64; row++) Add(table, row, 1, (ushort)(step + row));
+            Assert.Equal(bytes, table->Stats().Bytes);
+            for (var row = first; row < first + 64; row++) Assert.Equal([(ushort)(step + row)], Steps(table, row));
+        }
+    });
+
+    [Fact]
+    public void APageFromABurstIsNotKeptForAFewEntries() => With(64, 40, p =>
+    {
+        var table = (KindTable*)p;
+        for (var row = 0; row < 64; row++) for (var n = 0; n < 7; n++) Add(table, row, 1, (ushort)row);
+        Assert.True(table->Stats().Bytes > 64 * 7 * 48);
+        for (var row = 0; row < 64; row++) table->Clear(row);
+        TrimAll(table);
+        for (var step = 0; step < 3; step++)
+        {
+            Add(table, 9, 1, 4);
+            table->Clear(9);
+            TrimAll(table);
+        }
+        Assert.InRange(table->Stats().Bytes, 0, 1000);
+    });
+
     int _step;
 
     void TrimAll(KindTable* table)
@@ -151,11 +185,10 @@ public sealed unsafe class KindTableTests
         for (var row = 0; row < 64; row++) table->Clear(row);
         TrimAll(table);
         Assert.Equal(bytes, table->Stats().Bytes);
-        Add(table, 9, 1, 4);
-        table->Clear(9);
-        TrimAll(table);
+        for (var row = 0; row < 64; row++) Add(table, row, 1, 4);
         Assert.Equal(bytes, table->Stats().Bytes);
-        for (var round = 0; round < 2 * KindTable.Rounds; round++) TrimAll(table);
+        for (var row = 0; row < 64; row++) table->Clear(row);
+        for (var round = 0; round <= 2 * KindTable.Rounds; round++) TrimAll(table);
         Assert.Equal(32, table->Stats().Bytes);
         Add(table, 9, 1, 5);
         Assert.Equal([(ushort)5], Steps(table, 9));

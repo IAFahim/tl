@@ -89,7 +89,7 @@ Any code may send any verb to any entity in the same step: the healer's cast eve
 
 ```csharp
 world.Tick(players);
-new Tl.Generated.TlAuto_Game { C0_Health = health, E0_Cast = casts.Writer }.Run(world, players);
+new Tl.Generated.TlAuto_Game { Health = health, Cast = casts.Writer }.Run(world, players);
 var drained = casts.Drain();
 for (var caster = 0; caster < players.EntityCapacity; caster++)
     foreach (var cast in drained.Of(caster))
@@ -190,9 +190,9 @@ Only what still differs, and why:
 | Packed playbacks | every entity whose playbacks fit, for all kinds with a declared or inferred `Combine` | only kinds that opt in and are scheduled through `TimelineJobs.Fused` | the .NET store packs in its own tick |
 | Pulses waiting in kind rows across a library reload | evaluated authored and admitted game pulses kept; unevaluated clip pulses kept across completed byte-identical reloads; other unevaluated pulses dropped without a count. A packed entity sped up over 1x keeps those too: its pulses are evaluated before the reload, so those from ticks no system ran on are delivered with the old library's values | kept | evaluating them needs the old library |
 
-## Migration: `4.0.0-preview.3` to `4.0.0-preview.4`
+## Migration: `4.0.0-preview.3` to `5.0.0`
 
-Ships in `4.0.0-preview.4`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs no other code change to compile. A host with its own storage does:
+Ships in `5.0.0`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs one other code change to compile: the fields of a generated system are named after their type, `Health` and `Struck` instead of `C0_Health` and `E0_Struck`. When two types share a name, both get their namespace in front. A host with its own storage needs more:
 
 - `IKindRows`: `Append` takes a `KindProvenance`, `Purge(row, slot)` has no timeline argument, `Sampled` takes a `ushort`, and `HistoryOf`, `SetHistory`, `ReserveCrossings` and `ClearSlot` are new. `Reserve` is gone.
 - `IPlaybackSlots`: `HistoryOf` and `SetHistory` are new.

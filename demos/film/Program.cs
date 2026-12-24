@@ -19,7 +19,7 @@ public static class Host
         for (var tick = 0; tick < ticks; tick++)
         {
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_FilmTl { C0_OnScreen = screen }.Run(world, players, true);
+            new Tl.Generated.TlAuto_FilmTl { OnScreen = screen }.Run(world, players, true);
             perTick[tick] = screen[0];
         }
         return perTick;

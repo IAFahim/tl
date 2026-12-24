@@ -94,7 +94,7 @@ public sealed class ForceTests
         for (var step = 0; step < steps; step++)
         {
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = states }.Run(world, players, true);
+            new Tl.Generated.TlAuto_Tl_Pack_Force { Force = states }.Run(world, players, true);
         }
         return states;
     }
@@ -112,7 +112,7 @@ public sealed class ForceTests
             if (stopBeforeLastStep && step == steps - 1) players.StopAll(0);
             var forward = step < forwardSteps;
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = states }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Force { Force = states }.Run(world, players, forward);
         }
         return states[0].Value;
     }
@@ -177,7 +177,7 @@ public sealed class ForceTests
                 }
             }
             world.Tick(players, forward);
-            new Tl.Generated.TlAuto_Tl_Pack_Force { C0_Force = states }.Run(world, players, forward);
+            new Tl.Generated.TlAuto_Tl_Pack_Force { Force = states }.Run(world, players, forward);
             var delta = GC.GetAllocatedBytesForCurrentThread() - before;
             if (step >= 100) warm += delta;
             for (var e = 0; e < rows; e++)

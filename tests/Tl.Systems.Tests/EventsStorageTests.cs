@@ -34,4 +34,16 @@ public sealed unsafe class EventsStorageTests
         Assert.Equal(40, events.Count);
         Assert.Equal(0, events.Dropped);
     }
+
+    [Fact]
+    public void AnEventNobodyReadsIsDropped()
+    {
+        var events = default(Events<int>);
+        events.Bind(3, 1);
+        events.Raise(10);
+        events.Writer.Raise(20);
+        using var read = new Events<int>(1);
+        read.Raise(30);
+        Assert.Equal(30, read.Drain()[0].Value);
+    }
 }

@@ -43,7 +43,7 @@ dotnet add package Tl.CSharp --prerelease
 dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
 ```
 
-Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
+[What a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md) says what stays the same within 5.x. Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
 
 ## Get started
 
@@ -321,11 +321,11 @@ The table below is history. It measures the removed .NET consumer path, and [the
 Two playbacks per entity cost 1.94x one playback on the same run. Committed 3.x LiveBatch baselines (per-entity medians from a different harness and row count) ship in the receipt for reference; the 4.10 gates (folded ≤1.03x, fold-fed ≤0.15x, frame ≤0.25x, four-pair ≤0.70x, 64-consumer ≤1.5x, 2-playback ≤2.2x) are decided by same-harness BenchmarkDotNet runs on the release machine, not by the ratios above. Warm allocation is 0 B on every shape and determinism is verified by identical state hashes across two full runs.
 <!-- /tl-numbers -->
 
-## Migrating 3.x → 4.0
+## Migrating 3.x → 5.0
 
-4.0.0 ships one blessed playback path with no compatibility shims. Rename or remove directly; rebake every asset (`next`, `hold`, `channel`, and marker data have no 3.x spelling).
+5.0.0 has one playback path and no compatibility shims. There is no 4.0.0: its previews became 5.0.0. Rename or remove directly; rebake every asset (`next`, `hold`, `channel`, and marker data have no 3.x spelling).
 
-| 3.x | 4.0 |
+| 3.x | 5.0 |
 |---|---|
 | `TimelineAsset.Load/Of/Dispose`, `ushort` index, `TimelineComponent` | `new TimelineWorld(library)`, `Timelines` consts or `Find`, `Reload` |
 | `Timeline<TTrack,TClip>.Apply` overloads, `ApplyChunk`, generic `Apply<TIndex,...>`, row-list and shared-clock overloads | `system.Run(world, players)` |

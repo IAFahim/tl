@@ -334,15 +334,16 @@ internal static partial class SystemReader
         var text = new StringBuilder();
         text.Append("namespace Tl.Generated\n{\n[global::Tl.TimelineSystem]\npublic ref partial struct ").Append(autoName).Append("\n{\n");
         var autoColumns = new List<(string Name, string TypeName, bool Writable)>();
+        var names = FieldNames(columns.Select(static c => c.type).Concat(autoEvents).ToList());
         for (var i = 0; i < columns.Count; i++)
         {
-            var name = "C" + i + "_" + Simple(columns[i].type);
+            var name = names[i];
             text.Append("public global::System.").Append(columns[i].writable ? "Span<" : "ReadOnlySpan<").Append(columns[i].type).Append("> ").Append(name).Append(";\n");
             autoColumns.Add((name, columns[i].type, columns[i].writable));
         }
         for (var i = 0; i < autoEvents.Count; i++)
         {
-            var name = "E" + i + "_" + Simple(autoEvents[i]);
+            var name = names[columns.Count + i];
             text.Append("public global::Tl.Events<").Append(autoEvents[i]).Append("> ").Append(name).Append(";\n");
             eventFields.Add((name, autoEvents[i], true));
         }
