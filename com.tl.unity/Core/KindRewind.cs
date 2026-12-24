@@ -20,10 +20,7 @@ public sealed unsafe partial class KindStore
         _b.Turned = _b.Step + 1;
         _packLive = _packLists = _packOwed = 0;
         for (var w = 0; w < _players.PlayingWords; w++)
-        {
-            _b.Chunks[w].Live = false;
             for (var rows = _b.Packed[w] & _b.Sides[w].Fixed; rows != 0; rows &= rows - 1) Yield((w << 6) + Tz(rows));
-        }
     }
 
     internal void Rest(PlaybackImage m)
