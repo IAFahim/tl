@@ -488,6 +488,13 @@ public static unsafe class PlaybackRules
     public static bool IsPlaying<TSlots>(ref TSlots slots, ushort timeline) where TSlots : struct, IPlaybackSlots
         => Find(ref slots, timeline) >= 0;
 
+    public static int CountOf<TSlots>(ref TSlots slots) where TSlots : struct, IPlaybackSlots
+    {
+        var playing = 0;
+        for (var i = 0; i < slots.Length; i++) if (IsLive(slots[i])) playing++;
+        return playing;
+    }
+
     public static bool Find<TSlots>(ref TSlots slots, byte channel, out Playback playback) where TSlots : struct, IPlaybackSlots
     {
         var i = FindChannel(ref slots, channel);

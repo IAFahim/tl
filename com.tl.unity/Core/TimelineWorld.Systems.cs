@@ -98,7 +98,7 @@ public sealed partial class TimelineWorld
                 var e = (int)found[k];
                 if ((players.PlayingBits[e >> 6] >> e & 1) == 0) continue;
                 var from = held;
-                players.Next[e] = (ushort)(tick + 1 + LazyTicks.Scan(players.DueOf(e), players.CountOf(e), tick, hits, ref held, (ulong)e << 16));
+                players.Next[e] = (ushort)(tick + 1 + LazyTicks.Scan(players.DueOf(e), players.SlotCountOf(e), tick, hits, ref held, (ulong)e << 16));
                 if (from == held) hits[held++] = (ulong)e << 16;
 #if NET
                 else if (Sse.IsSupported) for (var slots = players.SlotsOf(e); from < held; from++) Sse.Prefetch0(slots + (ushort)hits[from]);
@@ -126,13 +126,13 @@ public sealed partial class TimelineWorld
             var entity = (int)(hits[k] >> 16);
             var i = (ushort)hits[k];
             var slots = players.SlotsOf(entity);
-            var n = players.CountOf(entity);
+            var n = players.SlotCountOf(entity);
             if (i < n && slots[i].Timeline != 0)
             {
                 LazyTicks.Shift(slots + i, 1, tick - 1, forward);
                 var result = AdvanceSlot(players, entity, i, slots + i, timelines, count, forward);
                 if (result == Unknown) { players.Thaw(entity, i); throw Lost(i, entity); }
-                if (result == Removed) { slots = players.SlotsOf(entity); n = players.CountOf(entity); }
+                if (result == Removed) { slots = players.SlotsOf(entity); n = players.SlotCountOf(entity); }
             }
             if (i < n)
             {
@@ -155,7 +155,7 @@ public sealed partial class TimelineWorld
     unsafe void AdvanceEntity(PlaybackTable players, int entity, LibraryTimeline* timelines, int count, bool forward)
     {
         var slots = players.SlotsOf(entity);
-        var slotsCount = players.CountOf(entity);
+        var slotsCount = players.SlotCountOf(entity);
         var holds = false;
         for (var i = 0; i < slotsCount; i++)
         {
@@ -234,7 +234,7 @@ public sealed partial class TimelineWorld
             if (start.Op != RequestOp.Start || start.Timeline == 0) continue;
             var timeline = _view.Timelines + (start.Timeline - 1);
             var slots = players.SlotsOf(entity);
-            for (var s = 0; s < players.CountOf(entity); s++)
+            for (var s = 0; s < players.SlotCountOf(entity); s++)
                 if (slots[s].Timeline == start.Timeline && (slots[s].Phase & Owes) != 0 && slots[s].Tick == Clamp(start.At, timeline->Duration, timeline->Loop != 0)) Turn(ref slots[s], false);
         }
     }
@@ -259,7 +259,7 @@ public sealed partial class TimelineWorld
             for (var entity = 0; entity < players.EntityCapacity; entity++)
             {
                 var slots = players.SlotsOf(entity);
-                var count = players.CountOf(entity);
+                var count = players.SlotCountOf(entity);
                 for (var slot = 0; slot < count; slot++)
                 {
                     ref var playback = ref slots[slot];
@@ -284,7 +284,7 @@ public sealed partial class TimelineWorld
                         if (kinds != null) continue;
                         players.RemoveSlot(entity, slot);
                         slots = players.SlotsOf(entity);
-                        count = players.CountOf(entity);
+                        count = players.SlotCountOf(entity);
                     }
                 }
             }
