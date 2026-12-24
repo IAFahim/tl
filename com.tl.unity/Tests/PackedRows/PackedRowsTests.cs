@@ -64,7 +64,7 @@ namespace PackedRows
 
         static byte[] Library()
         {
-            var names = new List<string> { "glow", "halo", "gleam" };
+            var names = new List<string> { "gleam", "glow", "halo" };
             var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
             var kinds = LibraryBake.Kinds(new[] { typeof(GlowKind).Assembly });
             var parts = new List<global::Tl.LibraryPart>();
