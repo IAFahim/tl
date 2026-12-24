@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading;
 using Xunit;
 
@@ -76,7 +77,7 @@ public sealed unsafe class WorkersTests
     struct Swept
     {
         public int* Threads;
-        public int Calls, Caller, Others;
+        public int Calls, Caller, Others, Cheap;
         public bool Waits, Fails;
     }
 
@@ -87,7 +88,8 @@ public sealed unsafe class WorkersTests
         Interlocked.Increment(ref swept->Calls);
         for (var i = first; i < end; i++) Interlocked.Add(ref swept->Threads[i], thread);
         if (thread != swept->Caller) Interlocked.Increment(ref swept->Others);
-        else if (swept->Waits && chunk != 0) SpinWait.SpinUntil(() => Volatile.Read(ref swept->Others) != 0);
+        else if (swept->Waits && chunk > swept->Cheap) SpinWait.SpinUntil(() => Volatile.Read(ref swept->Others) != 0, 10000);
+        else if (swept->Cheap != 0 && chunk == swept->Cheap) Thread.Sleep(5);
         if (swept->Fails && chunk == 1) throw new InvalidOperationException("sweep");
     }
 
@@ -107,7 +109,7 @@ public sealed unsafe class WorkersTests
             new Span<int>(threads, chunks * 3).Clear();
             var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId };
             pool.Sweep(&Sweep, &swept, ends, count);
-            Assert.Equal(Math.Min(count, 2), swept.Calls);
+            Assert.Equal(count, swept.Calls);
             for (var i = 0; i < chunks * 3; i++) Assert.Equal(i < count * 3 ? swept.Caller : 0, threads[i]);
         }
     }
@@ -134,6 +136,22 @@ public sealed unsafe class WorkersTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void ASweepThatStartsCheapWakesTheOtherThreadsOnceItCosts(int cheap)
+    {
+        const int chunks = 9;
+        var ends = stackalloc int[chunks];
+        var threads = stackalloc int[chunks * 3];
+        for (var i = 0; i < chunks; i++) ends[i] = (i + 1) * 3;
+        using var pool = new TlWorkers(4) { Worth = Stopwatch.Frequency / 1000 };
+        var swept = new Swept { Threads = threads, Caller = Environment.CurrentManagedThreadId, Waits = true, Cheap = cheap };
+        pool.Sweep(&Sweep, &swept, ends, chunks);
+        Assert.Equal(chunks, swept.Calls);
+        Assert.InRange(swept.Others, 1, chunks - 1);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(long.MaxValue / 9)]
     public void ASweepThatFailsThrowsAndCanRunAgain(long worth)
@@ -152,6 +170,6 @@ public sealed unsafe class WorkersTests
         swept.Fails = false;
         swept.Calls = 0;
         pool.Sweep(&Sweep, &swept, ends, chunks);
-        Assert.Equal(worth == 0 ? chunks : 2, swept.Calls);
+        Assert.Equal(chunks, swept.Calls);
     }
 }

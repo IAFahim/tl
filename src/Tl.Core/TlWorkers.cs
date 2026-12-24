@@ -60,7 +60,7 @@ public sealed unsafe class TlWorkers : IDisposable
     public void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks) => Run(body, state, ends, chunks, false);
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void Sweep(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks) => Run(body, state, ends, chunks, true);
-    void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks, bool joins)
+    void Run(delegate*<void*, int, int, int, void> body, void* state, int* ends, int chunks, bool waits)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(TlWorkers));
         if (body == null) throw new ArgumentNullException(nameof(body));
@@ -70,22 +70,14 @@ public sealed unsafe class TlWorkers : IDisposable
         _error = null; _body = body; _state = state; _ends = ends; _chunks = chunks;
         Volatile.Write(ref _left, chunks + 1);
         Volatile.Write(ref _open, chunks);
-        if (!joins) Wake(chunks);
+        if (!waits) Wake(chunks);
         var ran = 0;
         for (var from = Stopwatch.GetTimestamp(); Claim();)
         {
             var open = chunks - ++ran;
-            if (!joins || open == 0) continue;
-            if (_w > 1 && (Stopwatch.GetTimestamp() - from) * open >= Worth * ran)
-            {
-                joins = false;
-                Wake(open);
-            }
-            else if (Interlocked.CompareExchange(ref _open, 0, open) == open)
-            {
-                Do(ran, chunks - 1);
-                ran = chunks;
-            }
+            if (!waits || open == 0 || _w == 1 || (Stopwatch.GetTimestamp() - from) * open < Worth * ran) continue;
+            waits = false;
+            Wake(open);
         }
         if (Interlocked.Add(ref _left, -ran - 1) != 0) _done.Wait();
         if (_error != null) ExceptionDispatchInfo.Capture(_error).Throw();
@@ -102,16 +94,16 @@ public sealed unsafe class TlWorkers : IDisposable
             var seen = Interlocked.CompareExchange(ref _open, open - 1, open);
             if (seen == open)
             {
-                Do(_chunks - open, _chunks - open);
+                Do(_chunks - open);
                 return true;
             }
             open = seen;
         }
         return false;
     }
-    void Do(int chunk, int last)
+    void Do(int chunk)
     {
-        try { _body(_state, chunk == 0 ? 0 : _ends[chunk - 1], _ends[last], chunk); }
+        try { _body(_state, chunk == 0 ? 0 : _ends[chunk - 1], _ends[chunk], chunk); }
         catch (Exception ex) { Interlocked.CompareExchange(ref _error, ex, null); }
     }
     void WorkerLoop()
