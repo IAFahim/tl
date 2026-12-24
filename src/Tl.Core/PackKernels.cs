@@ -64,32 +64,32 @@ internal static unsafe class PackKernels
 
 #if TL_SIMD
     [MethodImpl(Inline)]
-    static Vector512<ushort> Top<T>(Vector512<ushort> best, Vector512<ushort> next, Vector512<ushort> rank)
+    static Vector512<ushort> Top<T>(Vector512<ushort> best, Vector512<ushort> next, Vector512<ushort> rank) where T : unmanaged
     {
-        if (typeof(T) == typeof(byte)) return Vector512.Max(best, next);
-        if (typeof(T) == typeof(int)) return best | next;
+        if (sizeof(T) == 1) return Vector512.Max(best, next);
+        if (sizeof(T) == 4) return best | next;
         return Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(next & rank, best & rank), next, best);
     }
 
     [MethodImpl(Inline)]
-    static Vector256<ushort> Top<T>(Vector256<ushort> best, Vector256<ushort> next, Vector256<ushort> rank)
+    static Vector256<ushort> Top<T>(Vector256<ushort> best, Vector256<ushort> next, Vector256<ushort> rank) where T : unmanaged
     {
-        if (typeof(T) == typeof(byte)) return Vector256.Max(best, next);
-        if (typeof(T) == typeof(int)) return best | next;
+        if (sizeof(T) == 1) return Vector256.Max(best, next);
+        if (sizeof(T) == 4) return best | next;
         return Vector256.ConditionalSelect(Vector256.Equals(Vector256.Max(next & rank, best & rank), next & rank), next, best);
     }
 #endif
 
     [MethodImpl(Inline)]
-    static ushort Top<T>(ushort best, ushort next, ushort rank)
+    static ushort Top<T>(ushort best, ushort next, ushort rank) where T : unmanaged
     {
-        if (typeof(T) == typeof(byte)) return Math.Max(best, next);
-        if (typeof(T) == typeof(int)) return (ushort)(best | next);
+        if (sizeof(T) == 1) return Math.Max(best, next);
+        if (sizeof(T) == 4) return (ushort)(best | next);
         return (next & rank) >= (best & rank) ? next : best;
     }
 
     [MethodImpl(Optimized)]
-    static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row)
+    static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if TL_SIMD
@@ -248,7 +248,7 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Optimized)]
-    static void Gather<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record, int lanes) where TCell : unmanaged
+    static void Gather<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record, int lanes) where T : unmanaged where TCell : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if TL_SIMD
@@ -288,7 +288,7 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Optimized)]
-    static void One<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    static void One<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where T : unmanaged where TCell : unmanaged
     {
         int a = 0, b = 0, c = 0;
         ushort best = 0;
@@ -310,7 +310,7 @@ internal static unsafe class PackKernels
     [MethodImpl(Inline)]
     static ulong Four<TCell>(TCell* cells, ushort* frame) where TCell : unmanaged
     {
-        if (typeof(TCell) == typeof(ushort))
+        if (sizeof(TCell) == 2)
         {
             var at = *(ulong*)cells;
             return frame[(ushort)at] | (ulong)frame[(ushort)(at >> 16)] << 16 | (ulong)frame[(ushort)(at >> 32)] << 32 | (ulong)frame[at >> 48] << 48;
@@ -320,7 +320,7 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Inline)]
-    static int At<TCell>(TCell* cell) where TCell : unmanaged => typeof(TCell) == typeof(ushort) ? *(ushort*)cell : *(int*)cell;
+    static int At<TCell>(TCell* cell) where TCell : unmanaged => sizeof(TCell) == 2 ? *(ushort*)cell : *(int*)cell;
 
     [MethodImpl(Optimized)]
     internal static void Gather<TCell>(TCell* cells, int columns, float* rise, float* record, int lanes) where TCell : unmanaged
@@ -463,7 +463,7 @@ internal static unsafe class PackKernels
             var at = to + (nint)i * stride;
             if (size == 8) *(long*)at = *(long*)from;
             else if (size == 4) *(int*)at = *(int*)from;
-            else Buffer.MemoryCopy(from, at, size, size);
+            else CopyValue(at, from, size);
         }
     }
 }

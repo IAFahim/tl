@@ -34,6 +34,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=netstandard2.1" Condition="'$(TlCoreTfm)' == 'netstandard2.1'" />
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" Condition="'$(TlCoreTfm)' != 'netstandard2.1'" />
+    <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=netstandard2.1" ReferenceOutputAssembly="false" Condition="'$(TlCoreTfm)' != 'netstandard2.1'" />
     <Compile Remove="Lang9/**/*.cs" />
     <Compile Include="..\Shared\DomainBaker.cs" Link="Shared\DomainBaker.cs" />
   </ItemGroup>

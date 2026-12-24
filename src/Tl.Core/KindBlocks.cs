@@ -45,7 +45,6 @@ internal unsafe struct PackSide
 internal unsafe struct KindBlocks
 {
     const int Near = 4, Histories = 16, Never = 1 << 20, AheadLoad = 12, Burst = 16;
-    internal static int Few = 16, Crowd = 64;
     internal KindPack* Pack;
     internal PackChunk* Chunks;
     internal PackSide* Sides;
@@ -70,7 +69,7 @@ internal unsafe struct KindBlocks
         (Words, _base) = (words, -1);
         var bytes = (nuint)words * (nuint)(16 + sizeof(PackChunk) + sizeof(PackSide));
         Chunks = (PackChunk*)host.Take(bytes);
-        NativeMemory.Clear(Chunks, bytes);
+        Flood((byte*)Chunks, default, (int)bytes);
         Sides = (PackSide*)(Chunks + words);
         Tries = (ulong*)(Sides + words);
         Tells = Tries + words;
@@ -100,6 +99,8 @@ internal unsafe struct KindBlocks
         (Chunks[w].Load, Chunks[w].Finite, Chunks[w].Near, Sides[w].Deep, Sides[w].Fixed, Chunks[w].Live) = (0, 0, 0, 0, 0, false);
         (Packed[w], Tries[w], Tells[w]) = (0, ~0ul, 0);
     }
+
+    internal readonly bool Recounts => _counted == Step;
 
     internal readonly bool Any()
     {
@@ -172,8 +173,8 @@ internal unsafe struct KindBlocks
                 if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
             return scratch;
         }
-        if (Pack->Wide) Gather((int*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
-        else Gather((ushort*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
+        if (Pack->Wide) Pack->Gather((int*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
+        else Pack->Gather((ushort*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
         if ((Keeps & ~lanes) == 0) return scratch;
         for (var m = Keeps; m != 0; m &= m - 1, kept += 16) PackKernels.Line((ulong*)(scratch + Tz(m) * 128), kept);
         c->Kept = Step;
@@ -195,11 +196,11 @@ internal unsafe struct KindBlocks
         var cells = d->Below + (nint)(level - 1) * c->Columns * (p->Wide ? 256 : 128);
         if (Pop(rows) > 15)
         {
-            if (p->Wide) Gather((int*)cells, c->Columns, scratch, rows);
-            else Gather((ushort*)cells, c->Columns, scratch, rows);
+            if (p->Wide) p->Gather((int*)cells, c->Columns, scratch, rows);
+            else p->Gather((ushort*)cells, c->Columns, scratch, rows);
             return scratch;
         }
-        NativeMemory.Clear(scratch, (nuint)p->Words * 512);
+        Flood((long*)scratch, default, p->Words * 64);
         Flood((float*)(scratch + p->Words * 512), -0f, 64 * p->Floats);
         Now(cells, c->Columns, scratch, rows);
         return scratch;
@@ -664,7 +665,7 @@ internal unsafe struct KindBlocks
             var d = Sides + w;
             if (packed != 0)
             {
-                if (_counted == Step) Remark(host, w);
+                if (Recounts) Remark(host, w);
                 if (Turned == Step)
                 {
                     c->Live = false;
@@ -732,33 +733,34 @@ internal unsafe struct KindBlocks
                 if (c->Window == null)
                 {
                     c->Window = (byte*)host.Take((nuint)(Ahead * p->Record));
-                    NativeMemory.Clear(c->Window, (nuint)(Ahead * p->Record));
+                    Flood((long*)c->Window, default, Ahead * p->Record / 8);
                     Interlocked.Add(ref Bytes, Ahead * (long)p->Record);
                 }
             }
             var near = c->Near & packed;
-            if (dirty != 0) Look(host, c, w, dirty, tick, dirty == packed);
+            if (dirty != 0) Look(c, dirty, tick, dirty == packed);
             if (near != 0) Now(c->Cells, c->Columns, c->Window + (nint)(Step - c->From) * p->Record, near);
         }
     }
 
     [MethodImpl(Optimized)]
-    void Look<THost>(THost host, PackChunk* c, int word, ulong rows, int tick, bool whole) where THost : struct, IPackHost
+    void Look(PackChunk* c, ulong rows, int tick, bool whole)
     {
         var p = Pack;
-        var record = p->Record;
-        var starts = stackalloc int[64 * PlaybackTable.MaxSlots];
+        int record = p->Record, columns = c->Columns;
+        var starts = stackalloc int[64 * columns];
         var counts = stackalloc int[64];
         for (var bits = rows; bits != 0; bits &= bits - 1)
         {
-            var e = Tz(bits);
-            var n = counts[e] = host.CountOf((word << 6) + e);
-            for (var i = 0; i < n; i++) starts[e * PlaybackTable.MaxSlots + i] = p->Where[Cell(c->Cells, i * 64 + e)];
+            int e = Tz(bits), n = columns;
+            while (n != 0 && Cell(c->Cells, (n - 1) * 64 + e) == Empty) n--;
+            counts[e] = n;
+            for (var i = 0; i < n; i++) starts[e * columns + i] = p->Where[Cell(c->Cells, i * 64 + e)];
         }
         var memory = stackalloc byte[64 * 8 * Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);
         var used = PackKernels.Used(rows);
-        if (whole && ~rows != 0) NativeMemory.Clear(lines, (nuint)used * 8 * Ahead);
+        if (whole && ~rows != 0) Flood((long*)lines, default, used * Ahead);
         for (var w = 0; w < p->Words; w++)
         {
             var into = c->Window + (nint)tick * record + w * 512;
@@ -766,7 +768,7 @@ internal unsafe struct KindBlocks
             {
                 var e = Tz(bits);
                 var row = (ushort*)lines + e * 4 * Ahead;
-                PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], in p->Word[w], p->Spans + (nint)w * p->SpanCells, row);
+                PackKernels.Ahead(starts + e * columns, counts[e], in p->Word[w], p->Spans + (nint)w * p->SpanCells, row);
                 if (!whole) PackKernels.Turn(row, into + e * 2, record, Ahead - tick);
             }
             if (whole) PackKernels.TurnAll((ushort*)lines, into, record, Ahead - tick, used);
@@ -778,24 +780,9 @@ internal unsafe struct KindBlocks
             for (var bits = rows; bits != 0; bits &= bits - 1)
             {
                 var e = Tz(bits);
-                PackKernels.Ahead(starts + e * PlaybackTable.MaxSlots, counts[e], p->Lifts + (nint)f * p->SpanCells, row);
+                PackKernels.Ahead(starts + e * columns, counts[e], p->Lifts + (nint)f * p->SpanCells, row);
                 for (var j = 0; j < Ahead - tick; j++) *(float*)(into + (nint)j * record + e * 4) = row[j];
             }
         }
-    }
-
-    [MethodImpl(Inline)]
-    void Gather<TCell>(TCell* cells, int columns, byte* record, ulong rows, ulong lanes = ~0ul) where TCell : unmanaged
-    {
-        var p = Pack;
-        var used = PackKernels.Used(rows);
-        for (var w = 0; w < p->Words; w++)
-        {
-            if ((lanes >> 4 * w & 15) == 0) continue;
-            if (used != 64) NativeMemory.Clear(record + w * 512, 512);
-            PackKernels.Gather(cells, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)record + w * 256, used);
-        }
-        for (var f = 0; f < p->Floats; f++)
-            if ((lanes >> 4 * p->Words + 2 * f & 3) != 0) PackKernels.Gather(cells, columns, p->Rise + (nint)f * p->Cells, (float*)(record + p->Words * 512) + f * 64, used);
     }
 }

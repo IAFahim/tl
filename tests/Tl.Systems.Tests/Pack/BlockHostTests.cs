@@ -62,7 +62,7 @@ public sealed unsafe class BlockHostTests
             Free();
             _pack = (KindPack*)NativeMemory.AllocZeroed(1, (nuint)sizeof(KindPack));
             *_pack = *source;
-            _pack->Start();
+            _pack->Start(NativeMemory.AlignedAlloc((nuint)_pack->Room, 64));
             _pack->Return(_clock, Back);
             _serial = source->Serial;
             Blocks.Open(new Host(this), _pack, _bits, Words);
@@ -71,7 +71,7 @@ public sealed unsafe class BlockHostTests
         void Free()
         {
             if (_pack == null) return;
-            _pack->Stop();
+            NativeMemory.AlignedFree(_pack->Frame);
             NativeMemory.Free(_pack);
             Blocks.Release(new Host(this));
             Blocks.Playing = _bits + Words;

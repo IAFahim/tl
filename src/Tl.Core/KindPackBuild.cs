@@ -21,8 +21,6 @@ internal unsafe struct PackBag<T> where T : unmanaged
 
     internal void Push(T item) => Items[Count++] = item;
 
-    internal void Room(int count) => Reserve(ref Items, ref _room, count, Count, count);
-
     internal void Free()
     {
         NativeMemory.AlignedFree(Items);
@@ -680,7 +678,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->SpanCells = p->SpanCells + 63 & ~63;
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
-        p->Start();
+        p->Start(NativeMemory.AlignedAlloc((nuint)p->Room, 64));
         p->Spans = Zeroed<ushort>(Max(1, p->Words * p->SpanCells));
         p->Word = Zeroed<PackWord>(Max(1, p->Words));
         Copy(_words.Items, p->Word, p->Words);

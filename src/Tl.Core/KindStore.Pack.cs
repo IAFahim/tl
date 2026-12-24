@@ -13,11 +13,12 @@ public sealed unsafe partial class KindStore
     internal ulong PackKinds = ulong.MaxValue;
     KindLanes* _shapes;
     ulong _laneKinds;
-    KindBlocks _b = new() { FewRows = KindBlocks.Few, CrowdRows = KindBlocks.Crowd };
+    KindBlocks _b = new() { FewRows = Few, CrowdRows = Crowd };
     ulong* _unpacked;
     ulong** _allowed;
     bool _mixing, _waited, _packs;
     int _packEpoch = -1, _valuesEpoch;
+    internal static int Few = 16, Crowd = 64;
     static long _serials;
     ulong _packLive, _packOwed;
     int* _packFrom;
@@ -497,23 +498,11 @@ public sealed unsafe partial class KindStore
     {
         var fired = stackalloc KindCrossing[_players.SlotCountOf(entity) + SamplesOf(entity)];
         var count = _b.Crossed(Here, entity, fired, out var cold);
+        var pulse = default(BufferPulseSink);
         for (var i = 0; i < count; i++)
         {
-            ref var at = ref fired[i];
-            var d = (at.Flags & Reverse) != 0 != step < 0 ? 1 : 0;
-            if ((at.Flags & Began) != 0)
-            {
-                var begun = at.AsPlayback();
-                KindRules.Boundary(in _t, ref _kindRows, entity, at.Slot, ref begun, 1 - 2 * d, at.Substep, false, ~_b.Pack->Pulses);
-                continue;
-            }
-            var cell = _t.PulseCell(at.Timeline - 1, at.Tick, d);
-            if (cell < 0) continue;
-            var kinds = _pulseMasks[cell] & ~_b.Pack->Pulses;
-            var fast = cold ? 0 : kinds & _t.FastPulseMask;
-            for (var m = fast; m != 0; m &= m - 1)
-                if (_tables[Tz(m)]->IsEnabled(entity)) _pulseHits[Tz(m)].Push(entity, cell, at.Slot);
-            if ((kinds & ~fast) != 0) KindRules.ApplyEventsFiltered(in _t, ref _kindRows, entity, at.Slot, at.Timeline, at.Tick, 1 - 2 * d, at.Substep, kinds & ~fast);
+            var at = fired[i].AsPlayback();
+            KindRules.Speak(in _t, ref _kindRows, entity, fired[i].Slot, ref at, step, fired[i].Substep, ~_b.Pack->Pulses, cold ? 0 : _t.FastPulseMask, ref pulse);
         }
     }
 

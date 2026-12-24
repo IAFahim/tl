@@ -273,42 +273,55 @@ internal unsafe struct KindPack
 
     readonly int From(int v, int t) => Span[(v >= Timelines != _back ? Timelines : 0) + t];
 
-    internal void Start()
-    {
-        Now = Zeroed<int>(Timelines);
-        Used = Zeroed<byte>(Timelines);
-        Cast = Zeroed<int>(2 * Timelines);
-        Marked = Zeroed<ulong>(Cells / 64);
-        Where = Zeroed<int>(Cells + Pad);
-        Frame = Zeroed<ushort>(Words * Cells + 2 * Pad);
-        Rise = Zeroed<float>(Floats * Cells + Pad);
-        Flood(Rise, -0f, Floats * Cells);
-        Few = default;
-        Runs = Whole = default;
-        Few.Room(Cells / Thin + 2 * Timelines);
-        Runs.Room(Timelines);
-        Whole.Room(2 * Timelines);
-    }
+    internal readonly nint Room => 2 * ((nint)Words * Cells + 2 * Pad) + 4 * ((nint)Floats * Cells + Cells + 2 * Pad) + Cells / 8 + 8 * (Cells / Thin + 2 * Timelines) + 25 * Timelines + 7 & ~7;
 
-    internal readonly void Stop()
+    internal void Start(void* room)
     {
-        Free4(Now, Used, Cast, Marked);
-        Free4(Where, Frame, Rise, Few.Items);
-        Free4(Runs.Items, Whole.Items);
+        Flood((long*)room, default, (int)(Room / 8));
+        Frame = (ushort*)room;
+        Rise = (float*)(Frame + (nint)Words * Cells + 2 * Pad);
+        Flood(Rise, -0f, Floats * Cells);
+        Where = (int*)(Rise + (nint)Floats * Cells + Pad);
+        Marked = (ulong*)(Where + Cells + Pad);
+        Few = new() { Items = (long*)(Marked + Cells / 64) };
+        Cast = (int*)(Few.Items + Cells / Thin + 2 * Timelines);
+        Now = Cast + 2 * Timelines;
+        Runs = new() { Items = Now + Timelines };
+        Whole = new() { Items = Runs.Items + Timelines };
+        Used = (byte*)(Whole.Items + 2 * Timelines);
     }
 
     internal static void Free(KindPack* p)
     {
         if (p == null) return;
-        p->Stop();
         Free4(p->First, p->Duration, p->Span, p->Calm);
-        Free4(p->CalmAt, p->Spans, p->Lifts);
+        Free4(p->CalmAt, p->Spans, p->Lifts, p->Frame);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
         for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
         Free4(p->Word, p->Fields, p->Kind, p->Lists);
         NativeMemory.AlignedFree(p->Ticks);
         Free4(p->Edges, p->Ear, p->EarBit, p);
+    }
+
+    internal readonly int PlaceOf(int timeline, bool reverse, int tick)
+    {
+        var last = Duration[timeline] - 1;
+        return From(reverse ? timeline + Timelines : timeline, timeline) + (reverse != _back ? last - tick : tick);
+    }
+
+    [MethodImpl(Inline)]
+    internal readonly void Gather<TCell>(TCell* cells, int columns, byte* record, ulong rows, ulong lanes = ~0ul, bool places = false) where TCell : unmanaged
+    {
+        var used = PackKernels.Used(rows);
+        for (var w = 0; w < Words; w++)
+        {
+            if ((lanes >> 4 * w & 15) == 0) continue;
+            if (used != 64) Flood((long*)(record + w * 512), default, 64);
+            PackKernels.Gather(cells, columns, in Word[w], places ? Spans + (nint)w * SpanCells : Frame + (nint)w * Cells, (ushort*)record + w * 256, used);
+        }
+        for (var f = 0; f < Floats; f++)
+            if ((lanes >> 4 * Words + 2 * f & 3) != 0) PackKernels.Gather(cells, columns, places ? Lifts + (nint)f * SpanCells : Rise + (nint)f * Cells, (float*)(record + Words * 512) + f * 64, used);
     }
 
     [MethodImpl(Inline)]
