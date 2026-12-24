@@ -30,4 +30,7 @@
 
   <Import Project="..\..\src\Tl.Gen.CSharp\build\Tl.Gen.CSharp.targets" />
 
+  <ItemGroup>
+    <Compile Include="..\Shared\SmallWorldsToo.cs" Link="Shared\SmallWorldsToo.cs" />
+  </ItemGroup>
 </Project>

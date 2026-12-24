@@ -7,7 +7,7 @@ public enum PackOp : byte
 {
     Start, Stop, StopInstance, StopChannel, StopAll, Pause, Resume, Seek, Reverse,
     PauseChannel, ResumeChannel, SeekChannel, ReverseChannel, Speed, SpeedChannel, Reset,
-    Pulse, Enable, Bind, Tune, Apply, Peek, Flip, Skip, Twice, Short, Snap, Detour, Reload, Poke,
+    Pulse, Enable, Bind, Tune, Apply, Peek, Flip, Skip, Twice, Short, Snap, Detour, Reload, Poke, Crowd,
 }
 
 public readonly record struct PackAct(PackOp Op)
@@ -43,7 +43,7 @@ public sealed record PackReference(string Name, Action<KindStore> Set);
 public sealed class PackTally
 {
     public long Steps, EntitySteps, Playing, Packed, Dense, Spilled, Back, Events, Frames, Work, Worded, Listed, Shape;
-    public readonly long[] Ops = new long[(int)PackOp.Poke + 1];
+    public readonly long[] Ops = new long[Enum.GetValues<PackOp>().Length];
     public readonly SortedSet<string> Unwritten = new(StringComparer.Ordinal), Written = new(StringComparer.Ordinal);
 
     public void Saw(string field, bool written)
@@ -77,6 +77,8 @@ public sealed class PackScript
     public int Steps { get; init; } = 1;
     public int Workers { get; init; }
     public int Limit { get; init; } = 65536;
+    public int Few { get; init; } = 1;
+    public int Crowd { get; init; } = 1;
     public int Watch { get; init; } = 1;
     public int Reach { get; init; }
     public int Mute { get; init; }
@@ -88,7 +90,7 @@ public sealed class PackScript
     internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, int? mute = null, bool? slow = null, byte? soil = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
     {
         Profile = Profile, Seed = Seed, Flavor = Flavor, Library = Library, Own = Own, Rows = rows ?? Rows, Slots = slots ?? Slots, Steps = steps ?? Steps, Workers = workers ?? Workers,
-        Limit = limit ?? Limit, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Soil = soil ?? Soil, Acts = acts ?? Acts, Without = without ?? Without,
+        Limit = limit ?? Limit, Few = Few, Crowd = Crowd, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Soil = soil ?? Soil, Acts = acts ?? Acts, Without = without ?? Without,
     };
 
     static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
@@ -96,7 +98,8 @@ public sealed class PackScript
 
     public PackReference[] References => Slow && !BindsWithinAStep ? [Plain, Slowest] : [Plain];
     bool BindsWithinAStep => Acts.Any(static act => act.Op == PackOp.Bind && act.At > 0);
-    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; };
+    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; Crowds(kinds, Few, Crowd); };
+    public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.FewRows, kinds.CrowdRows) = (few, crowd);
     public int Packed(KindStore kinds) => kinds.PackedEntities;
     public long Work(KindStore kinds) => kinds.PackWork;
 
@@ -118,6 +121,8 @@ public sealed class PackScript
         text.Append($"Same(new PackScript\n{{\n    Flavor = \"{Flavor}\", Library = {Library}, Rows = {Rows}, Slots = {Slots}, Steps = {Steps},");
         if (Workers != 0) text.Append($" Workers = {Workers},");
         if (Limit != 65536) text.Append($" Limit = {Limit},");
+        if (Few != 1) text.Append($" Few = {Few},");
+        if (Crowd != 1) text.Append($" Crowd = {Crowd},");
         if (Watch != 1) text.Append($" Watch = {Watch},");
         if (Reach != 0) text.Append($" Reach = {Reach},");
         if (Mute != 0) text.Append($" Mute = {Mute},");
@@ -148,6 +153,8 @@ public sealed class PackScript
             Steps = shape.Steps + random.Below(shape.Steps / 4),
             Workers = reach != 0 ? 0 : rows > 64 ? random.Pick([0, 0, 2, 3, 4]) : random.Pick([0, 0, 0, 2]),
             Limit = random.Pick([65536, 65536, 1024, 1]),
+            Few = rows < 32 ? 1 : (seed & 3) switch { 0 => 16, 3 => 40, _ => 1 },
+            Crowd = rows < 32 ? 1 : (seed & 7) switch { 1 or 4 => 24, 5 => 48, _ => 1 },
             Watch = random.Pick([1, 1, 3, 17]),
             Reach = reach,
             Mute = shape.Steps < 5000 && random.Chance(300) ? random.Below(1 << Systems) | random.Below(1 << Systems) : 0,
@@ -215,6 +222,7 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
     readonly PackLibrary _library = PackLibrary.Make(script.Flavor, script.Library, 0, []);
     readonly int[][] _diet = new int[script.Rows][];
     readonly int[] _recent = new int[script.Rows * Memory];
+    readonly PackRandom _crowds = PackRandom.Of("crowds " + shape.Name, script.Seed);
     int _step, _frame, _variant;
     long _order;
 
@@ -234,8 +242,19 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
             Sends(busy ? shape.Busy : shape.Quiet);
             foreach (var (op, chance) in shape.Events)
                 if (random.Chance(busy || script.Steps > 5000 ? chance : (chance + 3) / 4)) Event(op);
+            Crowds(script.Steps > 5000 ? 1 : 20);
         }
         return _acts;
+    }
+
+    void Crowds(int chance)
+    {
+        var turns = false;
+        for (var i = _acts.Count - 1; i >= 0 && _acts[i].Step == _step && !turns; i--) turns = _acts[i].Op == PackOp.Flip && _acts[i].Frame == _frame;
+        if (!_crowds.Chance(turns ? 300 : chance)) return;
+        var few = _crowds.Pick([1, 1, 16, 60, 130, 1000]);
+        Add(new(PackOp.Crowd) { A = few, B = _crowds.Pick([1, 1, 24, few, 1000]) });
+        if (_frame == 0) Later(new(PackOp.Crowd) { A = script.Few, B = script.Crowd }, _crowds.Between(1, 12));
     }
 
     void Seed()
@@ -381,6 +400,7 @@ sealed class PackWriter(PackScript script, PackProfile shape, PackRandom random)
             Sends(random.Pick([0, shape.Quiet, shape.Busy, 200]));
             foreach (var (op, _) in shape.Events)
                 if (op is not (PackOp.Detour or PackOp.Reload or PackOp.Peek or PackOp.Bind or PackOp.Tune) && random.Chance(150)) Event(op);
+            Crowds(100);
         }
         _frame = 0;
     }
