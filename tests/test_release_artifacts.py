@@ -92,13 +92,17 @@ class ReleaseArtifactTests(unittest.TestCase):
             valid = root / "valid.nupkg"
             unexpected = root / "unexpected.nupkg"
             wrong_dependency = root / "wrong-dependency.nupkg"
+            relative_link = root / "relative-link.nupkg"
             self.write_runtime_package(valid)
             self.write_runtime_package(unexpected, extra="unexpected.dll")
             self.write_runtime_package(wrong_dependency, dependency=True)
+            self.write_runtime_package(relative_link, readme=b"[docs](docs/rewind.md)")
 
             RELEASE_ARTIFACTS.verify_nupkg(valid, "Tl.Runtime", "1.2.3", "a" * 40, "refs/tags/v1.2.3")
             with self.assertRaisesRegex(ValueError, "files are"):
                 RELEASE_ARTIFACTS.verify_nupkg(unexpected, "Tl.Runtime", "1.2.3", "a" * 40, "refs/tags/v1.2.3")
+            with self.assertRaisesRegex(ValueError, "do not work on nuget.org"):
+                RELEASE_ARTIFACTS.verify_nupkg(relative_link, "Tl.Runtime", "1.2.3", "a" * 40, "refs/tags/v1.2.3")
             with self.assertRaisesRegex(ValueError, "dependency groups"):
                 RELEASE_ARTIFACTS.verify_nupkg(wrong_dependency, "Tl.Runtime", "1.2.3", "a" * 40, "refs/tags/v1.2.3")
 
@@ -117,8 +121,13 @@ class ReleaseArtifactTests(unittest.TestCase):
     def test_nuget_publish_skips_packages_already_on_nuget_org(self):
         workflow = (ROOT / ".github" / "workflows" / "publish-nuget.yml").read_text(encoding="utf-8")
         publish = workflow.split("  publish:", 1)[1]
-        self.assertEqual(4, publish.count("dotnet nuget push "))
-        self.assertEqual(4, publish.count("--skip-duplicate"))
+        self.assertEqual(7, publish.count("dotnet nuget push "))
+        self.assertEqual(7, publish.count("--skip-duplicate"))
+        for package in RELEASE_ARTIFACTS.PACKAGE_FILES:
+            self.assertIn(f'dotnet nuget push "artifacts/release/{package}.$version.nupkg"', publish)
+            self.assertIn(f'            "{package}.$version.nupkg"\n', publish)
+        for package in RELEASE_ARTIFACTS.SYMBOL_FILES:
+            self.assertIn(f'            "{package}.$version.snupkg"\n', publish)
 
     def test_artifact_workflow_checks_out_the_tag_namespace(self):
         workflow = (ROOT / ".github" / "workflows" / "release-artifacts.yml").read_text(encoding="utf-8")
@@ -175,15 +184,15 @@ class ReleaseArtifactTests(unittest.TestCase):
             archive.writestr(entry, b"same")
 
     @staticmethod
-    def write_runtime_package(path, dependency=False, extra=None):
+    def write_runtime_package(path, dependency=False, extra=None, readme=b"content"):
         dependencies = '<dependency id="Tl.Runtime" version="1.2.3" exclude="Compile"/>' if dependency else ""
-        nuspec = f"""<package><metadata><id>Tl.Runtime</id><version>1.2.3</version><repository type="git" url="https://github.com/IAFahim/tl" branch="refs/tags/v1.2.3" commit="{'a' * 40}"/><dependencies><group targetFramework="net10.0">{dependencies}</group><group targetFramework=".NETStandard2.1"></group></dependencies></metadata></package>"""
-        files = RELEASE_ARTIFACTS.PACKAGE_FILES["Tl.Runtime"] | RELEASE_ARTIFACTS.PACKAGE_METADATA_FILES | {"Tl.Runtime.nuspec"}
+        nuspec = f"""<package><metadata><id>Tl.Runtime</id><version>1.2.3</version><license type="expression">MIT</license><icon>icon.png</icon><readme>README.md</readme><repository type="git" url="https://github.com/IAFahim/tl" branch="refs/tags/v1.2.3" commit="{'a' * 40}"/><dependencies><group targetFramework="net10.0">{dependencies}</group><group targetFramework=".NETStandard2.1"></group></dependencies></metadata></package>"""
+        files = RELEASE_ARTIFACTS.PACKAGE_FILES["Tl.Runtime"] | RELEASE_ARTIFACTS.PACKAGE_METADATA_FILES | {"Tl.Runtime.nuspec", "README.md"}
         if extra is not None:
             files.add(extra)
         with zipfile.ZipFile(path, "w") as archive:
             for name in files:
-                archive.writestr(name, nuspec if name.endswith(".nuspec") else b"content")
+                archive.writestr(name, nuspec if name.endswith(".nuspec") else readme if name == "README.md" else b"content")
 
     @staticmethod
     def write_symbol_package(path, pdb):

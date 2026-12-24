@@ -2,7 +2,7 @@
 
 `RewindBuffer` remembers the last ticks of a game and puts any of them back with one call. Everything tl changed is as it was at that tick: every playback, every value your kinds changed, one-shot hits, timelines that already ended and the ones they were handed over from. Then look around, step back and forth one tick at a time, return to the present, or play on from there.
 
-This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer is an optional package, `extensions/Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](#backward-play) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
+This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer is an optional package, `Tl.Rewind`. A game that doesn't make a buffer pays nothing for it and needs no extra memory. Two rules changed for every game, with or without a buffer: N steps [back](#backward-play) now undo exactly the last N steps, one-shots included, and a timeline remembers which one it was handed over from only when you set `players.KeepHandovers`.
 
 ## Two ways to go back
 
@@ -10,6 +10,13 @@ This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer
 - **[Backward play](#backward-play)** runs the timelines backward. It needs no memory and has no limit, and your `Apply` decides what undoing means. It suits effects that add. Use it when going back is part of the game.
 
 ## In .NET
+
+The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs.
+
+```sh
+dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.Rewind --prerelease
+```
 
 ```csharp
 using Tl;

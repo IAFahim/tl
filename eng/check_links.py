@@ -7,6 +7,7 @@ from pathlib import Path
 LINK = re.compile(r"\[[^\]]*\]\(\s*([^)\s]+)(?:\s+\"[^\"]*\")?\s*\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
 EXTERNAL = re.compile(r"^https?://")
+OWN_FILE = re.compile(r"^https://github\.com/IAFahim/tl/(?:blob|tree)/main/")
 ALLOWED_PREFIXES = (
     "https://github.com/IAFahim/",
     "https://api.nuget.org/",
@@ -23,6 +24,9 @@ def markdown_files(root):
         root / "README.md",
         root / "AGENTS.md",
         root / "SECURITY.md",
+        root / "docs" / "on-demand.md",
+        root / "docs" / "rewind.md",
+        root / "docs" / "using-dotnet.md",
         root / "benchmarks" / "README.md",
         *sorted((root / "benchmarks").glob("*/README.md")),
         *sorted((root / "tools").glob("*/README.md")),
@@ -64,17 +68,18 @@ def broken_links(root):
                 continue
             if link.startswith("mailto:"):
                 continue
-            if EXTERNAL.match(link):
+            own = OWN_FILE.sub("", link)
+            if own == link and EXTERNAL.match(link):
                 if link in WAIVED_EXTERNAL:
                     continue
                 if not any(link.startswith(prefix) for prefix in ALLOWED_PREFIXES):
                     problems.append(f"{location} (unclassified external host)")
                 continue
             fragment = ""
-            target = link
-            if "#" in link:
-                target, _, fragment = link.partition("#")
-            resolved = (path.parent / target).resolve()
+            target = own
+            if "#" in own:
+                target, _, fragment = own.partition("#")
+            resolved = ((root if own != link else path.parent) / target).resolve()
             if not resolved.exists():
                 problems.append(f"{location} (missing relative target)")
             elif fragment and resolved.suffix == ".md":

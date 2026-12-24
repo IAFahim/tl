@@ -7,8 +7,8 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Tl.CSharp" Version="4.0.0-preview.3" />
-    <PackageReference Include="Tl.OnDemand" Version="4.0.0-preview.3" />
+    <PackageReference Include="Tl.CSharp" Version="$(TlVersion)" />
+    <PackageReference Include="Tl.OnDemand" Version="$(TlVersion)" />
     <None Include="game.tlib" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

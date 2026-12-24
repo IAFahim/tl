@@ -1,0 +1,1 @@
+{"name":"walk","duration":10,"loop":true,"tracks":[{"namespace":"Tl","type":"TlNoSettings<Game.GoClip>","data":{},"clips":[{"namespace":"Game","type":"GoClip","start":0,"end":10,"data":{"Rate":2}}]}]}

@@ -152,7 +152,7 @@ class TL_AddonPreferences(bpy.types.AddonPreferences):
     )
     namespace: bpy.props.StringProperty(
         name="Namespace",
-        description="Bare namespace written on every track and clip; empty selects the global namespace",
+        description="Namespace of the track and clip types that are written without one; empty takes it from the consumer assemblies",
         default="",
     )
     bake_command: bpy.props.StringProperty(

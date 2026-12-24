@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import math
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -833,6 +834,121 @@ class PairDefaultExportTests(unittest.TestCase):
             export([self.obj()], prefs=MAPPING.Prefs())
 
 
+GAME_PAIRS = (
+    INTROSPECT.Pair("Tl", "TlNoSettings`1", "Game", "GoClip", False, True, (("Rate", "float"),)),
+    INTROSPECT.Pair("Game.Moves", "Arc", "Game", "Hop", True, True, (("Amount", "int"), ("Loud", "bool"))),
+    INTROSPECT.Pair("Game", "Keyed`1", "Game", "Odd", False, True, ()),
+)
+
+
+class EverydayClipTests(unittest.TestCase):
+    def obj(self, strip_settings, **nla):
+        nla["strips"] = {"hit": strip_settings}
+        return FakeObject("Cube", tracks=[Track("hits", strips=[Strip("hit", 1, 5, influence=2.0)])], props={"tl_nla": nla})
+
+    def track(self, strip_settings, prefs=MAPPING.Prefs(pairs=GAME_PAIRS), **nla):
+        return json.loads(export([self.obj(strip_settings, **nla)], prefs=prefs).files["Cube.json"])["tracks"][0]
+
+    def test_clip_type_alone_finds_a_track_without_settings(self):
+        track = self.track({"tl_clip": "GoClip", "tl_data": {"Rate": 2.5}})
+        self.assertEqual(("Tl", "TlNoSettings<Game.GoClip>"), (track["namespace"], track["type"]))
+        clip = track["clips"][0]
+        self.assertEqual(("Game", "GoClip", {"Rate": 2.5}), (clip["namespace"], clip["type"], clip["data"]))
+
+    def test_track_and_clip_keep_their_own_namespaces(self):
+        track = self.track({"tl_clip": "Hop", "tl_data": {"Loud": True}})
+        self.assertEqual(("Game.Moves", "Arc"), (track["namespace"], track["type"]))
+        self.assertEqual("Game", track["clips"][0]["namespace"])
+        self.assertEqual('{"Amount": 2, "Loud": true}', json.dumps(track["clips"][0]["data"]))
+
+    def test_full_names_need_no_assembly(self):
+        track = self.track(
+            {"tl_clip": "Game.GoClip", "tl_data": {"Rate": 1}},
+            prefs=MAPPING.Prefs(),
+            tracks={"hits": {"tl_track": "TlNoSettings<Game.GoClip>"}},
+        )
+        self.assertEqual(("Tl", "TlNoSettings<Game.GoClip>"), (track["namespace"], track["type"]))
+        self.assertEqual(("Game", "GoClip"), (track["clips"][0]["namespace"], track["clips"][0]["type"]))
+        self.assertEqual({"Rate": 1}, track["clips"][0]["data"])
+
+    def test_unknown_fields_take_an_amount_only_when_it_is_the_only_value(self):
+        def data(settings):
+            return self.track(
+                {"tl_clip": "Game.GoClip", **settings},
+                prefs=MAPPING.Prefs(),
+                tracks={"hits": {"tl_track": "TlNoSettings<Game.GoClip>"}},
+            )["clips"][0]["data"]
+
+        self.assertEqual({"Amount": 2.0}, data({}))
+        self.assertEqual({"Amount": 3.0, "Rate": 1}, data({"tl_amount": 3, "tl_data": {"Rate": 1}}))
+
+    def test_a_track_that_cannot_blend_does_not_count(self):
+        pairs = (
+            INTROSPECT.Pair("Game", "Arc", "Game", "Hop", True, True, (("Amount", "int"),)),
+            INTROSPECT.Pair("Game", "Stiff", "Game", "Odd", False, True, ()),
+        )
+        exported = export([FakeObject("Cube", tracks=[Track("hits", strips=[Strip("hit", 1, 5)])])], prefs=MAPPING.Prefs(pairs=pairs))
+        self.assertEqual("Arc", json.loads(exported.files["Cube.json"])["tracks"][0]["type"])
+
+    def test_same_name_in_two_namespaces_is_never_guessed(self):
+        def pairs(*clips):
+            return MAPPING.Prefs(
+                pairs=tuple(
+                    INTROSPECT.Pair(namespace, "Arc", clip_namespace, clip, True, True, ())
+                    for namespace, clip_namespace, clip in clips
+                )
+            )
+
+        apart = pairs(("A", "Game", "Hop"), ("B", "Game", "Skip"))
+        self.assertEqual(("B", "Arc"), tuple(self.track({"tl_clip": "Skip"}, prefs=apart)[key] for key in ("namespace", "type")))
+        with self.assertRaisesRegex(MAPPING.MappingError, "track 'hits' on object 'Cube': track type 'Arc' .*A.Arc, B.Arc"):
+            self.track({"tl_clip": "Skip"}, prefs=apart, tracks={"hits": {"tl_track": "Arc"}})
+        with self.assertRaisesRegex(MAPPING.MappingError, "needs a track type"):
+            self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "Game", "Hop"), ("B", "Game", "Hop")))
+        with self.assertRaisesRegex(MAPPING.MappingError, "strip 'hit' .*clip type 'Hop' .*A.Hop, B.Hop"):
+            self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "A", "Hop"), ("B", "B", "Hop")))
+        outside = self.track({"tl_clip": "Hop"}, prefs=pairs(("", "", "Hop"), ("B", "B", "Hop")))
+        self.assertEqual(("", "Arc", ""), (outside["namespace"], outside["type"], outside["clips"][0]["namespace"]))
+
+    def test_namespace_preference_keeps_the_namespace_of_a_track_it_found(self):
+        track = self.track({"tl_clip": "Hop"}, prefs=MAPPING.Prefs(namespace="Game", pairs=GAME_PAIRS))
+        self.assertEqual(("Game.Moves", "Arc"), (track["namespace"], track["type"]))
+
+    def test_namespace_preference_leaves_the_track_without_settings_in_tl(self):
+        track = self.track({"tl_clip": "GoClip"}, prefs=MAPPING.Prefs(namespace="Game", pairs=GAME_PAIRS))
+        self.assertEqual(("Tl", "Game"), (track["namespace"], track["clips"][0]["namespace"]))
+
+    def test_only_pair_of_an_assembly_fills_everything(self):
+        exported = export([self.obj({})], prefs=MAPPING.Prefs(pairs=GAME_PAIRS[:1]))
+        track = json.loads(exported.files["Cube.json"])["tracks"][0]
+        self.assertEqual(("Tl", "TlNoSettings<Game.GoClip>"), (track["namespace"], track["type"]))
+        self.assertEqual(("Game", "GoClip", {}), (track["clips"][0]["namespace"], track["clips"][0]["type"], track["clips"][0]["data"]))
+
+    def test_clip_without_amount_ignores_an_animated_influence(self):
+        obj = self.obj({"tl_clip": "GoClip"})
+        obj.animation_data.nla_tracks[0].strips[0].use_animated_influence = True
+        document = json.loads(export([obj], prefs=MAPPING.Prefs(pairs=GAME_PAIRS)).files["Cube.json"])
+        self.assertEqual({}, document["tracks"][0]["clips"][0]["data"])
+
+    def test_amount_that_has_nowhere_to_go_is_an_error(self):
+        with self.assertRaisesRegex(MAPPING.MappingError, "'Game.GoClip' has no Amount field.*Rate"):
+            self.track({"tl_clip": "GoClip", "tl_amount": 1})
+        with self.assertRaisesRegex(MAPPING.MappingError, "sets Amount twice"):
+            self.track({"tl_clip": "Hop", "tl_amount": 1, "tl_data": {"Amount": 2}})
+
+    def test_data_takes_nested_values_and_refuses_what_json_cannot_hold(self):
+        track = self.track({"tl_clip": "GoClip", "tl_data": {"At": {"x": 1.5}, "Curve": (0.0, 1.0), "Mode": "Fast"}})
+        self.assertEqual({"At": {"x": 1.5}, "Curve": [0.0, 1.0], "Mode": "Fast"}, track["clips"][0]["data"])
+        with self.assertRaisesRegex(MAPPING.MappingError, "must be finite"):
+            self.track({"tl_clip": "GoClip", "tl_data": {"Rate": math.inf}})
+        with self.assertRaisesRegex(MAPPING.MappingError, "can't store: object"):
+            self.track({"tl_clip": "GoClip", "tl_data": {"Rate": object()}})
+
+    def test_clip_without_a_spelled_track_type_still_needs_one(self):
+        with self.assertRaisesRegex(MAPPING.MappingError, "needs a track type"):
+            self.track({"tl_clip": "Odd"})
+
+
 class RealCliIntrospectionTests(unittest.TestCase):
     def obj(self, props=None):
         return FakeObject("Cube", tracks=[Track("hits", strips=[Strip("hit", 1, 5)])], props=props)
@@ -861,6 +977,28 @@ class RealCliIntrospectionTests(unittest.TestCase):
         self.assertEqual("Tlb", track["namespace"])
         self.assertEqual("JobTrack", track["type"])
         self.assertEqual("JobClip", track["clips"][0]["type"])
+
+    @unittest.skipUnless(
+        REAL_CLI_DLL.exists() and REAL_TEST_ASSEMBLY.exists(),
+        "built Tl.Bake and Tl.Bake.Tests assemblies are required",
+    )
+    def test_real_cli_bakes_an_export_that_names_only_its_clip_types(self):
+        command = "dotnet %s" % REAL_CLI_DLL
+        pairs, error = INTROSPECT.run_introspection(command, (str(REAL_TEST_ASSEMBLY),))
+        self.assertEqual("", error)
+        cases = {
+            "ArcClip": {"tl_clip": "ArcClip", "tl_data": {"Velocity": 1.5}},
+            "HitClip": {"tl_clip": "HitClip", "tl_amount": 3},
+        }
+        for name, settings in cases.items():
+            with self.subTest(clip=name), tempfile.TemporaryDirectory() as temporary:
+                exported = export([self.obj({"tl_nla": {"strips": {"hit": settings}}})], prefs=MAPPING.Prefs(pairs=pairs))
+                source = Path(temporary) / "Cube.json"
+                source.write_text(exported.files["Cube.json"], encoding="utf-8")
+                baked = source.with_suffix(".tlb")
+                result = BAKE.run_bake(BAKE.bake_argv(command, str(source), str(baked), (str(REAL_TEST_ASSEMBLY),)))
+                self.assertTrue(BAKE.succeeded(result), result)
+                self.assertEqual(b"TLB1", baked.read_bytes()[:4])
 
 
 if __name__ == "__main__":

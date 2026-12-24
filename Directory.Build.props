@@ -1,32 +1,32 @@
 <Project>
   <PropertyGroup>
-    <TlVersion>4.0.0-preview.3</TlVersion>
+    <TlVersion>4.0.0-preview.4</TlVersion>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
+  <PropertyGroup Condition="$([System.String]::new(';Tl.Core;Tl.Gen.CSharp;Tl.CSharp;Tl.OnDemand;Tl.Rewind;').Contains(';$(MSBuildProjectName);'))">
+    <TlLibraryPackage>true</TlLibraryPackage>
     <Authors>IAFahim</Authors>
     <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
     <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>https://github.com/IAFahim/tl/blob/main/docs/playback-control.md</PackageReleaseNotes>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageTags>timeline;ecs;burst;unity;dotnet;deterministic;baked-assets</PackageTags>
+    <PackageReleaseNotes>https://github.com/IAFahim/tl/blob/main/docs/package-release-history.md</PackageReleaseNotes>
     <Version>$(TlVersion)</Version>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
-    <PackageTags>timeline;ecs;burst;unity;dotnet;deterministic;baked-assets</PackageTags>
-    <PackageIcon>icon.png</PackageIcon>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
+    <PackageTags>timeline;dotnet;deterministic;rewind;rollback;netcode</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.OnDemand.Gen' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp'">
-    <None Include="..\..\icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
+  <ItemGroup Condition="'$(TlLibraryPackage)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="icon.png" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Condition="'$(MSBuildProjectName)' != 'Tl.OnDemand' And '$(MSBuildProjectName)' != 'Tl.Rewind'" />
   </ItemGroup>
   <PropertyGroup>
     <LangVersion>14</LangVersion>
