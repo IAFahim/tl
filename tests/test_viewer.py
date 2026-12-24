@@ -1,6 +1,7 @@
-import hashlib
+import copy
 import json
 import struct
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -8,7 +9,32 @@ ROOT = Path(__file__).resolve().parent.parent
 VIEWER = ROOT / "tools" / "Tl.Playground" / "Playground" / "wwwroot" / "viewer"
 GOLDEN_INSPECT = ROOT / "tools" / "Tl.Bake.Tests" / "golden" / "inspect.json"
 GOLDEN_FIXTURES = ROOT / "tools" / "Tl.Bake.Tests" / "golden" / "fixtures"
-LIVE_MIXED_SHA256 = "1d8254e5fefac9b56690aeadfb6fb47f9d3cac19b1b96b870b3e709d26cdadcf"
+RENDER = ROOT / "tests" / "viewer" / "render.js"
+NOT_AN_INSPECTION = "This is not the output of tl --inspect."
+
+
+def render(*calls):
+    page = (VIEWER / "index.html").read_text(encoding="utf-8")
+    files = [{side: json.dumps(document) for side, document in call.items()} for call in calls]
+    done = subprocess.run(["node", str(RENDER)], input=json.dumps([page, *files]), capture_output=True, text=True, check=True, timeout=60)
+    return json.loads(done.stdout)
+
+
+def places(value, path=()):
+    if isinstance(value, (dict, list)):
+        for key, child in value.items() if isinstance(value, dict) else enumerate(value):
+            yield from places(child, (*path, key))
+    else:
+        yield path
+
+
+def with_value(document, path, value):
+    changed = copy.deepcopy(document)
+    parent = changed
+    for key in path[:-1]:
+        parent = parent[key]
+    parent[path[-1]] = value
+    return changed
 
 
 class ViewerTests(unittest.TestCase):
@@ -16,15 +42,7 @@ class ViewerTests(unittest.TestCase):
         page = (VIEWER / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("<script src=", page)
         self.assertNotIn("<link ", page)
-        for marker in (
-            "schemaVersion",
-            "folded-now",
-            "addresses",
-            "structural delta",
-            "TLB1 container",
-            "engine frame state",
-            "Pipeline",
-        ):
+        for marker in ("schemaVersion", "examples/dance.json", "examples/dance-edited.json", "examples/inspect.json"):
             self.assertIn(marker, page)
 
     @unittest.skipUnless(
@@ -85,21 +103,56 @@ class ViewerTests(unittest.TestCase):
         bundled = (VIEWER / "examples" / "inspect.json").read_bytes()
         self.assertEqual(bundled, GOLDEN_INSPECT.read_bytes())
 
-    def test_bundled_live_example_is_the_recorded_mixed_snapshot(self):
-        raw = (VIEWER / "examples" / "live-mixed.json").read_bytes()
-        self.assertEqual(
-            hashlib.sha256(raw).hexdigest(),
-            LIVE_MIXED_SHA256,
-            "live-mixed.json changed; regenerate with tl --live --resolve and repin here and on issue #420",
-        )
-        doc = json.loads(raw)
-        self.assertEqual(doc["schemaVersion"], 1)
-        self.assertEqual(doc["plane"], "live")
-        self.assertNotIn("address", raw.decode("utf-8"))
+    def test_every_bundled_example_is_used_by_the_page(self):
+        page = (VIEWER / "index.html").read_text(encoding="utf-8")
+        written = json.loads(GOLDEN_INSPECT.read_text(encoding="utf-8"))["schemaVersion"]
+        for example in sorted((VIEWER / "examples").iterdir()):
+            with self.subTest(example=example.name):
+                self.assertIn(f"examples/{example.name}", page)
+                self.assertEqual(json.loads(example.read_text(encoding="utf-8"))["schemaVersion"], written)
 
-    def test_authored_source_ships_with_the_recorded_snapshot(self):
-        authored = json.loads((VIEWER / "examples" / "viewer-mixed.json").read_text(encoding="utf-8"))
-        self.assertEqual(authored["name"], "viewer_mixed")
+    def test_every_example_and_fixture_is_drawn(self):
+        files = [*sorted((VIEWER / "examples").iterdir()), *sorted(GOLDEN_FIXTURES.glob("*.inspect.json"))]
+        documents = [json.loads(file.read_text(encoding="utf-8")) for file in files]
+        for file, document, drawn in zip(files, documents, render(*({"before": d} for d in documents)), strict=True):
+            with self.subTest(file=file.name):
+                self.assertEqual(drawn["banners"], [])
+                self.assertIn("<svg", drawn["html"])
+                self.assertIn(f"tick 0/{document['header']['duration'] - 1}", drawn["html"])
+                for leak in ("undefined", "NaN", "[object"):
+                    self.assertNotIn(leak, drawn["html"])
+
+    def test_no_field_of_a_file_reaches_the_page_as_markup(self):
+        document = json.loads(GOLDEN_INSPECT.read_text(encoding="utf-8"))
+        document["markers"] = [{"tick": 2, "size": 4, "key": "0x1"}]
+        document["texts"] = [{"slot": 0, "text": "hello"}]
+        paths = list(places(document))
+        hostile = [with_value(document, path, "<img src=x onerror=alert(1)>") for path in paths]
+        drawn = render(*({"before": h} for h in hostile), *({"before": document, "after": h} for h in hostile))
+        for path, result in zip(paths * 2, drawn, strict=True):
+            with self.subTest(path=path):
+                self.assertNotIn("<img", result["html"])
+
+    def test_files_that_are_not_an_inspection_get_a_message(self):
+        document = json.loads(GOLDEN_INSPECT.read_text(encoding="utf-8"))
+        broken = [None, [], {}, {**document, "header": None}, {**document, "pairs": [{}]}, {**document, "stages": [{"start": 0, "end": 1}]},
+                  with_value(document, ("header", "duration"), -1), with_value(document, ("header", "duration"), 1.5)]
+        for file, drawn in zip(broken, render(*({"before": b} for b in broken)), strict=True):
+            with self.subTest(file=json.dumps(file)[:60]):
+                self.assertEqual(drawn["banners"], [NOT_AN_INSPECTION])
+                self.assertNotIn("<svg", drawn["html"])
+
+    def test_compare_shows_every_kind_of_change_the_output_holds(self):
+        document = json.loads(GOLDEN_INSPECT.read_text(encoding="utf-8"))
+        marked = {**document, "markers": [{"tick": 2, "size": 4, "key": "0x1"}]}
+        header = [with_value(document, ("header", name), value) for name, value in
+                  (("duration", 21), ("looping", True), ("nextId", 7), ("channel", 3), ("hold", True))]
+        same, *changed = render({"before": document, "after": document}, *({"before": document, "after": a} for a in (*header, marked)))
+        self.assertIn("The timing is the same.", same["html"])
+        for name, drawn in zip(("duration", "looping", "nextId", "channel", "hold", "markers"), changed, strict=True):
+            with self.subTest(change=name):
+                self.assertNotIn("The timing is the same.", drawn["html"])
+                self.assertIn(name, drawn["html"])
 
 
 if __name__ == "__main__":
