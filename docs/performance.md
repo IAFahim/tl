@@ -23,7 +23,7 @@ Engine `37aa67a4`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .
 Engine `37aa67a4`, Tl.Rewind `3acdf8fc`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all`, the middle of 5 runs
 <!-- /measured -->
 
-At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 steps are 17 seconds of game. MB means 1,048,576 bytes. The memory leaves out the tables that every fighter shares. They are made once per library: [see below](#what-the-library-takes-once).
+At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 steps are 17 seconds of game. MB means 1,048,576 bytes. The memory leaves out the tables that every fighter shares. They are made once per library: [see below](#what-the-library-takes-once). The memory figures are [from before a large saving](#how-a-playing-timeline-is-stored).
 
 - **Playing on is cheap, changing is not.** A timeline that only moves to its next tick costs almost nothing. A start, a stop, an end or another speed costs far more, and a fight is full of them. That is why a fight costs more per entity than the [looping test](#speed-of-looping-timelines), which is close to the best case.
 - **Most of a fight's memory is room kept ready.** tl reserves it for the hits, footsteps and costs an entity could get in one step, for values worked out ahead, and for requests. After a step nearly all of the room for pulses is empty.
@@ -85,6 +85,8 @@ Engine `37aa67a4`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .
 *Packed* is the share of the fighters that tl could step in the short form. A fighter leaves it for a step when it starts or stops something or plays at another speed. While it is frozen in hit stop it stays out as long as one of its kinds has an `Idle`. The last row is the same fight written without `Idle` and without events: the game clears those columns itself before the step. If a kind only needs `Idle` to go back to zero, that is the faster way to write it. The other rows of the table come from the same command with `--without`, and the last one from `benchmarks/Fight/Fused`. In the horde the differences are smaller than what this shared machine varies by, so read the battle.
 
 ## How a playing timeline is stored
+
+This section and every memory figure on this page are from the engine of the tables. Since then, values that wait for a system are kept in [pages that hold only what waits](playback-control.md), so today's engine takes less memory than shown here. Both are measured and written again for 5.0.0.
 
 tl stores three kinds of things: the library once, a little for each entity, and the game's own components, which stay yours.
 

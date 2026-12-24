@@ -294,7 +294,7 @@ One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and oth
 4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `37aa67a4`, 2026-12-24.
 <!-- /measured -->
 
-The memory leaves out the tables that all fighters share, which are made once per library. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. The same fight in Unity, on a PC and on a phone, is not measured yet.
+The memory leaves out the tables that all fighters share, which are made once per library. Today's engine takes less memory than this table shows, and the table is measured again for 5.0.0. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. The same fight in Unity, on a PC and on a phone, is not measured yet.
 
 ## Migrating 3.x → 5.0
 

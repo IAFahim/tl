@@ -151,18 +151,10 @@ public sealed unsafe class Ledger
 
     void Rows(object table)
     {
-        var rows = Get<int>(table, "Rows");
-        Add(Where.Entity, "kind rows, fixed part", table, "Entity", "Length");
-        Add(Where.Entity, "bits per entity", table, "Active", "Enabled", "Spilled", "_pages");
+        Add(Where.Entity, "kind rows, fixed part", table, "_entity");
+        Add(Where.Entity, "bits per entity", table, "Active", "Enabled", "_pages", "_spare");
         Many(Where.Rows, "kind entries", At(table, "_pages"), Get<int>(table, "Words"));
-        Add(Where.Entity, "kind rows, fixed part", table, "_heap", "_provenance");
-        for (var r = 0; r < rows; r++)
-            if ((((ulong*)At(table, "Spilled"))[r >> 6] >> r & 1) != 0)
-            {
-                var bytes = Get<int>(table, "_rowBytes");
-                Add(Where.Rows, "kind entries", Get<int>(table, "Inline") == 0 ? ((nint*)At(table, "_heap"))[r] : *(nint*)(((nint*)At(table, "_pages"))[r >> 6] + (r & 63) * bytes));
-            }
-        Many(Where.Rows, "kind entries", At(table, "_provenance"), rows);
+        Many(Where.Rows, "kind entries", At(table, "_spare"), Get<int>(table, "_spares"));
     }
 
     void Shared(KindStore store, int kinds)
