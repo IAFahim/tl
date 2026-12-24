@@ -69,8 +69,8 @@ public sealed unsafe partial class KindStore
     public ulong PackLanes(ulong kinds)
     {
         var lanes = 0ul;
-        for (kinds &= _packLive | _packLists; kinds != 0; kinds &= kinds - 1) lanes |= _b.Pack->Kind[Tz(kinds)].Lanes;
-        return lanes == 0 ? 0 : _b.Share(lanes);
+        for (var left = kinds & (_packLive | _packLists); left != 0; left &= left - 1) lanes |= _b.Pack->Kind[Tz(left)].Lanes;
+        return lanes == 0 ? 0 : _b.Share(lanes, (long)kinds);
     }
 
     [EditorBrowsable(Hide)]

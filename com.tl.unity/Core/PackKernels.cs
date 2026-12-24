@@ -30,7 +30,7 @@ internal static unsafe class PackKernels
                 Vector256<float> x = Vector256.Load((float*)(slots + i)), y = Vector256.Load((float*)(slots + i + 4));
                 Vector256<int> at = Avx.Shuffle(x, y, 0x88).AsInt32(), flags = Avx.Shuffle(x, y, 0xDD).AsInt32();
                 var id = at & Vector256.Create(0xFFFF);
-                var hidden = Vector256.Equals(id, default) | ~Vector256.Equals(flags & hides, default) | Vector256.Equals(flags & again, enters);
+                var hidden = Vector256.Equals(id, default) | Avx2.CompareGreaterThan(flags & hides, default) | Vector256.Equals(flags & again, enters);
                 id += flags << 23 >> 31 & Vector256.Create(p->Timelines);
                 Avx2.AndNot(hidden, id).Store(ids);
                 Vector256<long> times, ends;
@@ -54,7 +54,7 @@ internal static unsafe class PackKernels
                     n += 8;
                     continue;
                 }
-                var shown = Avx2.Permute4x64((~hidden).AsInt64(), 0xD8).AsInt32().ExtractMostSignificantBits();
+                var shown = ~Avx2.Permute4x64(hidden.AsInt64(), 0xD8).AsInt32().ExtractMostSignificantBits() & 255;
                 for (var from = to + n; shown != 0; shown &= shown - 1) to[n++] = from[Tz((ulong)shown)];
             }
         }
@@ -75,16 +75,6 @@ internal static unsafe class PackKernels
         else if (word.Top == PackTop.Any) Ahead<int>(starts, count, in word, spans, row);
         else Ahead<long>(starts, count, in word, spans, row);
     }
-
-#if TL_JIT
-    [MethodImpl(Inline)]
-    static Vector512<ushort> Top<T>(Vector512<ushort> best, Vector512<ushort> next, Vector512<ushort> rank) where T : unmanaged
-    {
-        if (sizeof(T) == 1) return Vector512.Max(best, next);
-        if (sizeof(T) == 4) return best | next;
-        return Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(next & rank, best & rank), next, best);
-    }
-#endif
 
 #if TL_SIMD
     [MethodImpl(Inline)]
@@ -117,31 +107,6 @@ internal static unsafe class PackKernels
     static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
-#if TL_JIT
-        if (Avx512BW.IsSupported)
-        {
-            var sums = Vector512.Create(word.Sums);
-            var rank = Vector512.Create(word.Rank);
-            for (var i = 0; i < Ticks; i += 32)
-            {
-                Vector512<ushort> a = default, b = default, c = default, best = default;
-                for (var k = 0; k < count; k++)
-                {
-                    var x = Vector512.Load(spans + starts[k] + i);
-                    best = Top<T>(best, x, rank);
-                    x &= sums;
-                    a += x;
-                    b += x >> second;
-                    c += x >> third;
-                }
-                (a - (b << second)).Store(row + i);
-                (b - (c << third - second)).Store(row + Ticks + i);
-                c.Store(row + 2 * Ticks + i);
-                (best >> key).Store(row + 3 * Ticks + i);
-            }
-            return;
-        }
-#endif
 #if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
@@ -347,18 +312,13 @@ internal static unsafe class PackKernels
         *record = a;
     }
 
-    [MethodImpl(Inline)]
-    internal static void Line(ulong* from, ulong* to)
+    internal struct Row
     {
-#if TL_SIMD
-        if (Vector128.IsHardwareAccelerated)
-        {
-            for (var i = 0; i < 16; i += 4) Vector256.Load(from + i).Store(to + i);
-            return;
-        }
-#endif
-        for (var i = 0; i < 16; i++) to[i] = from[i];
+        internal fixed ulong Lanes[16];
     }
+
+    [MethodImpl(Inline)]
+    internal static void Line(void* from, void* to) => *(Row*)to = *(Row*)from;
 
     [MethodImpl(Inline)]
     internal static ulong Marks(byte* record, uint mark, int lanes)
