@@ -32,7 +32,7 @@ This file bakes the timelines after every build that changed a timeline or the c
 </Project>
 ```
 
-Keep `Tl.CSharp` and `Tl.Bake` on the same version. In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
+Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
 
 ## The code a clip needs
 

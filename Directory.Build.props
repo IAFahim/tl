@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <TlVersion>4.0.0-preview.4</TlVersion>
+    <TlVersion>5.0.0</TlVersion>
   </PropertyGroup>
   <PropertyGroup Condition="$([System.String]::new(';Tl.Core;Tl.Gen.CSharp;Tl.CSharp;Tl.OnDemand;Tl.Rewind;').Contains(';$(MSBuildProjectName);'))">
     <TlLibraryPackage>true</TlLibraryPackage>
