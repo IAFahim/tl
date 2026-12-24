@@ -262,8 +262,22 @@ namespace Tl.Gen.Unity
                     W(writer, "registry.AddFeeds(new global::Tl.Unity.KindFeeds(\"" + kind.Key + "\", " + key + ", \"" + kind.Signature.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\"", "\\\"") + "\"));");
                 else
                     W(writer, "registry.Add(new global::Tl.Unity.KindDescriptor(\"" + kind.Key + "\", typeof(" + kind.Entry + "), typeof(" + kind.Active + "), typeof(" + kind.Enabled + "), " + kind.ValueBytes + ", " + kind.EntryBytes + ", \"" + kind.Signature.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\"", "\\\"") + "\", " + ColumnTypes(kind.Columns) + ", " + kind.FiringOffset + "));");
+            var shapes = Shapes(assignments);
+            if (shapes.Length != 0)
+                W(writer, "registry.AddShapes(new (ulong, ulong, int, int, string, string)[] { " + shapes + " });");
             W(writer, "}");
             W(writer, "}");
+        }
+
+        static string Shapes(IReadOnlyList<SystemAssignment> assignments)
+        {
+            static string Size(string type) => type.Length == 0 ? "0" : "global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<" + type + ">()";
+            static string Bare(string type) => type.StartsWith("global::", StringComparison.Ordinal) ? type.Substring(8) : type;
+            var rows = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var assignment in assignments)
+                foreach (var c in assignment.Consumers)
+                    rows.Add("(" + c.PairKey + "UL, " + c.Layout + "UL, " + Size(c.TrackTypeName) + ", " + Size(c.ClipTypeName) + ", \"" + Bare(c.TrackTypeName + c.MarkerTypeName) + "\", \"" + Bare(c.ClipTypeName) + "\")");
+            return string.Join(", ", rows);
         }
 
         static void EmitFrames(StringBuilder writer, IReadOnlyList<SystemAssignment> assignments)

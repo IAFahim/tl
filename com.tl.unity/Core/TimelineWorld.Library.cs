@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Text;
 using System.Threading;
 
@@ -52,6 +53,27 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     uint _paramOff;
     ulong* _chained;
     int _chainedCount;
+    readonly Dictionary<ulong, (ulong Layout, long Track, long Clip)> _baked = new();
+    (ulong, ulong, int, int, string, string)[][] _fits = [];
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void Expect((ulong Key, ulong Layout, int Track, int Clip, string TrackName, string ClipName)[] shapes)
+    {
+        foreach (var seen in _fits) if (seen == shapes) return;
+        foreach (var s in shapes)
+        {
+            if (!_baked.TryGetValue(s.Key, out var b)) continue;
+            var track = b.Track != s.Track || b.Layout != 0 && (uint)b.Layout != (uint)s.Layout;
+            if (track || b.Clip != s.Clip || b.Layout != 0 && b.Layout != s.Layout)
+                throw new InvalidOperationException($"The fields of '{(track ? s.TrackName : s.ClipName)}' changed since the library was baked; bake it again with tl.");
+        }
+        _fits = [.. _fits, shapes];
+    }
+
+    void Record(ulong key, (ulong, long, long) shape)
+    {
+        if (!_baked.TryAdd(key, shape) && _baked[key] != shape) _baked[key] = (0, -1, 0);
+    }
 
     static uint U32(ReadOnlySpan<byte> s, int o = 0) => LibraryLayout.U32(s, o);
     static uint U32(byte* p, int o = 0) => U32(new ReadOnlySpan<byte>(p + o, 4));
@@ -213,6 +235,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         TrackFree(_chained);
         _chained = null;
         _chainedCount = _manifestCount = 0;
+        _baked.Clear();
+        _fits = [];
         PlaybackEpoch = NextPlaybackEpoch();
         ClipEpoch = PlaybackEpoch;
     }
@@ -351,6 +375,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         }
         if (version == 3u) StampParams(timelines, count, _paramOff = U32(library, 36));
         if (kinds) _view.Kinds = KindSectionReader.CreateView(_base + kindOff, kindLen, (int)count);
+        for (var f = 0; f < _view.Kinds.FeederCount; f++)
+            if (_view.Kinds.Feeders[f].Layout != 0) Record(_view.Kinds.Feeders[f].SourceKey, (_view.Kinds.Feeders[f].Layout, 0, 0));
         LoadTexts(manifestOff, count);
     }
 
@@ -407,6 +433,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         var stages = (LibraryStage*)TrackZero((nuint)(stageCount * (uint)sizeof(LibraryStage)));
         tl->Stages = stages;
         var pairs = (NativePair*)(blob + header->PairOffset);
+        for (uint p = 0; p < header->PairCount; p++) Record(pairs[p].Key, (pairs[p].Layout, pairs[p].TrackValueBytes, pairs[p].ClipValueBytes));
         var source = (NativeStage*)(blob + header->StageOffset);
         var totalSteps = 0;
         for (uint s = 0; s < stageCount; s++)
