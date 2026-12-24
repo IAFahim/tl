@@ -284,12 +284,12 @@ One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and oth
 <!-- measured: readme. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | tl in one step | The same at 60 steps a second | tl's memory for them | Memory to go back 1,000 steps |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `duel`: one against one | 2 | 0.002 ms | 0.047 ms | 12 KB | 674 KB |
-| `pack`: a hero against a pack | 24 | 0.006 ms | 0.064 ms | 22 KB | 1.5 MB |
-| `arena`: five brawls of heroes and minions | 120 | 0.036 ms | 0.178 ms | 47 KB | 5.8 MB |
-| `horde`: ten hordes with two heroes each | 500 | 0.120 ms | 0.382 ms | 192 KB | 19 MB |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.949 ms | 1.58 ms | 4.1 MB | 82 MB |
-| `battle`: five against five, a thousand times | 10,000 | 3.32 ms | 3.13 ms | 2.9 MB | 287 MB |
+| `duel`: one against one | 2 | 0.002 ms | 0.039 ms | 12 KB | 674 KB |
+| `pack`: a hero against a pack | 24 | 0.007 ms | 0.063 ms | 22 KB | 1.5 MB |
+| `arena`: five brawls of heroes and minions | 120 | 0.033 ms | 0.162 ms | 47 KB | 5.8 MB |
+| `horde`: ten hordes with two heroes each | 500 | 0.132 ms | 0.369 ms | 192 KB | 19 MB |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.984 ms | 1.65 ms | 4.1 MB | 82 MB |
+| `battle`: five against five, a thousand times | 10,000 | 3.57 ms | 3.30 ms | 2.9 MB | 287 MB |
 
 4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `caeed11d`, 2026-12-24.
 <!-- /measured -->

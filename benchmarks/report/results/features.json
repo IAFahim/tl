@@ -15,7 +15,7 @@
    "feature": "calm",
    "what": "loops only, starts as in KindShape",
    "mix": 100,
-   "newMs": 0.12505,
+   "newMs": 0.153325,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -26,7 +26,7 @@
    "feature": "random",
    "what": "loops only, random timelines and start ticks",
    "mix": 100,
-   "newMs": 0.081425,
+   "newMs": 0.1273796875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -37,7 +37,7 @@
    "feature": "oneshots",
    "what": "share of timelines that end; the game starts them again a step later",
    "mix": 100,
-   "newMs": 1.032125,
+   "newMs": 1.110625,
    "packed": 1,
    "playing": 78189,
    "newAlloc": 0
@@ -48,7 +48,7 @@
    "feature": "chains",
    "what": "share of timelines that end into a next timeline",
    "mix": 100,
-   "newMs": 0.8006,
+   "newMs": 1.10648125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -59,8 +59,8 @@
    "feature": "hold",
    "what": "share of timelines that hold at the end, 30 steps, then stop and start again",
    "mix": 100,
-   "newMs": 1.7875625,
-   "packed": 0.9881222222222222,
+   "newMs": 1.97435,
+   "packed": 0.9996444444444446,
    "playing": 42100,
    "newAlloc": 0
   },
@@ -70,7 +70,7 @@
    "feature": "channels",
    "what": "share of timelines on channels, each replaced by a start every 64 steps",
    "mix": 100,
-   "newMs": 1.6126,
+   "newMs": 1.269525,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -81,7 +81,7 @@
    "feature": "keys",
    "what": "share of playbacks with an instance key, each stopped by key and started again every 64 steps",
    "mix": 100,
-   "newMs": 3.95745,
+   "newMs": 3.634675,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -92,7 +92,7 @@
    "feature": "churn",
    "what": "share of playbacks stopped and replaced each step",
    "mix": 1,
-   "newMs": 2.0155375,
+   "newMs": 1.650571875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -103,7 +103,7 @@
    "feature": "pause",
    "what": "share of playbacks that pause 16 of every 64 steps",
    "mix": 10,
-   "newMs": 0.168475,
+   "newMs": 0.156525,
    "packed": 1,
    "playing": 77935,
    "newAlloc": 0
@@ -114,8 +114,8 @@
    "feature": "seek",
    "what": "share of playbacks that seek every 64 steps",
    "mix": 10,
-   "newMs": 0.1576875,
-   "packed": 0.9989444444444445,
+   "newMs": 0.2801375,
+   "packed": 0.9988444444444445,
    "playing": 80000,
    "newAlloc": 0
   },
@@ -125,7 +125,7 @@
    "feature": "reverse",
    "what": "share of playbacks that play backwards",
    "mix": 10,
-   "newMs": 0.18644375,
+   "newMs": 0.1671,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -136,7 +136,7 @@
    "feature": "speed-half",
    "what": "share of playbacks at 0.5x",
    "mix": 10,
-   "newMs": 1.3809,
+   "newMs": 1.4465625,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -147,7 +147,7 @@
    "feature": "speed-1.5",
    "what": "share of playbacks at 1.5x",
    "mix": 10,
-   "newMs": 1.83135625,
+   "newMs": 1.712,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -158,7 +158,7 @@
    "feature": "speed-2",
    "what": "share of playbacks at 2x",
    "mix": 10,
-   "newMs": 2.03205625,
+   "newMs": 2.0893375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -169,7 +169,7 @@
    "feature": "speed-mixed",
    "what": "share of playbacks at 0.25x to 4x",
    "mix": 10,
-   "newMs": 2.40219375,
+   "newMs": 4.1551,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -180,7 +180,7 @@
    "feature": "rewind",
    "what": "the world runs backwards 16 of every 64 steps",
    "mix": 100,
-   "newMs": 0.0974984375,
+   "newMs": 0.153903125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -191,7 +191,7 @@
    "feature": "flips",
    "what": "the world runs 5 steps forward, 3 back",
    "mix": 100,
-   "newMs": 0.2315625,
+   "newMs": 0.2275,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -202,7 +202,7 @@
    "feature": "events",
    "what": "share of timelines with an OnClipStart and OnClipEnd consumer",
    "mix": 10,
-   "newMs": 0.37285625,
+   "newMs": 0.3246,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -213,7 +213,7 @@
    "feature": "active",
    "what": "share of timelines with an ExecuteActive consumer",
    "mix": 10,
-   "newMs": 0.7387125,
+   "newMs": 0.94928125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -224,7 +224,7 @@
    "feature": "markers",
    "what": "share of timelines with two marker pulses",
    "mix": 10,
-   "newMs": 0.2592625,
+   "newMs": 0.20735,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -235,7 +235,7 @@
    "feature": "pulses",
    "what": "share of entities the game sends one pulse each step",
    "mix": 1,
-   "newMs": 0.0883703125,
+   "newMs": 0.1436875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -246,7 +246,7 @@
    "feature": "disabled",
    "what": "share of entities with one kind disabled",
    "mix": 10,
-   "newMs": 0.0790890625,
+   "newMs": 0.1285875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -257,7 +257,7 @@
    "feature": "params",
    "what": "share of entities with a clip value of their own",
    "mix": 1,
-   "newMs": 0.375546875,
+   "newMs": 0.355728125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -268,7 +268,7 @@
    "feature": "entity",
    "what": "KindShape's entity domain: clips read entity columns",
    "mix": 100,
-   "newMs": 18.4227,
+   "newMs": 15.7732375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -279,7 +279,7 @@
    "feature": "kind-sum",
    "what": "one more Sum kind, small integers",
    "mix": 100,
-   "newMs": 0.2022125,
+   "newMs": 0.15229375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -290,7 +290,7 @@
    "feature": "kind-max",
    "what": "one more Max kind",
    "mix": 100,
-   "newMs": 0.2186625,
+   "newMs": 0.14384375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -301,7 +301,7 @@
    "feature": "kind-min",
    "what": "one more Min kind",
    "mix": 100,
-   "newMs": 0.169390625,
+   "newMs": 0.13874375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -312,7 +312,7 @@
    "feature": "kind-or",
    "what": "one more Or kind",
    "mix": 100,
-   "newMs": 0.2347875,
+   "newMs": 0.23871875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -323,7 +323,7 @@
    "feature": "kind-pick",
    "what": "one more Pick kind with a short priority and ties",
    "mix": 100,
-   "newMs": 0.238953125,
+   "newMs": 0.1455625,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -334,7 +334,7 @@
    "feature": "kind-wide",
    "what": "one more Sum kind, values up to 45,005",
    "mix": 100,
-   "newMs": 0.305025,
+   "newMs": 0.347828125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -345,7 +345,7 @@
    "feature": "kind-signed",
    "what": "one more pulse kind with positive and negative values",
    "mix": 100,
-   "newMs": 0.19625625,
+   "newMs": 0.2004625,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -356,7 +356,7 @@
    "feature": "kind-tenth",
    "what": "one more float Sum kind in steps of 0.1",
    "mix": 100,
-   "newMs": 0.2150625,
+   "newMs": 0.23035625,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -367,7 +367,7 @@
    "feature": "kind-long",
    "what": "one more Sum kind over 8-byte integers",
    "mix": 100,
-   "newMs": 1.05095625,
+   "newMs": 0.707775,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -378,7 +378,7 @@
    "feature": "kind-each",
    "what": "one more Each pulse kind whose Apply depends on order",
    "mix": 100,
-   "newMs": 0.4008,
+   "newMs": 0.2127,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -389,7 +389,7 @@
    "feature": "kind-both",
    "what": "one more kind that takes spans and pulses",
    "mix": 100,
-   "newMs": 0.4923125,
+   "newMs": 0.4597,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -400,7 +400,7 @@
    "feature": "kind-custom",
    "what": "a system with a custom Combine between a Sum and a Max kind",
    "mix": 100,
-   "newMs": 0.81298125,
+   "newMs": 0.71469375,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -411,7 +411,7 @@
    "feature": "kind-idle",
    "what": "one more kind with Idle",
    "mix": 100,
-   "newMs": 0.25590625,
+   "newMs": 0.325221875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -422,7 +422,7 @@
    "feature": "kind-reader",
    "what": "one more kind whose clip reads an entity column",
    "mix": 100,
-   "newMs": 2.1410625,
+   "newMs": 2.30378125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -433,7 +433,7 @@
    "feature": "kind-group",
    "what": "one more kind in a group",
    "mix": 100,
-   "newMs": 1.109575,
+   "newMs": 0.953696875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -444,7 +444,7 @@
    "feature": "kind-context",
    "what": "one more kind whose Apply takes context",
    "mix": 100,
-   "newMs": 0.253103125,
+   "newMs": 0.14435,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -455,7 +455,7 @@
    "feature": "rollback-1",
    "what": "every step restores the last frame and plays it again",
    "mix": 100,
-   "newMs": 1.1718375,
+   "newMs": 0.855825,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -466,7 +466,7 @@
    "feature": "rollback-8",
    "what": "every step restores 8 frames back and plays them again",
    "mix": 100,
-   "newMs": 59.8316,
+   "newMs": 59.5005,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -477,7 +477,7 @@
    "feature": "reload",
    "what": "the library is replaced once every 64 steps",
    "mix": 100,
-   "newMs": 2.166259375,
+   "newMs": 2.298728125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 137424456
@@ -488,7 +488,7 @@
    "feature": "workers",
    "what": "calm loops on 4 workers",
    "mix": 100,
-   "newMs": 0.1215625,
+   "newMs": 0.1203171875,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -499,7 +499,7 @@
    "feature": "long",
    "what": "loops of 300 to 599 ticks, 500 timelines",
    "mix": 100,
-   "newMs": 0.2262375,
+   "newMs": 0.3226125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -510,7 +510,7 @@
    "feature": "long-100",
    "what": "loops of 300 to 599 ticks, 100 timelines",
    "mix": 100,
-   "newMs": 0.11355,
+   "newMs": 0.1184125,
    "packed": 1,
    "playing": 80000,
    "newAlloc": 0
@@ -521,7 +521,7 @@
    "feature": "everything",
    "what": "1 percent of ends, holds, chains, keys, pauses, seeks, reverse, speeds and pulses, 0.1 percent churn",
    "mix": 100,
-   "newMs": 0.94366875,
+   "newMs": 1.01205,
    "packed": 0.9998888888888888,
    "playing": 79794,
    "newAlloc": 0

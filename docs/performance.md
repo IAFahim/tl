@@ -11,12 +11,12 @@ One step of a fight in .NET on one core. Attacks, combos from input windows, hit
 <!-- measured: in-short. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | Timelines on each | tl in one step | The same at 60 steps a second | tl's memory for them | Remember one step | Memory to go back 1,000 steps | Go back 40 steps and play them again |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `duel`: one against one | 2 | 8.5 | 0.002 ms | 0.047 ms | 12 KB | 0.004 ms | 674 KB | 0.649 ms |
-| `pack`: a hero against a pack | 24 | 2.1 | 0.006 ms | 0.064 ms | 22 KB | 0.007 ms | 1.5 MB | 1.08 ms |
-| `arena`: five brawls of heroes and minions | 120 | 2.6 | 0.036 ms | 0.178 ms | 47 KB | 0.015 ms | 5.8 MB | 4.29 ms |
-| `horde`: ten hordes with two heroes each | 500 | 3.3 | 0.120 ms | 0.382 ms | 192 KB | 0.035 ms | 19 MB | 8.69 ms |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 13.4 | 0.949 ms | 1.58 ms | 4.1 MB | 0.202 ms | 82 MB | 64.7 ms |
-| `battle`: five against five, a thousand times | 10,000 | 3.6 | 3.32 ms | 3.13 ms | 2.9 MB | 0.664 ms | 287 MB | 145 ms |
+| `duel`: one against one | 2 | 8.5 | 0.002 ms | 0.039 ms | 12 KB | 0.004 ms | 674 KB | 0.649 ms |
+| `pack`: a hero against a pack | 24 | 2.1 | 0.007 ms | 0.063 ms | 22 KB | 0.007 ms | 1.5 MB | 1.08 ms |
+| `arena`: five brawls of heroes and minions | 120 | 2.6 | 0.033 ms | 0.162 ms | 47 KB | 0.015 ms | 5.8 MB | 4.29 ms |
+| `horde`: ten hordes with two heroes each | 500 | 3.3 | 0.132 ms | 0.369 ms | 192 KB | 0.035 ms | 19 MB | 8.69 ms |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 13.4 | 0.984 ms | 1.65 ms | 4.1 MB | 0.202 ms | 82 MB | 64.7 ms |
+| `battle`: five against five, a thousand times | 10,000 | 3.6 | 3.57 ms | 3.30 ms | 2.9 MB | 0.664 ms | 287 MB | 145 ms |
 
 Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs; `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs; `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
 
@@ -38,18 +38,18 @@ The same fight [in Unity on a PC and a phone](#the-fight-in-unity-on-a-pc-and-a-
 <!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | tl in one step, ms | The slowest of 100, ms | Per fighter, ns | Per playing timeline, ns | On 4 cores, ms | With nothing packed, ms | The game's own code, ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `duel`: one against one | 2 | 0.002 | 0.005 | 988 | 116 |  | 0.002 | 0.000 |
-| `pack`: a hero against a pack | 24 | 0.006 | 0.021 | 270 | 127 |  | 0.006 | 0.001 |
-| `arena`: five brawls of heroes and minions | 120 | 0.036 | 0.096 | 302 | 118 | 0.038 | 0.069 | 0.004 |
-| `horde`: ten hordes with two heroes each | 500 | 0.120 | 0.200 | 241 | 73 | 0.228 | 0.301 | 0.017 |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.949 | 1.46 | 475 | 35 | 0.994 | 2.42 | 0.060 |
-| `battle`: five against five, a thousand times | 10,000 | 3.32 | 4.04 | 332 | 92 | 1.91 | 6.77 | 0.355 |
+| `duel`: one against one | 2 | 0.002 | 0.006 | 993 | 117 |  | 0.002 | 0.000 |
+| `pack`: a hero against a pack | 24 | 0.007 | 0.023 | 286 | 135 |  | 0.007 | 0.001 |
+| `arena`: five brawls of heroes and minions | 120 | 0.033 | 0.080 | 273 | 107 | 0.035 | 0.056 | 0.004 |
+| `horde`: ten hordes with two heroes each | 500 | 0.132 | 0.321 | 264 | 80 | 0.212 | 0.383 | 0.017 |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.984 | 1.61 | 492 | 37 | 0.968 | 3.00 | 0.061 |
+| `battle`: five against five, a thousand times | 10,000 | 3.57 | 4.26 | 357 | 98 | 1.99 | 7.21 | 0.376 |
 
 Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
 <!-- /measured -->
 
-- **More cores only help large fights.** On 4 cores the battle takes a little over half the time. The raid takes about the same as on one core, and the horde nearly twice as long, because sharing a short step costs more than it saves.
-- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below 64 playing entities nothing is packed, so `duel` and `pack` take the same time either way. From the arena on, packing roughly halves the time, and in the horde and the raid does better than that.
+- **More cores only help large fights.** On 4 cores the battle takes a little over half the time. The raid takes about the same as on one core, and the horde about one and a half times as long, because sharing a short step costs more than it saves. With 2,000 fighters on 4 cores this engine is also 5 to 10% slower than before the thread pool began to wake its threads later: [issue 780](https://github.com/IAFahim/tl/issues/780).
+- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below 64 playing entities nothing is packed, so `duel` and `pack` take the same time either way. From the arena on, packing makes a step about 1.7 to 3 times faster.
 - **The game's own code** is this fight's decisions, hit tests and movement. It is not in the other columns.
 
 The table above plays the steps back to back, which is kinder than a game is. In a game the rest of the frame runs between two steps, or the processor sleeps, and tl's data has to come back into the caches. The same fights again, in both ways:
@@ -57,18 +57,18 @@ The table above plays the steps back to back, which is kinder than a game is. In
 <!-- measured: fight-paced. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Back to back, ms | With cold caches, ms | At 60 steps a second, ms | The slowest of 100 at that pace, ms | At that pace with nothing packed, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| duel, 2 | 0.002 | 0.021 | 0.047 | 0.086 | 0.043 |
-| pack, 24 | 0.006 | 0.028 | 0.064 | 0.128 | 0.066 |
-| arena, 120 | 0.036 | 0.083 | 0.178 | 0.286 | 0.202 |
-| horde, 500 | 0.120 | 0.220 | 0.382 | 0.630 | 0.597 |
-| raid, 2,000 | 0.949 | 1.03 | 1.58 | 2.26 | 3.21 |
-| battle, 10,000 | 3.32 | 2.61 | 3.13 | 4.79 | 7.87 |
+| duel, 2 | 0.002 | 0.018 | 0.039 | 0.088 | 0.039 |
+| pack, 24 | 0.007 | 0.027 | 0.063 | 0.129 | 0.064 |
+| arena, 120 | 0.033 | 0.084 | 0.162 | 0.290 | 0.185 |
+| horde, 500 | 0.132 | 0.228 | 0.369 | 0.588 | 0.566 |
+| raid, 2,000 | 0.984 | 1.12 | 1.65 | 2.36 | 3.14 |
+| battle, 10,000 | 3.57 | 3.01 | 3.30 | 4.90 | 7.73 |
 
 Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs; `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs
 <!-- /measured -->
 
 - **With cold caches** reads 16 MB of other memory between two steps, as the rest of a busy frame would.
-- **At 60 steps a second** plays one step and sleeps until the next frame is due, as a game with little else to do. This is the figure to plan with. For a small fight it is several times the time back to back, and still a small part of a frame. For ten thousand fighters the difference is small, because their data doesn't fit in the fast caches anyway. It is smaller than what this shared machine varies by: the battle back to back measured from 2.5 to 3.5 ms between the five runs.
+- **At 60 steps a second** plays one step and sleeps until the next frame is due, as a game with little else to do. This is the figure to plan with. For a small fight it is several times the time back to back, and still a small part of a frame. For ten thousand fighters the difference is small, because their data doesn't fit in the fast caches anyway. It is smaller than what this shared machine varies by: the battle back to back measured from about 2 to 4 ms from run to run.
 
 What costs the time, in the horde and in the battle:
 
@@ -263,33 +263,35 @@ The same loops with 8 timelines on each of 10,000 entities, with one thing added
 <!-- measured: features. Written by benchmarks/report/render.py, don't edit -->
 | What happens | To how many | One step, ms | Per entity, ns | Against loops only |
 | --- | ---: | ---: | ---: | ---: |
-| Loops only | all | 0.125 | 13 | 1.0x |
-| Timelines that end, started again by the game | all | 1.03 | 103 | 8.3x |
-| Timelines that run into a next one | all | 0.801 | 80 | 6.4x |
-| Timelines that hold their last tick for 30 steps | all | 1.79 | 179 | 14.3x |
-| Timelines on a channel, replaced every 64 steps | all | 1.61 | 161 | 12.9x |
-| An instance key on each playback, started again every 64 steps | all | 3.96 | 396 | 31.6x |
-| Playbacks stopped and replaced on every step | 1% | 2.02 | 202 | 16.1x |
-| Playbacks that pause 16 of every 64 steps | 10% | 0.168 | 17 | 1.3x |
-| Playbacks that seek every 64 steps | 10% | 0.158 | 16 | 1.3x |
-| Playbacks that run backward | 10% | 0.186 | 19 | 1.5x |
-| Playbacks at 0.5x | 10% | 1.38 | 138 | 11.0x |
-| Playbacks at 2x | 10% | 2.03 | 203 | 16.2x |
-| The whole world runs backward 16 of every 64 steps | all | 0.097 | 10 | 0.8x |
-| Timelines with clip start and end events | 10% | 0.373 | 37 | 3.0x |
-| Timelines with an event on every tick of a clip | 10% | 0.739 | 74 | 5.9x |
-| Timelines with markers | 10% | 0.259 | 26 | 2.1x |
-| Entities that get a pulse from the game on every step | 1% | 0.088 | 9 | 0.7x |
-| Entities with a clip value of their own | 1% | 0.376 | 38 | 3.0x |
-| Every clip reads the entity's own components | all | 18.4 | 1,842 | 147.3x |
-| One more kind that adds up | all | 0.202 | 20 | 1.6x |
-| One more kind that applies every pulse by itself | all | 0.401 | 40 | 3.2x |
-| One more kind with its own `Combine` | all | 0.813 | 81 | 6.5x |
-| The library is replaced every 64 steps | all | 2.17 | 217 | 17.3x |
-| 1% of all of these together | all | 0.944 | 94 | 7.5x |
+| Loops only | all | 0.153 | 15 | 1.0x |
+| Timelines that end, started again by the game | all | 1.11 | 111 | 7.2x |
+| Timelines that run into a next one | all | 1.11 | 111 | 7.2x |
+| Timelines that hold their last tick for 30 steps | all | 1.97 | 197 | 12.9x |
+| Timelines on a channel, replaced every 64 steps | all | 1.27 | 127 | 8.3x |
+| An instance key on each playback, started again every 64 steps | all | 3.63 | 363 | 23.7x |
+| Playbacks stopped and replaced on every step | 1% | 1.65 | 165 | 10.8x |
+| Playbacks that pause 16 of every 64 steps | 10% | 0.157 | 16 | 1.0x |
+| Playbacks that seek every 64 steps | 10% | 0.280 | 28 | 1.8x |
+| Playbacks that run backward | 10% | 0.167 | 17 | 1.1x |
+| Playbacks at 0.5x | 10% | 1.45 | 145 | 9.4x |
+| Playbacks at 2x | 10% | 2.09 | 209 | 13.6x |
+| The whole world runs backward 16 of every 64 steps | all | 0.154 | 15 | 1.0x |
+| Timelines with clip start and end events | 10% | 0.325 | 32 | 2.1x |
+| Timelines with an event on every tick of a clip | 10% | 0.949 | 95 | 6.2x |
+| Timelines with markers | 10% | 0.207 | 21 | 1.4x |
+| Entities that get a pulse from the game on every step | 1% | 0.144 | 14 | 0.9x |
+| Entities with a clip value of their own | 1% | 0.356 | 36 | 2.3x |
+| Every clip reads the entity's own components | all | 15.8 | 1,577 | 102.9x |
+| One more kind that adds up | all | 0.152 | 15 | 1.0x |
+| One more kind that applies every pulse by itself | all | 0.213 | 21 | 1.4x |
+| One more kind with its own `Combine` | all | 0.715 | 71 | 4.7x |
+| The library is replaced every 64 steps | all | 2.30 | 230 | 15.0x |
+| 1% of all of these together | all | 1.01 | 101 | 6.6x |
 
 Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/KindFeatures -c Release -- --quick --solo --time 1 --rounds 3 --shapes 10000x8 --features all`, the middle of 3 runs
 <!-- /measured -->
+
+The loops-only step is so short that it varies by half from run to run on this machine, from 0.08 to 0.16 ms, so read the last column as rough.
 
 A clip that reads the entity's own components costs by far the most. Its value is different for each entity, so it can't come from a shared table, and tl calls your code for every live clip of every entity. Give such a clip its value through `Apply` where you can: the clip says how much, and `Apply` multiplies it with the entity's own stat.
 
