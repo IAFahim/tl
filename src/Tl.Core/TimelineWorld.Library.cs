@@ -79,6 +79,13 @@ public sealed unsafe partial class TimelineWorld : IDisposable
     static uint U32(byte* p, int o = 0) => U32(new ReadOnlySpan<byte>(p + o, 4));
     static ushort U16(ReadOnlySpan<byte> s, int o) => BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(o));
 
+    public string NameOf(ushort timeline)
+    {
+        if (timeline == 0 || timeline > _manifestCount) return "";
+        var at = _base + _manifestOff + (timeline - 1) * 32;
+        return Encoding.UTF8.GetString(_base + U32(at, 8), (int)U32(at, 12));
+    }
+
     public ushort Find(string name)
     {
         var lo = 0;
@@ -86,9 +93,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         while (name != null && lo <= hi)
         {
             var mid = (lo + hi) >> 1;
-            var at = _base + _manifestOff + mid * 32;
-            var found = Encoding.UTF8.GetString(_base + U32(at, 8), (int)U32(at, 12));
-            var order = string.CompareOrdinal(found, name);
+            var order = string.CompareOrdinal(NameOf((ushort)(mid + 1)), name);
             if (order == 0) return (ushort)(mid + 1);
             if (order < 0) lo = mid + 1;
             else hi = mid - 1;

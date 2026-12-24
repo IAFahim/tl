@@ -37,6 +37,7 @@ public sealed unsafe class GlideWorldTests
         Assert.Equal(expected.IsSpilled(entity), actual.IsSpilled(entity));
         var count = expected.IsSpilled(entity) ? expected.SlotCountOf(entity) : expected.SlotsPerEntity;
         for (var i = 0; i < count; i++) Assert.Equal(Word(expected, entity, i), Word(actual, entity, i));
+        for (ushort timeline = 0; timeline < 9; timeline++) Assert.Equal(expected.TickOf(entity, timeline), actual.TickOf(entity, timeline));
         Assert.Equal(expected.PlayingBits[entity >> 6], actual.PlayingBits[entity >> 6]);
     }
 
