@@ -1,5 +1,7 @@
 {
  "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "extension": "Tl.Rewind",
+ "extensionEngine": "3acdf8fcdb481b94b7687095462441c3fb426c76",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -15,22 +17,22 @@
    "playing": 9.5,
    "ticks": 1000,
    "step": {
-    "median": 0.0144,
-    "p99": 0.076,
-    "slowest": 1.9952
+    "median": 0.0099,
+    "p99": 0.0364,
+    "slowest": 1.3397
    },
    "stepKept": {
-    "median": 0.0145,
-    "p99": 0.0644,
-    "slowest": 0.2854
+    "median": 0.01,
+    "p99": 0.0356,
+    "slowest": 0.1873
    },
    "record": {
-    "median": 0.0049,
-    "p99": 0.0263,
-    "slowest": 4.6836
+    "median": 0.0039,
+    "p99": 0.0193,
+    "slowest": 4.5724
    },
-   "fixedBytes": 285080,
-   "bytes": 690584,
+   "fixedBytes": 285088,
+   "bytes": 690592,
    "logBytes": {
     "playbacks": 28672,
     "queues and kind entries": 229376,
@@ -50,72 +52,77 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.008,
-     "returnMs": 0.004,
-     "replayMs": 0.0385
+     "goBackMs": 0.0066,
+     "returnMs": 0.003,
+     "replayMs": 0.027
     },
     {
      "ticks": 40,
-     "goBackMs": 0.0138,
-     "returnMs": 0.0049,
-     "replayMs": 0.7434
+     "goBackMs": 0.0119,
+     "returnMs": 0.0032,
+     "replayMs": 0.6711
     },
     {
      "ticks": 500,
-     "goBackMs": 0.021,
-     "returnMs": 0.0041,
-     "replayMs": 9.1067
+     "goBackMs": 0.0208,
+     "returnMs": 0.0035,
+     "replayMs": 8.4704
     },
     {
      "ticks": 1000,
-     "goBackMs": 0.0177,
-     "returnMs": 0.0041,
-     "replayMs": 17.1781
+     "goBackMs": 0.0178,
+     "returnMs": 0.0037,
+     "replayMs": 15.9529
     }
    ],
+   "stepBack": {
+    "median": 0.0037,
+    "p99": 0.3313,
+    "slowest": 1.5622
+   },
    "snapshotBytes": 1215,
    "snapshotSave": {
-    "median": 0.0038,
-    "p99": 0.0066,
-    "slowest": 0.0066
+    "median": 0.0026,
+    "p99": 0.0108,
+    "slowest": 0.0108
    },
    "snapshotLoad": {
-    "median": 0.0091,
-    "p99": 1.2472,
-    "slowest": 1.2472
+    "median": 0.0069,
+    "p99": 1.1926,
+    "slowest": 1.1926
    },
-   "snapshotReplayMs": 0.7384,
+   "snapshotReplayMs": 0.6129,
    "bytesPerTick": 405.504
   },
   {
    "scene": "pack",
    "entities": 24,
-   "playing": 5.125,
+   "playing": 5.208333333333333,
    "ticks": 1000,
    "step": {
-    "median": 0.0328,
-    "p99": 0.1005,
-    "slowest": 0.4771
+    "median": 0.0222,
+    "p99": 0.0643,
+    "slowest": 0.3005
    },
    "stepKept": {
-    "median": 0.0322,
-    "p99": 0.1029,
-    "slowest": 0.3481
+    "median": 0.0224,
+    "p99": 0.0677,
+    "slowest": 0.2364
    },
    "record": {
-    "median": 0.0083,
-    "p99": 0.0309,
-    "slowest": 5.4457
+    "median": 0.0062,
+    "p99": 0.0212,
+    "slowest": 7.2663
    },
-   "fixedBytes": 290448,
-   "bytes": 1576992,
+   "fixedBytes": 290456,
+   "bytes": 1560696,
    "logBytes": {
     "playbacks": 122880,
     "queues and kind entries": 229376,
     "which kinds are on and live": 45056,
     "Animated": 61440,
     "Body": 122880,
-    "Weapon": 28672,
+    "Weapon": 12288,
     "Combo": 12288,
     "Guarded": 12288,
     "Health": 4096,
@@ -128,42 +135,47 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.009,
-     "returnMs": 0.0041,
-     "replayMs": 0.0586
+     "goBackMs": 0.0083,
+     "returnMs": 0.0044,
+     "replayMs": 0.0418
     },
     {
      "ticks": 40,
-     "goBackMs": 0.0264,
-     "returnMs": 0.0091,
-     "replayMs": 1.7619
+     "goBackMs": 0.0201,
+     "returnMs": 0.0062,
+     "replayMs": 1.3766
     },
     {
      "ticks": 500,
-     "goBackMs": 0.046,
-     "returnMs": 0.0138,
-     "replayMs": 20.6883
+     "goBackMs": 0.0359,
+     "returnMs": 0.0068,
+     "replayMs": 16.1789
     },
     {
      "ticks": 1000,
-     "goBackMs": 0.0471,
-     "returnMs": 0.0102,
-     "replayMs": 51.756
+     "goBackMs": 0.0335,
+     "returnMs": 0.0068,
+     "replayMs": 35.1345
     }
    ],
-   "snapshotBytes": 8891,
+   "stepBack": {
+    "median": 0.006,
+    "p99": 0.2936,
+    "slowest": 1.4596
+   },
+   "snapshotBytes": 9035,
    "snapshotSave": {
-    "median": 0.0079,
-    "p99": 0.0203,
-    "slowest": 0.0203
+    "median": 0.006,
+    "p99": 0.0212,
+    "slowest": 0.0212
    },
    "snapshotLoad": {
-    "median": 0.0246,
-    "p99": 1.5928,
-    "slowest": 1.5928
+    "median": 0.0198,
+    "p99": 1.1198,
+    "slowest": 1.1198
    },
-   "snapshotReplayMs": 1.3509,
-   "bytesPerTick": 1286.544
+   "snapshotReplayMs": 1.2467,
+   "bytesPerTick": 1270.24
   },
   {
    "scene": "arena",
@@ -171,22 +183,22 @@
    "playing": 5.275,
    "ticks": 1000,
    "step": {
-    "median": 0.1294,
-    "p99": 0.3142,
-    "slowest": 0.8402
+    "median": 0.0878,
+    "p99": 0.1874,
+    "slowest": 0.5774
    },
    "stepKept": {
-    "median": 0.1377,
-    "p99": 0.3335,
-    "slowest": 0.8913
+    "median": 0.0895,
+    "p99": 0.1721,
+    "slowest": 0.4012
    },
    "record": {
-    "median": 0.0242,
-    "p99": 0.0831,
-    "slowest": 6.4509
+    "median": 0.0122,
+    "p99": 0.0378,
+    "slowest": 6.6803
    },
-   "fixedBytes": 317272,
-   "bytes": 6029544,
+   "fixedBytes": 317296,
+   "bytes": 6029408,
    "logBytes": {
     "playbacks": 1179648,
     "queues and kind entries": 491520,
@@ -206,73 +218,78 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.017,
-     "returnMs": 0.0086,
-     "replayMs": 0.1587
+     "goBackMs": 0.0162,
+     "returnMs": 0.0098,
+     "replayMs": 0.1595
     },
     {
      "ticks": 40,
-     "goBackMs": 0.0911,
-     "returnMs": 0.0348,
-     "replayMs": 6.0016
+     "goBackMs": 0.0442,
+     "returnMs": 0.0165,
+     "replayMs": 4.4905
     },
     {
      "ticks": 500,
-     "goBackMs": 0.0967,
-     "returnMs": 0.0386,
-     "replayMs": 66.7737
+     "goBackMs": 0.062,
+     "returnMs": 0.0179,
+     "replayMs": 50.3977
     },
     {
      "ticks": 1000,
-     "goBackMs": 0.1308,
-     "returnMs": 0.0459,
-     "replayMs": 73.4696
+     "goBackMs": 0.0626,
+     "returnMs": 0.0212,
+     "replayMs": 64.2997
     }
    ],
-   "snapshotBytes": 44211,
+   "stepBack": {
+    "median": 0.0107,
+    "p99": 0.2859,
+    "slowest": 1.4655
+   },
+   "snapshotBytes": 43699,
    "snapshotSave": {
-    "median": 0.029,
-    "p99": 0.0608,
-    "slowest": 0.0608
+    "median": 0.0219,
+    "p99": 0.0517,
+    "slowest": 0.0517
    },
    "snapshotLoad": {
-    "median": 0.0787,
-    "p99": 1.3376,
-    "slowest": 1.3376
+    "median": 0.0798,
+    "p99": 1.2387,
+    "slowest": 1.2387
    },
-   "snapshotReplayMs": 5.3783,
-   "bytesPerTick": 5712.272
+   "snapshotReplayMs": 3.9976,
+   "bytesPerTick": 5712.112
   },
   {
    "scene": "horde",
    "entities": 500,
-   "playing": 6.034,
+   "playing": 6.02,
    "ticks": 1000,
    "step": {
-    "median": 0.2912,
-    "p99": 0.7976,
-    "slowest": 2.2665
+    "median": 0.2198,
+    "p99": 0.5135,
+    "slowest": 0.8206
    },
    "stepKept": {
-    "median": 0.3099,
-    "p99": 0.7627,
-    "slowest": 2.5655
+    "median": 0.2301,
+    "p99": 0.5245,
+    "slowest": 2.4102
    },
    "record": {
-    "median": 0.0571,
-    "p99": 0.1881,
-    "slowest": 6.4481
+    "median": 0.0325,
+    "p99": 0.0962,
+    "slowest": 6.872
    },
-   "fixedBytes": 425944,
-   "bytes": 20377136,
+   "fixedBytes": 425976,
+   "bytes": 20106840,
    "logBytes": {
-    "playbacks": 4980736,
+    "playbacks": 4718592,
     "queues and kind entries": 720896,
     "which kinds are on and live": 299008,
     "Animated": 1245184,
     "Body": 1835008,
     "Weapon": 491520,
-    "Combo": 253952,
+    "Combo": 245760,
     "Guarded": 245760,
     "Health": 122880,
     "Boons": 12288,
@@ -284,71 +301,76 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.0387,
-     "returnMs": 0.0235,
-     "replayMs": 0.4656
+     "goBackMs": 0.017,
+     "returnMs": 0.0101,
+     "replayMs": 0.2463
     },
     {
      "ticks": 40,
-     "goBackMs": 0.3061,
-     "returnMs": 0.119,
-     "replayMs": 13.3002
+     "goBackMs": 0.179,
+     "returnMs": 0.0363,
+     "replayMs": 8.1152
     },
     {
      "ticks": 500,
-     "goBackMs": 0.3083,
-     "returnMs": 0.0961,
-     "replayMs": 122.6605
+     "goBackMs": 0.1979,
+     "returnMs": 0.0419,
+     "replayMs": 96.8796
     },
     {
      "ticks": 1000,
-     "goBackMs": 0.2089,
-     "returnMs": 0.066,
-     "replayMs": 318.649
+     "goBackMs": 0.1695,
+     "returnMs": 0.0415,
+     "replayMs": 200.9754
     }
    ],
-   "snapshotBytes": 188747,
+   "stepBack": {
+    "median": 0.0239,
+    "p99": 0.4256,
+    "slowest": 1.4917
+   },
+   "snapshotBytes": 189043,
    "snapshotSave": {
-    "median": 0.131,
-    "p99": 0.2163,
-    "slowest": 0.2163
+    "median": 0.1348,
+    "p99": 0.1875,
+    "slowest": 0.1875
    },
    "snapshotLoad": {
-    "median": 0.2251,
-    "p99": 1.5463,
-    "slowest": 1.5463
+    "median": 0.2716,
+    "p99": 2.1773,
+    "slowest": 2.1773
    },
-   "snapshotReplayMs": 16.0251,
-   "bytesPerTick": 19951.192
+   "snapshotReplayMs": 13.4908,
+   "bytesPerTick": 19680.864
   },
   {
    "scene": "raid",
    "entities": 2000,
-   "playing": 16.668,
+   "playing": 16.6885,
    "ticks": 1000,
    "step": {
-    "median": 1.5603,
-    "p99": 2.4774,
-    "slowest": 6.2597
+    "median": 1.3552,
+    "p99": 2.1061,
+    "slowest": 3.2381
    },
    "stepKept": {
-    "median": 1.5684,
-    "p99": 2.584,
-    "slowest": 3.6042
+    "median": 1.347,
+    "p99": 2.1264,
+    "slowest": 2.8646
    },
    "record": {
-    "median": 0.2499,
-    "p99": 0.571,
-    "slowest": 6.6193
+    "median": 0.1956,
+    "p99": 0.3933,
+    "slowest": 8.2489
    },
-   "fixedBytes": 1072496,
-   "bytes": 85035920,
+   "fixedBytes": 1072752,
+   "bytes": 85561168,
    "logBytes": {
     "playbacks": 30670848,
     "queues and kind entries": 1441792,
     "which kinds are on and live": 770048,
     "Animated": 3670016,
-    "Body": 6029312,
+    "Body": 6291456,
     "Weapon": 1179648,
     "Combo": 720896,
     "Guarded": 1179648,
@@ -357,70 +379,75 @@
     "Purse": 2359296,
     "Glow": 8388608,
     "Heard": 1835008,
-    "Fighter": 24379392
+    "Fighter": 24641536
    },
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.2569,
-     "returnMs": 0.1364,
-     "replayMs": 2.5667
+     "goBackMs": 0.1575,
+     "returnMs": 0.0811,
+     "replayMs": 2.1129
     },
     {
      "ticks": 40,
-     "goBackMs": 2.1003,
-     "returnMs": 1.0175,
-     "replayMs": 77.0396
+     "goBackMs": 1.1963,
+     "returnMs": 0.4542,
+     "replayMs": 63.5301
     },
     {
      "ticks": 500,
-     "goBackMs": 2.1295,
-     "returnMs": 0.6799,
-     "replayMs": 913.1786
+     "goBackMs": 1.7405,
+     "returnMs": 0.557,
+     "replayMs": 656.0993
     },
     {
      "ticks": 1000,
-     "goBackMs": 1.6187,
-     "returnMs": 0.6659,
-     "replayMs": 1844.9172
+     "goBackMs": 1.1465,
+     "returnMs": 0.4819,
+     "replayMs": 1257.815
     }
    ],
-   "snapshotBytes": 1104147,
+   "stepBack": {
+    "median": 0.1554,
+    "p99": 0.6253,
+    "slowest": 1.882
+   },
+   "snapshotBytes": 1105339,
    "snapshotSave": {
-    "median": 0.4368,
-    "p99": 6.5414,
-    "slowest": 6.5414
+    "median": 0.5269,
+    "p99": 6.8443,
+    "slowest": 6.8443
    },
    "snapshotLoad": {
-    "median": 0.5442,
-    "p99": 2.1714,
-    "slowest": 2.1714
+    "median": 0.5567,
+    "p99": 2.3183,
+    "slowest": 2.3183
    },
-   "snapshotReplayMs": 72.4848,
-   "bytesPerTick": 83963.424
+   "snapshotReplayMs": 72.194,
+   "bytesPerTick": 84488.416
   },
   {
    "scene": "battle",
    "entities": 10000,
-   "playing": 5.6565,
+   "playing": 5.6452,
    "ticks": 1000,
    "step": {
-    "median": 4.2439,
-    "p99": 5.7771,
-    "slowest": 7.2143
+    "median": 3.0107,
+    "p99": 4.7449,
+    "slowest": 6.9702
    },
    "stepKept": {
-    "median": 4.3566,
-    "p99": 6.0205,
-    "slowest": 8.4646
+    "median": 3.0503,
+    "p99": 4.759,
+    "slowest": 6.3621
    },
    "record": {
-    "median": 0.7522,
-    "p99": 1.4226,
-    "slowest": 9.3764
+    "median": 0.596,
+    "p99": 1.0319,
+    "slowest": 8.6565
    },
-   "fixedBytes": 3226872,
-   "bytes": 300468656,
+   "fixedBytes": 3228344,
+   "bytes": 300730544,
    "logBytes": {
     "playbacks": 57671680,
     "queues and kind entries": 3670016,
@@ -435,47 +462,52 @@
     "Purse": 9961472,
     "Glow": 30408704,
     "Heard": 6815744,
-    "Fighter": 120848384
+    "Fighter": 121110528
    },
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 1.0154,
-     "returnMs": 0.626,
-     "replayMs": 8.3766
+     "goBackMs": 0.657,
+     "returnMs": 0.3696,
+     "replayMs": 5.5465
     },
     {
      "ticks": 40,
-     "goBackMs": 6.946,
-     "returnMs": 1.317,
-     "replayMs": 226.5047
+     "goBackMs": 3.6065,
+     "returnMs": 1.0163,
+     "replayMs": 154.9932
     },
     {
      "ticks": 500,
-     "goBackMs": 7.3514,
-     "returnMs": 1.5627,
-     "replayMs": 2419.0481
+     "goBackMs": 5.5904,
+     "returnMs": 1.2114,
+     "replayMs": 1832.0107
     },
     {
      "ticks": 1000,
-     "goBackMs": 4.7651,
-     "returnMs": 1.2161,
-     "replayMs": 4635.6359
+     "goBackMs": 4.0796,
+     "returnMs": 1.1998,
+     "replayMs": 3644.5504
     }
    ],
-   "snapshotBytes": 3506275,
+   "stepBack": {
+    "median": 0.7027,
+    "p99": 1.3775,
+    "slowest": 2.8012
+   },
+   "snapshotBytes": 3503531,
    "snapshotSave": {
-    "median": 1.5032,
-    "p99": 1.9977,
-    "slowest": 1.9977
+    "median": 1.0976,
+    "p99": 1.3532,
+    "slowest": 1.3532
    },
    "snapshotLoad": {
-    "median": 1.8485,
-    "p99": 3.6905,
-    "slowest": 3.6905
+    "median": 1.3199,
+    "p99": 2.4396,
+    "slowest": 2.4396
    },
-   "snapshotReplayMs": 242.1063,
-   "bytesPerTick": 297241.784
+   "snapshotReplayMs": 176.9825,
+   "bytesPerTick": 297502.2
   }
  ]
 }

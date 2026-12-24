@@ -1,5 +1,7 @@
 {
  "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "extension": "Tl.Rewind",
+ "extensionEngine": "3acdf8fcdb481b94b7687095462441c3fb426c76",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -12,25 +14,25 @@
   {
    "scene": "10000x4",
    "entities": 10000,
-   "playing": 4.7961,
+   "playing": 4.031,
    "ticks": 1000,
    "step": {
-    "median": 0.1371,
-    "p99": 0.3545,
-    "slowest": 0.6525
+    "median": 0.1139,
+    "p99": 0.3249,
+    "slowest": 0.787
    },
    "stepKept": {
-    "median": 0.1593,
-    "p99": 0.3799,
-    "slowest": 0.9411
+    "median": 0.1264,
+    "p99": 0.3906,
+    "slowest": 0.8531
    },
    "record": {
-    "median": 0.0816,
-    "p99": 0.2311,
-    "slowest": 9.3909
+    "median": 0.0596,
+    "p99": 0.1706,
+    "slowest": 8.7789
    },
-   "fixedBytes": 898744,
-   "bytes": 110405808,
+   "fixedBytes": 900000,
+   "bytes": 110407064,
    "logBytes": {
     "playbacks": 3145728,
     "queues and kind entries": 458752,
@@ -42,66 +44,71 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.0593,
-     "returnMs": 0.043,
-     "replayMs": 0.6515
+     "goBackMs": 0.0521,
+     "returnMs": 0.0314,
+     "replayMs": 0.9858
     },
     {
      "ticks": 40,
-     "goBackMs": 0.4806,
-     "returnMs": 0.1634,
-     "replayMs": 8.1483
+     "goBackMs": 0.3249,
+     "returnMs": 0.1091,
+     "replayMs": 6.3456
     },
     {
      "ticks": 500,
-     "goBackMs": 2.0676,
-     "returnMs": 0.7711,
-     "replayMs": 104.5357
+     "goBackMs": 1.0875,
+     "returnMs": 0.3121,
+     "replayMs": 81.3851
     },
     {
      "ticks": 1000,
-     "goBackMs": 1.7304,
-     "returnMs": 0.5688,
-     "replayMs": 157.7387
+     "goBackMs": 1.3036,
+     "returnMs": 0.4204,
+     "replayMs": 151.9659
     }
    ],
+   "stepBack": {
+    "median": 0.0578,
+    "p99": 0.7627,
+    "slowest": 2.4018
+   },
    "snapshotBytes": 940191,
    "snapshotSave": {
-    "median": 0.4894,
-    "p99": 0.6637,
-    "slowest": 0.6637
+    "median": 0.6601,
+    "p99": 0.8097,
+    "slowest": 0.8097
    },
    "snapshotLoad": {
-    "median": 0.5041,
-    "p99": 2.1927,
-    "slowest": 2.1927
+    "median": 0.626,
+    "p99": 2.4834,
+    "slowest": 2.4834
    },
-   "snapshotReplayMs": 26.7553,
+   "snapshotReplayMs": 27.5368,
    "bytesPerTick": 109507.064,
    "changing": 0.1
   },
   {
    "scene": "10000x4",
    "entities": 10000,
-   "playing": 6.3731,
+   "playing": 4.3088,
    "ticks": 1000,
    "step": {
-    "median": 0.2319,
-    "p99": 0.8033,
-    "slowest": 1.7523
+    "median": 0.2214,
+    "p99": 0.6959,
+    "slowest": 0.9837
    },
    "stepKept": {
-    "median": 0.2855,
-    "p99": 0.8278,
-    "slowest": 1.5183
+    "median": 0.2627,
+    "p99": 0.7352,
+    "slowest": 1.7107
    },
    "record": {
-    "median": 0.1818,
-    "p99": 0.8514,
-    "slowest": 7.7333
+    "median": 0.1489,
+    "p99": 0.4677,
+    "slowest": 10.3946
    },
-   "fixedBytes": 932768,
-   "bytes": 142924872,
+   "fixedBytes": 934024,
+   "bytes": 142926128,
    "logBytes": {
     "playbacks": 32243712,
     "queues and kind entries": 2097152,
@@ -113,66 +120,71 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.1384,
-     "returnMs": 0.083,
-     "replayMs": 1.0655
+     "goBackMs": 0.0774,
+     "returnMs": 0.0427,
+     "replayMs": 0.9051
     },
     {
      "ticks": 40,
-     "goBackMs": 1.7541,
-     "returnMs": 0.9966,
-     "replayMs": 20.247
+     "goBackMs": 1.1791,
+     "returnMs": 0.4758,
+     "replayMs": 17.0281
     },
     {
      "ticks": 500,
-     "goBackMs": 2.1666,
-     "returnMs": 1.2126,
-     "replayMs": 274.4212
+     "goBackMs": 1.8783,
+     "returnMs": 0.9109,
+     "replayMs": 183.2611
     },
     {
      "ticks": 1000,
-     "goBackMs": 2.3745,
-     "returnMs": 1.1605,
-     "replayMs": 413.3794
+     "goBackMs": 1.7386,
+     "returnMs": 0.95,
+     "replayMs": 356.0113
     }
    ],
+   "stepBack": {
+    "median": 0.2142,
+    "p99": 0.7274,
+    "slowest": 2.3673
+   },
    "snapshotBytes": 1200079,
    "snapshotSave": {
-    "median": 0.6556,
-    "p99": 0.8449,
-    "slowest": 0.8449
+    "median": 0.5783,
+    "p99": 0.8647,
+    "slowest": 0.8647
    },
    "snapshotLoad": {
-    "median": 0.5109,
-    "p99": 4.3097,
-    "slowest": 4.3097
+    "median": 0.4247,
+    "p99": 3.6086,
+    "slowest": 3.6086
    },
-   "snapshotReplayMs": 37.7884,
+   "snapshotReplayMs": 30.979,
    "bytesPerTick": 141992.104,
    "changing": 1
   },
   {
    "scene": "100000x4",
    "entities": 100000,
-   "playing": 4.79428,
+   "playing": 4.03098,
    "ticks": 1000,
    "step": {
-    "median": 1.1755,
-    "p99": 2.1638,
-    "slowest": 3.149
+    "median": 1.1487,
+    "p99": 1.9788,
+    "slowest": 3.4595
    },
    "stepKept": {
-    "median": 1.2055,
-    "p99": 2.2619,
-    "slowest": 2.9687
+    "median": 1.163,
+    "p99": 1.8575,
+    "slowest": 2.5841
    },
    "record": {
-    "median": 0.7351,
-    "p99": 1.9307,
-    "slowest": 7.4956
+    "median": 0.6778,
+    "p99": 1.1361,
+    "slowest": 9.6411
    },
-   "fixedBytes": 7933264,
-   "bytes": 1086130584,
+   "fixedBytes": 7945768,
+   "bytes": 1086143088,
    "logBytes": {
     "playbacks": 28049408,
     "queues and kind entries": 2097152,
@@ -184,66 +196,71 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 0.6512,
-     "returnMs": 0.4178,
-     "replayMs": 6.6863
+     "goBackMs": 0.501,
+     "returnMs": 0.2575,
+     "replayMs": 6.3959
     },
     {
      "ticks": 40,
-     "goBackMs": 4.2901,
-     "returnMs": 1.2863,
-     "replayMs": 87.0012
+     "goBackMs": 2.736,
+     "returnMs": 0.9184,
+     "replayMs": 79.6019
     },
     {
      "ticks": 500,
-     "goBackMs": 13.4153,
-     "returnMs": 2.5499,
-     "replayMs": 971.9419
+     "goBackMs": 14.0803,
+     "returnMs": 2.8935,
+     "replayMs": 913.2084
     },
     {
      "ticks": 1000,
-     "goBackMs": 19.4128,
-     "returnMs": 3.989,
-     "replayMs": 2022.2848
+     "goBackMs": 23.1242,
+     "returnMs": 6.1766,
+     "replayMs": 1710.6008
     }
    ],
+   "stepBack": {
+    "median": 0.7008,
+    "p99": 0.9743,
+    "slowest": 2.8087
+   },
    "snapshotBytes": 9394447,
    "snapshotSave": {
-    "median": 6.4367,
-    "p99": 6.9119,
-    "slowest": 6.9119
+    "median": 4.6963,
+    "p99": 6.4158,
+    "slowest": 6.4158
    },
    "snapshotLoad": {
-    "median": 6.8152,
-    "p99": 9.2447,
-    "slowest": 9.2447
+    "median": 4.8758,
+    "p99": 7.027,
+    "slowest": 7.027
    },
-   "snapshotReplayMs": 239.6464,
+   "snapshotReplayMs": 223.7336,
    "bytesPerTick": 1078197.32,
    "changing": 0.1
   },
   {
    "scene": "100000x4",
    "entities": 100000,
-   "playing": 6.36592,
+   "playing": 4.30907,
    "ticks": 1000,
    "step": {
-    "median": 4.4525,
-    "p99": 6.2112,
-    "slowest": 8.1047
+    "median": 2.9869,
+    "p99": 5.2532,
+    "slowest": 6.2788
    },
    "stepKept": {
-    "median": 4.6159,
-    "p99": 6.3747,
-    "slowest": 8.3018
+    "median": 3.1293,
+    "p99": 5.0627,
+    "slowest": 6.4906
    },
    "record": {
-    "median": 2.5394,
-    "p99": 8.0303,
-    "slowest": 11.0065
+    "median": 2.0125,
+    "p99": 4.9097,
+    "slowest": 10.221
    },
-   "fixedBytes": 8274506,
-   "bytes": 1406705184,
+   "fixedBytes": 8287010,
+   "bytes": 1406717688,
    "logBytes": {
     "playbacks": 318767104,
     "queues and kind entries": 16777216,
@@ -255,41 +272,46 @@
    "jumps": [
     {
      "ticks": 1,
-     "goBackMs": 1.8967,
-     "returnMs": 1.3249,
-     "replayMs": 13.6168
+     "goBackMs": 1.3724,
+     "returnMs": 0.7933,
+     "replayMs": 11.6332
     },
     {
      "ticks": 40,
-     "goBackMs": 17.6224,
-     "returnMs": 8.7619,
-     "replayMs": 347.4695
+     "goBackMs": 15.5637,
+     "returnMs": 5.8024,
+     "replayMs": 257.7773
     },
     {
      "ticks": 500,
-     "goBackMs": 32.6932,
-     "returnMs": 14.5751,
-     "replayMs": 3559.2569
+     "goBackMs": 23.1856,
+     "returnMs": 13.6239,
+     "replayMs": 2573.2987
     },
     {
      "ticks": 1000,
-     "goBackMs": 27.4336,
-     "returnMs": 13.6789,
-     "replayMs": 5850.7598
+     "goBackMs": 21.216,
+     "returnMs": 10.0369,
+     "replayMs": 5091.0828
     }
    ],
+   "stepBack": {
+    "median": 2.9489,
+    "p99": 4.0448,
+    "slowest": 7.3706
+   },
    "snapshotBytes": 11965103,
    "snapshotSave": {
-    "median": 8.3146,
-    "p99": 9.8228,
-    "slowest": 9.8228
+    "median": 6.3231,
+    "p99": 7.4026,
+    "slowest": 7.4026
    },
    "snapshotLoad": {
-    "median": 7.7949,
-    "p99": 10.3013,
-    "slowest": 10.3013
+    "median": 6.0227,
+    "p99": 8.024,
+    "slowest": 8.024
    },
-   "snapshotReplayMs": 514.7048,
+   "snapshotReplayMs": 358.9275,
    "bytesPerTick": 1398430.678,
    "changing": 1
   }

@@ -126,11 +126,11 @@
      "shared": true
     }
    ],
-   "allocated": 29690672,
-   "resident": 25890816,
+   "allocated": 29686112,
+   "resident": 26050560,
    "gameColumns": 160000,
    "named": 29573912,
-   "unnamed": 116760,
+   "unnamed": 112200,
    "each": 1096368,
    "once": 28477544
   },
@@ -257,11 +257,11 @@
      "shared": true
     }
    ],
-   "allocated": 35867248,
-   "resident": 32350208,
+   "allocated": 35863024,
+   "resident": 32296960,
    "gameColumns": 160000,
    "named": 35750912,
-   "unnamed": 116336,
+   "unnamed": 112112,
    "each": 7273368,
    "once": 28477544
   },
@@ -276,7 +276,7 @@
     {
      "where": "slots",
      "name": "playback slots",
-     "bytes": 40000008,
+     "bytes": 40001472,
      "shared": false
     },
     {
@@ -388,12 +388,12 @@
      "shared": true
     }
    ],
-   "allocated": 94888160,
-   "resident": 88530944,
+   "allocated": 94889872,
+   "resident": 88694784,
    "gameColumns": 800000,
-   "named": 94766416,
-   "unnamed": 121744,
-   "each": 66288872,
+   "named": 94767880,
+   "unnamed": 121992,
+   "each": 66290336,
    "once": 28477544
   },
   {
@@ -513,11 +513,11 @@
      "shared": true
     }
    ],
-   "allocated": 107814992,
-   "resident": 133906432,
+   "allocated": 107816688,
+   "resident": 138842112,
    "gameColumns": 16000000,
    "named": 107589232,
-   "unnamed": 225760,
+   "unnamed": 227456,
    "each": 79130128,
    "once": 28459104
   },
@@ -638,11 +638,11 @@
      "shared": true
     }
    ],
-   "allocated": 137834912,
-   "resident": 163856384,
+   "allocated": 137835872,
+   "resident": 163745792,
    "gameColumns": 16000000,
    "named": 137607672,
-   "unnamed": 227240,
+   "unnamed": 228200,
    "each": 109130128,
    "once": 28477544
   }

@@ -103,20 +103,16 @@ def label(row):
     return f"{int(entities):,} x {active}"
 
 
-def fights(results, case):
-    return {row["shape"]: row for row in results["fight"]["rows"] if row["case"] == case}
+def fights(results, case, name="fight"):
+    return {row["shape"]: row for row in results[name]["rows"] if row.get("case", "") == case}
 
 
 def arm(row, name="packed"):
     return next(found for found in row["arms"] if found["arm"] == name)
 
 
-def paced(results):
-    return {row["shape"]: row for row in results["fight-paced"]["rows"]}
-
-
 def in_short(results):
-    speeds, slow, sizes = fights(results, ""), paced(results), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    speeds, slow, sizes = fights(results, ""), fights(results, "", "fight-paced"), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
     rows = []
     for row in results["fight-rollback"]["rows"]:
         name = row["scene"]
@@ -126,7 +122,7 @@ def in_short(results):
 
 
 def readme(results):
-    speeds, slow, sizes = fights(results, ""), paced(results), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    speeds, slow, sizes = fights(results, ""), fights(results, "", "fight-paced"), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
     rows = [(GAMES[row["scene"]], number(row["entities"]), ms(arm(speeds[row["scene"]])["medianMs"]) + " ms", ms(arm(slow[row["scene"]])["medianMs"]) + " ms", size(sizes[row["scene"]]["each"]), size(row["bytes"])) for row in results["fight-rollback"]["rows"]]
     head = ("Fight", "Fighters", "tl in one step", "The same at 60 steps a second", "tl's memory for them", "Memory to go back 1,000 steps")
     receipt = results["fight"]
@@ -148,7 +144,7 @@ def fight(results):
 def fight_paced(results):
     alone, cold = fights(results, ""), fights(results, "cold")
     rows = []
-    for name, row in paced(results).items():
+    for name, row in fights(results, "", "fight-paced").items():
         own = arm(row)
         rows.append((f"{name}, {row['fighters']:,}", ms(arm(alone[name])["medianMs"]), ms(arm(cold[name])["medianMs"]), ms(own["medianMs"]), ms(own["p99Ms"]), ms(arm(row, "exact")["medianMs"])))
     head = ("Fight", "Back to back, ms", "With cold caches, ms", "At 60 steps a second, ms", "The slowest of 100 at that pace, ms", "At that pace with nothing packed, ms")
@@ -156,18 +152,18 @@ def fight_paced(results):
 
 
 def fight_parts(results):
-    whole = fights(results, "")
+    whole = fights(results, "", "fight-parts")
     cases = (
         ("The whole fight", whole),
-        ("Without hit stop", fights(results, "no hit-stop")),
-        ("Without fighters at another speed", fights(results, "no other speeds")),
-        ("Without both, and without hits", fights(results, "no hits either")),
-        ("The whole fight, with kinds that don't use `Idle` or events", fights(results, "fused")),
+        ("Without hit stop", fights(results, "no hit-stop", "fight-parts")),
+        ("Without fighters at another speed", fights(results, "no other speeds", "fight-parts")),
+        ("Without both, and without hits", fights(results, "no hits either", "fight-parts")),
+        ("The whole fight, with kinds that don't use `Idle` or events", fights(results, "fused", "fight-parts")),
     )
-    shapes = list(fights(results, "fused"))
+    shapes = list(whole)
     rows = [[what] + [text for shape in shapes for text in (ms(arm(found[shape])["medianMs"]), number(found[shape]["packed"] * 100) + "%")] for what, found in cases]
     head = [""] + [text for shape in shapes for text in (f"{shape}, {whole[shape]['fighters']:,}, ms", "Packed")]
-    return table(head, rows) + source(results["fight"])
+    return table(head, rows) + source(results["fight-parts"])
 
 
 def entity_bytes(results):
@@ -175,7 +171,7 @@ def entity_bytes(results):
     loops = [row for row in results["loops-bytes"]["rows"]]
     chosen = fights + loops
     head = ["Bytes for one entity"] + [label(row) for row in chosen]
-    rows = [["Timelines playing"] + [number(row["playing"], 1) for row in chosen], ["Kinds they reach"] + [str(row["kinds"]) for row in chosen]]
+    rows = [["Timelines playing then"] + [number(row["playing"], 1) for row in chosen], ["Kinds they reach"] + [str(row["kinds"]) for row in chosen]]
     for name, wheres, names in PARTS:
         cells = [part(row, wheres, names) / row["entities"] for row in chosen]
         if any(cell >= 0.5 for cell in cells):

@@ -61,7 +61,11 @@ public sealed record Bytes
         _ = scene.Players.SystemPlaying;
         var view = scene.Players.SystemView;
         var live = 0L;
-        for (var e = 0; e < view.EntityCount; e++) live += view.CountOf(e);
+        for (var e = 0; e < view.EntityCount; e++)
+        {
+            var slots = view.RunOf(e);
+            for (var i = 0; i < view.CountOf(e); i++) if (slots[i].Timeline != 0) live++;
+        }
         return live;
     }
 

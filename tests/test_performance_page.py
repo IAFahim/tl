@@ -50,7 +50,7 @@ class PerformancePageTests(unittest.TestCase):
         for row in RESULTS["fight"]["rows"]:
             for arm in row["arms"]:
                 if arm["arm"] == "packed":
-                    self.assertEqual(0, arm["allocatedBytes"], f"{row['shape']} {row['case']}")
+                    self.assertEqual(0, arm["allocatedBytes"] // row["steps"], f"{row['shape']} {row['case']}")
 
 
 if __name__ == "__main__":

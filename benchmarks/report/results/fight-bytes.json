@@ -14,7 +14,7 @@
    "entities": 2,
    "slots": 12,
    "kinds": 10,
-   "playing": 9.5,
+   "playing": 8.5,
    "steps": 300,
    "parts": [
     {
@@ -144,11 +144,11 @@
      "shared": true
     }
    ],
-   "allocated": 9319632,
-   "resident": 9015296,
+   "allocated": 9320976,
+   "resident": 9019392,
    "gameColumns": 444,
    "named": 9340368,
-   "unnamed": -20736,
+   "unnamed": -19392,
    "each": 12864,
    "once": 9325352
   },
@@ -157,7 +157,7 @@
    "entities": 24,
    "slots": 4,
    "kinds": 10,
-   "playing": 4.041666666666667,
+   "playing": 1.875,
    "steps": 300,
    "parts": [
     {
@@ -299,11 +299,11 @@
      "shared": true
     }
    ],
-   "allocated": 9343440,
-   "resident": 9007104,
+   "allocated": 9342880,
+   "resident": 9035776,
    "gameColumns": 5328,
    "named": 9366952,
-   "unnamed": -23512,
+   "unnamed": -24072,
    "each": 25680,
    "once": 9326064
   },
@@ -312,7 +312,7 @@
    "entities": 120,
    "slots": 4,
    "kinds": 10,
-   "playing": 4.325,
+   "playing": 2.625,
    "steps": 300,
    "parts": [
     {
@@ -460,11 +460,11 @@
      "shared": true
     }
    ],
-   "allocated": 9525408,
-   "resident": 9338880,
+   "allocated": 9525280,
+   "resident": 9146368,
    "gameColumns": 26640,
    "named": 9548664,
-   "unnamed": -23256,
+   "unnamed": -23384,
    "each": 147872,
    "once": 9327408
   },
@@ -473,7 +473,7 @@
    "entities": 500,
    "slots": 4,
    "kinds": 10,
-   "playing": 4.808,
+   "playing": 2.756,
    "steps": 300,
    "parts": [
     {
@@ -621,11 +621,11 @@
      "shared": true
     }
    ],
-   "allocated": 10197472,
-   "resident": 9789440,
+   "allocated": 10197360,
+   "resident": 9809920,
    "gameColumns": 111000,
    "named": 10218416,
-   "unnamed": -20944,
+   "unnamed": -21056,
    "each": 580952,
    "once": 9333680
   },
@@ -634,7 +634,7 @@
    "entities": 2000,
    "slots": 16,
    "kinds": 10,
-   "playing": 15.985,
+   "playing": 13.528,
    "steps": 300,
    "parts": [
     {
@@ -788,11 +788,11 @@
      "shared": true
     }
    ],
-   "allocated": 15790736,
-   "resident": 15630336,
+   "allocated": 15784608,
+   "resident": 15523840,
    "gameColumns": 444000,
    "named": 15800400,
-   "unnamed": -9664,
+   "unnamed": -15792,
    "each": 5244728,
    "once": 9343152
   },
@@ -801,7 +801,7 @@
    "entities": 10000,
    "slots": 6,
    "kinds": 10,
-   "playing": 4.9518,
+   "playing": 3.5437,
    "steps": 300,
    "parts": [
     {
@@ -949,11 +949,11 @@
      "shared": true
     }
    ],
-   "allocated": 23232224,
-   "resident": 23031808,
+   "allocated": 23228080,
+   "resident": 23003136,
    "gameColumns": 2220000,
    "named": 23216064,
-   "unnamed": 16160,
+   "unnamed": 12016,
    "each": 7812392,
    "once": 9343152
   }

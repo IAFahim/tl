@@ -36,7 +36,7 @@ def version(files):
     changed = text("git", "status", "--porcelain", "--", files)
     if changed:
         sys.exit("The engine has changes that are not committed, so its version has no name:\n" + changed)
-    merged = text("git", "rev-list", "-1", "--first-parent", "origin/main", "--", files)
+    merged = text("git", "rev-list", "-1", "--first-parent", text("git", "merge-base", "HEAD", "origin/main"), "--", files)
     return merged if not text("git", "diff", "--name-only", merged, "HEAD", "--", files) else text("git", "rev-parse", "HEAD")
 
 
@@ -102,19 +102,27 @@ def memory(project, mode, shapes, *more):
     return [row for shape in shapes.split(",") for row in rows(project, "Kinds" if project == "Memory" else "Memory.Loops", mode, "--shapes", shape, *more)]
 
 
-def fights(rounds):
-    def job(case, project, shapes, *more):
-        return lambda: [{"case": case, **row} for row in rows(project, "Kinds", "measure", "--shapes", shapes, "--steps", "600", "--runs", "1", *more)]
+def fight(case, project, shapes, *more):
+    return lambda: [{"case": case, **row} for row in rows(project, "Kinds", "measure", "--shapes", shapes, "--steps", "600", "--runs", "1", *more)]
 
+
+def fights(rounds):
     return turns(
         rounds,
-        job("", "Fight", FIGHTS),
-        job("cold", "Fight", FIGHTS, "--between", "16"),
-        job("cores", "Fight", "horde,raid,battle", "--workers", str(min(4, os.cpu_count()))),
-        job("no hit-stop", "Fight", "horde,battle", "--without", "hitstop"),
-        job("no other speeds", "Fight", "horde,battle", "--without", "speed"),
-        job("no hits either", "Fight", "horde,battle", "--without", "hitstop,speed,hits"),
-        job("fused", "Fight/Fused", "horde,battle"),
+        fight("", "Fight", FIGHTS),
+        fight("cold", "Fight", FIGHTS, "--between", "16"),
+        fight("cores", "Fight", "horde,raid,battle", "--workers", str(min(4, os.cpu_count()))),
+    )
+
+
+def fight_parts(rounds):
+    return turns(
+        rounds,
+        fight("", "Fight", "horde,battle"),
+        fight("no hit-stop", "Fight", "horde,battle", "--without", "hitstop"),
+        fight("no other speeds", "Fight", "horde,battle", "--without", "speed"),
+        fight("no hits either", "Fight", "horde,battle", "--without", "hitstop,speed,hits"),
+        fight("fused", "Fight/Fused", "horde,battle"),
     )
 
 
@@ -199,7 +207,8 @@ def command(project, arguments):
 
 SECTIONS = {
     "fight": ("Fight", "measure --steps 600 --runs 1", 5, fights),
-    "fight-paced": ("Fight", "measure --steps 600 --runs 1 --pace 60", 3, lambda rounds: turns(rounds, lambda: rows("Fight", "Kinds", "measure", "--shapes", FIGHTS, "--steps", "600", "--runs", "1", "--pace", "60"))),
+    "fight-paced": ("Fight", "measure --steps 600 --runs 1 --pace 60", 3, lambda rounds: turns(rounds, fight("", "Fight", FIGHTS, "--pace", "60"))),
+    "fight-parts": ("Fight", "measure --shapes horde,battle --steps 600 --runs 1", 9, fight_parts),
     "fight-bytes": ("Memory", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory", "bytes", FIGHTS))),
     "fight-rollback": ("Memory", "rollback --shapes all", 5, lambda rounds: turns(rounds, lambda: memory("Memory", "rollback", FIGHTS))),
     "loops-bytes": ("Memory/Loops", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory/Loops", "bytes", SHAPES))),
@@ -221,7 +230,7 @@ def main():
     for name in names:
         project, arguments, rounds, measure = SECTIONS[name]
         build(project, *(["-p:CoreTfm=net10.0"] if name == "lazy" else []))
-        if name == "fight":
+        if name == "fight-parts":
             build("Fight/Fused")
         RESULTS.mkdir(exist_ok=True)
         (RESULTS / (name + ".json")).write_text(json.dumps({**names[name], **head, "command": command(project, arguments), "runs": rounds, "rows": measure(rounds)}, indent=1) + "\n", encoding="utf-8")
