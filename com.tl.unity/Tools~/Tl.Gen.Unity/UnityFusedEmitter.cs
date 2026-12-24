@@ -114,7 +114,9 @@ namespace Tl.Gen.Unity
                 foreach (var s in group)
                     foreach (var info in systems[s].Kinds)
                         W(writer, "any.Add(ComponentType.ReadWrite<" + info.Entry + ">());");
-                W(writer, "_rows" + group[0] + " = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAny(ref any).Build(ref state);");
+                W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();");
+                W(writer, "builder.WithAny(ref any);");
+                W(writer, "_rows" + group[0] + " = builder.Build(ref state);");
                 W(writer, "any.Dispose();");
                 W(writer, "}");
             }
