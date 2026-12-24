@@ -239,7 +239,7 @@ public sealed unsafe partial class KindStore : IDisposable
     void BuildSpans<T>(ref T fill) where T : struct, IKindFill
     {
         var views = stackalloc KindValues[64];
-        new Span<KindValues>(views, 64).Clear();
+        Flood(views, default, 64);
         var row = Zeroed<int>(Math.Max(1, _score.TimelineCount));
         byte* data = null;
         try
@@ -1344,7 +1344,16 @@ public sealed unsafe partial class KindStore : IDisposable
     }
 
     internal static void Copy<T>(T* source, T* target, int count) where T : unmanaged
-        => new ReadOnlySpan<T>(source, count).CopyTo(new Span<T>(target, count));
+        => Buffer.MemoryCopy(source, target, (long)count * sizeof(T), (long)count * sizeof(T));
+
+    internal static void Flood<T>(T* at, T value, int count) where T : unmanaged
+    {
+#if NET
+        new Span<T>(at, count).Fill(value);
+#else
+        for (var i = 0; i < count; i++) at[i] = value;
+#endif
+    }
 
     internal static void* Zeroed(nuint bytes)
     {

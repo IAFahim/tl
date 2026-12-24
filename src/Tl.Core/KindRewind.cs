@@ -39,7 +39,7 @@ public sealed unsafe partial class KindStore
         m.Io(ref _slowPulseMask);
         var dropped = m.Of(DroppedPulses);
         if (install) DroppedPulses = dropped;
-        if (install && _hasClosed) new Span<ulong>(_closedEntity, _players.PlayingWords).Clear();
+        if (install && _hasClosed) Flood(_closedEntity, default, _players.PlayingWords);
         var closed = m.Of(_hasClosed);
         if (install) _hasClosed = closed;
         if (closed) m.Io(_closedEntity, _players.PlayingWords * 8L);

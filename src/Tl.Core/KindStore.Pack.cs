@@ -96,7 +96,8 @@ public sealed unsafe partial class KindStore
     {
         for (var k = 0; _allowed != null && k < 64; k++) NativeMemory.AlignedFree(_allowed[k]);
         Free4(_allowed, _packFrom);
-        _b.Release();
+        KindPack.Free(_b.Pack);
+        _b.Release(Here);
         _allowed = null;
         _packFrom = null;
         _packLive = _packLists = _packOwed = 0;
@@ -134,7 +135,7 @@ public sealed unsafe partial class KindStore
         var pack = build.Build(kinds, PackLimit);
         if (pack == null) return;
         pack->Serial = Interlocked.Increment(ref _serials);
-        _b.Open(pack, _players.EnsureDense(), words);
+        _b.Open(Here, pack, _players.EnsureDense(), words);
         _allowed = (ulong**)Zeroed(64 * (nuint)sizeof(nint));
         _packFrom = Zeroed<int>(64);
     }
@@ -187,7 +188,7 @@ public sealed unsafe partial class KindStore
             if (rows.Packed == 0) continue;
             if (m.Installing)
             {
-                _b.Widen(c, rows.Columns, true);
+                _b.Widen(Here, c, rows.Columns, true);
                 (c->Dirty, c->Finite, c->Near, d->Fixed, c->Load) = (_b.Packed[w] = rows.Packed, rows.Finite, rows.Near, rows.Fixed, rows.Load);
             }
             m.Io(c->Due, 128 + rows.Columns * stride);
@@ -444,6 +445,9 @@ public sealed unsafe partial class KindStore
             using var held = store.Hold();
             store._kindRows.Sampled(row, samples);
         }
+
+        public void* Take(nuint bytes) => NativeMemory.AlignedAlloc(bytes, 64);
+        public void Give(void* block) => NativeMemory.AlignedFree(block);
     }
 
     Host Here => new(this);

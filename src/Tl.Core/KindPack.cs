@@ -181,7 +181,7 @@ internal unsafe struct KindPack
         var now = (int)(Clock % Duration[timeline]);
         Now[timeline] = now < 0 ? now + Duration[timeline] : now;
         if (Used[timeline] != 0) return;
-        Runs.Add(timeline);
+        Runs.Push(timeline);
         Volatile.Write(ref Used[timeline], 1);
     }
 
@@ -196,10 +196,10 @@ internal unsafe struct KindPack
     internal void Mark(int v, int cell)
     {
         if (Marks(v, cell)) return;
-        Few.Add((long)v << 32 | (uint)cell);
+        Few.Push((long)v << 32 | (uint)cell);
         Marked[cell >> 6] |= 1ul << cell;
         if (++Cast[v] <= Duration[v < Timelines ? v : v - Timelines] / Thin) return;
-        Whole.Add(v);
+        Whole.Push(v);
         (Cast[v], Joined) = (-1, true);
     }
 
@@ -219,14 +219,14 @@ internal unsafe struct KindPack
 
     void Enter()
     {
-        while (Interlocked.CompareExchange(ref _gate, 1, 0) != 0) Thread.SpinWait(8);
+        while (Interlocked.CompareExchange(ref _gate, 1, 0) != 0) { }
     }
 
     internal void Unmark()
     {
-        new Span<int>(Cast, 2 * Timelines).Clear();
-        new Span<ulong>(Marked, Cells / 64).Clear();
-        new Span<byte>(Used, Timelines).Clear();
+        Flood(Cast, default, 2 * Timelines);
+        Flood(Marked, default, Cells / 64);
+        Flood(Used, default, Timelines);
         Few.Count = Runs.Count = Whole.Count = 0;
     }
 

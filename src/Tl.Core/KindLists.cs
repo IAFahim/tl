@@ -147,7 +147,7 @@ internal unsafe partial struct KindPackBuild
         (plan.Side, plan.Marks) = (side, true);
         ref var list = ref _lists.Add(new Listing { To = KindStore.Listing(kind, side), Used = 16, Room = 4096, At = Zeroed<int>(Rows), Data = Zeroed<byte>(4096) });
         _cues |= cues;
-        new Span<Kept>(_kept, _room).Clear();
+        Flood(_kept, default, _room);
         _known = _last = 0;
         var cue = stackalloc KindCue[cues ? 256 : 1];
         var routes = cues ? Routes[kind] : null;
