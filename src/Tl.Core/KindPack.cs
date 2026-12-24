@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using static Tl.KindStore;
+using static Tl.PackKernels;
 
 namespace Tl;
 
@@ -119,10 +120,7 @@ internal unsafe struct KindPack
     internal int Timelines, Words, Floats, Record, Cells, SpanCells;
     internal bool Wide, Mixed, HasLists;
     internal ulong Kinds, Pulses, Listed, Ties;
-    internal int* First;
-    internal int* Now;
-    internal int* Duration;
-    internal int* Span;
+    internal int* First, Now, Duration, Span;
     internal byte* Used;
     internal int* Cast;
     internal ulong* Marked;
@@ -141,8 +139,7 @@ internal unsafe struct KindPack
     internal PackKind* Kind;
     internal KindLists* Lists;
     internal uint* Ear;
-    internal ushort* EarBit;
-    internal ushort* Ticks;
+    internal ushort* EarBit, Ticks;
     internal int Hears;
     internal long Clock, Serial, Bytes, Work;
     internal bool Gathers, Joined;
@@ -168,18 +165,15 @@ internal unsafe struct KindPack
         return reverse ? duration - 1 - at : at;
     }
 
-    internal readonly int CalmOf(int timeline, bool reverse, int tick, bool backward)
-    {
-        var half = reverse != backward ? 1 : 0;
-        return Calm[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
-    }
+    [MethodImpl(Inline)]
+    internal readonly int At(int timeline, bool reverse, int tick, bool backward)
+        => reverse != backward ? CalmAt[Timelines + timeline] + Duration[timeline] - 1 - tick : CalmAt[timeline] + tick;
 
     [MethodImpl(Inline)]
-    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward)
-    {
-        var half = reverse != backward ? 1 : 0;
-        return (PackEdge)Edges[CalmAt[half * Timelines + timeline] + (half == 0 ? tick : Duration[timeline] - 1 - tick)];
-    }
+    internal readonly int CalmOf(int timeline, bool reverse, int tick, bool backward) => Calm[At(timeline, reverse, tick, backward)];
+
+    [MethodImpl(Inline)]
+    internal readonly PackEdge EdgeOf(int timeline, bool reverse, int tick, bool backward) => (PackEdge)Edges[At(timeline, reverse, tick, backward)];
 
     internal void Set(int timeline)
     {
@@ -217,14 +211,14 @@ internal unsafe struct KindPack
     }
 
     [MethodImpl(Optimized)]
-    internal void Turn(int step)
+    internal void Turn(int step, int by)
     {
-        Clock += step;
+        Clock += by;
         _back = step < 0;
-        for (var i = 0; i < Runs.Count; i++)
+        for (var i = 0; by != 0 && i < Runs.Count; i++)
         {
             var t = Runs[i];
-            var now = Now[t] + step;
+            var now = Now[t] + by;
             Now[t] = now < 0 ? Duration[t] - 1 : now == Duration[t] ? 0 : now;
         }
     }
@@ -237,9 +231,9 @@ internal unsafe struct KindPack
         {
             int v = Whole[i], t = v < Timelines ? v : v - Timelines, duration = Duration[t], first = First[v], from = From(v, t);
             Work += duration;
-            PackKernels.Ramp(Where + first, duration, Now[t], from, _back);
-            for (var w = 0; w < Words; w++) PackKernels.Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
-            for (var f = 0; f < Floats; f++) PackKernels.Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
+            Ramp(Where + first, duration, Now[t], from, _back);
+            for (var w = 0; w < Words; w++) Rotate(Spans + (nint)w * SpanCells + from, Frame + (nint)w * Cells + first, duration, Now[t], _back);
+            for (var f = 0; f < Floats; f++) Rotate(Lifts + (nint)f * SpanCells + from, Rise + (nint)f * Cells + first, duration, Now[t], _back);
         }
         var kept = 0;
         for (var i = 0; i < Few.Count; i++)
@@ -300,7 +294,7 @@ internal unsafe struct KindPack
         var f = Fields + Kind[kind].First;
         while (at < f->At || at >= f->At + f->Size) f++;
         if (f->Op != PackOp.Table || f->Mask != 0 && at == f->Direct) return Sum(f, record, ~0ul, room);
-        PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
+        Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0) + at - f->At, f->Size, room);
         return room;
     }
 
@@ -318,8 +312,8 @@ internal unsafe struct KindPack
         {
             var f = Fields + k.First + i;
             var to = (byte*)into + f->At;
-            if (f->Op == PackOp.Table) PackKernels.Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
-            else PackKernels.Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
+            if (f->Op == PackOp.Table) Look((ushort*)record + f->Ref[0], f->Table + (_back && !Mixed ? f->Back : 0), f->Size, rows, to, k.Bytes);
+            else Put((byte*)Sum(f, record, rows, room), f->Size, rows, to, k.Bytes);
         }
     }
 }

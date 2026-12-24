@@ -6,64 +6,38 @@ public enum KindEventOp : byte { Remove, Insert, PulseStart, PulseEnd, PulseMark
 
 public struct LibraryKind
 {
-    public uint NameOffset;
-    public uint NameLength;
-    public uint ValueBytes;
-    public uint EntryBytes;
-    public uint Capacity;
-    public byte Accepts;
-    public byte Mode;
+    public uint NameOffset, NameLength, ValueBytes, EntryBytes, Capacity;
+    public byte Accepts, Mode;
     public ushort Flags;
     public int Order;
-    public uint GroupNameOffset;
-    public uint GroupNameLength;
-    public uint GroupCapacity;
+    public uint GroupNameOffset, GroupNameLength, GroupCapacity;
 }
 
 public struct LibraryFeeder
 {
     public ushort Kind;
-    public byte Trigger;
-    public byte Ordinal;
+    public byte Trigger, Ordinal;
     public uint _pad;
     public ulong SourceKey;
-    public uint ConsumerOffset;
-    public uint ConsumerLength;
-    public uint MethodOffset;
-    public uint MethodLength;
+    public uint ConsumerOffset, ConsumerLength, MethodOffset, MethodLength;
 }
 
 public struct LibraryKindTimeline
 {
     public ulong KindMask;
-    public uint Windows;
-    public uint WindowCount;
-    public uint EventBits;
-    public uint EventIndex;
-    public uint Events;
-    public uint EventCount;
-    public uint WrapForward;
-    public uint WrapForwardCount;
-    public uint WrapBackward;
-    public uint WrapBackwardCount;
+    public uint Windows, WindowCount, EventBits, EventIndex, Events, EventCount, WrapForward, WrapForwardCount, WrapBackward, WrapBackwardCount;
 }
 
 public struct LibraryWindow
 {
-    public ushort Track;
-    public ushort Pair;
-    public ushort Start;
-    public ushort End;
-    public uint Slot;
-    public uint Flags;
+    public ushort Track, Pair, Start, End;
+    public uint Slot, Flags;
 }
 
 public struct LibraryKindEvent
 {
-    public ushort Window;
-    public ushort Feeder;
-    public byte Op;
-    public byte _p0;
+    public ushort Window, Feeder;
+    public byte Op, _p0;
     public ushort _p1;
 }
 
@@ -71,9 +45,7 @@ public unsafe struct KindSectionView
 {
     public byte* Base;
     public uint Bytes;
-    public int KindCount;
-    public int FeederCount;
-    public int TimelineCount;
+    public int KindCount, FeederCount, TimelineCount;
     public LibraryKind* Kinds;
     public LibraryFeeder* Feeders;
     public LibraryKindTimeline* Timelines;

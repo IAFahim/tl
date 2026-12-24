@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Tl.Rewind.Tests" />
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" />
     <ProjectReference Include="..\..\src\Tl.Gen.CSharp\Tl.Gen.CSharp.csproj"
                       SetTargetFramework="TargetFramework=net10.0"

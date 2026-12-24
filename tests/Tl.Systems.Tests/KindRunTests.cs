@@ -330,7 +330,7 @@ public sealed unsafe class KindRunTests : IDisposable
         {
             string[] names = ["KindGame.Damage", "KindGame.Locomotion"];
             ulong[] reach = [3, 1, 3, 3];
-            using var original = new PlaybackTable(N);
+            using var original = new PlaybackTable(N) { KeepHandovers = true };
             using var originalStore = new KindStore(_world, original, names, reach);
             using var image = new PlaybackImage();
             var motion = new Motion[N];
@@ -357,7 +357,7 @@ public sealed unsafe class KindRunTests : IDisposable
             originalStore.Table(damage)->SetEnabled(0, enabled);
             if (restore) original.Save(image);
 
-            using var replacement = recreate ? new PlaybackTable(N) : null;
+            using var replacement = recreate ? new PlaybackTable(N) { KeepHandovers = true } : null;
             using var replacementStore = replacement == null ? null : new KindStore(_world, replacement, names, reach);
             if (recreate) originalStore.Dispose();
             var players = replacement ?? original;
@@ -408,7 +408,7 @@ public sealed unsafe class KindRunTests : IDisposable
         using var image = new PlaybackImage();
         _players.Save(image);
 
-        using var restored = new PlaybackTable(N);
+        using var restored = new PlaybackTable(N) { KeepHandovers = true };
         using var store = new KindStore(_world, restored);
         restored.Restore(image);
         Assert.Equal(2, store.PulseHitsOf(damage)->Count);
@@ -478,7 +478,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData(true, false)]
     public void CapturedValuesSurviveResaveAndFutureHitsUseTheDestinationEvaluator(bool direct, bool enabled)
     {
-        using var fresh = new PlaybackTable(N);
+        using var fresh = new PlaybackTable(N) { KeepHandovers = true };
         using var destination = new KindStore(_world, fresh);
         using var image = new PlaybackImage();
         using var resaved = new PlaybackImage();
@@ -521,7 +521,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData(64)]
     public void DispatchPairsWithPendingHitsBeforeAndAfterSameStoreRestore(int entities)
     {
-        using var players = new PlaybackTable(entities);
+        using var players = new PlaybackTable(entities) { KeepHandovers = true };
         using var store = new KindStore(_world, players);
         using var image = new PlaybackImage();
         var evaluator = PrepareDamage(_world, players, store, 25);
@@ -561,7 +561,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [Fact]
     public void ASecondRestoreKeepsTheEvaluatorTableWhileCapturesArePending()
     {
-        using var target = new PlaybackTable(N);
+        using var target = new PlaybackTable(N) { KeepHandovers = true };
         using var destination = new KindStore(_world, target);
         using var small = new PlaybackImage();
         using var large = new PlaybackImage();
@@ -628,7 +628,7 @@ public sealed unsafe class KindRunTests : IDisposable
         int[] Trace(byte[]? after, bool removesDamage = false)
         {
             using var world = new TimelineWorld(before);
-            using var players = new PlaybackTable(2);
+            using var players = new PlaybackTable(2) { KeepHandovers = true };
             using var store = new KindStore(world, players);
             var health = new[] { new Health { Value = 1000 }, new Health { Value = 1000 } };
             const int entity = 1;
@@ -705,7 +705,7 @@ public sealed unsafe class KindRunTests : IDisposable
         track.CreateType();
 
         using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var health = new[] { new Health { Value = 1000 } };
         var vitals = new Vitals { Health = health };
@@ -739,7 +739,7 @@ public sealed unsafe class KindRunTests : IDisposable
     public void ReloadKeepsTheFiringValueInTheHitBufferAndInTheKindTable(int ticks, bool reload)
     {
         using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var health = new[] { new Health { Value = 1000 } };
         var vitals = new Vitals { Health = health };
@@ -815,7 +815,7 @@ public sealed unsafe class KindRunTests : IDisposable
         using var world = new TimelineWorld(timelineRemoved
             ? HitLibrary([("idle", []), ("stomp", [25])], typeof(HitTrack).Assembly)
             : DamageLibrary([25], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var health = new[] { new Health { Value = 1000 } };
         var vitals = new Vitals { Health = health };
@@ -851,7 +851,7 @@ public sealed unsafe class KindRunTests : IDisposable
     public void SeekClearsAnAdmittedHitWhetherOrNotTheLibraryWasReloaded(int ticks, bool reload)
     {
         using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var health = new[] { new Health { Value = 1000 } };
         var vitals = new Vitals { Health = health };
@@ -876,7 +876,7 @@ public sealed unsafe class KindRunTests : IDisposable
     public void ReloadCountsEveryPulseFromAnIncompatibleHit(bool flush)
     {
         using var world = new TimelineWorld(DamageLibrary([25, 50], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var values = PrepareDamage(world, players, store, 25);
         players.Start(0, 1);
@@ -897,7 +897,7 @@ public sealed unsafe class KindRunTests : IDisposable
     {
         const string damage = "KindGame.Damage";
         using var world = new TimelineWorld(DamageLibrary([25], typeof(HitTrack).Assembly));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var pulses = store.Pulses<int>(damage);
         pulses.To(0, 25);
@@ -943,7 +943,7 @@ public sealed unsafe class KindRunTests : IDisposable
     {
         using var firstImage = new PlaybackImage();
         using var secondImage = new PlaybackImage();
-        using var fresh = new PlaybackTable(N);
+        using var fresh = new PlaybackTable(N) { KeepHandovers = true };
         using var destination = new KindStore(_world, fresh);
         Assert.True(PrepareDamage(_world, _players, _store, 25) != null);
         _players.Start(0, Stomp);
@@ -973,7 +973,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [Fact]
     public void AFailedRestoreAfterReadingPendingHitMetadataKeepsTheDestination()
     {
-        using var target = new PlaybackTable(N);
+        using var target = new PlaybackTable(N) { KeepHandovers = true };
         using var destination = new KindStore(_world, target);
         using var image = new PlaybackImage();
         Assert.True(PrepareDamage(_world, _players, _store, 25) != null);
@@ -1098,7 +1098,7 @@ public sealed unsafe class KindRunTests : IDisposable
                 Params = [new LibraryParam { Name = "damage", ClipStart = 2, Width = 4 }] }
         ], 60, settings);
         using var world = new TimelineWorld(library);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         using var parameters = new ParamTable(1, 1, 1);
         var values = new[] { new Health { Value = 1000 } };
@@ -1161,7 +1161,7 @@ public sealed unsafe class KindRunTests : IDisposable
         var before = HandoverLibrary(10, pulse, edit == "payload" ? 1u : 0u, omitSourceKinds: edit == "payload",
             declareDelta: edit == "binding", bind: edit == "binding");
         using var world = new TimelineWorld(before);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         var reach = pulse == 0 || edit == "payload" ? 0ul : 1ul;
         using var store = new KindStore(world, players, ["KindGame.StatChange"], [reach]);
         using var parameters = new ParamTable(1, 1, 1);
@@ -1221,7 +1221,7 @@ public sealed unsafe class KindRunTests : IDisposable
     public void ParameterRebindingKeepsTheNextReturnPoint(bool withKinds)
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 5, 0, declareDelta: true, bind: true));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = withKinds ? new KindStore(world, players) : null;
         using var parameters = new ParamTable(1, 1, 1);
         var layout = parameters.AddLayout([0]);
@@ -1240,17 +1240,21 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
         parameters.SetLayout(0, 0);
 
-        if (withKinds) world.Tick(players, false);
-        else world.Advance(players, false);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+            if (withKinds) world.Tick(players, false);
+            else world.Advance(players, false);
+        }
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
 
     [Fact]
-    public void AForwardPulseStaysAppliedAfterExitingTickZero()
+    public void AForwardPulseIsUndoneWhenRewindExitsTickZero()
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var stamina = new Stamina[1];
         var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
@@ -1261,14 +1265,14 @@ public sealed unsafe class KindRunTests : IDisposable
 
         world.Tick(players, false);
         movement.Run(world, players, false);
-        Assert.Equal(3, stamina[0].Value);
+        Assert.Equal(0, stamina[0].Value);
     }
 
     [Fact]
     public void MarkerRegistrationKeepsAQueuedForwardPulseAndTheNextReturnPoint()
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 3, 0));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         var stamina = new Stamina[1];
         var movement = new Movement { Motion = new Motion[1], WalkStat = new WalkStat[1], JumpPower = new JumpPower[1], Stamina = stamina, Heat = new Heat[1] };
@@ -1283,6 +1287,8 @@ public sealed unsafe class KindRunTests : IDisposable
 
         MarkerTableRegistry.Register(world, 1, &marker, sizeof(StepMarker), 0);
         world.Tick(players, false);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
+        world.Tick(players, false);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Tick);
     }
@@ -1292,7 +1298,7 @@ public sealed unsafe class KindRunTests : IDisposable
     {
         using var world = new TimelineWorld(HandoverLibrary(2, 3, 0, marker: true));
         using var replacement = new TimelineWorld(HandoverLibrary(2, 3, 0));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         players.Start(0, 1);
         for (var i = 0; i < 3; i++) world.Tick(players);
@@ -1303,6 +1309,8 @@ public sealed unsafe class KindRunTests : IDisposable
         Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
         Assert.Throws<InvalidOperationException>(() => replacement.ApplyRequests(players, false));
         Assert.Throws<InvalidOperationException>(() => new Movement().Run(replacement, players, false));
+        world.Tick(players, false);
+        Assert.Equal(2, players.View.SlotOf(0, 0)->Timeline);
         world.Tick(players, false);
         Assert.Equal(1, players.View.SlotOf(0, 0)->Timeline);
     }
@@ -1430,7 +1438,7 @@ public sealed unsafe class KindRunTests : IDisposable
     [InlineData(true)]
     public void StopInstanceFindsTheSurvivingKeyAfterReload(bool withKinds)
     {
-        using var players = new PlaybackTable(N);
+        using var players = new PlaybackTable(N) { KeepHandovers = true };
         using var kinds = withKinds ? new KindStore(_world, players) : null;
         void Step()
         {
@@ -1474,7 +1482,7 @@ public sealed unsafe class KindRunTests : IDisposable
     {
         var library = HandoverLibrary(duration: 1, delta: 0, pulseAt: 0, witnessDelta: 0);
         using var world = new TimelineWorld(library);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         players.Start(0, 1, 0, 42);
         world.ApplyRequests(players);
         world.Advance(players);

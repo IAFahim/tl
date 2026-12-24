@@ -369,6 +369,7 @@ type Tl.KindTable
 type Tl.KindTables
   Field UInt64* Closure
   Field UInt64 FastPulseMask
+  Field Boolean Handovers
   Field Int32 KindCount
   Field Int32* PairStart
   Field UInt32* Pairs
@@ -638,6 +639,7 @@ type Tl.PlaybackTable
   Property Int32 HorizonLimit
   Method UInt32 InstanceKeyOf(Int32, Int32)
   Method Boolean IsPlaying(Int32, UInt16)
+  Property Boolean KeepHandovers
   Property Tl.KindStore Kinds
   Field Int32 MaxSlots
   Field Tl.ParamRows Params

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.Analysis.Symbols;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -52,7 +53,7 @@ internal static class TypeAnalyzer
         if (model.GetDeclaredSymbol(syntax) is not { } type)
             return null;
         var compilation = model.Compilation;
-        var name = Symbols.Name(type);
+        var name = Name(type);
         if (Contract(compilation) is not { } contracts)
             return new TypeAnalysis(name, ContractSite(syntax, compilation), [], []);
         if (type.TypeKind == TypeKind.Interface)
@@ -69,7 +70,7 @@ internal static class TypeAnalyzer
     {
         foreach (var token in syntax.DescendantTokens())
             if (token.IsKind(SyntaxKind.IdentifierToken) && token.ValueText == "ITrack")
-                return Symbols.Site(syntax, compilation);
+                return Site(syntax, compilation);
         return null;
     }
 
@@ -80,11 +81,11 @@ internal static class TypeAnalyzer
         SyntaxNode syntax,
         string name)
     {
-        var markers = type.AllInterfaces.Where(item => Symbols.Same(item.OriginalDefinition, contracts.Job)).ToArray();
+        var markers = type.AllInterfaces.Where(item => Same(item.OriginalDefinition, contracts.Job)).ToArray();
         if (markers.Length == 0)
             return null;
         var errors = new DiagnosticList(compilation);
-        void Err(string msg) => Symbols.Error(errors, syntax, "TLGEN65", $"Job '{name}' {msg}");
+        void Err(string msg) => Error(errors, syntax, "TLGEN65", $"Job '{name}' {msg}");
         if (type.IsAbstract) { Err("cannot be abstract."); return ([], errors.Items); }
         if (type.Arity > 0 || type.TypeParameters.Length > 0) { Err("cannot be generic; open type parameters cannot be registered as timeline jobs."); return ([], errors.Items); }
         var identity = compilation.AssemblyName + "\0" + name;
@@ -96,12 +97,12 @@ internal static class TypeAnalyzer
             var clip = marker.TypeArguments[1];
             if (track.TypeKind == TypeKind.TypeParameter || clip.TypeKind == TypeKind.TypeParameter) { Err("cannot have open type parameters for its track or clip pairing."); valid = false; continue; }
             var ok = true;
-            if (!track.IsUnmanagedType) { Err($"track type '{Symbols.Name(track)}' must be an unmanaged type."); ok = false; }
-            if (!clip.IsUnmanagedType) { Err($"clip type '{Symbols.Name(clip)}' must be an unmanaged type."); ok = false; }
-            if (ok && track is INamedTypeSymbol { IsReadOnly: false }) { Err($"track type '{Symbols.Name(track)}' must be a readonly struct; a mutating Blend would write interned asset bytes."); ok = false; }
-            if (ok && !track.AllInterfaces.Any(item => Symbols.Same(item.OriginalDefinition, contracts.Blend) && item.TypeArguments.Length == 1 && Symbols.Same(item.TypeArguments[0], clip))) { Err($"track type '{Symbols.Name(track)}' must implement Tl.IBlend<{Symbols.Name(clip)}>."); ok = false; }
+            if (!track.IsUnmanagedType) { Err($"track type '{Name(track)}' must be an unmanaged type."); ok = false; }
+            if (!clip.IsUnmanagedType) { Err($"clip type '{Name(clip)}' must be an unmanaged type."); ok = false; }
+            if (ok && track is INamedTypeSymbol { IsReadOnly: false }) { Err($"track type '{Name(track)}' must be a readonly struct; a mutating Blend would write interned asset bytes."); ok = false; }
+            if (ok && !track.AllInterfaces.Any(item => Same(item.OriginalDefinition, contracts.Blend) && item.TypeArguments.Length == 1 && Same(item.TypeArguments[0], clip))) { Err($"track type '{Name(track)}' must implement Tl.IBlend<{Name(clip)}>."); ok = false; }
             if (!ok) { valid = false; continue; }
-            discovered.Add(new(Symbols.Name(track), Symbols.Name(clip), new JobDefinition(name), identity, PairLayout.Of(track, clip), PairLayout.NestedTypes(track, clip)));
+            discovered.Add(new(Name(track), Name(clip), new JobDefinition(name), identity, PairLayout.Of(track, clip), PairLayout.NestedTypes(track, clip)));
         }
         if (!valid)
             return ([], errors.Items);

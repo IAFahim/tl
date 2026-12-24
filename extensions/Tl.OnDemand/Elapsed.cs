@@ -70,7 +70,7 @@ internal unsafe struct Elapsed
     {
         long depth = 1;
         for (var i = 0; Rated && i < Count; i++)
-            if (Slots[i].Rate != 0 && Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
+            if (Slots[i].Timeline != 0 && Motion.Moves(Slots[i].Flags))
                 depth = Math.Max(depth, Motion.Crossings(in Slots[i], (int)tick) - Motion.Crossings(in Slots[i], (int)tick - 1));
         return depth;
     }
@@ -79,7 +79,7 @@ internal unsafe struct Elapsed
     {
         place = default;
         ref readonly var s = ref Slots[slot];
-        if (s.Timeline == 0 || !Motion.Moves(s.Flags) || s.Rate == 0 && step != 0) return false;
+        if (s.Timeline == 0 || !Motion.Moves(s.Flags)) return false;
         var crossing = Motion.Crossings(in s, (int)tick - 1) + 1 + step;
         return crossing <= Motion.Crossings(in s, (int)tick) && Motion.Locate(in s, crossing, out place);
     }

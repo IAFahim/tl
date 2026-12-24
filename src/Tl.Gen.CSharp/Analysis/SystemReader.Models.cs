@@ -4,6 +4,9 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.Analysis.NewStyle;
+using static Tl.Gen.CSharp.Model.SystemFieldKind;
+using static Tl.Gen.CSharp.Analysis.SystemModelKind;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -34,16 +37,16 @@ internal static partial class SystemReader
         if (kind is not null)
         {
             var apply = ApplyLike(type, "Apply"); var idle = ApplyLike(type, "Idle");
-            if (apply is not null) for (var i = 1; i < apply.Parameters.Length; i++) applyPlain.Add(NewStyle.IsPlainState(apply.Parameters[i].Type));
-            if (idle is not null) foreach (var p in idle.Parameters) idlePlain.Add(NewStyle.IsPlainState(p.Type));
+            if (apply is not null) for (var i = 1; i < apply.Parameters.Length; i++) applyPlain.Add(IsPlainState(apply.Parameters[i].Type));
+            if (idle is not null) foreach (var p in idle.Parameters) idlePlain.Add(IsPlainState(p.Type));
         }
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
+        return Stamp(Mk(type, node, compilation, Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
     }
 
     internal static SystemTypeModel? SystemOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
         => TypeOf(context, cancellation, SystemModelKind.System, state: false);
     internal static SystemTypeModel? StateOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
-        => TypeOf(context, cancellation, SystemModelKind.State, state: true);
+        => TypeOf(context, cancellation, State, state: true);
     static SystemTypeModel? TypeOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation, SystemModelKind kind, bool state)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -93,19 +96,19 @@ internal static partial class SystemReader
             if (ReadForeignKind(entry.Value.Type, entry.Value.Site, diagnostics) is { } known) foreignKinds.Add(known);
         var facts = new List<string>();
         foreach (var p in method.Parameters)
-            facts.Add(Symbols.Name(p.Type) + "\0" + (NewStyle.IsPlainState(p.Type) ? "1" : "0") + "\0" + (p.RefKind == RefKind.Ref ? "1" : "0"));
+            facts.Add(Symbols.Name(p.Type) + "\0" + (IsPlainState(p.Type) ? "1" : "0") + "\0" + (p.RefKind == RefKind.Ref ? "1" : "0"));
         var kindType = ""; var kindForeign = false; string? derivedColumn = null;
         foreach (var attribute in method.GetAttributes())
             if (attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is INamedTypeSymbol fed)
             {
                 kindType = Symbols.Name(fed);
-                kindForeign = NewStyle.IsForeignKind(fed, compilation.Assembly);
-                if (DerivedKinds.TemplateOf(fed, out var derivedType) != DerivedKind.None && derivedType is not null && NewStyle.IsPlainState(derivedType))
+                kindForeign = IsForeignKind(fed, compilation.Assembly);
+                if (DerivedKinds.TemplateOf(fed, out var derivedType) != DerivedKind.None && derivedType is not null && IsPlainState(derivedType))
                     derivedColumn = Symbols.Name(derivedType);
             }
         facts.Insert(0, kindType + "\0" + (kindForeign ? "1" : "0"));
         var ordinal = Array.IndexOf(type.GetMembers().ToArray(), method);
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Feeder) with { Ordinal = ordinal, Diagnostics = diagnostics.Items, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts });
+        return Stamp(Mk(type, node, compilation, Feeder) with { Ordinal = ordinal, Diagnostics = diagnostics.Items, Feeders = feeders, Foreign = foreignKinds, Derived = [.. derived.Values], DerivedColumn = derivedColumn, Facts = facts });
     }
 
     internal static SystemTypeModel? TrackOf(GeneratorSyntaxContext context, CancellationToken cancellation)
@@ -118,12 +121,12 @@ internal static partial class SystemReader
     internal static SystemTypeModel? TrackOf(CSharpCompilation compilation, INamedTypeSymbol type, SyntaxNode node)
     {
         if (type.Name.StartsWith("TlCompiled_", StringComparison.Ordinal) && type.ContainingNamespace.ToDisplayString() == "TlSystems")
-            return Stamp(Mk(type, node, compilation, SystemModelKind.Module));
+            return Stamp(Mk(type, node, compilation, Module));
         if (Contracts(compilation) is not { } contracts) return null;
         var consumer = TypeAnalyzer.IsNewStyle(type) ? ReadConsumer(type, node, contracts, compilation) : null;
-        var events = NewStyle.EventElements(type, contracts.Events);
+        var events = EventElements(type, contracts.Events);
         if (consumer is null && events.Count == 0) return null;
-        return Stamp(Mk(type, node, compilation, SystemModelKind.Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
+        return Stamp(Mk(type, node, compilation, Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
     }
 
     internal static ImmutableArray<SystemTypeModel?> CollectModels(CSharpCompilation compilation)
@@ -228,18 +231,18 @@ internal static partial class SystemReader
         var derivedKinds = new List<(KindDecl Kind, DeclarationDiagnostic Site)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Feeder || !feeders.ContainsKey(model.TypeName)) diagnostics.AddRange(model.Diagnostics ?? []);
+            if (model.Kind != Feeder || !feeders.ContainsKey(model.TypeName)) diagnostics.AddRange(model.Diagnostics ?? []);
             switch (model.Kind)
             {
                 case SystemModelKind.System when model.System is not null: systems.Add(model.System); break;
-                case SystemModelKind.Kind when model.KindDecl is not null:
+                case Kind when model.KindDecl is not null:
                     kinds.Add(model.KindDecl); kindSites[model.KindDecl.TypeName] = model.Site; break;
-                case SystemModelKind.Feeder when model.Feeders is not null && !feeders.ContainsKey(model.TypeName):
+                case Feeder when model.Feeders is not null && !feeders.ContainsKey(model.TypeName):
                     feeders[model.TypeName] = [.. model.Feeders];
                     if (model.Derived is not null) derivedKinds.AddRange(model.Derived);
                     if (model.Foreign is not null) foreach (var known in model.Foreign) if (foreign.Add(known.TypeName)) { kinds.Add(known); kindSites[known.TypeName] = model.Site; }
                     break;
-                case SystemModelKind.Consumer when model.Consumer is not null:
+                case Consumer when model.Consumer is not null:
                     var consumer = model.Consumer;
                     if (auto is not null && members.Contains(consumer.ConsumerTypeName)) consumer = consumer with { MemberSystems = [auto.TypeName] };
                     consumers.Add(consumer); sites[consumer.ConsumerTypeName] = model.Site; break;
@@ -266,7 +269,7 @@ internal static partial class SystemReader
         for (var i = 1; i < facts.Count; i++)
         {
             var parts = facts[i].Split('\0');
-            if (parts.Length == 3 && parts[1] == "1") NewStyle.AddColumn(columns, parts[0], parts[2] == "1");
+            if (parts.Length == 3 && parts[1] == "1") AddColumn(columns, parts[0], parts[2] == "1");
         }
     }
 
@@ -277,13 +280,13 @@ internal static partial class SystemReader
             if (model.Kind == SystemModelKind.System && model.System is not null)
                 foreach (var field in model.System.Fields)
                 {
-                    if (field.Kind is SystemFieldKind.Column or SystemFieldKind.ColumnReadOnly) systemColumns.Add(field.ElementTypeName);
-                    if (field.Kind == SystemFieldKind.Events) systemEvents.Add(field.ElementTypeName);
+                    if (field.Kind is Column or ColumnReadOnly) systemColumns.Add(field.ElementTypeName);
+                    if (field.Kind == Events) systemEvents.Add(field.ElementTypeName);
                 }
         var autoKinds = new HashSet<string>(StringComparer.Ordinal); var columns = new List<(string type, bool writable)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Kind || model.KindDecl is null) continue;
+            if (model.Kind != Kind || model.KindDecl is null) continue;
             var apply = model.KindDecl.ApplyParams;
             if (apply.Count == 0) continue;
             var ok = true;
@@ -291,21 +294,21 @@ internal static partial class SystemReader
                 if (model.ApplyPlain is null || i >= model.ApplyPlain.Count || !model.ApplyPlain[i] || systemColumns.Contains(apply[i].TypeName)) { ok = false; break; }
             if (!ok) continue;
             autoKinds.Add(model.KindDecl.TypeName);
-            foreach (var p in apply) NewStyle.AddColumn(columns, p.TypeName, p.Modifier == "ref ");
+            foreach (var p in apply) AddColumn(columns, p.TypeName, p.Modifier == "ref ");
             if (model.KindDecl.IdleParams is not null)
                 for (var i = 0; i < model.KindDecl.IdleParams.Count; i++)
                     if (model.IdlePlain is not null && i < model.IdlePlain.Count && model.IdlePlain[i] && !systemColumns.Contains(model.KindDecl.IdleParams[i].TypeName))
-                        NewStyle.AddColumn(columns, model.KindDecl.IdleParams[i].TypeName, model.KindDecl.IdleParams[i].Modifier == "ref ");
+                        AddColumn(columns, model.KindDecl.IdleParams[i].TypeName, model.KindDecl.IdleParams[i].Modifier == "ref ");
         }
         var feedsForeign = false; var members = new HashSet<string>(StringComparer.Ordinal);
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Feeder || model.Facts is not { Count: > 0 }) continue;
+            if (model.Kind != Feeder || model.Facts is not { Count: > 0 }) continue;
             if (model.DerivedColumn is not null)
             {
                 if (systemColumns.Contains(model.DerivedColumn)) continue;
                 members.Add(model.TypeName);
-                NewStyle.AddColumn(columns, model.DerivedColumn, true);
+                AddColumn(columns, model.DerivedColumn, true);
                 AddFacts(model.Facts, columns);
                 continue;
             }
@@ -318,25 +321,25 @@ internal static partial class SystemReader
         var autoEvents = new List<string>(); var eventFields = new List<(string Name, string TypeName, bool Writable)>();
         foreach (var model in models)
         {
-            if (model.Kind != SystemModelKind.Consumer || model.Events is not { Count: > 0 }) continue;
+            if (model.Kind != Consumer || model.Events is not { Count: > 0 }) continue;
             if (!members.Contains(model.TypeName) && model.Consumer is { MemberSystems.Count: > 0 } || model.Events.Any(systemEvents.Contains)) continue;
             members.Add(model.TypeName);
             foreach (var e in model.Events) if (!autoEvents.Contains(e)) autoEvents.Add(e);
         }
         if (columns.Count == 0 && !feedsForeign && autoEvents.Count == 0) return (null, members, "");
-        var autoName = NewStyle.AutoNameOf(id);
+        var autoName = AutoNameOf(id);
         var text = new StringBuilder();
         text.Append("namespace Tl.Generated\n{\n[global::Tl.TimelineSystem]\npublic ref partial struct ").Append(autoName).Append("\n{\n");
         var autoColumns = new List<(string Name, string TypeName, bool Writable)>();
         for (var i = 0; i < columns.Count; i++)
         {
-            var name = "C" + i + "_" + NewStyle.Simple(columns[i].type);
+            var name = "C" + i + "_" + Simple(columns[i].type);
             text.Append("public global::System.").Append(columns[i].writable ? "Span<" : "ReadOnlySpan<").Append(columns[i].type).Append("> ").Append(name).Append(";\n");
             autoColumns.Add((name, columns[i].type, columns[i].writable));
         }
         for (var i = 0; i < autoEvents.Count; i++)
         {
-            var name = "E" + i + "_" + NewStyle.Simple(autoEvents[i]);
+            var name = "E" + i + "_" + Simple(autoEvents[i]);
             text.Append("public global::Tl.Events<").Append(autoEvents[i]).Append("> ").Append(name).Append(";\n");
             eventFields.Add((name, autoEvents[i], true));
         }
@@ -344,9 +347,9 @@ internal static partial class SystemReader
         var fields = new List<SystemField>();
         foreach (var column in autoColumns)
             fields.Add(new(column.Name, column.Writable ? "global::System.Span<" + column.TypeName + ">" : "global::System.ReadOnlySpan<" + column.TypeName + ">",
-                column.Writable ? SystemFieldKind.Column : SystemFieldKind.ColumnReadOnly, column.TypeName));
+                column.Writable ? Column : ColumnReadOnly, column.TypeName));
         foreach (var property in eventFields)
-            fields.Add(new(property.Name, "global::Tl.Events<" + property.TypeName + ">", SystemFieldKind.Events, property.TypeName));
+            fields.Add(new(property.Name, "global::Tl.Events<" + property.TypeName + ">", Events, property.TypeName));
         return (new("global::Tl.Generated." + autoName, true, StableKey("Tl.Generated." + autoName), fields), members, text.ToString());
     }
 }

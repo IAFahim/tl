@@ -22,12 +22,10 @@ public enum PlaybackFlags : byte
 [StructLayout(LayoutKind.Sequential, Size = Bytes)]
 public struct Playback
 {
-    public ushort Timeline;
-    public ushort Tick;
+    public ushort Timeline, Tick;
     public byte Channel;
     public PlaybackFlags Flags;
-    public byte Rate;
-    public byte Phase;
+    public byte Rate, Phase;
     internal const int Bytes = 8;
 }
 
@@ -58,11 +56,9 @@ public readonly unsafe struct PlaybackView
     public readonly int* Counts;
     public readonly ulong* Spilled;
     public readonly Playback* Blocks;
-    public readonly int EntityCount;
-    public readonly int SlotsPerEntity;
+    public readonly int EntityCount, SlotsPerEntity;
     public readonly ulong* Dense;
-    public readonly ushort* Origins;
-    public readonly ushort* BlockOrigins;
+    public readonly ushort* Origins, BlockOrigins;
     public readonly ushort Clock;
     readonly int _lag;
     readonly ulong _reverse;
@@ -93,21 +89,18 @@ public sealed unsafe class PlaybackTable : IDisposable
 {
     Playback* _slots;
     readonly int* _counts;
-    readonly int _entities;
-    readonly int _slotsPerEntity;
+    readonly int _entities, _slotsPerEntity;
     readonly ulong* _spilled;
     readonly int _spilledWords;
     Playback* _blocks;
-    int _blocksCapacity;
-    int _blocksUsed;
+    int _blocksCapacity, _blocksUsed;
     readonly int[] _freeHeads;
     readonly ulong* _playing;
     readonly int _playingWords;
     KindStore? _kinds;
-    readonly RequestQueue* _consumer;
-    readonly RequestQueue* _pending;
+    readonly RequestQueue* _consumer, _pending;
     readonly ClosingList* _closing;
-    bool _disposed;
+    bool _disposed, _handovers;
     internal ulong LibraryEpoch;
     public ParamRows Params;
     internal readonly ushort* Next;
@@ -118,9 +111,11 @@ public sealed unsafe class PlaybackTable : IDisposable
     SparseRows<MotionHistory> _history;
     SparseRows<uint> _keys;
     internal ushort Clock;
-    internal bool Forward = true, Frozen;
+    internal bool Forward = true, Frozen, Back;
     ulong* _dense;
     internal ushort DenseClock;
+    internal int Time, Steps;
+    internal ulong* Stirred;
     internal bool Settled, Viewed;
     int _wait = -1, _back = 32, _seen, _total;
     internal int Landed;
@@ -212,13 +207,33 @@ public sealed unsafe class PlaybackTable : IDisposable
         Settled = true;
     }
     public int HorizonLimit => _limit;
+
+    public bool KeepHandovers
+    {
+        get => _handovers;
+        set
+        {
+            for (var e = 0; _handovers && !value && e < _entities; e++)
+                for (var i = 0; i < _counts[e]; i++)
+                    if ((SlotsOf(e)[i].Flags & HasSideState) != 0) SetHistory(e, i, default);
+            _handovers = value;
+        }
+    }
+
     ushort* InlineDue(int entity) => _due + (nuint)entity * (nuint)_slotsPerEntity;
     internal ushort* DueOf(int entity) => IsSpilled(entity) ? _blockDue + *(int*)InlineRun(entity) : InlineDue(entity);
 
     void Escape() { Thaw(); _limit = 0; }
 
+    internal void Unview()
+    {
+        if (Viewed && Stirred != null) new Span<ulong>(Stirred, PlayingWords).Fill(ulong.MaxValue);
+        Viewed = false;
+    }
+
     internal void Edit(int entity)
     {
+        if (Stirred != null) Stirred[entity >> 6] |= 1ul << entity;
         _kinds?.Touch(entity);
         if (Frozen) LazyTicks.Shift(SlotsOf(entity), _counts[entity], Clock, Forward);
     }
@@ -611,8 +626,11 @@ public sealed unsafe class PlaybackTable : IDisposable
         {
             Frozen = false;
             if (_dense != null) new Span<ulong>(_dense, _playingWords).Clear();
+            if (Stirred != null) new Span<ulong>(Stirred, _playingWords).Fill(~0ul);
             _kinds?.Forget();
         }
+        var back = m.Of(Back);
+        if (m.Installing) Back = back;
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
         m.Io(_counts, _entities * 4L);
         m.Io(_spilled, _spilledWords * 8L);
@@ -639,6 +657,42 @@ public sealed unsafe class PlaybackTable : IDisposable
         m.Close();
     }
 
+    internal bool Face(bool forward)
+    {
+        if (Back != forward) return false;
+        Thaw();
+        Back = !forward;
+        for (var w = 0; w < _playingWords; w++)
+            for (var rows = _kinds == null ? ~0ul : ~_kinds.CalmRows(w); rows != 0; rows &= rows - 1)
+            {
+                var e = (w << 6) + Tz(rows);
+                if (e >= _entities) break;
+                if (_counts[e] == 0) continue;
+                var slots = SlotsOf(e);
+                for (var i = 0; i < _counts[e]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
+                if (Stirred != null) Stirred[w] |= rows & 0ul - rows;
+            }
+        return true;
+    }
+
+    internal void Move(int time, int steps)
+    {
+        DenseClock = (ushort)(DenseClock + time - Time);
+        _kinds?.Turn(time - Time);
+        (Time, Steps, Settled) = (time, steps, false);
+    }
+
+    internal void Rest(PlaybackImage m)
+    {
+        var dropped = m.Of(DroppedStarts);
+        var back = m.Of(Back);
+        if (m.Installing) (DroppedStarts, Back) = (dropped, back);
+        RequestQueue.Image(_consumer, m);
+        RequestQueue.Image(_pending, m);
+        ClosingList.Image(_closing, m);
+        _kinds?.Rest(m);
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -650,6 +704,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         ClosingList.Free(_closing);
         Free4(_playing, _slots, _counts, _spilled);
         Free4(Next, _blockDue, _dense, _blocks);
+        NativeMemory.AlignedFree(Stirred);
+        Stirred = null;
         _keys.Dispose();
         _history.Dispose();
         GC.SuppressFinalize(this);

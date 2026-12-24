@@ -162,10 +162,10 @@ public sealed class Today : IDisposable
     readonly Orbit[] _orbit;
     readonly Mix[] _mix;
 
-    public Today(byte[] library, int entities, int slots)
+    public Today(byte[] library, int entities, int slots, bool keeps)
     {
         World = new TimelineWorld(library);
-        Players = new PlaybackTable(entities, slots);
+        Players = new PlaybackTable(entities, slots) { KeepHandovers = keeps };
         _kinds = new KindStore(World, Players);
         Arena = new ArenaView[entities];
         Pure = new PureView[entities];
@@ -225,10 +225,10 @@ public sealed unsafe class Rows<TRow> : IDisposable where TRow : unmanaged, IOnD
     readonly double[] _peak;
     public double Worst;
 
-    public Rows(byte[] library, int entities, int slots, int rewind)
+    public Rows(byte[] library, int entities, int slots, int rewind, bool keeps)
     {
         _world = new TimelineWorld(library);
-        Table = new OnDemandTable<TRow>(_world, entities, slots, rewind);
+        Table = new OnDemandTable<TRow>(_world, entities, slots, rewind, keeps);
         _peak = new double[entities * Lanes.Count];
     }
 

@@ -17,6 +17,9 @@
     <Project Path="extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" />
     <Project Path="extensions/Tl.OnDemand.Tests/Tl.OnDemand.Tests.csproj" />
     <Project Path="extensions/Tl.OnDemand.Bench/Tl.OnDemand.Bench.csproj" />
+    <Project Path="extensions/Tl.Rewind/Tl.Rewind.csproj" />
+    <Project Path="extensions/Tl.Rewind.Tests/Tl.Rewind.Tests.csproj" />
+    <Project Path="extensions/Tl.Rewind.Bench/Tl.Rewind.Bench.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Runner/Runner.csproj" />

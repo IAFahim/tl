@@ -86,7 +86,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     int _entities, _kept, _spills;
     long _spilled;
 
-    public OnDemandTable(TimelineWorld world, int entityCapacity, int slotsPerEntity = 4, int rewindTicks = 0)
+    public OnDemandTable(TimelineWorld world, int entityCapacity, int slotsPerEntity = 4, int rewindTicks = 0, bool keepHandovers = false)
     {
         if (world is null) throw new ArgumentNullException(nameof(world));
         if (entityCapacity <= 0) throw new ArgumentOutOfRangeException(nameof(entityCapacity));
@@ -97,7 +97,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         _slots = slotsPerEntity;
         _depth = rewindTicks;
         _stride = sizeof(Head) + slotsPerEntity * Playback.Bytes + RowBytes;
-        _plan = new(world);
+        _plan = new(world, keepHandovers);
         _records = (byte*)Zeroed((nuint)entityCapacity * (nuint)_stride);
         _requests = RequestQueue.Create();
         Remember();
@@ -109,6 +109,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     public int EntityCapacity => _entities;
     public int SlotsPerEntity => _slots;
     public int RewindTicks => _depth;
+    public bool KeepHandovers => _plan.Rules.Handovers;
     public long DroppedStarts { get; private set; }
 
     public long NativeBytes
@@ -266,7 +267,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     {
         slot = SlotsOf(head)[i];
         var history = HistoryOf(ref _side, entity, i);
-        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, ref history);
+        if (Now != head->Anchor) _plan.Motion.Settle(ref slot, Now - head->Anchor, KeepHandovers ? &history : null);
         return PlaybackRules.IsLive(in slot);
     }
 
@@ -285,9 +286,9 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         }
         for (var i = 0; i < head->Count; i++)
         {
-            var side = (slots[i].Flags & HasSideState) != 0 || slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
+            var side = (slots[i].Flags & HasSideState) != 0 || KeepHandovers && slots[i].Timeline != 0 && _plan.Motion.Facts[slots[i].Timeline - 1].Next != 0;
             var history = side ? HistoryOf(ref _side, entity, i) : default;
-            _plan.Motion.Settle(ref slots[i], ticks, ref history);
+            _plan.Motion.Settle(ref slots[i], ticks, KeepHandovers ? &history : null);
             if (side) SetHistory(entity, i, ref slots[i], in history);
         }
         head->Anchor = until;
@@ -462,7 +463,6 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
         var slots = SlotsOf(head);
         for (var i = 0; i < head->Count; i++)
         {
-            if ((slots[i].Flags & (StartPending | ReenterPending | HasSideState)) == 0) continue;
             var at = Motion.Due(in slots[i], (slots[i].Flags & HasSideState) != 0 && !HistoryOf(ref _side, entity, i).Empty);
             if (at != 0 && (due == 0 || at < due)) due = at;
         }
@@ -570,7 +570,7 @@ public sealed unsafe class OnDemandTable<TRow> : IDisposable where TRow : unmana
     void Sync()
     {
         if (_plan.Epoch == _world.PlaybackEpoch) return;
-        var plan = new Plan<TRow>(_world);
+        var plan = new Plan<TRow>(_world, KeepHandovers);
         Span<Playback> playing = stackalloc Playback[PlaybackTable.MaxSlots];
         for (var entity = 0; entity < _entities; entity++)
             for (var i = Slots(entity, playing) - 1; i >= 0; i--)

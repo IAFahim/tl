@@ -98,6 +98,7 @@ public sealed partial class TwoAssemblyTests
         var phase = 0;
         for (var i = 0; i < steps; i++)
         {
+            if (i == reverseFrom || i == reverseTo) phase = 15 - phase;
             groups[i] = (phase + rate) >> 4;
             phase = (phase + rate) & 15;
             forward[i] = !(i >= reverseFrom && i < reverseTo);

@@ -28,6 +28,16 @@ public sealed partial class PackStressTests
     static int Only(params string[] systems) => (1 << PackScript.Systems) - 1 & ~systems.Sum(static name => 1 << Array.IndexOf(PackScript.SystemNames, name));
 
     [Theory]
+    [InlineData("chimes", 15, 4, 0, 1)]
+    [InlineData("plain", 57, 6, 8, 2)]
+    [InlineData("wild", 43, 6, 0, 1)]
+    public void APlaybackThatTurnedAroundKeepsItsNextPulseThroughAChangedLibrary(string flavor, int library, int line, int start, int turn) => Same(new PackScript
+    {
+        Flavor = flavor, Library = library, Rows = 1, Slots = 1, Steps = turn + 2, Soil = 1,
+        Acts = [new(PackOp.Start) { A = line, B = start }, new(PackOp.Flip) { Step = turn }, new(PackOp.Reload) { Step = turn + 1, At = 1, A = 1 }],
+    });
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(5)]

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TlVersion>4.0.0-preview.3</TlVersion>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
     <Authors>IAFahim</Authors>
     <PackageProjectUrl>https://github.com/IAFahim/tl</PackageProjectUrl>
     <RepositoryUrl>https://github.com/IAFahim/tl</RepositoryUrl>
@@ -14,10 +14,10 @@
     <PackageTags>timeline;ecs;burst;unity;dotnet;deterministic;baked-assets</PackageTags>
     <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.CSharp' Or '$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.OnDemand.Gen'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Tl.Core' Or '$(MSBuildProjectName)' == 'Tl.Gen.CSharp' Or '$(MSBuildProjectName)' == 'Tl.OnDemand' Or '$(MSBuildProjectName)' == 'Tl.OnDemand.Gen' Or '$(MSBuildProjectName)' == 'Tl.Rewind'">
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

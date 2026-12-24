@@ -23,7 +23,7 @@ One request vocabulary in Core (`RequestOp`), written by plain code (`PlaybackTa
 - `Seek(timeline, tick)` and `SeekChannel(channel, tick)` land without crossing: the tick is clamped (a looping timeline wraps), the playback's entries are purged, held is cleared, pause and direction are kept, and active spans re-enter synthetically on the next step with no clip-start, clip-end or marker pulse. Seeking a playback that has not begun only moves where it begins.
 - `Reverse(timeline, on)` and `ReverseChannel(channel, on)` set the playback's direction. A held playback leaves its hold when the new direction faces away from the end it is parked at: it begins again at that tick. A world-wide rewind (`forward = false`) leaves held playbacks parked.
 - `PauseChannel(channel)` and `ResumeChannel(channel)` pause or resume the channel's live playback. Channel 0 means no channel; channel verbs on it do nothing.
-- A paused playback does not move with the step in either direction; it moves only by `Resume` or `Seek`.
+- A paused playback does not move with the step in either direction; it moves only by `Resume` or `Seek`. One that is paused before its first tick has played doesn't begin until `Resume`, and then plays that tick.
 - `Reset(entity)` (`PlaybackTable.Reset`, `Requests.Reset`, `RequestOp.Reset`) says "this row is a new entity": it zeroes the entity's slots, purges its kind rows, drops its queued game pulses and adds nothing to the closing list, so no end pulse of the old occupant reaches the column the new one now uses. `StopAll` keeps its meaning (interrupt, with end pulses). Order in one step: `Reset(row)`, write the new column value, `Start(row, timeline)`, `Tick`. Fixes #594.
 
 ## Speed
@@ -122,15 +122,15 @@ On .NET take the sender once per `KindStore` and keep it: `Pulses` allocates a s
 
 When an entity's kind set misses a kind the timeline (or its `next` chain) feeds, both hosts drop the start, count it (`PlaybackTable.DroppedStarts`, `TimelineKindTick.DroppedStarts`) and leave the entity as it was: a playback on the same channel keeps playing. In Unity the missing kinds' components are added first, in the same step, so a start is dropped there only when no system runs one of the kinds. Both hosts also drop and count a start on an entity that already holds 256 playbacks. Checked builds throw instead: on .NET (`Debug`, or `-p:TlChecked=true`) `Tick` and `ApplyRequests` throw an `ArgumentException` before any request of that batch applies; in Unity, with the scripting define `TL_CHECKED`, `TlCheckedStartsSystem` (in `TlSimulationGroup`, last) throws an `InvalidOperationException` at the end of the step that dropped it, which Unity logs as an exception.
 
-## Rewinding a handover
+## Turning around
 
-A slot keeps at most four motion records. A forward `Next` handover records the predecessor and its terminal tick. When the successor loops, its completed wraps share one count. Rewind unwinds those wraps before returning to the predecessor. When a fifth record arrives, it replaces the oldest. Rewinding beyond the retained history parks the playback at tick zero. Seek, reset and a successful start clear the slot’s history and pending pulses.
-
-A pulse delivered at tick zero stays applied when playback exits tick zero backward. Coupled snapshot restore is the way to recover earlier gameplay state. Backward exit itself calls neither the feeder nor `Apply` for that pulse.
+`Reverse(timeline, true)` plays one timeline backward, and `world.Tick(players, forward: false)` the whole world. N steps back undo exactly the last N steps, one-shots included. [Go back in time](rewind.md#backward-play) has the rules: other speeds, the start of a timeline, which values come back, and going back through a `Next` handover.
 
 The loader derives `LibraryView.NoNext` once from the baked timelines. Kind-free playback uses this flag to bypass motion history on unkeyed slots in libraries without handovers. The native hosts leave instance-key storage untouched on unkeyed starts.
 
 ## Save and restore
+
+To go back in a running game, use the [rewind buffer](rewind.md): it needs no copy per tick and also brings back your columns. An image is one full copy, for a save file or a host with its own rollback.
 
 `PlaybackTable.Save(image)` copies the table's playback state into a `PlaybackImage`, and `Restore(image)` puts it back, so a rollback host can replay the same steps. The image holds every slot and spill block, the playing bits, the queued and drained requests, the closing list, the counters, the instance keys, the four-record histories and wrap counts. With a `KindStore` attached it also stores the current crossings, kind entries, queued pulses and pulse hits. Gameplay columns, including your own `Span<T>` fields and store-owned `kinds.Column<T>()` spans (`[TlState]` data), are not in the image: save and restore them beside it.
 
@@ -199,6 +199,11 @@ Not in a package yet. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicAp
 - `IKindPulseSink.Push` returns `bool` and takes the slot and a `KindProvenance`.
 - `KindRules.Close` takes the step direction. `KindRules.Due` and `CopiesOf` are gone.
 - `PlaybackFlags.StopAged` is gone. `HasSideState` marks a slot that has a key or a history.
+
+Two rules changed without changing any call. They matter to a game that plays backward:
+
+- N steps back now undo exactly the last N steps. The step that turns undoes the tick the playback stands on, so a pulse at tick zero is undone too, and the world clock stands still on it. Before, the turning step moved first and that tick was never undone. A game that took one extra step back to make up for it should drop that step. State hashes of a run that turns around change. See [Backward play](rewind.md#backward-play).
+- A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`. Before, it always did. Set it before the first handover you want to go back through, or make a [rewind buffer](rewind.md). See [Going back through a handover](rewind.md#going-back-through-a-handover).
 
 ## Migration: save and restore (#681)
 
@@ -280,4 +285,4 @@ A precombined kind reads one value per playback slot and step: `Combine` over th
   - **Identity rows:** absent rows of a precombined table hold the monoid's identity: `-0f`/`-0d` for float sums (`-0 + x == x` bit for bit, `+0` included), 0 for integer sums and `Or`, the type's minimum for `Max` and maximum for `Min`. The per-span walk of an entity that is not packed accumulates `Sum`, `Max`, `Min` and `Or` without a presence branch.
   - **Law check:** the generated span evaluator checks every value it produces while the table is built: the declared monoid against the kind's `Combine` for the identity and the value, for the value with itself, and for the previous value and this one; `Combine` of two spans in one cell is checked too. A mismatch throws `InvalidOperationException` (`Tl: kind '...' declares Combine = Sum, but ....Combine gives a different result on values from the library`) from the first system run after the library loads. That is the only point where the library's real values exist, and the run already throws there when a library and the compiled game disagree (`KindStore.Join`). No warm step throws.
   - **Exactness:** packed and explicit worlds match bit for bit after every step. `DenseOracleTests` runs float sums with `-0f` and `+0f` clips, integer sums, `Max`/`Min` with `int.MinValue` and `int.MaxValue`, `Or` with 0, equal-priority picks with different values and a struct sum, with 16-bit and 32-bit cells and with kinds left outside the words; `PackStressTests` runs random scripts of every control. Both run with AVX-512, AVX2, 128-bit and no vectors. Hashes pinned before #663 are unchanged.
-  - **Spill coverage (#705).** The .NET KindsPure Mixed control trace packs 5,141 of 5,760 row-steps. Spilled runs pack like inline ones.
+  - **Spill coverage (#705).** The .NET KindsPure Mixed control trace packs 5,140 of 5,760 row-steps. Spilled runs pack like inline ones.

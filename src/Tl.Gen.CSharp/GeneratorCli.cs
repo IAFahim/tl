@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.CompileGenerationCache;
 
 namespace Tl.Gen.CSharp;
 
@@ -53,12 +54,12 @@ public static class GeneratorCli
             .Select(static path => new CompileSource(path, File.ReadAllText(path))).ToArray();
         var semanticInputs = new[] { "backend=" + backend }.Concat(references.Select(ReferenceIdentity))
             .Concat(options.OrderBy(static pair => pair.Key, StringComparer.Ordinal).Select(static pair => pair.Key + "=" + pair.Value)).ToArray();
-        var key = CompileGenerationCache.GetKey(sources, symbols.ToArray(), semanticInputs);
-        var previous = CompileGenerationCache.Load(output);
-        var missReason = CompileGenerationCache.MissReason(output, key, previous);
+        var key = GetKey(sources, symbols.ToArray(), semanticInputs);
+        var previous = Load(output);
+        var missReason = MissReason(output, key, previous);
         if (missReason is null)
         {
-            Console.WriteLine($"TlGenCompile: cache hit; report {Path.Combine(output, CompileGenerationCache.ReportFileName)}");
+            Console.WriteLine($"TlGenCompile: cache hit; report {Path.Combine(output, ReportFileName)}");
             return 0;
         }
         Console.WriteLine($"TlGenCompile: cache miss ({missReason})");
@@ -90,9 +91,9 @@ public static class GeneratorCli
             return Error($"TLUNITY01: {exception.Message}", 2);
         }
         var report = Report(model, artifacts, backend);
-        CompileGenerationCache.Synchronize(output, key, artifacts, report, previous);
+        Synchronize(output, key, artifacts, report, previous);
         var bytes = artifacts.Sum(static artifact => System.Text.Encoding.UTF8.GetByteCount(artifact.Content));
-        Console.WriteLine($"TlGenCompile: {model.Consumers.Count} consumer(s), {artifacts.Length} source file(s), {bytes:N0} UTF-8 B; report {Path.Combine(output, CompileGenerationCache.ReportFileName)}");
+        Console.WriteLine($"TlGenCompile: {model.Consumers.Count} consumer(s), {artifacts.Length} source file(s), {bytes:N0} UTF-8 B; report {Path.Combine(output, ReportFileName)}");
         return 0;
     }
 

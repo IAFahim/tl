@@ -62,6 +62,34 @@ public static unsafe class PlaybackRules
     }
 
     public const PlaybackFlags Parked = StartPending | Ended;
+    internal const byte Owes = 0x40;
+
+    internal static void Turn(ref Playback slot, bool startsPending)
+    {
+        if (slot.Timeline == 0 || (slot.Flags & Stopping) != 0 || IsParked(slot.Flags) || (slot.Flags & (ReenterPending | Began)) == ReenterPending || startsPending && (slot.Flags & StartPending) != 0 && (slot.Rate == 0 || (slot.Phase & (Owes | 15)) == 0)) return;
+        if (slot.Rate == 0) (slot.Rate, slot.Phase) = (16, Owes);
+        else if (Once(in slot)) (slot.Rate, slot.Phase) = (0, 0);
+        else slot.Phase ^= Owes | 15;
+    }
+
+    [MethodImpl(Inline)]
+    internal static bool Once(in Playback slot) => slot.Rate == 16 && slot.Phase == Owes;
+
+    [MethodImpl(Inline)]
+    internal static bool Owing(in Playback slot) => slot.Rate != 0 && (slot.Phase & Owes) != 0;
+
+    internal static void Forgive(ref Playback slot)
+    {
+        if (Once(in slot)) (slot.Rate, slot.Phase) = (0, 0);
+        else if (slot.Rate != 0) slot.Phase &= 0xFF ^ Owes;
+    }
+
+    internal static bool Turns(ref Playback slot)
+    {
+        if (!Owing(in slot) || (slot.Flags & (Paused | Ended)) != 0) return false;
+        Forgive(ref slot);
+        return (slot.Flags & (ReenterPending | Began)) != ReenterPending;
+    }
 
     [MethodImpl(Inline)]
     public static bool IsParked(PlaybackFlags flags) => (flags & Parked) == Parked;
@@ -217,7 +245,7 @@ public static unsafe class PlaybackRules
         return -1;
     }
 
-    static ushort Clamp(ushort tick, uint duration, bool loop)
+    internal static ushort Clamp(ushort tick, uint duration, bool loop)
         => (ushort)(loop ? tick % duration : Math.Min(tick, duration - 1));
 
     public static bool Seek<TSlots>(ref TSlots slots, LibraryTimeline* timelines, int timelineCount, int index, ushort at) where TSlots : struct, IPlaybackSlots
@@ -231,14 +259,14 @@ public static unsafe class PlaybackRules
         var tick = Clamp(at, duration, tl->Loop != 0);
         slots.Purge(index);
         if ((slot.Flags & HasSideState) != 0) slots.SetHistory(index, default);
+        slot.Tick = tick;
+        Forgive(ref slot);
+        slot.Phase = 0;
         if ((slot.Flags & StartPending) != 0)
         {
-            slot.Tick = tick;
             slot.Flags &= ~Ended;
             return true;
         }
-        slot.Tick = tick;
-        slot.Phase = 0;
         slot.Flags = (slot.Flags & (PF.Reverse | Paused | HasSideState)) | ReenterPending;
         return true;
     }
@@ -247,9 +275,10 @@ public static unsafe class PlaybackRules
     {
         if (index < 0) return false;
         ref var slot = ref slots[index];
+        if ((slot.Flags & PF.Reverse) != 0 != reverse) Turn(ref slot, slots.StartsPending);
         var flags = reverse ? slot.Flags | PF.Reverse : slot.Flags & ~PF.Reverse;
         if ((flags & Parked) == Ended && (uint)(slot.Timeline - 1) < (uint)timelineCount && slot.Tick == (reverse ? timelines[slot.Timeline - 1].Duration - 1 : 0))
-            flags = (flags & ~Ended) | StartPending;
+            flags &= ~Ended;
         slot.Flags = flags;
         return true;
     }
@@ -258,25 +287,31 @@ public static unsafe class PlaybackRules
     {
         if (index < 0) return false;
         ref var slot = ref slots[index];
-        slot.Rate = sixteenths == 16 ? (byte)0 : sixteenths > 255 ? (byte)255 : (byte)sixteenths;
-        if (slot.Rate == 0) slot.Phase = 0;
+        if (sixteenths is 0 or 16) (slot.Rate, slot.Phase) = Owing(in slot) ? ((byte)16, Owes) : ((byte)0, (byte)0);
+        else
+        {
+            if (Once(in slot)) slot.Phase |= 15;
+            slot.Rate = sixteenths > 255 ? (byte)255 : (byte)sixteenths;
+        }
         return true;
     }
 
     [MethodImpl(Inline)]
-    public static int Crossings(in Playback slot) => slot.Rate == 0 ? 1 : (slot.Phase + slot.Rate) >> 4;
+    public static int Crossings(in Playback slot) => slot.Rate == 0 ? 1 : ((slot.Phase & 15) + slot.Rate) >> 4;
 
     [MethodImpl(Inline)]
-    public static int Crossed(in Playback slot) => slot.Rate == 0 ? 1 : slot.Rate <= slot.Phase ? 0 : (slot.Rate - slot.Phase + 15) >> 4;
+    public static int Crossed(in Playback slot) => slot.Rate == 0 ? 1 : slot.Rate <= (slot.Phase & 15) ? 0 : (slot.Rate - (slot.Phase & 15) + 15) >> 4;
 
     public static int Rewind(ref Playback slot, int crossed, LibraryTimeline* timelines, int timelineCount, bool forward)
     {
         var index = (uint)(slot.Timeline - 1);
         if (crossed <= 0 || index >= (uint)timelineCount || (slot.Flags & (Ended | Paused | Stopping | StartPending | ReenterPending)) != 0) return 0;
-        var tick = slot.Tick + (forward == ((slot.Flags & PF.Reverse) == 0) ? -crossed : crossed);
+        var tick = slot.Tick + (forward == ((slot.Flags & PF.Reverse) == 0) ? 1 - crossed : crossed - 1);
         if ((uint)tick >= timelines[index].Duration) return 0;
         var from = slot;
         from.Tick = (ushort)tick;
+        if (from.Rate == 0) (from.Rate, from.Phase) = (16, Owes);
+        else from.Phase |= Owes;
         var walk = from;
         for (var j = 0; j < crossed; j++)
             if (Advance(ref walk, timelines, timelineCount, forward) != AdvanceResult.Kept || (walk.Flags & (Ended | Paused)) != 0) return 0;
@@ -289,8 +324,8 @@ public static unsafe class PlaybackRules
     public static int Cross(ref Playback slot)
     {
         if (slot.Rate == 0) return 1;
-        var sum = slot.Phase + slot.Rate;
-        slot.Phase = (byte)(sum & 15);
+        var sum = (slot.Phase & 15) + slot.Rate;
+        slot.Phase = (byte)(slot.Phase & 0xF0 | sum & 15);
         return sum >> 4;
     }
 
@@ -341,6 +376,11 @@ public static unsafe class PlaybackRules
     internal static PlaybackMotion Move(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward, MotionHistory* history = null)
     {
         var flags = slot.Flags;
+        if (Turns(ref slot))
+        {
+            slot.Flags = flags & ~(ReenterPending | Began | StartPending);
+            return Stepped;
+        }
         if ((flags & ReenterPending) != 0)
         {
             slot.Flags = flags & ~(ReenterPending | Began | StartPending);
@@ -431,7 +471,7 @@ public static unsafe class PlaybackRules
     public static bool TryAdvance(ref Playback slot, LibraryTimeline* timelines, int timelineCount, bool forward)
     {
         var flags = slot.Flags;
-        if (!forward || (flags & (PF.Reverse | ReenterPending | Paused | Ended)) != 0) return false;
+        if (!forward || (flags & (PF.Reverse | ReenterPending | Paused | Ended)) != 0 || Owing(in slot)) return false;
         var index = (uint)(slot.Timeline - 1);
         if (index >= (uint)timelineCount || slot.Tick + 1u >= timelines[index].Duration) return false;
         slot.Tick++;

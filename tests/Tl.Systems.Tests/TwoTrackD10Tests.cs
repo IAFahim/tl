@@ -28,7 +28,7 @@ public sealed unsafe class TwoTrackD10Tests
         players.Start(0, 1);
         if (!forward)
         {
-            for (var i = 0; i <= samples.Length; i++)
+            for (var i = 0; i < samples.Length; i++)
             {
                 world.Tick(players, true);
                 system.Run(world, players, true);

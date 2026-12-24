@@ -39,9 +39,7 @@ public readonly struct RequestRecord(int entity, int slot, ushort timeline, usho
 public unsafe struct RequestQueue
 {
     RequestRecord* _items;
-    int _count;
-    int _capacity;
-    int _sequence;
+    int _count, _capacity, _sequence;
     RequestRecord* Scratch => _items + _capacity;
 
     public int Count => _count;

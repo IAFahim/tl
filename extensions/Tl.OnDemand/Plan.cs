@@ -96,7 +96,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal int MemoBytes { get; set; }
     internal long Bytes { get; private set; }
 
-    internal Plan(TimelineWorld world)
+    internal Plan(TimelineWorld world, bool keep)
     {
         World = world;
         Epoch = world.PlaybackEpoch;
@@ -116,7 +116,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
         var section = view.Kinds;
         Routes = Own<int>(section.FeederCount);
         new Span<int>(Routes, section.FeederCount).Fill(-1);
-        Rules = new KindTables { Timelines = view.Timelines, TimelineCount = count, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
+        Rules = new KindTables { Timelines = view.Timelines, TimelineCount = count, Handovers = keep, Sec = section, KindCount = section.IsEmpty ? 0 : section.KindCount };
         if (Rules.KindCount != 0) ListPairs(in section, count, out Rules.Pairs, out Rules.PairStart);
         try
         {

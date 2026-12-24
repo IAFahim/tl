@@ -7,7 +7,7 @@ namespace Tl.Packs.Tests;
 
 public sealed unsafe class InventoryTests
 {
-    internal const ulong Pinned = 5645869165897381019UL;
+    internal const ulong Pinned = 4305616236187878948UL;
 
     static byte[] Bytes<T>(T value) where T : unmanaged => MemoryMarshal.AsBytes(new Span<T>(ref value)).ToArray();
 
@@ -90,7 +90,7 @@ public sealed unsafe class InventoryTests
     }
 
     [Fact]
-    public void ReversingTheRunEmptiesTheBagParksItAndPlayingOnRefillsItInOneWorld()
+    public void AsManyStepsBackAsForwardEmptyTheBagAndPlayingOnRefillsItInOneWorld()
     {
         using var world = new TimelineWorld(Library());
         using var players = new PlaybackTable(1);
@@ -103,7 +103,7 @@ public sealed unsafe class InventoryTests
             if (step == 900)
             {
                 Assert.Equal(Show(default), Show(bags[0]));
-                Assert.Equal(PlaybackRules.Parked | PlaybackFlags.Reverse, players.View.SlotOf(0, 0)->Flags);
+                Assert.Equal(PlaybackFlags.Reverse, players.View.SlotOf(0, 0)->Flags);
                 Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
                 players.Reverse(0, 1, false);
             }

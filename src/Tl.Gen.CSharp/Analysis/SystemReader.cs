@@ -5,6 +5,10 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.Model.ConsumerParamKind;
+using static Tl.Gen.CSharp.Model.FeederTrigger;
+using static Tl.Gen.CSharp.Analysis.Symbols;
+using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp.Analysis;
 
@@ -25,7 +29,7 @@ internal static partial class SystemReader
     internal sealed record KindContracts(INamedTypeSymbol? TimelineKind, INamedTypeSymbol? TlKind, INamedTypeSymbol Feeds, INamedTypeSymbol Pulse);
 
     static bool IsKindContract(KindContracts contracts, ISymbol? attribute)
-        => Symbols.Same(attribute, contracts.TimelineKind) || Symbols.Same(attribute, contracts.TlKind);
+        => Same(attribute, contracts.TimelineKind) || Same(attribute, contracts.TlKind);
 
     static KindContracts? KindContractsOf(Compilation compilation)
     {
@@ -67,7 +71,7 @@ internal static partial class SystemReader
     static bool IsSystem(INamedTypeSymbol type, ContractSet contracts)
     {
         foreach (var attribute in type.GetAttributes())
-            if (Symbols.Same(attribute.AttributeClass?.OriginalDefinition, contracts.System))
+            if (Same(attribute.AttributeClass?.OriginalDefinition, contracts.System))
                 return true;
         return false;
     }
@@ -75,12 +79,12 @@ internal static partial class SystemReader
     static bool IsFrame(ITypeSymbol type, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, out bool tlFrame)
     {
         tlFrame = false;
-        if (Symbols.Same(type, contracts.Frame.Construct(track, clip))) return true;
+        if (Same(type, contracts.Frame.Construct(track, clip))) return true;
         if (type is INamedTypeSymbol named && contracts.TlFrame is not null && contracts.NoSettings is not null
-            && Symbols.Same(named.OriginalDefinition, contracts.TlFrame) && named.TypeArguments.Length == 1
-            && Symbols.Same(named.TypeArguments[0], clip)
-            && track is INamedTypeSymbol trackNamed && Symbols.Same(trackNamed.OriginalDefinition, contracts.NoSettings)
-            && trackNamed.TypeArguments.Length == 1 && Symbols.Same(trackNamed.TypeArguments[0], clip))
+            && Same(named.OriginalDefinition, contracts.TlFrame) && named.TypeArguments.Length == 1
+            && Same(named.TypeArguments[0], clip)
+            && track is INamedTypeSymbol trackNamed && Same(trackNamed.OriginalDefinition, contracts.NoSettings)
+            && trackNamed.TypeArguments.Length == 1 && Same(trackNamed.TypeArguments[0], clip))
         {
             tlFrame = true;
             return true;
@@ -90,45 +94,45 @@ internal static partial class SystemReader
 
     static SystemDecl ReadSystem(INamedTypeSymbol type, SyntaxNode site, DiagnosticList diagnostics)
     {
-        var name = Symbols.Name(type);
+        var name = Name(type);
         var fields = new List<SystemField>();
         if (type.TypeKind != TypeKind.Struct)
-            Symbols.Error(diagnostics, site, "TLGEN99", $"System '{name}' must be declared as a struct; systems own column spans by value.");
+            Error(diagnostics, site, "TLGEN99", $"System '{name}' must be declared as a struct; systems own column spans by value.");
         if (!IsPartial(type))
-            Symbols.Error(diagnostics, site, "TLGEN99", $"System '{name}' must be partial; the generator adds the Run wrapper to it.");
+            Error(diagnostics, site, "TLGEN99", $"System '{name}' must be partial; the generator adds the Run wrapper to it.");
         foreach (var member in type.GetMembers().OfType<IFieldSymbol>())
         {
             if (member.IsStatic || member.IsConst) continue;
             var fieldType = member.Type as INamedTypeSymbol;
             if (fieldType is not null && SpanKind(fieldType) is { } span)
             {
-                fields.Add(new(member.Name, Symbols.Name(fieldType), span, Symbols.Name(fieldType.TypeArguments[0])));
+                fields.Add(new(member.Name, Name(fieldType), span, Name(fieldType.TypeArguments[0])));
                 continue;
             }
             if (fieldType is not null && IsTl(fieldType, "Requests") && !fieldType.IsGenericType)
             {
-                fields.Add(new(member.Name, Symbols.Name(fieldType), SystemFieldKind.Requests, ""));
+                fields.Add(new(member.Name, Name(fieldType), SystemFieldKind.Requests, ""));
                 continue;
             }
             if (fieldType is not null && IsTl(fieldType, "Events") && fieldType.IsGenericType && fieldType.TypeArguments.Length == 1)
             {
-                fields.Add(new(member.Name, Symbols.Name(fieldType), SystemFieldKind.Events, Symbols.Name(fieldType.TypeArguments[0])));
+                fields.Add(new(member.Name, Name(fieldType), SystemFieldKind.Events, Name(fieldType.TypeArguments[0])));
                 continue;
             }
             if (member.Type.IsUnmanagedType)
             {
-                fields.Add(new(member.Name, Symbols.Name(member.Type), SystemFieldKind.Context, Symbols.Name(member.Type)));
+                fields.Add(new(member.Name, Name(member.Type), SystemFieldKind.Context, Name(member.Type)));
                 continue;
             }
-            Symbols.Error(diagnostics, Symbols.Site(member, site), "TLGEN99", $"System '{name}' field '{member.Name}' has managed type '{Symbols.Name(member.Type)}'; context fields must be unmanaged.");
+            Error(diagnostics, Site(member, site), "TLGEN99", $"System '{name}' field '{member.Name}' has managed type '{Name(member.Type)}'; context fields must be unmanaged.");
         }
         for (var i = 0; i < fields.Count; i++)
             for (var k = 0; k < i; k++)
                 if ((fields[i].Kind is SystemFieldKind.Column or SystemFieldKind.ColumnReadOnly)
                     && fields[i].Kind == fields[k].Kind
                     && fields[i].ElementTypeName == fields[k].ElementTypeName)
-                    Symbols.Error(diagnostics, site, "TLGEN99", $"System '{name}' has two '{fields[i].ElementTypeName}' columns; column element types must be distinct.");
-        return new(Symbols.Name(type), type.IsRefLikeType, StableKey(type), fields);
+                    Error(diagnostics, site, "TLGEN99", $"System '{name}' has two '{fields[i].ElementTypeName}' columns; column element types must be distinct.");
+        return new(Name(type), type.IsRefLikeType, StableKey(type), fields);
     }
 
     static bool IsPartial(INamedTypeSymbol type)
@@ -151,33 +155,33 @@ internal static partial class SystemReader
 
     static SystemConsumer? ReadConsumer(INamedTypeSymbol type, SyntaxNode site, ContractSet contracts, Compilation compilation)
     {
-        var name = Symbols.Name(type);
+        var name = Name(type);
         var local = new DiagnosticList(compilation);
-        void Err(string code, string message) => Symbols.Error(local, site, code, message);
+        void Err(string code, string message) => Error(local, site, code, message);
         ITypeSymbol? track = null, clip = null, marker = null;
         var blendable = false;
         foreach (var face in type.AllInterfaces)
         {
-            if (Symbols.Same(face.OriginalDefinition, contracts.Track))
+            if (Same(face.OriginalDefinition, contracts.Track))
             {
                 track = face.TypeArguments[0];
                 clip = face.TypeArguments[1];
                 if (!track.IsUnmanagedType || !clip.IsUnmanagedType)
                     Err("TLGEN93", $"Consumer '{name}' track and clip types must be unmanaged.");
             }
-            if (Symbols.Same(face.OriginalDefinition, contracts.Marker))
+            if (Same(face.OriginalDefinition, contracts.Marker))
             {
                 marker = face.TypeArguments[0];
                 if (!marker.IsUnmanagedType) Err("TLGEN93", $"Consumer '{name}' marker type must be unmanaged.");
             }
         }
         if (track is INamedTypeSymbol trackNamed && clip is not null)
-            blendable = trackNamed.AllInterfaces.Any(blend => Symbols.Same(blend.OriginalDefinition, contracts.Blend) && blend.TypeArguments.Length == 1 && Symbols.Same(blend.TypeArguments[0], clip));
+            blendable = trackNamed.AllInterfaces.Any(blend => Same(blend.OriginalDefinition, contracts.Blend) && blend.TypeArguments.Length == 1 && Same(blend.TypeArguments[0], clip));
         if (track is null && marker is null) return null;
         if (track is not null && marker is not null)
         {
             Err("TLGEN99", $"Consumer '{name}' implements both ITrack and IMarker; a consumer is either a pair consumer or a marker consumer.");
-            return new(name, Symbols.Name(track), Symbols.Name(clip!), "", true, false, 0, MemberSystems(type), [], local.Items);
+            return new(name, Name(track), Name(clip!), "", true, false, 0, MemberSystems(type), [], local.Items);
         }
         var members = MemberSystems(type);
         var methods = new List<ConsumerMethod>();
@@ -187,7 +191,7 @@ internal static partial class SystemReader
         if (fold is not null) methods.Add(fold);
         if (track is not null)
         {
-            foreach (var kind in new[] { ConsumerMethodKind.ExecuteActive, ConsumerMethodKind.OnClipStart, ConsumerMethodKind.OnClipEnd })
+            foreach (var kind in new[] { ExecuteActive, OnClipStart, OnClipEnd })
                 if (ReadEvent(type, kind, site, contracts, track, clip!, local) is { } events)
                     methods.Add(events);
         }
@@ -197,13 +201,13 @@ internal static partial class SystemReader
         if (methods.Count == 0 && local.Items.Count == 0 && !HasFeederMethods(type) && !HasMethod(type, "OnClipStart") && !HasMethod(type, "OnClipEnd"))
             Err("TLGEN99", $"Consumer '{name}' declares no readable consumer method; add an event-only clip hook or a [Feeds]/[Pulse] method.");
         var key = track is null ? StableKey(marker!) : StablePairKey(track, clip!);
-        return new(name, track is null ? "" : Symbols.Name(track), clip is null ? "" : Symbols.Name(clip), marker is null ? "" : Symbols.Name(marker), marker is not null, blendable, key, members, methods, local.Items) { ClipBlendable = ClipBlends(type, contracts) };
+        return new(name, track is null ? "" : Name(track), clip is null ? "" : Name(clip), marker is null ? "" : Name(marker), marker is not null, blendable, key, members, methods, local.Items) { ClipBlendable = ClipBlends(type, contracts) };
     }
 
     internal static bool ClipBlends(INamedTypeSymbol type, ContractSet? contracts)
-        => contracts is not null && type.AllInterfaces.FirstOrDefault(face => Symbols.Same(face.OriginalDefinition, contracts.Track)) is { } pair
-        && Symbols.Same(pair.TypeArguments[0].OriginalDefinition, contracts.NoSettings)
-        && pair.TypeArguments[1].AllInterfaces.Any(blend => Symbols.Same(blend.OriginalDefinition, contracts.Blend) && Symbols.Same(blend.TypeArguments[0], pair.TypeArguments[1]));
+        => contracts is not null && type.AllInterfaces.FirstOrDefault(face => Same(face.OriginalDefinition, contracts.Track)) is { } pair
+        && Same(pair.TypeArguments[0].OriginalDefinition, contracts.NoSettings)
+        && pair.TypeArguments[1].AllInterfaces.Any(blend => Same(blend.OriginalDefinition, contracts.Blend) && Same(blend.TypeArguments[0], pair.TypeArguments[1]));
 
     static bool HasFeederMethods(INamedTypeSymbol type)
     {
@@ -239,50 +243,50 @@ internal static partial class SystemReader
     {
         var result = new List<FeederDecl>();
         var assembly = compilation.Assembly;
-        var name = Symbols.Name(type);
+        var name = Name(type);
         foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
         {
             AttributeData? attribute = null;
             var isPulse = false;
             foreach (var candidate in method.GetAttributes())
             {
-                if (Symbols.Same(candidate.AttributeClass, kc.Feeds)) attribute = candidate;
-                if (Symbols.Same(candidate.AttributeClass, kc.Pulse)) { attribute = candidate; isPulse = true; }
+                if (Same(candidate.AttributeClass, kc.Feeds)) attribute = candidate;
+                if (Same(candidate.AttributeClass, kc.Pulse)) { attribute = candidate; isPulse = true; }
             }
             if (attribute is null) continue;
-            var where = Symbols.Site(method, site);
+            var where = Site(method, site);
             var label = isPulse ? "Pulse" : "Feeds";
             if (!method.IsStatic || method.ReturnsVoid || method.Arity != 0 || method.DeclaredAccessibility != Accessibility.Public && !SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, type.ContainingAssembly))
             {
-                Symbols.Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' [{label}] method '{method.Name}' must be a non-generic static method that returns the kind value.");
+                Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' [{label}] method '{method.Name}' must be a non-generic static method that returns the kind value.");
                 continue;
             }
             if (attribute.ConstructorArguments.Length != 1 || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol kindType)
             {
-                Symbols.Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' [{label}] on '{method.Name}' needs typeof(<kind>).");
+                Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' [{label}] on '{method.Name}' needs typeof(<kind>).");
                 continue;
             }
             var on = isPulse ? NamedInt(attribute, "On") : -1;
-            var trigger = !isPulse ? FeederTrigger.Span : on switch { 0 => FeederTrigger.Start, 1 => FeederTrigger.End, _ => FeederTrigger.Marker };
-            if (trigger == FeederTrigger.Marker ? marker is null : track is null)
+            var trigger = !isPulse ? Span : on switch { 0 => Start, 1 => End, _ => Marker };
+            if (trigger == Marker ? marker is null : track is null)
             {
-                Symbols.Error(diagnostics, where, "TLGEN101", $"Consumer '{name}' '{method.Name}': {(trigger == FeederTrigger.Marker ? "On = Marker needs a consumer that implements IMarker<T>" : "[Feeds]/[Pulse] on a clip needs a consumer that implements ITrack<TTrack, TClip>")}.");
+                Error(diagnostics, where, "TLGEN101", $"Consumer '{name}' '{method.Name}': {(trigger == Marker ? "On = Marker needs a consumer that implements IMarker<T>" : "[Feeds]/[Pulse] on a clip needs a consumer that implements ITrack<TTrack, TClip>")}.");
                 continue;
             }
             if (!method.ReturnType.IsUnmanagedType)
             {
-                Symbols.Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' '{method.Name}' returns managed type '{Symbols.Name(method.ReturnType)}'; kind values are unmanaged.");
+                Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' '{method.Name}' returns managed type '{Name(method.ReturnType)}'; kind values are unmanaged.");
                 continue;
             }
             var parameters = new List<ConsumerParam>();
             var index = 0;
             var ok = true;
-            if (trigger == FeederTrigger.Marker)
+            if (trigger == Marker)
             {
                 var frame = contracts.MarkerFrame.Construct(marker!);
-                if (method.Parameters.Length > 0 && method.Parameters[0].RefKind == RefKind.In && Symbols.Same(method.Parameters[0].Type, frame))
+                if (method.Parameters.Length > 0 && method.Parameters[0].RefKind == RefKind.In && Same(method.Parameters[0].Type, frame))
                 {
-                    parameters.Add(new(method.Parameters[0].Name, Symbols.Name(frame), "in ", ConsumerParamKind.MarkerFrame, -1));
+                    parameters.Add(new(method.Parameters[0].Name, Name(frame), "in ", MarkerFrame, -1));
                     index = 1;
                 }
             }
@@ -291,15 +295,15 @@ internal static partial class SystemReader
                 var frame = contracts.Frame.Construct(track!, clip!);
                 if (method.Parameters.Length > 0 && method.Parameters[0].RefKind == RefKind.In && IsFrame(method.Parameters[0].Type, contracts, track!, clip!, out var tlFrame))
                 {
-                    parameters.Add(new(method.Parameters[0].Name, tlFrame ? Symbols.Name(method.Parameters[0].Type) : Symbols.Name(frame), "in ", ConsumerParamKind.Frame, -1));
+                    parameters.Add(new(method.Parameters[0].Name, tlFrame ? Name(method.Parameters[0].Type) : Name(frame), "in ", Frame, -1));
                     index = 1;
                 }
                 var feed = 0;
                 while (index < method.Parameters.Length && feed < foldTypes.Count
                     && method.Parameters[index].RefKind == RefKind.In
-                    && string.Equals(Symbols.Name(method.Parameters[index].Type), foldTypes[feed], StringComparison.Ordinal))
+                    && string.Equals(Name(method.Parameters[index].Type), foldTypes[feed], StringComparison.Ordinal))
                 {
-                    parameters.Add(new(method.Parameters[index].Name, foldTypes[feed], "in ", ConsumerParamKind.FoldFeed, feed));
+                    parameters.Add(new(method.Parameters[index].Name, foldTypes[feed], "in ", FoldFeed, feed));
                     index++;
                     feed++;
                 }
@@ -307,9 +311,9 @@ internal static partial class SystemReader
             for (; index < method.Parameters.Length && ok; index++)
             {
                 if (!BindValue(type, method.Name, method.Parameters[index], contracts, diagnostics, site, out var bound)) { ok = false; break; }
-                if (bound.Kind is ConsumerParamKind.Requests or ConsumerParamKind.Events)
+                if (bound.Kind is Requests or Events)
                 {
-                    Symbols.Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' '{method.Name}' takes {bound.Kind}; feeders are pure and return a value, so they take only the frame, folds, columns and context.");
+                    Error(diagnostics, where, "TLGEN100", $"Consumer '{name}' '{method.Name}' takes {bound.Kind}; feeders are pure and return a value, so they take only the frame, folds, columns and context.");
                     ok = false;
                     break;
                 }
@@ -324,8 +328,8 @@ internal static partial class SystemReader
                 kindName = decl.Id;
                 if (!derived.ContainsKey(kindName)) derived[kindName] = (decl, diagnostics.Site(where));
             }
-            else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Symbols.Name(kindType))) foreign[Symbols.Name(kindType)] = (kindType, site);
-            var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Symbols.Name(method.ReturnType), new(ConsumerMethodKind.Feeder, parameters, [.. foldTypes], []));
+            else if (NewStyle.IsForeignKind(kindType, assembly) && !foreign.ContainsKey(Name(kindType))) foreign[Name(kindType)] = (kindType, site);
+            var feeder = new FeederDecl(kindName, trigger, method.Name, MetadataName(type), Name(method.ReturnType), new(Feeder, parameters, [.. foldTypes], []));
             result.Add(feeder with { FlagRead = FlagReadOf(type, method, feeder, compilation), Pure = IsPureFeeder(type, method, contracts, compilation) });
         }
         return result;
@@ -333,9 +337,9 @@ internal static partial class SystemReader
 
     internal static string FlagReadOf(INamedTypeSymbol type, IMethodSymbol method, FeederDecl feeder, Compilation compilation)
     {
-        if (feeder.Trigger is not (FeederTrigger.Span or FeederTrigger.Start or FeederTrigger.End)) return "";
-        var read = FlagRead(method, feeder.Method.Params.Count > 0 && feeder.Method.Params[0].Kind == ConsumerParamKind.Frame, compilation);
-        if (read.Length == 0 && feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed) && type.GetMembers("Fold").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0 && m.Parameters.Length > 0) is { } fold && FlagRead(fold, true, compilation) is { Length: > 0 } folded)
+        if (feeder.Trigger is not (Span or Start or End)) return "";
+        var read = FlagRead(method, feeder.Method.Params.Count > 0 && feeder.Method.Params[0].Kind == Frame, compilation);
+        if (read.Length == 0 && feeder.Method.Params.Any(static p => p.Kind == FoldFeed) && type.GetMembers("Fold").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0 && m.Parameters.Length > 0) is { } fold && FlagRead(fold, true, compilation) is { Length: > 0 } folded)
             read = "takes a fold whose Fold " + folded;
         return read;
     }
@@ -367,16 +371,16 @@ internal static partial class SystemReader
         foreach (var candidate in type.GetAttributes())
             if (IsKindContract(kc, candidate.AttributeClass)) attribute = candidate;
         if (attribute is null) return null;
-        var name = Symbols.Name(type);
+        var name = Name(type);
         if (type.TypeKind != TypeKind.Struct)
         {
-            Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{name}' must be a struct.");
+            Error(diagnostics, site, "TLGEN102", $"Kind '{name}' must be a struct.");
             return null;
         }
         var apply = ApplyLike(type, "Apply");
         if (apply is null || apply.Parameters.Length == 0 || apply.Parameters[0].RefKind != RefKind.In || !apply.Parameters[0].Type.IsUnmanagedType)
         {
-            Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{name}' needs public static void Apply(in <value> total, ...) with an unmanaged value type.");
+            Error(diagnostics, site, "TLGEN102", $"Kind '{name}' needs public static void Apply(in <value> total, ...) with an unmanaged value type.");
             return null;
         }
         var value = apply.Parameters[0].Type;
@@ -386,9 +390,9 @@ internal static partial class SystemReader
         {
             combine = type.GetMembers("Combine").OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
             if (combine is null || combine.Parameters.Length != 2 || combine.Parameters[0].RefKind != RefKind.Ref || combine.Parameters[1].RefKind != RefKind.In
-                || !Symbols.Same(combine.Parameters[0].Type, value) || !Symbols.Same(combine.Parameters[1].Type, value))
+                || !Same(combine.Parameters[0].Type, value) || !Same(combine.Parameters[1].Type, value))
             {
-                Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{name}' combines entries: add public static void Combine(ref {Symbols.Name(value)} total, in {Symbols.Name(value)} next), or set Mode = KindMode.Each.");
+                Error(diagnostics, site, "TLGEN102", $"Kind '{name}' combines entries: add public static void Combine(ref {Name(value)} total, in {Name(value)} next), or set Mode = KindMode.Each.");
                 return null;
             }
         }
@@ -397,9 +401,9 @@ internal static partial class SystemReader
             for (var i = start; i < sym.Parameters.Length; i++)
             {
                 if (!BindValue(type, method, sym.Parameters[i], contracts, diagnostics, site, out var bound)) return false;
-                if (bound.Kind is ConsumerParamKind.Requests or ConsumerParamKind.Events)
+                if (bound.Kind is Requests or Events)
                 {
-                    Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{name}' {method} takes {bound.Kind}; kinds apply to columns and context only.");
+                    Error(diagnostics, site, "TLGEN102", $"Kind '{name}' {method} takes {bound.Kind}; kinds apply to columns and context only.");
                     return false;
                 }
                 dst.Add(bound);
@@ -414,7 +418,7 @@ internal static partial class SystemReader
         var invalid = monoid == 0 ? "" : each ? "Mode is Each" : group.Length > 0 ? "it has a Group" : LaneFieldsOf(value, monoid, NamedString(attribute, "Priority"), lanes);
         if (invalid.Length > 0)
         {
-            Symbols.Error(diagnostics, site, "TLGEN116", $"Kind '{name}' declares Combine = {MonoidName(monoid)}, but {invalid}. Sum takes numeric fields, Max and Min integer fields, Or integer or bool fields, all public and writable; Pick names an integer field of the value with Priority.");
+            Error(diagnostics, site, "TLGEN116", $"Kind '{name}' declares Combine = {MonoidName(monoid)}, but {invalid}. Sum takes numeric fields, Max and Min integer fields, Or integer or bool fields, all public and writable; Pick names an integer field of the value with Priority.");
             return null;
         }
         List<ConsumerParam>? idleParams = null;
@@ -423,13 +427,13 @@ internal static partial class SystemReader
         {
             if (group.Length > 0 || NamedInt(attribute, "Accepts") == 1)
             {
-                Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{name}' declares Idle, which needs a kind that accepts spans and has no Group; a pulse leaves nothing to be idle after, and a group row is shared with other kinds.");
+                Error(diagnostics, site, "TLGEN102", $"Kind '{name}' declares Idle, which needs a kind that accepts spans and has no Group; a pulse leaves nothing to be idle after, and a group row is shared with other kinds.");
                 return null;
             }
             idleParams = [];
             if (!BindParams("Idle", idle, 0, idleParams)) return null;
         }
-        return new(type.Name, name, Symbols.Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
+        return new(type.Name, name, Name(value), each, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, parameters, MemberSystems(type)) { Id = StableName(type), IdleParams = idleParams, Associative = NamedInt(attribute, "Associative") == 1 || monoid != 0, Monoid = monoid, LaneFields = lanes, Linear = Plain(apply, apply.Parameters[0], true, compilation), Adds = combine is not null && Plain(combine, combine.Parameters[1], false, compilation), Lanes = LaneBody.Of(apply, compilation), InTurn = !IsPure(apply, compilation) || idle is not null && !IsPure(idle, compilation) };
     }
 
     static bool Plain(IMethodSymbol method, IParameterSymbol value, bool either, Compilation compilation)
@@ -445,7 +449,7 @@ internal static partial class SystemReader
         var type = method.Parameters.FirstOrDefault(p => p.Name == root.Identifier.ValueText && p.RefKind == RefKind.Ref)?.Type;
         while (type is not null && path.Count > 0)
             type = type.GetMembers(path.Pop()).OfType<IFieldSymbol>().FirstOrDefault(static f => !f.IsStatic && !f.IsVolatile)?.Type;
-        return type is not null && Symbols.Same(type, value.Type);
+        return type is not null && Same(type, value.Type);
     }
 
     internal static string MonoidName(int monoid) => monoid switch { 1 => "Sum", 2 => "Max", 3 => "Min", 4 => "Or", 5 => "Pick", _ => "Custom" };
@@ -457,12 +461,12 @@ internal static partial class SystemReader
             var field = value.GetMembers(priority).OfType<IFieldSymbol>().FirstOrDefault(static f => !f.IsStatic);
             var type = field is null ? null : Keyword(field.Type);
             if (priority.Length == 0 || field is null || type is null or "float" or "double" or "bool" or "long" or "ulong" || field.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
-                return $"'{Symbols.Name(value)}' has no public integer field named by Priority ('{priority}') of at most 32 bits";
+                return $"'{Name(value)}' has no public integer field named by Priority ('{priority}') of at most 32 bits";
             lanes.Add(new LaneField("@" + priority, type));
-            return Flatten(value, "", lanes) ? "" : $"'{Symbols.Name(value)}' is not a struct of public writable primitive fields";
+            return Flatten(value, "", lanes) ? "" : $"'{Name(value)}' is not a struct of public writable primitive fields";
         }
         if (monoid is < 1 or > 4) return "the value is not a known Combine";
-        if (!Flatten(value, "", lanes)) return $"'{Symbols.Name(value)}' is not a primitive or a struct of public writable primitive fields";
+        if (!Flatten(value, "", lanes)) return $"'{Name(value)}' is not a primitive or a struct of public writable primitive fields";
         foreach (var lane in lanes)
             if (lane.Type == "bool" ? monoid != 4 : (lane.Type is "float" or "double") && monoid != 1)
                 return lane.Path.Length == 0 ? $"its value is {lane.Type}" : $"field '{lane.Path.Replace("@", "")}' is {lane.Type}";
@@ -503,11 +507,11 @@ internal static partial class SystemReader
         var apply = ApplyLike(type, "Apply");
         if (attribute is null || type.TypeKind != TypeKind.Struct || apply is null || apply.Parameters.Length == 0 || !apply.Parameters[0].Type.IsUnmanagedType)
         {
-            Symbols.Error(diagnostics, site, "TLGEN102", $"Kind '{Symbols.Name(type)}' from assembly '{type.ContainingAssembly?.Name}' needs public static void Apply(in <value> total, ...) with an unmanaged value type.");
+            Error(diagnostics, site, "TLGEN102", $"Kind '{Name(type)}' from assembly '{type.ContainingAssembly?.Name}' needs public static void Apply(in <value> total, ...) with an unmanaged value type.");
             return null;
         }
         var group = NamedString(attribute, "Group");
-        return new(type.Name, Symbols.Name(type), Symbols.Name(apply.Parameters[0].Type), NamedInt(attribute, "Mode") == 1, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, [], []) { Foreign = true, Id = StableName(type) };
+        return new(type.Name, Name(type), Name(apply.Parameters[0].Type), NamedInt(attribute, "Mode") == 1, NamedInt(attribute, "Accepts"), NamedInt(attribute, "Order"), group, [], []) { Foreign = true, Id = StableName(type) };
     }
 
     static IReadOnlyList<SystemAssignment> AssignKinds(IReadOnlyList<SystemDecl> systems, IReadOnlyList<SystemAssignment> assignments, List<KindDecl> kinds, IReadOnlyDictionary<string, DeclarationDiagnostic> kindSites, IReadOnlyDictionary<string, DeclarationDiagnostic> consumerSites, List<DeclarationDiagnostic> diagnostics)
@@ -515,7 +519,7 @@ internal static partial class SystemReader
         var byName = new Dictionary<string, KindDecl>(StringComparer.Ordinal);
         foreach (var kind in kinds)
         {
-            if (byName.ContainsKey(kind.Id)) Symbols.Error(diagnostics, kindSites[kind.TypeName], "TLGEN102", $"Kind '{kind.Id}' is declared twice; Tl identifies kinds by full type name, so rename one or move it to another namespace.");
+            if (byName.ContainsKey(kind.Id)) Error(diagnostics, kindSites[kind.TypeName], "TLGEN102", $"Kind '{kind.Id}' is declared twice; Tl identifies kinds by full type name, so rename one or move it to another namespace.");
             else byName[kind.Id] = kind;
         }
         foreach (var assignment in assignments)
@@ -524,13 +528,13 @@ internal static partial class SystemReader
                 {
                     if (!byName.TryGetValue(feeder.KindName, out var kind))
                     {
-                        Symbols.Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN103", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' feeds '{feeder.KindName}', which is not a [TimelineKind] struct.");
+                        Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN103", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' feeds '{feeder.KindName}', which is not a [TimelineKind] struct.");
                         continue;
                     }
-                    if (kind.Accepts == 0 && feeder.Trigger != FeederTrigger.Span || kind.Accepts == 1 && feeder.Trigger == FeederTrigger.Span)
-                        Symbols.Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN106", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' {(feeder.Trigger == FeederTrigger.Span ? "feeds spans" : "raises pulses")}, but kind '{kind.Name}' accepts {(kind.Accepts == 0 ? "spans only; set Accepts = KindEntries.Both or Pulses" : "pulses only; use [Pulse]")}.");
+                    if (kind.Accepts == 0 && feeder.Trigger != Span || kind.Accepts == 1 && feeder.Trigger == Span)
+                        Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN106", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' {(feeder.Trigger == Span ? "feeds spans" : "raises pulses")}, but kind '{kind.Name}' accepts {(kind.Accepts == 0 ? "spans only; set Accepts = KindEntries.Both or Pulses" : "pulses only; use [Pulse]")}.");
                     if (!string.Equals(kind.ValueTypeName, feeder.ValueTypeName, StringComparison.Ordinal))
-                        Symbols.Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN104", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' returns '{feeder.ValueTypeName}', but kind '{kind.Name}' takes '{kind.ValueTypeName}'.");
+                        Error(diagnostics, consumerSites[consumer.ConsumerTypeName], "TLGEN104", $"Consumer '{consumer.ConsumerTypeName}' '{feeder.MethodName}' returns '{feeder.ValueTypeName}', but kind '{kind.Name}' takes '{kind.ValueTypeName}'.");
                 }
         var perSystem = new Dictionary<string, List<KindDecl>>(StringComparer.Ordinal);
         foreach (var system in systems) perSystem[system.TypeName] = new List<KindDecl>();
@@ -538,13 +542,13 @@ internal static partial class SystemReader
         {
             var site = kindSites[kind.TypeName];
             var fed = assignments.Where(a => a.Consumers.Any(c => c.Feeders.Any(f => f.KindName == kind.Id))).ToList();
-            var applyMethods = new List<ConsumerMethod> { new(ConsumerMethodKind.ExecuteActive, kind.ApplyParams, [], []) };
-            if (kind.IdleParams is not null) applyMethods.Add(new(ConsumerMethodKind.ExecuteActive, kind.IdleParams, [], []));
+            var applyMethods = new List<ConsumerMethod> { new(ExecuteActive, kind.ApplyParams, [], []) };
+            if (kind.IdleParams is not null) applyMethods.Add(new(ExecuteActive, kind.IdleParams, [], []));
             var apply = new SystemConsumer(kind.TypeName, "", "", "", false, false, 0, kind.MemberSystems, applyMethods, []);
             SystemDecl? chosen = null;
             if (fed.Count > 1)
             {
-                Symbols.Error(diagnostics, site, "TLGEN105", $"Kind '{kind.Name}' is fed by consumers in {fed.Count} systems ({string.Join(", ", fed.Select(static a => a.System.TypeName))}); a kind belongs to exactly one system.");
+                Error(diagnostics, site, "TLGEN105", $"Kind '{kind.Name}' is fed by consumers in {fed.Count} systems ({string.Join(", ", fed.Select(static a => a.System.TypeName))}); a kind belongs to exactly one system.");
                 continue;
             }
             if (kind.Foreign)
@@ -559,7 +563,7 @@ internal static partial class SystemReader
                 if (fitting.Count == 1) chosen = fitting[0];
                 else
                 {
-                    Symbols.Error(diagnostics, site, "TLGEN105", fitting.Count == 0
+                    Error(diagnostics, site, "TLGEN105", fitting.Count == 0
                         ? $"Kind '{kind.Name}' fits no system; its Apply or Idle needs {(FirstMissingParam(apply, systems) is { } m ? $"{m.Kind} '{m.Type}'" : "columns no system provides")}."
                         : $"Kind '{kind.Name}' fits {fitting.Count} systems; add [TimelineSystemMember(typeof(...))] to pick one.");
                     continue;
@@ -568,7 +572,7 @@ internal static partial class SystemReader
             if (!Fits(chosen, apply))
             {
                 var missing = FirstMissingParam(apply, [chosen]);
-                Symbols.Error(diagnostics, site, "TLGEN105", $"Kind '{kind.Name}' is fed in system '{chosen.TypeName}', but its Apply or Idle needs {(missing is { } x ? $"{x.Kind} '{x.Type}'" : "columns")} that system does not provide.");
+                Error(diagnostics, site, "TLGEN105", $"Kind '{kind.Name}' is fed in system '{chosen.TypeName}', but its Apply or Idle needs {(missing is { } x ? $"{x.Kind} '{x.Type}'" : "columns")} that system does not provide.");
                 continue;
             }
             perSystem[chosen.TypeName].Add(kind);
@@ -580,7 +584,7 @@ internal static partial class SystemReader
             {
                 var offending = RefContext(a.System, kind.ApplyParams.Concat(kind.IdleParams ?? []));
                 if (offending is null) continue;
-                if (parallel) Symbols.Error(diagnostics, kindSites[kind.TypeName], "TLGEN107", $"System '{a.System.TypeName}' kind '{kind.TypeName}' parameter '{offending.Value.Item1}' ({offending.Value.Item2}) takes context by ref; parallel Run not emitted, runs sequentially.");
+                if (parallel) Error(diagnostics, kindSites[kind.TypeName], "TLGEN107", $"System '{a.System.TypeName}' kind '{kind.TypeName}' parameter '{offending.Value.Item1}' ({offending.Value.Item2}) takes context by ref; parallel Run not emitted, runs sequentially.");
                 parallel = false;
                 break;
             }
@@ -595,9 +599,9 @@ internal static partial class SystemReader
     {
         if (kind.Foreign) return kind;
         var feeders = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id).ToList();
-        var spans = feeders.Where(static f => f.Trigger == FeederTrigger.Span).ToList();
-        var pulses = feeders.Where(static f => f.Trigger != FeederTrigger.Span).ToList();
-        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed));
+        var spans = feeders.Where(static f => f.Trigger == Span).ToList();
+        var pulses = feeders.Where(static f => f.Trigger != Span).ToList();
+        bool Tables(FeederDecl f) => !kind.MayBeNull && f.Pure && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (Frame or MarkerFrame or FoldFeed));
         var listed = spans.Count > 0 && !kind.Precombined && spans.All(Tables);
         return kind with
         {
@@ -613,7 +617,7 @@ internal static partial class SystemReader
         if (kind.Foreign) return kind;
         if (kind.Associative || kind.Inferred)
         {
-            var spans = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger == FeederTrigger.Span)
+            var spans = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger == Span)
                 .OrderBy(static f => f.ConsumerMetadata, StringComparer.Ordinal).ThenBy(static f => f.MethodName, StringComparer.Ordinal).ToList();
             if (spans.Count > 0)
             {
@@ -621,21 +625,21 @@ internal static partial class SystemReader
                 foreach (var feeder in spans)
                 {
                     if (why.Length > 0) break;
-                    var taken = feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed));
+                    var taken = feeder.Method.Params.FirstOrDefault(static p => p.Kind is not (Frame or FoldFeed));
                     if (taken is not null) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' takes '{taken.TypeName}'";
                     else if (feeder.FlagRead.Length > 0) why = $"feeder '{feeder.ConsumerMetadata}.{feeder.MethodName}' {feeder.FlagRead}";
                     else if (kind.Inferred && !feeder.Pure) why = "impure";
                 }
                 if (why.Length == 0) { precombined++; return kind with { Precombined = true }; }
                 if (kind.Inferred) return kind with { Monoid = 0, LaneFields = [] };
-                Symbols.Error(diagnostics, kindSites[kind.TypeName], "TLGEN115", $"Kind '{kind.Name}' declares Associative but keeps the per-span path in system '{a.System.TypeName}': {why}. Precombined spans need span feeders that take only the frame and their folds and do not read Synthetic or Interrupted; move per-entity inputs into Apply.");
+                Error(diagnostics, kindSites[kind.TypeName], "TLGEN115", $"Kind '{kind.Name}' declares Associative but keeps the per-span path in system '{a.System.TypeName}': {why}. Precombined spans need span feeders that take only the frame and their folds and do not read Synthetic or Interrupted; move per-entity inputs into Apply.");
                 return kind;
             }
         }
         if (kind.Group.Length == 0 && kind.Accepts == 1 && kind.IdleParams is null)
         {
-            var pulses = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger != FeederTrigger.Span).ToList();
-            if (pulses.Count > 0 && pulses.All(static f => f.Trigger is (FeederTrigger.Start or FeederTrigger.End) && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (ConsumerParamKind.Frame or ConsumerParamKind.FoldFeed))))
+            var pulses = a.Consumers.SelectMany(static c => c.Feeders).Where(f => f.KindName == kind.Id && f.Trigger != Span).ToList();
+            if (pulses.Count > 0 && pulses.All(static f => f.Trigger is (Start or End) && f.FlagRead.Length == 0 && f.Method.Params.All(static p => p.Kind is (Frame or FoldFeed))))
                 return kind with { PrecombinedPulses = true };
         }
         return kind;
@@ -655,7 +659,7 @@ internal static partial class SystemReader
         {
             var ctorArgs = attribute.ConstructorArguments;
             if (ctorArgs.Length == 1 && ctorArgs[0].Value is INamedTypeSymbol system)
-                members.Add(Symbols.Name(system));
+                members.Add(Name(system));
         }
         return members;
     }
@@ -674,7 +678,7 @@ internal static partial class SystemReader
             else duplicates++;
         }
         if (duplicates > 0)
-            Symbols.Error(diagnostics, site, "TLGEN99", $"Consumer '{Symbols.Name(type)}' declares multiple {name} methods; keep exactly one.");
+            Error(diagnostics, site, "TLGEN99", $"Consumer '{Name(type)}' declares multiple {name} methods; keep exactly one.");
         return found;
     }
 
@@ -682,7 +686,7 @@ internal static partial class SystemReader
     {
         var method = Pick(type, "Fold", type.ContainingAssembly, diagnostics, site);
         if (method is null) return null;
-        var name = Symbols.Name(type);
+        var name = Name(type);
         var frame = contracts.Frame.Construct(track, clip);
         var parameters = new List<ConsumerParam>();
         var index = 0;
@@ -690,7 +694,7 @@ internal static partial class SystemReader
             index = 1;
         else if (method.Parameters.Length > 0)
         {
-            Symbols.Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold must begin with in {Symbols.Name(frame)}.");
+            Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold must begin with in {Name(frame)}.");
             return null;
         }
         for (; index < method.Parameters.Length; index++)
@@ -698,29 +702,29 @@ internal static partial class SystemReader
             var parameter = method.Parameters[index];
             if (parameter.IsOptional || parameter.IsParams || !parameter.Type.IsUnmanagedType || parameter.RefKind is not (RefKind.Ref or RefKind.Out))
             {
-                Symbols.Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold results must be required unmanaged out/ref ('{Symbols.Name(parameter.Type)} {parameter.Name}' is not).");
+                Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold results must be required unmanaged out/ref ('{Name(parameter.Type)} {parameter.Name}' is not).");
                 return null;
             }
             var size = ResultSize(parameter.Type);
             if (size is 0 or > 8 || foldTypes.Count >= 10)
             {
-                Symbols.Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold folds at most 10 unmanaged results of at most 8 bytes.");
+                Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold folds at most 10 unmanaged results of at most 8 bytes.");
                 return null;
             }
-            foldTypes.Add(Symbols.Name(parameter.Type));
+            foldTypes.Add(Name(parameter.Type));
             foldSizes.Add(size);
-            parameters.Add(new(parameter.Name, Symbols.Name(parameter.Type), parameter.RefKind == RefKind.Out ? "out " : "ref ", ConsumerParamKind.FoldResult, foldTypes.Count - 1));
+            parameters.Add(new(parameter.Name, Name(parameter.Type), parameter.RefKind == RefKind.Out ? "out " : "ref ", FoldResult, foldTypes.Count - 1));
         }
         if (parameters.Count == 0)
         {
-            Symbols.Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold produces no result.");
+            Error(diagnostics, site, "TLGEN96", $"Consumer '{name}' Fold produces no result.");
             return null;
         }
-        return new(ConsumerMethodKind.Fold, parameters, [.. foldTypes], [.. foldSizes]);
+        return new(Fold, parameters, [.. foldTypes], [.. foldSizes]);
     }
 
     static void RemovedConsumer(INamedTypeSymbol type, string method, SyntaxNode site, DiagnosticList diagnostics)
-        => Symbols.Error(diagnostics, site, "TLGEN95", $"Consumer '{Symbols.Name(type)}' uses the removed {method} dispatch. Feed a kind via [Feeds] or [Pulse], or write an event-only clip hook.");
+        => Error(diagnostics, site, "TLGEN95", $"Consumer '{Name(type)}' uses the removed {method} dispatch. Feed a kind via [Feeds] or [Pulse], or write an event-only clip hook.");
 
     static ConsumerMethod? ReadEvent(INamedTypeSymbol type, ConsumerMethodKind kind, SyntaxNode site, ContractSet contracts, ITypeSymbol track, ITypeSymbol clip, DiagnosticList diagnostics)
     {
@@ -733,11 +737,11 @@ internal static partial class SystemReader
             return null;
         }
         var frame = method.Parameters[0];
-        var parameters = new List<ConsumerParam> { new(frame.Name, Symbols.Name(frame.Type), "in ", ConsumerParamKind.Frame, -1) };
+        var parameters = new List<ConsumerParam> { new(frame.Name, Name(frame.Type), "in ", Frame, -1) };
         for (var i = 1; i < method.Parameters.Length; i++)
         {
             var parameter = method.Parameters[i];
-            if (!Symbols.Same(parameter.Type.OriginalDefinition, contracts.Events))
+            if (!Same(parameter.Type.OriginalDefinition, contracts.Events))
             {
                 RemovedConsumer(type, name, site, diagnostics);
                 return null;
@@ -746,49 +750,49 @@ internal static partial class SystemReader
             parameters.Add(bound);
         }
         if (parameters.Count > 1) return new(kind, parameters, [], []);
-        if (kind == ConsumerMethodKind.ExecuteActive) RemovedConsumer(type, name, site, diagnostics);
+        if (kind == ExecuteActive) RemovedConsumer(type, name, site, diagnostics);
         return null;
     }
 
     static bool BindValue(INamedTypeSymbol type, string methodName, IParameterSymbol parameter, ContractSet contracts, DiagnosticList diagnostics, SyntaxNode site, out ConsumerParam bound)
     {
-        bound = new("", "", "", ConsumerParamKind.Context, -1);
-        var name = Symbols.Name(type);
+        bound = new("", "", "", Context, -1);
+        var name = Name(type);
         if (parameter.Type is INamedTypeSymbol paramType)
         {
-            var requests = Symbols.Same(paramType.OriginalDefinition, contracts.Requests);
-            if (requests || paramType.IsGenericType && Symbols.Same(paramType.ConstructedFrom, contracts.Events))
+            var requests = Same(paramType.OriginalDefinition, contracts.Requests);
+            if (requests || paramType.IsGenericType && Same(paramType.ConstructedFrom, contracts.Events))
             {
                 if (parameter.RefKind != RefKind.Ref)
                 {
                     var message = requests ? "Requests by in; Requests is bound per entity and must be ref." : "Events by in; the writer is bound per entity and must be ref.";
-                    Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN94", $"Consumer '{name}' {methodName} takes {message}");
+                    Error(diagnostics, Site(parameter, site), "TLGEN94", $"Consumer '{name}' {methodName} takes {message}");
                     return false;
                 }
-                bound = new(parameter.Name, Symbols.Name(parameter.Type), "ref ", requests ? ConsumerParamKind.Requests : ConsumerParamKind.Events, -1);
+                bound = new(parameter.Name, Name(parameter.Type), "ref ", requests ? Requests : Events, -1);
                 return true;
             }
         }
         if (SpanKind(parameter.Type) is not null)
         {
-            Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN93", $"Consumer '{name}' {methodName} parameter '{parameter.Name}' is a span; systems own spans, consumers take elements.");
+            Error(diagnostics, Site(parameter, site), "TLGEN93", $"Consumer '{name}' {methodName} parameter '{parameter.Name}' is a span; systems own spans, consumers take elements.");
             return false;
         }
         if (!parameter.Type.IsUnmanagedType || parameter.RefKind == RefKind.Out || parameter.IsOptional || parameter.IsParams)
         {
-            Symbols.Error(diagnostics, Symbols.Site(parameter, site), "TLGEN93", $"Consumer '{name}' {methodName} parameter '{Symbols.Name(parameter.Type)} {parameter.Name}' must be a required unmanaged in/ref column, context, Requests, or Events type.");
+            Error(diagnostics, Site(parameter, site), "TLGEN93", $"Consumer '{name}' {methodName} parameter '{Name(parameter.Type)} {parameter.Name}' must be a required unmanaged in/ref column, context, Requests, or Events type.");
             return false;
         }
-        var kind = parameter.RefKind == RefKind.Ref ? ConsumerParamKind.Column : ConsumerParamKind.ColumnReadOnly;
-        bound = new(parameter.Name, Symbols.Name(parameter.Type), parameter.RefKind == RefKind.Ref ? "ref " : "in ", kind, -1) { ByValue = parameter.RefKind == RefKind.None };
+        var kind = parameter.RefKind == RefKind.Ref ? Column : ColumnReadOnly;
+        bound = new(parameter.Name, Name(parameter.Type), parameter.RefKind == RefKind.Ref ? "ref " : "in ", kind, -1) { ByValue = parameter.RefKind == RefKind.None };
         return true;
     }
 
     static bool CheckColumns(INamedTypeSymbol type, string method, List<ConsumerParam> parameters, DiagnosticList diagnostics, SyntaxNode site)
     {
-        var columns = parameters.Where(static p => p.Kind is ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly).ToArray();
+        var columns = parameters.Where(static p => p.Kind is Column or ColumnReadOnly).ToArray();
         if (columns.Length <= 30 && columns.Select(static p => (p.Kind, p.TypeName)).Distinct().Count() == columns.Length) return true;
-        Symbols.Error(diagnostics, site, "TLGEN90", $"Consumer '{Symbols.Name(type)}' {method} must use at most 30 live columns with unique type keys.");
+        Error(diagnostics, site, "TLGEN90", $"Consumer '{Name(type)}' {method} must use at most 30 live columns with unique type keys.");
         return false;
     }
 
@@ -857,7 +861,7 @@ internal static partial class SystemReader
                         if (other != system && Fits(other, consumer)) rivals++;
                     if (rivals > 0)
                     {
-                        Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN91", $"Consumer '{consumer.ConsumerTypeName}' fits {rivals + 1} systems; add [TimelineSystemMember(typeof({system.TypeName}))] to pick one.");
+                        Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN91", $"Consumer '{consumer.ConsumerTypeName}' fits {rivals + 1} systems; add [TimelineSystemMember(typeof({system.TypeName}))] to pick one.");
                         continue;
                     }
                     mine.Add(consumer);
@@ -874,14 +878,14 @@ internal static partial class SystemReader
             foreach (var ownedConsumer in mine)
                 if (ownedConsumer.IsMarker) markers.Add(ownedConsumer.MarkerTypeName);
             if (markers.Count > 1)
-                Symbols.Error(diagnostics, sites[mine[0].ConsumerTypeName], "TLGEN99", $"System '{system.TypeName}' has {markers.Count} marker types; a system routes at most one marker type until marker keys ship in the library view.");
+                Error(diagnostics, sites[mine[0].ConsumerTypeName], "TLGEN99", $"System '{system.TypeName}' has {markers.Count} marker types; a system routes at most one marker type until marker keys ship in the library view.");
             var parallel = true;
             foreach (var consumer in mine)
             {
                 var offending = RefContext(system, consumer.Methods.SelectMany(static m => m.Params));
                 if (offending is null) continue;
                 parallel = false;
-                Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN107", $"System '{system.TypeName}' consumer '{consumer.ConsumerTypeName}' parameter '{offending.Value.Item1}' ({offending.Value.Item2}) takes context by ref; parallel Run not emitted, runs sequentially.");
+                Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN107", $"System '{system.TypeName}' consumer '{consumer.ConsumerTypeName}' parameter '{offending.Value.Item1}' ({offending.Value.Item2}) takes context by ref; parallel Run not emitted, runs sequentially.");
                 break;
             }
             result.Add(new(system, mine, []) { Parallel = parallel });
@@ -893,7 +897,7 @@ internal static partial class SystemReader
             foreach (var member in consumer.MemberSystems)
                 if (!systemNames.Contains(member))
                 {
-                    Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN99", $"Consumer '{consumer.ConsumerTypeName}' names unknown system '{member}' in TimelineSystemMember.");
+                    Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN99", $"Consumer '{consumer.ConsumerTypeName}' names unknown system '{member}' in TimelineSystemMember.");
                     memberUnknown = true;
                 }
             if (memberUnknown) continue;
@@ -909,14 +913,14 @@ internal static partial class SystemReader
             void ReportMissing()
             {
                 if (FirstMissingParam(consumer, systems) is { } m)
-                    Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN90", $"Consumer '{consumer.ConsumerTypeName}' needs {m.Kind} '{m.Type}' but no system provides it.");
+                    Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN90", $"Consumer '{consumer.ConsumerTypeName}' needs {m.Kind} '{m.Type}' but no system provides it.");
                 else
-                    Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN98", $"Consumer '{consumer.ConsumerTypeName}' fits no system; it never runs.");
+                    Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN98", $"Consumer '{consumer.ConsumerTypeName}' fits no system; it never runs.");
             }
             if (consumer.MemberSystems.Count > 0)
             {
                 if (fitting > 0)
-                    Symbols.Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN91", $"Consumer '{consumer.ConsumerTypeName}' names systems that do not fit it; a fitting system exists outside its TimelineSystemMember list.");
+                    Error(diagnostics, sites[consumer.ConsumerTypeName], "TLGEN91", $"Consumer '{consumer.ConsumerTypeName}' names systems that do not fit it; a fitting system exists outside its TimelineSystemMember list.");
                 else
                     ReportMissing();
                 continue;
@@ -931,10 +935,10 @@ internal static partial class SystemReader
 
     static bool Covers(SystemDecl system, ConsumerParam parameter) => parameter.Kind switch
     {
-        ConsumerParamKind.Frame or ConsumerParamKind.MarkerFrame or ConsumerParamKind.FoldFeed or ConsumerParamKind.FoldResult => true,
-        ConsumerParamKind.Requests => HasField(system, SystemFieldKind.Requests, null),
-        ConsumerParamKind.Events => HasField(system, SystemFieldKind.Events, EventElement(parameter.TypeName)),
-        ConsumerParamKind.Column => HasField(system, SystemFieldKind.Column, parameter.TypeName) || HasField(system, SystemFieldKind.Context, parameter.TypeName),
+        Frame or MarkerFrame or FoldFeed or FoldResult => true,
+        Requests => HasField(system, SystemFieldKind.Requests, null),
+        Events => HasField(system, SystemFieldKind.Events, EventElement(parameter.TypeName)),
+        Column => HasField(system, SystemFieldKind.Column, parameter.TypeName) || HasField(system, SystemFieldKind.Context, parameter.TypeName),
         _ => HasField(system, SystemFieldKind.Column, parameter.TypeName) || HasField(system, SystemFieldKind.ColumnReadOnly, parameter.TypeName) || HasField(system, SystemFieldKind.Context, parameter.TypeName),
     };
 
@@ -946,11 +950,11 @@ internal static partial class SystemReader
                 if (systems.Any(system => Covers(system, parameter))) continue;
                 return (parameter.Kind switch
                 {
-                    ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly => "column",
-                    ConsumerParamKind.Context => "context",
-                    ConsumerParamKind.Requests => "Requests",
+                    Column or ColumnReadOnly => "column",
+                    Context => "context",
+                    Requests => "Requests",
                     _ => "Events",
-                }, parameter.Kind == ConsumerParamKind.Events ? EventElement(parameter.TypeName) : parameter.TypeName);
+                }, parameter.Kind == Events ? EventElement(parameter.TypeName) : parameter.TypeName);
             }
         return null;
     }
@@ -959,7 +963,7 @@ internal static partial class SystemReader
     {
         foreach (var parameter in parameters)
         {
-            if (parameter.Kind != ConsumerParamKind.Column || parameter.Modifier != "ref ") continue;
+            if (parameter.Kind != Column || parameter.Modifier != "ref ") continue;
             if (HasField(system, SystemFieldKind.Column, parameter.TypeName)) continue;
             foreach (var field in system.Fields) if (field.Kind == SystemFieldKind.Context && string.Equals(field.ElementTypeName, parameter.TypeName, StringComparison.Ordinal)) return (field.Name, parameter.TypeName);
         }
