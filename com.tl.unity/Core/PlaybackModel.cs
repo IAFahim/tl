@@ -180,7 +180,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     {
         get
         {
-            Escape();
+            Alive.Escape();
             _kinds?.Pay();
             SettleAll();
             Viewed = true;
@@ -291,7 +291,9 @@ public sealed unsafe class PlaybackTable : IDisposable
     public RequestQueue* Consumer => _consumer;
     public ClosingList* Closing => _closing;
 
-    public int CountOf(int entity) => _counts[entity];
+    PlaybackTable Alive => _disposed ? throw new ObjectDisposedException(nameof(PlaybackTable)) : this;
+
+    public int CountOf(int entity) => Alive._counts[entity];
 
     public uint InstanceKeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
 
@@ -352,7 +354,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         + (Next == null ? 0 : ((long)_entities * (_slotsPerEntity + 1) + _blocksCapacity) * 2);
     public bool IsPlaying(int entity, ushort timeline)
     {
-        var slots = new Slots(this, entity);
+        var slots = new Slots(Alive, entity);
         return PlaybackRules.IsPlaying(ref slots, timeline);
     }
 
@@ -495,7 +497,7 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     public bool Find(int entity, byte channel, out Playback playback)
     {
-        Settle(entity);
+        Alive.Settle(entity);
         var slots = new Slots(this, entity);
         var found = PlaybackRules.Find(ref slots, channel, out playback);
         if (Frozen) fixed (Playback* at = &playback) LazyTicks.Shift(at, 1, Clock, Forward);
@@ -575,7 +577,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         public void Purge(int index) => _table._kinds?.Purge(_entity, index);
     }
 
-    void Add(int entity, ushort timeline, ushort at, RequestOp op, uint key = 0) => RequestQueue.Add(_pending, entity, -1, timeline, at, op, key);
+    void Add(int entity, ushort timeline, ushort at, RequestOp op, uint key = 0) => RequestQueue.Add(Alive._pending, entity, -1, timeline, at, op, key);
     public void Start(int entity, ushort timeline, ushort at = 0) => Add(entity, timeline, at, Op.Start);
     public void Start(int entity, ushort timeline, ushort at, uint instanceKey) => Add(entity, timeline, at, Op.Start, instanceKey);
     public void StopInstance(int entity, uint instanceKey) => Add(entity, 0, 0, Op.StopInstance, instanceKey);
@@ -609,6 +611,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     void Image(PlaybackImage m, bool saving, bool reserving = false)
     {
         if (m is null) throw new ArgumentNullException(nameof(m));
+        _ = Alive;
         m.Begin(saving, reserving);
         m.Same((uint)~_entities);
         m.Same(_slotsPerEntity);
@@ -696,9 +699,9 @@ public sealed unsafe class PlaybackTable : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
-        _disposed = true;
         Library = null;
         _kinds?.Dispose();
+        _disposed = true;
         RequestQueue.Free(_pending);
         RequestQueue.Free(_consumer);
         ClosingList.Free(_closing);

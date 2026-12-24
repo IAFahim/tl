@@ -220,7 +220,7 @@ internal static class KindLayout
             main.Write((ushort)f.Kind);
             main.Write((byte)f.Trigger);
             main.Write(f.Ordinal);
-            main.Write(0u);
+            main.Write(f.Layout);
             main.Write(f.SourceKey);
             foreach (var v in new[] { co, cl, mo, ml }) main.Write(v);
         }
