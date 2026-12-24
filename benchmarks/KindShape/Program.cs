@@ -220,7 +220,8 @@ unsafe
                 Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} tickMs={2:F3} movementMs={3:F3} vitalsMs={4:F3}", rows, active, parts[0][measure / 2], parts[1][measure / 2], parts[2][measure / 2]));
             }
             kindBytes = 0;
-            for (var k = 0; k < store.KindCount; k++) kindBytes += store.GetStats(k).BytesPerRow;
+            for (var k = 0; k < store.KindCount; k++) kindBytes += store.GetStats(k).Bytes;
+            kindBytes /= rows;
             playerBytes = players.SlotsPerEntity * 8L + 4;
             scoreBytes = ScoreBytes(store);
             valueBytes = ValueBytes(store);

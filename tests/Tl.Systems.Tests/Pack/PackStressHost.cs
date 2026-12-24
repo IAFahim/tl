@@ -155,10 +155,10 @@ public static unsafe partial class PackStressHost
             while (first < end)
             {
                 var middle = (first + end) / 2;
-                if (table->Entity[middle] < entity) first = middle + 1;
+                if (table->EntityOf(middle) < entity) first = middle + 1;
                 else end = middle;
             }
-            if (first < table->Rows && table->Entity[first] == entity) table->SetEnabled(first, value);
+            if (first < table->Rows && table->EntityOf(first) == entity) table->SetEnabled(first, value);
         }
 
         public void Pulse(int entity, int kind, int value, bool folded)

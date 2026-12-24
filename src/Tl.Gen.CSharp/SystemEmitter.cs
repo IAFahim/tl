@@ -331,7 +331,7 @@ internal sealed partial class SystemEmitter
         foreach (var i in values)
         {
             var kind = assignment.Kinds[i];
-            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me, true); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}var __at = Store.IndexOf(\"{kind.Id}\"); {(kind.Ordered ? "__b.Exact = true; " : "")}{(kind.Inferred ? "try { " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(__at, __me, __r, ref __s, __id); {(kind.Inferred ? "} catch when (__b.Drop(__at)) { } " : "")}}}");
+            W($"{{ var __r = Store.Join(\"{kind.Id}\", sizeof({kind.ValueTypeName}), \"{Signature(assignment, kind)}\", 0, out var __me); var __s = default(KindSpans_{i}); {kind.ValueTypeName} __id; {Identity(kind, "__id")}var __at = Store.IndexOf(\"{kind.Id}\"); {(kind.Ordered ? "__b.Exact = true; " : "")}{(kind.Inferred ? "try { " : "")}__b.Add<{kind.ValueTypeName}, KindSpans_{i}>(__at, __me, __r, ref __s, __id); {(kind.Inferred ? "} catch when (__b.Drop(__at)) { } " : "")}}}");
         }
         Close(2);
     }
@@ -377,7 +377,7 @@ internal sealed partial class SystemEmitter
             W($"if ((__calm | __hit & __act) != 0) __ks.PackRead(__kid{i}, __totals, __calm | __hit & __act, __dt{i});");
             W($"for (var __b = __calm; __b != 0; __b &= __b - 1)\n{{\nvar __bit = __Store.TrailingZeros(__b); var __e = (__kw << 6) + __bit;\n{k.TypeName}.Apply(in __dt{i}[__bit]{tail});\n}}");
             W("for (; __act != 0; __act &= __act - 1)\n{\nvar __bit = __Store.TrailingZeros(__act); var __e = (__kw << 6) + __bit; var __row = __e; const int __smp = 0;");
-            W($"var __kt = __kt{i}; var __routes = __ks.Join(\"{k.Id}\", sizeof({k.ValueTypeName}), \"{Signature(assignment, k)}\", 0, out var __me, true); var __stride = __kt->Stride; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __pulses = 0; var __deferred = __kt->Deferred[__row];");
+            W($"var __kt = __kt{i}; var __routes = __ks.Join(\"{k.Id}\", sizeof({k.ValueTypeName}), \"{Signature(assignment, k)}\", 0, out var __me); var __stride = __kt->Stride; var __len = __kt->Read(__row, out var __data, out var __deferred); var __pulses = 0;");
             var idles = k.Accepts == 2 && k.IdleParams is not null;
             if (idles) W("var __listed = false;");
             W("for (var __batch = new Tl.KindBatch(__deferred); __batch.Substep < 1; __batch.Advance())\n{\nvar __own = __batch.Substep >= 0 && (__hit >> __bit & 1) != 0;");
@@ -592,7 +592,7 @@ internal sealed partial class SystemEmitter
         var feed = kind.Foreign;
         var spanless = !feed && kind.Accepts == 1;
         W("{");
-        W($"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me, true);");
+        W($"var __routes = __ks.Join(\"{kind.Id}\", sizeof({value}), \"{Signature(assignment, kind)}\", {(feed ? feedKey : 0)}, out var __me);");
         W($"var __kid = __ks.IndexOf(\"{kind.Id}\");");
         W("var __kt = __ks.Table(__kid);");
         Open("if (__kt != null && __routes != null)");
@@ -639,7 +639,7 @@ internal sealed partial class SystemEmitter
             W(ApplyOrAccumulate(kind, "__pv[__p]", tail, " "));
             W("} while (__idx < __hi && __hits[__idx].Entity == __e);");
             Open("if ((__kac[__ew] & __eb) != 0)");
-            W("var __row = __e; var __len = (int)__kt->Length[__row]; byte* __data = __kt->Data(__row); var __smp = 0; var __deferred = __kt->Deferred[__row]; var __batch = new Tl.KindBatch(0); var __pulses = 0;");
+            W("var __row = __e; var __len = __kt->Read(__row, out var __data, out var __deferred); var __smp = 0; var __batch = new Tl.KindBatch(0); var __pulses = 0;");
             EmitEntries(assignment, shape, kind, feeders, valueAt, tail, bound);
             W("if (__len != 0) __kt->Clear(__row);");
             Close();
@@ -666,11 +666,10 @@ internal sealed partial class SystemEmitter
         Open("while (__kb != 0)");
         W("var __bit = __Store.TrailingZeros(__kb); var __row = (__kw << 6) + __bit;");
         W("__kb &= __kb - 1;");
-        W("var __e = __kt->Entity[__row];");
+        W("var __e = __kt->EntityOf(__row);");
         W("if (__e >= __n) continue;");
         if (lists) W("var __own = sizeof(TCrossing) > 1 && ((__gp | __bw) >> __bit & 1) != 0;");
-        W("var __len = (int)__kt->Length[__row];");
-        W("byte* __data = __kt->Data(__row);");
+        W("var __len = __kt->Read(__row, out var __data, out var __deferred);");
         if (!spanless) W($"if ({(lists ? "!__own && " : "")}__pview.IsDense(__e)) players.Settle(__e);");
         W("var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);");
         W("var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;");
@@ -680,7 +679,6 @@ internal sealed partial class SystemEmitter
             W("var __pulses = 0;");
             if (!spanless) W(lists ? $"var __listed = __own && (({(kind.Accepts == 2 ? "__g0 | __g1 | __g2" : "__g0 | __g2")}) >> __bit & 1) != 0;" : "var __listed = false;");
             W("var __sk = __smp == 0 ? 1 : Tl.KindRules.Depth(__copies, __smp);");
-            W("var __deferred = __kt->Deferred[__row];");
             Open(BatchLoop);
             if (!spanless) W("var __sj = __batch.Substep;");
             if (!kind.Each)
@@ -752,8 +750,8 @@ internal sealed partial class SystemEmitter
     {
         W("for (var __d = __kt->Active[__kw] & ~__kt->Enabled[__kw]; __d != 0; __d &= __d - 1)");
         W("{");
-        W("var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->Entity[__row]; if (__e >= __n) continue;");
-        W("var __len = (int)__kt->Length[__row]; var __data = __kt->Data(__row);");
+        W("var __row = (__kw << 6) + __Store.TrailingZeros(__d); var __e = __kt->EntityOf(__row); if (__e >= __n) continue;");
+        W("var __len = __kt->Read(__row, out var __data, out _);");
         EmitDrop("__q->Timeline != 0 && (__q->Flags & (__KEF.Pulse | __KEF.Span)) == __KEF.Pulse && __kt->KindOf(__q) == __kid");
         Close();
     }
@@ -763,12 +761,12 @@ internal sealed partial class SystemEmitter
         W("var __kept = 0;");
         Open("for (var __j = 0; __j < __len; __j++)");
         W("var __q = (Tl.KindEntry*)(__data + (nuint)__j * (nuint)__stride);");
-        W($"if ({drop}) {{ if ((__q->Flags & __KEF.Deferred) != 0) __kt->Deferred[__row]--; continue; }}");
+        W($"if ({drop}) continue;");
         W("if (__kept != __j) __kt->CopyEntry(__row, __j, __kept);");
         W("__kept++;");
         Close();
         W("__len = __kept;");
-        W("if (__kept == 0) __kt->Clear(__row); else __kt->Length[__row] = (ushort)__kept;");
+        W("__kt->Keep(__row, __kept);");
     }
 
     void EmitPlaybackWalkOpen()
@@ -800,7 +798,7 @@ internal sealed partial class SystemEmitter
         {
             W("var __add = __kt->Append(__row);");
             W("*__add = new Tl.KindEntry { Timeline = __pb.Timeline, Step = __sp->Window, Slot = (byte)__i, Feeder = __sp->Ordinal, Flags = __KEF.Span | __KEF.Pulse | __KEF.Ready };");
-            W("if (__sample) __kt->SetProvenance(__row, __kt->Length[__row] - 1, new Tl.KindProvenance(0, 0, __copies[__q].Substep));");
+            W("if (__sample) __kt->SetProvenance(__row, __kt->LengthOf(__row) - 1, new Tl.KindProvenance(0, 0, __copies[__q].Substep));");
             if (kind.Group.Length > 0) W("*(ushort*)((byte*)__add + 8) = (ushort)__kid;");
             W($"__Unsafe.WriteUnaligned((byte*)__add + {valueAt}, __v);");
         }
@@ -958,7 +956,7 @@ internal sealed partial class SystemEmitter
         W("var __kb = ~(__kt->Active[__kw] | __lst[__kw]) & __kt->Enabled[__kw];");
         if (Packs(shape, kind)) W(NotPacked(bound));
         Open("while (__kb != 0)");
-        W("var __e = __kt->Entity[(__kw << 6) + __Store.TrailingZeros(__kb)];");
+        W("var __e = __kt->EntityOf((__kw << 6) + __Store.TrailingZeros(__kb));");
         W("__kb &= __kb - 1;");
         W("if (__e >= __n) continue;");
         W($"{kind.TypeName}.Idle({idleArgs});");

@@ -18,6 +18,7 @@ v5.0.0: a new engine, three new packages, and a [promise](versions.md) about wha
 - `tl` runs on the newest released .NET you have. Before, it couldn't bake a game built for .NET 11, and didn't start without .NET 10.
 - `tl` finds tracks without settings, and says what a scene run skips.
 - Every package page has an icon and links that work. `Tl.Runtime`, `Tl.OnDemand` and `Tl.Rewind` have symbol packages.
+- Values that wait for a system take memory only while they wait. A fight with 10,000 fighters needs 316 bytes per fighter where it needed 928 before. `KindStats` has `Rows`, `MaxLength` and `Bytes`; `KindTable` lost its raw fields.
 - Hosts with their own storage: `IKindRows`, `IPlaybackSlots`, `IKindPulseSink` and `KindRules` changed. Migration notes: docs/playback-control.md.
 
 v4.0.0-preview.3: no code changes in this package; the package readme has a Get started that compiles and runs as written.
