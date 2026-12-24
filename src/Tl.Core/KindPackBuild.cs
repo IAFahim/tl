@@ -19,6 +19,10 @@ internal unsafe struct PackBag<T> where T : unmanaged
         return ref Items[Count++];
     }
 
+    internal void Push(T item) => Items[Count++] = item;
+
+    internal void Room(int count) => Reserve(ref Items, ref _room, count, Count, count);
+
     internal void Free()
     {
         NativeMemory.AlignedFree(Items);
@@ -262,7 +266,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             int type = l.List.Type[i], at = l.List.At[i], shift = 0;
             var field = new PackField { Op = PackOp.Int, At = at, Size = SizeOf(type) };
             var whole = type != Float;
-            new Span<long>(codes, _runs).Clear();
+            Flood(codes, default, _runs);
             if (!whole)
             {
                 whole = Whole(l, kind, many || !l.Pulses && spans[kind].Mixed, values, at, codes, out shift);
@@ -279,7 +283,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 field.Lane = _floats.Count;
                 var column = Zeroed<float>(Rows);
                 var starts = (int*)_starts[_starts.Count - 1];
-                for (var r = 0; r < _runs; r++) new Span<float>(column + starts[r], starts[r + 1] - starts[r]).Fill(_has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f);
+                for (var r = 0; r < _runs; r++) Flood(column + starts[r], _has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f, starts[r + 1] - starts[r]);
                 _floats.Add((nint)column);
                 _fields.Add(field);
                 Blank(kind);
@@ -415,7 +419,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool Rank(in KindLanes l, byte* values, int by, int from, int to, int start, int end, bool descending, long* direct, int* codes, ref int ids, ref int orders)
     {
         if (_slots == null) _slots = Zeroed<int>(2 * Distinct);
-        else new Span<int>(_slots, 2 * Distinct).Clear();
+        else Flood(_slots, default, 2 * Distinct);
         int first = _ranked.Count, last = -1;
         for (var r = start; r < end; r++)
         {
@@ -510,7 +514,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         var to = new PackField();
         var only = 0;
-        new Span<long>(direct, _runs).Clear();
+        Flood(direct, default, _runs);
         while (only < l.Count && l.List.Type[only] != Float) only++;
         var plain = only < l.Count;
         for (var i = 0; plain && i < l.Count; i++) plain = l.List.At[i] == l.List.At[0] || l.List.At[i] == l.List.At[only];
@@ -628,7 +632,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         var kinds = (_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds;
         var cost = stackalloc int[64];
-        new Span<int>(cost, 64).Clear();
+        Flood(cost, default, 64);
         for (var i = 0; i < _plans.Count; i++)
             if (_plans[i].Kind >= 0) cost[_plans[i].Kind] += _plans[i].Tops ? 16 : _plans[i].Bits;
         var most = Tz(kinds);
@@ -680,6 +684,9 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
         p->Marked = Zeroed<ulong>(p->Cells / 64);
+        p->Few.Room(p->Cells / KindPack.Thin + 2 * count);
+        p->Runs.Room(count);
+        p->Whole.Room(2 * count);
         p->Spans = Zeroed<ushort>(Max(1, p->Words * p->SpanCells));
         p->Frame = Zeroed<ushort>(p->Words * p->Cells + 2 * KindPack.Pad);
         p->Where = Zeroed<int>(cells + KindPack.Pad);
@@ -689,8 +696,8 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         {
             p->Lifts = Zeroed<float>(p->Floats * p->SpanCells);
             p->Rise = Zeroed<float>(p->Floats * p->Cells + KindPack.Pad);
-            new Span<float>(p->Lifts, p->Floats * p->SpanCells).Fill(-0f);
-            new Span<float>(p->Rise, p->Floats * p->Cells).Fill(-0f);
+            Flood(p->Lifts, -0f, p->Floats * p->SpanCells);
+            Flood(p->Rise, -0f, p->Floats * p->Cells);
         }
         p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 33L * count + cells / 8;
         Lists(p);

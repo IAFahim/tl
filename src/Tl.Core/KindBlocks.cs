@@ -20,6 +20,8 @@ internal unsafe interface IPackHost
     KindCrossing* Copies(int row, out int samples);
     KindCrossing* ReserveCrossings(int row, ushort length);
     void Sampled(int row, ushort samples);
+    void* Take(nuint bytes);
+    void Give(void* block);
 }
 
 internal unsafe struct PackChunk
@@ -60,24 +62,30 @@ internal unsafe struct KindBlocks
     byte* _kept;
     int _keptLanes;
 
-    internal void Open(KindPack* pack, ulong* packed, int words)
+    internal void Open<THost>(THost host, KindPack* pack, ulong* packed, int words) where THost : struct, IPackHost
     {
         Pack = pack;
         Packed = packed;
         (Words, _base) = (words, -1);
-        Tries = Zeroed<ulong>(words);
-        Tells = Zeroed<ulong>(words);
-        Chunks = Zeroed<PackChunk>(words);
-        Sides = Zeroed<PackSide>(words);
+        var bytes = (nuint)words * (nuint)(16 + sizeof(PackChunk) + sizeof(PackSide));
+        Chunks = (PackChunk*)host.Take(bytes);
+        NativeMemory.Clear(Chunks, bytes);
+        Sides = (PackSide*)(Chunks + words);
+        Tries = (ulong*)(Sides + words);
+        Tells = Tries + words;
         Retry();
     }
 
-    internal void Release()
+    internal void Release<THost>(THost host) where THost : struct, IPackHost
     {
-        for (var w = 0; Chunks != null && w < Words; w++) Free4(Chunks[w].Due, Chunks[w].Window, Sides[w].Below);
-        Free4(Chunks, Sides, Tries, Tells);
-        Free4(_kept, null, null);
-        Free(Pack);
+        for (var w = 0; Chunks != null && w < Words; w++)
+        {
+            host.Give(Chunks[w].Due);
+            host.Give(Chunks[w].Window);
+            host.Give(Sides[w].Below);
+        }
+        host.Give(Chunks);
+        host.Give(_kept);
         Pack = null;
         Chunks = null;
         Sides = null;
@@ -88,12 +96,12 @@ internal unsafe struct KindBlocks
 
     internal void Retry()
     {
-        if (Tries != null) new Span<ulong>(Tries, Words).Fill(~0ul);
+        if (Tries != null) Flood(Tries, ~0ul, Words);
     }
 
     internal void Forget()
     {
-        new Span<ulong>(Packed, Words).Clear();
+        Flood(Packed, default, Words);
         for (var w = 0; w < Words; w++) (Chunks[w].Load, Chunks[w].Finite, Chunks[w].Near, Sides[w].Deep, Sides[w].Fixed, Chunks[w].Live) = (0, 0, 0, 0, 0, false);
         Retry();
     }
@@ -127,18 +135,18 @@ internal unsafe struct KindBlocks
         Still.KindCount = 0;
         Still.PulseBase = null;
         p->Gathers = true;
-        if (Keeps != (ulong)_later) Keep();
+        if (Keeps != (ulong)_later) Keep(host);
         _first = _later = 0;
         Crowded = IsCrowded();
     }
 
-    void Keep()
+    void Keep<THost>(THost host) where THost : struct, IPackHost
     {
         Keeps = (ulong)_later;
         var lanes = Pop(Keeps);
         if (lanes <= _keptLanes) return;
-        NativeMemory.AlignedFree(_kept);
-        _kept = (byte*)NativeMemory.AlignedAlloc((nuint)Words * (nuint)lanes * 128, 64);
+        host.Give(_kept);
+        _kept = (byte*)host.Take((nuint)Words * (nuint)lanes * 128);
         Bytes += (long)Words * (lanes - _keptLanes) * 128;
         _keptLanes = lanes;
     }
@@ -192,7 +200,7 @@ internal unsafe struct KindBlocks
             return scratch;
         }
         NativeMemory.Clear(scratch, (nuint)p->Words * 512);
-        new Span<float>(scratch + p->Words * 512, 64 * p->Floats).Fill(-0f);
+        Flood((float*)(scratch + p->Words * 512), -0f, 64 * p->Floats);
         Now(cells, c->Columns, scratch, rows);
         return scratch;
     }
@@ -490,7 +498,7 @@ internal unsafe struct KindBlocks
             return true;
         }
         var c = Chunks + w;
-        Widen(c, n, Packed[w] == 0);
+        Widen(host, c, n, Packed[w] == 0);
         for (var i = 0; i < c->Columns; i++) Lay(c->Cells, i, entity, i < n ? cells[i] : Empty);
         if (rows.Samples != 0) due = 1;
         for (var h = 0; h < count; h++) due = Math.Min(due, Wait(slots + at[h], step));
@@ -570,13 +578,13 @@ internal unsafe struct KindBlocks
         int size = wide ? 256 : 128, need = d->Depth * c->Columns * size;
         if (need > d->Room)
         {
-            NativeMemory.AlignedFree(d->Below);
+            host.Give(d->Below);
             Interlocked.Add(ref Bytes, need - d->Room);
-            d->Below = (byte*)NativeMemory.AlignedAlloc((nuint)need, 64);
+            d->Below = (byte*)host.Take((nuint)need);
             d->Room = need;
         }
-        if (wide) new Span<int>(d->Below, need / 4).Fill(Empty);
-        else new Span<ushort>(d->Below, need / 2).Fill(Empty);
+        if (wide) Flood((int*)d->Below, Empty, need / 4);
+        else Flood((ushort*)d->Below, (ushort)Empty, need / 2);
         for (var bits = d->Deep; bits != 0; bits &= bits - 1)
         {
             var e = Tz(bits);
@@ -687,7 +695,7 @@ internal unsafe struct KindBlocks
         }
     }
 
-    internal void Widen(PackChunk* c, int columns, bool empty)
+    internal void Widen<THost>(THost host, PackChunk* c, int columns, bool empty) where THost : struct, IPackHost
     {
         var d = Sides + (c - Chunks);
         if (empty) (c->Columns, c->Dirty, c->Near, c->Finite, d->Fixed) = (0, 0, 0, 0, 0);
@@ -696,17 +704,17 @@ internal unsafe struct KindBlocks
         if (columns > d->Capacity)
         {
             var capacity = Math.Max(columns, d->Capacity + d->Capacity / 2);
-            var due = (ushort*)NativeMemory.AlignedAlloc((nuint)(128 + capacity * stride), 64);
+            var due = (ushort*)host.Take((nuint)(128 + capacity * stride));
             if (c->Due != null) Copy((byte*)c->Due, (byte*)due, 128 + c->Columns * stride);
             Interlocked.Add(ref Bytes, (long)(capacity - d->Capacity) * stride + (c->Due == null ? 128 : 0));
-            NativeMemory.AlignedFree(c->Due);
+            host.Give(c->Due);
             c->Due = due;
             c->Cells = (byte*)due + 128;
             d->Capacity = capacity;
         }
         int from = c->Columns * 64, count = (columns - c->Columns) * 64;
-        if (Pack->Wide) new Span<int>((int*)c->Cells + from, count).Fill(Empty);
-        else new Span<ushort>((ushort*)c->Cells + from, count).Fill(Empty);
+        if (Pack->Wide) Flood((int*)c->Cells + from, Empty, count);
+        else Flood((ushort*)c->Cells + from, (ushort)Empty, count);
         c->Columns = (ushort)columns;
     }
 
@@ -735,7 +743,7 @@ internal unsafe struct KindBlocks
                 c->Live = true;
                 if (c->Window == null)
                 {
-                    c->Window = Zeroed<byte>(Ahead * p->Record);
+                    c->Window = (byte*)host.Take((nuint)(Ahead * p->Record));
                     Interlocked.Add(ref Bytes, Ahead * (long)p->Record);
                 }
             }
