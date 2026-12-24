@@ -1,0 +1,93 @@
+{
+ "engine": "60f8fdd8266ddc3168fb8394b24a28abe2a7c23a",
+ "date": "2026-12-24",
+ "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "cores": 4,
+ "os": "Ubuntu 24.04.5 LTS",
+ "host": ".NET 10.0.16",
+ "command": "dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 3 --workers 1",
+ "runs": 5,
+ "rows": [
+  {
+   "entities": 10000,
+   "active": 4,
+   "workers": 1,
+   "ms": 0.089,
+   "allocated": 0,
+   "hash": "F35ED5E24B988B97"
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "workers": 1,
+   "ms": 0.148,
+   "allocated": 0,
+   "hash": "FD03CFED8FEFC913"
+  },
+  {
+   "entities": 50000,
+   "active": 100,
+   "workers": 1,
+   "ms": 1.001,
+   "allocated": 0,
+   "hash": "15C33EDDCF292488"
+  },
+  {
+   "entities": 1000000,
+   "active": 1,
+   "workers": 1,
+   "ms": 3.968,
+   "allocated": 0,
+   "hash": "C829978C3E5ADAFE"
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "workers": 1,
+   "ms": 5.781,
+   "allocated": 0,
+   "hash": "5EBE579E763DF8D7"
+  },
+  {
+   "entities": 10000,
+   "active": 4,
+   "workers": 4,
+   "ms": 0.273,
+   "allocated": 0,
+   "hash": "F35ED5E24B988B97"
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "workers": 4,
+   "ms": 0.26,
+   "allocated": 0,
+   "hash": "FD03CFED8FEFC913"
+  },
+  {
+   "entities": 50000,
+   "active": 100,
+   "workers": 4,
+   "ms": 0.608,
+   "allocated": 0,
+   "hash": "15C33EDDCF292488"
+  },
+  {
+   "entities": 1000000,
+   "active": 1,
+   "workers": 4,
+   "ms": 1.843,
+   "allocated": 0,
+   "hash": "C829978C3E5ADAFE"
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "workers": 4,
+   "ms": 2.667,
+   "allocated": 0,
+   "hash": "5EBE579E763DF8D7"
+  }
+ ]
+}

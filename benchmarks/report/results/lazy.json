@@ -1,0 +1,45 @@
+{
+ "engine": "caeed11d37ba9f1cdee018f17f7eaadb30c1da9e",
+ "date": "2026-12-24",
+ "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "cores": 4,
+ "os": "Ubuntu 24.04.5 LTS",
+ "host": ".NET 10.0.16",
+ "command": "dotnet run --project benchmarks/Glide -c Release -- 120.tlib 10000 40 4 255 8192 256 4 auto",
+ "runs": 3,
+ "rows": [
+  {
+   "entities": 10000,
+   "active": 40,
+   "duration": 4,
+   "everySlotMs": 1.762841,
+   "lazyMs": 1.893521,
+   "allocated": 0
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "duration": 120,
+   "everySlotMs": 1.715621,
+   "lazyMs": 0.233201,
+   "allocated": 0
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "duration": 600,
+   "everySlotMs": 1.12441,
+   "lazyMs": 0.034957,
+   "allocated": 0
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "duration": 3000,
+   "everySlotMs": 1.333947,
+   "lazyMs": 0.006426,
+   "allocated": 0
+  }
+ ]
+}

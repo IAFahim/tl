@@ -1,0 +1,106 @@
+{
+ "engine": "545050a11280e19095b870cdd6dd429553afbd23",
+ "date": "2026-12-22",
+ "machine": "AMD Ryzen 5 8500G, 6 cores",
+ "os": "Linux",
+ "host": "tl.unity `179c0bf`, Unity 7000.0.0b2 with Burst, up to 11 workers",
+ "command": "TL_BENCH_ROUNDS=5 bash eng/pure-bench.sh",
+ "rows": [
+  {
+   "entities": 10000,
+   "active": 40,
+   "workers": 0,
+   "runs": 5,
+   "ms": 0.116,
+   "allocated": 0
+  },
+  {
+   "entities": 10000,
+   "active": 40,
+   "workers": 11,
+   "runs": 5,
+   "ms": 0.08,
+   "allocated": 0
+  },
+  {
+   "entities": 20000,
+   "active": 2,
+   "workers": 0,
+   "runs": 5,
+   "ms": 0.168,
+   "allocated": 0
+  },
+  {
+   "entities": 20000,
+   "active": 2,
+   "workers": 11,
+   "runs": 5,
+   "ms": 0.121,
+   "allocated": 0
+  },
+  {
+   "entities": 20000,
+   "active": 4,
+   "workers": 0,
+   "runs": 5,
+   "ms": 0.174,
+   "allocated": 0
+  },
+  {
+   "entities": 20000,
+   "active": 4,
+   "workers": 11,
+   "runs": 5,
+   "ms": 0.093,
+   "allocated": 0
+  },
+  {
+   "entities": 50000,
+   "active": 100,
+   "workers": 0,
+   "runs": 5,
+   "ms": 0.778,
+   "allocated": 0
+  },
+  {
+   "entities": 50000,
+   "active": 100,
+   "workers": 11,
+   "runs": 5,
+   "ms": 0.216,
+   "allocated": 0
+  },
+  {
+   "entities": 1000000,
+   "active": 2,
+   "workers": 0,
+   "runs": 5,
+   "ms": 10.612,
+   "allocated": 0
+  },
+  {
+   "entities": 1000000,
+   "active": 2,
+   "workers": 11,
+   "runs": 5,
+   "ms": 2.054,
+   "allocated": 0
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "workers": 0,
+   "runs": 5,
+   "ms": 11.505,
+   "allocated": 0
+  },
+  {
+   "entities": 1000000,
+   "active": 4,
+   "workers": 11,
+   "runs": 5,
+   "ms": 2.206,
+   "allocated": 0
+  }
+ ]
+}
