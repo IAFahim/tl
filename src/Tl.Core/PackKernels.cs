@@ -52,6 +52,9 @@ internal static unsafe class PackKernels
         }
     }
 
+    [MethodImpl(Inline)]
+    internal static int Used(ulong rows) => rows >> 32 != 0 ? rows >> 48 != 0 ? 64 : 48 : rows >> 16 != 0 ? 32 : 16;
+
     internal static void Ahead(int* starts, int count, in PackWord word, ushort* spans, ushort* row)
     {
         if (word.Top == PackTop.Most) Ahead<byte>(starts, count, in word, spans, row);
@@ -187,19 +190,19 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Optimized)]
-    internal static void TurnAll(ushort* rows, byte* window, int stride, int count)
+    internal static void TurnAll(ushort* rows, byte* window, int stride, int count, int lanes)
     {
 #if TL_SIMD
         if (Avx2.IsSupported)
         {
             for (var field = 0; field < 4; field++)
                 for (var j = 0; j < count; j += 8)
-                    for (var e = 0; e < 64; e += 8)
+                    for (var e = 0; e < lanes; e += 8)
                         Block(rows + e * 4 * Ticks + field * Ticks + j, window + (nint)j * stride + field * 128 + e * 2, stride, Math.Min(8, count - j));
             return;
         }
 #endif
-        for (var e = 0; e < 64; e++) Turn(rows + e * 4 * Ticks, window + e * 2, stride, count);
+        for (var e = 0; e < lanes; e++) Turn(rows + e * 4 * Ticks, window + e * 2, stride, count);
     }
 
     internal static void Turn(ushort* row, byte* lane, int stride, int count)
@@ -237,15 +240,15 @@ internal static unsafe class PackKernels
 #endif
 
     [MethodImpl(Inline)]
-    internal static void Gather<TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    internal static void Gather<TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record, int lanes) where TCell : unmanaged
     {
-        if (word.Top == PackTop.Most) Gather<byte, TCell>(cells, columns, in word, frame, record);
-        else if (word.Top == PackTop.Any) Gather<int, TCell>(cells, columns, in word, frame, record);
-        else Gather<long, TCell>(cells, columns, in word, frame, record);
+        if (word.Top == PackTop.Most) Gather<byte, TCell>(cells, columns, in word, frame, record, lanes);
+        else if (word.Top == PackTop.Any) Gather<int, TCell>(cells, columns, in word, frame, record, lanes);
+        else Gather<long, TCell>(cells, columns, in word, frame, record, lanes);
     }
 
     [MethodImpl(Optimized)]
-    static void Gather<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
+    static void Gather<T, TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record, int lanes) where TCell : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if TL_SIMD
@@ -253,7 +256,7 @@ internal static unsafe class PackKernels
         {
             var sums = Vector256.Create(word.Sums);
             var rank = Vector256.Create(word.Rank);
-            for (var i = 0; i < Lanes; i += 16)
+            for (var i = 0; i < lanes; i += 16)
             {
                 Vector256<ushort> a = default, b = default, c = default, best = default;
                 var p = cells + i;
@@ -274,7 +277,7 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < Lanes; i++) One<T, TCell>(cells + i, columns, in word, frame, record + i);
+        for (var i = 0; i < lanes; i++) One<T, TCell>(cells + i, columns, in word, frame, record + i);
     }
 
     internal static void One<TCell>(TCell* cells, int columns, in PackWord word, ushort* frame, ushort* record) where TCell : unmanaged
@@ -320,9 +323,9 @@ internal static unsafe class PackKernels
     static int At<TCell>(TCell* cell) where TCell : unmanaged => typeof(TCell) == typeof(ushort) ? *(ushort*)cell : *(int*)cell;
 
     [MethodImpl(Optimized)]
-    internal static void Gather<TCell>(TCell* cells, int columns, float* rise, float* record) where TCell : unmanaged
+    internal static void Gather<TCell>(TCell* cells, int columns, float* rise, float* record, int lanes) where TCell : unmanaged
     {
-        for (var i = 0; i < Lanes; i++)
+        for (var i = 0; i < lanes; i++)
         {
             var a = -0f;
             for (var k = 0; k < columns; k++) a += rise[At(cells + k * Lanes + i)];
@@ -344,7 +347,7 @@ internal static unsafe class PackKernels
     }
 
     [MethodImpl(Inline)]
-    internal static ulong Marks(byte* record, uint mark)
+    internal static ulong Marks(byte* record, uint mark, int lanes)
     {
         var lane = (ushort*)record + (ushort)mark;
         var has = 0ul;
@@ -352,11 +355,11 @@ internal static unsafe class PackKernels
         if (Vector128.IsHardwareAccelerated)
         {
             var bits = Vector256.Create((ushort)(mark >> 16));
-            for (var i = 0; i < Lanes; i += 16) has |= (ulong)Vector256.Equals(Vector256.Load(lane + i) & bits, default).ExtractMostSignificantBits() << i;
+            for (var i = 0; i < lanes; i += 16) has |= (ulong)Vector256.Equals(Vector256.Load(lane + i) & bits, default).ExtractMostSignificantBits() << i;
             return ~has;
         }
 #endif
-        for (var i = 0; i < Lanes; i++) has |= (lane[i] & mark >> 16) != 0 ? 1ul << i : 0;
+        for (var i = 0; i < lanes; i++) has |= (lane[i] & mark >> 16) != 0 ? 1ul << i : 0;
         return has;
     }
 
@@ -384,10 +387,11 @@ internal static unsafe class PackKernels
         if (Vector256.IsHardwareAccelerated && Pop(rows) > 7)
         {
             var first = words + f->Ref[0];
+            var lanes = Used(rows);
             int up = f->Up[0], count = f->Count;
             var low = Vector256.Create((int)mask);
             var sign = Vector256.Create(-(int)(minus & 1));
-            for (var i = 0; i < Lanes; i += 8)
+            for (var i = 0; i < lanes; i += 8)
             {
                 var sum = ((Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low) << up ^ sign) - sign;
                 for (var r = 1; r < count; r++)
