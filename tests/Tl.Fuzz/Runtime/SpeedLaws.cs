@@ -52,7 +52,7 @@ public sealed unsafe class SpeedLaws
             for (var s = 0; s < steps; s++)
             {
                 var forward = rng.NextInt(5) != 0;
-                var waits = playersS.CountOf(0) > 0 && playersS.SettledSlots(0)[0] is var first && (first.Flags & PlaybackFlags.StartPending) != 0 && (first.Phase & 15) != 0;
+                var waits = playersS.SlotCountOf(0) > 0 && playersS.SettledSlots(0)[0] is var first && (first.Flags & PlaybackFlags.StartPending) != 0 && (first.Phase & 15) != 0;
                 if (waits) forward = was;
                 var verbLog = "none";
 
@@ -110,8 +110,8 @@ public sealed unsafe class SpeedLaws
 
                 worldS.ApplyRequests(playersS);
                 world1.ApplyRequests(players1);
-                var beforeS = playersS.CountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
-                var before1 = players1.CountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
+                var beforeS = playersS.SlotCountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
+                var before1 = players1.SlotCountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
                 if (s > 0 && forward != was) PlaybackRules.Turn(ref beforeS, true);
                 was = forward;
                 var moves = beforeS.Timeline != 0 && PlaybackRules.Moves(beforeS.Flags, forward);
@@ -133,14 +133,14 @@ public sealed unsafe class SpeedLaws
                     new KindFuzzSystem { CombineCol = comb1, EachCol = each1, IdleCol = idle1, FloatCol = flt1, Input = input }.Run(world1, players1, forward);
                 }
 
-                var afterS = playersS.CountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
-                var after1 = players1.CountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
+                var afterS = playersS.SlotCountOf(0) > 0 ? playersS.SettledSlots(0)[0] : default;
+                var after1 = players1.SlotCountOf(0) > 0 ? players1.SettledSlots(0)[0] : default;
                 trace.Add($"s={s} fwd={forward} verb={verbLog} moves={moves} cross={crossings} bS=({beforeS.Timeline},{beforeS.Tick},{beforeS.Phase},{beforeS.Rate},{beforeS.Flags}) b1=({before1.Timeline},{before1.Tick},{before1.Flags}) -> aS=({afterS.Timeline},{afterS.Tick},{afterS.Phase},{afterS.Flags}) a1=({after1.Timeline},{after1.Tick},{after1.Flags}) c=({comb1[0].Sum},{combS[0].Sum})");
 
                 Assert.Equal(comb1[0].Sum, combS[0].Sum);
                 Assert.Equal(each1[0].Sum, eachS[0].Sum);
-                Assert.Equal(players1.CountOf(0), playersS.CountOf(0));
-                for (var sl = 0; sl < playersS.CountOf(0); sl++)
+                Assert.Equal(players1.SlotCountOf(0), playersS.SlotCountOf(0));
+                for (var sl = 0; sl < playersS.SlotCountOf(0); sl++)
                 {
                     var a = players1.SettledSlots(0)[sl];
                     var b = playersS.SettledSlots(0)[sl];

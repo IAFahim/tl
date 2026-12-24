@@ -62,7 +62,7 @@ that param sees; leaving it out means zero. Fields inside nested structs chain
 the same way. Bake with the tool of the `Tl.Params` package:
 
 ```sh
-dotnet tool install --global Tl.Params --prerelease
+dotnet tool install --global Tl.Params
 tl-params library <dir> --assembly Game.dll --out game.tlib
 ```
 

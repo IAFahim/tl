@@ -392,7 +392,7 @@ public sealed unsafe class TickZeroPulseTests
             Dispatch();
             using var empty=new PlaybackImage();
             Players.Save(empty);
-            Assert.Equal(0,Players.CountOf(0));
+            Assert.Equal(0,Players.SlotCountOf(0));
             Start(Source,42);
             _world.Tick(Players);
             var k=_store.IndexOf(typeof(PrimaryPulseKind).FullName!);
@@ -413,14 +413,14 @@ public sealed unsafe class TickZeroPulseTests
             if(restore && !valid)
             {
                 Players.Restore(empty);
-                Assert.Equal(0,Players.CountOf(0));
+                Assert.Equal(0,Players.SlotCountOf(0));
                 Assert.Equal(0,_store.Table(k)->LengthOf(row));
             }
             else
             {
                 if(restore)
                     Assert.Contains("does not match",Assert.Throws<InvalidOperationException>(()=>Players.Restore(empty)).Message);
-                Assert.Equal(1,Players.CountOf(0));
+                Assert.Equal(1,Players.SlotCountOf(0));
                 Assert.Equal(slot, Slot(0));
                 Assert.Equal(42u,Players.InstanceKeyOf(0,0));
                 Assert.Equal(1,table->LengthOf(row));

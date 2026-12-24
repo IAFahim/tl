@@ -41,7 +41,7 @@ public sealed unsafe class LoaderTests
         world.ApplyRequests(players);
         for (var f = 0; f < 10; f++) world.Advance(players);
         Assert.False(players.IsPlaying(1, 2));
-        Assert.Equal(0, players.CountOf(1));
+        Assert.Equal(0, players.SlotCountOf(1));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed unsafe class LoaderTests
         world.ApplyRequests(players);
         Assert.False(players.IsPlaying(0, 1));
         Assert.True(players.IsPlaying(0, 2));
-        Assert.Equal(1, players.CountOf(0));
+        Assert.Equal(1, players.SlotCountOf(0));
     }
 
     [Fact]

@@ -224,7 +224,7 @@ internal sealed unsafe class StateExport : IDisposable
         if (step % _every != 0) return;
         for (var e = 0; e < scene.Entities.Count; e++)
         {
-            var slots = Enumerable.Range(0, view.CountOf(e)).Select(s => $"{view.SlotOf(e, s)->Timeline}:{view.SlotOf(e, s)->Tick}");
+            var slots = Enumerable.Range(0, view.SlotCountOf(e)).Select(s => $"{view.SlotOf(e, s)->Timeline}:{view.SlotOf(e, s)->Tick}");
             var cells = new Dictionary<string, object> { ["step"] = step, ["entity"] = scene.Entities[e].Name ?? e.ToString(), ["playback"] = string.Join(' ', slots) };
             foreach (var type in scene.Columns)
                 Flatten(type.Name, Marshal.PtrToStructure((nint)((byte*)columns[type] + e * TimelineBakerFast.HelperFor(type).Size), type)!, cells);

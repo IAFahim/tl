@@ -191,7 +191,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     bool Matches(int entity, RewindClock now)
     {
         ref var held = ref _bases[entity];
-        var n = _players.CountOf(entity);
+        var n = _players.SlotCountOf(entity);
         if (n != held.Count || (_players.PlayingBits[entity >> 6] >> entity & 1) != held.Playing) return false;
         var live = _players.SlotsOf(entity);
         var old = Run(entity);
@@ -207,7 +207,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void Take(int entity, RewindClock now)
     {
-        var n = _players.CountOf(entity);
+        var n = _players.SlotCountOf(entity);
         var live = _players.SlotsOf(entity);
         if (_bases[entity].Sides != 0)
         {
@@ -393,7 +393,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     {
         _players.Kinds?.Yield(entity);
         var old = _players.SlotsOf(entity);
-        for (var i = 0; i < _players.CountOf(entity); i++) if ((old[i].Flags & HasSideState) != 0) _players.ClearSlot(entity, i);
+        for (var i = 0; i < _players.SlotCountOf(entity); i++) if ((old[i].Flags & HasSideState) != 0) _players.ClearSlot(entity, i);
         _players.Counts[entity] = 0;
         var to = _players.Reserve(entity, held.Count);
         new Span<Playback>(to, _players.RunCapacity(entity)).Clear();

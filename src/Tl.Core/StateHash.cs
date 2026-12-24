@@ -58,7 +58,7 @@ public struct TlStateHash
 
     public unsafe void Slots(in PlaybackView view, PlaybackTable table, int entity)
     {
-        var count = view.CountOf(entity);
+        var count = view.SlotCountOf(entity);
         SlotWords(view.RunOf(entity), count);
         var keys = 0;
         for (var slot = 0; slot < count; slot++)

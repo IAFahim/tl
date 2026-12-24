@@ -15,7 +15,7 @@ public sealed unsafe class SmallGameTests
             p.Settle(e);
             text.Append(e).Append(':').Append(p.PlayingBits[e >> 6] >> e & 1);
             var s = p.SlotsOf(e);
-            for (var i = 0; i < p.CountOf(e); i++)
+            for (var i = 0; i < p.SlotCountOf(e); i++)
             {
                 text.Append($" [{s[i].Timeline} t{s[i].Tick} c{s[i].Channel} {(int)s[i].Flags} r{s[i].Rate} p{s[i].Phase} k{p.InstanceKeyOf(e, i)}");
                 var h = p.HistoryOf(e, i);

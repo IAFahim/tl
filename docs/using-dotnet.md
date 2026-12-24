@@ -7,10 +7,10 @@ Unity has [its own course](https://github.com/IAFahim/tl.unity#readme). The clip
 ## The project
 
 ```sh
-dotnet tool install --global Tl.Bake --prerelease
+dotnet tool install --global Tl.Bake
 dotnet new console -n Arena
 cd Arena
-dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.CSharp
 mkdir timelines
 ```
 
@@ -32,7 +32,7 @@ This file bakes the timelines after every build that changed a timeline or the c
 </Project>
 ```
 
-Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
+Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake`) and write `dotnet tl` instead of `tl`.
 
 ## The code a clip needs
 
@@ -178,7 +178,7 @@ attacking True, poisoned True
 channel 1 is at tick 24
 ```
 
-`Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `CountOf(entity)` counts slots, finished ones included, so don't use it to see if something plays.
+`Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `CountOf(entity)` says how many timelines an entity plays.
 
 ### Stop, replace and pause
 
@@ -353,7 +353,7 @@ var file = new List<(string Timeline, int Tick)>();
 unsafe
 {
     var view = players.View;
-    for (var slot = 0; slot < view.CountOf(hero); slot++)
+    for (var slot = 0; slot < view.SlotCountOf(hero); slot++)
     {
         var playback = view.SlotOf(hero, slot);
         if (playback->Timeline != 0 && (playback->Flags & PlaybackFlags.Stopping) == 0)

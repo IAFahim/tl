@@ -15,7 +15,7 @@ static unsafe class KindSpans
         var score = store.Score;
         var view = players.View;
         var spans = 0;
-        for (var i = 0; i < view.CountOf(entity); i++)
+        for (var i = 0; i < view.SlotCountOf(entity); i++)
         {
             var slot = view.SlotOf(entity, i);
             if (slot->Timeline == 0 || !KindScore.Listed(slot->Flags)) continue;

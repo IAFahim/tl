@@ -242,7 +242,7 @@ public unsafe class PlaybackRulesTests
         world.ApplyRequests(players);
         players.Start(0, 1, 0, 400_001);
         world.ApplyRequests(players);
-        Assert.Equal(2, players.View.CountOf(0));
+        Assert.Equal(2, players.View.SlotCountOf(0));
         players.Pause(0, 1);
         players.Seek(0, 1, 3);
         players.Reverse(0, 1, true);
@@ -278,7 +278,41 @@ public unsafe class PlaybackRulesTests
         world.ApplyRequests(players);
         players.Stop(0, 2);
         world.ApplyRequests(players);
-        Assert.Equal(0, players.View.CountOf(0));
+        Assert.Equal(0, players.View.SlotCountOf(0));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(255)]
+    public void CountOfCountsWhatPlaysAndNotTheSlots(int horizon)
+    {
+        LibraryTimeline* timelines = stackalloc LibraryTimeline[]
+        {
+            new() { Id = 1, Duration = 2 },
+            new() { Id = 2, Duration = 2, Hold = 1 },
+            new() { Id = 3, Duration = 32, Loop = 1 },
+        };
+        using var world = new TimelineWorld();
+        world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
+        using var players = new PlaybackTable(2, 1, horizon);
+        for (ushort timeline = 1; timeline <= 3; timeline++) players.Start(1, timeline);
+        (int Playing, int Slots) Now()
+        {
+            var playing = Enumerable.Range(1, 3).Count(timeline => players.IsPlaying(1, (ushort)timeline));
+            Assert.Equal((0, playing), (players.CountOf(0), players.CountOf(1)));
+            return (playing, players.SlotCountOf(1));
+        }
+        Assert.Equal((0, 0), Now());
+        world.ApplyRequests(players);
+        Assert.Equal((3, 3), Now());
+        for (var step = 0; step < 3; step++) world.Advance(players);
+        Assert.Equal((2, 3), Now());
+        players.Pause(1, 3);
+        world.ApplyRequests(players);
+        Assert.Equal((2, 3), Now());
+        players.StopAll(1);
+        world.ApplyRequests(players);
+        Assert.Equal((0, 0), Now());
     }
 
     [Fact]
@@ -344,12 +378,12 @@ public unsafe class PlaybackRulesTests
         timelines[1].Duration = 0;
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
         world.ApplyRequests(players);
-        Assert.Equal(1, players.View.CountOf(0));
+        Assert.Equal(1, players.View.SlotCountOf(0));
         Assert.Equal(42u, players.InstanceKeyOf(0, 0));
         Assert.Equal(0u, players.InstanceKeyOf(0, 1));
         players.Start(0, 1);
         world.ApplyRequests(players);
-        Assert.Equal(2, players.View.CountOf(0));
+        Assert.Equal(2, players.View.SlotCountOf(0));
         Assert.Equal(0u, players.InstanceKeyOf(0, 1));
     }
 

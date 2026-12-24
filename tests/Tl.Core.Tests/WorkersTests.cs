@@ -172,4 +172,50 @@ public sealed unsafe class WorkersTests
         pool.Sweep(&Sweep, &swept, ends, chunks);
         Assert.Equal(chunks, swept.Calls);
     }
+
+    const int Cells = 192;
+
+    struct Relay
+    {
+        public long* From, To;
+        public int* Threads;
+        public int Round;
+    }
+
+    static void Pass(void* state, int first, int end, int chunk)
+    {
+        var relay = (Relay*)state;
+        for (var i = first; i < end; i++) relay->To[i] = relay->From[(i * 7 + relay->Round) % Cells] + 1;
+        relay->Threads[chunk] = Environment.CurrentManagedThreadId;
+        Thread.SpinWait(20);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [InlineData(7)]
+    public void EveryRunReadsWhatTheOtherThreadsWroteInTheRunBefore(int workers)
+    {
+        var cells = stackalloc long[Cells * 2];
+        var ends = stackalloc int[24];
+        var threads = stackalloc int[24];
+        new Span<long>(cells, Cells * 2).Clear();
+        using var pool = new TlWorkers(workers) { Worth = 0 };
+        var relay = new Relay { Threads = threads };
+        int wrong = 0, others = 0;
+        for (var round = 1; round <= 20000; round++)
+        {
+            var chunks = 1 + round % 24;
+            for (var i = 0; i < chunks; i++) ends[i] = Cells * (i + 1) / chunks;
+            relay.Round = round;
+            relay.From = cells + (round + 1) % 2 * Cells;
+            relay.To = cells + round % 2 * Cells;
+            if ((round & 1) == 0) pool.Run(&Pass, &relay, ends, chunks);
+            else pool.Sweep(&Pass, &relay, ends, chunks);
+            for (var i = 0; i < Cells; i++) if (relay.To[i] != round) wrong++;
+            for (var i = 0; i < chunks; i++) if (threads[i] != Environment.CurrentManagedThreadId) others++;
+        }
+        Assert.Equal(0, wrong);
+        Assert.NotEqual(0, others);
+    }
 }

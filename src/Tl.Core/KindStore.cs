@@ -954,7 +954,7 @@ public sealed unsafe partial class KindStore : IDisposable
                     _tries[w] |= 1ul << bit;
                 }
                 var run = view.RunOf(e);
-                var count = view.CountOf(e);
+                var count = view.SlotCountOf(e);
                 if (typeof(T) == typeof(byte) && count == 1 && ((byte)run->Flags | run->Rate) == 0 && run->Timeline != 0 &&
                     _pulseBase[run->Timeline - 1] < 0 && PlaybackRules.TryAdvance(ref *run, _tls, _timelineCount, step > 0)) continue;
                 if (!KindRules.TickEntity(in _t, run, count, ref _kindRows, e, step, ref pulse)) playing[w] &= ~(1ul << bit);

@@ -192,7 +192,12 @@ Only what still differs, and why:
 
 ## Migration: `4.0.0-preview.3` to `5.0.0`
 
-Ships in `5.0.0`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs one other code change to compile: the fields of a generated system are named after their type, `Health` and `Struck` instead of `C0_Health` and `E0_Struck`. When two types share a name, both get their namespace in front. A host with its own storage needs more:
+Ships in `5.0.0`. `git diff v4.0.0-preview.3 -- tests/Tl.Core.Tests/PublicApi.approved.txt` lists every change. Regenerate systems with the generator of the same version. A game that uses only `PlaybackTable`, `KindStore` and generated systems needs two other code changes:
+
+- The fields of a generated system are named after their type, `Health` and `Struck` instead of `C0_Health` and `E0_Struck`. When two types share a name, both get their namespace in front.
+- `PlaybackTable.CountOf` counts the timelines that play. Before, it counted slots, finished ones included. That number is now `SlotCountOf`, on the table and on `PlaybackView`, whose `CountOf` is gone.
+
+A host with its own storage needs more:
 
 - `IKindRows`: `Append` takes a `KindProvenance`, `Purge(row, slot)` has no timeline argument, `Sampled` takes a `ushort`, and `HistoryOf`, `SetHistory`, `ReserveCrossings` and `ClearSlot` are new. `Reserve` is gone.
 - `IPlaybackSlots`: `HistoryOf` and `SetHistory` are new.

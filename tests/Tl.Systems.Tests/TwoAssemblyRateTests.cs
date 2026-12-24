@@ -37,7 +37,7 @@ public sealed partial class TwoAssemblyTests
                         new Tl.Generated.TlAuto_Tl_Unity_PushPack { Push = push }.Run(world, players, forward[i]);
                     }
                     var view = players.View;
-                    var count = view.CountOf(0);
+                    var count = view.SlotCountOf(0);
                     trace[i * 5] = push[0].X;
                     trace[i * 5 + 1] = push[0].Y;
                     trace[i * 5 + 2] = count;

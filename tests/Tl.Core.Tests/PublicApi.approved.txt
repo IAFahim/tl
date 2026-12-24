@@ -593,6 +593,7 @@ type Tl.PlaybackImage
 type Tl.PlaybackRules
   Method Tl.AdvanceResult Advance(Tl.Playback ByRef, Tl.LibraryTimeline*, Int32, Boolean)
   Method Void Apply[TSlots](TSlots ByRef, Tl.LibraryTimeline*, Int32, Tl.RequestOp, UInt16, UInt16)
+  Method Int32 CountOf[TSlots](TSlots ByRef)
   Method Int32 Cross(Tl.Playback ByRef)
   Method Int32 Crossed(Tl.Playback ByRef)
   Method Int32 Crossings(Tl.Playback ByRef)
@@ -652,6 +653,7 @@ type Tl.PlaybackTable
   Method Void SetChannelSpeed(Int32, Byte, UInt16)
   Method Void SetSpeed(Int32, UInt16, UInt16)
   Method Void Settle(Int32)
+  Method Int32 SlotCountOf(Int32)
   Property Int32 SlotsPerEntity
   Method Void Start(Int32, UInt16, UInt16)
   Method Void Start(Int32, UInt16, UInt16, UInt32)
@@ -666,13 +668,13 @@ type Tl.PlaybackView
   Field UInt16* BlockOrigins
   Field Tl.Playback* Blocks
   Field UInt16 Clock
-  Method Int32 CountOf(Int32)
   Field Int32* Counts
   Field UInt64* Dense
   Field Int32 EntityCount
   Method Boolean IsDense(Int32)
   Field UInt16* Origins
   Method Tl.Playback* RunOf(Int32)
+  Method Int32 SlotCountOf(Int32)
   Method Tl.Playback* SlotOf(Int32, Int32)
   Field Tl.Playback* Slots
   Field Int32 SlotsPerEntity

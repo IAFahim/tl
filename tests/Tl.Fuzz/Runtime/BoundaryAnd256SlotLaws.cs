@@ -102,7 +102,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
 
     static byte[] SnapshotEntitySlots(PlaybackTable table, int entity)
     {
-        var count = table.CountOf(entity);
+        var count = table.SlotCountOf(entity);
         var ptr = table.SettledSlots(entity);
         var bytes = new byte[4 + count * sizeof(Playback)];
         MemoryMarshal.Write(bytes.AsSpan(0, 4), in count);
@@ -113,7 +113,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
 
     static Playback* FindByTimeline(PlaybackTable table, int entity, ushort timeline)
     {
-        var count = table.CountOf(entity);
+        var count = table.SlotCountOf(entity);
         var ptr = table.SettledSlots(entity);
         for (var i = 0; i < count; i++)
             if (ptr[i].Timeline == timeline)
@@ -123,7 +123,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
 
     static int CountLiveSlots(PlaybackTable table, int entity)
     {
-        var count = table.CountOf(entity);
+        var count = table.SlotCountOf(entity);
         var ptr = table.SettledSlots(entity);
         var live = 0;
         for (var i = 0; i < count; i++)
@@ -185,8 +185,8 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             pK.Start(0, 257);
             StepAll();
 
-            Assert.Equal(255, pP.CountOf(0));
-            Assert.Equal(255, pK.CountOf(0));
+            Assert.Equal(255, pP.SlotCountOf(0));
+            Assert.Equal(255, pK.SlotCountOf(0));
 
             pP.Start(0, 258);
             pK.Start(0, 258);
@@ -194,7 +194,7 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             StepAll();
             Assert.Equal(255, CountLiveSlots(pP, 0));
             Assert.Equal(255, CountLiveSlots(pK, 0));
-            Assert.Equal(255, pP.CountOf(0));
+            Assert.Equal(255, pP.SlotCountOf(0));
             Assert.True(FindByTimeline(pP, 0, 258) != null);
             Assert.True(FindByTimeline(pK, 0, 258) != null);
             Assert.True(FindByTimeline(pP, 0, 257) == null);
@@ -205,8 +205,8 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             StepAll();
             Assert.Equal(256, CountLiveSlots(pP, 0));
             Assert.Equal(256, CountLiveSlots(pK, 0));
-            Assert.Equal(256, pP.CountOf(0));
-            Assert.Equal(256, pK.CountOf(0));
+            Assert.Equal(256, pP.SlotCountOf(0));
+            Assert.Equal(256, pK.SlotCountOf(0));
 
             var bystanderBeforeP = SnapshotEntitySlots(pP, 1);
             var bystanderBeforeK = SnapshotEntitySlots(pK, 1);
@@ -234,11 +234,11 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             if (oldSlotKind == null || (oldSlotKind->Flags & PlaybackFlags.Stopping) != 0 || newSlotKind != null)
                 FuzzRunner.Fail("B4-Full256SlotRow", FuzzRunner.HasExplicitSeed ? FuzzRunner.ExplicitSeed : 0x42340001UL, iter,
                     "KindStore did not refuse channel replace at 256 slots cleanly (#631)");
-            Assert.Equal(256, pK.CountOf(0));
+            Assert.Equal(256, pK.SlotCountOf(0));
             Assert.True(FindByTimeline(pP, 0, 257) != null);
 
-            Assert.Equal(1, pP.CountOf(1));
-            Assert.Equal(1, pK.CountOf(1));
+            Assert.Equal(1, pP.SlotCountOf(1));
+            Assert.Equal(1, pK.SlotCountOf(1));
             Assert.Equal((ushort)5, pP.SettledSlots(1)[0].Timeline);
             Assert.Equal((ushort)5, pK.SettledSlots(1)[0].Timeline);
             Assert.Equal((ushort)(bystanderBeforeP[6] + 1), pP.SettledSlots(1)[0].Tick);
@@ -251,8 +251,8 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             Assert.True(FindByTimeline(pK, 0, 261) != null);
             Assert.True(FindByTimeline(pP, 0, 255) == null);
             Assert.True(FindByTimeline(pP, 0, 261) != null);
-            Assert.True(pP.CountOf(0) <= 256);
-            Assert.True(pK.CountOf(0) <= 256);
+            Assert.True(pP.SlotCountOf(0) <= 256);
+            Assert.True(pK.SlotCountOf(0) <= 256);
 
             wP.Reload(libP1.Bytes);
             wK.Reload(libK1.Bytes);
@@ -260,20 +260,20 @@ public sealed unsafe class BoundaryAnd256SlotLaws
             wP.Reload(libP2.Bytes);
             wK.Reload(libK2.Bytes);
             StepAll();
-            Assert.True(pP.CountOf(0) <= 256);
-            Assert.True(pK.CountOf(0) <= 256);
+            Assert.True(pP.SlotCountOf(0) <= 256);
+            Assert.True(pK.SlotCountOf(0) <= 256);
 
             pP.Reset(0);
             pK.Reset(0);
             StepAll();
-            Assert.Equal(0, pP.CountOf(0));
-            Assert.Equal(0, pK.CountOf(0));
+            Assert.Equal(0, pP.SlotCountOf(0));
+            Assert.Equal(0, pK.SlotCountOf(0));
 
             pP.Start(0, 256);
             pK.Start(0, 256);
             StepAll();
-            Assert.Equal(1, pP.CountOf(0));
-            Assert.Equal(1, pK.CountOf(0));
+            Assert.Equal(1, pP.SlotCountOf(0));
+            Assert.Equal(1, pK.SlotCountOf(0));
             Assert.True(FindByTimeline(pP, 0, 256) != null);
             Assert.True(FindByTimeline(pK, 0, 256) != null);
 
