@@ -161,9 +161,6 @@ built once per library bind). Results are byte-identical to the full rules on ev
   1000 timelines x 3000 ticks) and one start index per timeline, built at bind and freed with the library.
 - `TimelineKindTick.ManagedRuns` and `KindCounter.ManagedRuns` count managed (non-Burst) executions of the tick job; 0 in a warm
   Burst world.
-- Measured at `71239582`, before spans left the entry buffers (IAFahim/tl#652) and before packed rows (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 256 steps), whole timeline frame (tick plus generated kind jobs) in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.52 -> 0.34 (duration 120), 0.42 -> 0.22 (600), 0.44 -> 0.17 (3000); 20,000 x 100 2.37 -> 1.57, 2.17 -> 0.90, 2.31 -> 0.70; 20,000 x 200 4.68 -> 2.46, 4.35 -> 1.69, 4.48 -> 1.28. The tick job alone: 20,000 x 200 2.63 -> 1.33, 2.49 -> 0.66, 2.78 -> 0.25. At duration 120 most of what remains is the kind events themselves (span begins and ends, pulses) and the generated jobs' per-entry work (step lookup, clip data, the user's feeder), which both paths must do.
-  At `aeb87e90`: 4M rows x 4 timelines 38.2 -> 31.4 ms per tick (tick job 14.0 -> 9.9 ms, kind jobs 24.9 -> 22.0 ms with `StepInWindow`), 10k rows x
-  150 timelines 2.87 -> 1.94 ms. The tick job stayed near 10 ms at 4M because it still read and wrote every row's `Playback`.
 
 ## Lazy rows
 
@@ -176,7 +173,6 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 - Writing: change playbacks through `TimelineRequest`/`TlRequests`. A system that writes `Playback` of a lazy row itself must decode with `TimelineTicks.Decode` and encode again with `TimelineTicks.Encode` using the row clock; the write marks the chunk changed, which makes every slot of the chunk due on the next tick.
 - `TimelineGlide { Limit = 0 }` or removing `TimelineHorizon` turns a row eager again: the tick job decodes its slots and sets its clock to 0, which makes the stored and real ticks equal.
 - Memory: 2 B per slot (`PlaybackDue`, 4 inline in the chunk) and 2 B per row.
-- Measured at `4169cdaf`, before spans left the entry buffers (IAFahim/tl#652) (Unity 7000.0.0a16, Burst, 11 workers, safety checks off, `OwnerScaleBench`: 1,000 looping kind timelines with one clip each, median of 128 steps), tick job in ms, eager against lazy: 10,000 x 40 rows x playbacks 0.31 -> 0.16 (duration 120), 0.27 -> 0.06 (600), 0.27 -> 0.04 (3000); 20,000 x 100 1.28 -> 0.94, 1.17 -> 0.35, 1.27 -> 0.13; 20,000 x 200 2.46 -> 1.71, 2.42 -> 0.72, 2.60 -> 0.26. The whole timeline frame (tick plus generated kind jobs) gained 1.1x to 2.4x: the generated kind jobs were unchanged, and at duration 120 most of the tick's remaining time is the kind events themselves (span begins and ends, pulses), which both paths must do.
 
 ## Packed rows
 
@@ -212,12 +208,24 @@ The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in
   values that depend on the entity, or a kind made by tl (`Sum<T>` and the like). Code that names `TimelineJobs.Fused` then gets warning
   `TLUNITY9110`, which says which system and why. An assembly without a `[TimelineSystem]` struct has no `Fused` either: its kinds run in
   `TlKindSystem`.
-- Measured at `179c0bf` against `06a87de` (Unity 7000.0.0b2, Burst, Ryzen 5 8500G, safety checks off, `PureShapeBench`: 500 looping timelines with 8 live tracks, median of 64 steps over 5 rounds), whole step in ms,
-  before against packed, 11 workers: 10,000 x 40 0.603 -> 0.080, 50,000 x 100 6.30 -> 0.22, 1,000,000 x 2 6.96 -> 2.05, 1,000,000 x 4 9.83 -> 2.21, 20,000 x 4 0.225 -> 0.093. Main
-  thread only: 2.92 -> 0.12, 34.5 -> 0.78, 39.9 -> 10.6, 56.7 -> 11.5, 0.93 -> 0.17. At a million rows most of what remains is reading and writing the game's own components.
-  With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
+- **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
+- With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
+
+## What was tried and didn't help
+
+Measured on the exact path in November 2026, on 20,000 rows with 200 playbacks each. The reasons still hold for rows that can't pack.
+
+- Fetching playback slots or entries ahead of time in the kind jobs: no difference beyond the noise.
+- Kind entries inside the chunk (`InternalBufferCapacity` 32 instead of 2): 3 % with timelines of 120 ticks, nothing with 3,000.
+- `[NoAlias]` on the column pointers of generated jobs: nothing.
+- Entities internals through an `.asmref`, for bulk enable masks and writes without a version bump: about 0.01 ms, and it ties the package to Unity's internals.
+- Skipping whole chunks when nothing in them is due: with 100 to 200 playbacks on each row, every chunk has something due on every frame.
+
+What did help there: one lookup of a clip's step per clip instead of per frame, `EnabledMask` instead of `SetComponentEnabled` on each row, and an AVX2 or SSE2 scan for the slots that are due. A tick that visits every row is held back by memory, not by cores: 11 workers made it about 2.4 times faster than one.
+
+`eng/worker-scaling.sh` compares two builds on 1, 5 and 11 workers. One build can differ up to 3 times from itself between runs on the project's runner, so only large differences count.
 
 ## Kind Report
 
