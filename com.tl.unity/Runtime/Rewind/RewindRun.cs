@@ -99,9 +99,13 @@ namespace Tl.Unity
             Add(typeof(PlaybackCrossing));
             Add(typeof(DeferredKindPulse));
             Add(typeof(KindEntryProvenance));
-            for (var k = 0; k < registry.Count; k++)
+            var kinds = world->Library.IsEmptyIgnoreFilter ? default : world->Library.GetSingleton<TimelineLibrary>().Kinds;
+            for (var k = 0; k < kinds.KindCount; k++)
             {
-                var kind = registry[k];
+                if ((kinds.Bound & (1ul << k)) == 0) continue;
+                var r = registry.IndexOf(kinds.Sec.NameOf(k));
+                if (r < 0) continue;
+                var kind = registry[r];
                 Add(kind.Entry);
                 Add(kind.Active, true);
                 Add(kind.Enabled);

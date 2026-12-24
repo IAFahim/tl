@@ -479,5 +479,62 @@ namespace KindPure
             Assert.IsTrue(buffer.GoTo(host.Entities, 31));
             Assert.AreEqual(77, table.ValuesOf(7)[0]);
         }
+
+        [Test]
+        public void AProjectWhoseKindsOutgrowTheBufferOpensItForTheKindsItsLibraryPlays()
+        {
+            const int rows = 40;
+            var right = Straight(rows, 30);
+            using var host = new Host(rows);
+            ManyKinds.On = true;
+            try
+            {
+                var learnable = new HashSet<TypeIndex>();
+                void Count(Type type)
+                {
+                    if (type != null) learnable.Add(TypeManager.GetTypeIndex(type));
+                }
+                var registry = KindRegistry.Discover();
+                for (var k = 0; k < registry.Count; k++)
+                {
+                    Count(registry[k].Entry);
+                    Count(registry[k].Active);
+                    Count(registry[k].Enabled);
+                    foreach (var column in registry[k].Columns) Count(column);
+                }
+                Assume.That(learnable.Count, Is.GreaterThan(RewindHandles.Capacity));
+                var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+                host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+                for (var t = 1; t <= 30; t++) Assert.AreEqual(right[t], host.Tick(), "tick " + t);
+                Assert.IsTrue(host.Buffer.IsCreated);
+                Assert.AreEqual(30, host.Buffer.Now);
+                host.Ask(TlRewindRequest.GoTo(12));
+                Assert.AreEqual(right[12], host.Tick());
+            }
+            finally
+            {
+                ManyKinds.On = false;
+            }
+        }
+    }
+
+    public sealed partial class ManyKinds : IKindModule
+    {
+        [global::Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+        internal static bool On;
+
+        public void Register(KindRegistry registry)
+        {
+            if (!On) return;
+            var types = new List<Type>();
+            foreach (var info in TypeManager.AllTypes)
+            {
+                if (info.Category != TypeManager.TypeCategory.ComponentData || info.TypeIndex.IsEnableable) continue;
+                var type = TypeManager.GetType(info.TypeIndex);
+                if (type != null && type.IsValueType) types.Add(type);
+            }
+            if (types.Count < 4) return;
+            registry.Add(new KindDescriptor("KindPure.ManyKinds", types[0], types[1], types[2], 0, 0, "", types.GetRange(3, types.Count - 3).ToArray(), 0));
+        }
     }
 }
