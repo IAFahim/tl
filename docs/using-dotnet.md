@@ -178,7 +178,7 @@ attacking True, poisoned True
 channel 1 is at tick 24
 ```
 
-`Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `CountOf(entity)` counts slots, finished ones included, so don't use it to see if something plays.
+`Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `CountOf(entity)` says how many timelines an entity plays.
 
 ### Stop, replace and pause
 
@@ -353,7 +353,7 @@ var file = new List<(string Timeline, int Tick)>();
 unsafe
 {
     var view = players.View;
-    for (var slot = 0; slot < view.CountOf(hero); slot++)
+    for (var slot = 0; slot < view.SlotCountOf(hero); slot++)
     {
         var playback = view.SlotOf(hero, slot);
         if (playback->Timeline != 0 && (playback->Flags & PlaybackFlags.Stopping) == 0)

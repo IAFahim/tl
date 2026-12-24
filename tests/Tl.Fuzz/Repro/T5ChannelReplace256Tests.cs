@@ -97,14 +97,14 @@ public sealed unsafe class T5ChannelReplace256Tests
         players.Start(0, 1);
         for (ushort tl = 3; tl <= 257; tl++) players.Start(0, tl);
         world.Tick(players, true);
-        Assert.Equal(256, players.CountOf(0));
+        Assert.Equal(256, players.SlotCountOf(0));
 
         players.Start(0, 2);
         world.Tick(players, true);
 
         var hasTl1 = false;
         var hasTl2 = false;
-        for (var i = 0; i < players.CountOf(0); i++)
+        for (var i = 0; i < players.SlotCountOf(0); i++)
         {
             ref var slot = ref players.SlotsOf(0)[i];
             if (slot.Timeline == 1 && (slot.Flags & PlaybackFlags.Stopping) == 0) hasTl1 = true;
@@ -113,6 +113,6 @@ public sealed unsafe class T5ChannelReplace256Tests
 
         Assert.True(hasTl1);
         Assert.False(hasTl2);
-        Assert.Equal(256, players.CountOf(0));
+        Assert.Equal(256, players.SlotCountOf(0));
     }
 }

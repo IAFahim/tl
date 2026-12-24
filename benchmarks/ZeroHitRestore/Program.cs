@@ -17,7 +17,7 @@ for (var entity = 0; entity < entities; entity++) source.Start(entity, stomp);
 world.Tick(source);
 source.Save(image);
 var expected = Hash(source, sourceKinds);
-if (target.CountOf(0) != 0) throw new InvalidOperationException("The destination must start empty.");
+if (target.SlotCountOf(0) != 0) throw new InvalidOperationException("The destination must start empty.");
 
 for (var i = 0; i < warmups; i++) target.Restore(image);
 if (Hash(target, targetKinds) != expected) throw new InvalidOperationException("Warm restore diverged.");
@@ -46,7 +46,7 @@ unsafe ulong Hash(PlaybackTable players, KindStore store)
     for (var entity = 0; entity < entities; entity++)
     {
         var slot = view.SlotOf(entity, 0);
-        if (view.CountOf(entity) != 1 || slot->Timeline != stomp || slot->Tick != 0 || table->Length[entity] != 0)
+        if (view.SlotCountOf(entity) != 1 || slot->Timeline != stomp || slot->Tick != 0 || table->Length[entity] != 0)
             throw new InvalidOperationException($"Expected only Stomp at tick zero and an empty kind row for entity {entity}.");
         hash.Slots(in view, players, entity);
     }

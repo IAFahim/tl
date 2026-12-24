@@ -113,8 +113,8 @@ public static class FuzzRunner
         var rs = stackalloc Playback[PlaybackTable.MaxSlots];
         for (var e = 0; e < n; e++)
         {
-            var lc = left.CountOf(e);
-            var rc = right.CountOf(e);
+            var lc = left.SlotCountOf(e);
+            var rc = right.SlotCountOf(e);
             if (lc != rc)
                 return $"entity {e} slot count {lc} != {rc}";
             Decode(left, e, ls);
@@ -134,7 +134,7 @@ public static class FuzzRunner
 
     public static unsafe void Decode(PlaybackTable players, int entity, Playback* into)
     {
-        var count = players.CountOf(entity);
+        var count = players.SlotCountOf(entity);
         new ReadOnlySpan<Playback>(players.SettledSlots(entity), count).CopyTo(new Span<Playback>(into, count));
         if (players.Frozen) LazyTicks.Shift(into, count, players.Clock, players.Forward);
     }
@@ -150,7 +150,7 @@ public static class FuzzRunner
             for (var e = 0; e < n; e++)
             {
                 Decode(players, e, slots);
-                hash.Slots(slots, players.CountOf(e));
+                hash.Slots(slots, players.SlotCountOf(e));
             }
         }
     }

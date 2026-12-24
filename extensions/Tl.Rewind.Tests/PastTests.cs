@@ -106,7 +106,7 @@ public sealed unsafe partial class UseTests
         }
     }
 
-    static Playback[][] SlotsOf(Game game) => [.. Enumerable.Range(0, Rows).Select(e => { game.Players.Settle(e); return new Span<Playback>(game.Players.SlotsOf(e), game.Players.CountOf(e)).ToArray(); })];
+    static Playback[][] SlotsOf(Game game) => [.. Enumerable.Range(0, Rows).Select(e => { game.Players.Settle(e); return new Span<Playback>(game.Players.SlotsOf(e), game.Players.SlotCountOf(e)).ToArray(); })];
 
     [Fact]
     public void ASaveTakenInThePastCanBeRestoredInThePresent()
@@ -283,7 +283,7 @@ public sealed unsafe partial class UseTests
         }
         Same(pure.Look(), game.Look());
         Assert.Equal(pure.Players.PlayingWords, game.Players.PlayingWords);
-        for (var e = 0; e < Rows; e++) { pure.Players.Settle(e); game.Players.Settle(e); Assert.Equal(new Span<Playback>(pure.Players.SlotsOf(e), pure.Players.CountOf(e)).ToArray(), new Span<Playback>(game.Players.SlotsOf(e), game.Players.CountOf(e)).ToArray()); }
+        for (var e = 0; e < Rows; e++) { pure.Players.Settle(e); game.Players.Settle(e); Assert.Equal(new Span<Playback>(pure.Players.SlotsOf(e), pure.Players.SlotCountOf(e)).ToArray(), new Span<Playback>(game.Players.SlotsOf(e), game.Players.SlotCountOf(e)).ToArray()); }
     }
 
     [Fact]

@@ -63,7 +63,7 @@ public readonly unsafe struct PlaybackView
     readonly int _lag;
     readonly ulong _reverse;
 
-    public int CountOf(int entity) => Counts[entity];
+    public int SlotCountOf(int entity) => Counts[entity];
 
     [MethodImpl(Inline)]
     public bool IsDense(int entity) => Dense != null && (Dense[entity >> 6] >> (entity & 63) & 1) != 0;
@@ -293,7 +293,13 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     PlaybackTable Alive => _disposed ? throw new ObjectDisposedException(nameof(PlaybackTable)) : this;
 
-    public int CountOf(int entity) => Alive._counts[entity];
+    public int CountOf(int entity)
+    {
+        var slots = new Slots(Alive, entity);
+        return PlaybackRules.CountOf(ref slots);
+    }
+
+    public int SlotCountOf(int entity) => Alive._counts[entity];
 
     public uint InstanceKeyOf(int entity, int slot) => (uint)entity < (uint)_entities && (uint)slot < MaxSlots ? _keys.Get(SparseRows.Key(entity, slot)) : 0;
 

@@ -149,11 +149,11 @@ public sealed unsafe class RequestRobustnessLaws
                     cA.Drain();
                     cB.Drain();
 
-                    Assert.True(pA.CountOf(target) <= PlaybackTable.MaxSlots);
+                    Assert.True(pA.SlotCountOf(target) <= PlaybackTable.MaxSlots);
                     for (var e = 0; e < entities; e++)
                     {
                         if (e == target) continue;
-                        Assert.Equal(pB.CountOf(e), pA.CountOf(e));
+                        Assert.Equal(pB.SlotCountOf(e), pA.SlotCountOf(e));
                         Assert.Equal(mB[e].X, mA[e].X);
                         Assert.Equal(sB[e].Starts, sA[e].Starts);
                         Assert.Equal(sB[e].Ends, sA[e].Ends);
@@ -210,11 +210,11 @@ public sealed unsafe class RequestRobustnessLaws
                     new KindFuzzSystem { CombineCol = cA, EachCol = eA, IdleCol = iA, FloatCol = fA, Input = inp }.Run(kwA, kpA, true);
                     new KindFuzzSystem { CombineCol = cB, EachCol = eB, IdleCol = iB, FloatCol = fB, Input = inp }.Run(kwB, kpB, true);
 
-                    Assert.True(kpA.CountOf(target) <= PlaybackTable.MaxSlots);
+                    Assert.True(kpA.SlotCountOf(target) <= PlaybackTable.MaxSlots);
                     for (var e = 0; e < entities; e++)
                     {
                         if (e == target) continue;
-                        Assert.Equal(kpB.CountOf(e), kpA.CountOf(e));
+                        Assert.Equal(kpB.SlotCountOf(e), kpA.SlotCountOf(e));
                         Assert.Equal(cB[e].Sum, cA[e].Sum);
                         Assert.Equal(eB[e].Sum, eA[e].Sum);
                         Assert.Equal(iB[e].Value, iA[e].Value);

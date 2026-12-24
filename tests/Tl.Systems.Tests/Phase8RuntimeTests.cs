@@ -62,11 +62,11 @@ public sealed unsafe class Phase8RuntimeTests : IDisposable
     {
         _players.Start(0, Stomp);
         Step();
-        Assert.Equal(1, _players.CountOf(0));
+        Assert.Equal(1, _players.SlotCountOf(0));
         Assert.True(_players.IsPlaying(0, Stomp));
         _players.Reset(0);
         Step();
-        Assert.Equal(0, _players.CountOf(0));
+        Assert.Equal(0, _players.SlotCountOf(0));
         Assert.False(_players.IsPlaying(0, Stomp));
         Assert.Equal(0, _players.Closing->Count);
         Assert.Equal(1000, _health[0].Value);
@@ -112,7 +112,7 @@ public sealed unsafe class Phase8RuntimeTests : IDisposable
         _health[2].Value = 1000;
         _players.Start(2, Run);
         Step();
-        Assert.Equal(1, _players.CountOf(2));
+        Assert.Equal(1, _players.SlotCountOf(2));
         Assert.True(_players.IsPlaying(2, Run));
         Assert.False(_players.IsPlaying(2, Stomp));
         for (var s = 0; s < 12; s++) Step();
@@ -126,7 +126,7 @@ public sealed unsafe class Phase8RuntimeTests : IDisposable
         Step();
         _world.Requests(_players).For(3, -1).Reset();
         _world.ApplyRequests(_players);
-        Assert.Equal(0, _players.CountOf(3));
+        Assert.Equal(0, _players.SlotCountOf(3));
         Assert.False(_players.IsPlaying(3, Stomp));
     }
 
@@ -139,15 +139,15 @@ public sealed unsafe class Phase8RuntimeTests : IDisposable
         table.Start(0, PotionHop);
         table.Start(0, Stomp);
         _world.Tick(table, true);
-        Assert.True(table.CountOf(0) >= 2);
+        Assert.True(table.SlotCountOf(0) >= 2);
         Assert.True(table.IsPlaying(0, Jump) && table.IsPlaying(0, Stomp));
         table.Reset(0);
         _world.Tick(table, true);
-        Assert.Equal(0, table.CountOf(0));
+        Assert.Equal(0, table.SlotCountOf(0));
         Assert.Equal(0, table.Closing->Count);
         table.Start(0, Jump);
         _world.Tick(table, true);
-        Assert.Equal(1, table.CountOf(0));
+        Assert.Equal(1, table.SlotCountOf(0));
         Assert.True(table.IsPlaying(0, Jump));
         Assert.False(table.IsPlaying(0, Stomp));
     }

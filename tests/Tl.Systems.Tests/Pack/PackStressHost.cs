@@ -420,7 +420,7 @@ public static unsafe partial class PackStressHost
         static void Poke(Arm arm, int entity, int slot, ushort tick)
         {
             var view = arm.Players.View;
-            if (slot >= view.CountOf(entity)) return;
+            if (slot >= view.SlotCountOf(entity)) return;
             var at = view.SlotOf(entity, slot);
             if (at->Timeline != 0 && at->Rate == 0 && tick < arm.World.SystemView.Timelines[at->Timeline - 1].Duration) at->Tick = tick;
         }
@@ -588,7 +588,7 @@ public static unsafe partial class PackStressHost
                 var vb = Reads(other);
                 for (var e = 0; e < script.Rows; e++)
                 {
-                    int n = va.CountOf(e), m = vb.CountOf(e);
+                    int n = va.SlotCountOf(e), m = vb.SlotCountOf(e);
                     if (n != m) return new PackFault(Step, e, names + "slot count", n.ToString(), m.ToString());
                     Playback* x = va.RunOf(e), y = vb.RunOf(e);
                     var at = new ReadOnlySpan<ulong>(x, n).CommonPrefixLength(new ReadOnlySpan<ulong>(y, n));

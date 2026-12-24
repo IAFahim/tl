@@ -27,15 +27,15 @@ public sealed unsafe class GlideWorldTests
     static ulong Word(PlaybackTable table, int entity, int slot)
     {
         var playback = table.SlotsOf(entity)[slot];
-        if (table.Frozen && slot < table.CountOf(entity)) LazyTicks.Shift(&playback, 1, table.Clock, table.Forward);
+        if (table.Frozen && slot < table.SlotCountOf(entity)) LazyTicks.Shift(&playback, 1, table.Clock, table.Forward);
         return *(ulong*)&playback;
     }
 
     static void Same(PlaybackTable expected, PlaybackTable actual, int entity)
     {
-        Assert.Equal(expected.CountOf(entity), actual.CountOf(entity));
+        Assert.Equal(expected.SlotCountOf(entity), actual.SlotCountOf(entity));
         Assert.Equal(expected.IsSpilled(entity), actual.IsSpilled(entity));
-        var count = expected.IsSpilled(entity) ? expected.CountOf(entity) : expected.SlotsPerEntity;
+        var count = expected.IsSpilled(entity) ? expected.SlotCountOf(entity) : expected.SlotsPerEntity;
         for (var i = 0; i < count; i++) Assert.Equal(Word(expected, entity, i), Word(actual, entity, i));
         Assert.Equal(expected.PlayingBits[entity >> 6], actual.PlayingBits[entity >> 6]);
     }
@@ -100,7 +100,7 @@ public sealed unsafe class GlideWorldTests
             for (var row = 0; row < 64; row++) table.Stop(row, 5);
             world.ApplyRequests(table);
         }
-        Assert.Equal(3, fast.CountOf(0));
+        Assert.Equal(3, fast.SlotCountOf(0));
         Assert.False(fast.IsSpilled(0));
         Assert.Equal((ushort)4, fast.SlotsOf(0)[3].Timeline);
         var tail = ((ulong*)fast.SlotsOf(0))[3];
@@ -257,7 +257,7 @@ public sealed unsafe class GlideWorldTests
         }
         Assert.True(fast.Frozen);
         Assert.Equal(25, Wait(fast, 0));
-        Assert.Equal(1, fast.CountOf(0));
+        Assert.Equal(1, fast.SlotCountOf(0));
         Assert.Equal((ushort)6, old.SlotsOf(0)[0].Tick);
         Same(old, fast, 0);
         for (var i = 0; i < 70; i++)
@@ -329,7 +329,7 @@ public sealed unsafe class GlideWorldTests
         }
         Assert.True(fast.Frozen);
         Assert.True(fast.IsSpilled(0));
-        Assert.Equal(5, fast.CountOf(0));
+        Assert.Equal(5, fast.SlotCountOf(0));
         var unspilled = -1;
         for (var tick = 0; tick < 60; tick++)
         {
@@ -339,7 +339,7 @@ public sealed unsafe class GlideWorldTests
             for (var row = 0; row < 2; row++) Same(old, fast, row);
         }
         Assert.Equal(19, unspilled);
-        Assert.Equal(0, fast.CountOf(0));
+        Assert.Equal(0, fast.SlotCountOf(0));
         Assert.Equal(0ul, fast.PlayingBits[0]);
         Assert.True(fast.Frozen);
     }
@@ -360,7 +360,7 @@ public sealed unsafe class GlideWorldTests
             }
             world.ApplyRequests(table);
         }
-        Assert.Equal(PlaybackTable.MaxSlots, fast.CountOf(63));
+        Assert.Equal(PlaybackTable.MaxSlots, fast.SlotCountOf(63));
         for (var tick = 0; tick < 100; tick++)
         {
             world.Advance(old);

@@ -172,7 +172,7 @@ public unsafe class KindBenchmarks
     public int Active(PlaybackTable p)
     {
         var n = 0;
-        for (var e = 0; e < N; e++) if (p.CountOf(e) > 0) n++;
+        for (var e = 0; e < N; e++) if (p.SlotCountOf(e) > 0) n++;
         return n;
     }
 

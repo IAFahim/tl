@@ -214,7 +214,7 @@ internal sealed partial class SystemEmitter
         W("Tl.Checked.Visited();");
         W("#endif");
         W("var __mine = (__own >> (__e & 63) & 1) != 0; if (__mine) players.Settle(__e);");
-        W("var __count = __pview.CountOf(__e); var __prun = __pview.RunOf(__e);");
+        W("var __count = __pview.SlotCountOf(__e); var __prun = __pview.RunOf(__e);");
         W("var __smp = __ehs ? __eks.SamplesOf(__e) : 0; var __pcs = __smp == 0 ? null : __eks.CrossingsOf(__e); ushort __pq = 0;");
         Open("for (var __s = 0; __s < __count; __s++)");
         W("if (__mine && !__eks.Hears(__ear, __e, __s)) continue;");
@@ -385,7 +385,7 @@ internal sealed partial class SystemEmitter
             if (k.ListedPulses)
             {
                 Open("if (__batch.Substep == 0 && (__g1 >> __bit & 1) != 0)");
-                W($"var __l1 = __ks.ListsOf(__kid{i}, 1, __kw); var __cnt = players.CountOf(__e);");
+                W($"var __l1 = __ks.ListsOf(__kid{i}, 1, __kw); var __cnt = players.SlotCountOf(__e);");
                 EmitList(assignment, shape, k, 1, tail);
                 Close();
             }
@@ -401,7 +401,7 @@ internal sealed partial class SystemEmitter
             if (!k.ListedPulses) W($"{k.TypeName}.Apply(in __dt{i}[__bit]{tail});");
             else
             {
-                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.CountOf(__e);");
+                W($"var __own = (__more >> __bit & 1) != 0; var __l1 = __ks.ListsOf(__kid{i}, 1, __kw, __level); var __cnt = players.SlotCountOf(__e);");
                 W(k.Each ? $"if (__own) {k.TypeName}.Apply(in __dt{i}[__bit]{tail});" : $"var __total = __own ? __dt{i}[__bit] : default; var __has = __own;");
                 Open("if ((__side >> __bit & 1) != 0)");
                 EmitList(assignment, shape, k, 1, tail);
@@ -672,7 +672,7 @@ internal sealed partial class SystemEmitter
         W("var __len = (int)__kt->Length[__row];");
         W("byte* __data = __kt->Data(__row);");
         if (!spanless) W($"if ({(lists ? "!__own && " : "")}__pview.IsDense(__e)) players.Settle(__e);");
-        W("var __run = __pview.RunOf(__e); var __cnt = __pview.CountOf(__e);");
+        W("var __run = __pview.RunOf(__e); var __cnt = __pview.SlotCountOf(__e);");
         W("var __smp = sizeof(TCrossing) > 1 ? __ks.SamplesOf(__e) : 0;");
         W("var __copies = __smp == 0 ? null : __ks.CrossingsOf(__e);");
         if (!feed)

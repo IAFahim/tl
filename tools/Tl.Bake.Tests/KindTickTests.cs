@@ -122,7 +122,7 @@ public sealed unsafe class KindTickTests : IDisposable
         var want = new Dictionary<(int, int), List<Key>>();
         List<Key> Bucket(int e, int k) => want.TryGetValue((e, k), out var l) ? l : want[(e, k)] = new List<Key>();
         for (var e = 0; e < p.EntityCapacity; e++)
-            for (var i = 0; i < p.CountOf(e); i++)
+            for (var i = 0; i < p.SlotCountOf(e); i++)
             {
                 var s = p.SlotsOf(e) + i;
                 var id = s->Timeline;
@@ -187,7 +187,7 @@ public sealed unsafe class KindTickTests : IDisposable
                         have.Add(new Key(flags, entry->Timeline == 0 ? (byte)0 : entry->Slot, entry->Timeline, entry->Step, entry->Timeline == 0 ? (byte)0 : entry->Feeder, entry->Timeline == 0 ? *(int*)((byte*)entry + table->ValueAt) : 0));
                     }
                 var score = run.Store.Score;
-                for (var i = 0; i < p.CountOf(e); i++)
+                for (var i = 0; i < p.SlotCountOf(e); i++)
                 {
                     var s = p.SlotsOf(e) + i;
                     if (s->Timeline == 0 || !KindScore.Listed(s->Flags)) continue;
@@ -260,7 +260,7 @@ public sealed unsafe class KindTickTests : IDisposable
                 _ = p.SystemPlaying;
                 Array.Clear(before);
                 for (var e = 0; e < p.EntityCapacity; e++)
-                    for (var i = 0; i < p.CountOf(e); i++)
+                    for (var i = 0; i < p.SlotCountOf(e); i++)
                         before[e, i] = p.SlotsOf(e)[i];
             }
             run.World.Tick(p, forward);
@@ -268,7 +268,7 @@ public sealed unsafe class KindTickTests : IDisposable
             if (check) mismatches += Compare(run, before, forward, step, true);
             for (var e = 0; e < p.EntityCapacity; e++)
             {
-                for (var i = 0; i < p.CountOf(e); i++)
+                for (var i = 0; i < p.SlotCountOf(e); i++)
                 {
                     var s = p.SlotsOf(e) + i;
                     hash = (hash ^ s->Timeline) * 1099511628211ul;

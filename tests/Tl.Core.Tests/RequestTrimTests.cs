@@ -100,7 +100,7 @@ public sealed unsafe class RequestTrimTests
                 for (var e = 0; e < 4; e++) { hash.Slots(in view, p, e); hash.Int(p.IsSpilled(e) ? 1 : 0); }
                 hash.Lane(p.PlayingBits[0]);
                 trace[step] = hash.Value;
-                if (step == 0) Assert.Contains(49u, Enumerable.Range(0, p.CountOf(0)).Select(s => p.InstanceKeyOf(0, s)));
+                if (step == 0) Assert.Contains(49u, Enumerable.Range(0, p.SlotCountOf(0)).Select(s => p.InstanceKeyOf(0, s)));
             }
             return trace;
         }

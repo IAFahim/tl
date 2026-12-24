@@ -7,6 +7,7 @@ v5.0.0: a new engine, three new packages, and a [promise](versions.md) about wha
 - New package `Tl.Rewind`: `RewindBuffer` puts any of the last ticks back, steps through them and plays on from there. See docs/rewind.md.
 - New package `Tl.Params`: the tool `tl-params` bakes timelines whose clip fields take their value from each entity, read through `ParamTable`. See its readme.
 - The fields of a generated system are named after their type: `Health` and `Struck`, not `C0_Health` and `E0_Struck`. When two types share a name, both get their namespace in front.
+- `PlaybackTable.CountOf` counts the timelines an entity plays now, as `OnDemandTable.CountOf` does. The number of slots, finished ones included, is `SlotCountOf` on the table and on its `View`.
 - `Events<T>.Raise` on an event field left empty drops the event. Before, it stopped the game in the middle of a tick.
 - N steps back now undo exactly the last N steps, the tick the playback stands on included. A game that took one extra step back to make up for it should drop that step.
 - A slot remembers its `Next` handovers only when `PlaybackTable.KeepHandovers` is `true`.

@@ -27,7 +27,7 @@ for (var entity = 0; entity < entities; entity++)
 world.Tick(source);
 source.Save(image);
 var imageBytes = image.Length;
-if (imageBytes <= 0 || target.CountOf(0) != 0)
+if (imageBytes <= 0 || target.SlotCountOf(0) != 0)
     throw new InvalidDataException("Expected a nonempty image and an initially empty target.");
 var expected = Hash(source, sourceKinds);
 var rate = RateOf(source);
@@ -101,7 +101,7 @@ static unsafe byte RateOf(PlaybackTable players) => players.View.SlotOf(0, 0)->R
 static unsafe void Poison(PlaybackTable players, byte expectedRate)
 {
     var slot = players.View.SlotOf(0, 0);
-    if (players.CountOf(0) != 1 || slot->Rate != expectedRate)
+    if (players.SlotCountOf(0) != 1 || slot->Rate != expectedRate)
         throw new InvalidDataException("Expected a fully restored canary before applying divergence.");
     slot->Rate = expectedRate == 12 ? (byte)18 : (byte)12;
 }
@@ -116,7 +116,7 @@ unsafe ulong Hash(PlaybackTable players, KindStore store)
     var hash = TlStateHash.Begin();
     for (var entity = 0; entity < entities; entity++)
     {
-        if (view.CountOf(entity) != 1)
+        if (view.SlotCountOf(entity) != 1)
             throw new InvalidDataException($"Entity {entity} did not retain its one Stomp.");
         var slot = view.SlotOf(entity, 0);
         if (slot->Timeline != stomp || slot->Tick != 0 || table->Length[entity] != 0)

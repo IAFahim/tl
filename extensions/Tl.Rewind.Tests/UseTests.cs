@@ -73,7 +73,7 @@ public sealed unsafe partial class UseTests
 
         public void Reload() => _world.Reload(Library);
 
-        public (Tally[], int[], int[]) Look() => ([.. Tallies], [.. Bag], [.. Enumerable.Range(0, Rows).Select(Players.CountOf)]);
+        public (Tally[], int[], int[]) Look() => ([.. Tallies], [.. Bag], [.. Enumerable.Range(0, Rows).Select(Players.SlotCountOf)]);
 
         public void Dispose()
         {

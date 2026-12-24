@@ -296,7 +296,7 @@ public sealed unsafe partial class KindStore
         var slots = _players.SlotsOf(entity);
         var p = _pack;
         var lead = _packLead;
-        for (int i = 0, n = _players.CountOf(entity); i < n; i++)
+        for (int i = 0, n = _players.SlotCountOf(entity); i < n; i++)
             if (Shows(slots + i)) slots[i].Tick = (ushort)p->TickOf(slots[i].Timeline - 1, (slots[i].Flags & Reverse) != 0, CellOf(entity, i), lead);
     }
 
@@ -341,7 +341,7 @@ public sealed unsafe partial class KindStore
     void Owe(int kind, int entity, bool slow, ref KindPulseBuffer found, ref KindPulseBuffer spelled)
     {
         Settle(entity);
-        var fired = stackalloc KindCrossing[_players.CountOf(entity) + SamplesOf(entity)];
+        var fired = stackalloc KindCrossing[_players.SlotCountOf(entity) + SamplesOf(entity)];
         var count = Crossed(entity, fired, out var cold);
         var values = PulsesOf(kind);
         for (var i = 0; i < count; i++)
@@ -487,7 +487,7 @@ public sealed unsafe partial class KindStore
             {
                 var e = (w << 6) + Tz(bits);
                 var slots = _players.SlotsOf(e);
-                for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                for (int i = 0, n = _players.SlotCountOf(e); i < n; i++)
                 {
                     if (!Shows(slots + i)) continue;
                     var t = slots[i].Timeline - 1;
@@ -619,7 +619,7 @@ public sealed unsafe partial class KindStore
         for (var bits = rows; bits != 0; bits &= bits - 1)
         {
             var e = Tz(bits);
-            var n = counts[e] = _players.CountOf((word << 6) + e);
+            var n = counts[e] = _players.SlotCountOf((word << 6) + e);
             var to = starts + e * PlaybackTable.MaxSlots;
             if (p->Wide)
                 for (var i = 0; i < n; i++) to[i] = p->Where[((int*)c->Cells)[i * 64 + e]];

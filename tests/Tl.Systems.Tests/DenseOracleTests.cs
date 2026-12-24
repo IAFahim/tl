@@ -105,8 +105,8 @@ public sealed class DenseOracleTests
                         if (px[i] != py[i]) return $"step {step} entity {e}: body byte {i} dense {px[i]} explicit {py[i]}";
                     var va = a.Players.View;
                     var vb = b.Players.View;
-                    if (va.CountOf(e) != vb.CountOf(e)) return $"step {step} entity {e}: dense count {va.CountOf(e)}, explicit {vb.CountOf(e)}";
-                    for (var i = 0; i < va.CountOf(e); i++)
+                    if (va.SlotCountOf(e) != vb.SlotCountOf(e)) return $"step {step} entity {e}: dense count {va.SlotCountOf(e)}, explicit {vb.SlotCountOf(e)}";
+                    for (var i = 0; i < va.SlotCountOf(e); i++)
                     {
                         var sa = va.RunOf(e)[i];
                         var sb = vb.RunOf(e)[i];
@@ -337,7 +337,7 @@ public sealed class DenseOracleTests
                 {
                     if (arms[0].Players.SystemView.IsDense(e)) stats[2]++;
                     if (arms.Length > 1 && arms[1].Players.SystemView.IsDense(e)) stats[3]++;
-                    if (arms[0].Players.CountOf(e) > arms[0].Players.SlotsPerEntity) stats[6]++;
+                    if (arms[0].Players.SlotCountOf(e) > arms[0].Players.SlotsPerEntity) stats[6]++;
                 }
             }
 

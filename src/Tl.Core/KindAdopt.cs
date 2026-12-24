@@ -120,7 +120,7 @@ public sealed unsafe partial class KindStore
             {
                 var e = (w << 6) + Tz(bits);
                 var slots = _players.SlotsOf(e);
-                for (int i = 0, n = _players.CountOf(e); i < n; i++)
+                for (int i = 0, n = _players.SlotCountOf(e); i < n; i++)
                     if (CellOf(e, i) != Held(slots + i)) { Touch(e); break; }
             }
     }
@@ -186,7 +186,7 @@ public sealed unsafe partial class KindStore
         Settle(entity);
         var p = _pack;
         var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), due = Never;
+        int n = _players.SlotCountOf(entity), due = Never;
         bool stays = _packLead == 0, acts = false, back = step < 0, runs = true;
         for (var i = 0; i < n; i++)
         {
@@ -311,7 +311,7 @@ public sealed unsafe partial class KindStore
         var packed = (_packed[w] & bit) != 0;
         if (!packed && _hasClosed && (_closedEntity[w] & bit) != 0 && Speaks(entity)) return false;
         var slots = _players.SlotsOf(entity);
-        var n = _players.CountOf(entity);
+        var n = _players.SlotCountOf(entity);
         var saved = stackalloc Playback[n];
         var hot = stackalloc Playback[n];
         var at = stackalloc byte[n];
@@ -399,13 +399,13 @@ public sealed unsafe partial class KindStore
         c->Near &= ~bit;
         _sides[entity >> 6].Deep &= ~bit;
         _sides[entity >> 6].Fixed &= ~bit;
-        c->Load -= (ushort)_players.CountOf(entity);
+        c->Load -= (ushort)_players.SlotCountOf(entity);
     }
 
     int Crossed(int entity, KindCrossing* into, out bool cold)
     {
         var slots = _players.SlotsOf(entity);
-        int n = _players.CountOf(entity), from = n, count = 0, depth = 1;
+        int n = _players.SlotCountOf(entity), from = n, count = 0, depth = 1;
         var copies = Copies(entity, out var samples);
         cold = samples != 0 || Bounds(entity);
         for (var i = 0; i < n; i++)
@@ -435,7 +435,7 @@ public sealed unsafe partial class KindStore
 
     void Tell(int entity, int step)
     {
-        var fired = stackalloc KindCrossing[_players.CountOf(entity) + SamplesOf(entity)];
+        var fired = stackalloc KindCrossing[_players.SlotCountOf(entity) + SamplesOf(entity)];
         var count = Crossed(entity, fired, out var cold);
         for (var i = 0; i < count; i++)
         {

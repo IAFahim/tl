@@ -148,7 +148,7 @@ public unsafe ref struct PlainFuzzSystem
         var view = players.SystemView;
         for (var row = 0; row < Motion.Length; row++)
         {
-            for (var slot = 0; slot < players.CountOf(row); slot++)
+            for (var slot = 0; slot < players.SlotCountOf(row); slot++)
             {
                 var at = view.SlotOf(row, slot);
                 var playback = *at;

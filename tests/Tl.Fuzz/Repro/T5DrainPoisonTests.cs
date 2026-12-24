@@ -50,6 +50,6 @@ public sealed class T5DrainPoisonTests
         players.Start(0, 1);
         var nextException = Record.Exception(() => world.ApplyRequests(players));
         Assert.Null(nextException);
-        Assert.Equal(1, players.CountOf(0));
+        Assert.Equal(1, players.SlotCountOf(0));
     }
 }

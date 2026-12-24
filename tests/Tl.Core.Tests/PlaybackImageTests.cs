@@ -64,8 +64,8 @@ public sealed unsafe class PlaybackImageTests
         for (var e = 0; e < players.EntityCapacity; e++)
         {
             var slots = players.SlotsOf(e);
-            hash.Int(players.CountOf(e));
-            for (var i = 0; i < players.CountOf(e); i++)
+            hash.Int(players.SlotCountOf(e));
+            for (var i = 0; i < players.SlotCountOf(e); i++)
             {
                 var playback = slots[i];
                 if (players.Frozen) LazyTicks.Shift(&playback, 1, players.Clock, players.Forward);

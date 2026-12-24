@@ -425,7 +425,7 @@ public sealed unsafe class CapacitySpillLaws
             new KindFuzzSystem { CombineCol = cSmall, EachCol = eSmall, IdleCol = iSmall, FloatCol = fSmall, Input = inp }.Run(wSmall, pSmall, true);
             new KindFuzzSystem { CombineCol = cLarge, EachCol = eLarge, IdleCol = iLarge, FloatCol = fLarge, Input = inp }.Run(wLarge, pLarge, true);
 
-            Assert.Equal(256, pSmall.CountOf(boss));
+            Assert.Equal(256, pSmall.SlotCountOf(boss));
             Assert.True(pSmall.IsSpilled(boss));
             Assert.False(pLarge.IsSpilled(boss));
             Assert.True(FuzzRunner.ComparePlaybacks(pSmall, pLarge) is null);
@@ -446,7 +446,7 @@ public sealed unsafe class CapacitySpillLaws
                 Assert.True(FuzzRunner.CompareBytes(MemoryMarshal.AsBytes<KindIntCol>(cSmall), MemoryMarshal.AsBytes<KindIntCol>(cLarge), "shrink CombineCol") is null);
             }
             var activeAfterStop = 0;
-            for (var s = 0; s < pSmall.CountOf(boss); s++)
+            for (var s = 0; s < pSmall.SlotCountOf(boss); s++)
                 if (pSmall.SettledSlots(boss)[s].Timeline != 0)
                     activeAfterStop++;
             Assert.Equal(2, activeAfterStop);
