@@ -201,8 +201,8 @@ internal sealed partial class SystemEmitter
     void EmitEventLoop(SystemAssignment assignment, KernelShape shape, bool bound)
     {
         W("var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;");
-        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static c => $"{c.PairKey}UL, {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == OnClipStart ? 1 : e.Kind == OnClipEnd ? 2 : 4))}UL").ToList();
-        W($"var __keys = stackalloc ulong[] {{ {string.Join(", ", keys)} }}; var __ear = __eks == null ? -1 : __eks.Listen(__keys, {keys.Count}, forward);");
+        var keys = assignment.Consumers.Where(static c => c.Methods.Any(IsEvent)).Select(static (c, i) => $"__keys[{2 * i}] = {c.PairKey}UL; __keys[{2 * i + 1}] = {c.Methods.Where(IsEvent).Aggregate(0, static (m, e) => m | (e.Kind == OnClipStart ? 1 : e.Kind == OnClipEnd ? 2 : 4))}UL;").ToList();
+        W($"var __keys = stackalloc ulong[{2 * keys.Count}]; {string.Join(" ", keys)} var __ear = __eks == null ? -1 : __eks.Listen(__keys, {keys.Count}, forward);");
         W("var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;");
         W("var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;");
         Open("for (var __w = __firstWord; __w < __w1; __w++)");
