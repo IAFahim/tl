@@ -122,7 +122,6 @@ public sealed unsafe class BlockHostTests
             Blocks.Tls = _timelines;
             Blocks.Begin(host, step, by);
             for (var c = 0; c < 3; c++) Tick(host, later ? 2 - c : c, step, by, turns);
-            _pack->Spread();
             for (var c = 0; c < 3; c++) Blocks.Refill(host, 2 * c, 2 * c + 2);
             Blocks.Lead = 0;
             _clock += by;

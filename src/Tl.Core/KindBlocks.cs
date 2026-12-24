@@ -130,7 +130,6 @@ internal unsafe struct KindBlocks
         Deepens = false;
         Still.KindCount = 0;
         Still.PulseBase = null;
-        p->Gathers = true;
         if (Keeps != (ulong)_later) Keep(host);
         _first = _later = 0;
     }
@@ -161,11 +160,14 @@ internal unsafe struct KindBlocks
         return lanes;
     }
 
+    [MethodImpl(Inline)]
+    internal readonly bool Leads(int word) => Chunks[word].Live && Step - Chunks[word].From < Ahead;
+
     [MethodImpl(Optimized)]
     internal byte* Totals(int word, ulong lanes, byte* scratch)
     {
         var c = Chunks + word;
-        if (c->Live) return c->Window + (nint)(Step - c->From) * Pack->Record;
+        if (Leads(word)) return c->Window + (nint)(Step - c->From) * Pack->Record;
         var kept = (ulong*)(_kept + (nint)word * _keptLanes * 128);
         if (c->Kept == Step && (lanes & ~Keeps) == 0)
         {
@@ -173,6 +175,7 @@ internal unsafe struct KindBlocks
                 if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
             return scratch;
         }
+        Pack->Need();
         if (Pack->Wide) Pack->Gather((int*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
         else Pack->Gather((ushort*)c->Cells, c->Columns, scratch, Packed[word], lanes | Keeps);
         if ((Keeps & ~lanes) == 0) return scratch;
@@ -194,6 +197,7 @@ internal unsafe struct KindBlocks
         if (*mark == here) return scratch;
         *mark = here;
         var cells = d->Below + (nint)(level - 1) * c->Columns * (p->Wide ? 256 : 128);
+        p->Need();
         if (Pop(rows) > 15)
         {
             if (p->Wide) p->Gather((int*)cells, c->Columns, scratch, rows);
@@ -599,18 +603,26 @@ internal unsafe struct KindBlocks
     void Now(byte* cells, int columns, byte* into, ulong rows)
     {
         var p = Pack;
+        if (p->Asks(Pop(rows) * columns))
+        {
+            if (p->Wide) Now((int*)cells, columns, into, rows, p->Frame, p->Rise, p->Cells);
+            else Now((ushort*)cells, columns, into, rows, p->Frame, p->Rise, p->Cells);
+            return;
+        }
+        var places = stackalloc int[64 * columns];
+        for (var bits = rows; bits != 0; bits &= bits - 1)
+            for (int i = 0, at = Tz(bits); i < columns; i++, at += 64) places[at] = p->PlaceOf(Cell(cells, at));
+        Now(places, columns, into, rows, p->Spans, p->Lifts, p->SpanCells);
+    }
+
+    void Now<TCell>(TCell* cells, int columns, byte* into, ulong rows, ushort* values, float* rise, nint stride) where TCell : unmanaged
+    {
+        var p = Pack;
         for (; rows != 0; rows &= rows - 1)
         {
             var e = Tz(rows);
-            for (var w = 0; w < p->Words; w++)
-                if (p->Wide) PackKernels.One((int*)cells + e, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
-                else PackKernels.One((ushort*)cells + e, columns, in p->Word[w], p->Frame + (nint)w * p->Cells, (ushort*)into + w * 256 + e);
-            for (var f = 0; f < p->Floats; f++)
-            {
-                var sum = -0f;
-                for (var i = 0; i < columns; i++) sum += p->Rise[(nint)f * p->Cells + Cell(cells, i * 64 + e)];
-                ((float*)(into + p->Words * 512))[f * 64 + e] = sum;
-            }
+            for (var w = 0; w < p->Words; w++) PackKernels.One(cells + e, columns, in p->Word[w], values + w * stride, (ushort*)into + w * 256 + e);
+            for (var f = 0; f < p->Floats; f++) PackKernels.One(cells + e, columns, rise + f * stride, (float*)(into + p->Words * 512) + f * 64 + e);
         }
     }
 
@@ -721,7 +733,7 @@ internal unsafe struct KindBlocks
                 continue;
             }
             var tick = Step - w & Ahead - 1;
-            var ready = c->Live && Step - c->From < Ahead;
+            var ready = Leads(w);
             if (tick != 0 && !ready && Pop(dirty) < Burst) { c->Live = false; continue; }
             if (tick == 0 || !ready)
             {
@@ -753,7 +765,7 @@ internal unsafe struct KindBlocks
             int e = Tz(bits), n = columns;
             while (n != 0 && Cell(c->Cells, (n - 1) * 64 + e) == Empty) n--;
             counts[e] = n;
-            for (var i = 0; i < n; i++) starts[e * columns + i] = p->Where[Cell(c->Cells, i * 64 + e)];
+            for (var i = 0; i < n; i++) starts[e * columns + i] = p->PlaceOf(Cell(c->Cells, i * 64 + e));
         }
         var memory = stackalloc byte[64 * 8 * Ahead + 64];
         var lines = (byte*)((nint)memory + 63 & ~63);

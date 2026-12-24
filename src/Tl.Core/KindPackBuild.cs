@@ -674,10 +674,15 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             p->CalmAt[v] = h * _half + _at[t];
             Settle(p->Calm + p->CalmAt[v], t, duration, h);
         }
-        p->Wide = p->Cells > limit;
+        p->Wide = p->Cells > limit || 2 * count >= limit;
         p->SpanCells = p->SpanCells + 63 & ~63;
         var cells = p->Cells;
         p->Cells = p->Cells + 63 & ~63;
+        p->Owner = Zeroed<byte>(p->Cells * (p->Wide ? 4 : 2));
+        for (var v = 0; v < 2 * count; v++)
+            for (int cell = p->First[v], end = cell + p->Duration[v % count]; cell != 0 && cell < end; cell++)
+                if (p->Wide) ((int*)p->Owner)[cell] = v + 1;
+                else ((ushort*)p->Owner)[cell] = (ushort)(v + 1);
         p->Start(NativeMemory.AlignedAlloc((nuint)p->Room, 64));
         p->Spans = Zeroed<ushort>(Max(1, p->Words * p->SpanCells));
         p->Word = Zeroed<PackWord>(Max(1, p->Words));
@@ -687,7 +692,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             p->Lifts = Zeroed<float>(p->Floats * p->SpanCells);
             Flood(p->Lifts, -0f, p->Floats * p->SpanCells);
         }
-        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 33L * count + cells / 8;
+        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + (p->Wide ? 4L : 2L) * p->Cells + 6L * _half + p->Cells / 8 + p->Cells / 2 + (mixed ? 81L : 69L) * count;
         Lists(p);
         Edges(p);
         for (var v = 0; v < 2 * count; v++)

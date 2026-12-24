@@ -8,18 +8,17 @@ public unsafe struct KindLists
 {
     internal const int Values = 1, Cues = 2, Pulses = 4;
     internal byte* Cells;
-    internal int* Where, At;
+    internal KindPack* Pack;
+    internal int* At;
     internal byte* Data;
     internal ushort* Ticks;
-    internal bool Wide;
 
     [MethodImpl(Inline)]
     public readonly byte* Of(int lane, int slot, out int count)
     {
         count = 0;
         if (Cells == null || At == null) return null;
-        slot = slot * 64 + lane;
-        var at = At[Where[Wide ? ((int*)Cells)[slot] : ((ushort*)Cells)[slot]]];
+        var at = At[Place(lane, slot)];
         count = at > 0 ? 1 : 0;
         if (at >= 0) return Data + at;
         count = *(int*)(Data - at);
@@ -27,7 +26,10 @@ public unsafe struct KindLists
     }
 
     [MethodImpl(Inline)]
-    public readonly ushort TickOf(int lane, int slot) => Ticks[Where[Wide ? ((int*)Cells)[slot * 64 + lane] : ((ushort*)Cells)[slot * 64 + lane]]];
+    public readonly ushort TickOf(int lane, int slot) => Ticks[Place(lane, slot)];
+
+    [MethodImpl(Inline)]
+    readonly int Place(int lane, int slot) => Pack->PlaceOf(Pack->Wide ? ((int*)Cells)[slot * 64 + lane] : ((ushort*)Cells)[slot * 64 + lane]);
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -95,8 +97,7 @@ public sealed unsafe partial class KindStore
         var c = _b.Chunks + word;
         var d = _b.Sides + word;
         list.Cells = level == 0 ? c->Cells : DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (nint)(level - 1) * c->Columns * (_b.Pack->Wide ? 256 : 128);
-        list.Where = _b.Pack->Where;
-        list.Wide = _b.Pack->Wide;
+        list.Pack = _b.Pack;
         list.Ticks = _b.Pack->Ticks;
         return list;
     }

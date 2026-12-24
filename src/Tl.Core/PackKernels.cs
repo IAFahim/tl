@@ -11,31 +11,6 @@ internal static unsafe class PackKernels
     const int Lanes = 64, Ticks = KindPack.Ahead;
 
     [MethodImpl(Optimized)]
-    internal static void Ramp(int* to, int duration, int now, int from, bool backward)
-    {
-        var i = 0;
-#if TL_SIMD
-        if (Vector256.IsHardwareAccelerated)
-        {
-            var at = Vector256.Create(0, 1, 2, 3, 4, 5, 6, 7) + Vector256.Create(now);
-            var wrap = Vector256.Create(duration);
-            var start = Vector256.Create(backward ? from + duration - 1 : from);
-            for (; i <= duration - 8; i += 8, at += Vector256.Create(8))
-            {
-                var x = at - (Vector256.GreaterThanOrEqual(at, wrap) & wrap);
-                (backward ? start - x : start + x).Store(to + i);
-            }
-        }
-#endif
-        for (; i < duration; i++)
-        {
-            var x = i + now;
-            if (x >= duration) x -= duration;
-            to[i] = backward ? from + duration - 1 - x : from + x;
-        }
-    }
-
-    [MethodImpl(Optimized)]
     internal static void Rotate<T>(T* from, T* to, int duration, int now, bool backward) where T : unmanaged
     {
         if (!backward)
@@ -79,6 +54,15 @@ internal static unsafe class PackKernels
         if (sizeof(T) == 1) return Vector256.Max(best, next);
         if (sizeof(T) == 4) return best | next;
         return Vector256.ConditionalSelect(Vector256.Equals(Vector256.Max(next & rank, best & rank), next & rank), next, best);
+    }
+
+    [MethodImpl(Inline)]
+    static void Close(Vector256<ushort> a, Vector256<ushort> b, Vector256<ushort> c, Vector256<ushort> best, int second, int third, int key, ushort* to, int run)
+    {
+        (a - (b << second)).Store(to);
+        (b - (c << third - second)).Store(to + run);
+        c.Store(to + 2 * run);
+        (best >> key).Store(to + 3 * run);
     }
 #endif
 
@@ -124,22 +108,26 @@ internal static unsafe class PackKernels
         {
             var sums = Vector256.Create(word.Sums);
             var rank = Vector256.Create(word.Rank);
-            for (var i = 0; i < Ticks; i += 16)
+            for (var i = 0; i < Ticks; i += 32)
             {
-                Vector256<ushort> a = default, b = default, c = default, best = default;
+                Vector256<ushort> a = default, b = default, c = default, best = default, d = default, e = default, f = default, rest = default;
                 for (var k = 0; k < count; k++)
                 {
-                    var x = Vector256.Load(spans + starts[k] + i);
+                    var at = spans + starts[k] + i;
+                    Vector256<ushort> x = Vector256.Load(at), y = Vector256.Load(at + 16);
                     best = Top<T>(best, x, rank);
+                    rest = Top<T>(rest, y, rank);
                     x &= sums;
+                    y &= sums;
                     a += x;
+                    d += y;
                     b += x >> second;
+                    e += y >> second;
                     c += x >> third;
+                    f += y >> third;
                 }
-                (a - (b << second)).Store(row + i);
-                (b - (c << third - second)).Store(row + Ticks + i);
-                c.Store(row + 2 * Ticks + i);
-                (best >> key).Store(row + 3 * Ticks + i);
+                Close(a, b, c, best, second, third, key, row + i, Ticks);
+                Close(d, e, f, rest, second, third, key, row + i + 16, Ticks);
             }
             return;
         }
@@ -273,10 +261,7 @@ internal static unsafe class PackKernels
                     b += x >> second;
                     c += x >> third;
                 }
-                (a - (b << second)).Store(record + i);
-                (b - (c << third - second)).Store(record + 64 + i);
-                c.Store(record + 128 + i);
-                (best >> key).Store(record + 192 + i);
+                Close(a, b, c, best, second, third, key, record + i, 64);
             }
             return;
         }
@@ -329,12 +314,15 @@ internal static unsafe class PackKernels
     [MethodImpl(Optimized)]
     internal static void Gather<TCell>(TCell* cells, int columns, float* rise, float* record, int lanes) where TCell : unmanaged
     {
-        for (var i = 0; i < lanes; i++)
-        {
-            var a = -0f;
-            for (var k = 0; k < columns; k++) a += rise[At(cells + k * Lanes + i)];
-            record[i] = a;
-        }
+        for (var i = 0; i < lanes; i++) One(cells + i, columns, rise, record + i);
+    }
+
+    [MethodImpl(Inline)]
+    internal static void One<TCell>(TCell* cells, int columns, float* rise, float* record) where TCell : unmanaged
+    {
+        var a = -0f;
+        for (var k = 0; k < columns; k++) a += rise[At(cells + k * Lanes)];
+        *record = a;
     }
 
     [MethodImpl(Inline)]
