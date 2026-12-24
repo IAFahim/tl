@@ -101,15 +101,63 @@ def label(row):
     return f"{int(entities):,} x {active}"
 
 
+def fights(results, case):
+    return {row["shape"]: row for row in results["fight"]["rows"] if row["case"] == case}
+
+
+def arm(row, name="packed"):
+    return next(found for found in row["arms"] if found["arm"] == name)
+
+
 def in_short(results):
-    sizes = {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    speeds, sizes = fights(results, ""), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
     rows = []
     for row in results["fight-rollback"]["rows"]:
-        held = sizes[row["scene"]]
-        back = next(jump for jump in row["jumps"] if jump["ticks"] == 40)
-        rows.append((GAMES[row["scene"]], number(row["entities"]), number(row["playing"], 1), ms(row["step"]["median"]) + " ms", size(held["each"]), ms(row["record"]["median"]) + " ms", size(row["bytes"]), ms(back["replayMs"]) + " ms"))
-    head = ("Fight", "Fighters", "Timelines on each", "One step", "tl's memory for them", "Remember one step", "Memory to go back 1,000 steps", "Go back 40 steps and play them again")
-    return table(head, rows) + source(results["fight-bytes"], results["fight-rollback"])
+        name = row["scene"]
+        rows.append((GAMES[name], number(row["entities"]), number(speeds[name]["timelinesPerFighter"], 1), ms(arm(speeds[name])["medianMs"]) + " ms", size(sizes[name]["each"]), ms(row["record"]["median"]) + " ms", size(row["bytes"]), back(row, 40, "replayMs") + " ms"))
+    head = ("Fight", "Fighters", "Timelines on each", "tl in one step", "tl's memory for them", "Remember one step", "Memory to go back 1,000 steps", "Go back 40 steps and play them again")
+    return table(head, rows) + source(results["fight"], results["fight-bytes"], results["fight-rollback"])
+
+
+def readme(results):
+    speeds, sizes = fights(results, ""), {row["scene"]: row for row in results["fight-bytes"]["rows"]}
+    rows = [(GAMES[row["scene"]], number(row["entities"]), ms(arm(speeds[row["scene"]])["medianMs"]) + " ms", size(sizes[row["scene"]]["each"]), size(row["bytes"])) for row in results["fight-rollback"]["rows"]]
+    head = ("Fight", "Fighters", "tl in one step", "tl's memory for them", "Memory to go back 1,000 steps")
+    receipt = results["fight"]
+    return table(head, rows) + f"\n{receipt['machine']}, one core, {receipt['host']}, engine `{receipt['engine'][:8]}`, {receipt['date']}.\n"
+
+
+def fight(results):
+    receipt = results["fight"]
+    cold, cores = fights(results, "cold"), fights(results, "cores")
+    count = next(iter(cores.values()))["workers"]
+    rows = []
+    for name, row in fights(results, "").items():
+        own = arm(row)
+        rows.append((GAMES[name], number(row["fighters"]), ms(own["medianMs"]), ms(own["p99Ms"]), number(own["nsPerFighter"]), number(own["nsPerTimeline"]), ms(arm(cold[name])["medianMs"]), ms(arm(cores[name])["medianMs"]) if name in cores else "", ms(own["gameMs"])))
+    head = ("Fight", "Fighters", "tl in one step, ms", "The slowest of 100, ms", "Per fighter, ns", "Per playing timeline, ns", "With cold caches, ms", f"On {count} cores, ms", "The game's own code, ms")
+    return table(head, rows) + source(receipt)
+
+
+def fight_parts(results):
+    names = ("horde", "battle")
+    whole = fights(results, "")
+    cases = (
+        ("The whole fight", whole, "packed"),
+        ("Without hit stop", fights(results, "no hit-stop"), "packed"),
+        ("Without fighters at another speed", fights(results, "no other speeds"), "packed"),
+        ("Without both, and without hits", fights(results, "no hits either"), "packed"),
+        ("The whole fight, with kinds that don't use `Idle` or events", fights(results, "fused"), "packed"),
+        ("The whole fight, with nothing packed", whole, "exact"),
+    )
+    rows = []
+    for what, found, name in cases:
+        line = [what]
+        for shape in names:
+            line += [ms(arm(found[shape], name)["medianMs"]), "0%" if name == "exact" else number(found[shape]["packed"] * 100) + "%"]
+        rows.append(line)
+    head = [""] + [text for shape in names for text in (f"{shape}, {whole[shape]['fighters']:,}, ms", "Packed")]
+    return table(head, rows) + source(results["fight"])
 
 
 def entity_bytes(results):
@@ -211,6 +259,38 @@ def loops(results):
     return table(head, rows) + source(receipt)
 
 
+def lazy(results):
+    receipt = results["lazy"]
+    rows = [(f"{row['duration']:,} ticks", ms(row["everySlotMs"]), ms(row["lazyMs"])) for row in receipt["rows"]]
+    return table(("Length of the timelines", "Without lazy ticks, ms", "With lazy ticks, ms"), rows) + source(receipt)
+
+
+def share(tick, few, every):
+    return f"one in {number(max(1, few * 100 / tick if few > tick else every / tick))}"
+
+
+ON_DEMAND = (
+    ("A tick, `PlaybackTable`", lambda row: ms(row["tickMs"]) + " ms"),
+    ("A tick, `OnDemandTable`", lambda row: number(row["demandTickMs"] * 1e6) + " ns"),
+    ("A tick where 1% start and stop something, `PlaybackTable`", lambda row: ms(row["tickChangedMs"]) + " ms"),
+    ("The same, `OnDemandTable`", lambda row: ms(row["demandTickChangedMs"]) + " ms"),
+    ("Read `Health` of 1%, and of all", lambda row: f"{ms(row['readFewHealthMs'])}, {ms(row['readAllHealthMs'])} ms"),
+    ("Read `Motion` of 1%, and of all", lambda row: f"{ms(row['readFewMotionMs'])}, {ms(row['readAllMotionMs'])} ms"),
+    ("Save, go back 8 ticks and play them again, `PlaybackTable`", lambda row: ms(row["backAndAgainMs"]) + " ms"),
+    ("`Rewind` 8 ticks and play them again, `OnDemandTable`", lambda row: number(row["demandBackAndAgainMs"] * 1e6) + " ns"),
+    ("The same when 1% change on every tick", lambda row: ms(row["demandBackAndAgainChangedMs"]) + " ms"),
+    ("Memory of the process, `PlaybackTable`", lambda row: size(row["bytes"])),
+    ("Memory of the process, `OnDemandTable`", lambda row: size(row["demandBytes"])),
+    ("**Reading `Health` costs a whole tick from**", lambda row: "**" + share(row["tickMs"], row["readFewHealthMs"], row["readAllHealthMs"]) + "**"),
+    ("**Reading `Motion` costs a whole tick from**", lambda row: "**" + share(row["tickMs"], row["readFewMotionMs"], row["readAllMotionMs"]) + "**"),
+)
+
+
+def on_demand(results):
+    receipt = results["on-demand"]
+    return table([""] + [f"{row['entities']:,} x {row['active']}" for row in receipt["rows"]], [[name] + [value(row) for row in receipt["rows"]] for name, value in ON_DEMAND]) + source(receipt)
+
+
 def features(results):
     receipt = results["features"]
     found = {row["feature"]: row for row in receipt["rows"]}
@@ -224,6 +304,9 @@ def features(results):
 
 BLOCKS = {
     "in-short": in_short,
+    "readme": readme,
+    "fight": fight,
+    "fight-parts": fight_parts,
     "entity-bytes": entity_bytes,
     "shared-bytes": shared_bytes,
     "fight-rollback": fight_rollback,
@@ -232,6 +315,8 @@ BLOCKS = {
     "unity-rollback": unity_rollback,
     "loops": loops,
     "features": features,
+    "lazy": lazy,
+    "on-demand": on_demand,
 }
 
 

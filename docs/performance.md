@@ -6,7 +6,7 @@ Every table names its engine commit, machine and command. A script writes the ta
 
 ## In short
 
-One step of a real fight in .NET on one core. Attacks, combos from input windows, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, impulses, footsteps, sounds and cooldowns all run on timelines. The time is the whole step of the game: its own decisions, tl, and moving the bodies.
+One step of a fight in .NET on one core. Attacks, combos from input windows, hits, hit stop, life steal and other buffs, damage over time, animation, root motion, impulses, footsteps, sounds and cooldowns all run on timelines. The time is everything tl does in the step: taking the requests of the game, moving the timelines, and running every kind and event.
 
 <!-- measured: in-short. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | Timelines on each | One step | tl's memory for them | Remember one step | Memory to go back 1,000 steps | Go back 40 steps and play them again |
@@ -21,11 +21,31 @@ One step of a real fight in .NET on one core. Attacks, combos from input windows
 Engine `3467712f`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all` and `dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all`
 <!-- /measured -->
 
-At 60 steps a second there are 16.7 ms for everything in a step, and 1,000 steps are 17 seconds of game. MB means 1,048,576 bytes. The memory leaves out the tables that every fighter shares. They are made once per library: [see below](#what-the-library-takes-once).
+At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 steps are 17 seconds of game. MB means 1,048,576 bytes. The memory leaves out the tables that every fighter shares. They are made once per library: [see below](#what-the-library-takes-once).
 
 - **Playing on is cheap, changing is not.** A timeline that only moves to its next tick costs almost nothing. A start, a stop, an end or another speed costs far more, and a fight is full of them. That is why a fight costs more per entity than the [looping test](#speed-of-looping-timelines), which is close to the best case.
 - **Most of a fight's memory is room kept ready.** tl reserves it for the hits, footsteps and costs an entity could get in one step, for values worked out ahead, and for requests. After a step nearly all of the room for pulses is empty.
 - **Going back is cheap, and playing again is what takes time.** Going back 40 steps and playing them again costs about as much as 40 normal steps with `Record`.
+
+## Speed of a fight
+
+`benchmarks/Fight` plays whole fights with a library of eight classes. Fighters choose attacks, chain them inside input windows, hit each other, freeze in hit stop, bleed, heal, dodge, die and come back. One attack timeline holds its animation layers, root motion, the ticks on which the blade is active, input windows, a stamina cost, swing sounds and super armor. [Its README](../benchmarks/Fight/README.md) lists all of it. Sampling animation curves and simulating physics are the engine's work and are not in here.
+
+<!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
+- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs several times more, because nothing it needs is in the cache any more. A large one costs the same as before.
+- **More cores only help large fights.** Sharing a short step between cores costs more than it saves.
+- The game's own code is this fight's decisions, hit tests and movement. It is not in the other columns.
+
+What costs the time, in the horde and in the battle:
+
+<!-- measured: fight-parts. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
+*Packed* is the share of fighters that tl could step in its short form, explained below. The rest is stepped one timeline at a time. A fighter leaves the short form for a step when it starts or stops something or plays at another speed, and stays out of it for as long as it is frozen in hit stop while one of its kinds has an `Idle`. The last row steps every fighter that way, as tl did before December 2026.
+
+In a fight of fewer than about 100 fighters the packed way is the slower one, by a few thousandths of a millisecond. It has a fixed cost that a small fight doesn't earn back.
 
 ## How a playing timeline is stored
 
@@ -178,7 +198,7 @@ In a tiny world the difference is small, because the buffer has a fixed part: 8 
 
 ## Speed of looping timelines
 
-This test is synthetic. Every entity plays loops of 30 to 60 ticks that never stop, with 16 tracks each, and nothing starts or ends. Every entity stays packed. It shows how tl grows with the number of entities, and how fast it can be, not what a fight costs.
+This test is synthetic. Every entity plays loops of 30 to 60 ticks that never stop, with 16 tracks each, and nothing starts or ends. Every entity stays packed all the time. It shows how tl grows with the number of entities, and how fast it can be, not what a fight costs.
 
 <!-- measured: loops. Written by benchmarks/report/render.py, don't edit -->
 | Entities x timelines on each | One step, 1 core | Per entity | One step, 4 cores | Per entity |
@@ -237,6 +257,15 @@ Three habits make tl slower whatever you play:
 - Calling `Save` on every step. It does the same, and then copies everything. Use the rewind buffer.
 - Loading a library in the middle of play. The first steps after it build the shared tables.
 
+## Timelines without kinds
+
+A `PlaybackTable` without a `KindStore` only moves timelines and reports events. It is not packed. With lazy ticks, the third argument of its constructor, it steps a timeline only when something happens on it. 10,000 entities play 40 loops each, on one core.
+
+<!-- measured: lazy. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
+Very short timelines gain nothing, because something happens on every other tick. The table notices and steps all of them. [Playback control](playback-control.md#lazy-ticks-without-kinds) has the rules.
+
 ## Unity
 
 Unity runs the same rules. Each entity holds its timelines in a `Playback` buffer, 8 bytes each as in .NET, and its kinds in buffers of their own, all inside the entity's chunk. Which way a step takes depends on how your systems are scheduled:
@@ -267,7 +296,12 @@ The speed and the memory of a fight in Unity, on a PC and on a phone, are not me
 
 ## Values on demand
 
-`OnDemandTable` works a value out when you read it, instead of stepping every timeline. [Values on demand](on-demand.md#what-it-costs) says when that is cheaper.
+`OnDemandTable` works a value out when you read it, instead of stepping every timeline. [On-demand values](on-demand.md#when-not-to-use-it) says when to choose it. The loops feed four kinds. `Health` is a plain sum. `Motion` is the slowest case to read, because on every tick the timeline with the highest priority sets the speed that is added.
+
+<!-- measured: on-demand. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
+The last two rows say when the table stops paying: from that share of the entities on, reading them on every tick takes as long as a whole tick of a `PlaybackTable`, which has every value ready.
 
 ## Measure it yourself
 

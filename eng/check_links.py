@@ -25,6 +25,7 @@ def markdown_files(root):
         root / "AGENTS.md",
         root / "SECURITY.md",
         root / "docs" / "on-demand.md",
+        root / "docs" / "performance.md",
         root / "docs" / "rewind.md",
         root / "docs" / "using-dotnet.md",
         root / "benchmarks" / "README.md",

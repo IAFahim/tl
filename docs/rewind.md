@@ -190,22 +190,9 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## What the buffer costs
 
-Measured on one core of a cloud machine, with 4 playbacks per entity, before the last merge of the engine. Measure again before you quote them.
-
-| | 10,000 entities | 100,000 entities |
-|---|---:|---:|
-| Record one tick | 0.10 to 0.15 ms | 0.63 ms |
-| Go back 40 ticks | 0.25 ms | 2.3 ms |
-| Go back 1,000 ticks | 1.9 ms | 16.7 ms |
-| Return to now | 0.8 ms | 3.5 ms |
-| Go back 40 ticks and play them again | 5.0 ms | 50 ms |
-| Memory | 104 MB for 2,000 ticks | 243 MB for 1,000 ticks |
-
-Without a buffer there was no cost to measure.
-
-## Where the memory goes
-
 A tick stores the old value of what changed in it, and nothing else. A playback that simply runs on stores nothing at all: its place follows from the clock. Entities that stand still cost no memory. A game where every entity moves on every tick stores every position on every tick, so choose `rewindTicks` for what you need, set `maxBytes`, or leave out what you can work out again.
+
+Without a buffer nothing is stored and a tick costs what it did. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#what-going-back-in-time-costs) has the figures for whole fights and for looping tests, in .NET and Unity: recording a tick, going back, returning, playing again, and the memory of all of it next to full snapshots.
 
 ## How it is tested
 
