@@ -137,6 +137,8 @@ def _named_type(prefs: Prefs, side: str, written: str, error: Callable[[str], Ma
     if prefs.namespace:
         return _Type(prefs.namespace, written)
     found = _namespaces(prefs, side, written)
+    if "" in found:
+        return _Type("", written)
     if len(found) > 1:
         raise error(
             "%s type '%s' is in more than one namespace; write one of: %s"
@@ -155,7 +157,7 @@ def _track_of_clips(prefs: Prefs, clips: list[_Type]) -> str:
     if len(wanted) != 1 or len(tracks) != 1:
         return ""
     track = tracks.pop()
-    return track.full_name if len(_namespaces(prefs, "track", track.name)) > 1 else track.name
+    return track.name if _is_no_settings(track.name) else track.full_name
 
 
 def _clip_fields(prefs: Prefs, clip: _Type) -> dict[str, str] | None:
