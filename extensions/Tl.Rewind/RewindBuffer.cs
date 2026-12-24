@@ -314,11 +314,12 @@ public sealed unsafe class RewindBuffer : IDisposable
     {
         ref var frame = ref _frames[(tick == Latest ? Newest : tick) % _ring];
         var at = frame.At;
-        if (Looking) _slots.Stray(Clock, _frames[Now % _ring].At);
+        var shown = Clock;
+        var strayed = Looking && _slots.Stray(shown, _frames[Now % _ring].At);
         _players.Move(at.Time, at.Steps);
-        _slots.Land(at, tick, Latest);
-        foreach (var column in _columns) column.Land(tick, Latest);
-        foreach (var column in _params) column?.Land(tick, Latest);
+        _slots.Land(at, shown, tick, strayed ? Latest : Now, Latest);
+        foreach (var column in _columns) column.Land(tick, Now, Latest);
+        foreach (var column in _params) column?.Land(tick, Now, Latest);
         var rest = _rests.Record(frame.Rest);
         _image.Begin(true);
         _image.Io(rest + 8, *(long*)rest);

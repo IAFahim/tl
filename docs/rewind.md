@@ -190,16 +190,19 @@ With it, a slot keeps at most four motion records. A forward `Next` handover rec
 
 ## What the buffer costs
 
-Measured on one core of a cloud machine, with 4 playbacks per entity, before the last merge of the engine. Measure again before you quote them.
+Measured on one core of a shared cloud machine (Intel Xeon, 2.3 GHz), with 4 playbacks per entity. On every tick, 5% of the entities move and 1% get a new playback. Repeated runs differ by up to half, so read these as sizes and not as promises. `dotnet run --project extensions/Tl.Rewind.Bench -c Release -- --rows 10000 --ticks 2000 --moving 5` measures them on your machine.
 
 | | 10,000 entities | 100,000 entities |
 |---|---:|---:|
-| Record one tick | 0.10 to 0.15 ms | 0.63 ms |
-| Go back 40 ticks | 0.25 ms | 2.3 ms |
-| Go back 1,000 ticks | 1.9 ms | 16.7 ms |
-| Return to now | 0.8 ms | 3.5 ms |
-| Go back 40 ticks and play them again | 5.0 ms | 50 ms |
-| Memory | 104 MB for 2,000 ticks | 243 MB for 1,000 ticks |
+| Play one tick, without a buffer | 0.18 ms | 2.1 ms |
+| Record one tick | 0.10 ms | 1.5 ms |
+| Go back 1 tick | 0.07 ms | 1.1 ms |
+| Go back 40 ticks | 1.3 ms | 11 ms |
+| Go back 1,000 ticks | 2.7 ms | 27 ms |
+| Step back again and again, each step | 0.24 ms | 3.7 ms |
+| Return to now from 40 ticks back | 0.45 ms | 4.0 ms |
+| Go back 40 ticks and play them again | 16 ms | 190 ms |
+| Memory | 104 MB for 2,000 ticks | 520 MB for 1,000 ticks |
 
 Without a buffer there was no cost to measure.
 
@@ -209,4 +212,4 @@ A tick stores the old value of what changed in it, and nothing else. A playback 
 
 ## How it is tested
 
-`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 65 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.
+`extensions/Tl.Rewind.Tests` plays random games with random commands and compares every component and every playback, bit for bit, with a game that never went back: jumps, single steps back and forward, wrong turns that are taken back, late inputs, library changes and byte limits, up to 2,000 ticks back. `TL_REWIND_SECONDS=600 dotnet test extensions/Tl.Rewind.Tests -c Release` plays more of them. `python3 extensions/Tl.Rewind.Tests/plant_bugs.py` plants 85 bugs one at a time and checks that the tests notice each one. Three of them change no result, and the script says why.

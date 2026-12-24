@@ -106,6 +106,8 @@ public sealed unsafe partial class UseTests
         }
     }
 
+    static Playback[][] SlotsOf(Game game) => [.. Enumerable.Range(0, Rows).Select(e => { game.Players.Settle(e); return new Span<Playback>(game.Players.SlotsOf(e), game.Players.CountOf(e)).ToArray(); })];
+
     [Fact]
     public void ASaveTakenInThePastCanBeRestoredInThePresent()
     {
@@ -115,7 +117,7 @@ public sealed unsafe partial class UseTests
             using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Tallies).Keep(game.Bag);
             var seen = Play(game, buffer, 60);
             using var image = new PlaybackImage();
-            Playback[][] Slots() => [.. Enumerable.Range(0, Rows).Select(e => { game.Players.Settle(e); return new Span<Playback>(game.Players.SlotsOf(e), game.Players.CountOf(e)).ToArray(); })];
+            Playback[][] Slots() => SlotsOf(game);
             buffer.GoTo(30); game.Players.Save(image); var tallies = (Tally[])game.Tallies.Clone(); var auto = game.Kinds.Column<int>().ToArray(); var there = Slots();
             buffer.Return(); Same(seen[60], game.Look());
             game.Players.Restore(image); Assert.Equal(there, Slots());
@@ -125,6 +127,56 @@ public sealed unsafe partial class UseTests
             buffer.GoTo(60); Same(seen[60], game.Look()); buffer.GoTo(59); Same(seen[59], game.Look()); buffer.GoTo(61); Assert.Equal(there, Slots());
             buffer.GoTo(35); game.Players.Restore(image); Assert.Equal(there, Slots()); buffer.GoTo(20); Same(seen[20], game.Look()); buffer.Return(); Assert.Equal(there, Slots());
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASaveOfAWrongTurnLoadedInThePastIsGoneOneStepFurtherBack(bool packed)
+    {
+        using var game = new Game(packed);
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Tallies).Keep(game.Bag);
+        using var image = new PlaybackImage();
+        void Step(int t) { game.Players.Start(t * 7 % Rows, (ushort)(1 + t % 3), 0); game.Step(false); }
+        for (var t = 0; t < 60; t++) { Step(t); buffer.Record(); }
+        buffer.GoTo(37);
+        var there = SlotsOf(game);
+        for (var entity = 0; entity < Rows; entity++)
+        {
+            buffer.GoTo(37);
+            game.Players.StopAll(entity);
+            Step(37);
+            game.Players.Save(image);
+            buffer.Return();
+            buffer.GoTo(40);
+            buffer.Back(2);
+            game.Players.Restore(image);
+            buffer.Back();
+            Assert.Equal(there, SlotsOf(game));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TwoSavesLoadedInTurnWithoutATickAreToldApartOneStepAtATime(bool packed)
+    {
+        using var game = new Game(packed);
+        using PlaybackImage early = new(), late = new();
+        for (var t = 0; t < 10; t++) game.Step();
+        game.Players.Save(early);
+        for (var t = 0; t < 10; t++) game.Step();
+        game.Players.Save(late);
+        using var buffer = new RewindBuffer(game.Players, 100);
+        var seen = new List<Playback[][]> { SlotsOf(game) };
+        for (var n = 0; n < 6; n++)
+        {
+            game.Players.Restore(n % 2 == 0 ? early : late);
+            buffer.Record();
+            seen.Add(SlotsOf(game));
+        }
+        while (buffer.Back()) Assert.Equal(seen[(int)buffer.Now], SlotsOf(game));
+        Assert.Equal(0, buffer.Now);
     }
 
     [Fact]

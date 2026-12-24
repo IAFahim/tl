@@ -14,9 +14,11 @@ internal sealed unsafe class RewindColumn : IDisposable
     GCHandle _pin;
     byte* _live;
     byte* _shadow;
+    byte* _shown;
     ulong* _done;
     RewindLog _log;
     long _since;
+    bool _stepped;
 
     internal readonly string Name;
     internal readonly Type? Type;
@@ -57,7 +59,7 @@ internal sealed unsafe class RewindColumn : IDisposable
 
     internal long LogBytes => _log.Bytes;
 
-    internal long Bytes => _log.Bytes + (long)_blocks * (Block + 8) + _ring * 8L;
+    internal long Bytes => _log.Bytes + (long)_blocks * (Block + 8 + (_shown == null ? 0 : Block)) + _ring * 8L;
 
     internal byte* Present => _shadow;
 
@@ -69,7 +71,6 @@ internal sealed unsafe class RewindColumn : IDisposable
     {
         _log.Clear();
         Buffer.MemoryCopy(_live, _shadow, Length, Length);
-        new Span<ulong>(_done, _blocks).Clear();
         Looking = false;
         _since = 0;
     }
@@ -135,42 +136,52 @@ internal sealed unsafe class RewindColumn : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    void Undo()
+    void Show(byte* from)
     {
-        if (!Looking) return;
         for (var b = 0; b < _blocks; b++)
         {
-            _done[b] = 0;
             var at = (long)b * Block;
-            if (_tail != 0 && b == _blocks - 1) Buffer.MemoryCopy(_shadow + at, _live + at, _tail, _tail);
-            else if (Differs(_shadow + at, _live + at) != 0) Unsafe.CopyBlockUnaligned(_live + at, _shadow + at, Block);
+            if (_tail != 0 && b == _blocks - 1) Buffer.MemoryCopy(from + at, _live + at, _tail, _tail);
+            else if (Differs(from + at, _live + at) != 0) Unsafe.CopyBlockUnaligned(_live + at, from + at, Block);
         }
-        Looking = false;
     }
 
-    internal void Land(long frame, long latest)
+    internal void Land(long frame, long now, long latest)
     {
-        Undo();
-        if (frame == latest) return;
-        Walk(_live, _marks[(frame + 1) % _ring], true);
-        Looking = true;
+        var looked = Looking;
+        var step = looked && _stepped && frame < now;
+        Looking = frame != latest;
+        _stepped = looked && Looking;
+        if (!Looking)
+        {
+            if (looked) Show(_shadow);
+            return;
+        }
+        var from = _marks[(frame + 1) % _ring];
+        if (!looked)
+        {
+            Walk(_live, from, _log.End, true);
+            return;
+        }
+        if (_shown == null) _shown = (byte*)KindStore.Zeroed((nuint)_blocks * Block);
+        if (!step) Buffer.MemoryCopy(_shadow, _shown, (long)_blocks * Block, (long)_blocks * Block);
+        Walk(_shown, from, step ? _marks[(now + 1) % _ring] : _log.End, false);
+        Show(_shown);
     }
 
     internal void Resume(long frame, long latest)
     {
         if (frame == latest) return;
         var from = _marks[(frame + 1) % _ring];
-        new Span<ulong>(_done, _blocks).Clear();
-        Walk(_shadow, from, false);
-        new Span<ulong>(_done, _blocks).Clear();
+        Walk(_shadow, from, _log.End, false);
         _log.Cut(from);
         Looking = false;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    void Walk(byte* target, ulong at, bool partial)
+    void Walk(byte* target, ulong at, ulong end, bool partial)
     {
-        var end = _log.End;
+        new Span<ulong>(_done, _blocks).Clear();
         var left = _blocks;
         while (left != 0 && _log.Next(ref at, end, out var record))
         {
@@ -247,9 +258,8 @@ internal sealed unsafe class RewindColumn : IDisposable
         if (_pin.IsAllocated) _pin.Free();
         _log.Dispose();
         NativeMemory.Free(_marks);
-        NativeMemory.AlignedFree(_shadow);
-        NativeMemory.AlignedFree(_done);
-        _shadow = null;
+        KindStore.Free4(_shadow, _shown, _done);
+        _shadow = _shown = null;
         _done = null;
     }
 }

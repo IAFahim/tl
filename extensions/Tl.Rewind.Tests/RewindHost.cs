@@ -186,6 +186,30 @@ public static unsafe partial class PackStressHost
 
             long To(int back) => Math.Max(buffer.Oldest, buffer.Latest - back);
 
+            void Meddle(Random random)
+            {
+                if (!buffer.Looking || random.Next(3) != 0) return;
+                doing = $"meddle at {buffer.Now}";
+                var entity = random.Next(script.Rows);
+                switch (random.Next(4))
+                {
+                    case 0:
+                        var column = arm.Columns[random.Next(arm.Columns.Count)];
+                        (column.At)[random.Next(column.Stride * (column.Type == typeof(Ledger) ? 1 : script.Rows))] ^= 1;
+                        break;
+                    case 1:
+                        arm.Players.StopAll(entity);
+                        break;
+                    case 2:
+                        if (arm.Params is { } values) values.ValuesOf(entity)[random.Next(3)] ^= 1;
+                        break;
+                    default:
+                        arm.World.Tick(arm.Players, random.Next(2) == 0, arm.Workers);
+                        arm.Discard();
+                        break;
+                }
+            }
+
             bool Look(Trip trip)
             {
                 var random = new Random(trip.Seed);
@@ -197,10 +221,18 @@ public static unsafe partial class PackStressHost
                             if (!Land(buffer.Oldest + random.NextInt64(buffer.Latest - buffer.Oldest + 1))) return false;
                             break;
                         case 1:
-                            for (var k = random.Next(1, 20); k > 0 && buffer.Now > buffer.Oldest; k--) if (!Land(buffer.Now - 1)) return false;
+                            for (var k = random.Next(1, 20); k > 0 && buffer.Now > buffer.Oldest; k--)
+                            {
+                                Meddle(random);
+                                if (!Land(buffer.Now - 1)) return false;
+                            }
                             break;
                         default:
-                            for (var k = random.Next(1, 20); k > 0 && buffer.Now < buffer.Latest; k--) if (!Land(buffer.Now + 1)) return false;
+                            for (var k = random.Next(1, 20); k > 0 && buffer.Now < buffer.Latest; k--)
+                            {
+                                Meddle(random);
+                                if (!Land(buffer.Now + 1)) return false;
+                            }
                             break;
                     }
                 if (buffer.Looking && random.Next(2) == 0) for (var k = 0; k < 3 && buffer.Now > buffer.Oldest; k++) { buffer.Back(); if (!Agrees("after stepping back", buffer.Now)) return false; }
