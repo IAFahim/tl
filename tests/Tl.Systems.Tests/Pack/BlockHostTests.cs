@@ -8,7 +8,7 @@ namespace Tl.Systems.Tests;
 
 public sealed unsafe class BlockHostTests
 {
-    const int Rows = 260, Each = 8, Size = 100, Mark = 0x80;
+    const int Rows = 260, Each = 24, Size = 100, Mark = 0x80;
 
     sealed class Chunks : IDisposable
     {
@@ -66,6 +66,7 @@ public sealed unsafe class BlockHostTests
             _pack->Return(_clock, Back);
             _serial = source->Serial;
             Blocks.Open(new Host(this), _pack, _bits, Words);
+            for (var w = 0; w < Words; w++) Blocks.Chunks[w].Lanes = (ushort)(w % 2 == 0 ? 64 : (Size - 64 + 7) & ~7);
         }
 
         void Free()
@@ -203,6 +204,7 @@ public sealed unsafe class BlockHostTests
             }
 
             public void ClearSlot(int row, int slot) => on.Histories[on.Of[row] * Each + slot] = default;
+            public bool Phases => true;
             public void Turn(int row) => on.Turn(on.Of[row]);
 
             public KindCrossing* Copies(int row, out int samples)
@@ -287,13 +289,15 @@ public sealed unsafe class BlockHostTests
         Timeline(90, true, Rise(5, 88, 2f)));
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    public void AHostThatKeepsItsSlotsInChunksPlaysTheSame(int seed)
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    [InlineData(5, true)]
+    [InlineData(6, true)]
+    [InlineData(7, true)]
+    [InlineData(8, true)]
+    public void AHostThatKeepsItsSlotsInChunksPlaysTheSame(int seed, bool calm)
     {
         var random = new Random(seed);
         using var world = new TimelineWorld(Library());
@@ -305,18 +309,19 @@ public sealed unsafe class BlockHostTests
         Span<Rises> rises = new Rises[Rows];
         Span<Tight> tight = new Tight[Rows];
         Span<Shared> shared = new Shared[Rows];
-        int both = 0, hits = 0;
+        int both = 0, hits = 0, ahead = 0, dropped = 0;
         var forward = true;
         var step = 0;
         var edited = new List<int>();
         for (; step < 400; step++)
         {
-            for (var n = step == 0 ? Rows : random.Next(9); n > 0; n--) Edit(step == 0 ? n - 1 : random.Next(Rows));
+            var rests = calm && step % 100 > 6;
+            for (var n = step == 0 ? calm ? 16 * Rows : Rows : rests ? 0 : random.Next(9); n > 0; n--) Edit(step == 0 ? (n - 1) % Rows : random.Next(Rows));
             world.ApplyRequests(players, forward);
             foreach (var e in edited) Take(e);
             edited.Clear();
-            if (random.Next(5) == 0) Swap(random.Next(Rows), random.Next(Rows));
-            if (random.Next(12) == 0) forward = !forward;
+            if (!rests && random.Next(5) == 0) Swap(random.Next(Rows), random.Next(Rows));
+            if (random.Next(rests ? 400 : 12) == 0) forward = !forward;
             world.Tick(players, forward);
             new RiseSystem { Rises = rises }.Run(world, players, forward);
             new GrainSystem { Tight = tight, Shared = shared }.Run(world, players, forward);
@@ -331,8 +336,15 @@ public sealed unsafe class BlockHostTests
             chunks.Bind(store.Blocks.Pack);
             if (step >= 2) chunks.Step(forward ? 1 : -1, random.Next(2) == 0);
             Compare();
+            for (var w = 0; w < Chunks.Words; w++)
+            {
+                if (chunks.Blocks.Packed[w] == 0 || !chunks.Blocks.Leads(w)) continue;
+                ahead++;
+                if (chunks.Blocks.Chunks[w].Cells == null) dropped++;
+            }
         }
         Assert.True(both > 30000 && hits > 30000, $"{both} rows were packed in both, {hits} values were read");
+        Assert.True(!calm || ahead > 100 && dropped > 100, $"{ahead} blocks read ahead, {dropped} of them kept no cells");
 
         void Edit(int e)
         {
