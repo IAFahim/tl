@@ -264,7 +264,7 @@ sealed unsafe class Arm : IDisposable
         for (var e = 0; e < view.EntityCount; e++)
         {
             var run = view.RunOf(e);
-            for (int i = 0, n = view.CountOf(e); i < n; i++)
+            for (int i = 0, n = view.SlotCountOf(e); i < n; i++)
                 if (run[i].Timeline != 0 && (run[i].Flags & (PlaybackFlags.Paused | PlaybackFlags.Ended | PlaybackFlags.Stopping)) == 0) playing++;
         }
         return playing;
@@ -295,7 +295,7 @@ sealed unsafe class Arm : IDisposable
     {
         var run = view.RunOf(entity);
         var parts = new List<string>();
-        for (var i = 0; i < view.CountOf(entity) && i < 300; i++) parts.Add($"{run[i].Timeline}@{run[i].Tick}.{run[i].Phase}/{(int)run[i].Flags:X2}");
+        for (var i = 0; i < view.SlotCountOf(entity) && i < 300; i++) parts.Add($"{run[i].Timeline}@{run[i].Tick}.{run[i].Phase}/{(int)run[i].Flags:X2}");
         return "[" + string.Join(" ", parts) + "]";
     }
 

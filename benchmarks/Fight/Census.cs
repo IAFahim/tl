@@ -40,7 +40,7 @@ sealed unsafe class Census(FightWorld world)
         for (var e = 0; e < world.Fighters; e++)
         {
             var slots = world.Players.SlotsOf(e);
-            int live = 0, count = world.Players.CountOf(e);
+            int live = 0, count = world.Players.SlotCountOf(e);
             bool paused = false, hurried = false;
             for (var i = 0; i < count; i++)
             {

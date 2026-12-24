@@ -7,7 +7,7 @@ An add-on for Blender 5.0 and newer. It turns the NLA tracks of the selected obj
 ```sh
 git clone https://github.com/IAFahim/tl
 git -C tl archive --prefix=tl_blender/ -o ../tl_blender.zip HEAD:tools/Tl.Blender
-dotnet tool install --global Tl.Bake --prerelease
+dotnet tool install --global Tl.Bake
 ```
 
 In Blender, open **Edit > Preferences > Add-ons**, choose **Install from Disk** in the menu at the top right, pick `tl_blender.zip` and switch on **tl bridge**. In its preferences, set **Consumer assemblies** to your game's built dll, the one that holds the clip structs. It then finds the namespaces, the track types and the fields by itself.

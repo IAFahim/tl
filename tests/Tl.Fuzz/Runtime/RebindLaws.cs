@@ -362,7 +362,7 @@ public sealed unsafe class RebindLaws
                 var snapSlots = new Playback[entities][];
                 for (var e = 0; e < entities; e++)
                 {
-                    snapCounts[e] = players.CountOf(e);
+                    snapCounts[e] = players.SlotCountOf(e);
                     snapSlots[e] = new Playback[snapCounts[e]];
                     for (var s = 0; s < snapCounts[e]; s++)
                         snapSlots[e][s] = players.SettledSlots(e)[s];
@@ -384,7 +384,7 @@ public sealed unsafe class RebindLaws
 
                 for (var e = 0; e < entities; e++)
                 {
-                    var countNow = players.CountOf(e);
+                    var countNow = players.SlotCountOf(e);
                     var slotsNow = players.SettledSlots(e);
                     var hasFastSlot = false;
                     for (var s = 0; s < Math.Min(snapCounts[e], countNow); s++)
@@ -462,7 +462,7 @@ public sealed unsafe class RebindLaws
                         preStarts[e] = sBase[e].Starts;
                         preEnds[e] = sBase[e].Ends;
                         preMarkers[e] = sBase[e].Markers;
-                        var sc = pBase.CountOf(e);
+                        var sc = pBase.SlotCountOf(e);
                         var ss = pBase.SettledSlots(e);
                         for (var si = 0; si < sc; si++)
                         {
@@ -597,8 +597,8 @@ public sealed unsafe class RebindLaws
 
                 for (var e = 0; e < split; e++)
                 {
-                    var cntA = pCtrl.CountOf(e);
-                    var cntB = pMod.CountOf(e);
+                    var cntA = pCtrl.SlotCountOf(e);
+                    var cntB = pMod.SlotCountOf(e);
                     Assert.Equal(cntA, cntB);
                     var sa = pCtrl.SettledSlots(e);
                     var sb = pMod.SettledSlots(e);
@@ -618,7 +618,7 @@ public sealed unsafe class RebindLaws
 
                 for (var e = split; e < entities; e++)
                 {
-                    var cnt = pMod.CountOf(e);
+                    var cnt = pMod.SlotCountOf(e);
                     var sm = pMod.SettledSlots(e);
                     for (var s = 0; s < cnt; s++)
                     {
@@ -713,7 +713,7 @@ public sealed unsafe class RebindLaws
                 var curDur = step >= 3 && step < 7 ? newDur : oldDur;
                 for (var e = 0; e < entities; e++)
                 {
-                    var cnt = pPlain0.CountOf(e);
+                    var cnt = pPlain0.SlotCountOf(e);
                     var sl = pPlain0.SettledSlots(e);
                     for (var s = 0; s < cnt; s++)
                         if (sl[s].Timeline == targetTl)

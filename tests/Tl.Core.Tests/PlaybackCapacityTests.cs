@@ -20,9 +20,9 @@ public sealed unsafe class PlaybackCapacityTests
                 slots.TryAdd(new Playback { Timeline = (ushort)(1 + i), Tick = (ushort)i });
         }
 
-        Assert.Equal(154, players.CountOf(0));
-        Assert.Equal(4, players.CountOf(1));
-        Assert.Equal(4, players.CountOf(40_000));
+        Assert.Equal(154, players.SlotCountOf(0));
+        Assert.Equal(4, players.SlotCountOf(1));
+        Assert.Equal(4, players.SlotCountOf(40_000));
         Assert.True(players.IsSpilled(0));
         var view = players.View;
         for (var e = 1; e < 40_001; e++)
@@ -71,7 +71,7 @@ public sealed unsafe class PlaybackCapacityTests
         Assert.True(players.IsSpilled(0));
         for (var i = 9; i >= 4; i--)
             players.RemoveSlot(0, i);
-        Assert.Equal(4, players.CountOf(0));
+        Assert.Equal(4, players.SlotCountOf(0));
         Assert.False(players.IsSpilled(0));
         Assert.Equal((nint)inline, (nint)players.View.RunOf(0));
         for (var i = 0; i < 4; i++)
@@ -92,7 +92,7 @@ public sealed unsafe class PlaybackCapacityTests
         for (var e = 0; e < 4; e++)
         {
             runs[e] = players.View.RunOf(e);
-            Assert.Equal(4, players.CountOf(e));
+            Assert.Equal(4, players.SlotCountOf(e));
         }
         players.View.SlotOf(0, 2)->Rate = 32;
         players.View.SlotOf(0, 2)->Tick = 39;
@@ -102,13 +102,13 @@ public sealed unsafe class PlaybackCapacityTests
         Assert.Equal(other.Tick + 1, runs[0][1].Tick);
         Assert.Equal(8, sizeof(KindCrossing));
         Assert.NotEqual((nint)runs[0], (nint)store.CrossingsOf(0));
-        Assert.Equal(4, players.CountOf(0));
+        Assert.Equal(4, players.SlotCountOf(0));
         Assert.Equal((nint)runs[0], (nint)players.View.RunOf(0));
         Assert.Equal(2, store.SamplesOf(0));
         Assert.Equal((ushort)3, players.View.SlotOf(0, 2)->Timeline);
         for (var e = 1; e < 4; e++)
         {
-            Assert.Equal(4, players.CountOf(e));
+            Assert.Equal(4, players.SlotCountOf(e));
             Assert.Equal((nint)runs[e], (nint)players.View.RunOf(e));
             Assert.Equal(0, store.SamplesOf(e));
         }

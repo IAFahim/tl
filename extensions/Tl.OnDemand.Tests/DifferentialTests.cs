@@ -29,7 +29,7 @@ public sealed unsafe class Match : IDisposable
 
     public double Worst => new[] { _arena.Worst, _pure.Worst, _pack.Worst, _pose.Worst, _ore.Worst, _mix.Worst }.Max();
     public (long Today, long Here) Dropped => (_today.Players.DroppedStarts, _arena.Table.DroppedStarts);
-    public int Most => Enumerable.Range(0, _entities).Max(e => _today.Players.CountOf(e));
+    public int Most => Enumerable.Range(0, _entities).Max(e => _today.Players.SlotCountOf(e));
 
     public Match(Shape shape, int entities, int slots, int rewind = 0, bool recording = false, bool? keeps = null)
     {
@@ -271,7 +271,7 @@ public sealed unsafe class Match : IDisposable
     public static string Slots(PlaybackTable table, int e)
     {
         var view = table.View;
-        return Show(new Span<Playback>(view.RunOf(e), view.CountOf(e)).ToArray().Where(static s => PlaybackRules.IsLive(in s)));
+        return $"{table.CountOf(e)}: " + Show(new Span<Playback>(view.RunOf(e), view.SlotCountOf(e)).ToArray().Where(static s => PlaybackRules.IsLive(in s)));
     }
 
     static string Show(IEnumerable<Playback> slots) => string.Join("; ", slots.Select(static s => $"line {s.Timeline} tick {s.Tick} {s.Flags} rate {s.Rate} phase {s.Phase} channel {s.Channel}"));
@@ -280,7 +280,7 @@ public sealed unsafe class Match : IDisposable
     {
         var slots = new Playback[256];
         var count = table.Slots(e, slots);
-        return Show(slots.Take(count));
+        return $"{table.CountOf(e)}: " + Show(slots.Take(count));
     }
 
     public void Dispose()

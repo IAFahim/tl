@@ -103,7 +103,7 @@ namespace KindPure
                 {
                     table.Save(image!);
                     target.Restore(image!);
-                    if (target.CountOf(0) != 5 || target.SystemView.Blocks == null)
+                    if (target.SlotCountOf(0) != 5 || target.SystemView.Blocks == null)
                         throw new InvalidOperationException("Restore must install five playbacks and their spill block.");
                     table = target;
                     damage = targetStore!.Table(targetStore.IndexOf("KindPure.Damage"));
@@ -175,7 +175,7 @@ namespace KindPure
             Step();
             Step();
             var view = table.SystemView;
-            if (!view.IsDense(0) || view.Clock != 4 || view.CountOf(0) != 1)
+            if (!view.IsDense(0) || view.Clock != 4 || view.SlotCountOf(0) != 1)
                 throw new InvalidOperationException("The single live slot must be dense at clock 4.");
             for (var i = 0; i < 65536; i++) Step();
             view = table.SystemView;

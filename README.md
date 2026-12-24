@@ -39,8 +39,8 @@ Verified on Linux (bash) and Windows 11 (PowerShell): a fresh project in a folde
 ## Install
 
 ```sh
-dotnet add package Tl.CSharp --prerelease
-dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
+dotnet add package Tl.CSharp
+dotnet tool install --global Tl.Bake     # the tl bake command
 ```
 
 [What a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md) says what stays the same within 5.x. Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
@@ -116,7 +116,7 @@ From an empty folder, make the project and the timeline, then put the two files 
 ```sh
 dotnet new console -n HelloTl
 cd HelloTl
-dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.CSharp
 mkdir timelines
 curl -sSLo timelines/teleport.json https://raw.githubusercontent.com/IAFahim/tl/main/demos/hello/timelines/teleport.json
 echo '{ "schema": 1, "tickRate": 60, "channels": [], "timelines": ["teleport.json"] }' > timelines/tl.project.json

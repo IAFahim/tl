@@ -116,7 +116,7 @@ public sealed class PureControlDigestTests
             }
             if (step == 80)
             {
-                Assert.Equal(66, table.CountOf(0));
+                Assert.Equal(66, table.SlotCountOf(0));
                 Assert.True(table.SystemView.IsDense(0));
                 if (restore)
                 {
@@ -145,7 +145,7 @@ public sealed class PureControlDigestTests
                 if (step is 4 or 5 or 11)
                 {
                     Assert.Equal(dense, view.IsDense(0));
-                    Assert.Equal(5, table.CountOf(0));
+                    Assert.Equal(5, table.SlotCountOf(0));
                 }
                 if (step is 4 or 5 or 6) Assert.Equal(100, health);
                 if (step == 5) Assert.Equal((ushort)3, table.View.SlotOf(0, 0)->Tick);

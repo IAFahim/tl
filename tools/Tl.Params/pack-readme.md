@@ -5,10 +5,10 @@
 ## Try it
 
 ```sh
-dotnet tool install --global Tl.Params --prerelease
+dotnet tool install --global Tl.Params
 dotnet new console -n Duel
 cd Duel
-dotnet add package Tl.CSharp --prerelease
+dotnet add package Tl.CSharp
 mkdir timelines
 ```
 

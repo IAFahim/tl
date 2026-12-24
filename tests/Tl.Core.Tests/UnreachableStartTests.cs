@@ -36,13 +36,13 @@ public sealed unsafe class UnreachableStartTests
 #if TL_CHECKED
         var thrown = Assert.Throws<ArgumentException>(() => world.Tick(players));
         Assert.Contains("cannot reach kind", thrown.Message);
-        Assert.Equal(0, players.CountOf(0));
+        Assert.Equal(0, players.SlotCountOf(0));
 #else
         world.Tick(players);
         Assert.Equal(1L, players.DroppedStarts);
         Assert.True(players.IsPlaying(0, timeline));
         Assert.False(players.IsPlaying(1, timeline));
-        Assert.Equal(0, players.CountOf(1));
+        Assert.Equal(0, players.SlotCountOf(1));
         players.Start(1, timeline);
         world.Tick(players);
         Assert.Equal(2L, players.DroppedStarts);
@@ -74,14 +74,14 @@ public sealed unsafe class UnreachableStartTests
         using var kinds = new KindStore(world, players);
         players.Start(0, world.Find("no such timeline"));
         world.Tick(players);
-        Assert.Equal(0, players.CountOf(0));
+        Assert.Equal(0, players.SlotCountOf(0));
         Assert.Equal(0L, players.DroppedStarts);
         var timeline = FirstTimelineWithKinds(world);
         players.Start(0, 0);
         players.Start(0, timeline);
         world.Tick(players);
         Assert.True(players.IsPlaying(0, timeline));
-        Assert.Equal(1, players.CountOf(0));
+        Assert.Equal(1, players.SlotCountOf(0));
     }
 
     [Fact]
@@ -118,13 +118,13 @@ public sealed unsafe class UnreachableStartTests
             if (pass != 0) players.Restore(checkpoint);
             Assert.Equal(0, players.DroppedStarts);
             world.ApplyRequests(players);
-            Assert.Equal(Math.Min(starts, PlaybackTable.MaxSlots), players.CountOf(0));
-            Assert.Equal(1, players.CountOf(1));
+            Assert.Equal(Math.Min(starts, PlaybackTable.MaxSlots), players.SlotCountOf(0));
+            Assert.Equal(1, players.SlotCountOf(1));
             Assert.Equal(dropped, players.DroppedStarts);
             players.Reset(0);
             players.Start(0, 2);
             world.ApplyRequests(players);
-            Assert.Equal(1, players.CountOf(0));
+            Assert.Equal(1, players.SlotCountOf(0));
             Assert.Equal(dropped, players.DroppedStarts);
         }
     }
@@ -143,7 +143,7 @@ public sealed unsafe class UnreachableStartTests
         players.Start(0, 0);
         players.Start(0, 3);
         world.ApplyRequests(players);
-        Assert.Equal(PlaybackTable.MaxSlots, players.CountOf(0));
+        Assert.Equal(PlaybackTable.MaxSlots, players.SlotCountOf(0));
         Assert.Equal(pending ? 1 : 0, players.DroppedStarts);
         Assert.Equal(pending, players.IsPlaying(0, 1));
         Assert.Equal(!pending, players.IsPlaying(0, 3));

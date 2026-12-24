@@ -183,7 +183,7 @@ public sealed class PrecombineTests
                         h.Int((int)pre[e].Tally);
                         h.Slots(players.View, players, e);
                         var listed = 0;
-                        for (var s = 0; s < players.View.CountOf(e); s++) if (players.View.RunOf(e)[s].Timeline != 0 && KindScore.Listed(players.View.RunOf(e)[s].Flags)) listed++;
+                        for (var s = 0; s < players.View.SlotCountOf(e); s++) if (players.View.RunOf(e)[s].Timeline != 0 && KindScore.Listed(players.View.RunOf(e)[s].Flags)) listed++;
                         most = Math.Max(most, listed);
                     }
                     hashes[step] = h.Value;

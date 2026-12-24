@@ -256,7 +256,7 @@ static unsafe class Program
         var hash = HashOffset;
         for (var entity = 0; entity < entities; entity++)
         {
-            var count = view.CountOf(entity);
+            var count = view.SlotCountOf(entity);
             if (count != active) throw new InvalidOperationException($"Count oracle row={entity}: expected={active}, actual={count}.");
             if ((playing[entity >> 6] & (1ul << (entity & 63))) == 0) throw new InvalidOperationException($"Playing oracle row={entity}.");
             hash = Mix32(hash, (uint)entity);
