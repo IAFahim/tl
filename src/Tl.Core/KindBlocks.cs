@@ -449,7 +449,7 @@ internal unsafe struct KindBlocks
         var cells = stackalloc int[n];
         int count = 0, due = Never;
         var lazy = packed && !Settled && (Sides[w].Fixed & bit) == 0;
-        bool rated = false, edge = false, live = false, back = step < 0, fits = true;
+        bool rated = false, edge = false, live = false, back = step < 0;
         for (var i = 0; i < n; i++)
         {
             var s = slots + i;
@@ -475,9 +475,7 @@ internal unsafe struct KindBlocks
             hot[count] = *s;
             at[count++] = (byte)i;
             rated |= s->Rate != 0 && !PlaybackRules.Once(in *s);
-            var side = (s->Flags & HasSideState) != 0;
-            if (!side && Tls[t].Next == 0) continue;
-            fits &= !side || s->Tick != 0 || (s->Flags & Reverse) != 0 == back;
+            if ((s->Flags & HasSideState) == 0 && Tls[t].Next == 0) continue;
             edge |= s->Tick + 1 >= Tls[t].Duration || s->Tick == 0;
         }
         var kept = edge && !rated ? Histories : 0;
@@ -485,8 +483,8 @@ internal unsafe struct KindBlocks
         var rows = new Quiet<THost> { Host = host, Items = items, Room = kept, At = at };
         var none = default(NoPulseSink);
         PackEdge seen = 0;
-        if (fits) live |= KindRules.TickEntity(in Still, hot, count, ref rows, entity, step, ref none);
-        if (!fits || rows.Count > kept || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
+        live |= KindRules.TickEntity(in Still, hot, count, ref rows, entity, step, ref none);
+        if (rows.Count > kept || !Seats(count, hot, at, n, slots, cells, back, rows.Copies, rows.Samples, ref seen))
         {
             Copy(saved, slots, n);
             return false;
