@@ -887,13 +887,13 @@ namespace Tl.Unity
 
         internal static void Mask(v128 rows, int count, int* on)
         {
-            for (var i = 0; i < count; i += 8)
+            if (IsAvx2Supported)
             {
-                var bits = (int)((i < 64 ? rows.ULong0 : rows.ULong1) >> (i & 63)) & 255;
-                if (IsAvx2Supported) mm256_storeu_si256(on + i, mm256_cvtepi16_epi32(Lanes(bits)));
-                else
-                    for (var j = 0; j < 8; j++) on[i + j] = -(bits >> j & 1);
+                for (var i = 0; i < count; i += 8)
+                    mm256_storeu_si256(on + i, mm256_cvtepi16_epi32(Lanes((int)((i < 64 ? rows.ULong0 : rows.ULong1) >> (i & 63)) & 255)));
+                return;
             }
+            for (var i = 0; i < count; i++) on[i] = -(int)((i < 64 ? rows.ULong0 : rows.ULong1) >> (i & 63) & 1);
         }
     }
 }
