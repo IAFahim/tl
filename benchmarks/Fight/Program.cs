@@ -22,7 +22,7 @@ static int Run(string[] args)
     switch (mode)
     {
         case "verify": return Verify(library, shapes, options, Number("--steps", 1200));
-        case "measure": return Time(library, shapes, options, Number("--runs", 5), Number("--steps", 1200), Number("--warm", 300), Number("--between", 0), Arg("--out", ""), Arg("--json", ""));
+        case "measure": return Time(library, shapes, options, Number("--runs", 5), Number("--steps", 1200), Number("--warm", 300), Number("--between", 0), Number("--pace", 0), Arg("--out", ""), Arg("--json", ""));
         case "export": return Export(library, shapes, options, Arg("--out", "."));
         case "trace": return Trace(library, shapes[0], options, Number("--steps", 600), Number("--show", -1));
         default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, verify, trace and export.");
@@ -58,10 +58,10 @@ static int Verify(Library library, Shape[] shapes, Options options, int steps)
     return failed ? 1 : 0;
 }
 
-static int Time(Library library, Shape[] shapes, Options options, int runs, int steps, int warm, int between, string folder, string json)
+static int Time(Library library, Shape[] shapes, Options options, int runs, int steps, int warm, int between, int pace, string folder, string json)
 {
-    var measure = new Measure(library, options, runs, warm, between);
-    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; without: {options.Left}");
+    var measure = new Measure(library, options, runs, warm, between, pace);
+    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; {(pace == 0 ? "back to back" : pace + " steps a second")}; without: {options.Left}");
     Console.WriteLine($"{Host.Processor}; {Environment.ProcessorCount} processors; {Host.Runtime}; vectors of {Host.VectorBits} bits");
     measure.Warm(Shape.Of("horde"), 3);
     foreach (var shape in shapes)

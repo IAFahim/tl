@@ -58,11 +58,12 @@ static class Stats
     }
 }
 
-sealed class Measure(Library library, Options options, int runs, int warmSteps, int betweenMegabytes)
+sealed class Measure(Library library, Options options, int runs, int warmSteps, int betweenMegabytes, int stepsPerSecond)
 {
     static readonly int[] Tl = [Phase.Send, Phase.Tick, Phase.Systems], Game = [Phase.Decide, Phase.Move];
     readonly long[] _between = new long[betweenMegabytes * (1 << 20) / sizeof(long)];
-    long _sink;
+    readonly long _pace = stepsPerSecond == 0 ? 0 : Stopwatch.Frequency / stepsPerSecond;
+    long _sink, _due;
 
     public void Warm(Shape shape, double seconds)
     {
@@ -83,7 +84,7 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
         var before = GC.GetTotalAllocatedBytes(true);
         for (var s = 0; s < steps; s++)
         {
-            Between();
+            if (into != null) Between();
             world.Run(at);
             if (into == null) continue;
             for (var p = 0; p < Phase.Count; p++) into[s * Phase.Count + p] = at[p + 1] - at[p];
@@ -98,6 +99,10 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
         var sum = 0L;
         for (var i = 0; i < _between.Length; i += 8) sum += _between[i]++;
         _sink += sum;
+        if (_pace == 0) return;
+        var left = _due - Stopwatch.GetTimestamp();
+        if (left > 0) Thread.Sleep(TimeSpan.FromSeconds(left / (double)Stopwatch.Frequency));
+        _due = Math.Max(_due, Stopwatch.GetTimestamp()) + _pace;
     }
 
     Timing[] Time(Shape shape, int steps)
@@ -141,7 +146,7 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
         double fighters = shape.Fighters, live = facts.Average(static f => f.Live), seconds = steps / 60d;
         return new()
         {
-            Shape = shape.Name, Game = shape.Game, Fighters = shape.Fighters, Workers = options.Workers, Runs = runs, Steps = steps, WarmSteps = warmSteps, BetweenMegabytes = betweenMegabytes, Without = options.Left,
+            Shape = shape.Name, Game = shape.Game, Fighters = shape.Fighters, Workers = options.Workers, Runs = runs, Steps = steps, WarmSteps = warmSteps, BetweenMegabytes = betweenMegabytes, StepsPerSecond = stepsPerSecond, Without = options.Left,
             Kinds = totals.Kinds, SlotsPerFighter = totals.Slots, LibraryBytes = library.Bytes.Length, TimelinesPerFighter = live / fighters, MostTimelines = facts.Max(static f => f.MostLive), OverSlots = Share(static f => f.Spilled),
             Starts = Each(static f => f.Starts), Stops = Each(static f => f.Stops), Pauses = Each(static f => f.Pauses), SpeedChanges = Each(static f => f.Speeds), Pulses = Each(static f => f.Pulses),
             Attacks = totals.PerSecond(static t => t.Attacks, seconds, fighters), Hits = totals.PerSecond(static t => t.Hits, seconds, fighters),
