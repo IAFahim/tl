@@ -2256,7 +2256,7 @@ internal static void RunEventRangePlain(Tl.TimelineWorld world, Tl.PlaybackTable
 {
 var __view = world.SystemView; var __pview = players.SystemView;
 var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;
-var __keys = stackalloc ulong[] { 1197982930946161443UL, 1UL, 5754863215074304223UL, 4UL }; var __ear = __eks == null ? -1 : __eks.Listen(__keys, 2, forward);
+var __keys = stackalloc ulong[4]; __keys[0] = 1197982930946161443UL; __keys[1] = 1UL; __keys[2] = 5754863215074304223UL; __keys[3] = 4UL; var __ear = __eks == null ? -1 : __eks.Listen(__keys, 2, forward);
 var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;
 var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;
 for (var __w = __firstWord; __w < __w1; __w++)
@@ -2336,7 +2336,7 @@ internal static void RunEventRangeBound(Tl.TimelineWorld world, Tl.PlaybackTable
 {
 var __view = world.SystemView; var __pview = players.SystemView;
 var __eks = players.Kinds; var __ehs = __eks != null && __eks.HasSamples;
-var __keys = stackalloc ulong[] { 1197982930946161443UL, 1UL, 5754863215074304223UL, 4UL }; var __ear = __eks == null ? -1 : __eks.Listen(__keys, 2, forward);
+var __keys = stackalloc ulong[4]; __keys[0] = 1197982930946161443UL; __keys[1] = 1UL; __keys[2] = 5754863215074304223UL; __keys[3] = 4UL; var __ear = __eks == null ? -1 : __eks.Listen(__keys, 2, forward);
 var __room = stackalloc byte[(__ear < 0 ? 0 : __eks.EarRoom) + 64]; __room += -(long)__room & 63;
 var __pl = __ear < 0 ? players.SystemPlaying : __eks.Playing; var __w1 = __endWord < players.PlayingWords ? __endWord : players.PlayingWords;
 for (var __w = __firstWord; __w < __w1; __w++)
