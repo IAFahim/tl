@@ -13,7 +13,7 @@
   --text: #ece7dd; --dim: #a89d8c; --faint: #958b7b;
   --accent: #e2a13c; --accent-ink: #191613;
   --good: #85b86c; --bad: #e06c60; --warn: #cf9257;
-  --blend: #b18cf0; --steel: #6f97bf; --absent: #34302a;
+  --blend: #b18cf0; --steel: #6f97bf;
   --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
   --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -127,9 +127,6 @@ table.mini th, table.mini td { padding: 4px 8px; }
   padding: 5px 14px; cursor: pointer; font: inherit; }
 .scrub button:hover { border-color: var(--accent); color: var(--accent); }
 .now-state { margin-top: 8px; }
-.mem-map { display: flex; height: 36px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-soft); margin: 8px 0 4px; }
-.mem-map i { display: block; height: 100%; }
-.mem-map-note { font-size: 11px; color: var(--faint); margin: 6px 0 14px; }
 
 footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--faint); font-size: 11.5px;
   border-top: 1px solid var(--line-soft); padding-top: 16px; }
@@ -171,11 +168,11 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--f
       <label for="file-diff-b">After the edit:</label>
       <input type="file" id="file-diff-b" accept=".json,application/json">
     </div>
-    <div id="diff-body"><div class="empty">Choose two outputs of tl --inspect to see what an edit changed in the baked timeline.</div></div>
+    <div id="diff-body"><div class="empty">Choose two outputs of tl --inspect to see how an edit moved the clips.</div></div>
   </section>
 </main>
 <footer>
-  A row is a track, a block is a clip and #0 is the clip's value in the file. Purple is where two clips blend. <a href="https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md">The .tlb format</a>, <a href="https://github.com/IAFahim/tl/blob/main/README.md#get-started">Get started</a>.
+  A row is a track, a block is a clip and #0 is the clip's value in the file. Purple is where two clips blend, and a green diamond is a marker. <a href="https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md">The .tlb format</a>, <a href="https://github.com/IAFahim/tl/blob/main/README.md#get-started">Get started</a>.
 </footer>
 <script>
 "use strict";
@@ -193,18 +190,28 @@ function banner(text, kind) {
 }
 function clearBanners() { $("banners").replaceChildren(); }
 
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const isCount = (v) => Number.isInteger(v) && v >= 0;
+const hasCounts = (o, names) => isObject(o) && names.every((n) => isCount(o[n]));
+const isList = (v, item) => Array.isArray(v) && v.every(item);
+const STEP = ["pair", "track", "trackValue", "first", "second", "windowStart", "windowEnd", "factorStart", "factorSpan"];
+function isInspection(o) {
+  return isObject(o) && hasCounts(o.header, ["formatVersion", "duration"]) &&
+    ["nextId", "channel"].every((n) => o.header[n] === undefined || isCount(o.header[n])) &&
+    isList(o.pairs, (p) => hasCounts(p, ["slotStride"]) && hasCounts(p.pools, ["trackValueBytes", "clipValueBytes"])) &&
+    isList(o.stages, (s) => hasCounts(s, ["start", "end"]) && isList(s.steps, (step) => hasCounts(step, STEP))) &&
+    (o.markers === undefined || isList(o.markers, (m) => hasCounts(m, ["tick", "size"])));
+}
+
 function guard(text) {
   clearBanners();
   let obj;
   try { obj = JSON.parse(text); } catch (e) { banner("This is not valid JSON: " + e.message, "bad"); return null; }
-  if (!obj || typeof obj.header !== "object" || !Array.isArray(obj.pairs) || !Array.isArray(obj.stages)) {
-    banner("This is not the output of tl --inspect.", "bad");
-    return null;
-  }
-  if (![1, 2].includes(obj.schemaVersion)) {
+  if (obj && obj.header && ![1, 2].includes(obj.schemaVersion)) {
     banner("This page reads schemaVersion 1 and 2, not " + JSON.stringify(obj.schemaVersion) + ".", "bad");
     return null;
   }
+  if (!isInspection(obj)) { banner("This is not the output of tl --inspect.", "bad"); return null; }
   return obj;
 }
 
@@ -260,58 +267,6 @@ function tab(name) {
 $("tab-static").onclick = () => tab("static");
 $("tab-diff").onclick = () => tab("diff");
 
-const align16 = (n) => (n + 15) & ~15;
-function tlb1Layout(o) {
-  const stepTotal = o.stages.reduce((a, s) => a + s.steps.length, 0);
-  const pairOff = o.header.formatVersion >= 6 ? 80 : 64;
-  const stageOff = pairOff + 48 * o.pairs.length;
-  const stepsStart = stageOff + 16 * o.stages.length;
-  const stepsEnd = stepsStart + 8 * stepTotal;
-  const poolOff = align16(stepsEnd);
-  let cursor = poolOff;
-  const pools = [];
-  o.pairs.forEach((p, i) => {
-    const trackStart = cursor;
-    const clipStart = align16(trackStart + p.pools.trackValueBytes);
-    const clipEnd = clipStart + p.pools.clipValueBytes;
-    pools.push({ pair: i, trackStart, clipStart, clipEnd });
-    cursor = align16(clipEnd);
-  });
-  const frameOff = align16(cursor);
-  return { stepTotal, pairOff, stageOff, stepsStart, stepsEnd, poolOff, pools, frameOff,
-    hotLength: frameOff + 24 * stepTotal };
-}
-
-function memMapHtml(o) {
-  const L = tlb1Layout(o);
-  const segs = [
-    { name: "header (" + L.pairOff + " B)", start: 0, end: L.pairOff, color: "#6f97bf" },
-    { name: "pair table · " + o.pairs.length + " × 48 B", start: L.pairOff, end: L.stageOff, color: "#e2a13c" },
-    { name: "stage table · " + o.stages.length + " × 16 B", start: L.stageOff, end: L.stepsStart, color: "#85b86c" },
-    { name: "program steps · " + L.stepTotal + " × 8 B", start: L.stepsStart, end: L.stepsEnd, color: "#b18cf0" },
-  ];
-  if (L.poolOff > L.stepsEnd) segs.push({ name: "alignment", start: L.stepsEnd, end: L.poolOff, color: "#34302a" });
-  for (const p of L.pools) {
-    segs.push({ name: "pool " + p.pair + " track values", start: p.trackStart, end: p.clipStart, color: "#cf9257" });
-    segs.push({ name: "pool " + p.pair + " clip values", start: p.clipStart, end: p.clipEnd, color: "#9c6b3f" });
-  }
-  const poolEnd = L.pools.length ? L.pools[L.pools.length - 1].clipEnd : L.poolOff;
-  if (L.frameOff > poolEnd) segs.push({ name: "alignment", start: poolEnd, end: L.frameOff, color: "#34302a" });
-  segs.push({ name: "slot rows · " + L.stepTotal + " × 24 B", start: L.frameOff, end: L.hotLength, color: "#a89d8c" });
-  const total = L.hotLength;
-  let html = '<div class="mem-map">';
-  for (const s of segs)
-    html += '<i style="width:' + ((s.end - s.start) / total * 100).toFixed(2) + "%;background:" + s.color +
-      '" title="' + esc(s.name) + " · [" + s.start + ", " + s.end + ") · " + (s.end - s.start) + ' B"></i>';
-  html += "</div>";
-  html += '<table class="mini"><tr><th>section</th><th class="num">start</th><th class="num">end</th><th class="num">bytes</th></tr>';
-  for (const s of segs)
-    html += "<tr><td>" + esc(s.name) + '</td><td class="num">' + s.start + '</td><td class="num">' + s.end +
-      '</td><td class="num">' + (s.end - s.start) + "</td></tr>";
-  html += '</table><div class="mem-map-note">[0, ' + L.hotLength + ") is the part read during play. Text, markers and names come after it and are not in this map.</div>";
-  return html;
-}
-
 function stageOf(o, t) { for (const s of o.stages) if (t < s.end) return s; return null; }
 function factorOf(s, t) {
   if (!s.factorSpan) return null;
@@ -328,6 +283,11 @@ function scrubTick() {
   else stopScrub();
   updateNow();
 }
+function endOf(h) {
+  if (h.looping) return "starts again";
+  if (h.hold) return "stays on the last tick";
+  return h.nextId ? "plays timeline " + h.nextId : "ends";
+}
 function nowStateInner(o, t) {
   const st = stageOf(o, t);
   const dur = Math.max(1, o.header.duration);
@@ -336,7 +296,7 @@ function nowStateInner(o, t) {
   const act = st.steps.filter((s) => s.windowStart <= t && t < s.windowEnd);
   html += '<span class="chip"><i>stage</i>[' + st.start + ", " + st.end + ')</span>' +
     '<span class="chip"><i>active</i>' + act.length + "/" + st.steps.length + " steps</span>" +
-    '<span class="chip"><i>motion</i>' + (o.header.looping ? "looping — wraps" : "finite — clamps") + "</span></div>";
+    '<span class="chip"><i>after the last tick</i>' + endOf(o.header) + "</span></div>";
   html += '<table class="mini"><tr><th>lane</th><th class="num">trackValue</th><th class="num">value</th>' +
     '<th class="num">factor</th><th class="num">window pos</th><th>flags</th></tr>';
   for (const s of act) {
@@ -350,7 +310,9 @@ function nowStateInner(o, t) {
       (f === null ? "—" : f.toFixed(3)) + '</td><td class="num">' + (t - s.windowStart) + "/" + (s.windowEnd - s.windowStart) +
       "</td><td>" + (flags.join(" ") || "—") + "</td></tr>";
   }
-  if (!act.length) html += '<tr><td colspan="6">no active window — nothing executes this tick</td></tr>';
+  for (const m of (o.markers || []).filter((m) => m.tick === t))
+    html += '<tr><td colspan="6">marker · ' + esc(m.key) + "</td></tr>";
+  if (!act.length) html += '<tr><td colspan="6">no clip on this tick</td></tr>';
   html += "</table>";
   return html;
 }
@@ -399,6 +361,7 @@ function renderStaticDoc() {
     ["file", staticDoc.name], ["ticks", o.header.duration], ["loops", o.header.looping ? "yes" : "no"],
     ["tracks", lanes(steps).length], ["format", "TLB1 v" + o.header.formatVersion],
     ["pairs", o.pairs.length], ["stages", o.stages.length], ["steps", steps.length],
+    ["markers", (o.markers || []).length],
   ];
   html += chipRow(chips);
   html += '<div id="svg-wrap">' + timelineSvg(o, steps, Math.min(scrub.t, Math.max(1, o.header.duration) - 1)) + "</div>";
@@ -409,7 +372,7 @@ function renderStaticDoc() {
     '<span class="mono-dim">what tl hands to your code on this tick</span></div>';
   html += '<div class="now-state" id="now-state">' + nowStateInner(o, Math.min(scrub.t, Math.max(1, o.header.duration) - 1)) + "</div>";
   html += '<table><tr><th>pair of track and clip type</th><th class="num">key</th><th class="num">layout</th><th class="num">slotStride</th>' +
-    '<th class="num">track value bytes</th><th class="num">clip value bytes</th></tr>';
+    '<th class="num">bytes per track value</th><th class="num">bytes per clip value</th></tr>';
   o.pairs.forEach((p, i) => {
     html += '<tr><td>' + i + '</td><td class="num">' + esc(p.key) + '</td><td class="num">' + esc(p.layout) +
       '</td><td class="num">' + p.slotStride + '</td><td class="num">' + p.pools.trackValueBytes +
@@ -423,8 +386,6 @@ function renderStaticDoc() {
       '</td><td class="num">' + (s.end - s.start) + '</td><td class="num">' + s.steps.length + "</td></tr>";
   });
   html += "</table>";
-  html += '<div class="section-label">Bytes in the .tlb file</div>';
-  html += memMapHtml(o);
   html += '<details class="step-table"><summary>all ' + steps.length + " steps — every field</summary>" +
     '<table><tr><th>stage</th><th class="num">pair</th><th class="num">track</th><th class="num">trackValue</th>' +
     '<th class="num">first</th><th class="num">second</th><th class="num">window</th><th class="num">factor</th></tr>';
@@ -438,7 +399,6 @@ function renderStaticDoc() {
   body.innerHTML = html;
   bindViewToggles(body);
   bindScrub();
- 
 }
 
 function lanes(steps) {
@@ -501,19 +461,14 @@ function timelineSvg(o, steps, nowT) {
   }
   for (const c of clips.filter((s) => s.second !== 65535 && s.second !== undefined)) {
     const g = clipShape(c);
-    svg += '<rect x="' + g.cx + '" y="' + g.y + '" width="' + g.cw + '" height="' + g.h + '" rx="3" fill="#46688c" opacity="0.95"><title>' + esc(g.tip) + "</title></rect>";
-    const lx = c.factorSpan ? g.fx : g.cx;
-    svg += '<text x="' + (lx + 5) + '" y="' + (g.y + 12) + '" font-size="10" fill="#ece7dd" font-family="inherit">#' + c.first + "→" + c.second + "</text>";
+    svg += '<rect x="' + g.fx + '" y="' + g.y + '" width="' + g.fw + '" height="' + g.h + '" rx="3" fill="#b18cf0"><title>' + esc(g.tip) + "</title></rect>";
+    svg += '<text x="' + (g.fx + 5) + '" y="' + (g.y + 12) + '" font-size="10" fill="#191613" font-family="inherit">#' + c.first + "→" + c.second + "</text>";
   }
-  for (const c of clips.filter((s) => s.factorSpan)) {
-    const g = clipShape(c);
-    svg += '<rect x="' + g.fx + '" y="' + g.y + '" width="' + g.fw + '" height="' + g.h + '" rx="3" fill="#b18cf0" opacity="0.8"><title>' +
-      esc("blend factor window · " + g.tip) + "</title></rect>";
-  }
+  for (const m of o.markers || [])
+    svg += '<path d="M' + x(m.tick) + " " + (H - 12) + 'l5 5l-5 5l-5 -5z" fill="#85b86c"><title>' + esc("marker " + m.key + " · tick " + m.tick) + "</title></path>";
   if (nowT !== undefined) {
     svg += '<line x1="' + x(nowT) + '" y1="' + (headH - 14) + '" x2="' + x(nowT) + '" y2="' + (H - 6) +
       '" stroke="#e2a13c" stroke-width="2"/>';
-    svg += '<text x="' + x(nowT) + '" y="' + (H - 10) + '" fill="#e2a13c" font-size="10" text-anchor="middle" font-family="inherit">t' + nowT + "</text>";
   }
   svg += "</svg>";
   return svg;
@@ -543,6 +498,9 @@ function renderDiff() {
   cmp("formatVersion", a.header.formatVersion, b.header.formatVersion);
   cmp("duration", a.header.duration, b.header.duration);
   cmp("looping", a.header.looping, b.header.looping);
+  cmp("hold", a.header.hold, b.header.hold);
+  cmp("nextId", a.header.nextId, b.header.nextId);
+  cmp("channel", a.header.channel, b.header.channel);
   const pa = new Map(a.pairs.map((p) => [p.key, p])), pb = new Map(b.pairs.map((p) => [p.key, p]));
   for (const k of [...pa.keys()].filter((k) => !pb.has(k))) lines.push(["del", "pair " + k + " removed"]);
   for (const k of [...pb.keys()].filter((k) => !pa.has(k))) lines.push(["add", "pair " + k + " added"]);
@@ -574,7 +532,13 @@ function renderDiff() {
     for (const [k, s] of rem) lines.push(["del", "  - pair " + s.pair + " track " + s.track + " window [" + s.windowStart + "," + s.windowEnd + ") first " + s.first + " second " + s.second + " factor [" + s.factorStart + "+" + s.factorSpan + ")"]);
     for (const [k, s] of add) lines.push(["add", "  + pair " + s.pair + " track " + s.track + " window [" + s.windowStart + "," + s.windowEnd + ") first " + s.first + " second " + s.second + " factor [" + s.factorStart + "+" + s.factorSpan + ")"]);
   }
-  if (!lines.length) lines.push(["ctx", "no difference"]);
+  for (const name of ["markers", "texts"]) {
+    const x = (a[name] || []).map((v) => JSON.stringify(v)), y = (b[name] || []).map((v) => JSON.stringify(v));
+    for (const v of x.filter((v) => !y.includes(v))) lines.push(["del", "- " + name + " " + v]);
+    for (const v of y.filter((v) => !x.includes(v))) lines.push(["add", "+ " + name + " " + v]);
+  }
+  if (!lines.length) lines.push(["ctx", "The timing is the same."]);
+  lines.push(["ctx", "The values inside clips are not part of this output, so a change to one doesn't show here."]);
   const stepsA = a.stages.flatMap((s) => s.steps), stepsB = b.stages.flatMap((s) => s.steps);
   html += chipRow([["before", diffA.name], ["after", diffB.name],
     ["stages", a.stages.length + " -> " + b.stages.length], ["steps", stepsA.length + " -> " + stepsB.length]]);
