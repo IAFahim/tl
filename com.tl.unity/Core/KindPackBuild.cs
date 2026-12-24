@@ -719,6 +719,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         }
         Bind(p);
         BindEars(p);
+        p->Size = 2 * Pop(p->Held) + 4 * p->Floats;
         return p;
     }
 
@@ -755,9 +756,12 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 if (plan.Index >= 0) p->Fields[at - 1].Ref[plan.Index] = plan.Ref;
             }
             for (var i = 0; i < kind->Marks; i++) kind->Lanes |= 1ul << (ushort)kind->Mark[i] / 64;
+            var lifts = 0ul;
             for (var i = kind->First; i < at; i++)
-                if (p->Fields[i].Op == PackOp.Float) kind->Lanes |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
+                if (p->Fields[i].Op == PackOp.Float) lifts |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
                 else for (var r = 0; r < p->Fields[i].Count; r++) kind->Lanes |= 1ul << p->Fields[i].Ref[r] / 64;
+            p->Held |= kind->Lanes;
+            kind->Lanes |= lifts;
         }
         _fields.Count = 0;
     }

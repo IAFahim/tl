@@ -17,13 +17,16 @@ namespace Tl.Unity
     internal unsafe struct ChunkHost : global::Tl.IPackHost
     {
         [NativeDisableUnsafePtrRestriction] internal KindCursor* Cursor;
+        [NativeDisableUnsafePtrRestriction] internal BufferAccessor<Playback>* Playbacks;
         internal int First;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public global::Tl.Playback* SlotsOf(int row) => (global::Tl.Playback*)Cursor->Playbacks[row - First].GetUnsafeReadOnlyPtr();
+        public global::Tl.Playback* SlotsOf(int row) => (global::Tl.Playback*)(*Playbacks)[row - First].GetUnsafeReadOnlyPtr();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int CountOf(int row) => Cursor->Playbacks[row - First].Length;
+        public int CountOf(int row) => (*Playbacks)[row - First].Length;
+
+        public bool Phases => true;
 
         public bool Speaks(int row, ulong kinds) => kinds != 0 && Cursor->IsClosed(row - First);
         public bool Bounds(int row) => false;
@@ -139,15 +142,17 @@ namespace Tl.Unity
         void Vacate(int seat)
         {
             Seats[seat] = default;
-            for (var w = 2 * seat; Blocks.Chunks != null && w < 2 * seat + 2; w++)
-            {
-                KindDense.Free(Blocks.Chunks[w].Due);
-                KindDense.Free(Blocks.Chunks[w].Window);
-                KindDense.Free(Blocks.Sides[w].Below);
-                Blocks.Chunks[w] = default;
-                Blocks.Sides[w] = default;
-                Blocks.Forget(w);
-            }
+            for (var w = 2 * seat; Blocks.Chunks != null && w < 2 * seat + 2; w++) Empty(w);
+        }
+
+        void Empty(int word)
+        {
+            KindDense.Free(Blocks.Chunks[word].Due);
+            KindDense.Free(Blocks.Chunks[word].Window);
+            KindDense.Free(Blocks.Sides[word].Below);
+            Blocks.Chunks[word] = default;
+            Blocks.Sides[word] = default;
+            Blocks.Forget(word);
         }
 
         readonly int Held => math.min(_count, _capacity);
@@ -216,7 +221,18 @@ namespace Tl.Unity
         internal readonly ushort PhaseOf(int row, int slot, global::Tl.Playback* s)
             => (ushort)(Blocks.CellOf(row, slot) - Pack.First[(s->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? s->Timeline - 1 + Pack.Timelines : s->Timeline - 1]);
 
-        internal void Refill(int seat) => Blocks.Refill(default(ChunkHost), 2 * seat, 2 * seat + 2);
+        internal void Refill(int seat, ChunkHost host) => Blocks.Refill(host, 2 * seat, 2 * seat + 2);
+
+        internal void Fit(int seat, int count)
+        {
+            for (var word = 2 * seat; word < 2 * seat + 2; word++, count -= 64)
+            {
+                var lanes = math.clamp(count, 0, 64) + 7 & ~7;
+                if (Blocks.Chunks[word].Lanes == lanes) continue;
+                Empty(word);
+                Blocks.Chunks[word].Lanes = (ushort)lanes;
+            }
+        }
 
         internal readonly int Find(in ArchetypeChunk chunk, in TimelineDenseChunk info)
             => info.Pool == Pool && info.Block < _capacity && Seats[info.Block].Taken && Seats[info.Block].Chunk.Equals(chunk) ? info.Block : -1;
@@ -287,7 +303,7 @@ namespace Tl.Unity
             rows.Back = Back;
             rows.Walks = Walks;
             var seat = World->Find(in chunk, chunk.GetChunkComponentData(ref handle));
-            if (seat >= 0 && World->Seats[seat].Holds(in chunk) && World->Seats[seat].PlaybackVersion == chunk.GetChangeVersion(ref playbacks))
+            if (seat >= 0 && World->Seats[seat].Holds(in chunk) && World->Seats[seat].PlaybackVersion == chunk.GetChangeVersion(ref playbacks) && World->Blocks.Reads(2 * seat) && World->Blocks.Reads(2 * seat + 1))
             {
                 rows.Word = 2 * seat;
                 rows.Rows0 = World->Blocks.Packed[rows.Word];
@@ -390,7 +406,7 @@ namespace Tl.Unity
             return true;
         }
 
-        readonly bool Ready(int word) => Word >= 0 && World->Blocks.Leads(Word + word);
+        readonly bool Ready(int word) => Word >= 0 && World->Blocks.Lends(Word + word);
 
         public int Room => World->Pack.Record * ((Rows0 == 0 || Ready(0) ? 0 : 1) + (Rows1 == 0 || Ready(1) ? 0 : 1)) + 64;
 
@@ -423,7 +439,7 @@ namespace Tl.Unity
                         if (global::Tl.KindBlocks.Shows(slots + i))
                             starts[64 * i + row] = World->Pack.PlaceOf(slots[i].Timeline - 1, (slots[i].Flags & global::Tl.PlaybackFlags.Reverse) != 0, Space->TickAt(slots + i, Clock));
                 }
-                World->Pack.Gather(starts, widest, room, rows, ~0ul, true);
+                World->Pack.Gather(starts, widest, 64, room, rows, ~0ul, true);
                 if (word == 0) Record0 = room;
                 else Record1 = room;
                 room += World->Pack.Record;

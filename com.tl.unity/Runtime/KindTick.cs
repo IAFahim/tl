@@ -650,7 +650,9 @@ namespace Tl.Unity
                 if (((rows0 & ~enabled.ULong0) | (rows1 & ~enabled.ULong1)) != 0) return false;
             }
             if (Pack->Sweep) seat->Seen = DenseTo;
-            Pack->Refill(at);
+            if (Pack->Blocks.Rests(word) && Pack->Blocks.Rests(word + 1)) return true;
+            var slots = chunk.GetBufferAccessorRO(ref PlaybackHandle);
+            Pack->Refill(at, new ChunkHost { Playbacks = &slots, First = at << 7 });
             return true;
         }
 
@@ -729,6 +731,7 @@ namespace Tl.Unity
             if (ready && seat < 0 && (tries.ULong0 | tries.ULong1) != 0) seat = Pack->Take(in chunk, out chunk.GetChunkComponentDataRW(ref DenseChunkHandle));
             if (seat >= 0)
             {
+                if (!known) Pack->Fit(seat, count);
                 ref var blocks = ref Pack->Blocks;
                 var at = 2 * seat;
                 for (var word = 0; word < 2; word++)
@@ -745,7 +748,7 @@ namespace Tl.Unity
                 kept->Reach = ctx.Reach;
                 kept->OrderVersion = chunk.GetOrderVersion();
                 kept->PlaybackVersion = chunk.GetChangeVersion(ref PlaybackHandle);
-                Pack->Refill(seat);
+                Pack->Refill(seat, Host(ref ctx, seat));
             }
             for (var word = 0; word < 2; word++)
                 for (var bits = word == 0 ? plays.ULong0 & ~done.ULong0 : plays.ULong1 & ~done.ULong1; bits != 0; bits &= bits - 1)
@@ -828,7 +831,7 @@ namespace Tl.Unity
                     global::Tl.KindRules.Speak(in tables, ref ctx, row, i, ref slots[i], StepDir, 0, ~0ul, cold ? 0ul : tables.FastPulseMask, ref sink);
         }
 
-        ChunkHost Host(ref KindCursor ctx, int seat) => new ChunkHost { Cursor = (KindCursor*)UnsafeUtility.AddressOf(ref ctx), First = seat << 7 };
+        ChunkHost Host(ref KindCursor ctx, int seat) => new ChunkHost { Cursor = (KindCursor*)UnsafeUtility.AddressOf(ref ctx), Playbacks = (BufferAccessor<Playback>*)UnsafeUtility.AddressOf(ref ctx.Playbacks), First = seat << 7 };
 
         void Leave(ref KindCursor ctx, int seat, int row)
         {

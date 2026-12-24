@@ -98,6 +98,6 @@ internal unsafe partial struct KindPackBuild
         p->EarBit = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
         p->Hears = EarCount;
         for (var i = 0; i < _plans.Count; i++)
-            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side]) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At));
+            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side], p->Held) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At), p->Held | 1ul << _plans[i].Ref / 64);
     }
 }

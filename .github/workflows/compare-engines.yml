@@ -19,6 +19,7 @@ jobs:
           TL_COMPARE_BASE: 635e115a1a2222099c1f8c20242302a942488443
           TL_COMPARE_WORKERS: 1
           TL_COMPARE_RUNS: 2
+          TL_COMPARE_ROWS: 1000,10000
           TL_COMPARE_ACTIVE: 4,100
       - uses: actions/upload-artifact@v7
         if: always()

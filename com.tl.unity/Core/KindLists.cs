@@ -8,6 +8,7 @@ public unsafe struct KindLists
 {
     internal const int Values = 1, Cues = 2, Pulses = 4;
     internal byte* Cells;
+    internal int Lanes;
     internal KindPack* Pack;
     internal int* At;
     internal byte* Data;
@@ -29,7 +30,7 @@ public unsafe struct KindLists
     public readonly ushort TickOf(int lane, int slot) => Ticks[Place(lane, slot)];
 
     [MethodImpl(Inline)]
-    readonly int Place(int lane, int slot) => Pack->PlaceOf(Pack->Wide ? ((int*)Cells)[slot * 64 + lane] : ((ushort*)Cells)[slot * 64 + lane]);
+    readonly int Place(int lane, int slot) => Pack->PlaceOf(Pack->Wide ? ((int*)Cells)[slot * Lanes + lane] : ((ushort*)Cells)[slot * Lanes + lane]);
 }
 
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -96,7 +97,8 @@ public sealed unsafe partial class KindStore
         var list = _b.Pack->Lists[Listing(kind, side)];
         var c = _b.Chunks + word;
         var d = _b.Sides + word;
-        list.Cells = level == 0 ? c->Cells : DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (nint)(level - 1) * c->Columns * (_b.Pack->Wide ? 256 : 128);
+        list.Cells = level == 0 ? c->Cells : DeepRows(word) == 0 || level > d->Depth ? null : d->Below + (nint)(level - 1) * c->Columns * c->Lanes * (_b.Pack->Wide ? 4 : 2);
+        list.Lanes = c->Lanes;
         list.Pack = _b.Pack;
         list.Ticks = _b.Pack->Ticks;
         return list;

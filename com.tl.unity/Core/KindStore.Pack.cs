@@ -426,6 +426,8 @@ public sealed unsafe partial class KindStore
             store._players.ClearSlot(row, slot);
         }
 
+        public bool Phases => false;
+
         public void Turn(int row) => store._players.Turn(row);
 
         public KindCrossing* Copies(int row, out int samples)
