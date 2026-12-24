@@ -21,8 +21,9 @@ static int Run(string[] args)
     switch (mode)
     {
         case "verify": return Verify(library, shapes, options, Number("--steps", 1200));
+        case "measure": return Time(library, shapes, options, Number("--runs", 5), Number("--steps", 1200), Number("--warm", 300), Number("--between", 0), Arg("--out", ""), Arg("--json", ""));
         case "trace": return Trace(library, shapes[0], options, Number("--steps", 600), Number("--show", -1));
-        default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, verify, census and trace.");
+        default: throw new ArgumentException($"No mode '{mode}'. The modes are measure, verify and trace.");
     }
 
     string Arg(string name, string fallback)
@@ -53,6 +54,21 @@ static int Verify(Library library, Shape[] shapes, Options options, int steps)
         Console.WriteLine($"verify shape={shape.Name} steps={world.Step} workers={options.Workers} hash={world.Hash():X16} dropped={world.Dropped} full={world.Full} {(diff == null ? "same" : "DIFFERENT: " + diff)}");
     }
     return failed ? 1 : 0;
+}
+
+static int Time(Library library, Shape[] shapes, Options options, int runs, int steps, int warm, int between, string folder, string json)
+{
+    var measure = new Measure(library, options, runs, warm, between);
+    Console.WriteLine($"{Result.Name} version; {library.Bytes.Length} byte library; {options.Workers} workers; {runs} runs of {steps} steps after {warm} warm-up steps; {between} MB touched between steps; without: {options.Left}");
+    Console.WriteLine($"{Host.Processor}; {Environment.ProcessorCount} processors; {Host.Runtime}; vectors of {Host.VectorBits} bits");
+    measure.Warm(Shape.Of("horde"), 3);
+    foreach (var shape in shapes)
+    {
+        var result = measure.Report(shape, steps, folder.Length == 0 ? null : folder);
+        Console.WriteLine(result.ToText());
+        if (json.Length != 0) File.AppendAllText(json, result.ToJson() + "\n");
+    }
+    return 0;
 }
 
 static int Trace(Library library, Shape shape, Options options, int steps, int show)

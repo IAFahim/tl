@@ -35,7 +35,7 @@ unsafe struct Columns : IRows
 
 sealed unsafe class FightWorld : IDisposable
 {
-    const int SlotsPerFighter = 8, OrdersPerFighter = 32;
+    const int OrdersPerFighter = 32;
 
     public readonly int Fighters;
     public readonly TimelineWorld World;
@@ -53,7 +53,8 @@ sealed unsafe class FightWorld : IDisposable
     Events<Openings> _windows;
 #endif
 
-    public int Step { get; private set; }
+    public int Step { get; set; }
+    public IReadOnlyList<nint> Blocks => _blocks;
     public ReadOnlySpan<Order> LastOrders => new(_orders.Items, _orders.Count);
     public ref readonly Tally Tally => ref _brain.Tally;
     public long Dropped => Players.DroppedStarts + Kinds.DroppedPulses;
@@ -63,7 +64,7 @@ sealed unsafe class FightWorld : IDisposable
     {
         Fighters = shape.Fighters;
         World = new(library.Bytes);
-        Players = new(Fighters, SlotsPerFighter);
+        Players = new(Fighters, shape.Slots);
         Kinds = new(World, Players) { DenseEnabled = !options.Exact };
         _harm = HarmKind.Pulses(Kinds);
         _workers = options.Workers > 1 ? new(options.Workers) : null;
