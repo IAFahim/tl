@@ -329,9 +329,10 @@ Kind entry (40 bytes): `NameOffset u32`, `NameLength u32` (into strings),
 none), `GroupCapacity u32`.
 
 Feeder entry (32 bytes): `Kind u16`, `Trigger u8` (`0` Span, `1` Start, `2` End,
-`3` Marker), `Ordinal u8`, `u32` zero, `SourceKey u64` (the pair key of the
-consumer's track and clip types, or the marker type key), `ConsumerOffset u32`,
-`ConsumerLength u32`, `MethodOffset u32`, `MethodLength u32`.
+`3` Marker), `Ordinal u8`, `Layout u32` (the field fingerprint of the marker
+struct, see `docs/tlb1-layout.md`; zero for the other triggers), `SourceKey u64`
+(the pair key of the consumer's track and clip types, or the marker type key),
+`ConsumerOffset u32`, `ConsumerLength u32`, `MethodOffset u32`, `MethodLength u32`.
 
 Timeline entry (48 bytes; all zero when the timeline reaches no kind):
 

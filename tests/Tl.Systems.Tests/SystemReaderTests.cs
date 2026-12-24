@@ -140,6 +140,17 @@ public sealed class SystemReaderTests
         Code(read.Diagnostics, "TLGEN95");
     }
 
+    [Theory]
+    [InlineData("public static void Fold(in Frame<T1, C1> frame, out float lift) { lift = 0; } public static void ExecuteActive(in Frame<T1, C1> frame, in float lift, ref ColA a) { }", 1)]
+    [InlineData("public static void ExecuteActive(in Frame<T1, C1> frame, ref ColA a) { }", 1)]
+    [InlineData("public static void Help(in Frame<T1, C1> frame) { }", 0)]
+    [InlineData("public static void ExecuteActive(in Frame<T1, C1> frame, ref Events<ColA> a) { }", 0)]
+    public void AConsumerNothingCallsWarnsTlgen98(string body, int warnings)
+    {
+        var read = Read(Prelude + "public readonly struct C : ITrack<T1, C1> { " + body + " }");
+        Assert.Equal(warnings, read.Diagnostics.Count(static d => d.Code == "TLGEN98" && d.Message.StartsWith("Consumer 'global::C' never runs", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void FitsNothingWarnsTlgen98()
     {

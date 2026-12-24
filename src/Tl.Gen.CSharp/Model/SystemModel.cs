@@ -120,6 +120,7 @@ internal sealed record SystemConsumer(
 {
     public IReadOnlyList<FeederDecl> Feeders { get; init; } = [];
     public bool ClipBlendable { get; init; }
+    public ulong Layout { get; init; }
 }
 
 internal sealed record SystemAssignment(

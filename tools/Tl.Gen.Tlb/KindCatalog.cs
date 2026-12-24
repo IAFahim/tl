@@ -14,7 +14,7 @@ internal sealed record KindInfo(string Name, string FullName, Type Value, int Va
     public int EntryBytes => KindCatalog.EntryBytes(Accepts, ValueBytes);
 }
 
-internal sealed record FeederInfo(int Kind, FeederTrigger Trigger, string Consumer, string Method, ulong SourceKey, byte Ordinal);
+internal sealed record FeederInfo(int Kind, FeederTrigger Trigger, string Consumer, string Method, ulong SourceKey, byte Ordinal, uint Layout = 0);
 
 internal sealed class KindCatalog
 {
@@ -74,7 +74,7 @@ internal sealed class KindCatalog
         foreach (var g in catalog.Kinds.Where(k => k.Group != null).Select(k => k.Group!).Distinct(StringComparer.Ordinal))
             if (catalog.Kinds.Any(k => k.Name == g)) throw Bad($"kind group '{g}' has the same name as a kind.");
 
-        var found = new List<(int Kind, FeederTrigger Trigger, string Consumer, string Method, ulong Key)>();
+        var found = new List<(int Kind, FeederTrigger Trigger, string Consumer, string Method, ulong Key, uint Layout)>();
         foreach (var type in types)
         {
             var (track, marker) = Sources(type);
@@ -107,7 +107,7 @@ internal sealed class KindCatalog
                         if (track == null) throw Bad($"{where}: [{Short(name)}] needs a consumer that implements ITrack<TTrack, TClip>.");
                         key = PairKey(track.Value.Track, track.Value.Clip);
                     }
-                    found.Add((kind, trigger, type.FullName!, method.Name, key));
+                    found.Add((kind, trigger, type.FullName!, method.Name, key, trigger == FeederTrigger.Marker ? TlbLayouting.Of(marker!) : 0));
                 }
         }
         foreach (var group in found.GroupBy(f => f.Kind).OrderBy(g => g.Key))
@@ -116,7 +116,7 @@ internal sealed class KindCatalog
             foreach (var f in group.OrderBy(f => f.Consumer, StringComparer.Ordinal).ThenBy(f => f.Method, StringComparer.Ordinal))
             {
                 if (ordinal > byte.MaxValue) throw Bad($"kind '{catalog.Kinds[f.Kind].Name}': more than 256 feeders.");
-                catalog.Feeders.Add(new FeederInfo(f.Kind, f.Trigger, f.Consumer, f.Method, f.Key, (byte)ordinal++));
+                catalog.Feeders.Add(new FeederInfo(f.Kind, f.Trigger, f.Consumer, f.Method, f.Key, (byte)ordinal++, f.Layout));
             }
         }
         return catalog;

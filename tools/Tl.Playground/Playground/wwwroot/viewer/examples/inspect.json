@@ -12,7 +12,7 @@
   "pairs": [
     {
       "key": "0x955af4d66a0d40a1",
-      "layout": "0x0000000000000000",
+      "layout": "0xf7e61bdffd3d0562",
       "slotStride": 24,
       "pools": {
         "trackValueBytes": 4,

@@ -8,6 +8,7 @@ namespace TlSystems
 internal sealed class TlCompiled_Kinds { }
 internal static unsafe class TlSystem_Kinds_global__KindGame_Movement
 {
+internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = new (ulong, ulong, int, int, string, string)[] { (13549270800185741411UL, 7002029791269941243UL, sizeof(global::KindGame.ChillTrack), sizeof(global::KindGame.ChillClip), "KindGame.ChillTrack", "KindGame.ChillClip"), (13756092712169899253UL, 3903301657UL, 0, 0, "KindGame.StepMarker", ""), (14068976065496153043UL, 14543757462694588411UL, sizeof(global::KindGame.ArcTrack), sizeof(global::KindGame.ArcClip), "KindGame.ArcTrack", "KindGame.ArcClip"), (14738931399888711613UL, 16764552964031967227UL, sizeof(global::KindGame.StatTrack), sizeof(global::KindGame.StatClip), "KindGame.StatTrack", "KindGame.StatClip"), (2290808817844024295UL, 16388435007109656571UL, sizeof(global::KindGame.WalkTrack), sizeof(global::KindGame.WalkClip), "KindGame.WalkTrack", "KindGame.WalkClip"), (9471004114350699255UL, 16715528978954776571UL, sizeof(global::KindGame.FlameTrack), sizeof(global::KindGame.FlameClip), "KindGame.FlameTrack", "KindGame.FlameClip") };
 internal static void Frame_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.StatTrack track, out global::KindGame.StatClip clip, out Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip> frame)
 {
 track = *(global::KindGame.StatTrack*)trackPtr;
@@ -2176,6 +2177,7 @@ public void Add(ref Tl.KindBuild __b)
 }
 internal static unsafe class TlSystem_Kinds_global__KindGame_Vitals
 {
+internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = new (ulong, ulong, int, int, string, string)[] { (12035272218298781967UL, 7002029791269941243UL, sizeof(global::KindGame.HitTrack), sizeof(global::KindGame.HitClip), "KindGame.HitTrack", "KindGame.HitClip") };
 internal static void Frame_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::KindGame.HitTrack track, out global::KindGame.HitClip clip, out Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> frame)
 {
 track = *(global::KindGame.HitTrack*)trackPtr;
@@ -2843,6 +2845,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+world.Expect(TlSystems.TlSystem_Kinds_global__KindGame_Movement.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::KindGame.Motion>(); if (this.WalkStat.IsEmpty) this.WalkStat = __bind.Column<global::KindGame.WalkStat>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::KindGame.JumpPower>(); if (this.Stamina.IsEmpty) this.Stamina = __bind.Column<global::KindGame.Stamina>(); if (this.Heat.IsEmpty) this.Heat = __bind.Column<global::KindGame.Heat>(); }
 int __len = players.EntityCapacity;
@@ -2883,6 +2886,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Kinds_global__Kin
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+world.Expect(TlSystems.TlSystem_Kinds_global__KindGame_Movement.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Motion.IsEmpty) this.Motion = __bind.Column<global::KindGame.Motion>(); if (this.WalkStat.IsEmpty) this.WalkStat = __bind.Column<global::KindGame.WalkStat>(); if (this.JumpPower.IsEmpty) this.JumpPower = __bind.Column<global::KindGame.JumpPower>(); if (this.Stamina.IsEmpty) this.Stamina = __bind.Column<global::KindGame.Stamina>(); if (this.Heat.IsEmpty) this.Heat = __bind.Column<global::KindGame.Heat>(); }
 int __len = players.EntityCapacity;
@@ -2927,6 +2931,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+world.Expect(TlSystems.TlSystem_Kinds_global__KindGame_Vitals.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Health.IsEmpty) this.Health = __bind.Column<global::KindGame.Health>(); }
 int __len = players.EntityCapacity;
@@ -2947,6 +2952,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_Kinds_global__Kin
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+world.Expect(TlSystems.TlSystem_Kinds_global__KindGame_Vitals.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Health.IsEmpty) this.Health = __bind.Column<global::KindGame.Health>(); }
 int __len = players.EntityCapacity;

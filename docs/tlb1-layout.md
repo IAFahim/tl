@@ -64,7 +64,9 @@ One entry per distinct `(track type, clip type)` pair used by the timeline, sort
 | 28 | u32 | ClipPoolCount | Unique clip values in the pool; at most 65,535 |
 | 32 | u32 | ClipValueBytes | `sizeof` of the clip struct |
 | 36 | 4 | — | Zero padding |
-| 40 | u64 | Layout | Consumer layout ABI fingerprint recorded by the consumer's published attributes; `0` when none was recorded |
+| 40 | u64 | Layout | Fingerprint of the fields of the track struct (low 32 bits) and the clip struct (high 32 bits), see below; `0` when the baker recorded none |
+
+The fingerprint tells the runtime that a struct was edited after the bake. It hashes the text of the struct: `{`, then `<name> <type> <n>;` for each instance field in declaration order, then `}`. `<type>` is the full name for a type under `System`, `<full name>:<full name of the underlying type>` for an enum, and the text of the struct itself for every other struct. A fixed-size buffer has the type `{FixedElementField <element type> 0;}` and its length as `<n>`; `<n>` is `0` for every other field. The hash is FNV-1a 64 as for `Key`; its two halves are combined with xor and the low bit is set.
 
 Pool addressing: the absolute pool address of pair `i` is `PairOffset + 48*i + TrackPoolOffset` (or `ClipPoolOffset`). Pools therefore move with their pair entry, and the two pools of one pair need not be adjacent (each is rounded up to a 16-byte boundary after the previous region).
 
