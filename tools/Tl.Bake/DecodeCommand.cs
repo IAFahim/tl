@@ -48,22 +48,13 @@ internal static class DecodeCommand
         }
         Write(Path.Combine(dir, "tl.project.json"), TlJson.ExportProject(entries.Select(e => e.Name + ".json").ToList(), channels, manifest.TickRate));
         Console.WriteLine($"decode: {entries.Count} timelines -> {dir}");
-        var version = U32(lib, 4);
-        if (version >= 2 && U32(lib, 28) != 0) Console.WriteLine("decode: kind settings (project.kinds) are not stored in game.tlib; copy them from the authoring project.");
-        if (version >= 3 && U32(lib, 36) != 0) Console.WriteLine(ParamsLost(lib.AsSpan((int)U32(lib, 36), (int)U32(lib, 40))));
+        uint U(int at) => BinaryPrimitives.ReadUInt32LittleEndian(lib.AsSpan(at));
+        if (U(4) >= 2 && U(28) != 0) Console.WriteLine("decode: kind settings (project.kinds) are not stored in game.tlib; copy them from the authoring project.");
+        if (U(4) < 3 || U(36) == 0) return 0;
+        using var world = new TimelineWorld(lib);
+        Console.WriteLine($"decode: params ({string.Join(", ", Enumerable.Range(0, world.ParamCount).Select(world.ParamName))}) are not written back; {U((int)U(36) + 8)} chained clip fields hold their default numbers. Copy both from the authoring project.");
         return 0;
     }
-
-    static string ParamsLost(ReadOnlySpan<byte> section)
-    {
-        int declared = (int)U32(section, 4), chained = (int)U32(section, 8);
-        var text = section[(16 + declared * 8 + chained * 12)..];
-        var names = new string[declared];
-        for (var i = 0; i < declared; i++) names[i] = Encoding.UTF8.GetString(text.Slice((int)U32(section, 16 + i * 8), BinaryPrimitives.ReadUInt16LittleEndian(section[(20 + i * 8)..])));
-        return $"decode: params ({string.Join(", ", names)}) are not written back; {chained} chained clip fields hold their default numbers. Copy the params and the chained fields from the authoring project; `tl-params dump` lists them.";
-    }
-
-    static uint U32(ReadOnlySpan<byte> bytes, int at) => BinaryPrimitives.ReadUInt32LittleEndian(bytes[at..]);
 
     static void Write(string path, string text)
     {
