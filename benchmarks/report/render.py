@@ -11,9 +11,9 @@ BLOCK = re.compile(r"(<!-- measured: ([\w-]+)\. Written by benchmarks/report/ren
 GAMES = {
     "duel": "`duel`: one against one",
     "pack": "`pack`: a hero against a pack",
-    "arena": "`arena`: heroes and minions",
-    "horde": "`horde`: heroes in a horde",
-    "raid": "`raid`: ten against ten, many buffs",
+    "arena": "`arena`: five brawls of heroes and minions",
+    "horde": "`horde`: ten hordes with two heroes each",
+    "raid": "`raid`: ten against ten with many buffs, a hundred times",
     "battle": "`battle`: five against five, a thousand times",
 }
 

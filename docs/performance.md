@@ -29,14 +29,14 @@ At 60 steps a second there are 16.7 ms for the whole game in a step, and 1,000 s
 
 ## Speed of a fight
 
-`benchmarks/Fight` plays whole fights with a library of eight classes. Fighters choose attacks, chain them inside input windows, hit each other, freeze in hit stop, bleed, heal, dodge, die and come back. One attack timeline holds its animation layers, root motion, the ticks on which the blade is active, input windows, a stamina cost, swing sounds and super armor. [Its README](../benchmarks/Fight/README.md) lists all of it. Sampling animation curves and simulating physics are the engine's work and are not in here.
+`benchmarks/Fight` plays whole fights with a library of eight classes. Fighters choose attacks, chain them inside input windows, hit each other, freeze in hit stop, bleed, heal, dodge, die and come back. One attack timeline holds its animation layers, root motion, the ticks on which the blade is active, input windows, a stamina cost, swing sounds and super armor. [Its README](../benchmarks/Fight/README.md) lists all of it. Sampling animation curves and simulating physics are the engine's work and are not in here. No clip in this fight reads the fighter's own components: [that costs much more](#what-makes-a-step-slower).
 
 <!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
 <!-- /measured -->
 
-- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs two to four times more, because nothing it needs is in the cache any more. A large one costs about the same as before.
+- **Cold caches** means that 16 MB of other memory is read between two steps, as the rest of a real frame would. A small fight then costs several times more, because nothing it needs is in the cache any more. A large one costs about the same as before.
 - **More cores only help large fights.** Sharing a short step between cores costs more than it saves.
-- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time, as tl did before December 2026. Below about 100 fighters that is the faster way, by up to a hundredth of a millisecond: packing has a fixed cost that a small fight doesn't earn back.
+- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below about 100 fighters that is the faster way, by up to a hundredth of a millisecond: packing has a fixed cost that a small fight doesn't earn back.
 - **The game's own code** is this fight's decisions, hit tests and movement. It is not in the other columns.
 
 What costs the time, in the horde and in the battle:
@@ -79,7 +79,7 @@ An entity that needs more slots than that gets a block of its own, outside the t
 
 ## Where the bytes go
 
-The fights play at most 8 timelines in the table and more in blocks of their own. The loops play the same number on every entity, all the time.
+The fights give each fighter 4 to 16 slots, which is enough for most of them. A fighter that plays more timelines than that gets a block of its own. The loops play the same number on every entity, all the time.
 
 <!-- measured: entity-bytes. Written by benchmarks/report/render.py, don't edit -->
 | Bytes for one entity | horde | raid | battle | 10,000 x 4 | 10,000 x 40 | 50,000 x 100 | 1,000,000 x 1 | 1,000,000 x 4 |

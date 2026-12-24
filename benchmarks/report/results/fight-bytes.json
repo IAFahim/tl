@@ -1,5 +1,5 @@
 {
- "engine": "37aa67a43290d98739bb3168b28763c317370739",
+ "engine": "babfac9201e45e74626941343f5040213fd085f4",
  "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
@@ -7,6 +7,7 @@
  "os": "Ubuntu 24.04.5 LTS",
  "host": ".NET 10.0.16",
  "command": "dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all",
+ "runs": 1,
  "rows": [
   {
    "scene": "duel",
@@ -143,11 +144,11 @@
      "shared": true
     }
    ],
-   "allocated": 9321936,
-   "resident": 8998912,
+   "allocated": 9322512,
+   "resident": 8990720,
    "gameColumns": 444,
    "named": 9340368,
-   "unnamed": -18432,
+   "unnamed": -17856,
    "each": 12864,
    "once": 9325352
   },
@@ -298,11 +299,11 @@
      "shared": true
     }
    ],
-   "allocated": 9343904,
-   "resident": 9023488,
+   "allocated": 9343504,
+   "resident": 9007104,
    "gameColumns": 5328,
    "named": 9366952,
-   "unnamed": -23048,
+   "unnamed": -23448,
    "each": 25680,
    "once": 9326064
   },
@@ -459,11 +460,11 @@
      "shared": true
     }
    ],
-   "allocated": 9526448,
-   "resident": 9129984,
+   "allocated": 9527344,
+   "resident": 9195520,
    "gameColumns": 26640,
    "named": 9548464,
-   "unnamed": -22016,
+   "unnamed": -21120,
    "each": 147672,
    "once": 9327408
   },
@@ -620,11 +621,11 @@
      "shared": true
     }
    ],
-   "allocated": 10196992,
-   "resident": 9789440,
+   "allocated": 10198304,
+   "resident": 9822208,
    "gameColumns": 111000,
    "named": 10218816,
-   "unnamed": -21824,
+   "unnamed": -20512,
    "each": 581352,
    "once": 9333680
   },
@@ -787,11 +788,11 @@
      "shared": true
     }
    ],
-   "allocated": 15785200,
-   "resident": 15503360,
+   "allocated": 15784992,
+   "resident": 15433728,
    "gameColumns": 444000,
    "named": 15800800,
-   "unnamed": -15600,
+   "unnamed": -15808,
    "each": 5245128,
    "once": 9343152
   },
@@ -948,11 +949,11 @@
      "shared": true
     }
    ],
-   "allocated": 23215248,
-   "resident": 23060480,
+   "allocated": 23215600,
+   "resident": 23015424,
    "gameColumns": 2220000,
    "named": 23203808,
-   "unnamed": 11440,
+   "unnamed": 11792,
    "each": 7800136,
    "once": 9343152
   }
