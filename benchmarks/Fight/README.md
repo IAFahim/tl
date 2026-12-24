@@ -1,0 +1,37 @@
+# Fight
+
+A whole fight on tl, the way an action game uses it, to see what tl costs in a normal game step. The other harnesses play loops that never touch each other. Here timelines start, chain, freeze and hurry because fighters hit each other.
+
+Every fighter plays an idle or run loop, its action, its passive buffs, and what others put on it. One attack holds root motion, two or three animation layers, a blow with its active ticks, an input window per follow-up, a stamina cost, swing sounds, a weapon glow and super armor. Around the attacks there are dodges with invulnerable ticks, casts, heals, life steal, bleed, burn, poison, slow and haste, hit-stop, flinch, stagger, knockdown, death and respawn. The library holds eight classes with sixteen moves each, 12 shared effects and 24 passives. One step is 1/60 s.
+
+| Shape | Fighters | What it stands for |
+| --- | ---: | --- |
+| `duel` | 2 | one against one, six passives each |
+| `pack` | 24 | one hero against a pack |
+| `arena` | 120 | five brawls of heroes and minions |
+| `horde` | 500 | heroes in hordes of 50 |
+| `raid` | 2,000 | ten against ten with 12 passives each |
+| `battle` | 10,000 | five against five, a thousand times |
+
+## Two versions of the same fight
+
+- `Fight.csproj` writes its kinds the way game libraries do today: `Idle` for values that end with their clip, clip events for cues and input windows, a marker kind for footsteps, one automatic system. In Unity this version runs through `TlKindSystem`.
+- `Fused/Fight.Fused.csproj` compiles the same files with `FIGHT_FUSED`. It has four `[TimelineSystem]` structs and uses only what `TimelineJobs.Fused` in tl.unity accepts: no `Idle`, no events, no markers, and a `Combine` on every span kind. The game clears those columns before the step instead.
+
+Both give the same bytes, except for a fighter whose action plays faster than 1x. Such a step can cross two ticks. `Idle` then runs on the last one and clears a blow that was active on the first; a column that is cleared before the step keeps it. With `--without speed` the two versions match on every shape.
+
+## Run it
+
+```sh
+dotnet run -c Release --project benchmarks/Fight -- measure
+dotnet run -c Release --project benchmarks/Fight/Fused/Fight.Fused.csproj -- measure --shapes horde,battle --workers 4
+dotnet run -c Release --project benchmarks/Fight -- verify --steps 3000 --workers 4
+```
+
+- `measure` times each shape packed and with the per-slot rules (`exact`), in turn, and stops if they don't end in the same state. A run repeats the same fight, so the time of a step is its median over the runs. "Slowest step" is the highest of those, which is a step that really costs more; "slowest seen" is the highest single time and includes the noise of the machine. `--runs`, `--steps` and `--warm` set the length. `--json <file>` appends one object per shape with the printed figures, and `--out <folder>` writes one CSV per shape with every step.
+- tl's cost is `send` (the requests of the game), `tick` and `systems` (all kinds, events included). `game code` is this fight's own decisions, hits and movement. Animation sampling and physics are not here at all: tl hands them values.
+- `--between <MB>` touches that much memory between two steps, as the rest of a frame would. Without it the caches stay warm, which is kinder than a game is.
+- `--without hitstop,speed,hits` leaves parts of the fight out, to see what each costs.
+- `verify` runs the packed and the per-slot path in lockstep and compares every byte of every column after every step.
+- `trace` prints a hash per column and step, and with `--show <step>` the requests and columns around it.
+- `export --out <folder>` writes the library, the rules and the state hashes at a few steps. tl.unity's `eng/fight` plays the same fight from them in a Unity player, on a PC or a phone, and checks its states against them.
