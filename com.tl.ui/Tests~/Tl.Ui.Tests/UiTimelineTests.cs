@@ -102,7 +102,7 @@ public sealed class UiTimelineTests
         {
             var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_Tl_Ui { C0_UiChannels = channelColumn, C1_UiSwitches = switchColumn, E0_UiSignal = signals.Writer, E1_UiFocus = focus.Writer }.Run(world, players, true);
+            new Tl.Generated.TlAuto_Tl_Ui { UiChannels = channelColumn, UiSwitches = switchColumn, UiSignal = signals.Writer, UiFocus = focus.Writer }.Run(world, players, true);
             var drainedSignals = signals.Drain();
             var drainedFocus = focus.Drain();
             var allocatedThisStep = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
