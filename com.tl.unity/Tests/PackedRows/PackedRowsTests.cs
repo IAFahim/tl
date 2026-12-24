@@ -7,6 +7,7 @@ using Tl.Gen.Tlb;
 using Tl.Unity;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Playback = Tl.Unity.Playback;
 
 [assembly: TlPackedRows]
 

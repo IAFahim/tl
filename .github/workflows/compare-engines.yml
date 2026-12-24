@@ -2,7 +2,7 @@ name: engine speed against main
 on:
   push:
     branches: [claude/project-thread-bvjaso]
-    paths: ['.github/workflows/compare-engines.yml']
+    paths: ['.github/workflows/compare-engines.yml', 'eng/compare-engines.sh']
   workflow_dispatch:
 concurrency:
   group: compare-engines-${{ github.ref }}
