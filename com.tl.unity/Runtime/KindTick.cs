@@ -615,7 +615,7 @@ namespace Tl.Unity
 
         bool Calm(in ArchetypeChunk chunk)
         {
-            if (Turning || Pack->Blocks.Recounts || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
+            if (Turning || !chunk.HasChunkComponent(ref DenseChunkHandle)) return false;
             var at = Pack->Find(in chunk, chunk.GetChunkComponentData(ref DenseChunkHandle));
             if (at < 0) return false;
             var seat = Pack->Seats + at;

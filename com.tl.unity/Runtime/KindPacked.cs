@@ -77,7 +77,17 @@ namespace Tl.Unity
         static readonly global::Unity.Burst.SharedStatic<int> Pools = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackWorld>();
 
         internal readonly int Capacity => _capacity;
-        internal readonly long Copied => Pack.Work;
+
+        internal readonly int Moved
+        {
+            get
+            {
+                var moved = 0;
+                for (var line = 1; line <= Pack.Timelines; line++)
+                    if (Pack.Laps[line].Time == (int)Pack.Clock) moved++;
+                return moved;
+            }
+        }
 
         internal static PackWorld* Create()
         {
@@ -101,7 +111,7 @@ namespace Tl.Unity
             Clear();
             KindDense.Free(Blocks.Packed);
             Blocks.Release(default(ChunkHost));
-            KindDense.Free(Pack.Frame);
+            KindDense.Free(Pack.Laps);
             Pack = default;
             Tables = null;
         }
@@ -439,7 +449,7 @@ namespace Tl.Unity
                         if (global::Tl.KindBlocks.Shows(slots + i))
                             starts[64 * i + row] = World->Pack.PlaceOf(slots[i].Timeline - 1, (slots[i].Flags & global::Tl.PlaybackFlags.Reverse) != 0, Space->TickAt(slots + i, Clock));
                 }
-                World->Pack.Gather(starts, widest, 64, room, rows, ~0ul, true);
+                World->Pack.Gather(starts, widest, 64, room, rows, ~0ul, 0);
                 if (word == 0) Record0 = room;
                 else Record1 = room;
                 room += World->Pack.Record;

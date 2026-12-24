@@ -27,7 +27,6 @@ public sealed unsafe partial class KindStore
 
     internal ref KindBlocks Blocks => ref _b;
     internal long PackBytes => _b.Bytes + (_b.Pack == null ? 0 : _b.Pack->Bytes);
-    internal long PackWork => _b.Pack == null ? 0 : _b.Pack->Work;
     internal int PackedEntities { get { var n = 0; for (var w = 0; _b.Packed != null && w < _players.PlayingWords; w++) n += Pop(_b.Packed[w]); return n; } }
 
     [EditorBrowsable(Hide)]
@@ -173,7 +172,6 @@ public sealed unsafe partial class KindStore
         if (!m.Saving && (_b.Packed == null || _b.Pack->Serial != serial)) return;
         var clock = m.Of(_b.Pack->Clock);
         var turns = m.Of((_b.Pack->Backward ? 1 : 0) | (_b.Turned == _b.Step + 1 ? 2 : 0));
-        var counts = m.Of(_b.Counts);
         if (m.Installing)
         {
             _b.Step++;
@@ -196,12 +194,7 @@ public sealed unsafe partial class KindStore
             _b.Tries[w] |= far;
             for (; far != 0; far &= far - 1) _b.Leave(Here, (w << 6) + Tz(far));
         }
-        if (!m.Installing) return;
-        if (counts != _b.Counts)
-        {
-            _b.Unmark();
-            for (var w = 0; w < words; w++) _b.Remark(Here, w);
-        }
+        if (m.Installing) _b.Refill(Here, 0, words);
     }
 
     internal void Settle(int entity)

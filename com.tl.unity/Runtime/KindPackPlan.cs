@@ -73,7 +73,7 @@ namespace Tl.Unity
         static PackTables* Take(global::Tl.KindPack* p, ulong spans)
         {
             if (p == null) return null;
-            Drop(ref p->Frame);
+            Drop(ref p->Laps);
             for (var i = 0; i < 192; i++)
             {
                 Drop(ref p->Lists[i].At);
