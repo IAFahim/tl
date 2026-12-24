@@ -22,7 +22,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 ## State of the work
 
 - **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). A kind runs on it when the generated `TimelineJobs.Fused` is scheduled; everything else stays on the exact path. [KINDS.md](KINDS.md) has the rules.
-- **Going back in time:** tl pull request #763 and the branch `claude/tl-rewind-buffer-d09kbm` in both repositories. tl#756 is the handoff. Neither is merged.
+- **Going back in time:** merged in both repositories (tl#763). The guide for both is [rewind.md](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) in tl. `eng/rewind-bench.sh` measures the buffer in Unity.
 - **One engine for .NET and Unity:** tl#759. The packed loops exist twice today (tl `PackKernels.cs`, here `KindPackKernels.cs`); the issue lists the steps and the gate for each.
 - **Values on demand (`Tl.OnDemand`):** in tl `main` for .NET. The Unity side is not started (tl#755).
 
