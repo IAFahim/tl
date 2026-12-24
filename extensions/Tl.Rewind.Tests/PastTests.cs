@@ -388,4 +388,88 @@ public sealed unsafe partial class UseTests
         Assert.True(buffer.GoTo(buffer.Latest - 4));
         Assert.Equal(106, game.Kinds.Column<int>()[5]);
     }
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void APlayingBitChangedInThePastIsPutRight(bool packed, bool throughTheKinds)
+    {
+        using var game = new Game(packed);
+        using var buffer = new RewindBuffer(game.Players, 100);
+        var bits = new List<ulong[]> { Playing(game) };
+        for (var t = 0; t < 60; t++)
+        {
+            game.Players.Start(t * 7 % Rows, (ushort)(1 + t % 3));
+            if (t > 40) game.Players.StopAll((t - 3) * 7 % Rows);
+            game.Step(false);
+            buffer.Record();
+            bits.Add(Playing(game));
+        }
+        for (var e = 0; e < Rows; e++)
+        {
+            Assert.True(buffer.GoTo(45));
+            Assert.True(buffer.Back());
+            (throughTheKinds ? game.Kinds.Playing : game.Players.Playing)[e >> 6] ^= 1ul << e;
+            Assert.True(buffer.Back());
+            Assert.Equal(bits[43], Playing(game));
+            buffer.Return();
+            Assert.Equal(bits[60], Playing(game));
+        }
+    }
+
+    static ulong[] Playing(Game game) => new Span<ulong>(game.Players.PlayingBits, game.Players.PlayingWords).ToArray();
+
+    [Theory]
+    [InlineData(1.5)]
+    [InlineData(0.5)]
+    public void LookingBackWithAByteLimitKeepsTheHistory(double room)
+    {
+        using var game = new Game();
+        var big = new int[100_000];
+        long still;
+        using (var empty = new RewindBuffer(game.Players, 200).Keep(big)) still = empty.NativeBytes;
+        var limit = still + 200_000 + (long)(room * big.Length * sizeof(int));
+        using var buffer = new RewindBuffer(game.Players, 200, limit).Keep(big);
+        for (var t = 1; t <= 100; t++) { big[t]++; buffer.Record(); }
+        for (var t = 101; t <= 150; t++)
+        {
+            for (var n = 1; n <= 4; n++)
+            {
+                Assert.True(buffer.Back());
+                Assert.Equal((1, 0), (big[t - 1 - n], big[t - n]));
+                Assert.InRange(buffer.NativeBytes, 0, limit);
+            }
+            buffer.Return();
+            big[t]++;
+            buffer.Record();
+        }
+        Assert.Equal((0L, 150L), (buffer.Oldest, buffer.Latest));
+        for (var t = 1; buffer.Oldest == 0; t++)
+        {
+            Assert.InRange(t, 1, 5000);
+            for (var n = 0; n < 100; n++) big[(t * 100 + n) * 97 % big.Length]++;
+            buffer.Back(2);
+            buffer.Back();
+            buffer.Return();
+            buffer.Record();
+            Assert.InRange(buffer.NativeBytes, 0, limit);
+        }
+        Assert.InRange(buffer.Latest - buffer.Oldest, 100, 200);
+    }
+
+    [Fact]
+    public void ParamsThatAppearRightBeforeLookingStartTheHistoryAgain()
+    {
+        using var game = new Game();
+        using var first = new ParamTable(3, 2, 300);
+        using var buffer = new RewindBuffer(game.Players, 100).Keep(game.Bag);
+        for (var t = 1; t <= 50; t++) { game.Bag[5] = t; game.Step(false); buffer.Record(); }
+        game.Players.Params = first.Rows;
+        Assert.False(buffer.GoTo(10));
+        Assert.Equal((50, 50L, false), (game.Bag[5], buffer.Oldest, buffer.Looking));
+        for (var t = 51; t <= 60; t++) { first.ValuesOf(7)[1] = game.Bag[5] = t; game.Step(false); buffer.Record(); }
+        Assert.True(buffer.GoTo(55));
+        Assert.Equal((55, 55), (game.Bag[5], first.ValuesOf(7)[1]));
+    }
 }

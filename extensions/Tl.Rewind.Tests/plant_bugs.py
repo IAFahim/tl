@@ -7,8 +7,8 @@ SOURCE = TESTS.parent / "Tl.Rewind"
 BUGS = [
     ("RewindBuffer.cs", "            Compare(true);\n        }\n        else", "        }\n        else"),
     ("RewindBuffer.cs", "        _players.Move(at.Time, at.Steps);\n", ""),
-    ("RewindBuffer.cs", "        foreach (var column in _columns) column.Land(tick, Now, Latest);\n", ""),
-    ("RewindBuffer.cs", "        foreach (var column in _params) column?.Land(tick, Now, Latest);\n", ""),
+    ("RewindBuffer.cs", "        foreach (var column in _columns) column.Land(tick, from, Latest, Fits(column));\n", ""),
+    ("RewindBuffer.cs", "        foreach (var column in _params) column?.Land(tick, from, Latest, Fits(column));\n", ""),
     ("RewindBuffer.cs", "table->Kind != k) continue;\n            table->Disabled", "table->Kind != k || true) continue;\n            table->Disabled"),
     ("RewindBuffer.cs", "for (var w = 0; w < h->Count + 63 >> 6; w++) h->Bound += KindStore.Pop(h->Words[w]);", ""),
     ("RewindBuffer.cs", "        _slots.Resume(Now, Latest);\n", ""),
@@ -24,7 +24,7 @@ BUGS = [
     ("RewindBuffer.cs", "        if (Latest != Oldest) Shorten(Latest);\n", ""),
     ("RewindBuffer.cs", "            _players.KeepHandovers = _handovers;\n", ""),
     ("RewindColumn.cs", "            else if (Differs(from + at, _live + at) != 0) Unsafe.CopyBlockUnaligned(_live + at, from + at, Block);\n", ""),
-    ("RewindColumn.cs", "        var from = _marks[(frame + 1) % _ring];\n        if (!looked)", "        var from = _marks[frame % _ring];\n        if (!looked)"),
+    ("RewindColumn.cs", "        var from = _marks[(frame + 1) % _ring];\n        if (!Looking", "        var from = _marks[frame % _ring];\n        if (!Looking"),
     ("RewindColumn.cs", "            if (looked) Show(_shadow);\n", ""),
     ("RewindColumn.cs", "bool partial)\n    {\n        new Span<ulong>(_done, _blocks).Clear();\n", "bool partial)\n    {\n"),
     ("RewindColumn.cs", "var take = mask & ~done;", "var take = mask;"),
@@ -62,7 +62,7 @@ BUGS = [
     ("RewindLog.cs", "if (_next != _first && _next - 1 == last) At(last)->Used = (int)(uint)end;", ""),
     ("RewindLog.cs", "_largest = (int)Math.Clamp(limit / 256, FirstPage, LastPage)", "_largest = LastPage"),
     ("RewindSlots.cs", " || calm && StandsWhereThePackMoves(old[i])", ""),
-    ("RewindBuffer.cs", "Looking && _slots.Stray(shown, _frames[Now % _ring].At);", "false;"),
+    ("RewindBuffer.cs", "Looking && _slots.Stray(shown, _frames[from % _ring].At);", "false;"),
     ("RewindBuffer.cs", "        if (_late) return;\n", ""),
     ("RewindBuffer.cs", "(tick == Latest ? Newest : tick) % _ring", "tick % _ring"),
     ("RewindBuffer.cs", "        else if (Gone || !Aim() || Stale && tick != Latest) return false;\n", ""),
@@ -70,9 +70,9 @@ BUGS = [
     ("RewindBuffer.cs", "_columns.Exists(column => column.Same((byte*)at, bytes))", "_columns.Exists(column => column.Type == type)"),
     ("RewindBuffer.cs", " || swapped && _columns[i].Own", ""),
     ("RewindSlots.cs", "        Learn();\n", "        if (_count == 0) Learn();\n"),
-    ("RewindBuffer.cs", "strayed ? Latest : Now, Latest", "Now, Latest"),
+    ("RewindBuffer.cs", "strayed ? Latest : from, Latest", "from, Latest"),
     ("RewindSlots.cs", "        return any;\n", "        return all;\n"),
-    ("RewindSlots.cs", "            any |= _players.Stirred[w] != 0;\n", ""),
+    ("RewindSlots.cs", "any |= _players.Stirred[w] != 0 || ", "any |= "),
     ("RewindSlots.cs", "moved < 0 == passed.Steps < 0 ? 1 : -1", "Math.Sign(moved)"),
     ("RewindSlots.cs", "Steps = at.Steps - shown.Steps };\n        var now", "Steps = Math.Abs(at.Steps - shown.Steps) };\n        var now"),
     ("RewindSlots.cs", "(0, step ? _away[w] : 0)", "(0, 0)"),
@@ -81,14 +81,21 @@ BUGS = [
     ("RewindSlots.cs", "step ? _marks[(from + 1) % _ring] : _log.End", "step ? _marks[from % _ring] : _log.End"),
     ("RewindSlots.cs", "            if (tick < 0) tick += duration;\n", ""),
     ("RewindSlots.cs", "        if (step) Step(back);\n", ""),
-    ("RewindColumn.cs", "looked && _stepped && frame < now", "looked && _stepped"),
-    ("RewindColumn.cs", "looked && _stepped && frame < now", "looked && frame < now"),
-    ("RewindColumn.cs", "        Show(_shown);\n    }", "        if (!step) Show(_shown);\n    }"),
+    ("RewindColumn.cs", "_stepped && frame < now", "_stepped"),
+    ("RewindColumn.cs", "_stepped && frame < now", "frame < now"),
+    ("RewindColumn.cs", "        Show(_shown);\n        _stepped", "        if (!step) Show(_shown);\n        _stepped"),
     ("RewindColumn.cs", "step ? _marks[(now + 1) % _ring] : _log.End, false", "step ? _marks[now % _ring] : _log.End, false"),
-    ("RewindColumn.cs", "        _stepped = looked && Looking;\n", "        _stepped |= looked && Looking;\n"),
+    ("RewindColumn.cs", "        _stepped = false;\n        var from", "        var from"),
     ("RewindSlots.cs", "(s->Flags & ~(Reverse | HasSideState)) != 0", "(s->Flags & Paused) != 0"),
     ("RewindSlots.cs", "s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time)", "s->Tick + back.Time"),
     ("RewindSlots.cs", "if (s->Rate != 0 || (uint)tick", "if ((uint)tick"),
+    ("RewindSlots.cs", " || _players.PlayingBits[w] != _lit[w]", ""),
+    ("RewindSlots.cs", "            _lit[w] = _players.PlayingBits[w];\n", ""),
+    ("RewindColumn.cs", "!looked || !room)", "!looked)"),
+    ("RewindBuffer.cs", "        foreach (var column in _columns) column.Spare();\n", ""),
+    ("RewindBuffer.cs", "            if (tick < Oldest) return false;\n", ""),
+    ("RewindBuffer.cs", "        _players.Thaw();\n        if (!Looking)", "        if (!Looking)"),
+    ("RewindBuffer.cs", "        _players.Thaw();\n        _slots.Resume", "        _slots.Resume"),
 ]
 HARMLESS = {
     34: "Matches compares every expected playback with the live one on every tick, so a wrong guess stores a record and never a value",
@@ -102,7 +109,7 @@ def noticed():
     build = subprocess.run(["dotnet", "build", project, "-c", "Release", "-p:NuGetAudit=false", "-v:q", "-nologo"], capture_output=True, text=True)
     if build.returncode != 0:
         sys.exit("planted source does not build\n" + build.stdout[-2000:])
-    for part in ["FullyQualifiedName~UseTests", "FullyQualifiedName~JourneyTests"]:
+    for part in ["FullyQualifiedName~UseTests", "FullyQualifiedName~SmallGameTests", "FullyQualifiedName~JourneyTests"]:
         try:
             if subprocess.run(["dotnet", "test", project, "-c", "Release", "--no-build", "--filter", part, "--", "xUnit.StopOnFail=true"], capture_output=True, text=True, timeout=400).returncode != 0:
                 return True

@@ -37,6 +37,7 @@ internal sealed unsafe class RewindSlots : IDisposable
     readonly ulong* _done;
     readonly ulong* _back;
     readonly ulong* _played;
+    readonly ulong* _lit;
     readonly ulong* _rated;
     SparseRows<RewindSide> _sides;
     RewindLog _log;
@@ -59,12 +60,13 @@ internal sealed unsafe class RewindSlots : IDisposable
         _done = KindStore.Zeroed<ulong>(_words);
         _back = KindStore.Zeroed<ulong>(_words);
         _played = KindStore.Zeroed<ulong>(_words);
+        _lit = KindStore.Zeroed<ulong>(_words);
         _rated = KindStore.Zeroed<ulong>(_words);
     }
 
     internal long LogBytes => _log.Bytes;
 
-    internal long Bytes => _log.Bytes + _ring * 8L + (long)_entities * (sizeof(RewindBase) + _stride * Playback.Bytes) + _words * 40L + _spilled + (long)_sides.Capacity * sizeof(SparseRows<RewindSide>.Record);
+    internal long Bytes => _log.Bytes + _ring * 8L + (long)_entities * (sizeof(RewindBase) + _stride * Playback.Bytes) + _words * 48L + _spilled + (long)_sides.Capacity * sizeof(SparseRows<RewindSide>.Record);
 
     Playback* Run(int entity)
     {
@@ -288,7 +290,7 @@ internal sealed unsafe class RewindSlots : IDisposable
         var any = all;
         for (var w = 0; w < _words; w++)
         {
-            any |= _players.Stirred[w] != 0;
+            any |= _players.Stirred[w] != 0 || _players.PlayingBits[w] != _lit[w];
             for (var rows = (all ? ~0ul : _players.Stirred[w] | _players.PlayingBits[w] ^ _played[w]) & ~_away[w]; rows != 0; rows &= rows - 1)
             {
                 var entity = (w << 6) + KindStore.Tz(rows);
@@ -346,6 +348,7 @@ internal sealed unsafe class RewindSlots : IDisposable
                 for (var i = 0; i < held.Count; i++) to[i] = Expect(old[i], passed, _timelines, _count);
             }
             _away[w] = now[w];
+            _lit[w] = _players.PlayingBits[w];
             _players.Stirred[w] = 0;
         }
 
@@ -455,6 +458,6 @@ internal sealed unsafe class RewindSlots : IDisposable
         NativeMemory.Free(_marks);
         NativeMemory.Free(_timelines);
         KindStore.Free4(_bases, _slots, _away, _done);
-        KindStore.Free4(_back, _played, _rated);
+        KindStore.Free4(_back, _played, _rated, _lit);
     }
 }

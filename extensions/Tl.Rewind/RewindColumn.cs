@@ -61,6 +61,15 @@ internal sealed unsafe class RewindColumn : IDisposable
 
     internal long Bytes => _log.Bytes + (long)_blocks * (Block + 8 + (_shown == null ? 0 : Block)) + _ring * 8L;
 
+    internal long Missing => _shown == null ? (long)_blocks * Block : 0;
+
+    internal void Spare()
+    {
+        NativeMemory.AlignedFree(_shown);
+        _shown = null;
+        _stepped = false;
+    }
+
     internal byte* Present => _shadow;
 
     internal void Move(byte* live) => _live = live;
@@ -146,27 +155,24 @@ internal sealed unsafe class RewindColumn : IDisposable
         }
     }
 
-    internal void Land(long frame, long now, long latest)
+    internal void Land(long frame, long now, long latest, bool room)
     {
         var looked = Looking;
-        var step = looked && _stepped && frame < now;
+        var step = _stepped && frame < now && now < latest;
         Looking = frame != latest;
-        _stepped = looked && Looking;
-        if (!Looking)
+        _stepped = false;
+        var from = _marks[(frame + 1) % _ring];
+        if (!Looking || !looked || !room)
         {
             if (looked) Show(_shadow);
-            return;
-        }
-        var from = _marks[(frame + 1) % _ring];
-        if (!looked)
-        {
-            Walk(_live, from, _log.End, true);
+            if (Looking) Walk(_live, from, _log.End, true);
             return;
         }
         if (_shown == null) _shown = (byte*)KindStore.Zeroed((nuint)_blocks * Block);
         if (!step) Buffer.MemoryCopy(_shadow, _shown, (long)_blocks * Block, (long)_blocks * Block);
         Walk(_shown, from, step ? _marks[(now + 1) % _ring] : _log.End, false);
         Show(_shown);
+        _stepped = true;
     }
 
     internal void Resume(long frame, long latest)
