@@ -59,275 +59,296 @@ public struct KindBatch(int entries)
 
 public unsafe struct KindTable
 {
+    [StructLayout(LayoutKind.Sequential)]
+    struct Page
+    {
+        internal int Room, Used;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Head
+    {
+        internal int Start;
+        internal ushort Length, Deferred;
+    }
+
+    internal const int Visits = 64, Rounds = 2;
+    const int First = 8 + 64 * 8;
+
     public int Kind, ValueAt;
     public bool Grouped;
-    public int Rows, Inline, Stride, Words;
-    public int* Entity;
-    byte** _pages;
-    int _rowBytes;
-    public ushort* Length, Deferred;
-    public ulong* Spilled;
-    byte** _heap;
-    KindProvenance** _provenance;
+    public int Rows, Stride, Words;
+    int* _entity;
+    Page** _pages, _spare;
+    int _spares, _idle;
     public ulong* Active, Enabled;
     internal int Disabled;
-    public int MaxLength, Overflows;
 
-    internal static KindTable* Create(int kind, ReadOnlySpan<int> entities, int inlineCapacity, int entryBytes, bool grouped = false)
+    internal static KindTable* Create(int kind, int rows, int* entities, int entryBytes, bool grouped = false)
     {
         var t = Zeroed<KindTable>(1);
         t->Kind = kind;
         t->Grouped = grouped;
         t->ValueAt = grouped ? KindEntry.GroupBytes : KindEntry.Bytes;
-        t->Rows = entities.Length;
-        t->Inline = inlineCapacity;
-        t->Stride = entryBytes;
-        t->Words = (t->Rows + 63) >> 6;
-        t->Entity = Zeroed<int>(t->Rows);
-        entities.CopyTo(new Span<int>(t->Entity, t->Rows));
-        t->_rowBytes = inlineCapacity * (entryBytes + 4);
-        t->_pages = (byte**)Zeroed((nuint)t->Words * (nuint)sizeof(nint));
-        t->Length = Zeroed<ushort>(2 * t->Rows);
-        t->Deferred = t->Length + t->Rows;
-        t->Spilled = Zeroed<ulong>(t->Words);
-        if (inlineCapacity == 0) t->_heap = (byte**)Zeroed((nuint)t->Rows * (nuint)sizeof(nint));
+        t->Rows = rows;
+        t->Stride = entryBytes + sizeof(KindProvenance);
+        t->Words = (rows + 63) >> 6;
+        t->_entity = entities;
+        t->_pages = (Page**)Zeroed((nuint)t->Words * (nuint)sizeof(nint));
+        t->_spare = (Page**)Zeroed((nuint)t->Words * (nuint)sizeof(nint));
         t->Active = Zeroed<ulong>(t->Words);
         t->Enabled = Zeroed<ulong>(t->Words);
         for (var w = 0; w < t->Words; w++) t->Enabled[w] = ~0ul;
-        if ((t->Rows & 63) != 0) t->Enabled[t->Words - 1] = (1ul << (t->Rows & 63)) - 1;
+        if ((rows & 63) != 0) t->Enabled[t->Words - 1] = (1ul << (rows & 63)) - 1;
         return t;
     }
 
     internal static void Free(KindTable* t)
     {
         if (t == null) return;
-        for (var r = 0; r < t->Rows; r++)
-        {
-            if (t->IsSpilled(r)) NativeMemory.AlignedFree(t->HeapOf(r));
-            NativeMemory.AlignedFree(t->_provenance == null ? null : t->_provenance[r]);
-        }
         for (var w = 0; w < t->Words; w++) NativeMemory.AlignedFree(t->_pages[w]);
-        Free4(t->Entity, t->_pages, t->Length, t->_heap);
-        Free4(t->Active, t->Enabled, t->_provenance, t->Spilled);
+        for (var i = 0; i < t->_spares; i++) NativeMemory.AlignedFree(t->_spare[i]);
+        Free4(t->_entity, t->_pages, t->Active, t->Enabled);
+        NativeMemory.AlignedFree(t->_spare);
         NativeMemory.AlignedFree(t);
     }
 
-    public long StorageBytesPerRow => 6L + _rowBytes;
+    internal long Bytes
+    {
+        get
+        {
+            var bytes = Words * 32L + (_entity == null ? 0 : Rows * 4L);
+            for (var w = 0; w < Words; w++) if (_pages[w] != null) bytes += _pages[w]->Room;
+            for (var i = 0; i < _spares; i++) bytes += _spare[i]->Room;
+            return bytes;
+        }
+    }
 
-    public bool IsActive(int row) => (Active[row >> 6] & (1ul << (row & 63))) != 0;
+    public int EntityOf(int row) => _entity == null ? row : _entity[row];
 
-    bool IsSpilled(int row) => (Spilled[row >> 6] & (1ul << (row & 63))) != 0;
+    public bool IsActive(int row) => (Active[row >> 6] >> row & 1) != 0;
 
     internal bool IsEnabled(int row) => (Enabled[row >> 6] >> row & 1) != 0;
 
-    byte* InlineRow(int row) => _pages[row >> 6] + (nuint)(row & 63) * (nuint)_rowBytes;
+    [MethodImpl(KindStore.Inline)]
+    Head* HeadOf(int row) => (Head*)(_pages[row >> 6] + 1) + (row & 63);
 
-    void Page(int word)
+    [MethodImpl(KindStore.Inline)]
+    byte* Data(int row) => (byte*)_pages[row >> 6] + HeadOf(row)->Start;
+
+    [MethodImpl(KindStore.Inline)]
+    public int LengthOf(int row) => IsActive(row) ? HeadOf(row)->Length : 0;
+
+    [MethodImpl(KindStore.Inline)]
+    internal int DeferredOf(int row) => IsActive(row) ? HeadOf(row)->Deferred : 0;
+
+    [MethodImpl(KindStore.Inline), EditorBrowsable(EditorBrowsableState.Never)]
+    public int Read(int row, out byte* data, out int deferred)
     {
-        if (_rowBytes == 0 || _pages[word] != null) return;
-        var page = (IntPtr)Zeroed(64 * (nuint)_rowBytes);
-        if (Interlocked.CompareExchange(ref *(IntPtr*)(_pages + word), page, IntPtr.Zero) != IntPtr.Zero) NativeMemory.AlignedFree((void*)page);
+        data = null;
+        deferred = 0;
+        if (!IsActive(row)) return 0;
+        data = Data(row);
+        deferred = HeadOf(row)->Deferred;
+        return HeadOf(row)->Length;
     }
-
-    internal void Trim(int word)
-    {
-        if (Active[word] != 0) return;
-        for (; Spilled[word] != 0; Spilled[word] &= Spilled[word] - 1)
-        {
-            var row = (word << 6) + Tz(Spilled[word]);
-            NativeMemory.AlignedFree(HeapOf(row));
-            if (Inline == 0) _heap[row] = null;
-        }
-        for (var row = word << 6; _provenance != null && row < Math.Min(Rows, (word + 1) << 6); row++)
-        {
-            NativeMemory.AlignedFree(_provenance[row]);
-            _provenance[row] = null;
-        }
-        NativeMemory.AlignedFree(_pages[word]);
-        _pages[word] = null;
-    }
-
-    byte* HeapOf(int row) => Inline == 0 ? _heap[row] : *(byte**)InlineRow(row);
-
-    int Capacity(int row) => IsSpilled(row) ? *(int*)HeapOf(row) : Inline;
-
-    public byte* Data(int row)
-        => IsSpilled(row) ? HeapOf(row) + 8 : Inline == 0 ? null : InlineRow(row);
 
     public KindEntry* At(int row, int index) => (KindEntry*)(Data(row) + (nuint)index * (nuint)Stride);
 
+    static int RoomFor(int length)
+    {
+        var room = 1;
+        while (room < length) room = 2 * room + 1;
+        return room;
+    }
+
     public KindEntry* Append(int row)
     {
-        var length = Length[row];
-        Page(row >> 6);
-        if (length == Capacity(row)) Grow(row, length + 1);
-        Length[row] = (ushort)(length + 1);
-        SetBit(Active, row, true);
+        var length = LengthOf(row);
+        if ((length & length + 1) == 0) Widen(row, length);
+        var head = HeadOf(row);
+        if (length == 0) head->Deferred = 0;
+        head->Length = (ushort)(length + 1);
+        Active[row >> 6] |= 1ul << row;
         var entry = At(row, length);
         entry->Flags = default;
         return entry;
     }
 
-    uint* Firing(int row) => (uint*)(Data(row) + (nuint)Capacity(row) * (nuint)Stride);
+    void Widen(int row, int length)
+    {
+        if (length == ushort.MaxValue) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
+        var page = _pages[row >> 6];
+        var bytes = (long)length * Stride;
+        if (length != 0 && HeadOf(row)->Start + bytes == page->Used && page->Used + bytes + Stride <= page->Room)
+        {
+            page->Used += (int)bytes + Stride;
+            return;
+        }
+        Place(row, length, 2 * length + 1);
+    }
+
+    void Place(int row, int length, int room)
+    {
+        var word = row >> 6;
+        var bytes = (long)room * Stride;
+        var page = PageOf(word);
+        if (page != null && Active[word] == 0) page->Used = First;
+        if (page == null || page->Used + bytes > page->Room) page = Grow(word, bytes);
+        if (length != 0) Copy(Data(row), (byte*)page + page->Used, length * Stride);
+        HeadOf(row)->Start = page->Used;
+        page->Used += (int)bytes;
+    }
+
+    Page* Grow(int word, long bytes)
+    {
+        var old = _pages[word];
+        for (var rows = Active[word]; rows != 0; rows &= rows - 1) bytes += (long)RoomFor(LengthOf((word << 6) + Tz(rows))) * Stride;
+        var room = checked((int)(First + Math.Max(2 * bytes, 4L * Stride)));
+        var page = (Page*)Zeroed((nuint)room);
+        (page->Room, page->Used) = (room, First);
+        for (var rows = old == null ? 0 : Active[word]; rows != 0; rows &= rows - 1)
+        {
+            var bit = Tz(rows);
+            var head = (Head*)(old + 1) + bit;
+            Copy((byte*)old + head->Start, (byte*)page + page->Used, head->Length * Stride);
+            ((Head*)(page + 1))[bit] = *head with { Start = page->Used };
+            page->Used += RoomFor(head->Length) * Stride;
+        }
+        NativeMemory.AlignedFree(old);
+        return _pages[word] = page;
+    }
+
+    Page* PageOf(int word)
+    {
+        if (_pages[word] != null || _spares <= 0) return _pages[word];
+        var i = Interlocked.Decrement(ref _spares);
+        if (i >= 0) return _pages[word] = _spare[i];
+        Interlocked.Increment(ref _spares);
+        return null;
+    }
+
+    internal void Trim(int step)
+    {
+        _idle = Math.Min(_idle, _spares);
+        if (step % (Visits * Rounds) == 0)
+        {
+            for (; _idle > 0; _idle--) NativeMemory.AlignedFree(_spare[--_spares]);
+            _idle = _spares;
+        }
+        long part = step & Visits - 1;
+        for (var w = (int)(part * Words / Visits); w < (int)((part + 1) * Words / Visits); w++)
+        {
+            var page = _pages[w];
+            if (Active[w] != 0 || page == null) continue;
+            if (page->Room > 3L * page->Used) NativeMemory.AlignedFree(page);
+            else _spare[_spares++] = page;
+            _pages[w] = null;
+        }
+    }
+
+    KindProvenance* ProvenanceAt(KindEntry* entry) => (KindProvenance*)((byte*)entry + Stride) - 1;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public KindProvenance Provenance(int row, int index)
     {
-        var flags = At(row, index)->Flags;
-        if ((flags & HasProvenance) == 0) return default;
-        if ((flags & KindEntryFlags.Deferred) != 0) return _provenance[row][index + 1];
-        var firing = (byte*)(Firing(row) + index);
-        return new(*(ushort*)firing, (sbyte)firing[2], firing[3]);
+        var entry = At(row, index);
+        return (entry->Flags & HasProvenance) == 0 ? default : *ProvenanceAt(entry);
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void SetProvenance(int row, int index, KindProvenance value)
     {
         var entry = At(row, index);
-        var deferred = value.Batch != 0;
         entry->Flags |= HasProvenance;
-        if (deferred != ((entry->Flags & KindEntryFlags.Deferred) != 0))
+        if (value.Batch != 0 != ((entry->Flags & Deferred) != 0))
         {
-            entry->Flags ^= KindEntryFlags.Deferred;
-            Deferred[row] = (ushort)(Deferred[row] + (deferred ? 1 : -1));
+            entry->Flags ^= Deferred;
+            HeadOf(row)->Deferred = (ushort)(HeadOf(row)->Deferred + (value.Batch != 0 ? 1 : -1));
         }
-        if (deferred) WriteProvenance(row, index, value);
-        else Firing(row)[index] = *(uint*)&value;
-    }
-
-    void WriteProvenance(int row, int index, KindProvenance value)
-        => ReserveProvenance(row, index + 1)[index + 1] = value;
-
-    KindProvenance* ReserveProvenance(int row, int needed, PlaybackImage? image = null)
-    {
-        if (_provenance == null) _provenance = (KindProvenance**)Zeroed((nuint)Rows * (nuint)sizeof(nint));
-        var values = _provenance[row];
-        var capacity = values == null ? 0 : *(int*)values;
-        if (needed <= capacity) return values;
-        var size = Math.Max(needed, Math.Max(4, capacity * 2));
-        values = Resize(values, capacity == 0 ? 0 : capacity + 1, size + 1, image);
-        if (image?.Reserving == true) return null;
-        _provenance[row] = values;
-        *(int*)values = size;
-        return values;
+        *ProvenanceAt(entry) = value;
     }
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public void CopyEntry(int row, int from, int to)
-    {
-        var entry = At(row, from);
-        if ((entry->Flags & KindEntryFlags.Deferred) != 0) WriteProvenance(row, to, _provenance[row][from + 1]);
-        else if ((entry->Flags & HasProvenance) != 0) Firing(row)[to] = Firing(row)[from];
-        Copy((byte*)entry, (byte*)At(row, to), Stride);
-    }
+    public void CopyEntry(int row, int from, int to) => Copy((byte*)At(row, from), (byte*)At(row, to), Stride);
 
-    void Grow(int row, int needed)
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public void Keep(int row, int length)
     {
-        Page(row >> 6);
-        var capacity = Capacity(row);
-        if (needed <= capacity) return;
-        if (needed > ushort.MaxValue) throw new InvalidOperationException($"kind {Kind} row {row} holds more than 65,535 entries.");
-        capacity = Math.Min(Math.Max(needed, Math.Max(4, capacity * 2)), ushort.MaxValue);
-        var raw = (byte*)Zeroed(8u + (nuint)capacity * (nuint)(Stride + 4));
-        var length = Length[row];
-        Copy(Data(row), raw + 8, length * Stride);
-        Copy(Firing(row), (uint*)(raw + 8 + (long)capacity * Stride), length);
-        *(int*)raw = capacity;
-        if (IsSpilled(row)) NativeMemory.AlignedFree(HeapOf(row));
-        if (Inline == 0) _heap[row] = raw;
-        else *(byte**)InlineRow(row) = raw;
-        SetBit(Spilled, row, true);
+        if (length == 0)
+        {
+            Clear(row);
+            return;
+        }
+        var head = HeadOf(row);
+        head->Length = (ushort)length;
+        if (head->Deferred == 0) return;
+        head->Deferred = 0;
+        for (var i = 0; i < length; i++) if ((At(row, i)->Flags & Deferred) != 0) head->Deferred++;
     }
 
     internal void Image(PlaybackImage m)
     {
-        m.Io(Active, Words * 8L);
         m.Io(Enabled, Words * 8L);
-        var install = m.Installing;
-        if (install)
+        if (m.Installing)
         {
             Disabled = Rows;
             for (var w = 0; w < Words; w++) Disabled -= Pop(Enabled[w]);
         }
-        var deferred = m.Reserving ? m.Read(Rows * 2L) : null;
-        if (!m.Reserving) m.Io(Deferred, Rows * 2L);
-        for (var r = 0; r < Rows; r++)
-        {
-            var n = m.RowLength(Length[r]);
-            if (install) Length[r] = n;
-            if (n == 0) continue;
-            if (m.Reserving) Grow(r, n);
-            m.Io(Data(r), (long)n * Stride);
-            m.Io(Firing(r), n * 4L);
-            if ((m.Reserving ? Unsafe.ReadUnaligned<ushort>(deferred + r * 2L) : Deferred[r]) == 0) continue;
-            var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[r]) : 0);
-            var row = ReserveProvenance(r, count, m);
-            m.Io(row + 1, (long)count * sizeof(KindProvenance));
-        }
+        Rest(m);
     }
 
     internal void Rest(PlaybackImage m)
     {
-        var row = -1;
-        if (m.Saving)
-        {
-            for (var w = 0; w < Words; w++)
-                for (var bits = Active[w]; bits != 0; bits &= bits - 1) Rest(m, (w << 6) + Tz(bits));
-            m.Io(ref row);
-            return;
-        }
-        for (var w = 0; m.Installing && w < Words; w++)
-            for (; Active[w] != 0;) Clear((w << 6) + Tz(Active[w]));
-        while ((row = m.Of(0)) >= 0) Rest(m, row);
+        var word = -1;
+        for (var w = 0; w < Words; w++)
+            if (m.Saving && Active[w] != 0) Rest(m, w);
+            else if (m.Installing) Active[w] = 0;
+        if (m.Saving) m.Io(ref word);
+        else while ((word = m.Of(0)) >= 0) Rest(m, word);
     }
 
-    void Rest(PlaybackImage m, int row)
+    void Rest(PlaybackImage m, int word)
     {
-        if (m.Saving) m.Io(ref row);
-        var n = m.Of(Length[row]);
-        var deferred = m.Of(Deferred[row]);
-        if (!m.Saving) Grow(row, n);
-        if (m.Installing)
+        if (m.Saving) m.Io(ref word);
+        var bytes = 0L;
+        for (var rows = m.Of(Active[word]); rows != 0; rows &= rows - 1)
         {
-            Length[row] = n;
-            Deferred[row] = deferred;
-            SetBit(Active, row, true);
+            var row = (word << 6) + Tz(rows);
+            var length = m.Of((ushort)(m.Saving ? LengthOf(row) : 0));
+            var deferred = m.Of((ushort)(m.Saving ? DeferredOf(row) : 0));
+            bytes += (long)RoomFor(length) * Stride;
+            if (m.Installing)
+            {
+                Place(row, 0, RoomFor(length));
+                (HeadOf(row)->Length, HeadOf(row)->Deferred) = (length, deferred);
+                Active[word] |= 1ul << row;
+            }
+            m.Io(m.Reserving ? null : Data(row), (long)length * Stride);
         }
-        m.Io(Data(row), (long)n * Stride);
-        m.Io(Firing(row), n * 4L);
-        if (deferred == 0) return;
-        var count = m.Of(m.Saving ? Math.Min(n, *(int*)_provenance[row]) : 0);
-        m.Io(ReserveProvenance(row, count, m) + 1, (long)count * sizeof(KindProvenance));
+        if (m.Reserving && (PageOf(word) == null || _pages[word]->Room - First < bytes)) Grow(word, bytes);
     }
 
     internal KindStats Stats()
     {
-        int max = 0, spilled = 0;
-        for (var w = 0; w < Words; w++) spilled += Pop(Spilled[w]);
-        for (var r = 0; r < Rows; r++) max = Math.Max(max, Length[r]);
-        return new(Rows, max, spilled, StorageBytesPerRow);
+        var max = 0;
+        for (var r = 0; r < Rows; r++) max = Math.Max(max, LengthOf(r));
+        return new(Rows, max, Bytes);
     }
 
     public ushort KindOf(KindEntry* entry) => Grouped ? *(ushort*)((byte*)entry + KindEntry.Bytes) : (ushort)Kind;
 
     public void Purge(int row, byte slot, ushort timeline)
     {
-        var length = Length[row];
-        var data = Data(row);
-        var kept = 0;
+        int length = LengthOf(row), kept = 0;
         for (var i = 0; i < length; i++)
         {
-            var entry = (KindEntry*)(data + (nuint)i * (nuint)Stride);
-            if (entry->Slot == slot && entry->Timeline != 0 && (timeline == 0 || entry->Timeline == timeline))
-            {
-                if ((entry->Flags & KindEntryFlags.Deferred) != 0) Deferred[row]--;
-                continue;
-            }
+            var entry = At(row, i);
+            if (entry->Slot == slot && entry->Timeline != 0 && (timeline == 0 || entry->Timeline == timeline)) continue;
             if (kept != i) CopyEntry(row, i, kept);
             kept++;
         }
-        Length[row] = (ushort)kept;
-        if (kept == 0) SetBit(Active, row, false);
+        if (kept != length) Keep(row, kept);
     }
 
     internal void Defer()
@@ -340,31 +361,21 @@ public unsafe struct KindTable
     [MethodImpl(KindStore.Inline)]
     internal void Defer(int row)
     {
-        var len = Length[row];
+        var len = LengthOf(row);
         var first = 1;
-        if (Deferred[row] != 0)
+        if (DeferredOf(row) != 0)
             for (var j = 0; j < len; j++)
-                if ((At(row, j)->Flags & KindEntryFlags.Deferred) != 0) first = Math.Max(first, Provenance(row, j).Batch + 1);
+                if ((At(row, j)->Flags & Deferred) != 0) first = Math.Max(first, Provenance(row, j).Batch + 1);
         for (var j = 0; j < len; j++)
         {
-            if ((At(row, j)->Flags & (Pulse | KindEntryFlags.Deferred)) != Pulse) continue;
+            if ((At(row, j)->Flags & (Pulse | Deferred)) != Pulse) continue;
             var p = Provenance(row, j);
             p.Batch = first + p.Substep;
             SetProvenance(row, j, p);
         }
     }
 
-    public void Clear(int row)
-    {
-        if (Length[row] > 32 && IsSpilled(row))
-        {
-            NativeMemory.AlignedFree(HeapOf(row));
-            if (Inline == 0) _heap[row] = null;
-            SetBit(Spilled, row, false);
-        }
-        Length[row] = Deferred[row] = 0;
-        SetBit(Active, row, false);
-    }
+    public void Clear(int row) => Active[row >> 6] &= ~(1ul << row);
 
     public void SetEnabled(int row, bool value)
     {

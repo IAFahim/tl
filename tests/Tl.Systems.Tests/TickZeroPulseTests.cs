@@ -312,7 +312,7 @@ public sealed unsafe class TickZeroPulseTests
             var row = _store.RowOf(0, kind);
             var table = _store.Table(kind);
             Assert.Equal(0, _store.PulseHitsOf(kind)->Count);
-            Assert.Equal(1, table->Length[row]);
+            Assert.Equal(1, table->LengthOf(row));
             Assert.Equal(KindEntryFlags.Pulse, table->At(row,0)->Flags & (KindEntryFlags.Pulse | KindEntryFlags.Ready | KindEntryFlags.Span));
             var a=Bake();
             if (replace) _parts[Source-1] = Part(PulseTimeline(trigger, amount:7));
@@ -398,7 +398,7 @@ public sealed unsafe class TickZeroPulseTests
             var k=_store.IndexOf(typeof(PrimaryPulseKind).FullName!);
             var table=_store.Table(k);
             var row=_store.RowOf(0,k);
-            Assert.Equal(1,table->Length[row]);
+            Assert.Equal(1,table->LengthOf(row));
             var entry=*table->At(row,0);
             var slot=Slot(0);
             var before=_world.PlaybackEpoch;
@@ -414,7 +414,7 @@ public sealed unsafe class TickZeroPulseTests
             {
                 Players.Restore(empty);
                 Assert.Equal(0,Players.CountOf(0));
-                Assert.Equal(0,_store.Table(k)->Length[row]);
+                Assert.Equal(0,_store.Table(k)->LengthOf(row));
             }
             else
             {
@@ -423,7 +423,7 @@ public sealed unsafe class TickZeroPulseTests
                 Assert.Equal(1,Players.CountOf(0));
                 Assert.Equal(slot, Slot(0));
                 Assert.Equal(42u,Players.InstanceKeyOf(0,0));
-                Assert.Equal(1,table->Length[row]);
+                Assert.Equal(1,table->LengthOf(row));
                 Assert.Equal(entry,*table->At(row,0));
             }
             _store.Sync(_world);

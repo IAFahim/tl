@@ -59,7 +59,12 @@ public sealed unsafe class SmallGameTests
                 default: for (var n = r.Next(1, 7); n > 0; n--) players.Start(e, (ushort)r.Next(1, 4), (ushort)r.Next(9), (uint)r.Next(3)); break;
             }
         }
-        void Go(bool f) { if (kindly) world.Tick(players, f); else world.Advance(players, f); }
+        void Go(bool f)
+        {
+            if (kindly) { world.Tick(players, f); return; }
+            world.ApplyRequests(players, f);
+            world.Advance(players, f);
+        }
         void Step()
         {
             for (var n = r.Next(3) == 0 ? r.Next(6) : 0; n > 0; n--) Ask();

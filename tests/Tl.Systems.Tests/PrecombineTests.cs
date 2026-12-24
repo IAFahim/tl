@@ -223,7 +223,7 @@ public sealed class PrecombineTests
                 world.Tick(players);f.Run(world,players);o.Run(world,players);
                 world.Tick(players);
                 var t=kinds.Table(kinds.IndexOf("PeakPack.PeakKind"));
-                int Pending(bool ready){int c=0;for(int j=0;j<t->Length[0];j++){var q=t->At(0,j);if(q->Timeline!=0 && (q->Flags&(KindEntryFlags.Span|KindEntryFlags.Pulse))==KindEntryFlags.Pulse && ((q->Flags&KindEntryFlags.Ready)!=0)==ready)c++;} return c;}
+                int Pending(bool ready){int c=0;for(int j=0;j<t->LengthOf(0);j++){var q=t->At(0,j);if(q->Timeline!=0 && (q->Flags&(KindEntryFlags.Span|KindEntryFlags.Pulse))==KindEntryFlags.Pulse && ((q->Flags&KindEntryFlags.Ready)!=0)==ready)c++;} return c;}
                 int cold=Pending(false);
                 if(prepared) f.Run(world,players);
                 t->SetEnabled(0,false); f.Run(world,players);

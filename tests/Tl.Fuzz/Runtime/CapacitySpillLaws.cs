@@ -139,10 +139,10 @@ public sealed unsafe class CapacitySpillLaws
         return (smallLib, largeLib);
     }
 
-    static bool HasColdOverflow(KindStore store)
+    static bool HasLongRow(KindStore store)
     {
         for (var k = 0; k < store.KindCount; k++)
-            if (store.GetStats(k).Overflows > 0)
+            if (store.GetStats(k).MaxLength > 1)
                 return true;
         return false;
     }
@@ -159,7 +159,7 @@ public sealed unsafe class CapacitySpillLaws
 
             var (smallKindLib, largeKindLib) = BuildPairedKindLibraries(ref rng, timelines, channels, 40);
             var observedSlotSpill = false;
-            var observedColdOverflow = false;
+            var observedLongRow = false;
             var observedBossUnspill = false;
 
             using (var wSmall = new TimelineWorld(smallKindLib.Bytes))
@@ -225,6 +225,7 @@ public sealed unsafe class CapacitySpillLaws
                     var forward = step % 6 != 4;
                     wSmall.Tick(pSmall, forward);
                     wLarge.Tick(pLarge, forward);
+                    if (HasLongRow(ksSmall)) observedLongRow = true;
 
                     new KindFuzzSystem { CombineCol = cSmall, EachCol = eSmall, IdleCol = iSmall, FloatCol = fSmall, Input = inp }.Run(wSmall, pSmall, forward);
                     new KindFuzzSystem { CombineCol = cLarge, EachCol = eLarge, IdleCol = iLarge, FloatCol = fLarge, Input = inp }.Run(wLarge, pLarge, forward);
@@ -234,7 +235,6 @@ public sealed unsafe class CapacitySpillLaws
                     {
                         if (!pSmall.IsSpilled(boss)) observedBossUnspill = true;
                     }
-                    if (HasColdOverflow(ksSmall)) observedColdOverflow = true;
 
                     Assert.False(pLarge.IsSpilled(boss));
 
@@ -268,7 +268,7 @@ public sealed unsafe class CapacitySpillLaws
             }
 
             Assert.True(observedSlotSpill);
-            Assert.True(observedColdOverflow);
+            Assert.True(observedLongRow);
             Assert.True(observedBossUnspill);
 
             var plainLib = LibraryGen.BuildPlainLibrary(ref rng, timelines, channels, 40);

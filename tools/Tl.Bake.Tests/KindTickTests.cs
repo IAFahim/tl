@@ -178,7 +178,7 @@ public sealed unsafe class KindTickTests : IDisposable
                 var table = run.Store.Table(k);
                 var have = new List<Key>();
                 if (row >= 0)
-                    for (var j = 0; j < table->Length[row]; j++)
+                    for (var j = 0; j < table->LengthOf(row); j++)
                     {
                         var entry = table->At(row, j);
                         if (table->KindOf(entry) != k) continue;
@@ -200,7 +200,7 @@ public sealed unsafe class KindTickTests : IDisposable
                 var a = have.OrderBy(x => x.GetHashCode()).ThenBy(x => x.ToString(), StringComparer.Ordinal).ToList();
                 var b = expect.OrderBy(x => x.GetHashCode()).ThenBy(x => x.ToString(), StringComparer.Ordinal).ToList();
                 var active = row >= 0 && table->IsActive(row);
-                if (!a.SequenceEqual(b) || active != (row >= 0 && table->Length[row] > 0))
+                if (!a.SequenceEqual(b) || active != (row >= 0 && table->LengthOf(row) > 0))
                 {
                     mismatches++;
                     if (verbose && mismatches < 6) Console.WriteLine($"TICK step={step} entity={e} kind={sec.NameOf(k)} active={active} have=[{string.Join(",", a)}] want=[{string.Join(",", b)}]");
@@ -280,7 +280,7 @@ public sealed unsafe class KindTickTests : IDisposable
                     var row = run.Store.RowOf(e, k);
                     if (row < 0) continue;
                     var table = run.Store.Table(k);
-                    for (var j = 0; j < table->Length[row]; j++)
+                    for (var j = 0; j < table->LengthOf(row); j++)
                     {
                         var entry = table->At(row, j);
                         hash = (hash ^ entry->Timeline) * 1099511628211ul;
@@ -359,7 +359,7 @@ public sealed unsafe class KindTickTests : IDisposable
         var table = run.Store.Table(kind);
         var sum = 0;
         entries = 0;
-        for (var i = 0; i < table->Length[row]; i++)
+        for (var i = 0; i < table->LengthOf(row); i++)
         {
             var at = table->At(row, i);
             if ((at->Flags & KindEntryFlags.Pulse) == 0) continue;
@@ -445,7 +445,7 @@ public sealed unsafe class KindTickTests : IDisposable
         pulses.To(3, 7);
         run.World.Tick(run.Players);
         Assert.Equal(2, run.Store.DroppedPulses);
-        Assert.Equal(1, run.Store.Table(damage)->Length[run.Store.RowOf(0, damage)]);
+        Assert.Equal(1, run.Store.Table(damage)->LengthOf(run.Store.RowOf(0, damage)));
 #if TL_CHECKED
         var ex = Assert.Throws<ArgumentException>(() =>
         {

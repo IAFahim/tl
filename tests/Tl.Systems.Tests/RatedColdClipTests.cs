@@ -32,7 +32,7 @@ public sealed unsafe class RatedColdClipTests
         Assert.False(store.HasSamples);
         var kind=store.IndexOf(typeof(RatedClipKind).FullName!);
         var row=store.RowOf(0,kind);
-        Assert.Equal(hit?1:0,store.Table(kind)->Length[row]);
+        Assert.Equal(hit?1:0,store.Table(kind)->LengthOf(row));
         if(reload) world.Reload(normal);
         system.Run(world,players);
         system.Run(world,players);
@@ -95,7 +95,7 @@ public sealed unsafe class RatedColdClipTests
         var kind = store.IndexOf(typeof(RatedClipKind).FullName!);
         var row = store.RowOf(0, kind);
         Assert.Equal(2, store.SamplesOf(0));
-        Assert.Equal(marker ? 3 : 2, store.Table(kind)->Length[row]);
+        Assert.Equal(marker ? 3 : 2, store.Table(kind)->LengthOf(row));
         if (defer) world.Tick(players);
         if (publication == Publication.Incompatible) world.Reload(Bake(marker, 7));
         if (publication == Publication.Interrupted)
@@ -105,7 +105,7 @@ public sealed unsafe class RatedColdClipTests
             module.DuringLoad=()=>{
                 Assert.True(world.ClipEpoch > old);
                 Assert.True(store.HasSamples);
-                Assert.Equal(0,store.Table(kind)->Deferred[row]);
+                Assert.Equal(0,store.Table(kind)->DeferredOf(row));
                 throw new InvalidOperationException("interrupted before publish");
             };
             TlGenerated.Install(module);
