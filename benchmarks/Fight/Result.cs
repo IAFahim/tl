@@ -24,6 +24,7 @@ sealed record Result
     public required int Steps { get; init; }
     public required int WarmSteps { get; init; }
     public required int BetweenMegabytes { get; init; }
+    public required int StepsPerSecond { get; init; }
     public required string Without { get; init; }
     public required int Kinds { get; init; }
     public required int SlotsPerFighter { get; init; }

@@ -90,10 +90,15 @@ public unsafe struct Orders
     public Order* Items;
     public int Count;
     public int Capacity;
+    public bool Full;
 
     void Add(OrderKind kind, int fighter, int value, ushort at)
     {
-        if (Count == Capacity) return;
+        if (Count == Capacity)
+        {
+            Full = true;
+            return;
+        }
         Items[Count++] = new Order { Kind = kind, Fighter = fighter, Value = value, At = at };
     }
 
@@ -330,7 +335,8 @@ public unsafe struct Brain
         {
             ref var me = ref Fighters[e];
             var blow = rows.Weapon(e).Blow;
-            if (blow.Id == 0 || blow.Id == me.LastBlow || me.Respawn != 0 || me.HitStop != 0) continue;
+            if (blow.Id == 0) me.LastBlow = 0;
+            if (blow.Id == me.LastBlow || me.Respawn != 0 || me.HitStop != 0) continue;
             me.LastBlow = blow.Id;
             if (Arena.WithoutHits != 0) continue;
             int first = e - e % Arena.BrawlSize, end = Math.Min(Arena.Fighters, first + Arena.BrawlSize), left = blow.Targets;
