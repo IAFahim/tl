@@ -13,7 +13,7 @@ public sealed unsafe class AdvanceVisitProbeTests
         using var players = new PlaybackTable(1000000);
         for (var e = 0; e < 10; e++) players.Start(e, 1);
         world.ApplyRequests(players);
-        Checked.ResetVisited();
+        Checked.VisitedEntities = 0;
         world.Advance(players);
         Assert.Equal(10, Checked.VisitedEntities);
     }
