@@ -436,6 +436,8 @@ namespace Tl.Unity
                 built = true;
                 var registry = KindRegistry.Discover();
                 kinds.Bind(registry);
+                foreach (var shapes in registry.Shapes)
+                    world.Expect(shapes);
                 _pulseMaterializers = registry.PulseMaterializers;
             }
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
@@ -443,7 +445,7 @@ namespace Tl.Unity
                 if (built)
                     kinds.Dispose();
                 world?.Dispose();
-                errors.Add("Tl: the timeline library could not be loaded: " + e.Message);
+                errors.Add("Tl: the timeline library could not be loaded: " + e.Message + (e.Message.Contains("since the library was baked") ? " In Unity, reimport the SubScenes that play it (select them, then Assets > Reimport)." : ""));
                 return false;
             }
             if (_world != null)

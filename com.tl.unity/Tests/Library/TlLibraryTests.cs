@@ -24,6 +24,38 @@ namespace Tl.Unity.Library.Tests
                 Assert.AreEqual(i + 1, library.IdOf(blobs.Assets[i]), blobs.Names[i]);
         }
 
+        [TestCase(typeof(HitTrack), 0, "KindGame.HitTrack")]
+        [TestCase(typeof(HitClip), 4, "KindGame.HitClip")]
+        public void ALibraryBakedBeforeAFieldWasEditedIsRefusedByName(Type edited, int half, string name)
+        {
+            using var blobs = new KindGameBlobs();
+            var registry = KindRegistry.Discover();
+            var shape = registry.Shapes.SelectMany(shapes => shapes).First(s => s.TrackName == "KindGame.HitTrack" && s.ClipName == "KindGame.HitClip");
+            using (var world = new global::Tl.TimelineWorld(blobs.GameTlib))
+                foreach (var shapes in registry.Shapes) world.Expect(shapes);
+            var old = shape;
+            old.Layout ^= 2ul << 8 * half;
+            using (var world = new global::Tl.TimelineWorld(blobs.GameTlib))
+                StringAssert.Contains("'" + name + "' changed since the library was baked", Assert.Throws<InvalidOperationException>(() => world.Expect(new[] { old })).Message);
+            Assert.AreEqual(name, edited.FullName);
+
+            var bytes = (byte[])blobs.GameTlib.Clone();
+            var baked = BitConverter.GetBytes(shape.Layout);
+            var found = 0;
+            for (var i = 0; i + 8 <= bytes.Length; i++)
+                if (bytes.AsSpan(i, 8).SequenceEqual(baked))
+                {
+                    bytes[i + half] ^= 2;
+                    found++;
+                }
+            Assert.Greater(found, 0);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                sha.ComputeHash(bytes, 0, bytes.Length - 32).CopyTo(bytes, bytes.Length - 32);
+            var refused = Assert.Throws<ArgumentException>(() => TlLibrary.FromBytes(bytes).Dispose());
+            StringAssert.Contains("'" + name + "' changed since the library was baked", refused.Message);
+            StringAssert.Contains("reimport the SubScenes", refused.Message);
+        }
+
         [Test]
         public void KeepsIdsAndSkipsWorkForKnownBlobs()
         {

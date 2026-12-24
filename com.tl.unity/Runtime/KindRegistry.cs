@@ -88,6 +88,10 @@ namespace Tl.Unity
 
         public IReadOnlyList<KindFeeds> Feeds => _feeds;
 
+        internal readonly List<(ulong Key, ulong Layout, int Track, int Clip, string TrackName, string ClipName)[]> Shapes = new List<(ulong, ulong, int, int, string, string)[]>();
+
+        public void AddShapes((ulong Key, ulong Layout, int Track, int Clip, string TrackName, string ClipName)[] shapes) => Shapes.Add(shapes);
+
         public string FeedSourceOf(int index) => _feedSources[index];
 
         public void AddFeeds(KindFeeds feeds)

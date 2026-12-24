@@ -27,7 +27,7 @@
     <Compile Include="$(TlGenSource)/Analysis/TypeAnalyzer.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/LaneBody.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/KindShapes.cs" LinkBase="Linked" />
-    <Compile Include="$(TlGenSource)/Analysis/PairLayout.cs" LinkBase="Linked" />
+    <Compile Include="$(TlGenSource)/Analysis/StructShape.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/DeclarationDiagnostic.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Model/*.cs" LinkBase="Linked" />
     <Compile Include="$(TlGenSource)/Analysis/JobReader.cs" LinkBase="Linked" />

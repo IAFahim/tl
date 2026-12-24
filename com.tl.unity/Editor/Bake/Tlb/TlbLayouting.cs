@@ -1,31 +1,27 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Tl.Gen.Tlb;
 
 internal static class TlbLayouting
 {
-    internal static ulong Of(BakerAssemblyResolver resolver, Type track, Type clip)
+    internal static ulong Of(Type track, Type clip) => Of(track) | (ulong)Of(clip) << 32;
+
+    internal static uint Of(Type type)
     {
-        var found = 0ul;
-        foreach (var assembly in Candidates(resolver, track, clip))
-            foreach (var data in assembly.GetCustomAttributesData())
-            {
-                var name = data.AttributeType.Name;
-                if (!(name.StartsWith("TlConsumerLayout", StringComparison.Ordinal) && name.EndsWith("Attribute", StringComparison.Ordinal))) continue;
-                var args = data.ConstructorArguments;
-                if (args.Count != 3 || args[0].Value is not Type a || a != track || args[1].Value is not Type b || b != clip || args[2].Value is not ulong layout) continue;
-                if (found != 0 && found != layout)
-                    throw new BakeDiagnosticException($"consumer layout conflict: referenced consumer assemblies publish layout fingerprints {found} and {layout} for pair ({track.FullName}, {clip.FullName}); rebuild every consumer assembly from one struct definition and rebake.");
-                found = layout;
-            }
-        return found != 0 ? found ^ PairLayoutDigest.Of(track, clip) : 0;
+        var hash = Keying.Of(Fields(type));
+        return (uint)(hash ^ hash >> 32) | 1;
     }
 
-    static IEnumerable<Assembly> Candidates(BakerAssemblyResolver resolver, Type track, Type clip)
+    static string Fields(Type type)
     {
-        var seen = new HashSet<Assembly>();
-        foreach (var assembly in resolver.ReferencedAssemblies.Append(track.Assembly).Append(clip.Assembly))
-            if (seen.Add(assembly))
-                yield return assembly;
+        var name = Keying.StableName(type);
+        if (type.IsEnum) return name + ":" + Keying.StableName(Enum.GetUnderlyingType(type));
+        if (name.StartsWith("System.", StringComparison.Ordinal)) return name;
+        var text = new StringBuilder("{");
+        foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).OrderBy(static f => f.MetadataToken))
+            text.Append(field.Name).Append(' ').Append(Fields(field.FieldType)).Append(' ').Append(field.GetCustomAttribute<FixedBufferAttribute>()?.Length ?? 0).Append(';');
+        return text.Append('}').ToString();
     }
 }
