@@ -286,12 +286,12 @@ One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and oth
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `duel`: one against one | 2 | 0.002 ms | 0.039 ms | 12 KB | 674 KB |
 | `pack`: a hero against a pack | 24 | 0.007 ms | 0.063 ms | 22 KB | 1.5 MB |
-| `arena`: five brawls of heroes and minions | 120 | 0.033 ms | 0.162 ms | 47 KB | 5.8 MB |
-| `horde`: ten hordes with two heroes each | 500 | 0.132 ms | 0.369 ms | 192 KB | 19 MB |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.984 ms | 1.65 ms | 4.1 MB | 82 MB |
-| `battle`: five against five, a thousand times | 10,000 | 3.57 ms | 3.30 ms | 2.9 MB | 287 MB |
+| `arena`: five brawls of heroes and minions | 120 | 0.043 ms | 0.162 ms | 47 KB | 5.8 MB |
+| `horde`: ten hordes with two heroes each | 500 | 0.167 ms | 0.369 ms | 192 KB | 19 MB |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 1.18 ms | 1.65 ms | 4.1 MB | 82 MB |
+| `battle`: five against five, a thousand times | 10,000 | 3.37 ms | 3.30 ms | 2.9 MB | 287 MB |
 
-4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engine `caeed11d`, 2026-12-24.
+4-core cloud VM, Intel Xeon at 2.1 GHz, one core, .NET 10.0.16, engines `60f8fdd8` and `caeed11d`, 2026-12-24.
 <!-- /measured -->
 
 The memory leaves out the tables that all fighters share, which are made once per library. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. It also has the same fight in Unity on a PC and an Android phone.

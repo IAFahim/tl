@@ -2,7 +2,7 @@
 
 What tl costs in time and memory, how it stores a timeline that plays, and what going back in time takes. [Go back in time](rewind.md) explains how to use the rewind buffer. This page only says what it costs.
 
-Every table names its engine commit, machine and command. A script writes the tables from the measured files in `benchmarks/report/results`, so no number is typed by hand.
+Every table names its engine commit, machine and command. A script writes the tables from the measured files in `benchmarks/report/results`, so no number is typed by hand. The two .NET tables with 4 cores come from `60f8fdd8`, the engine of 5.0.0. The other .NET tables come from `caeed11d`, which differs from it only in how worker threads are woken, and one thread wakes none.
 
 ## In short
 
@@ -13,12 +13,14 @@ One step of a fight in .NET on one core. Attacks, combos from input windows, hit
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `duel`: one against one | 2 | 8.5 | 0.002 ms | 0.039 ms | 12 KB | 0.004 ms | 674 KB | 0.649 ms |
 | `pack`: a hero against a pack | 24 | 2.1 | 0.007 ms | 0.063 ms | 22 KB | 0.007 ms | 1.5 MB | 1.08 ms |
-| `arena`: five brawls of heroes and minions | 120 | 2.6 | 0.033 ms | 0.162 ms | 47 KB | 0.015 ms | 5.8 MB | 4.29 ms |
-| `horde`: ten hordes with two heroes each | 500 | 3.3 | 0.132 ms | 0.369 ms | 192 KB | 0.035 ms | 19 MB | 8.69 ms |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 13.4 | 0.984 ms | 1.65 ms | 4.1 MB | 0.202 ms | 82 MB | 64.7 ms |
-| `battle`: five against five, a thousand times | 10,000 | 3.6 | 3.57 ms | 3.30 ms | 2.9 MB | 0.664 ms | 287 MB | 145 ms |
+| `arena`: five brawls of heroes and minions | 120 | 2.6 | 0.043 ms | 0.162 ms | 47 KB | 0.015 ms | 5.8 MB | 4.29 ms |
+| `horde`: ten hordes with two heroes each | 500 | 3.3 | 0.167 ms | 0.369 ms | 192 KB | 0.035 ms | 19 MB | 8.69 ms |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 13.4 | 1.18 ms | 1.65 ms | 4.1 MB | 0.202 ms | 82 MB | 64.7 ms |
+| `battle`: five against five, a thousand times | 10,000 | 3.6 | 3.37 ms | 3.30 ms | 2.9 MB | 0.664 ms | 287 MB | 145 ms |
 
-Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs; `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs; `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
+Engine `60f8fdd8`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
+
+Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs; `dotnet run --project benchmarks/Memory -c Release -- bytes --shapes all`
 
 Engine `caeed11d`, Tl.Rewind `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all`, the middle of 5 runs
 <!-- /measured -->
@@ -38,18 +40,18 @@ The same fight [in Unity on a PC and a phone](#the-fight-in-unity-on-a-pc-and-a-
 <!-- measured: fight. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Fighters | tl in one step, ms | The slowest of 100, ms | Per fighter, ns | Per playing timeline, ns | On 4 cores, ms | With nothing packed, ms | The game's own code, ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `duel`: one against one | 2 | 0.002 | 0.006 | 993 | 117 |  | 0.002 | 0.000 |
-| `pack`: a hero against a pack | 24 | 0.007 | 0.023 | 286 | 135 |  | 0.007 | 0.001 |
-| `arena`: five brawls of heroes and minions | 120 | 0.033 | 0.080 | 273 | 107 | 0.035 | 0.056 | 0.004 |
-| `horde`: ten hordes with two heroes each | 500 | 0.132 | 0.321 | 264 | 80 | 0.212 | 0.383 | 0.017 |
-| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 0.984 | 1.61 | 492 | 37 | 0.968 | 3.00 | 0.061 |
-| `battle`: five against five, a thousand times | 10,000 | 3.57 | 4.26 | 357 | 98 | 1.99 | 7.21 | 0.376 |
+| `duel`: one against one | 2 | 0.002 | 0.006 | 1,025 | 120 |  | 0.002 | 0.000 |
+| `pack`: a hero against a pack | 24 | 0.007 | 0.024 | 276 | 130 |  | 0.006 | 0.001 |
+| `arena`: five brawls of heroes and minions | 120 | 0.043 | 0.102 | 362 | 142 | 0.039 | 0.054 | 0.005 |
+| `horde`: ten hordes with two heroes each | 500 | 0.167 | 0.306 | 333 | 101 | 0.226 | 0.323 | 0.020 |
+| `raid`: ten against ten with many buffs, a hundred times | 2,000 | 1.18 | 1.55 | 592 | 44 | 0.917 | 2.59 | 0.068 |
+| `battle`: five against five, a thousand times | 10,000 | 3.37 | 3.89 | 337 | 93 | 1.87 | 7.46 | 0.365 |
 
-Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
+Engine `60f8fdd8`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
 <!-- /measured -->
 
-- **More cores only help large fights.** On 4 cores the battle takes a little over half the time. The raid takes about the same as on one core, and the horde about one and a half times as long, because sharing a short step costs more than it saves. With 2,000 fighters on 4 cores this engine is also 5 to 10% slower than before the thread pool began to wake its threads later: [issue 780](https://github.com/IAFahim/tl/issues/780).
-- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below 64 playing entities nothing is packed, so `duel` and `pack` take the same time either way. From the arena on, packing makes a step about 1.7 to 3 times faster.
+- **More cores only help large fights.** On 4 cores the battle takes a little over half the time, and the raid as long as on one core or somewhat less. The horde takes longer than on one core, because sharing a short step costs more than it saves.
+- **Packed** entities are the ones tl can step in a short form, [explained below](#how-a-playing-timeline-is-stored). *With nothing packed* steps every timeline one at a time. Below 64 playing entities nothing is packed, so `duel` and `pack` take the same time either way. From the arena on, packing makes a step faster: by about a quarter in the arena, and about twice in the larger fights.
 - **The game's own code** is this fight's decisions, hit tests and movement. It is not in the other columns.
 
 The table above plays the steps back to back, which is kinder than a game is. In a game the rest of the frame runs between two steps, or the processor sleeps, and tl's data has to come back into the caches. The same fights again, in both ways:
@@ -57,14 +59,16 @@ The table above plays the steps back to back, which is kinder than a game is. In
 <!-- measured: fight-paced. Written by benchmarks/report/render.py, don't edit -->
 | Fight | Back to back, ms | With cold caches, ms | At 60 steps a second, ms | The slowest of 100 at that pace, ms | At that pace with nothing packed, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| duel, 2 | 0.002 | 0.018 | 0.039 | 0.088 | 0.039 |
-| pack, 24 | 0.007 | 0.027 | 0.063 | 0.129 | 0.064 |
-| arena, 120 | 0.033 | 0.084 | 0.162 | 0.290 | 0.185 |
-| horde, 500 | 0.132 | 0.228 | 0.369 | 0.588 | 0.566 |
-| raid, 2,000 | 0.984 | 1.12 | 1.65 | 2.36 | 3.14 |
-| battle, 10,000 | 3.57 | 3.01 | 3.30 | 4.90 | 7.73 |
+| duel, 2 | 0.002 | 0.019 | 0.039 | 0.088 | 0.039 |
+| pack, 24 | 0.007 | 0.031 | 0.063 | 0.129 | 0.064 |
+| arena, 120 | 0.043 | 0.084 | 0.162 | 0.290 | 0.185 |
+| horde, 500 | 0.167 | 0.225 | 0.369 | 0.588 | 0.566 |
+| raid, 2,000 | 1.18 | 1.43 | 1.65 | 2.36 | 3.14 |
+| battle, 10,000 | 3.37 | 2.57 | 3.30 | 4.90 | 7.73 |
 
-Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs; `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs
+Engine `60f8fdd8`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1`, the middle of 5 runs
+
+Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/Fight -c Release -- measure --steps 600 --runs 1 --pace 60`, the middle of 3 runs
 <!-- /measured -->
 
 - **With cold caches** reads 16 MB of other memory between two steps, as the rest of a busy frame would.
@@ -245,16 +249,16 @@ This test is synthetic. Every entity plays loops of 30 to 60 ticks that never st
 <!-- measured: loops. Written by benchmarks/report/render.py, don't edit -->
 | Entities x timelines on each | One step, 1 core | Per entity | One step, 4 cores | Per entity |
 | --- | ---: | ---: | ---: | ---: |
-| 10,000 x 4 | 0.101 ms | 10.1 ns | 0.275 ms | 27.5 ns |
-| 10,000 x 40 | 0.153 ms | 15.3 ns | 0.327 ms | 32.7 ns |
-| 50,000 x 100 | 1.02 ms | 20.4 ns | 0.723 ms | 14.5 ns |
-| 1,000,000 x 1 | 4.06 ms | 4.1 ns | 2.37 ms | 2.4 ns |
-| 1,000,000 x 4 | 5.64 ms | 5.6 ns | 2.79 ms | 2.8 ns |
+| 10,000 x 4 | 0.089 ms | 8.9 ns | 0.273 ms | 27.3 ns |
+| 10,000 x 40 | 0.148 ms | 14.8 ns | 0.260 ms | 26.0 ns |
+| 50,000 x 100 | 1.00 ms | 20.0 ns | 0.608 ms | 12.2 ns |
+| 1,000,000 x 1 | 3.97 ms | 4.0 ns | 1.84 ms | 1.8 ns |
+| 1,000,000 x 4 | 5.78 ms | 5.8 ns | 2.67 ms | 2.7 ns |
 
-Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 3 --workers 1`, the middle of 5 runs
+Engine `60f8fdd8`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .NET 10.0.16, 2026-12-24: `dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 3 --workers 1`, the middle of 5 runs
 <!-- /measured -->
 
-At a million entities most of the time goes to reading and writing the game's own components. With 10,000 entities a step is so short that sharing it between cores makes it slower. On 4 cores, 50,000 x 100 and 1,000,000 x 1 take about a fifth longer than with the engine before the thread pool began to wake its threads later. [Issue 780](https://github.com/IAFahim/tl/issues/780) is about that change.
+At a million entities most of the time goes to reading and writing the game's own components. With 10,000 entities a step is so short that sharing it between cores makes it slower.
 
 ### What makes a step slower
 

@@ -18,6 +18,7 @@ MEASURE = module("measure")
 RENDER = module("render")
 RESULTS = RENDER.load()
 OWN = {name: receipt for name, receipt in RESULTS.items() if name in MEASURE.SECTIONS}
+THREADED = {"fight", "loops"}
 
 
 class PerformancePageTests(unittest.TestCase):
@@ -32,8 +33,10 @@ class PerformancePageTests(unittest.TestCase):
 
     def test_every_table_has_a_receipt_from_one_engine_and_one_machine(self):
         self.assertEqual(set(MEASURE.SECTIONS), set(OWN))
-        for field in ("engine", "machine", "host"):
+        for field in ("machine", "host"):
             self.assertEqual(1, len({receipt[field] for receipt in OWN.values()}), f"measure everything again: more than one {field}")
+        for tables in (THREADED, set(OWN) - THREADED):
+            self.assertEqual(1, len({OWN[name]["engine"] for name in tables}), f"measure everything again: more than one engine in {sorted(tables)}")
         for name, receipt in RESULTS.items():
             self.assertRegex(receipt["engine"], "^[0-9a-f]{40}$", name)
             for field in ("date", "machine", "os", "command", "rows"):

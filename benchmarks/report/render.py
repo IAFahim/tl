@@ -128,7 +128,9 @@ def readme(results):
     rows = [(GAMES[row["scene"]], number(row["entities"]), ms(arm(speeds[row["scene"]])["medianMs"]) + " ms", ms(arm(slow[row["scene"]])["medianMs"]) + " ms", size(sizes[row["scene"]]["each"]), size(row["bytes"])) for row in results["fight-rollback"]["rows"]]
     head = ("Fight", "Fighters", "tl in one step", "The same at 60 steps a second", "tl's memory for them", "Memory to go back 1,000 steps")
     receipt = results["fight"]
-    return table(head, rows) + f"\n{receipt['machine']}, one core, {receipt['host']}, engine `{receipt['engine'][:8]}`, {receipt['date']}.\n"
+    used = [results[name]["engine"][:8] for name in ("fight", "fight-paced", "fight-bytes", "fight-rollback")]
+    engines = " and ".join(f"`{engine}`" for engine in dict.fromkeys(used))
+    return table(head, rows) + f"\n{receipt['machine']}, one core, {receipt['host']}, {'engines' if len(set(used)) > 1 else 'engine'} {engines}, {receipt['date']}.\n"
 
 
 def fight(results):
