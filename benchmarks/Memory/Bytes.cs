@@ -1,3 +1,5 @@
+using Tl;
+
 namespace MemoryBench;
 
 public sealed record Bytes
@@ -35,7 +37,7 @@ public sealed record Bytes
             Scene = scene.Name,
             Entities = scene.Players.EntityCapacity,
             Slots = scene.Players.SlotsPerEntity,
-            Kinds = scene.Store.KindCount,
+            Kinds = Reached(scene.Store),
             Playing = live / (double)scene.Players.EntityCapacity,
             Steps = steps,
             Parts = parts,
@@ -45,6 +47,13 @@ public sealed record Bytes
         };
         scene.Dispose();
         return bytes with { Allocated = allocated - Ledger.Allocated() };
+    }
+
+    static unsafe int Reached(KindStore store)
+    {
+        var count = 0;
+        for (var k = 0; k < store.KindCount; k++) if (store.Table(k) != null) count++;
+        return count;
     }
 
     public static unsafe long Live(IScene scene)

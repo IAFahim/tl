@@ -1,0 +1,480 @@
+{
+ "engine": "3467712fa42ab9a01860c532b3798ffd0c02c3a1",
+ "date": "2026-12-24",
+ "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "cores": 4,
+ "os": "Ubuntu 24.04.5 LTS",
+ "host": ".NET 10.0.16",
+ "command": "dotnet run --project benchmarks/Memory -c Release -- rollback --shapes all",
+ "rows": [
+  {
+   "scene": "duel",
+   "entities": 2,
+   "playing": 9.5,
+   "ticks": 1000,
+   "step": {
+    "median": 0.0093,
+    "p99": 0.0397,
+    "slowest": 1.2028
+   },
+   "stepKept": {
+    "median": 0.01,
+    "p99": 0.031,
+    "slowest": 0.1673
+   },
+   "record": {
+    "median": 0.0039,
+    "p99": 0.0162,
+    "slowest": 2.9648
+   },
+   "fixedBytes": 285160,
+   "bytes": 690672,
+   "logBytes": {
+    "playbacks": 28672,
+    "queues and kind entries": 229376,
+    "which kinds are on and live": 20480,
+    "Animated": 4096,
+    "Body": 12288,
+    "Weapon": 4096,
+    "Combo": 4096,
+    "Guarded": 4096,
+    "Health": 4096,
+    "Boons": 0,
+    "Purse": 12288,
+    "Glow": 24576,
+    "Heard": 4096,
+    "Fighter": 57344
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.0062,
+     "returnMs": 0.0027,
+     "replayMs": 0.0285
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.0123,
+     "returnMs": 0.0035,
+     "replayMs": 0.7135
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.0215,
+     "returnMs": 0.0036,
+     "replayMs": 8.0386
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.0184,
+     "returnMs": 0.0039,
+     "replayMs": 15.6035
+    }
+   ],
+   "snapshotBytes": 1407,
+   "snapshotSave": {
+    "median": 0.0026,
+    "p99": 0.0049,
+    "slowest": 0.0049
+   },
+   "snapshotLoad": {
+    "median": 0.0069,
+    "p99": 1.1122,
+    "slowest": 1.1122
+   },
+   "snapshotReplayMs": 0.6183,
+   "bytesPerTick": 405.512
+  },
+  {
+   "scene": "pack",
+   "entities": 24,
+   "playing": 5.125,
+   "ticks": 1000,
+   "step": {
+    "median": 0.0217,
+    "p99": 0.0573,
+    "slowest": 0.3327
+   },
+   "stepKept": {
+    "median": 0.0224,
+    "p99": 0.0582,
+    "slowest": 0.2269
+   },
+   "record": {
+    "median": 0.0064,
+    "p99": 0.0226,
+    "slowest": 3.8331
+   },
+   "fixedBytes": 291016,
+   "bytes": 1577176,
+   "logBytes": {
+    "playbacks": 122880,
+    "queues and kind entries": 229376,
+    "which kinds are on and live": 45056,
+    "Animated": 61440,
+    "Body": 122880,
+    "Weapon": 28672,
+    "Combo": 12288,
+    "Guarded": 12288,
+    "Health": 4096,
+    "Boons": 4096,
+    "Purse": 28672,
+    "Glow": 114688,
+    "Heard": 12288,
+    "Fighter": 491520
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.0074,
+     "returnMs": 0.004,
+     "replayMs": 0.0527
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.0247,
+     "returnMs": 0.0074,
+     "replayMs": 1.4445
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.0425,
+     "returnMs": 0.0103,
+     "replayMs": 19.2279
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.0449,
+     "returnMs": 0.0092,
+     "replayMs": 35.595
+    }
+   ],
+   "snapshotBytes": 8747,
+   "snapshotSave": {
+    "median": 0.0067,
+    "p99": 0.0127,
+    "slowest": 0.0127
+   },
+   "snapshotLoad": {
+    "median": 0.0209,
+    "p99": 1.1413,
+    "slowest": 1.1413
+   },
+   "snapshotReplayMs": 1.5427,
+   "bytesPerTick": 1286.16
+  },
+  {
+   "scene": "arena",
+   "entities": 120,
+   "playing": 5.275,
+   "ticks": 1000,
+   "step": {
+    "median": 0.0859,
+    "p99": 0.1602,
+    "slowest": 0.4778
+   },
+   "stepKept": {
+    "median": 0.0824,
+    "p99": 0.1313,
+    "slowest": 0.3216
+   },
+   "record": {
+    "median": 0.0164,
+    "p99": 0.0382,
+    "slowest": 3.817
+   },
+   "fixedBytes": 320632,
+   "bytes": 6030048,
+   "logBytes": {
+    "playbacks": 1179648,
+    "queues and kind entries": 491520,
+    "which kinds are on and live": 143360,
+    "Animated": 491520,
+    "Body": 458752,
+    "Weapon": 114688,
+    "Combo": 57344,
+    "Guarded": 57344,
+    "Health": 28672,
+    "Boons": 4096,
+    "Purse": 245760,
+    "Glow": 491520,
+    "Heard": 114688,
+    "Fighter": 1835008
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.0169,
+     "returnMs": 0.0094,
+     "replayMs": 0.1298
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.0839,
+     "returnMs": 0.0301,
+     "replayMs": 4.7227
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.0973,
+     "returnMs": 0.0297,
+     "replayMs": 53.477
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.12,
+     "returnMs": 0.0432,
+     "replayMs": 70.2816
+    }
+   ],
+   "snapshotBytes": 43339,
+   "snapshotSave": {
+    "median": 0.0268,
+    "p99": 0.066,
+    "slowest": 0.066
+   },
+   "snapshotLoad": {
+    "median": 0.0721,
+    "p99": 1.2348,
+    "slowest": 1.2348
+   },
+   "snapshotReplayMs": 4.8221,
+   "bytesPerTick": 5709.416
+  },
+  {
+   "scene": "horde",
+   "entities": 500,
+   "playing": 6.034,
+   "ticks": 1000,
+   "step": {
+    "median": 0.2511,
+    "p99": 0.5335,
+    "slowest": 2.7082
+   },
+   "stepKept": {
+    "median": 0.1842,
+    "p99": 0.2996,
+    "slowest": 0.4337
+   },
+   "record": {
+    "median": 0.0401,
+    "p99": 0.1265,
+    "slowest": 4.228
+   },
+   "fixedBytes": 438296,
+   "bytes": 19849120,
+   "logBytes": {
+    "playbacks": 4456448,
+    "queues and kind entries": 720896,
+    "which kinds are on and live": 299008,
+    "Animated": 1245184,
+    "Body": 1835008,
+    "Weapon": 491520,
+    "Combo": 253952,
+    "Guarded": 245760,
+    "Health": 122880,
+    "Boons": 12288,
+    "Purse": 720896,
+    "Glow": 1441792,
+    "Heard": 491520,
+    "Fighter": 7077888
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.032,
+     "returnMs": 0.0191,
+     "replayMs": 0.2884
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 0.2742,
+     "returnMs": 0.0861,
+     "replayMs": 8.8836
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 0.2899,
+     "returnMs": 0.0917,
+     "replayMs": 99.4871
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 0.1634,
+     "returnMs": 0.0372,
+     "replayMs": 186.8597
+    }
+   ],
+   "snapshotBytes": 177339,
+   "snapshotSave": {
+    "median": 0.1173,
+    "p99": 0.2629,
+    "slowest": 0.2629
+   },
+   "snapshotLoad": {
+    "median": 0.2114,
+    "p99": 1.3759,
+    "slowest": 1.3759
+   },
+   "snapshotReplayMs": 14.5449,
+   "bytesPerTick": 19410.824
+  },
+  {
+   "scene": "raid",
+   "entities": 2000,
+   "playing": 16.661,
+   "ticks": 1000,
+   "step": {
+    "median": 1.0925,
+    "p99": 2.3462,
+    "slowest": 6.2305
+   },
+   "stepKept": {
+    "median": 1.2462,
+    "p99": 2.736,
+    "slowest": 3.0831
+   },
+   "record": {
+    "median": 0.2754,
+    "p99": 0.5794,
+    "slowest": 5.3701
+   },
+   "fixedBytes": 1144840,
+   "bytes": 89212584,
+   "logBytes": {
+    "playbacks": 34865152,
+    "queues and kind entries": 1441792,
+    "which kinds are on and live": 770048,
+    "Animated": 3670016,
+    "Body": 6029312,
+    "Weapon": 1179648,
+    "Combo": 720896,
+    "Guarded": 1179648,
+    "Health": 1179648,
+    "Boons": 57344,
+    "Purse": 2359296,
+    "Glow": 8388608,
+    "Heard": 1835008,
+    "Fighter": 24379392
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.1864,
+     "returnMs": 0.1019,
+     "replayMs": 2.1527
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 1.6645,
+     "returnMs": 0.8096,
+     "replayMs": 64.5798
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 1.4836,
+     "returnMs": 0.4525,
+     "replayMs": 718.1319
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 1.2175,
+     "returnMs": 0.4775,
+     "replayMs": 1504.0761
+    }
+   ],
+   "snapshotBytes": 1228827,
+   "snapshotSave": {
+    "median": 0.4754,
+    "p99": 6.3168,
+    "slowest": 6.3168
+   },
+   "snapshotLoad": {
+    "median": 0.477,
+    "p99": 4.5945,
+    "slowest": 4.5945
+   },
+   "snapshotReplayMs": 59.4225,
+   "bytesPerTick": 88067.744
+  },
+  {
+   "scene": "battle",
+   "entities": 10000,
+   "playing": 5.6573,
+   "ticks": 1000,
+   "step": {
+    "median": 2.9954,
+    "p99": 4.8619,
+    "slowest": 6.1993
+   },
+   "stepKept": {
+    "median": 3.0442,
+    "p99": 4.7885,
+    "slowest": 6.7403
+   },
+   "record": {
+    "median": 0.5466,
+    "p99": 1.3312,
+    "slowest": 7.2484
+   },
+   "fixedBytes": 3361008,
+   "bytes": 298890704,
+   "logBytes": {
+    "playbacks": 56098816,
+    "queues and kind entries": 3670016,
+    "which kinds are on and live": 3784704,
+    "Animated": 16515072,
+    "Body": 29622272,
+    "Weapon": 5505024,
+    "Combo": 3145728,
+    "Guarded": 4980736,
+    "Health": 3670016,
+    "Boons": 491520,
+    "Purse": 9961472,
+    "Glow": 30408704,
+    "Heard": 6815744,
+    "Fighter": 120848384
+   },
+   "jumps": [
+    {
+     "ticks": 1,
+     "goBackMs": 0.7561,
+     "returnMs": 0.4475,
+     "replayMs": 5.5728
+    },
+    {
+     "ticks": 40,
+     "goBackMs": 5.3174,
+     "returnMs": 0.8848,
+     "replayMs": 153.252
+    },
+    {
+     "ticks": 500,
+     "goBackMs": 5.3676,
+     "returnMs": 0.9879,
+     "replayMs": 1880.386
+    },
+    {
+     "ticks": 1000,
+     "goBackMs": 4.4915,
+     "returnMs": 1.2017,
+     "replayMs": 4431.9539
+    }
+   ],
+   "snapshotBytes": 3474011,
+   "snapshotSave": {
+    "median": 1.1826,
+    "p99": 1.3339,
+    "slowest": 1.3339
+   },
+   "snapshotLoad": {
+    "median": 2.3791,
+    "p99": 3.6511,
+    "slowest": 3.6511
+   },
+   "snapshotReplayMs": 166.3269,
+   "bytesPerTick": 295529.696
+  }
+ ]
+}

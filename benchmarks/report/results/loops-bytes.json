@@ -1,17 +1,18 @@
 {
- "engine": "803c0c3f99bd996f63586c22f802d04c2dfce34a",
- "date": "2026-12-23",
+ "engine": "3467712fa42ab9a01860c532b3798ffd0c02c3a1",
+ "date": "2026-12-24",
  "machine": "4-core cloud VM, Intel Xeon at 2.1 GHz",
  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
  "cores": 4,
  "os": "Ubuntu 24.04.5 LTS",
- "dotnet": "10.0.16",
- "command": "dotnet run --project benchmarks/Memory -c Release -- bytes --shapes 10000x4,10000x40,50000x100,1000000x1,1000000x4",
+ "host": ".NET 10.0.16",
+ "command": "dotnet run --project benchmarks/Memory/Loops -c Release -- bytes --shapes all",
  "rows": [
   {
-   "scene": "loops",
+   "scene": "10000x4",
    "entities": 10000,
    "slots": 4,
+   "kinds": 4,
    "playing": 4,
    "steps": 300,
    "parts": [
@@ -84,7 +85,7 @@
     {
      "where": "library",
      "name": "baked file",
-     "bytes": 5792776,
+     "bytes": 5796808,
      "shared": true
     },
     {
@@ -124,16 +125,19 @@
      "shared": true
     }
    ],
-   "allocated": 29682160,
-   "resident": 25989120,
+   "allocated": 29683472,
+   "resident": 26017792,
    "gameColumns": 160000,
-   "named": 29569880,
-   "unnamed": 112280
+   "named": 29573912,
+   "unnamed": 109560,
+   "each": 1096368,
+   "once": 28477544
   },
   {
-   "scene": "loops",
+   "scene": "10000x40",
    "entities": 10000,
    "slots": 40,
+   "kinds": 4,
    "playing": 40,
    "steps": 300,
    "parts": [
@@ -212,7 +216,7 @@
     {
      "where": "library",
      "name": "baked file",
-     "bytes": 5792776,
+     "bytes": 5796808,
      "shared": true
     },
     {
@@ -252,16 +256,19 @@
      "shared": true
     }
    ],
-   "allocated": 35861616,
-   "resident": 32227328,
+   "allocated": 35869904,
+   "resident": 32296960,
    "gameColumns": 160000,
-   "named": 35746880,
-   "unnamed": 114736
+   "named": 35750912,
+   "unnamed": 118992,
+   "each": 7273368,
+   "once": 28477544
   },
   {
-   "scene": "loops",
+   "scene": "50000x100",
    "entities": 50000,
    "slots": 100,
+   "kinds": 4,
    "playing": 100,
    "steps": 300,
    "parts": [
@@ -340,7 +347,7 @@
     {
      "where": "library",
      "name": "baked file",
-     "bytes": 5792776,
+     "bytes": 5796808,
      "shared": true
     },
     {
@@ -380,16 +387,19 @@
      "shared": true
     }
    ],
-   "allocated": 94880784,
-   "resident": 89894912,
+   "allocated": 94885120,
+   "resident": 90177536,
    "gameColumns": 800000,
-   "named": 94762384,
-   "unnamed": 118400
+   "named": 94766416,
+   "unnamed": 118704,
+   "each": 66288872,
+   "once": 28477544
   },
   {
-   "scene": "loops",
+   "scene": "1000000x1",
    "entities": 1000000,
    "slots": 1,
+   "kinds": 4,
    "playing": 1,
    "steps": 300,
    "parts": [
@@ -462,7 +472,7 @@
     {
      "where": "library",
      "name": "baked file",
-     "bytes": 5792776,
+     "bytes": 5796808,
      "shared": true
     },
     {
@@ -502,16 +512,19 @@
      "shared": true
     }
    ],
-   "allocated": 107816224,
-   "resident": 133423104,
+   "allocated": 107817616,
+   "resident": 133615616,
    "gameColumns": 16000000,
-   "named": 107585200,
-   "unnamed": 231024
+   "named": 107589232,
+   "unnamed": 228384,
+   "each": 79130128,
+   "once": 28459104
   },
   {
-   "scene": "loops",
+   "scene": "1000000x4",
    "entities": 1000000,
    "slots": 4,
+   "kinds": 4,
    "playing": 4,
    "steps": 300,
    "parts": [
@@ -584,7 +597,7 @@
     {
      "where": "library",
      "name": "baked file",
-     "bytes": 5792776,
+     "bytes": 5796808,
      "shared": true
     },
     {
@@ -624,11 +637,13 @@
      "shared": true
     }
    ],
-   "allocated": 137835472,
-   "resident": 163741696,
+   "allocated": 137835872,
+   "resident": 163553280,
    "gameColumns": 16000000,
-   "named": 137603640,
-   "unnamed": 231832
+   "named": 137607672,
+   "unnamed": 228200,
+   "each": 109130128,
+   "once": 28477544
   }
  ]
 }

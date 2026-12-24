@@ -14,6 +14,7 @@ ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
 ENGINE = ("src", "extensions/Tl.Rewind", "extensions/Tl.OnDemand")
 SHAPES = "10000x4,10000x40,50000x100,1000000x1,1000000x4"
+FIGHTS = "duel,pack,arena,horde,raid,battle"
 
 
 def text(*command):
@@ -41,7 +42,7 @@ def machine(name):
         "cpu": cpu(),
         "cores": os.cpu_count(),
         "os": system,
-        "dotnet": re.search(r"Microsoft\.NETCore\.App (10\.\S+)", subprocess.run(["dotnet", "--list-runtimes"], cwd=ROOT.parent, check=True, capture_output=True, text=True).stdout)[1],
+        "host": ".NET " + re.search(r"Microsoft\.NETCore\.App (10\.\S+)", subprocess.run(["dotnet", "--list-runtimes"], cwd=ROOT.parent, check=True, capture_output=True, text=True).stdout)[1],
     }
 
 
@@ -63,8 +64,17 @@ def rows(project, assembly, *arguments):
     return json.loads(data) if data.lstrip().startswith("[") else [json.loads(line) for line in data.splitlines() if line.strip()]
 
 
-def each(shapes, mode, *more):
-    return [row for shape in shapes.split(",") for row in rows("Memory", "Memory", mode, "--shapes", shape, *more)]
+def memory(project, mode, shapes):
+    return [row for shape in shapes.split(",") for row in rows(project, "Kinds" if project == "Memory" else "Memory.Loops", mode, "--shapes", shape)]
+
+
+def changing(shapes, shares):
+    found = []
+    for shape in shapes.split(","):
+        for share in shares:
+            for row in rows("Memory/Loops", "Memory.Loops", "rollback", "--shapes", shape, "--edits", str(share)):
+                found.append({**row, "changing": share})
+    return found
 
 
 def loops(shapes, workers):
@@ -84,11 +94,17 @@ def features(shapes):
     return [{"entities": int(row["Shape"].split("x")[0]), "active": int(row["Shape"].split("x")[1].rstrip("L")), **{name[0].lower() + name[1:]: row[name] for name in wanted}} for row in found]
 
 
+def command(project, arguments):
+    return f"dotnet run --project benchmarks/{project} -c Release -- {arguments}"
+
+
 SECTIONS = {
-    "bytes": ("Memory", "dotnet run --project benchmarks/Memory -c Release -- bytes --shapes " + SHAPES, lambda: each(SHAPES, "bytes")),
-    "rollback": ("Memory", "dotnet run --project benchmarks/Memory -c Release -- rollback --shapes 500x8,10000x4,10000x40", lambda: each("500x8,10000x4,10000x40", "rollback")),
-    "loops": ("KindShape", "dotnet run --project benchmarks/KindShape -c Release -- --domain pure --rows 10000 --active 40 --runs 7", lambda: loops(SHAPES, sorted({1, min(4, os.cpu_count())}))),
-    "features": ("KindFeatures", "dotnet run --project benchmarks/KindFeatures -c Release -- --quick --solo --time 1 --rounds 5 --shapes 10000x8 --features all", lambda: features("10000x8")),
+    "fight-bytes": ("Memory", "bytes --shapes all", lambda: memory("Memory", "bytes", FIGHTS)),
+    "fight-rollback": ("Memory", "rollback --shapes all", lambda: memory("Memory", "rollback", FIGHTS)),
+    "loops-bytes": ("Memory/Loops", "bytes --shapes all", lambda: memory("Memory/Loops", "bytes", SHAPES)),
+    "loops-rollback": ("Memory/Loops", "rollback --shapes 10000x4,100000x4 --edits 1", lambda: changing("10000x4,100000x4", (0.1, 1))),
+    "loops": ("KindShape", "--domain pure --rows 10000 --active 40 --runs 7 --workers 1", lambda: loops(SHAPES, sorted({1, min(4, os.cpu_count())}))),
+    "features": ("KindFeatures", "--quick --solo --time 1 --rounds 5 --shapes 10000x8 --features all", lambda: features("10000x8")),
 }
 
 
@@ -99,10 +115,10 @@ def main():
     options = parser.parse_args()
     head = machine(options.machine)
     for name in options.only.split(","):
-        project, command, measure = SECTIONS[name]
+        project, arguments, measure = SECTIONS[name]
         build(project)
         RESULTS.mkdir(exist_ok=True)
-        (RESULTS / (name + ".json")).write_text(json.dumps({**head, "command": command, "rows": measure()}, indent=1) + "\n", encoding="utf-8")
+        (RESULTS / (name + ".json")).write_text(json.dumps({**head, "command": command(project, arguments), "rows": measure()}, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
