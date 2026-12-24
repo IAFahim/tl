@@ -47,6 +47,13 @@ internal sealed partial class SystemEmitter
         return null;
     }
 
+    static string Shapes(IEnumerable<SystemConsumer> consumers)
+    {
+        static string Size(string type) => type.Length == 0 ? "0" : $"sizeof({type})";
+        var rows = consumers.Select(static c => $"({c.PairKey}UL, {c.Layout}UL, {Size(c.TrackTypeName)}, {Size(c.ClipTypeName)}, \"{Bare(c.TrackTypeName + c.MarkerTypeName)}\", \"{Bare(c.ClipTypeName)}\")").Distinct().OrderBy(static r => r, StringComparer.Ordinal);
+        return $"new (ulong, ulong, int, int, string, string)[] {{ {string.Join(", ", rows)} }};";
+    }
+
     void EmitFrameHelper(SystemConsumer consumer, int index, bool cued)
     {
         string track = consumer.TrackTypeName, clip = consumer.ClipTypeName, frame = $"Tl.Frame<{track}, {clip}>";
@@ -178,6 +185,7 @@ internal sealed partial class SystemEmitter
     {
         var consumers = assignment.Consumers;
         Open($"internal static unsafe class TlSystem_{shape.Safe}");
+        W("internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = " + Shapes(consumers));
         for (var c = 0; c < consumers.Count; c++)
             if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c, consumers[c].Feeders.Any(static f => f.Trigger == FeederTrigger.Span));
         Open(BaseSig(shape, "Run", false));
@@ -1094,6 +1102,7 @@ internal sealed partial class SystemEmitter
         var safe = shape.Safe;
         void LenCheck()
         {
+            if (assignment.Consumers.Count > 0) W($"world.Expect(TlSystems.TlSystem_{safe}.Shapes);");
             W("players.Kinds?.Sync(world);");
             var columns = shape.Columns;
             if (columns.Count > 0)

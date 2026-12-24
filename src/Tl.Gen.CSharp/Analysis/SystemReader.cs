@@ -201,7 +201,7 @@ internal static partial class SystemReader
         if (methods.Count == 0 && local.Items.Count == 0 && !HasFeederMethods(type) && !HasMethod(type, "OnClipStart") && !HasMethod(type, "OnClipEnd"))
             Err("TLGEN99", $"Consumer '{name}' declares no readable consumer method; add an event-only clip hook or a [Feeds]/[Pulse] method.");
         var key = track is null ? StableKey(marker!) : StablePairKey(track, clip!);
-        return new(name, track is null ? "" : Name(track), clip is null ? "" : Name(clip), marker is null ? "" : Name(marker), marker is not null, blendable, key, members, methods, local.Items) { ClipBlendable = ClipBlends(type, contracts) };
+        return new(name, track is null ? "" : Name(track), clip is null ? "" : Name(clip), marker is null ? "" : Name(marker), marker is not null, blendable, key, members, methods, local.Items) { ClipBlendable = ClipBlends(type, contracts), Layout = StructShape.Of(track ?? marker!, clip) };
     }
 
     internal static bool ClipBlends(INamedTypeSymbol type, ContractSet? contracts)

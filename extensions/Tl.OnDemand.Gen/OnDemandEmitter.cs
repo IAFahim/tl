@@ -17,6 +17,7 @@ internal sealed partial class SystemEmitter
         _source.Append("}\n");
         if (row.Namespace.Length != 0) _source.Append("namespace ").Append(row.Namespace).Append("\n{\n");
         _source.Append($"unsafe partial struct @{row.Name} : global::Tl.IOnDemandRow\n{{\n");
+        _source.Append($"static readonly (ulong, ulong, int, int, string, string)[] __shapes = {Shapes(row.Assignment.Consumers)}\n(ulong, ulong, int, int, string, string)[] global::Tl.IOnDemandRow.Shapes => __shapes;\n");
         _source.Append($"int global::Tl.IOnDemandRow.KindCount => {row.Kinds.Count};\n");
         _source.Append($"string global::Tl.IOnDemandRow.Known => {SymbolDisplay.FormatLiteral(row.Known, true)};\n");
         _source.Append("void global::Tl.IOnDemandRow.Kinds<TVisitor>(ref TVisitor visitor)\n{\n");

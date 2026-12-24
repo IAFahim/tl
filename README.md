@@ -187,7 +187,7 @@ Each timeline file is the whole input format — authored by a designer, naming 
 - enum fields take member names case-sensitively (`"Voice": "Boom"`); `TimelineId` fields take timeline names resolved against the manifest (`"OnPress": "barrel_explode"`, unknown names fail the bake)
 - `TlText` fields take strings (`"Line": "Hello, world"`, `""` is none). The bake keeps each string once in the timeline, the library looks them up by key at load, and code reads one with `world.Text(clip.Line)` (or `LibraryViewReader.Text(view, clip.Line)` for UTF-8 bytes); decode writes the strings back. The key is a 64-bit hash of the string, `TlText.Of("Hello, world")`, so two libraries agree without a manifest
 - unknown keys are rejected; a timeline may mix track and clip types freely; steps resolve per stage, with per-step frame tables built at load
-- rebake after every edit of a clip, track or marker struct. A kind value of another size, or a changed set of feeder methods, fails with a rebake message when the system first runs. A changed clip or track field is not noticed: the library keeps the old bytes and the game reads them through the new struct
+- rebake after every edit of a clip, track or marker struct. The bake stores the names, types and order of the fields, and a system compares them with its own when it first runs on a library. After an edit without a bake it throws `The fields of 'Game.HitClip' changed since the library was baked; bake it again with tl.` A kind value of another size or a changed set of feeder methods throws too. New or renumbered enum members and moved `[FieldOffset]`s are not noticed. A library baked by an older tl has no field names in it, so there only a change of size is noticed
 
 One `tl.project.json` per library: `tickRate` feeds the Unity exporter (seconds to ticks; the runtime counts ticks only), `channels` order sets channel numbers (1-up, 0 = none; unknown channel fails the bake), `timelines` lists the timeline files. The manifest is the timeline names sorted ordinally; `TimelineId` is the dense id in load order (manifest order, id = index + 1, 0 = none) with `Timelines.<PascalCase>` compile-time constants.
 
@@ -275,7 +275,7 @@ The compiler writes the generated systems to disk when you ask for them:
 dotnet build -c Release --no-incremental -p:EmitCompilerGeneratedFiles=true -p:CompilerGeneratedFilesOutputPath=obj/generated
 ```
 
-The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources. The `TlGenExport` MSBuild target is older and writes only the pair bindings of consumers without `[Feeds]`, `[Pulse]` or event hooks. It writes no kind or system code.
+The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources. The `TlGenExport` MSBuild target is older and writes no kind or system code.
 
 ## Numbers
 

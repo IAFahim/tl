@@ -414,12 +414,12 @@ type Tl.LibraryFeeder
   Field UInt32 ConsumerLength
   Field UInt32 ConsumerOffset
   Field UInt16 Kind
+  Field UInt32 Layout
   Field UInt32 MethodLength
   Field UInt32 MethodOffset
   Field Byte Ordinal
   Field UInt64 SourceKey
   Field Byte Trigger
-  Field UInt32 _pad
 type Tl.LibraryKind
   Field Byte Accepts
   Field UInt32 Capacity

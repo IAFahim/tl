@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using Arena;
 using Tl;
 using Xunit;
@@ -105,6 +106,18 @@ public sealed unsafe class OnDemandTests
         Action[] uses = [() => table.Read<Heat>(1), () => table.Read<Heat>(1, 3), () => table.Read([1], new Heat[1]), () => table.Write(1, new Heat()), () => table[1].Stop(1), () => table.CountOf(1), () => table.IsPlaying(1, 1),
             table.Tick, () => table.Rewind(1), () => _ = table.NativeBytes];
         foreach (var use in uses) Assert.Throws<ObjectDisposedException>(use);
+    }
+
+    [Fact]
+    public void ALibraryBakedFromOtherClipFieldsIsRefused()
+    {
+        var library = Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 }));
+        var timeline = BitConverter.ToInt32(library, BitConverter.ToInt32(library, 12) + 16);
+        library[timeline + BitConverter.ToInt32(library, timeline + 28) + 46] ^= 1;
+        SHA256.HashData(library.AsSpan(0, library.Length - 32), library.AsSpan(library.Length - 32));
+        using var world = new TimelineWorld(library);
+        var stale = Assert.Throws<InvalidOperationException>(() => new OnDemandTable<ArenaView>(world, 4));
+        Assert.Equal("The fields of 'Arena.HeatClip' changed since the library was baked; bake it again with tl.", stale.Message);
     }
 
     [Fact]

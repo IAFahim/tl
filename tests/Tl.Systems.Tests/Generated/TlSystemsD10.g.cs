@@ -8,6 +8,7 @@ namespace TlSystems
 internal sealed class TlCompiled_D10 { }
 internal static unsafe class TlSystem_D10_global__D10_TwoTrack
 {
+internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = new (ulong, ulong, int, int, string, string)[] { (16185761523353686663UL, 8053449879958646779UL, sizeof(global::D10.TwoTrackFoldTrack), sizeof(global::D10.TwoTrackFoldClip), "D10.TwoTrackFoldTrack", "D10.TwoTrackFoldClip") };
 internal static void Frame_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out global::D10.TwoTrackFoldTrack track, out global::D10.TwoTrackFoldClip clip, out Tl.Frame<global::D10.TwoTrackFoldTrack, global::D10.TwoTrackFoldClip> frame)
 {
 track = *(global::D10.TwoTrackFoldTrack*)trackPtr;
@@ -467,6 +468,7 @@ public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool fo
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world));
 if (players is null) throw new System.ArgumentNullException(nameof(players));
+world.Expect(TlSystems.TlSystem_D10_global__D10_TwoTrack.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Total.IsEmpty) this.Total = __bind.Column<float>(); if (this.Runs.IsEmpty) this.Runs = __bind.Column<int>(); }
 int __len = players.EntityCapacity;
@@ -492,6 +494,7 @@ var __ks = players.Kinds; if (__ks != null) TlSystems.TlSystem_D10_global__D10_T
 public unsafe void Run(Tl.TimelineWorld world, Tl.PlaybackTable players, bool forward, Tl.TlWorkers workers)
 {
 if (world is null) throw new System.ArgumentNullException(nameof(world)); if (players is null) throw new System.ArgumentNullException(nameof(players)); if (workers is null) throw new System.ArgumentNullException(nameof(workers));
+world.Expect(TlSystems.TlSystem_D10_global__D10_TwoTrack.Shapes);
 players.Kinds?.Sync(world);
 var __bind = players.Kinds; if (__bind != null) { if (this.Total.IsEmpty) this.Total = __bind.Column<float>(); if (this.Runs.IsEmpty) this.Runs = __bind.Column<int>(); }
 int __len = players.EntityCapacity;
