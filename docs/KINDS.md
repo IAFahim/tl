@@ -216,6 +216,11 @@ Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` fie
   has `TlPackedRows`; it then keeps the exact path. The attribute does nothing in an assembly whose `[TimelineSystem]` structs run its kinds.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
+- **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
+  7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of
+  an `Avx2` call stops an ARM64 build with "Both operands to a binary operator are not of the same type!", also behind `Avx2.IsSupported`: write
+  `Avx2.Or`, `Avx2.Subtract` and the like for the whole expression. tl's `BurstTests` finds both in `Tl.Core`, and `eng/kernel-parity` compares
+  the packed loops in a player with .NET.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
 
