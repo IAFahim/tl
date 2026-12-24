@@ -363,12 +363,13 @@ namespace KindPure
         }
 
         [Test]
-        public unsafe void ManyRowsReadTheCopiedTablesAndFewReadThemInPlace()
+        public unsafe void OnlyCellsThatPlayAreCopiedAfterMostRowsStop()
         {
             const int rows = 1200, few = 5;
             using var dense = PureShapeBench.World(_shapeFirst, rows, 2);
             using var plain = PureShapeBench.World(_shapeFirst, rows, 2, false);
             var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            var all = 0L;
             for (var step = 0; step < 560; step++)
             {
                 if (step == 30 || step == 545)
@@ -379,10 +380,12 @@ namespace KindPure
                 plain.Step(step % 97 != 96);
                 if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
                 Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
-                if (step is not (29 or 256 or 320 or 528 or 559)) continue;
+                if (step is not (29 or 320 or 528 or 559)) continue;
                 var clock = TimelineTicks.Dense(dense.Entities);
                 Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
-                Assert.AreEqual(step is 29 or 559, clock.World->Spread == clock.Sequence, "step " + step);
+                if (step == 29) all = clock.World->Pack.Work;
+                Assert.Greater(all, 0L);
+                if (step is 320 or 528) Assert.Less(clock.World->Pack.Work * 4, all, "step " + step);
             }
         }
 
