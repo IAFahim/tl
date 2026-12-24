@@ -1,21 +1,612 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>tl playground</title>
-    <base href="./" />
-    <link rel="stylesheet" href="css/app.css" />
-    <link rel="icon" href="data:," />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tl timeline viewer</title>
+<meta name="description" content="See what a baked tl timeline contains and plays, tick by tick.">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #141210; --panel: #1b1916; --panel2: #22201b; --panel3: #2a2620;
+  --line: #312d26; --line-soft: #282420;
+  --text: #ece7dd; --dim: #a89d8c; --faint: #958b7b;
+  --accent: #e2a13c; --accent-ink: #191613;
+  --good: #85b86c; --bad: #e06c60; --warn: #cf9257;
+  --blend: #b18cf0; --steel: #6f97bf; --absent: #34302a;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+::selection { background: rgba(226,161,60,.30); }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 13.5px/1.5 var(--mono); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header { max-width: 1240px; margin: 0 auto; padding: 30px 24px 0; }
+.hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+.wordmark { font-family: var(--serif); font-size: 33px; line-height: 1; letter-spacing: .01em; }
+.wordmark b { font-weight: 700; }
+.wordmark span { font-style: italic; font-weight: 400; color: var(--dim); margin-left: 7px; }
+.tagline { margin: 0; color: var(--faint); font-size: 12px; }
+.links { margin: 0 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; }
+nav { display: flex; gap: 26px; margin-top: 22px; border-bottom: 1px solid var(--line); }
+nav button { background: none; border: none; color: var(--dim); cursor: pointer; padding: 9px 2px 11px;
+  font: 600 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav button:hover { color: var(--text); }
+nav button.active { color: var(--text); border-bottom-color: var(--accent); }
+#banners { display: grid; gap: 8px; margin-top: 14px; }
+.banner { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--dim); }
+.banner.bad { border-color: rgba(224,108,96,.55); color: var(--bad); }
+.banner.warn { border-color: rgba(207,146,87,.55); color: var(--warn); }
+
+main { max-width: 1240px; margin: 0 auto; padding: 22px 24px 64px; }
+section.pane { display: none; }
+section.pane.active { display: block; }
+
+.drop { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--panel);
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; color: var(--dim); font-size: 12.5px; }
+.drop.loaded { border-left: 3px solid var(--accent); }
+.drop input[type=file] { color: var(--dim); font: inherit; }
+.drop .actions { margin-left: auto; display: flex; gap: 8px; }
+button.load-example { background: var(--panel3); color: var(--text); border: 1px solid var(--line);
+  padding: 6px 14px; border-radius: 7px; cursor: pointer; font: inherit; }
+button.load-example:hover { border-color: var(--accent); color: var(--accent); }
+
+.view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  margin: 16px 0 12px; background: var(--panel); }
+.view-toggle button { background: transparent; border: none; color: var(--dim); padding: 6px 20px; cursor: pointer;
+  font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.view-toggle button:hover { color: var(--text); }
+.view-toggle button.active { background: var(--accent); color: var(--accent-ink); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.chip { background: var(--panel); border: 1px solid var(--line-soft); border-radius: 999px;
+  padding: 4px 14px; font-size: 12px; color: var(--text); }
+.chip i { font-style: normal; color: var(--faint); text-transform: uppercase; font-size: 10px; letter-spacing: .09em; margin-right: 6px; }
+
+table { border-collapse: collapse; width: 100%; margin: 10px 0 20px; font-size: 12.5px;
+  font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--line-soft); }
+th { color: var(--faint); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: .1em; }
+tbody tr:hover { background: var(--panel); }
+td.num, th.num { text-align: right; }
+@media (max-width: 760px) { table { display: block; overflow-x: auto; } svg.timeline { min-width: 700px; } .links { margin: 0; } }
+
+.bar-label { font-size: 11px; color: var(--faint); }
+
+svg.timeline { width: 100%; height: auto; display: block; background: var(--panel2);
+  border: 1px solid var(--line-soft); border-radius: 10px; margin-top: 10px; }
+
+.diff-out { font-size: 12.5px; background: var(--panel); border: 1px solid var(--line-soft);
+  border-radius: 10px; padding: 10px 0; }
+.diff-out div { padding: 2px 16px; white-space: pre-wrap; }
+.diff-out .add { color: var(--good); background: rgba(133,184,108,.07); }
+.diff-out .del { color: var(--bad); background: rgba(224,108,96,.07); }
+.diff-out .ctx { color: var(--faint); }
+.diff-out .chg { color: var(--warn); }
+
+.json-tree { font-size: 12.5px; line-height: 1.75; background: var(--panel); border: 1px solid var(--line-soft);
+  border-radius: 10px; padding: 14px 18px; overflow-x: auto; }
+.json-tree details > div { margin-left: 13px; border-left: 1px solid var(--line); padding-left: 12px; }
+.json-tree div { white-space: nowrap; }
+.json-tree summary { cursor: pointer; list-style: none; display: inline-block; border-radius: 5px; padding: 0 8px 0 2px; }
+.json-tree summary:hover { background: var(--panel3); }
+.json-tree summary::-webkit-details-marker { display: none; }
+.json-tree summary::before { content: "▸ "; color: var(--faint); }
+.json-tree details[open] > summary::before { content: "▾ "; }
+.json-tree .jk { color: var(--accent); }
+.json-tree .js { color: #9dc989; }
+.json-tree .jn { color: var(--steel); }
+.json-tree .jb { color: var(--blend); }
+.json-tree .jl { color: var(--faint); }
+.json-tree .jc { color: var(--faint); font-size: 10.5px; letter-spacing: .03em; }
+.json-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 980px) { .json-grid { grid-template-columns: 1fr; } }
+.json-col-head { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; margin: 0 0 6px; }
+
+#svg-wrap, .diff-svg { overflow-x: auto; }
+.empty { color: var(--faint); padding: 34px; text-align: center; border: 1px dashed var(--line);
+  border-radius: 10px; margin-top: 16px; font-size: 12.5px; }
+.mono-dim { color: var(--faint); }
+.section-label { color: var(--faint); font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .12em; margin: 22px 0 6px; }
+details.step-table { margin: 2px 0 18px; }
+details.step-table > summary { cursor: pointer; color: var(--faint); font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .12em; padding: 6px 0; }
+details.step-table > summary:hover { color: var(--dim); }
+details.step-table table { margin-top: 6px; }
+table.mini { font-size: 11.5px; }
+table.mini th, table.mini td { padding: 4px 8px; }
+.scrub { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; flex-wrap: wrap; }
+.scrub input[type=range] { flex: 1 1 260px; accent-color: var(--accent); }
+.scrub .tick-label { min-width: 96px; color: var(--text); font-variant-numeric: tabular-nums; }
+.scrub button { background: var(--panel3); border: 1px solid var(--line); color: var(--text); border-radius: 7px;
+  padding: 5px 14px; cursor: pointer; font: inherit; }
+.scrub button:hover { border-color: var(--accent); color: var(--accent); }
+.now-state { margin-top: 8px; }
+.mem-map { display: flex; height: 36px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-soft); margin: 8px 0 4px; }
+.mem-map i { display: block; height: 100%; }
+.mem-map-note { font-size: 11px; color: var(--faint); margin: 6px 0 14px; }
+
+footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--faint); font-size: 11.5px;
+  border-top: 1px solid var(--line-soft); padding-top: 16px; }
+</style>
 </head>
-
 <body>
-    <div id="app"></div>
-    <script src="js/play.js"></script>
-    <script src="js/highlight.min.js"></script>
-    <script src="js/live-editor.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
-</body>
+<header>
+  <div class="hero">
+    <div class="wordmark"><b>tl</b><span>timeline viewer</span></div>
+    <p class="tagline">Plays a baked timeline tick by tick. Your files stay in this browser.</p>
+    <p class="links"><a href="https://github.com/IAFahim/tl">What is tl?</a> <a href="https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md">Use it in .NET</a> <a href="https://github.com/IAFahim/tl.unity">Use it in Unity</a></p>
+  </div>
+  <nav>
+    <button id="tab-static" class="active">Timeline</button>
+    <button id="tab-diff">Compare</button>
+  </nav>
+  <div id="banners"></div>
+</header>
+<main>
+  <section id="pane-static" class="pane active">
+    <div class="drop" id="drop-static">
+      <label for="file-static">Open your own:</label>
+      <input type="file" id="file-static" accept=".json,application/json">
+      <code>tl --inspect jump.tlb &gt; jump.json</code>
+      <div class="actions">
+        <button class="load-example" id="example-static">example: a looping dance</button>
+        <button class="load-example" id="example-blend">example: two clips that blend</button>
+      </div>
+    </div>
+    <div id="static-body"><div class="empty">Loading the example…</div></div>
+  </section>
+  <section id="pane-diff" class="pane">
+    <div class="drop" id="drop-diff-a">
+      <label for="file-diff-a">Before the edit:</label>
+      <input type="file" id="file-diff-a" accept=".json,application/json">
+      <div class="actions"><button class="load-example" id="example-diff">example: a longer spin</button></div>
+    </div>
+    <div class="drop" id="drop-diff-b" style="margin-top:10px">
+      <label for="file-diff-b">After the edit:</label>
+      <input type="file" id="file-diff-b" accept=".json,application/json">
+    </div>
+    <div id="diff-body"><div class="empty">Choose two outputs of tl --inspect to see what an edit changed in the baked timeline.</div></div>
+  </section>
+</main>
+<footer>
+  A row is a track, a block is a clip and #0 is the clip's value in the file. Purple is where two clips blend. <a href="https://github.com/IAFahim/tl/blob/main/docs/tlb1-layout.md">The .tlb format</a>, <a href="https://github.com/IAFahim/tl/blob/main/README.md#get-started">Get started</a>.
+</footer>
+<script>
+"use strict";
 
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function banner(text, kind) {
+  const div = document.createElement("div");
+  div.className = "banner " + (kind || "");
+  div.textContent = text;
+  $("banners").appendChild(div);
+  return div;
+}
+function clearBanners() { $("banners").replaceChildren(); }
+
+function guard(text) {
+  clearBanners();
+  let obj;
+  try { obj = JSON.parse(text); } catch (e) { banner("This is not valid JSON: " + e.message, "bad"); return null; }
+  if (!obj || typeof obj.header !== "object" || !Array.isArray(obj.pairs) || !Array.isArray(obj.stages)) {
+    banner("This is not the output of tl --inspect.", "bad");
+    return null;
+  }
+  if (![1, 2].includes(obj.schemaVersion)) {
+    banner("This page reads schemaVersion 1 and 2, not " + JSON.stringify(obj.schemaVersion) + ".", "bad");
+    return null;
+  }
+  return obj;
+}
+
+function readInput(file, cb) {
+  const r = new FileReader();
+  r.onload = () => cb(String(r.result));
+  r.readAsText(file);
+}
+
+const views = { static: "visual", diff: "visual" };
+function viewToggle(pane) {
+  return '<div class="view-toggle">' + ["visual", "json"].map((m) =>
+    '<button data-pane="' + pane + '" data-mode="' + m + '" class="' + (views[pane] === m ? "active" : "") + '">' +
+    (m === "visual" ? "visual" : "JSON") + "</button>").join("") + "</div>";
+}
+function bindViewToggles(root) {
+  for (const b of root.querySelectorAll(".view-toggle button"))
+    b.onclick = () => { views[b.dataset.pane] = b.dataset.mode; rerender(b.dataset.pane); };
+}
+
+function jsonTree(value, key, depth) {
+  const label = key !== null ? '<span class="jk">' + esc(key) + '</span>: ' : "";
+  if (value === null) return '<div>' + label + '<span class="jl">null</span></div>';
+  const t = typeof value;
+  if (t === "string") return '<div>' + label + '<span class="js">"' + esc(value) + '"</span></div>';
+  if (t === "number") return '<div>' + label + '<span class="jn">' + value + '</span></div>';
+  if (t === "boolean") return '<div>' + label + '<span class="jb">' + value + '</span></div>';
+  const isArr = Array.isArray(value);
+  const entries = isArr ? value.map((v) => [null, v]) : Object.entries(value);
+  if (!entries.length) return '<div>' + label + (isArr ? "[ ]" : "{ }") + "</div>";
+  const head = '<summary>' + label + (isArr ? "[…]" : "{…}") + ' <span class="jc">' + entries.length +
+    (isArr ? " items" : " keys") + "</span></summary>";
+  let inner = "";
+  for (const [k, v] of entries) inner += jsonTree(v, k, depth + 1);
+  return '<details' + (depth < 2 ? " open" : "") + '>' + head + "<div>" + inner + "</div></details>";
+}
+function jsonTreeBlock(obj) {
+  return '<div class="json-tree">' + jsonTree(obj, null, 0) + "</div>";
+}
+
+let staticDoc = null;
+function rerender(pane) {
+  if (pane === "static") renderStaticDoc();
+  else renderDiff();
+}
+
+function tab(name) {
+  for (const t of ["static", "diff"]) {
+    $("tab-" + t).classList.toggle("active", t === name);
+    $("pane-" + t).classList.toggle("active", t === name);
+  }
+}
+$("tab-static").onclick = () => tab("static");
+$("tab-diff").onclick = () => tab("diff");
+
+const align16 = (n) => (n + 15) & ~15;
+function tlb1Layout(o) {
+  const stepTotal = o.stages.reduce((a, s) => a + s.steps.length, 0);
+  const pairOff = o.header.formatVersion >= 6 ? 80 : 64;
+  const stageOff = pairOff + 48 * o.pairs.length;
+  const stepsStart = stageOff + 16 * o.stages.length;
+  const stepsEnd = stepsStart + 8 * stepTotal;
+  const poolOff = align16(stepsEnd);
+  let cursor = poolOff;
+  const pools = [];
+  o.pairs.forEach((p, i) => {
+    const trackStart = cursor;
+    const clipStart = align16(trackStart + p.pools.trackValueBytes);
+    const clipEnd = clipStart + p.pools.clipValueBytes;
+    pools.push({ pair: i, trackStart, clipStart, clipEnd });
+    cursor = align16(clipEnd);
+  });
+  const frameOff = align16(cursor);
+  return { stepTotal, pairOff, stageOff, stepsStart, stepsEnd, poolOff, pools, frameOff,
+    hotLength: frameOff + 24 * stepTotal };
+}
+
+function memMapHtml(o) {
+  const L = tlb1Layout(o);
+  const segs = [
+    { name: "header (" + L.pairOff + " B)", start: 0, end: L.pairOff, color: "#6f97bf" },
+    { name: "pair table · " + o.pairs.length + " × 48 B", start: L.pairOff, end: L.stageOff, color: "#e2a13c" },
+    { name: "stage table · " + o.stages.length + " × 16 B", start: L.stageOff, end: L.stepsStart, color: "#85b86c" },
+    { name: "program steps · " + L.stepTotal + " × 8 B", start: L.stepsStart, end: L.stepsEnd, color: "#b18cf0" },
+  ];
+  if (L.poolOff > L.stepsEnd) segs.push({ name: "alignment", start: L.stepsEnd, end: L.poolOff, color: "#34302a" });
+  for (const p of L.pools) {
+    segs.push({ name: "pool " + p.pair + " track values", start: p.trackStart, end: p.clipStart, color: "#cf9257" });
+    segs.push({ name: "pool " + p.pair + " clip values", start: p.clipStart, end: p.clipEnd, color: "#9c6b3f" });
+  }
+  const poolEnd = L.pools.length ? L.pools[L.pools.length - 1].clipEnd : L.poolOff;
+  if (L.frameOff > poolEnd) segs.push({ name: "alignment", start: poolEnd, end: L.frameOff, color: "#34302a" });
+  segs.push({ name: "slot rows · " + L.stepTotal + " × 24 B", start: L.frameOff, end: L.hotLength, color: "#a89d8c" });
+  const total = L.hotLength;
+  let html = '<div class="mem-map">';
+  for (const s of segs)
+    html += '<i style="width:' + ((s.end - s.start) / total * 100).toFixed(2) + "%;background:" + s.color +
+      '" title="' + esc(s.name) + " · [" + s.start + ", " + s.end + ") · " + (s.end - s.start) + ' B"></i>';
+  html += "</div>";
+  html += '<table class="mini"><tr><th>section</th><th class="num">start</th><th class="num">end</th><th class="num">bytes</th></tr>';
+  for (const s of segs)
+    html += "<tr><td>" + esc(s.name) + '</td><td class="num">' + s.start + '</td><td class="num">' + s.end +
+      '</td><td class="num">' + (s.end - s.start) + "</td></tr>";
+  html += '</table><div class="mem-map-note">[0, ' + L.hotLength + ") is the part read during play. Text, markers and names come after it and are not in this map.</div>";
+  return html;
+}
+
+function stageOf(o, t) { for (const s of o.stages) if (t < s.end) return s; return null; }
+function factorOf(s, t) {
+  if (!s.factorSpan) return null;
+  return s.factorSpan <= 1 ? 0.5 : (t - s.factorStart) / (s.factorSpan - 1);
+}
+const scrub = { t: 0, playing: false, timer: 0 };
+function stopScrub() { scrub.playing = false; if (scrub.timer) { clearInterval(scrub.timer); scrub.timer = 0; } }
+function scrubTick() {
+  if (!staticDoc) { stopScrub(); return; }
+  const o = staticDoc.obj;
+  const dur = Math.max(1, o.header.duration);
+  if (scrub.t + 1 < dur) scrub.t++;
+  else if (o.header.looping) scrub.t = 0;
+  else stopScrub();
+  updateNow();
+}
+function nowStateInner(o, t) {
+  const st = stageOf(o, t);
+  const dur = Math.max(1, o.header.duration);
+  let html = '<div class="chips"><span class="chip"><i>tick</i>' + t + "/" + (dur - 1) + "</span>";
+  if (!st) return html + '<span class="chip"><i>stage</i>none — past duration</span></div>';
+  const act = st.steps.filter((s) => s.windowStart <= t && t < s.windowEnd);
+  html += '<span class="chip"><i>stage</i>[' + st.start + ", " + st.end + ')</span>' +
+    '<span class="chip"><i>active</i>' + act.length + "/" + st.steps.length + " steps</span>" +
+    '<span class="chip"><i>motion</i>' + (o.header.looping ? "looping — wraps" : "finite — clamps") + "</span></div>";
+  html += '<table class="mini"><tr><th>lane</th><th class="num">trackValue</th><th class="num">value</th>' +
+    '<th class="num">factor</th><th class="num">window pos</th><th>flags</th></tr>';
+  for (const s of act) {
+    const f = factorOf(s, t);
+    const flags = [];
+    if (t === s.windowStart) flags.push("ClipStart");
+    if (t === s.windowEnd - 1) flags.push("ClipEnd");
+    const blend = s.second !== 65535 && s.second !== undefined;
+    html += '<tr><td>pair ' + s.pair + " · track " + s.track + '</td><td class="num">' + s.trackValue +
+      '</td><td class="num">#' + s.first + (blend ? "→#" + s.second : "") + '</td><td class="num">' +
+      (f === null ? "—" : f.toFixed(3)) + '</td><td class="num">' + (t - s.windowStart) + "/" + (s.windowEnd - s.windowStart) +
+      "</td><td>" + (flags.join(" ") || "—") + "</td></tr>";
+  }
+  if (!act.length) html += '<tr><td colspan="6">no active window — nothing executes this tick</td></tr>';
+  html += "</table>";
+  return html;
+}
+function updateNow() {
+  if (!staticDoc || views.static !== "visual") return;
+  const o = staticDoc.obj;
+  const dur = Math.max(1, o.header.duration);
+  scrub.t = Math.min(scrub.t, dur - 1);
+  const steps = o.stages.flatMap((s, si) => s.steps.map((st) => Object.assign({ stage: si }, st)));
+  if ($("svg-wrap")) $("svg-wrap").innerHTML = timelineSvg(o, steps, scrub.t);
+  if ($("now-state")) $("now-state").innerHTML = nowStateInner(o, scrub.t);
+  if ($("scrub-range")) $("scrub-range").value = scrub.t;
+  if ($("scrub-label")) $("scrub-label").textContent = "tick " + scrub.t + "/" + (dur - 1);
+  if ($("scrub-play")) $("scrub-play").textContent = scrub.playing ? "❚❚ pause" : "▶ play";
+}
+function bindScrub() {
+  const range = $("scrub-range");
+  if (!range) return;
+  range.oninput = () => { scrub.t = +range.value; updateNow(); };
+  $("scrub-play").onclick = () => {
+    if (scrub.playing) { stopScrub(); } else { scrub.playing = true; scrub.timer = setInterval(scrubTick, 160); }
+    updateNow();
+  };
+}
+
+function chipRow(chips) {
+  return '<div class="chips">' + chips.map(([k, v]) =>
+    '<span class="chip"><i>' + esc(k) + '</i>' + esc(v) + "</span>").join("") + "</div>";
+}
+
+function renderStatic(text, sourceName) {
+  const obj = guard(text);
+  stopScrub();
+  scrub.t = 0;
+  staticDoc = obj ? { obj, name: sourceName } : null;
+  renderStaticDoc();
+}
+function renderStaticDoc() {
+  const body = $("static-body");
+  if (!staticDoc) { stopScrub(); body.innerHTML = '<div class="empty">Choose another file.</div>'; return; }
+  const o = staticDoc.obj;
+  let html = viewToggle("static");
+  if (views.static === "json") { stopScrub(); body.innerHTML = html + jsonTreeBlock(o); bindViewToggles(body); return; }
+  const steps = o.stages.flatMap((s, si) => s.steps.map((st) => Object.assign({ stage: si }, st)));
+  const chips = [
+    ["file", staticDoc.name], ["ticks", o.header.duration], ["loops", o.header.looping ? "yes" : "no"],
+    ["tracks", lanes(steps).length], ["format", "TLB1 v" + o.header.formatVersion],
+    ["pairs", o.pairs.length], ["stages", o.stages.length], ["steps", steps.length],
+  ];
+  html += chipRow(chips);
+  html += '<div id="svg-wrap">' + timelineSvg(o, steps, Math.min(scrub.t, Math.max(1, o.header.duration) - 1)) + "</div>";
+  html += '<div class="scrub"><button id="scrub-play">' + (scrub.playing ? "❚❚ pause" : "▶ play") + "</button>" +
+    '<input type="range" id="scrub-range" min="0" max="' + (Math.max(1, o.header.duration) - 1) +
+    '" step="1" value="' + Math.min(scrub.t, Math.max(1, o.header.duration) - 1) + '">' +
+    '<span class="tick-label" id="scrub-label">tick ' + Math.min(scrub.t, Math.max(1, o.header.duration) - 1) + "/" + (Math.max(1, o.header.duration) - 1) + "</span>" +
+    '<span class="mono-dim">what tl hands to your code on this tick</span></div>';
+  html += '<div class="now-state" id="now-state">' + nowStateInner(o, Math.min(scrub.t, Math.max(1, o.header.duration) - 1)) + "</div>";
+  html += '<table><tr><th>pair of track and clip type</th><th class="num">key</th><th class="num">layout</th><th class="num">slotStride</th>' +
+    '<th class="num">track value bytes</th><th class="num">clip value bytes</th></tr>';
+  o.pairs.forEach((p, i) => {
+    html += '<tr><td>' + i + '</td><td class="num">' + esc(p.key) + '</td><td class="num">' + esc(p.layout) +
+      '</td><td class="num">' + p.slotStride + '</td><td class="num">' + p.pools.trackValueBytes +
+      '</td><td class="num">' + p.pools.clipValueBytes + "</td></tr>";
+  });
+  html += "</table>";
+  html += '<div class="section-label">stages</div>';
+  html += '<table><tr><th>stage</th><th class="num">start</th><th class="num">end</th><th class="num">span</th><th class="num">steps</th></tr>';
+  o.stages.forEach((s, i) => {
+    html += '<tr><td>' + i + '</td><td class="num">' + s.start + '</td><td class="num">' + s.end +
+      '</td><td class="num">' + (s.end - s.start) + '</td><td class="num">' + s.steps.length + "</td></tr>";
+  });
+  html += "</table>";
+  html += '<div class="section-label">Bytes in the .tlb file</div>';
+  html += memMapHtml(o);
+  html += '<details class="step-table"><summary>all ' + steps.length + " steps — every field</summary>" +
+    '<table><tr><th>stage</th><th class="num">pair</th><th class="num">track</th><th class="num">trackValue</th>' +
+    '<th class="num">first</th><th class="num">second</th><th class="num">window</th><th class="num">factor</th></tr>';
+  for (const s of steps) {
+    html += '<tr><td>' + s.stage + '</td><td class="num">' + s.pair + '</td><td class="num">' + s.track +
+      '</td><td class="num">' + s.trackValue + '</td><td class="num">' + s.first +
+      '</td><td class="num">' + s.second + '</td><td class="num">[' + s.windowStart + ", " + s.windowEnd +
+      ')</td><td class="num">' + (s.factorSpan ? "[" + s.factorStart + ", " + (s.factorStart + s.factorSpan) + ") ×" + s.factorSpan : "—") + "</td></tr>";
+  }
+  html += '</table><div class="bar-label">raw step fields — second 65535 = no blend · factor — = factorSpan 0</div></details>';
+  body.innerHTML = html;
+  bindViewToggles(body);
+  bindScrub();
+ 
+}
+
+function lanes(steps) {
+  const seen = new Map();
+  for (const s of steps) {
+    const key = s.pair + ":" + s.track;
+    if (!seen.has(key)) seen.set(key, { pair: s.pair, track: s.track });
+  }
+  return [...seen.values()].sort((a, b) => a.pair - b.pair || a.track - b.track);
+}
+function clipsOf(steps) {
+  const seen = new Map();
+  for (const s of steps) {
+    const key = [s.pair, s.track, s.first, s.second, s.windowStart, s.windowEnd, s.factorStart, s.factorSpan].join("|");
+    if (!seen.has(key)) seen.set(key, s);
+  }
+  return [...seen.values()];
+}
+function timelineSvg(o, steps, nowT) {
+  const ls = lanes(steps);
+  const clips = clipsOf(steps);
+  const duration = Math.max(1, o.header.duration);
+  const W = 1180, padL = 150, padR = 16, rowH = 34, headH = 30;
+  const H = headH + ls.length * rowH + 12;
+  const x = (t) => padL + (t / duration) * (W - padL - padR);
+  let svg = '<svg class="timeline" viewBox="0 0 ' + W + " " + H + '" xmlns="http://www.w3.org/2000/svg">';
+  o.stages.forEach((s, i) => {
+    if (i % 2 === 1) return;
+    svg += '<rect x="' + x(s.start) + '" y="' + (headH - 14) + '" width="' + Math.max(0, x(s.end) - x(s.start)) +
+      '" height="' + (H - headH + 14) + '" fill="#262218"/>';
+    svg += '<text x="' + (x(s.start) + 5) + '" y="16" fill="#7d7466" font-size="11" font-family="inherit">stage ' + s.start + "–" + s.end + " ·" + s.steps.length + "</text>";
+  });
+  svg += '<line x1="' + x(duration) + '" y1="' + (headH - 14) + '" x2="' + x(duration) + '" y2="' + (H - 6) + '" stroke="#4a4234" stroke-dasharray="3 3"/>';
+  svg += '<text x="' + Math.max(0, x(duration) - 64) + '" y="16" fill="#a89d8c" font-size="11" text-anchor="end" font-family="inherit">dur ' + duration + (o.header.looping ? " ↻" : "") + "</text>";
+  ls.forEach((lane, i) => {
+    const y = headH + i * rowH;
+    svg += '<text x="8" y="' + (y + 19) + '" fill="#a89d8c" font-size="12" font-family="inherit">pair ' + lane.pair + " · track " + lane.track + "</text>";
+    svg += '<line x1="' + padL + '" y1="' + (y + rowH - 6) + '" x2="' + (W - padR) + '" y2="' + (y + rowH - 6) + '" stroke="#282420"/>';
+  });
+  const clipShape = (c) => {
+    const laneIdx = ls.findIndex((l) => l.pair === c.pair && l.track === c.track);
+    const y = headH + laneIdx * rowH + 4;
+    const h = rowH - 14;
+    const isBlend = c.second !== 65535 && c.second !== undefined;
+    return {
+      y, h, isBlend,
+      cx: x(c.windowStart), cw: Math.max(2, x(c.windowEnd) - x(c.windowStart)),
+      fx: c.factorSpan ? x(c.factorStart) : 0,
+      fw: c.factorSpan ? Math.max(2, x(c.factorStart + c.factorSpan) - x(c.factorStart)) : 0,
+      tip: "pair " + c.pair + " track " + c.track + " · window [" + c.windowStart + ", " + c.windowEnd + ")" +
+        " · first " + c.first + (isBlend ? " · second " + c.second : "") +
+        (c.factorSpan ? " · factor [" + c.factorStart + ", " + (c.factorStart + c.factorSpan) + ") span " + c.factorSpan : "") +
+        " · trackValue " + c.trackValue,
+    };
+  };
+  for (const c of clips.filter((s) => s.second === 65535 || s.second === undefined)) {
+    const g = clipShape(c);
+    svg += '<rect x="' + g.cx + '" y="' + g.y + '" width="' + g.cw + '" height="' + g.h + '" rx="3" fill="#d99a35" opacity="0.95"><title>' + esc(g.tip) + "</title></rect>";
+    svg += '<text x="' + (g.cx + 5) + '" y="' + (g.y + 12) + '" font-size="10" fill="#191613" font-family="inherit">#' + c.first + "</text>";
+  }
+  for (const c of clips.filter((s) => s.second !== 65535 && s.second !== undefined)) {
+    const g = clipShape(c);
+    svg += '<rect x="' + g.cx + '" y="' + g.y + '" width="' + g.cw + '" height="' + g.h + '" rx="3" fill="#46688c" opacity="0.95"><title>' + esc(g.tip) + "</title></rect>";
+    const lx = c.factorSpan ? g.fx : g.cx;
+    svg += '<text x="' + (lx + 5) + '" y="' + (g.y + 12) + '" font-size="10" fill="#ece7dd" font-family="inherit">#' + c.first + "→" + c.second + "</text>";
+  }
+  for (const c of clips.filter((s) => s.factorSpan)) {
+    const g = clipShape(c);
+    svg += '<rect x="' + g.fx + '" y="' + g.y + '" width="' + g.fw + '" height="' + g.h + '" rx="3" fill="#b18cf0" opacity="0.8"><title>' +
+      esc("blend factor window · " + g.tip) + "</title></rect>";
+  }
+  if (nowT !== undefined) {
+    svg += '<line x1="' + x(nowT) + '" y1="' + (headH - 14) + '" x2="' + x(nowT) + '" y2="' + (H - 6) +
+      '" stroke="#e2a13c" stroke-width="2"/>';
+    svg += '<text x="' + x(nowT) + '" y="' + (H - 10) + '" fill="#e2a13c" font-size="10" text-anchor="middle" font-family="inherit">t' + nowT + "</text>";
+  }
+  svg += "</svg>";
+  return svg;
+}
+
+let diffA = null, diffB = null;
+function renderDiff() {
+  const body = $("diff-body");
+  if (diffA === null || diffB === null) {
+    body.innerHTML = '<div class="empty">' + (diffA === null ? "Choose the file before the edit." : "Choose the file after the edit.") + "</div>";
+    return;
+  }
+  clearBanners();
+  const a = guard(diffA.text), b = a && guard(diffB.text);
+  if (!a || !b) { body.innerHTML = '<div class="empty">Choose another file.</div>'; return; }
+  let html = viewToggle("diff");
+  if (views.diff === "json") {
+    html += '<div class="json-grid">' +
+      '<div><div class="json-col-head">before — ' + esc(diffA.name) + "</div>" + jsonTreeBlock(a) + "</div>" +
+      '<div><div class="json-col-head">after — ' + esc(diffB.name) + "</div>" + jsonTreeBlock(b) + "</div></div>";
+    body.innerHTML = html;
+    bindViewToggles(body);
+    return;
+  }
+  const lines = [];
+  const cmp = (label, x, y) => { if (x !== y) lines.push(["chg", label + ": " + JSON.stringify(x) + " -> " + JSON.stringify(y)]); };
+  cmp("formatVersion", a.header.formatVersion, b.header.formatVersion);
+  cmp("duration", a.header.duration, b.header.duration);
+  cmp("looping", a.header.looping, b.header.looping);
+  const pa = new Map(a.pairs.map((p) => [p.key, p])), pb = new Map(b.pairs.map((p) => [p.key, p]));
+  for (const k of [...pa.keys()].filter((k) => !pb.has(k))) lines.push(["del", "pair " + k + " removed"]);
+  for (const k of [...pb.keys()].filter((k) => !pa.has(k))) lines.push(["add", "pair " + k + " added"]);
+  for (const k of [...pa.keys()].filter((k) => pb.has(k))) {
+    const x = pa.get(k), y = pb.get(k);
+    cmp("pair " + k + " layout", x.layout, y.layout);
+    cmp("pair " + k + " slotStride", x.slotStride, y.slotStride);
+    cmp("pair " + k + " trackValueBytes", x.pools.trackValueBytes, y.pools.trackValueBytes);
+    cmp("pair " + k + " clipValueBytes", x.pools.clipValueBytes, y.pools.clipValueBytes);
+  }
+  const stepKey = (s) => [s.pair, s.track, s.trackValue, s.first, s.second, s.windowStart, s.windowEnd, s.factorStart, s.factorSpan].join("|");
+  const n = Math.max(a.stages.length, b.stages.length);
+  for (let i = 0; i < n; i++) {
+    const sa = a.stages[i], sb = b.stages[i];
+    if (!sa) { lines.push(["add", "stage[" + i + "] [" + sb.start + "," + sb.end + ") added with " + sb.steps.length + " steps"]); continue; }
+    if (!sb) { lines.push(["del", "stage[" + i + "] [" + sa.start + "," + sa.end + ") removed with " + sa.steps.length + " steps"]); continue; }
+    if (sa.start !== sb.start || sa.end !== sb.end) {
+      lines.push(["chg", "stage[" + i + "] range [" + sa.start + "," + sa.end + ") -> [" + sb.start + "," + sb.end + ")"]);
+      lines.push(["ctx", "  stage ranges differ; steps below compared by content, not position"]);
+    }
+    const ctx = "stage[" + i + "] [" + sa.start + "," + sa.end + ")";
+    const ma = new Map();
+    for (const s of sa.steps) { const k = stepKey(s); ma.set(k, (ma.get(k) || 0) + 1); }
+    for (const s of sb.steps) { const k = stepKey(s); ma.set(k, (ma.get(k) || 0) - 1); }
+    const rem = new Map(), add = new Map();
+    for (const s of sa.steps) { const k = stepKey(s); if ((ma.get(k) || 0) > 0 && !rem.has(k)) rem.set(k, s); }
+    for (const s of sb.steps) { const k = stepKey(s); if ((ma.get(k) || 0) < 0 && !add.has(k)) add.set(k, s); }
+    if (rem.size || add.size) lines.push(["ctx", ctx + " steps:"]);
+    for (const [k, s] of rem) lines.push(["del", "  - pair " + s.pair + " track " + s.track + " window [" + s.windowStart + "," + s.windowEnd + ") first " + s.first + " second " + s.second + " factor [" + s.factorStart + "+" + s.factorSpan + ")"]);
+    for (const [k, s] of add) lines.push(["add", "  + pair " + s.pair + " track " + s.track + " window [" + s.windowStart + "," + s.windowEnd + ") first " + s.first + " second " + s.second + " factor [" + s.factorStart + "+" + s.factorSpan + ")"]);
+  }
+  if (!lines.length) lines.push(["ctx", "no difference"]);
+  const stepsA = a.stages.flatMap((s) => s.steps), stepsB = b.stages.flatMap((s) => s.steps);
+  html += chipRow([["before", diffA.name], ["after", diffB.name],
+    ["stages", a.stages.length + " -> " + b.stages.length], ["steps", stepsA.length + " -> " + stepsB.length]]);
+  html += '<div class="diff-out">' + lines.map(([cls, txt]) => '<div class="' + cls + '">' + esc(txt) + "</div>").join("") + "</div>";
+  html += '<div class="section-label">before</div><div class="diff-svg">' + timelineSvg(a, stepsA) + "</div>";
+  html += '<div class="section-label">after</div><div class="diff-svg">' + timelineSvg(b, stepsB) + "</div>";
+  body.innerHTML = html;
+  bindViewToggles(body);
+}
+
+$("file-static").onchange = (e) => e.target.files[0] && readInput(e.target.files[0], (t) => {
+  $("drop-static").classList.add("loaded"); renderStatic(t, e.target.files[0].name);
+});
+$("file-diff-a").onchange = (e) => e.target.files[0] && readInput(e.target.files[0], (t) => {
+  diffA = { text: t, name: e.target.files[0].name }; $("drop-diff-a").classList.add("loaded"); renderDiff();
+});
+$("file-diff-b").onchange = (e) => e.target.files[0] && readInput(e.target.files[0], (t) => {
+  diffB = { text: t, name: e.target.files[0].name }; $("drop-diff-b").classList.add("loaded"); renderDiff();
+});
+$("example-static").onclick = () => fetchExample("examples/dance.json", renderStatic);
+$("example-blend").onclick = () => fetchExample("examples/inspect.json", renderStatic);
+$("example-diff").onclick = () => fetchExample("examples/dance.json", (a, nameA) => fetchExample("examples/dance-edited.json", (b, nameB) => {
+  diffA = { text: a, name: nameA };
+  diffB = { text: b, name: nameB };
+  renderDiff();
+}));
+fetchExample("examples/dance.json", renderStatic);
+function fetchExample(path, cb) {
+  fetch(path).then((r) => { if (!r.ok) throw new Error(path + ": " + r.status); return r.text(); })
+    .then((t) => cb(t, path))
+    .catch((e) => banner("could not load bundled example (" + e.message + ") — serve this folder over http, or use the file picker", "warn"));
+}
+</script>
+</body>
 </html>

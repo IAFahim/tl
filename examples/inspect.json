@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "header": {
+    "formatVersion": 6,
+    "duration": 20,
+    "looping": false,
+    "nextId": 0,
+    "channel": 0,
+    "hold": false,
+    "markerCount": 0
+  },
+  "pairs": [
+    {
+      "key": "0x955af4d66a0d40a1",
+      "layout": "0xf7e61bdffd3d0562",
+      "slotStride": 24,
+      "pools": {
+        "trackValueBytes": 4,
+        "clipValueBytes": 4
+      }
+    }
+  ],
+  "stages": [
+    {
+      "start": 0,
+      "end": 8,
+      "steps": [
+        {
+          "pair": 0,
+          "track": 0,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 12,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    },
+    {
+      "start": 8,
+      "end": 12,
+      "steps": [
+        {
+          "pair": 0,
+          "track": 0,
+          "trackValue": 0,
+          "first": 0,
+          "second": 1,
+          "windowStart": 0,
+          "windowEnd": 20,
+          "factorStart": 8,
+          "factorSpan": 4
+        }
+      ]
+    },
+    {
+      "start": 12,
+      "end": 20,
+      "steps": [
+        {
+          "pair": 0,
+          "track": 0,
+          "trackValue": 0,
+          "first": 1,
+          "second": 65535,
+          "windowStart": 8,
+          "windowEnd": 20,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    }
+  ],
+  "markers": []
+}
