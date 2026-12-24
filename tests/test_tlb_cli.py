@@ -13,6 +13,9 @@ CONFIG_PATH = ROOT / "tests" / "tlb_cli" / "config.json"
 CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 CLI_DLL = ROOT / "tools" / "Tl.Bake" / "bin" / "Release" / "net10.0" / "Tl.Bake.dll"
 TEST_ASSEMBLY = ROOT / "tools" / "Tl.Bake.Tests" / "bin" / "Release" / "net10.0" / "Tl.Bake.Tests.dll"
+MOTION_PACK = ROOT / "packs" / "Motion" / "bin~" / "Release" / "net10.0" / "Tl.Pack.Motion.dll"
+DANCE = ROOT / "demos" / "crowd" / "dance.json"
+VIEWER_EXAMPLES = ROOT / "tools" / "Tl.Playground" / "Playground" / "wwwroot" / "viewer" / "examples"
 
 
 def _build_if_missing(project: Path, artifact: Path) -> None:
@@ -209,6 +212,26 @@ class TestTlBakeCli(unittest.TestCase):
                     _run_watch_scenario(scenario, self.out_dir)
                 else:
                     _run_bake_like_scenario(scenario, self.out_dir)
+
+    def test_viewer_examples_are_what_tl_prints_for_the_dance(self):
+        _build_if_missing(next((ROOT / "packs" / "Motion").glob("*.csproj")), MOTION_PACK)
+        edited = json.loads(DANCE.read_text(encoding="utf-8"))
+        spin = next(clip for track in edited["tracks"] for clip in track["clips"] if clip["type"] == "SpinClip")
+        spin["end"] = 75
+        edited_path = self.out_dir / "dance-edited.json"
+        edited_path.write_text(json.dumps(edited), encoding="utf-8")
+        for source in (DANCE, edited_path):
+            with self.subTest(source=source.name):
+                baked = self.out_dir / f"{source.stem}.tlb"
+                subprocess.run(
+                    ["dotnet", str(CLI_DLL), str(source), str(baked), "--assembly", str(MOTION_PACK)],
+                    cwd=ROOT, check=True, capture_output=True, timeout=120,
+                )
+                printed = subprocess.run(
+                    ["dotnet", str(CLI_DLL), "--inspect", str(baked)],
+                    cwd=ROOT, check=True, capture_output=True, timeout=120,
+                ).stdout
+                self.assertEqual(printed, (VIEWER_EXAMPLES / source.name).read_bytes())
 
 
 if __name__ == "__main__":

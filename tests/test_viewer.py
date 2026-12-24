@@ -1,4 +1,3 @@
-import hashlib
 import json
 import struct
 import unittest
@@ -8,7 +7,6 @@ ROOT = Path(__file__).resolve().parent.parent
 VIEWER = ROOT / "tools" / "Tl.Playground" / "Playground" / "wwwroot" / "viewer"
 GOLDEN_INSPECT = ROOT / "tools" / "Tl.Bake.Tests" / "golden" / "inspect.json"
 GOLDEN_FIXTURES = ROOT / "tools" / "Tl.Bake.Tests" / "golden" / "fixtures"
-LIVE_MIXED_SHA256 = "1d8254e5fefac9b56690aeadfb6fb47f9d3cac19b1b96b870b3e709d26cdadcf"
 
 
 class ViewerTests(unittest.TestCase):
@@ -16,15 +14,7 @@ class ViewerTests(unittest.TestCase):
         page = (VIEWER / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("<script src=", page)
         self.assertNotIn("<link ", page)
-        for marker in (
-            "schemaVersion",
-            "folded-now",
-            "addresses",
-            "structural delta",
-            "TLB1 container",
-            "engine frame state",
-            "Pipeline",
-        ):
+        for marker in ("schemaVersion", "examples/dance.json", "examples/dance-edited.json", "examples/inspect.json"):
             self.assertIn(marker, page)
 
     @unittest.skipUnless(
@@ -85,21 +75,13 @@ class ViewerTests(unittest.TestCase):
         bundled = (VIEWER / "examples" / "inspect.json").read_bytes()
         self.assertEqual(bundled, GOLDEN_INSPECT.read_bytes())
 
-    def test_bundled_live_example_is_the_recorded_mixed_snapshot(self):
-        raw = (VIEWER / "examples" / "live-mixed.json").read_bytes()
-        self.assertEqual(
-            hashlib.sha256(raw).hexdigest(),
-            LIVE_MIXED_SHA256,
-            "live-mixed.json changed; regenerate with tl --live --resolve and repin here and on issue #420",
-        )
-        doc = json.loads(raw)
-        self.assertEqual(doc["schemaVersion"], 1)
-        self.assertEqual(doc["plane"], "live")
-        self.assertNotIn("address", raw.decode("utf-8"))
-
-    def test_authored_source_ships_with_the_recorded_snapshot(self):
-        authored = json.loads((VIEWER / "examples" / "viewer-mixed.json").read_text(encoding="utf-8"))
-        self.assertEqual(authored["name"], "viewer_mixed")
+    def test_every_bundled_example_is_used_by_the_page(self):
+        page = (VIEWER / "index.html").read_text(encoding="utf-8")
+        written = json.loads(GOLDEN_INSPECT.read_text(encoding="utf-8"))["schemaVersion"]
+        for example in sorted((VIEWER / "examples").iterdir()):
+            with self.subTest(example=example.name):
+                self.assertIn(f"examples/{example.name}", page)
+                self.assertEqual(json.loads(example.read_text(encoding="utf-8"))["schemaVersion"], written)
 
 
 if __name__ == "__main__":

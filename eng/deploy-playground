@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-site="${1:?usage: eng/deploy-playground <published-playground-wwwroot>}"
 root="$(git rev-parse --show-toplevel)"
+site="$root/tools/Tl.Playground/Playground/wwwroot/viewer"
 keep=" .nojekyll README.md dev "
 
 worktree="$(mktemp -d /tmp/tl-playground-XXXX)"
@@ -19,17 +19,19 @@ for entry in "$worktree"/*; do
   rm -rf "$entry"
 done
 cp -a "$site"/. "$worktree"/
+mkdir -p "$worktree/viewer"
+printf '<!doctype html>\n<meta charset="utf-8">\n<title>tl timeline viewer</title>\n<meta http-equiv="refresh" content="0; url=../">\n<a href="../">tl timeline viewer</a>\n' > "$worktree/viewer/index.html"
 [ -f "$worktree/.nojekyll" ] || touch "$worktree/.nojekyll"
 
 git -C "$worktree" add -A
 if git -C "$worktree" diff --cached --quiet; then
-  echo "gh-pages already matches the publish output"
+  echo "gh-pages already matches the viewer"
   exit 0
 fi
 identity=(-c user.name="playground-deploy" -c user.email="playground-deploy@users.noreply.github.com")
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   identity=(-c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com")
 fi
-git -C "$worktree" "${identity[@]}" commit -m "deploy: playground $(git -C "$root" rev-parse --short HEAD)"
+git -C "$worktree" "${identity[@]}" commit -m "deploy: timeline viewer $(git -C "$root" rev-parse --short HEAD)"
 git -C "$worktree" push origin HEAD:gh-pages
 echo "deployed gh-pages from $(git -C "$root" rev-parse --short HEAD)"
