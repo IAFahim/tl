@@ -43,7 +43,7 @@ dotnet add package Tl.CSharp --prerelease
 dotnet tool install --global Tl.Bake --prerelease     # the tl bake command
 ```
 
-Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
+[What a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md) says what stays the same within 5.x. Then follow [Get started](#get-started), and [Use tl in a .NET game](https://github.com/IAFahim/tl/blob/main/docs/using-dotnet.md) for the everyday tasks: your own clips, the game loop, damage, saving, going back in time and changing timelines while the game runs. Optional packages: [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main/docs/on-demand.md), [`Tl.Rewind`](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) and the tool [`Tl.Params`](https://github.com/IAFahim/tl/blob/main/tools/Tl.Params/pack-readme.md), which gives clip values per entity.
 
 ## Get started
 
@@ -296,11 +296,11 @@ One step of a fight in .NET. Attacks, combos, hits, hit stop, life steal and oth
 
 The memory leaves out the tables that all fighters share, which are made once per library. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md) has the rest: how a playing timeline is stored, where every byte goes, what going back in time costs in .NET and Unity, what makes a step slower, and how to measure it on your machine. The same fight in Unity, on a PC and on a phone, is not measured yet.
 
-## Migrating 3.x → 4.0
+## Migrating 3.x → 5.0
 
-4.0.0 ships one blessed playback path with no compatibility shims. Rename or remove directly; rebake every asset (`next`, `hold`, `channel`, and marker data have no 3.x spelling).
+5.0.0 has one playback path and no compatibility shims. There is no 4.0.0: its previews became 5.0.0. Rename or remove directly; rebake every asset (`next`, `hold`, `channel`, and marker data have no 3.x spelling).
 
-| 3.x | 4.0 |
+| 3.x | 5.0 |
 |---|---|
 | `TimelineAsset.Load/Of/Dispose`, `ushort` index, `TimelineComponent` | `new TimelineWorld(library)`, `Timelines` consts or `Find`, `Reload` |
 | `Timeline<TTrack,TClip>.Apply` overloads, `ApplyChunk`, generic `Apply<TIndex,...>`, row-list and shared-clock overloads | `system.Run(world, players)` |

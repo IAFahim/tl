@@ -255,7 +255,7 @@ public sealed class PackEdgeTests
         {
             Pair(players);
             Pair(players);
-        }, static twice => (world, players) => new Tl.Generated.TlAuto_Tl_Systems_Tests { C0_Twice = twice }.Run(world, players));
+        }, static twice => (world, players) => new Tl.Generated.TlAuto_Tl_Systems_Tests { Twice = twice }.Run(world, players));
 
     [Fact]
     public void AnApplyOrAnIdleThatCountsRunsInEntityOrder()

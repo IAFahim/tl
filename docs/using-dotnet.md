@@ -32,7 +32,7 @@ This file bakes the timelines after every build that changed a timeline or the c
 </Project>
 ```
 
-Keep `Tl.CSharp` and `Tl.Bake` on the same version. In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
+Keep `Tl.CSharp` and `Tl.Bake` on the same version ([what a version promises](https://github.com/IAFahim/tl/blob/main/docs/versions.md)). In a team, install the tool per repository (`dotnet new tool-manifest`, then `dotnet tool install Tl.Bake --prerelease`) and write `dotnet tl` instead of `tl`.
 
 ## The code a clip needs
 
@@ -136,7 +136,7 @@ var poison = world.Find("poison");
 void Step()
 {
     world.Tick(players);
-    new Tl.Generated.TlAuto_Arena { E0_Struck = struck.Writer }.Run(world, players);
+    new Tl.Generated.TlAuto_Arena { Struck = struck.Writer }.Run(world, players);
     foreach (var hit in struck.Drain())
         Console.WriteLine($"entity {hit.Entity.Index} was struck for {hit.Value.Amount}");
 }
@@ -158,7 +158,7 @@ health 84
 - An entity is a row number from 0 up to the capacity. You decide which row is whom.
 - A column starts at zero, so set starting values yourself, as `Fill` does here.
 - What you ask for (`Start`, `Stop` and so on) happens at the next `Tick`.
-- `TlAuto_Arena` is written at build time and named after the assembly. It has a field for each event type, `E0_Struck` here. Your editor's completion shows them. Set every one: an event without a writer throws.
+- `TlAuto_Arena` is written at build time and named after the assembly. It has a field for each event type and each column, with the name of the type: `Struck` here. When two types share a name, both get their namespace in front, as in `Arena_Struck`. An event field you leave empty drops its events.
 - Look timelines up by name. Their numbers change when you add one.
 
 ## Everyday tasks
@@ -311,7 +311,7 @@ After a long pause this plays at most 5 ticks and skips the rest, so the game do
 ```cs
 using var workers = new TlWorkers(Environment.ProcessorCount);
 world.Tick(players, forward: true, workers);
-new Tl.Generated.TlAuto_Arena { E0_Struck = struck.Writer }.Run(world, players, forward: true, workers);
+new Tl.Generated.TlAuto_Arena { Struck = struck.Writer }.Run(world, players, forward: true, workers);
 ```
 
 The result is the same with any number of workers. It pays off from some thousands of entities. Use one set for the whole game, and call `Tick`, `Run` and the verbs from one thread.
@@ -430,5 +430,5 @@ A clip field can take its value from each entity: see [`Tl.Params`](../tools/Tl.
 | Two clips on one track don't add up | They blend, or the first one counts. Put them on two tracks. |
 | A start in the middle plays too much or too little | A clip that covers the tick you start at sends its start pulse there, but raises no `OnClipStart`. A clip that is already over doesn't play at all. |
 | A value stays after its clip | A kind writes only when a clip feeds it. Use `While<T>`, or give the kind an `Idle(ref Column column)`. |
-| A `NullReferenceException` in `Events.Raise` | An event field of the generated system has no writer. |
+| An event never arrives | Give its field of the generated system the `Writer` of your `Events<T>`. A field left empty drops its events. |
 | A start does nothing | `Find` gave 0 because no timeline has that name, or the entity already plays 256: look at `players.DroppedStarts`. |

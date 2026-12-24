@@ -22,7 +22,7 @@ public static class Host
         for (var step = 0; step < Steps; step++)
         {
             world.Tick(players, true);
-            new Tl.Generated.TlAuto_HelloAbility { C0_Abilities = abilities }.Run(world, players, true);
+            new Tl.Generated.TlAuto_HelloAbility { Abilities = abilities }.Run(world, players, true);
             if (abilities[windowedPlayer].CanDoubleJump != last)
             {
                 last = abilities[windowedPlayer].CanDoubleJump;
