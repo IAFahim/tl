@@ -285,9 +285,9 @@ internal unsafe struct KindPack
     internal readonly void Spell(byte* from, int width, ulong lanes, byte* record)
     {
         for (var m = Held; m != 0; m &= m - 1, from += 2 * width)
-            if ((lanes & m & 0ul - m) != 0) Line((ulong*)from, (ulong*)(record + Tz(m) * 128));
+            if ((lanes & m & 0ul - m) != 0) Line(from, record + Tz(m) * 128);
         for (var f = 0; f < Floats; f++, from += 4 * width)
-            for (var i = 0; (lanes >> 4 * Words + 2 * f & 3) != 0 && i < 4 * width; i += 128) Line((ulong*)(from + i), (ulong*)(record + Words * 512 + f * 256 + i));
+            for (var i = 0; (lanes >> 4 * Words + 2 * f & 3) != 0 && i < 4 * width; i += 128) Line(from + i, record + Words * 512 + f * 256 + i);
     }
 
     internal readonly void Lay(byte* record, byte* to, int width, ulong rows)

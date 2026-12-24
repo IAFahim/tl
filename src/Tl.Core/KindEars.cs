@@ -53,7 +53,7 @@ public sealed unsafe partial class KindStore
         if (packed == 0) return playing;
         var mark = _b.Pack->Ear[ear];
         own = packed & ~_b.Sides[word].Fixed;
-        return playing & (~own | PackKernels.Marks(_b.Totals(word, _b.Share(1ul << (ushort)mark / 64), scratch), mark, 64));
+        return playing & (~own | PackKernels.Marks(_b.Totals(word, _b.Share(1ul << (ushort)mark / 64, ~ear), scratch), mark, 64));
     }
 
     [EditorBrowsable(Hide)]

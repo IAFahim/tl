@@ -133,11 +133,10 @@ internal unsafe struct KindBlocks
         _keptLanes = lanes;
     }
 
-    internal ulong Share(ulong lanes)
+    internal ulong Share(ulong lanes, long asker)
     {
-        var mine = (long)lanes;
-        if (Volatile.Read(ref _first) == mine || Interlocked.CompareExchange(ref _first, mine, 0) is var first && (first == 0 || first == mine)) return lanes;
-        for (long old = Volatile.Read(ref _later), seen; (old | mine) != old; old = seen)
+        if (Volatile.Read(ref _first) == asker || Interlocked.CompareExchange(ref _first, asker, 0) is var first && (first == 0 || first == asker)) return lanes;
+        for (long old = Volatile.Read(ref _later), mine = (long)lanes, seen; (old | mine) != old; old = seen)
             if ((seen = Interlocked.CompareExchange(ref _later, old | mine, old)) == old) break;
         return lanes;
     }
@@ -165,16 +164,16 @@ internal unsafe struct KindBlocks
             Pack->Spell(line, c->Lanes, lanes, scratch);
             return scratch;
         }
-        var kept = (ulong*)(_kept + (nint)word * _keptLanes * 128);
+        var kept = _kept + (nint)word * _keptLanes * 128;
         if (c->Kept == Step && (lanes & ~Keeps) == 0)
         {
-            for (var m = Keeps; m != 0; m &= m - 1, kept += 16)
-                if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, (ulong*)(scratch + Tz(m) * 128));
+            for (var m = Keeps; m != 0; m &= m - 1, kept += 128)
+                if ((lanes & m & 0ul - m) != 0) PackKernels.Line(kept, scratch + Tz(m) * 128);
             return scratch;
         }
         Pack->Gather((int*)c->Window, c->Laid, c->Lanes, scratch, Packed[word], lanes | Keeps, Step - c->From);
         if ((Keeps & ~lanes) == 0) return scratch;
-        for (var m = Keeps; m != 0; m &= m - 1, kept += 16) PackKernels.Line((ulong*)(scratch + Tz(m) * 128), kept);
+        for (var m = Keeps; m != 0; m &= m - 1, kept += 128) PackKernels.Line(scratch + Tz(m) * 128, kept);
         c->Kept = Step;
         return scratch;
     }
