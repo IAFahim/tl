@@ -7,6 +7,7 @@ using UnityEngine;
 namespace FightHost
 {
     [BurstCompile]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class Probe
     {
         static byte[] _kept;

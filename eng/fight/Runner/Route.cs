@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace FightHost
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class Route
     {
         public readonly string Name;
