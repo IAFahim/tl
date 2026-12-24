@@ -9,6 +9,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>Tl.Params</AssemblyName>
     <PackAsTool>true</PackAsTool>
+    <RollForward>LatestMajor</RollForward>
     <ToolCommandName>tl-params</ToolCommandName>
     <Version>$(TlVersion)</Version>
     <PackageId>Tl.Params</PackageId>

@@ -125,8 +125,8 @@ echo '{ "schema": 1, "tickRate": 60, "channels": [], "timelines": ["teleport.jso
 Build, bake the library with the `tl` command, run:
 
 ```sh
-dotnet build -c Release
-tl library timelines --assembly bin/Release/net10.0/HelloTl.dll --out game.tlib --ids Timelines.g.cs --namespace HelloTl
+dotnet build -c Release -o bin/game
+tl library timelines --assembly bin/game/HelloTl.dll --out game.tlib --ids Timelines.g.cs --namespace HelloTl
 dotnet run -c Release
 ```
 

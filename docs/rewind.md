@@ -11,7 +11,7 @@ This is the whole guide, for .NET and for [Unity](#in-unity). In .NET the buffer
 
 ## In .NET
 
-The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version:
+The package is on NuGet from `4.0.0-preview.4` on. Give it and `Tl.CSharp` the same version, and update them together. When they differ, NuGet warns (NU1608) or fails (NU1107), and such a game can break while it runs.
 
 ```sh
 dotnet add package Tl.CSharp --prerelease

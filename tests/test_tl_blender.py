@@ -863,13 +863,50 @@ class EverydayClipTests(unittest.TestCase):
 
     def test_full_names_need_no_assembly(self):
         track = self.track(
-            {"tl_clip": "Game.GoClip", "tl_data": {"Rate": 1, "Amount": 0.5}},
+            {"tl_clip": "Game.GoClip", "tl_data": {"Rate": 1}},
             prefs=MAPPING.Prefs(),
             tracks={"hits": {"tl_track": "TlNoSettings<Game.GoClip>"}},
         )
         self.assertEqual(("Tl", "TlNoSettings<Game.GoClip>"), (track["namespace"], track["type"]))
         self.assertEqual(("Game", "GoClip"), (track["clips"][0]["namespace"], track["clips"][0]["type"]))
-        self.assertEqual({"Rate": 1, "Amount": 0.5}, track["clips"][0]["data"])
+        self.assertEqual({"Rate": 1}, track["clips"][0]["data"])
+
+    def test_unknown_fields_take_an_amount_only_when_it_is_the_only_value(self):
+        def data(settings):
+            return self.track(
+                {"tl_clip": "Game.GoClip", **settings},
+                prefs=MAPPING.Prefs(),
+                tracks={"hits": {"tl_track": "TlNoSettings<Game.GoClip>"}},
+            )["clips"][0]["data"]
+
+        self.assertEqual({"Amount": 2.0}, data({}))
+        self.assertEqual({"Amount": 3.0, "Rate": 1}, data({"tl_amount": 3, "tl_data": {"Rate": 1}}))
+
+    def test_a_track_that_cannot_blend_does_not_count(self):
+        pairs = (
+            INTROSPECT.Pair("Game", "Arc", "Game", "Hop", True, True, (("Amount", "int"),)),
+            INTROSPECT.Pair("Game", "Stiff", "Game", "Odd", False, True, ()),
+        )
+        exported = export([FakeObject("Cube", tracks=[Track("hits", strips=[Strip("hit", 1, 5)])])], prefs=MAPPING.Prefs(pairs=pairs))
+        self.assertEqual("Arc", json.loads(exported.files["Cube.json"])["tracks"][0]["type"])
+
+    def test_same_name_in_two_namespaces_is_never_guessed(self):
+        def pairs(*clips):
+            return MAPPING.Prefs(
+                pairs=tuple(
+                    INTROSPECT.Pair(namespace, "Arc", clip_namespace, clip, True, True, ())
+                    for namespace, clip_namespace, clip in clips
+                )
+            )
+
+        apart = pairs(("A", "Game", "Hop"), ("B", "Game", "Skip"))
+        self.assertEqual(("B", "Arc"), tuple(self.track({"tl_clip": "Skip"}, prefs=apart)[key] for key in ("namespace", "type")))
+        with self.assertRaisesRegex(MAPPING.MappingError, "track 'hits' on object 'Cube': track type 'Arc' .*A.Arc, B.Arc"):
+            self.track({"tl_clip": "Skip"}, prefs=apart, tracks={"hits": {"tl_track": "Arc"}})
+        with self.assertRaisesRegex(MAPPING.MappingError, "needs a track type"):
+            self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "Game", "Hop"), ("B", "Game", "Hop")))
+        with self.assertRaisesRegex(MAPPING.MappingError, "strip 'hit' .*clip type 'Hop' .*A.Hop, B.Hop"):
+            self.track({"tl_clip": "Hop"}, prefs=pairs(("A", "A", "Hop"), ("B", "B", "Hop")))
 
     def test_namespace_preference_leaves_the_track_without_settings_in_tl(self):
         track = self.track({"tl_clip": "GoClip"}, prefs=MAPPING.Prefs(namespace="Game", pairs=GAME_PAIRS))

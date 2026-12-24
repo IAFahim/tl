@@ -84,8 +84,8 @@ Console.WriteLine($"{damage[plain].Taken} and {damage[strong].Taken}");
 ```
 
 ```sh
-dotnet build -c Release
-tl-params library timelines --assembly bin/Release/net10.0/Duel.dll --out game.tlib
+dotnet build -c Release -o bin/game
+tl-params library timelines --assembly bin/game/Duel.dll --out game.tlib
 dotnet run -c Release
 ```
 
