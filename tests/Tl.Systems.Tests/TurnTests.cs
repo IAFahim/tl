@@ -63,6 +63,8 @@ public sealed unsafe class TurnTests
 
         public (Tally, int) this[int entity] => (_tallies[entity], Heard[entity]);
 
+        public void Reload() => _world.Reload(Library);
+
         public void Step(bool forward)
         {
             if (_kinds != null) _world.Tick(Players, forward);
@@ -525,6 +527,36 @@ public sealed unsafe class TurnTests
         Assert.Equal([-(5 + 3) * 3, -5 * 5 + 5 * 8], once);
         game.Step(true);
         Assert.Equal(once[0] - (5 + 2) * 3, game[0].Item2);
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    [InlineData(Arm.Bare)]
+    public void ATurnBeforeOrAfterALibraryReloadGivesTheSameResult(Arm arm)
+    {
+        for (var forth = 1; forth < 12; forth++)
+        {
+            using var before = new Game(arm);
+            using var after = new Game(arm);
+            foreach (var game in new[] { before, after })
+            {
+                game.Players.Start(0, 1);
+                for (var i = 0; i < forth; i++) game.Step(true);
+                game.Players.Pause(0, 1);
+                if (game == before) game.Players.Reverse(0, 1, true);
+                game.Step(true);
+                game.Reload();
+                if (game == after) game.Players.Reverse(0, 1, true);
+                game.Players.Resume(0, 1);
+            }
+            for (var back = 1; back <= forth; back++)
+            {
+                before.Step(true);
+                after.Step(true);
+                Assert.True(before[0] == after[0], $"{arm} after {forth} ticks, {back} back: {before[0]} != {after[0]}");
+            }
+        }
     }
 
     static bool Ended(ushort timeline, int forth) => forth > timeline switch { 6 => 6, 7 => 1, _ => 4 };
