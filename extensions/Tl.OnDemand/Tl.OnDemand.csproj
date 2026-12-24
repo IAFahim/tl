@@ -15,9 +15,4 @@
     <None Include="..\..\docs\on-demand.md" Pack="true" PackagePath="\" Visible="false" />
     <InternalsVisibleTo Include="Tl.OnDemand.Tests" />
   </ItemGroup>
-  <Target Name="PinTlCore" AfterTargets="_GetProjectReferenceVersions">
-    <ItemGroup>
-      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
-    </ItemGroup>
-  </Target>
 </Project>

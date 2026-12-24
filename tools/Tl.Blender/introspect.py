@@ -14,6 +14,7 @@ class Pair:
     clip_name: str
     blendable: bool
     unmanaged: bool
+    clip_fields: tuple[tuple[str, str], ...] | None = None
 
 
 class IntrospectionError(Exception):
@@ -42,6 +43,7 @@ def parse_pairs(document: dict[str, Any]) -> tuple[Pair, ...]:
                 clip_name=clip["name"],
                 blendable=bool(entry["blendable"]),
                 unmanaged=bool(entry["unmanaged"]),
+                clip_fields=tuple((field["name"], field["type"]) for field in clip["fields"]),
             )
         )
     return tuple(pairs)

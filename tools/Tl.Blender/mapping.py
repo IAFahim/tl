@@ -1,10 +1,13 @@
 import dataclasses
+import functools
 import json
 import math
 from typing import Any, Callable
 
 TICK_CAP = 65535
 AMOUNT_DATA_KEY = "Amount"
+NO_SETTINGS_NAMESPACE = "Tl"
+NO_SETTINGS_TRACK = "TlNoSettings"
 MIN_BLENDER_VERSION = (5, 0, 0)
 
 SEVERITY_INFO = "INFO"
@@ -34,6 +37,7 @@ class TypePair:
     clip_name: str = ""
     blendable: bool = True
     unmanaged: bool = True
+    clip_fields: tuple[tuple[str, str], ...] | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -43,10 +47,20 @@ class Export:
 
 
 @dataclasses.dataclass(frozen=True)
+class _Type:
+    namespace: str
+    name: str
+
+    @property
+    def full_name(self) -> str:
+        return "%s.%s" % (self.namespace, self.name) if self.namespace else self.name
+
+
+@dataclasses.dataclass(frozen=True)
 class _Clip:
     name: str
-    type_name: str
-    amount: float
+    type: _Type
+    data: dict[str, Any]
     start: int
     end: int
 
@@ -54,14 +68,13 @@ class _Clip:
 @dataclasses.dataclass(frozen=True)
 class _Track:
     name: str
-    type_name: str
+    type: _Type
     clips: tuple[_Clip, ...]
 
 
 @dataclasses.dataclass(frozen=True)
 class _Timeline:
     name: str
-    namespace: str
     duration: int
     loop: bool
     tracks: tuple[_Track, ...]
@@ -71,8 +84,20 @@ def usable_pairs(prefs: Prefs) -> tuple[Any, ...]:
     return tuple(
         pair
         for pair in prefs.pairs
-        if getattr(pair, "blendable", True) and getattr(pair, "unmanaged", True)
+        if getattr(pair, "unmanaged", True)
+        and _track_name(pair)
+        and (getattr(pair, "blendable", True) or _is_no_settings(_track_name(pair)))
     )
+
+
+def _track_name(pair: Any) -> str:
+    if pair.track_name == NO_SETTINGS_TRACK + "`1":
+        return "%s<%s>" % (NO_SETTINGS_TRACK, _Type(pair.clip_namespace, pair.clip_name).full_name)
+    return "" if "`" in pair.track_name else pair.track_name
+
+
+def _is_no_settings(name: str) -> bool:
+    return name.startswith(NO_SETTINGS_TRACK + "<")
 
 
 def single_pair(prefs: Prefs) -> Any:
@@ -82,14 +107,65 @@ def single_pair(prefs: Prefs) -> Any:
 
 def pair_namespace(prefs: Prefs) -> str:
     pair = single_pair(prefs)
-    return "" if pair is None else getattr(pair, "track_namespace", "")
+    return "" if pair is None else pair.clip_namespace
 
 
 def pair_type_default(prefs: Prefs, side: str) -> str:
     pair = single_pair(prefs)
     if pair is None:
         return ""
-    return getattr(pair, "%s_name" % side, "")
+    return _track_name(pair) if side == "track" else pair.clip_name
+
+
+def _namespaces(prefs: Prefs, side: str, name: str) -> list[str]:
+    return sorted(
+        {
+            getattr(pair, "%s_namespace" % side)
+            for pair in usable_pairs(prefs)
+            if getattr(pair, "%s_name" % side) == name
+        }
+    )
+
+
+def _named_type(prefs: Prefs, side: str, written: str, error: Callable[[str], MappingError]) -> _Type:
+    head = written.split("<", 1)[0]
+    if "." in head:
+        namespace, name = head.rsplit(".", 1)
+        return _Type(namespace, name + written[len(head):])
+    if side == "track" and _is_no_settings(written):
+        return _Type(NO_SETTINGS_NAMESPACE, written)
+    if prefs.namespace:
+        return _Type(prefs.namespace, written)
+    found = _namespaces(prefs, side, written)
+    if "" in found:
+        return _Type("", written)
+    if len(found) > 1:
+        raise error(
+            "%s type '%s' is in more than one namespace; write one of: %s"
+            % (side, written, ", ".join(_Type(namespace, written).full_name for namespace in found))
+        )
+    return _Type(found[0] if found else pair_namespace(prefs), written)
+
+
+def _track_of_clips(prefs: Prefs, clips: list[_Type]) -> str:
+    wanted = {clip.full_name for clip in clips}
+    tracks = {
+        _Type(pair.track_namespace, _track_name(pair))
+        for pair in usable_pairs(prefs)
+        if _Type(pair.clip_namespace, pair.clip_name).full_name in wanted
+    }
+    if len(wanted) != 1 or len(tracks) != 1:
+        return ""
+    track = tracks.pop()
+    return track.name if _is_no_settings(track.name) else track.full_name
+
+
+def _clip_fields(prefs: Prefs, clip: _Type) -> dict[str, str] | None:
+    for pair in prefs.pairs:
+        fields = getattr(pair, "clip_fields", None)
+        if fields is not None and (pair.clip_namespace, pair.clip_name) == (clip.namespace, clip.name):
+            return dict(fields)
+    return None
 
 
 def export_objects(scene: Any, objects: Any, prefs: Prefs, blender_version: tuple[int, int, int]) -> Export:
@@ -111,7 +187,7 @@ def render_timeline(timeline: _Timeline) -> str:
             ("name", _quote(timeline.name)),
             ("duration", "%d" % timeline.duration),
             ("loop", "true" if timeline.loop else "false"),
-            ("tracks", _Arr(_track_value(track, timeline.namespace) for track in timeline.tracks)),
+            ("tracks", _Arr(_track_value(track) for track in timeline.tracks)),
         ]
     )
     return _render(root, 0) + "\n"
@@ -125,28 +201,38 @@ class _Arr(list):
     pass
 
 
-def _track_value(track: _Track, namespace: str) -> _Obj:
+def _track_value(track: _Track) -> _Obj:
     return _Obj(
         [
             ("name", _quote(track.name)),
-            ("namespace", _quote(namespace)),
-            ("type", _quote(track.type_name)),
-            ("clips", _Arr(_clip_value(clip, namespace) for clip in track.clips)),
+            ("namespace", _quote(track.type.namespace)),
+            ("type", _quote(track.type.name)),
+            ("clips", _Arr(_clip_value(clip) for clip in track.clips)),
         ]
     )
 
 
-def _clip_value(clip: _Clip, namespace: str) -> _Obj:
+def _clip_value(clip: _Clip) -> _Obj:
     return _Obj(
         [
             ("name", _quote(clip.name)),
-            ("namespace", _quote(namespace)),
-            ("type", _quote(clip.type_name)),
-            ("data", _Obj([(AMOUNT_DATA_KEY, repr(clip.amount))])),
+            ("namespace", _quote(clip.type.namespace)),
+            ("type", _quote(clip.type.name)),
+            ("data", _data_value(clip.data)),
             ("start", "%d" % clip.start),
             ("end", "%d" % clip.end),
         ]
     )
+
+
+def _data_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return _Obj([(key, _data_value(item)) for key, item in value.items()])
+    if isinstance(value, list):
+        return _Arr(_data_value(item) for item in value)
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return _quote(value) if isinstance(value, str) else repr(value)
 
 
 def _render(value: Any, indent: int) -> str:
@@ -229,11 +315,10 @@ def _build_timeline(scene: Any, obj: Any, prefs: Prefs, report: Report) -> _Time
     settings_tracks = _settings_section(obj, settings, "tracks")
     settings_strips = _settings_section(obj, settings, "strips")
     loop = _read_loop(obj, report)
-    namespace = prefs.namespace
-    if not namespace:
-        namespace = pair_namespace(prefs)
-        if namespace:
-            report.info("object '%s': namespace '%s' from the consumer assembly introspection" % (obj.name, namespace))
+    if not prefs.namespace and pair_namespace(prefs):
+        report.info(
+            "object '%s': namespace '%s' from the consumer assembly introspection" % (obj.name, pair_namespace(prefs))
+        )
     track_names = [track.name for track in tracks]
     _reject_duplicates(track_names, lambda name: _object_error(obj, "has duplicate NLA track name '%s'" % name))
     strip_names = [strip.name for track in tracks for strip in track.strips]
@@ -255,7 +340,7 @@ def _build_timeline(scene: Any, obj: Any, prefs: Prefs, report: Report) -> _Time
         raise _object_error(
             obj, "duration %d exceeds the %d-tick cap; shorten the strips" % (duration, TICK_CAP)
         )
-    return _Timeline(obj.name, namespace, duration, loop, tuple(mapped))
+    return _Timeline(obj.name, duration, loop, tuple(mapped))
 
 
 def _read_loop(obj: Any, report: Report) -> bool:
@@ -316,7 +401,14 @@ def _build_track(
             )
     track_default = prefs.default_track_type
     if not track_default:
-        pair_default = pair_type_default(prefs, "track")
+        named = [settings_strips.get(strip.name, {}).get("tl_clip") or prefs.default_clip_type for strip in strips]
+        known = [
+            _named_type(prefs, "clip", name, functools.partial(_strip_error, obj, track, strip))
+            for strip, name in zip(strips, named)
+            if isinstance(name, str) and name
+        ]
+        pair_default = _track_of_clips(prefs, known) if len(known) == len(strips) else ""
+        pair_default = pair_default or pair_type_default(prefs, "track")
         if pair_default:
             report.info(
                 "track '%s' on object '%s': track type '%s' from the consumer assembly introspection"
@@ -326,14 +418,14 @@ def _build_track(
     track_type, defaulted = _read_type(
         obj, track, None, track_settings, "tl_track", track_default,
         "needs a track type: set tl_nla.tracks['%s'].tl_track, the default track type preference, "
-        "or configure a consumer assembly with exactly one pair" % track.name,
+        "or configure the consumer assembly and set the clip type of each strip" % track.name,
     )
     if defaulted:
         report.info("track '%s' on object '%s': track type defaulted to '%s'" % (track.name, obj.name, track_type))
     clips = tuple(
         _build_clip(scene, obj, track, strip, prefs, settings_strips, report) for strip in strips
     )
-    return _Track(track.name, track_type, clips)
+    return _Track(track.name, _named_type(prefs, "track", track_type, functools.partial(_track_error, obj, track)), clips)
 
 
 def _build_clip(
@@ -352,10 +444,10 @@ def _build_clip(
         raise _strip_error(obj, track, strip, "window [%d, %d) is empty" % (start, end))
     strip_settings = settings_strips.get(strip.name, {})
     for key in strip_settings:
-        if key not in ("tl_clip", "tl_amount"):
+        if key not in ("tl_clip", "tl_amount", "tl_data"):
             raise _strip_error(
                 obj, track, strip,
-                "tl_nla.strips['%s'] has unknown key '%s' (expected 'tl_clip' and 'tl_amount')"
+                "tl_nla.strips['%s'] has unknown key '%s' (expected 'tl_clip', 'tl_amount' and 'tl_data')"
                 % (strip.name, key),
             )
     clip_default = prefs.default_clip_type
@@ -377,8 +469,9 @@ def _build_clip(
             "strip '%s' on track '%s' of object '%s': clip type defaulted to '%s'"
             % (strip.name, track.name, obj.name, clip_type)
         )
-    amount = _read_amount(obj, track, strip, strip_settings)
-    return _Clip(strip.name, clip_type, amount, start, end)
+    clip_name = _named_type(prefs, "clip", clip_type, functools.partial(_strip_error, obj, track, strip))
+    data = _read_data(obj, track, strip, strip_settings, _clip_fields(prefs, clip_name), clip_name)
+    return _Clip(strip.name, clip_name, data, start, end)
 
 
 def _read_type(
@@ -421,6 +514,47 @@ def _read_bound(obj: Any, track: Any, strip: Any, frame: Any, scene_start: Any, 
             "%s bound at frame %s lies before the scene start frame %s" % (label, frame, scene_start),
         )
     return int(tick)
+
+
+def _read_data(
+    obj: Any, track: Any, strip: Any, strip_settings: dict[str, Any], fields: dict[str, str] | None, clip: _Type
+) -> dict[str, Any]:
+    data = {
+        key: _plain(obj, track, strip, "tl_data['%s']" % key, value)
+        for key, value in _as_mapping(obj, strip_settings.get("tl_data", {}), "tl_data of strip '%s'" % strip.name).items()
+    }
+    if AMOUNT_DATA_KEY in data:
+        if "tl_amount" in strip_settings:
+            raise _strip_error(obj, track, strip, "sets Amount twice, in tl_amount and in tl_data")
+        return data
+    if fields is not None and AMOUNT_DATA_KEY not in fields:
+        if "tl_amount" in strip_settings:
+            raise _strip_error(
+                obj, track, strip,
+                "clip type '%s' has no Amount field for tl_amount; set its fields in tl_data (%s)"
+                % (clip.full_name, ", ".join(fields) or "it has none"),
+            )
+        return data
+    if fields is None and data and "tl_amount" not in strip_settings:
+        return data
+    amount: Any = _read_amount(obj, track, strip, strip_settings)
+    if fields is not None and fields[AMOUNT_DATA_KEY] not in ("float", "double") and amount.is_integer():
+        amount = int(amount)
+    return {AMOUNT_DATA_KEY: amount, **data}
+
+
+def _plain(obj: Any, track: Any, strip: Any, label: str, value: Any) -> Any:
+    if isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise _strip_error(obj, track, strip, "%s must be finite, got %r" % (label, value))
+        return value
+    if hasattr(value, "items"):
+        return {key: _plain(obj, track, strip, "%s['%s']" % (label, key), item) for key, item in value.items()}
+    if hasattr(value, "__iter__"):
+        return [_plain(obj, track, strip, "%s[%d]" % (label, index), item) for index, item in enumerate(value)]
+    raise _strip_error(obj, track, strip, "%s has a value tl can't store: %s" % (label, type(value).__name__))
 
 
 def _read_amount(obj: Any, track: Any, strip: Any, strip_settings: dict[str, Any]) -> float:

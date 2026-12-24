@@ -420,9 +420,8 @@ system reads the clip as before (issue #692). The game fills the values; the
 library only names which bytes of which clip each param overwrites.
 
 `tl library` and `tl bake` do not read params: a `params` key in
-`tl.project.json` fails them. The separate `tools/Tl.Params` project, which is not
-published as a package
-(`dotnet run -c Release --project tools/Tl.Params -- library <dir> --assembly Game.dll`), reads the project and the
+`tl.project.json` fails them. The separate tool `tl-params` (package `Tl.Params`,
+`tl-params library <dir> --assembly Game.dll --out game.tlib`), reads the project and the
 chained fields (`docs/json-format.md`, "Params"), bakes the timelines with each
 chained field set to its `default` (or left zero), and calls
 `LibraryAssembler.Assemble` with `LibraryPart.Params` and
