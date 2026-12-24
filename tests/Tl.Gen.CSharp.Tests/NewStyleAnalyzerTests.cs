@@ -125,7 +125,7 @@ public sealed class NewStyleAnalyzerTests
             public struct TlSystems { public float X; }
             public struct world { public float X; }
             public struct @event { public float X; }
-            public struct Boost<T> where T : unmanaged { public T X; }
+            public struct Boost<T> where T : unmanaged { public T X; public struct Peak { public float X; } }
         }
         namespace Game.Fx { public struct Health { public float X; } }
 
@@ -141,6 +141,7 @@ public sealed class NewStyleAnalyzerTests
     [InlineData("global::Game.Health", "int", "Health", "Int")]
     [InlineData("global::Game.Boost<float>", "global::Game.Boost<int>", "Game_Boost_float", "Game_Boost_int")]
     [InlineData("global::Game.Boost<global::Game.Struck>", "global::Game.Struck", "Boost", "Struck")]
+    [InlineData("global::Game.Boost<global::Game.Fx.Health>.Peak", "global::Game.Health", "Peak", "Health")]
     public void FieldsAreNamedAfterTheirType(string column, string raised, string columnField, string eventField)
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest);

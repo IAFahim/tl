@@ -91,9 +91,13 @@ internal static class NewStyle
 
     static string Simple(string type)
     {
-        var angle = type.IndexOf('<');
-        var bare = angle < 0 ? type : type.Substring(0, angle);
-        return Identifier(bare.Substring(Math.Max(bare.LastIndexOf('.'), bare.LastIndexOf(':')) + 1));
+        var bare = new StringBuilder(); var depth = 0;
+        foreach (var c in type)
+            if (c == '<') depth++;
+            else if (c == '>') depth--;
+            else if (depth == 0 && c is '.' or ':') bare.Clear();
+            else if (depth == 0) bare.Append(c);
+        return Identifier(bare.ToString());
     }
 
     static string Identifier(string type)

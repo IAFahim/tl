@@ -16,7 +16,8 @@ The tl packages on NuGet have one version number and are released together. (The
 
 ## What can change in any version
 
-- **Public members that aren't for games.** Generated code, the Unity package and hosts with their own storage call into tl through public members, so your editor shows them too. Examples are `KindTable`, `KindStats`, `KindRules`, `IKindRows`, `IPlaybackSlots`, `IKindPulseSink`, `KindStore.Join`, and any member with a pointer in its signature. A game is safe because its build writes the calling code anew. If you wrote such a host yourself, read the release history before you update.
+- **Public members for hosts and generated code.** Your editor shows them, but a game doesn't call them: `KindTable`, `KindStats`, `KindRules`, `IKindRows`, `IPlaybackSlots`, `IKindPulseSink`, `KindStore.Join`, and whatever else the pages above don't use in a game. Your build writes the generated calls anew, so a game doesn't notice a change. If you wrote a host with its own storage, read the release history before you update.
+- **Compiled libraries with clips, tracks or kinds.** They hold generated code of the version they were built with. Build them again when you update, or get a build for the new version.
 - **Baked bytes.** Bake again after an update, which the build in the guide does. Don't keep a `.tlib`, a `.tlb` or a `PlaybackImage` as a saved game. [Save the game to disk](using-dotnet.md#save-the-game-to-disk) shows what to store.
 - **The result of a rule that was wrong.** A fix can change what a timeline does on some tick. Players of a networked game, and a replay with its recording, need the same version.
 - **Speed, memory use and the wording of messages.**

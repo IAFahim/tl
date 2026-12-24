@@ -167,6 +167,28 @@ public sealed class EventSpeedTests
                 return new[] { paused, fractional, exit, Step(false), Step(false) };
             }
 
+            public static int[] StartsAndActives(byte[] library, bool read, bool parallel)
+            {
+                using var world = new TimelineWorld(library);
+                using var players = new PlaybackTable(130);
+                using var store = new KindStore(world, players);
+                using var workers = new TlWorkers(2);
+                using var dings = new Events<Speedy.Ding>(8);
+                using var dongs = new Events<Speedy.Dong>(8);
+                using var hums = new Events<Speedy.Hum>(8);
+                var chime = new Speedy.Chime[130];
+                for (var entity = 0; entity < 130; entity++) players.Start(entity, 1);
+                for (var step = 0; step < 24; step++)
+                {
+                    world.Tick(players);
+                    var system = new Tl.Generated.TlAuto_Speedy { Chime = chime, Ding = dings.Writer, Hum = hums.Writer };
+                    if (read) system.Dong = dongs.Writer;
+                    if (parallel) system.Run(world, players, true, workers);
+                    else system.Run(world, players);
+                }
+                return [dings.Count, dongs.Count, hums.Count, .. chime.Select(static c => c.Count)];
+            }
+
             public static bool ParallelFailure(byte[] library)
             {
                 using var world = new TimelineWorld(library);
@@ -308,6 +330,19 @@ public sealed class EventSpeedTests
         var actual = (int[])host.GetMethod("RewindPulse")!.Invoke(null, [library, mode])!;
         int[] expected = mode switch { 0 => [5, 0, 0], 1 => [5, 0, 0, 0, 0], _ => [11, 8, 5, 0] };
         Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEventFieldLeftEmptyDropsOnlyItsOwnEvents(bool parallel)
+    {
+        var library = Chimes((20, Clips.Select(static c => (c.Start, c.End, (int)c.Start)).ToArray()));
+        var play = Assemblies.Value.Host.GetType("SpeedyHost", true)!.GetMethod("StartsAndActives")!;
+        var expected = (int[])play.Invoke(null, [library, true, parallel])!;
+        Assert.Equal(130 * Clips.Length, expected[1]);
+        expected[1] = 0;
+        Assert.Equal(expected, (int[])play.Invoke(null, [library, false, parallel])!);
     }
 
     [Fact]
