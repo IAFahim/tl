@@ -273,6 +273,13 @@ Unity runs the same rules. Each entity holds its timelines in a `Playback` buffe
 - **`TimelineJobs.Fused`** packs entities the way .NET does. Only this way is fast.
 - **`TlKindSystem`**, the system tl makes for kinds without a `[TimelineSystem]` struct, looks at every timeline of every entity on each step.
 
+### Looping timelines in Unity
+
+The same synthetic loops as [in .NET](#speed-of-looping-timelines), scheduled through `TimelineJobs.Fused`. The engine is a little older than the one in the .NET tables.
+
+<!-- measured: unity-loops. Written by benchmarks/report/render.py, don't edit -->
+<!-- /measured -->
+
 ### Going back in time in Unity
 
 The `TlRewind` component remembers the last ticks. This is a looping test, not a fight: the entities that play have 4 loops each, and the others play nothing. The ticks run on 11 workers, so don't compare the times with the .NET tables above, which use one core.

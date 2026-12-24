@@ -3,7 +3,7 @@
  "date": "2026-12-24",
  "machine": "AMD Ryzen 5 8500G, 6 cores",
  "os": "Windows 11",
- "host": "tl.unity `2f83b4f`, Unity 7000.0.0b2 with Burst, 11 workers",
+ "host": "tl.unity `2f83b4f`, Unity 7000.0.0b2 with Burst, up to 11 workers",
  "command": "Unity -batchmode -nographics -quit -executeMethod RewindBench.Bench.Run -rewindWorkers 11",
  "rows": [
   {

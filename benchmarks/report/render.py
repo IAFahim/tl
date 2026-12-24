@@ -241,15 +241,14 @@ def unity_rollback(results):
     return table(head, rows, left=0) + source(receipt)
 
 
-def loops(results):
-    receipt = results["loops"]
+def steps(receipt):
     workers = sorted({row["workers"] for row in receipt["rows"]})
     cells = {}
     for row in receipt["rows"]:
         cells.setdefault((row["entities"], row["active"]), {})[row["workers"]] = row
     head = ["Entities x timelines on each"]
     for count in workers:
-        head += [f"One step, {count} core{'s' if count > 1 else ''}", "Per entity"]
+        head += ["One step, " + ("main thread only" if count == 0 else "1 core" if count == 1 else f"{count} cores" if count < 8 else f"{count} workers"), "Per entity"]
     rows = []
     for (entities, active), found in cells.items():
         line = [f"{entities:,} x {active}"]
@@ -257,6 +256,14 @@ def loops(results):
             line += [ms(found[count]["ms"]) + " ms", number(found[count]["ms"] * 1e6 / entities, 1) + " ns"]
         rows.append(line)
     return table(head, rows) + source(receipt)
+
+
+def loops(results):
+    return steps(results["loops"])
+
+
+def unity_loops(results):
+    return steps(results["unity-loops"])
 
 
 def lazy(results):
@@ -312,6 +319,7 @@ BLOCKS = {
     "fight-rollback": fight_rollback,
     "loops-rollback": loops_rollback,
     "snapshot": snapshot,
+    "unity-loops": unity_loops,
     "unity-rollback": unity_rollback,
     "loops": loops,
     "features": features,
