@@ -167,10 +167,8 @@ namespace Tl.Pack.Motion
         {
             int within = frame.WithinClip;
             float here = frame.Clip.Ease.Evaluate(Along(within, frame.ClipLength));
-            float there = frame.IsBackward
-                ? frame.Clip.Ease.Evaluate(Along(within + 1, frame.ClipLength))
-                : within == 0 ? frame.Clip.Ease.Evaluate(0f) : frame.Clip.Ease.Evaluate(Along(within - 1, frame.ClipLength));
-            return frame.Clip.By * (here - there);
+            float there = frame.Clip.Ease.Evaluate(within == 0 ? 0f : Along(within - 1, frame.ClipLength));
+            return frame.Clip.By * (frame.Direction * (here - there));
         }
     }
 

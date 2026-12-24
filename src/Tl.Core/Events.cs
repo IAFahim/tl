@@ -26,19 +26,14 @@ unsafe struct EventsHeader<T>
     where T : unmanaged
 {
     public EventRecord<T>* Items;
-    public int Count;
-    public int Capacity;
-    public int Sequence;
-    public int Dropped;
-    public int Fixed;
+    public int Count, Capacity, Sequence, Dropped, Fixed;
 }
 
 public unsafe struct Events<T> : IDisposable
     where T : unmanaged
 {
     EventsHeader<T>* _header;
-    int _entity;
-    int _slot;
+    int _entity, _slot;
 
     public Events(int capacity)
     {
@@ -195,8 +190,7 @@ public unsafe struct Events<T> : IDisposable
             }
             var mid = (int)(((uint)a + (uint)b) >> 1);
             var n = mid + m;
-            int start;
-            int r;
+            int start, r;
             if (m > mid)
             {
                 start = n - b;

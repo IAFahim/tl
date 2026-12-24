@@ -194,7 +194,7 @@ public unsafe class PlaybackRulesTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
-        using var players = new PlaybackTable(2);
+        using var players = new PlaybackTable(2) { KeepHandovers = true };
         players.Start(0, 1, 1);
         players.Start(1, 2, 4);
         world.ApplyRequests(players);
@@ -204,6 +204,8 @@ public unsafe class PlaybackRulesTests
             Assert.Equal((ushort)3, players.View.SlotOf(entity, 0)->Timeline);
             Assert.Equal((ushort)0, players.View.SlotOf(entity, 0)->Tick);
         }
+        world.Advance(players, false);
+        for (var entity = 0; entity < 2; entity++) Assert.Equal((3, 0), (players.View.SlotOf(entity, 0)->Timeline, players.View.SlotOf(entity, 0)->Tick));
         world.Advance(players, false);
         for (var entity = 0; entity < 2; entity++)
         {
@@ -233,7 +235,7 @@ public unsafe class PlaybackRulesTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var players = new PlaybackTable(1, 1);
+        using var players = new PlaybackTable(1, 1) { KeepHandovers = true };
         players.Start(0, 1, 0, 400_001);
         world.ApplyRequests(players);
         world.Requests(players).For(0, 0).Start(1, 2, 400_002);
@@ -280,6 +282,27 @@ public unsafe class PlaybackRulesTests
     }
 
     [Theory]
+    [InlineData(0, 1)]
+    [InlineData(16, 1)]
+    [InlineData(48, 3)]
+    public void RewindStandsWhereTheNextStepsCrossTheSameTicksAgain(int rate, int crossed)
+    {
+        var timeline = new LibraryTimeline { Id = 1, Duration = 9 };
+        foreach (var forward in new[] { true, false })
+        {
+            var end = new Playback { Timeline = 1, Tick = (ushort)(forward ? 8 : 0), Rate = (byte)rate };
+            var slot = end;
+            Assert.Equal(crossed, PlaybackRules.Rewind(ref slot, crossed, &timeline, 1, forward));
+            for (var i = 0; i < crossed; i++)
+            {
+                Assert.Equal(AdvanceResult.Kept, PlaybackRules.Advance(ref slot, &timeline, 1, forward));
+                Assert.Equal(forward ? 9 - crossed + i : crossed - 1 - i, slot.Tick);
+            }
+            Assert.Equal((end.Timeline, end.Tick, end.Flags), (slot.Timeline, slot.Tick, slot.Flags));
+        }
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(255)]
     public void StatelessWrapsKeepTheSlotFreeOfHistory(int horizon)
@@ -288,11 +311,11 @@ public unsafe class PlaybackRulesTests
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = &timeline, TimelineCount = 1 });
         Assert.True(world.SystemView.NoNext);
-        using var players = new PlaybackTable(1, 1, horizon);
+        using var players = new PlaybackTable(1, 1, horizon) { KeepHandovers = true };
         players.Start(0, 1);
         world.ApplyRequests(players);
         for (var step = 0; step < 30; step++) world.Advance(players);
-        for (var step = 0; step < 30; step++) world.Advance(players, false);
+        for (var step = 0; step < 31; step++) world.Advance(players, false);
         Assert.Equal(0, players.View.SlotOf(0, 0)->Tick);
         Assert.Equal(PlaybackFlags.None, players.View.SlotOf(0, 0)->Flags);
         Assert.True(players.HistoryOf(0, 0).Empty);
@@ -306,7 +329,7 @@ public unsafe class PlaybackRulesTests
         timelines[1] = new LibraryTimeline { Duration = 3 };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var players = new PlaybackTable(1, 2);
+        using var players = new PlaybackTable(1, 2) { KeepHandovers = true };
         players.Start(0, 1, 0, 42);
         players.Start(0, 2, 0, 43);
         world.ApplyRequests(players);
@@ -328,12 +351,14 @@ public unsafe class PlaybackRulesTests
         var loop = new LibraryTimeline { Duration = 2, Loop = 1 };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = &loop, TimelineCount = 1 });
-        using var players = new PlaybackTable(1, 1);
+        using var players = new PlaybackTable(1, 1) { KeepHandovers = true };
         players.Start(0, 1, 0, 42);
         world.ApplyRequests(players);
         Assert.True(world.SystemView.NoNext);
         world.Advance(players);
         world.Advance(players);
+        Assert.False(players.HistoryOf(0, 0).Empty);
+        world.Advance(players, false);
         Assert.False(players.HistoryOf(0, 0).Empty);
         world.Advance(players, false);
         Assert.True(players.HistoryOf(0, 0).Empty);
@@ -355,7 +380,7 @@ public unsafe class PlaybackRulesTests
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 3 });
         Assert.False(world.SystemView.NoNext);
-        using var players = new PlaybackTable(1, 1, horizon);
+        using var players = new PlaybackTable(1, 1, horizon) { KeepHandovers = true };
         players.Start(0, 1, 2, 700_003);
         world.ApplyRequests(players);
         for (var i = 0; i < 15; i++) world.Advance(players);
@@ -363,7 +388,7 @@ public unsafe class PlaybackRulesTests
         players.Save(image);
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            for (var i = 11; i >= 0; i--)
+            for (var i = 12; i >= 0; i--)
             {
                 world.Advance(players, false);
                 var slot = *players.View.SlotOf(0, 0);
@@ -605,12 +630,13 @@ public unsafe class PlaybackRulesTests
         Apply(ref slots, RequestOp.Reverse, 3, 0);
         Assert.Equal(PlaybackFlags.Ended, slots[0].Flags);
         Apply(ref slots, RequestOp.ReverseChannel, 2, 1);
-        Assert.Equal(PlaybackFlags.Reverse | PlaybackFlags.StartPending, slots[0].Flags);
-        Assert.Equal(7, slots[0].Tick);
+        Assert.Equal(PlaybackFlags.Reverse, slots[0].Flags);
+        Assert.Equal((7, 16, PlaybackRules.Owes), (slots[0].Tick, slots[0].Rate, slots[0].Phase));
         Apply(ref slots, RequestOp.Reverse, 4, 1);
         Assert.Equal(PlaybackFlags.Ended | PlaybackFlags.Reverse, slots[1].Flags);
         Apply(ref slots, RequestOp.Reverse, 4, 0);
-        Assert.Equal(PlaybackFlags.StartPending, slots[1].Flags);
+        Assert.Equal(PlaybackFlags.None, slots[1].Flags);
+        Assert.Equal((0, 16, PlaybackRules.Owes), (slots[1].Tick, slots[1].Rate, slots[1].Phase));
         Assert.Equal(0, slots.Purged);
     }
 

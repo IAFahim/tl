@@ -66,7 +66,7 @@ public sealed class EventSpeedTests
             public static string[] Play(byte[] library, int rate, int steps, bool kinds, bool rewind, int horizon)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1, 4, horizon);
+                using var players = new PlaybackTable(1, 4, horizon) { KeepHandovers = true };
                 using var store = kinds ? new KindStore(world, players) : null;
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -96,7 +96,7 @@ public sealed class EventSpeedTests
             public static (int Slot, int Tick)[] AtCapacity(byte[] library, int count, ushort rate)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var dings = new Events<Speedy.Ding>(count);
                 using var dongs = new Events<Speedy.Dong>(count);
@@ -122,7 +122,7 @@ public sealed class EventSpeedTests
             public static int[] RewindPulse(byte[] library, int mode)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(1);
+                using var players = new PlaybackTable(1) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var dings = new Events<Speedy.Ding>(8);
                 using var dongs = new Events<Speedy.Dong>(8);
@@ -170,7 +170,7 @@ public sealed class EventSpeedTests
             public static bool ParallelFailure(byte[] library)
             {
                 using var world = new TimelineWorld(library);
-                using var players = new PlaybackTable(65);
+                using var players = new PlaybackTable(65) { KeepHandovers = true };
                 using var store = new KindStore(world, players);
                 using var workers = new TlWorkers(2);
                 using var dings = new Events<Speedy.Ding>(8);
@@ -280,21 +280,21 @@ public sealed class EventSpeedTests
     }
 
     [Fact]
-    public void RewindBeforeStartKeepsTheFirstPulseApplied()
+    public void RewindBeforeStartUndoesTheFirstPulse()
     {
         var library = Chimes((3, [(0, 1, 5)]));
         var host = Assemblies.Value.Host.GetType("SpeedyHost", true)!;
         var trace = (string[])host.GetMethod("Play")!.Invoke(null, [library, 16, 3, true, true, 0])!;
         Assert.EndsWith("chime 5", trace[0], StringComparison.Ordinal);
-        Assert.EndsWith("chime 5", trace[1], StringComparison.Ordinal);
-        Assert.Equal(trace[1], trace[2]);
+        Assert.EndsWith("chime 0", trace[1], StringComparison.Ordinal);
+        Assert.EndsWith("chime 0", trace[2], StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void RewindAppliesOnlyPulsesAtCrossedTicks(int mode)
+    public void RewindUndoesEveryPulseItCrosses(int mode)
     {
         var built = Assemblies.Value;
         var chime = built.Domain.GetType("Speedy.ChimeClip", true)!;
@@ -306,7 +306,7 @@ public sealed class EventSpeedTests
             : Chimes((3, [(0, 1, 5)]));
         var host = built.Host.GetType("SpeedyHost", true)!;
         var actual = (int[])host.GetMethod("RewindPulse")!.Invoke(null, [library, mode])!;
-        int[] expected = mode switch { 0 => [0, 0, 0], 1 => [5, 5, 5, 5, 5], _ => [11, 8, 8, 8] };
+        int[] expected = mode switch { 0 => [5, 0, 0], 1 => [5, 0, 0, 0, 0], _ => [11, 8, 5, 0] };
         Assert.Equal(expected, actual);
     }
 

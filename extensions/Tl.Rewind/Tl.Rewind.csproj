@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Tl</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>An optional rewind buffer for tl: go back to any tick it holds, step through the past, and return to the present.</Description>
+    <PackageReadmeFile>rewind.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" />
+    <None Include="..\..\docs\rewind.md" Pack="true" PackagePath="\" Visible="false" />
+    <InternalsVisibleTo Include="Tl.Rewind.Tests" />
+  </ItemGroup>
+  <Target Name="PinTlCore" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+</Project>

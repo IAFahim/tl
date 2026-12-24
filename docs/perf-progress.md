@@ -125,7 +125,7 @@ Measured at `d0272d76` against the old engine on a cloud VM, one worker, both bu
 
 `rollback-8` at 10k x 40 needs a long warm-up. In the quick runs it still measures the step in which all 400,000 playbacks start, so the figure here is one `--time 15` run: 74.8 to 25.8 ms.
 
-A `Save` on every step costs more than before, because the packed ticks are written into the slots first: 666 to 1,311 us at 10k x 40, while the tick went from 1,040 to 99 us (#760). Tick and save together still got faster. A game that only needs to go back should use the rewind buffer (#756) when it lands.
+A `Save` on every step costs more than before, because the packed ticks are written into the slots first: 666 to 1,311 us at 10k x 40, while the tick went from 1,040 to 99 us (#760). Tick and save together still got faster. A game that only needs to go back should use the [rewind buffer](rewind.md), which stores only what changed.
 
 ### Slower or bigger than the old engine
 

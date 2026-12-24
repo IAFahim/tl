@@ -85,8 +85,8 @@ public sealed unsafe class PlaybackImageTests
     {
         const int Steps = 400, At = 150;
         using var world = new TimelineWorld(Library());
-        using var players = new PlaybackTable(130, 2, limit);
-        using var twin = new PlaybackTable(130, 2, limit);
+        using var players = new PlaybackTable(130, 2, limit) { KeepHandovers = true };
+        using var twin = new PlaybackTable(130, 2, limit) { KeepHandovers = true };
         using var image = new PlaybackImage();
         var digests = new ulong[Steps];
         uint rng = 0xC0FFEE12, twinRng = rng, savedRng = 0;
@@ -151,7 +151,7 @@ public sealed unsafe class PlaybackImageTests
     {
         const int Steps = 160, Later = 40;
         using var world = new TimelineWorld(Library());
-        using var players = new PlaybackTable(70, 2, limit);
+        using var players = new PlaybackTable(70, 2, limit) { KeepHandovers = true };
         using var first = new PlaybackImage();
         using var later = new PlaybackImage();
         var digests = new ulong[Steps];
@@ -248,8 +248,8 @@ public sealed unsafe class PlaybackImageTests
     public void RestoreRefusesAnEmptyImageAndATableOfAnotherShape()
     {
         using var world = new TimelineWorld(Library());
-        using var players = new PlaybackTable(8, 2);
-        using var other = new PlaybackTable(9, 2);
+        using var players = new PlaybackTable(8, 2) { KeepHandovers = true };
+        using var other = new PlaybackTable(9, 2) { KeepHandovers = true };
         using var image = new PlaybackImage();
         Assert.Throws<InvalidOperationException>(() => players.Restore(image));
         players.Start(0, 1);
@@ -275,7 +275,7 @@ public sealed unsafe class PlaybackImageTests
             60, LibrarySettings.Default);
         using var world = new TimelineWorld(original);
         using var other = new TimelineWorld(replacement);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var image = new PlaybackImage();
         players.Start(0, 1);
         world.ApplyRequests(players);
@@ -298,8 +298,8 @@ public sealed unsafe class PlaybackImageTests
         System.Security.Cryptography.SHA256.HashData(replacement.AsSpan(0, replacement.Length - 32), replacement.AsSpan(replacement.Length - 32));
         using var world = new TimelineWorld(original);
         using var other = new TimelineWorld(replacement);
-        using var players = new PlaybackTable(1);
-        using var target = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
+        using var target = new PlaybackTable(1) { KeepHandovers = true };
         using var kinds = new KindStore(world, players);
         using var otherKinds = new KindStore(other, target);
         using var image = new PlaybackImage();
@@ -318,7 +318,7 @@ public sealed unsafe class PlaybackImageTests
     {
         var original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
         using var world = new TimelineWorld(original);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var kinds = new KindStore(world, players);
         using var image = new PlaybackImage();
         players.Start(0, 1);
@@ -336,8 +336,8 @@ public sealed unsafe class PlaybackImageTests
     public void AKindBackedTableRefusesAnImageSavedBeforeAnyBindAndKeepsItsState()
     {
         using var world = new TimelineWorld(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib")));
-        using var neverTicked = new PlaybackTable(1);
-        using var players = new PlaybackTable(1);
+        using var neverTicked = new PlaybackTable(1) { KeepHandovers = true };
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var kinds = new KindStore(world, players);
         using var image = new PlaybackImage();
         neverTicked.Start(0, 1);
@@ -357,8 +357,8 @@ public sealed unsafe class PlaybackImageTests
     {
         var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
         using var world = new TimelineWorld(bytes);
-        using var players = new PlaybackTable(2);
-        using var target = new PlaybackTable(2);
+        using var players = new PlaybackTable(2) { KeepHandovers = true };
+        using var target = new PlaybackTable(2) { KeepHandovers = true };
         using var image = new PlaybackImage();
         var section = world.View.Kinds;
         var names = Enumerable.Range(0, section.KindCount).Select(kind => world.View.Kinds.NameOf(kind)).ToArray();
@@ -377,8 +377,8 @@ public sealed unsafe class PlaybackImageTests
     {
         var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "kinds.tlib"));
         using var world = new TimelineWorld(bytes);
-        using var players = new PlaybackTable(1);
-        using var target = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
+        using var target = new PlaybackTable(1) { KeepHandovers = true };
         using var kinds = new KindStore(world, players);
         using var otherKinds = new KindStore(world, target);
         using var image = new PlaybackImage();
@@ -399,9 +399,9 @@ public sealed unsafe class PlaybackImageTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
-        using var restored = new PlaybackTable(1);
+        using var restored = new PlaybackTable(1) { KeepHandovers = true };
         using var fresh = new KindStore(world, restored);
         using var image = new PlaybackImage();
         players.Start(0, 1, 0, 71);
@@ -410,10 +410,10 @@ public sealed unsafe class PlaybackImageTests
 
         (int Timeline, int Tick, uint Key)[] RewindThenPlay(PlaybackTable table)
         {
-            var trace = new (int, int, uint)[4];
+            var trace = new (int, int, uint)[6];
             for (var i = 0; i < trace.Length; i++)
             {
-                world.Tick(table, i >= 2);
+                world.Tick(table, i >= 3);
                 trace[i] = Observe(table);
             }
             return trace;
@@ -427,7 +427,7 @@ public sealed unsafe class PlaybackImageTests
 
         players.Save(image);
         var uninterrupted = RewindThenPlay(players);
-        Assert.Equal([(1, 1, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
+        Assert.Equal([(2, 0, 71u), (1, 1, 71u), (1, 0, 71u), (1, 0, 71u), (1, 1, 71u), (2, 0, 71u)], uninterrupted);
         players.Restore(image);
         Assert.Equal(uninterrupted, RewindThenPlay(players));
         restored.Restore(image);
@@ -449,9 +449,9 @@ public sealed unsafe class PlaybackImageTests
         };
         using var world = new TimelineWorld();
         world.AdoptView(new LibraryView { Timelines = timelines, TimelineCount = 2 });
-        using var source = new PlaybackTable(1);
+        using var source = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, source);
-        using var target = new PlaybackTable(1);
+        using var target = new PlaybackTable(1) { KeepHandovers = true };
         using var targetStore = new KindStore(world, target);
         using var image = new PlaybackImage();
         source.Start(0, 1);
@@ -476,7 +476,7 @@ public sealed unsafe class PlaybackImageTests
     [Fact]
     public void AnInterruptedOverwriteInvalidatesThePreviousImage()
     {
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var image = new PlaybackImage();
         players.Save(image);
         Assert.True(image.Length > 0);
@@ -501,7 +501,7 @@ public sealed unsafe class PlaybackImageTests
         var publication = new LibraryView { Timelines = timelines, TimelineCount = 2 };
         using var world = new TimelineWorld();
         world.AdoptView(publication);
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         using var store = new KindStore(world, players);
         using var image = new PlaybackImage();
         players.Start(0, 1, 0, 71);
@@ -524,7 +524,7 @@ public sealed unsafe class PlaybackImageTests
     {
         using var world = new TimelineWorld(Library());
         using var other = new TimelineWorld(Library(1));
-        using var players = new PlaybackTable(1);
+        using var players = new PlaybackTable(1) { KeepHandovers = true };
         players.Start(0, 2);
         world.ApplyRequests(players);
         world.Advance(players);

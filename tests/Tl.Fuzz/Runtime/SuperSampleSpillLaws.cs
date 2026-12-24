@@ -409,6 +409,7 @@ public sealed unsafe class SuperSampleSpillLaws
 
                 var forward = step % 6 != 4;
                 var before = slots[mainIdx];
+                if (step > 0 && step % 6 is 4 or 5) PlaybackRules.Turn(ref before, true);
                 var moves = PlaybackRules.Moves(before.Flags, forward);
                 var crossings = moves ? PlaybackRules.Crossings(in before) : 1;
 

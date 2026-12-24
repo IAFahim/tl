@@ -17,8 +17,8 @@ dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 6
 |---|---|
 | 150 | 4483540017221611796 |
 | 300 | 3023856772940684917 |
-| 450 | 2889440397962765742 |
-| 600 | 17890254663916712984 |
+| 450 | 18173102685482712549 |
+| 600 | 8135196821926729955 |
 
 ## What this shows, and what it does not
 
@@ -28,8 +28,8 @@ changes it. The same JSON gives the same hashes in Unity (Burst jobs), where `pa
 
 Motion sets values (a position, a yaw) instead of adding to them, so a rewind cannot restore a value from before a clip: after the
 backward run the crowd does not return to the hashes of the same ticks going forward. That is how the pack is written, not a Tl
-limit. The Inventory test rewinds its scripted sequence to an empty bag, though a backward exit leaves a delivered tick-zero pulse
-applied. The scene keeps the rewind so both hosts are checked on the backward path too.
+limit: the [rewind buffer](../../docs/rewind.md) brings back such values too. The Inventory test rewinds its scripted sequence to an
+empty bag. The scene keeps the rewind so both hosts are checked on the backward path too.
 
 For speed (ns per entity at 10,000 and 100,000 dancers) see the Unity Crowd demo.
 
@@ -43,7 +43,7 @@ dotnet run --project demos/crowd/Server -c Release -- demos/crowd/crowd.tlib
 ```
 
 ```
-crowd server steps=600 dancers=625 hash=17890254663916712984
+crowd server steps=600 dancers=625 hash=8135196821926729955
 ```
 
 `SceneRunTests.AServerThatUsesOnlyCoreTheLibraryAndThePackGivesTheCrowdHash` keeps it equal.

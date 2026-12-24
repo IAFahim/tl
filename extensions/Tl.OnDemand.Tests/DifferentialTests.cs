@@ -31,20 +31,21 @@ public sealed unsafe class Match : IDisposable
     public (long Today, long Here) Dropped => (_today.Players.DroppedStarts, _arena.Table.DroppedStarts);
     public int Most => Enumerable.Range(0, _entities).Max(e => _today.Players.CountOf(e));
 
-    public Match(Shape shape, int entities, int slots, int rewind = 0, bool recording = false)
+    public Match(Shape shape, int entities, int slots, int rewind = 0, bool recording = false, bool? keeps = null)
     {
         _recording = recording;
         _shape = shape;
         _random = new Random(shape.Seed * 31 + 7);
         _entities = entities;
         var library = Libraries.Random(shape);
-        _today = new Today(library, entities, slots);
-        _arena = new(library, entities, slots, rewind);
-        _pure = new(library, entities, slots, rewind);
-        _pack = new(library, entities, slots, rewind);
-        _pose = new(library, entities, slots, rewind);
-        _ore = new(library, entities, slots, rewind);
-        _mix = new(library, entities, slots, rewind);
+        var remembers = keeps ?? shape.Seed % 2 == 0;
+        _today = new Today(library, entities, slots, remembers);
+        _arena = new(library, entities, slots, rewind, remembers);
+        _pure = new(library, entities, slots, rewind, remembers);
+        _pack = new(library, entities, slots, rewind, remembers);
+        _pose = new(library, entities, slots, rewind, remembers);
+        _ore = new(library, entities, slots, rewind, remembers);
+        _mix = new(library, entities, slots, rewind, remembers);
         _known = new List<ushort>[entities];
         for (var e = 0; e < entities; e++)
         {
@@ -305,6 +306,13 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
         return data;
     }
 
+    public static TheoryData<int, bool> Both(int first, int count)
+    {
+        var data = new TheoryData<int, bool>();
+        for (var i = 0; i < count + Extra; i++) { data.Add(first + i, false); data.Add(first + i, true); }
+        return data;
+    }
+
     [Theory]
     [MemberData(nameof(Seeds), 1, 8)]
     public void RandomCommandsGiveTodaysValuesOnEveryTick(int seed)
@@ -322,19 +330,19 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 2000, 4)]
-    public void PlaybacksBeyondTheFixedCapacityMatch(int seed)
+    [MemberData(nameof(Both), 2000, 4)]
+    public void PlaybacksBeyondTheFixedCapacityMatch(int seed, bool keeps)
     {
-        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3);
+        using var match = new Match(new Shape(seed, Channels: 0), 12, 1 + seed % 3, keeps: keeps);
         for (var tick = 0; tick < 300; tick++) match.Tick(3);
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 3000, 4)]
-    public void RewindingRestoresEveryValueAndReplaysTheSame(int seed)
+    [MemberData(nameof(Both), 3000, 4)]
+    public void RewindingRestoresEveryValueAndReplaysTheSame(int seed, bool keeps)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, recording: true);
+        using var match = new Match(new Shape(seed), 16, 2 + seed % 3, rewind: 24, recording: true, keeps);
         for (var tick = 0; tick < 300; tick++)
         {
             match.Tick(8);
@@ -391,19 +399,19 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 8000, 3)]
-    public void TimelinesOnBlockEdgesMatch(int seed)
+    [MemberData(nameof(Both), 8000, 3)]
+    public void TimelinesOnBlockEdgesMatch(int seed, bool keeps)
     {
-        using var match = new Match(new Shape(seed, Grid: 64, Longest: 256), 12, 1 + seed % 4);
+        using var match = new Match(new Shape(seed, Grid: 64, Longest: 256), 12, 1 + seed % 4, keeps: keeps);
         for (var tick = 0; tick < 600; tick++) match.Tick(20, 7);
         match.CompareAll();
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 9000, 2)]
-    public void LongTimelinesMatchAcrossLongGaps(int seed)
+    [MemberData(nameof(Both), 9000, 2)]
+    public void LongTimelinesMatchAcrossLongGaps(int seed, bool keeps)
     {
-        using var match = new Match(seed % 2 == 0 ? new Shape(seed, Longest: 4000) : new Shape(seed, Longest: 60000, Timelines: 6), 4, 1 + seed % 3);
+        using var match = new Match(seed % 2 == 0 ? new Shape(seed, Longest: 4000) : new Shape(seed, Longest: 60000, Timelines: 6), 4, 1 + seed % 3, keeps: keeps);
         for (var round = 0; round < 5; round++)
         {
             for (var tick = 0; tick < 25; tick++) match.Tick(3);
@@ -413,11 +421,11 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 10000, 2)]
-    public void FullTablesDropTheSameStartsAndRewind(int seed)
+    [MemberData(nameof(Both), 10000, 2)]
+    public void FullTablesDropTheSameStartsAndRewind(int seed, bool keeps)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed, Channels: 0, Longest: 40, Timelines: 12), 2, 255 + seed % 2, rewind: 6, recording: true);
+        using var match = new Match(new Shape(seed, Channels: 0, Longest: 40, Timelines: 12), 2, 255 + seed % 2, rewind: 6, recording: true, keeps);
         for (var round = 0; round < 25; round++)
         {
             for (var e = 0; e < 2; e++) match.Flood(e, 30);
@@ -429,11 +437,11 @@ public sealed class DifferentialTests(Xunit.Abstractions.ITestOutputHelper outpu
     }
 
     [Theory]
-    [MemberData(nameof(Seeds), 11000, 3)]
-    public void RewindsAcrossSpillsAndReloadsMatch(int seed)
+    [MemberData(nameof(Both), 11000, 3)]
+    public void RewindsAcrossSpillsAndReloadsMatch(int seed, bool keeps)
     {
         var random = new Random(seed);
-        using var match = new Match(new Shape(seed, Channels: seed % 2, Longest: 20), 8, 1, rewind: 1 + seed % 24, recording: true);
+        using var match = new Match(new Shape(seed, Channels: seed % 2, Longest: 20), 8, 1, rewind: 1 + seed % 24, recording: true, keeps);
         for (var tick = 1; tick <= 240; tick++)
         {
             match.Tick(2);

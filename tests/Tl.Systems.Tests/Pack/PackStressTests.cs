@@ -26,10 +26,10 @@ public sealed partial class PackStressTests(ITestOutputHelper output)
 
     static readonly Lazy<Built> Game = new(Build);
 
-    static byte[] Compile(string name, IEnumerable<MetadataReference> references, bool generate)
+    internal static byte[] Compile(string name, IEnumerable<MetadataReference> references, bool generate, params string[] more)
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: ["NET", "NET8_0_OR_GREATER", "NET9_0_OR_GREATER", "NET10_0_OR_GREATER"]);
-        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(EmissionTests.ReadResource("Tl.Systems.Tests.Pack." + name + ".cs"), parse, name + ".cs")], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release, nullableContextOptions: NullableContextOptions.Enable));
+        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(EmissionTests.ReadResource("Tl.Systems.Tests.Pack." + name + ".cs"), parse, name + ".cs"), .. more.Select(text => CSharpSyntaxTree.ParseText(text, parse))], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, optimizationLevel: OptimizationLevel.Release, nullableContextOptions: NullableContextOptions.Enable));
         if (generate)
         {
             var emitted = SystemGeneration.Emit(compilation, name);

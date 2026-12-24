@@ -55,9 +55,9 @@ namespace KindPure
         public static ulong[] SpilledTrace(Action<KindStore> setup, Action<PlaybackTable, int, int> observe, bool restore, int horizon)
         {
             using var world = new TimelineWorld(PureControls.SpilledLibrary());
-            using var source = new PlaybackTable(1, 4, horizon);
+            using var source = new PlaybackTable(1, 4, horizon) { KeepHandovers = true };
             using var store = new KindStore(world, source);
-            using var target = restore ? new PlaybackTable(1, 4, horizon) : null;
+            using var target = restore ? new PlaybackTable(1, 4, horizon) { KeepHandovers = true } : null;
             using var targetStore = target == null ? null : new KindStore(world, target);
             using var image = restore ? new PlaybackImage() : null;
             setup(store);
@@ -121,7 +121,7 @@ namespace KindPure
         public static int Promotion(string motion)
         {
             using var world = new TimelineWorld(PureControls.PromotionLibrary());
-            using var table = new PlaybackTable(1);
+            using var table = new PlaybackTable(1) { KeepHandovers = true };
             using var store = new KindStore(world, table);
             var stamina = new Stamina[1];
             void Step(bool forward)
@@ -139,7 +139,7 @@ namespace KindPure
         public static int FlushArcHit(bool disable)
         {
             using var world = new TimelineWorld(PureControls.Library(false));
-            using var table = new PlaybackTable(1);
+            using var table = new PlaybackTable(1) { KeepHandovers = true };
             using var store = new KindStore(world, table);
             var health = new[] { new Health { Value = 1_000_000 } };
             var vitals = new Vitals { Health = health };
@@ -161,7 +161,7 @@ namespace KindPure
         public static ushort[] ClockCycle()
         {
             using var world = new TimelineWorld(PureControls.ClockLibrary());
-            using var table = new PlaybackTable(1);
+            using var table = new PlaybackTable(1) { KeepHandovers = true };
             using var store = new KindStore(world, table);
             void Step()
             {
@@ -187,7 +187,7 @@ namespace KindPure
             var rows = PureControls.Rows;
             var kindNames = typeof(WalkTrack).Assembly.GetTypes().Where(t => t.Namespace == "KindPure" && t.IsDefined(typeof(TimelineKindAttribute), false)).Select(static t => t.FullName!).OrderBy(static n => n, StringComparer.Ordinal).ToArray();
             using var world = new TimelineWorld(first);
-            using var table = new PlaybackTable(rows);
+            using var table = new PlaybackTable(rows) { KeepHandovers = true };
             var reach = new ulong[rows];
             Array.Fill(reach, (1ul << kindNames.Length) - 1);
             using var store = new KindStore(world, table, kindNames, reach);
