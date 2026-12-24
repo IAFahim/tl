@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 2,
+  "header": {
+    "formatVersion": 6,
+    "duration": 120,
+    "looping": true,
+    "nextId": 0,
+    "channel": 0,
+    "hold": false,
+    "markerCount": 0
+  },
+  "pairs": [
+    {
+      "key": "0xafd291dfd7b6ce01",
+      "layout": "0x235164bdf1d443d5",
+      "slotStride": 24,
+      "pools": {
+        "trackValueBytes": 1,
+        "clipValueBytes": 72
+      }
+    },
+    {
+      "key": "0x8156b8a503485526",
+      "layout": "0x235164bdd5cab3aa",
+      "slotStride": 24,
+      "pools": {
+        "trackValueBytes": 1,
+        "clipValueBytes": 96
+      }
+    },
+    {
+      "key": "0x8da5b5d291807581",
+      "layout": "0x235164bd2dfa99d1",
+      "slotStride": 24,
+      "pools": {
+        "trackValueBytes": 1,
+        "clipValueBytes": 92
+      }
+    }
+  ],
+  "stages": [
+    {
+      "start": 0,
+      "end": 30,
+      "steps": [
+        {
+          "pair": 2,
+          "track": 0,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 30,
+          "factorStart": 0,
+          "factorSpan": 0
+        },
+        {
+          "pair": 1,
+          "track": 2,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 120,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    },
+    {
+      "start": 30,
+      "end": 60,
+      "steps": [
+        {
+          "pair": 0,
+          "track": 1,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 30,
+          "windowEnd": 75,
+          "factorStart": 0,
+          "factorSpan": 0
+        },
+        {
+          "pair": 1,
+          "track": 2,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 120,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    },
+    {
+      "start": 60,
+      "end": 75,
+      "steps": [
+        {
+          "pair": 2,
+          "track": 0,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 60,
+          "windowEnd": 90,
+          "factorStart": 0,
+          "factorSpan": 0
+        },
+        {
+          "pair": 0,
+          "track": 1,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 30,
+          "windowEnd": 75,
+          "factorStart": 0,
+          "factorSpan": 0
+        },
+        {
+          "pair": 1,
+          "track": 2,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 120,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    },
+    {
+      "start": 75,
+      "end": 90,
+      "steps": [
+        {
+          "pair": 2,
+          "track": 0,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 60,
+          "windowEnd": 90,
+          "factorStart": 0,
+          "factorSpan": 0
+        },
+        {
+          "pair": 1,
+          "track": 2,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 120,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    },
+    {
+      "start": 90,
+      "end": 120,
+      "steps": [
+        {
+          "pair": 1,
+          "track": 2,
+          "trackValue": 0,
+          "first": 0,
+          "second": 65535,
+          "windowStart": 0,
+          "windowEnd": 120,
+          "factorStart": 0,
+          "factorSpan": 0
+        }
+      ]
+    }
+  ],
+  "markers": []
+}
