@@ -74,6 +74,7 @@ namespace Tl.Unity
         static readonly global::Unity.Burst.SharedStatic<int> Pools = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackWorld>();
 
         internal readonly int Capacity => _capacity;
+        internal readonly long Copied => Pack.Work;
 
         internal static PackWorld* Create()
         {

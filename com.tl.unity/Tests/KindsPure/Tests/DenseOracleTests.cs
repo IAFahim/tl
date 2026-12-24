@@ -383,9 +383,9 @@ namespace KindPure
                 if (step is not (29 or 320 or 528 or 559)) continue;
                 var clock = TimelineTicks.Dense(dense.Entities);
                 Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
-                if (step == 29) all = clock.World->Pack.Work;
+                if (step == 29) all = clock.World->Copied;
                 Assert.Greater(all, 0L);
-                if (step is 320 or 528) Assert.Less(clock.World->Pack.Work * 4, all, "step " + step);
+                if (step is 320 or 528) Assert.Less(clock.World->Copied * 4, all, "step " + step);
             }
         }
 
