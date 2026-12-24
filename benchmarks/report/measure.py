@@ -111,7 +111,7 @@ def fights(rounds):
         rounds,
         fight("", "Fight", FIGHTS),
         fight("cold", "Fight", FIGHTS, "--between", "16"),
-        fight("cores", "Fight", "horde,raid,battle", "--workers", str(min(4, os.cpu_count()))),
+        fight("cores", "Fight", "arena,horde,raid,battle", "--workers", str(min(4, os.cpu_count()))),
     )
 
 

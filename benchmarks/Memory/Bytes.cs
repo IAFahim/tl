@@ -64,7 +64,7 @@ public sealed record Bytes
         for (var e = 0; e < view.EntityCount; e++)
         {
             var slots = view.RunOf(e);
-            for (var i = 0; i < view.CountOf(e); i++) if (slots[i].Timeline != 0) live++;
+            for (var i = 0; i < view.SlotCountOf(e); i++) if (slots[i].Timeline != 0) live++;
         }
         return live;
     }

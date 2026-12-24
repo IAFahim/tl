@@ -21,7 +21,7 @@ PARTS = (
     ("Playback slots, used or not", ("slots",), ()),
     ("Positions and due ticks", ("cells",), ()),
     ("Values worked out ahead", ("ahead",), ()),
-    ("Room for pulses", ("rows",), ()),
+    ("Values waiting for a system", ("rows",), ()),
     ("A fixed part per kind", ("entity",), ("kind rows, fixed part",)),
     ("Other fixed parts", ("entity",), ("kinds each entity can reach", "playback counts", "bits per entity", "chunk headers")),
     ("Requests, events and pulses on their way", ("waiting",), ()),
