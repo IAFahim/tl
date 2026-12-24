@@ -376,7 +376,7 @@ internal sealed unsafe class RewindSlots : IDisposable
                 for (int i = 0, n = counts[entity]; i < n; i++)
                 {
                     var s = slots + i;
-                    if (((byte)s->Flags & ~(byte)(Reverse | HasSideState) | s->Phase & PlaybackRules.Owes) != 0 || (uint)(s->Timeline - 1) >= (uint)count) continue;
+                    if ((s->Flags & ~(Reverse | HasSideState)) != 0 || (uint)(s->Timeline - 1) >= (uint)count) continue;
                     var duration = (int)timelines[s->Timeline - 1].Duration;
                     var tick = s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time);
                     if (s->Rate != 0 || (uint)tick >= (uint)duration) ((ulong*)slots)[i] = Expect(*s, back, timelines, count);

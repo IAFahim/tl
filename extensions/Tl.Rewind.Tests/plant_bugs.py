@@ -86,8 +86,7 @@ BUGS = [
     ("RewindColumn.cs", "        Show(_shown);\n    }", "        if (!step) Show(_shown);\n    }"),
     ("RewindColumn.cs", "step ? _marks[(now + 1) % _ring] : _log.End, false", "step ? _marks[now % _ring] : _log.End, false"),
     ("RewindColumn.cs", "        _stepped = looked && Looking;\n", "        _stepped |= looked && Looking;\n"),
-    ("RewindSlots.cs", "s->Flags & ~(byte)(Reverse | HasSideState) | s->Phase & PlaybackRules.Owes)", "s->Flags & ~(byte)(Reverse | HasSideState))"),
-    ("RewindSlots.cs", "s->Flags & ~(byte)(Reverse | HasSideState) |", "s->Flags & (byte)Paused |"),
+    ("RewindSlots.cs", "(s->Flags & ~(Reverse | HasSideState)) != 0", "(s->Flags & Paused) != 0"),
     ("RewindSlots.cs", "s->Tick + ((s->Flags & Reverse) != 0 ? -back.Time : back.Time)", "s->Tick + back.Time"),
     ("RewindSlots.cs", "if (s->Rate != 0 || (uint)tick", "if ((uint)tick"),
 ]
