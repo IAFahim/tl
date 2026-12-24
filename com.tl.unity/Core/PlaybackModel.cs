@@ -670,12 +670,16 @@ public sealed unsafe class PlaybackTable : IDisposable
             {
                 var e = (w << 6) + Tz(rows);
                 if (e >= _entities) break;
-                if (_counts[e] == 0) continue;
-                var slots = SlotsOf(e);
-                for (var i = 0; i < _counts[e]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
-                if (Stirred != null) Stirred[w] |= rows & 0ul - rows;
+                if (_counts[e] != 0) Turn(e);
             }
         return true;
+    }
+
+    internal void Turn(int entity)
+    {
+        var slots = SlotsOf(entity);
+        for (var i = 0; i < _counts[entity]; i++) PlaybackRules.Turn(ref slots[i], _kinds != null);
+        if (Stirred != null) Stirred[entity >> 6] |= 1ul << entity;
     }
 
     internal void Move(int time, int steps)
