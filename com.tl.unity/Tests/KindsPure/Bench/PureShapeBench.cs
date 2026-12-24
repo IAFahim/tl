@@ -3,8 +3,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Tl.Gen.Tlb;
+using Tl.Unity;
+using Unity.Burst;
+using Unity.Burst.Intrinsics;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Entities;
 
 namespace KindPure
 {
@@ -43,6 +49,7 @@ namespace KindPure
             Row(writer, "env unity=" + UnityEngine.Application.unityVersion + " burst=" + Unity.Burst.BurstCompiler.IsEnabled + " workers=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount + " threadIndices=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount + " timelines=" + TimelineCount + " live=" + LiveTracks + " warmup=" + warmup + " measure=" + measure + " runs=" + runs);
             var library = Library(LiveTracks);
             var split = Array.IndexOf(args, "-pureSplit") >= 0;
+            var parts = Array.IndexOf(args, "-pureParts") >= 0;
             var every = 0;
             string perfControl = null, perfAck = null;
             for (var i = 0; i + 1 < args.Length; i++)
@@ -57,7 +64,8 @@ namespace KindPure
             {
                 var rows = int.Parse(rowsText, CultureInfo.InvariantCulture);
                 var active = int.Parse(activeText, CultureInfo.InvariantCulture);
-                if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
+                if (parts) Parts(writer, library, rows, active, warmup, dense);
+                else if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
                 else Cell(writer, library, rows, active, warmup, measure, runs, every, dense);
             }
         }
@@ -89,6 +97,87 @@ namespace KindPure
             Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3} tickMeanMs={8:F4} movementMeanMs={9:F4}",
                 rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2], Mean(samples[0]), Mean(samples[1])));
             Row(writer, Memory(game, rows, active, dense));
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct PartsJob : IJobChunk
+        {
+            public KindPackView Pack;
+            [ReadOnly] public ComponentTypeHandle<TimelineDenseChunk> DenseChunkHandle;
+            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
+            [NativeDisableUnsafePtrRestriction] public ulong* Sum;
+            public v128 Asked;
+            public int Speed, Lift, Depth, Rounds;
+
+            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                for (var i = 0; i < Rounds; i++) *Sum += Once(in chunk);
+            }
+
+            [global::Unity.Burst.CompilerServices.SkipLocalsInit]
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            ulong Once(in ArchetypeChunk chunk)
+            {
+                if (!Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var rows)) return 0;
+                if (Depth == 0) return rows.Rows0;
+                var room = stackalloc byte[rows.Room];
+                rows.Load(in chunk, ref PlaybackHandle, room);
+                if (Depth == 1) return rows.Rows0;
+                v128 speeds = rows.Hits(Speed, Asked), lifts = rows.Hits(Lift, Asked);
+                var sum = speeds.ULong0 ^ speeds.ULong1 ^ lifts.ULong0 ^ lifts.ULong1;
+                if (Depth == 2) return sum;
+                v128 fast = rows.Listed(Speed, Asked), high = rows.Listed(Lift, Asked);
+                sum += fast.ULong0 ^ fast.ULong1 ^ high.ULong0 ^ high.ULong1;
+                if (Depth == 3) return sum;
+                var values = stackalloc Speed[128];
+                rows.Read(Speed, speeds, values);
+                sum += ((ulong*)values)[7];
+                if (Depth == 4) return sum;
+                var rises = stackalloc float[128];
+                rows.Read(Lift, lifts, rises);
+                return sum + ((ulong*)rises)[7];
+            }
+        }
+
+        static void Parts(StreamWriter writer, byte[] library, int rows, int active, int warmup, bool dense)
+        {
+            using var game = World(library, rows, active, dense);
+            for (var i = 0; i <= warmup; i++) game.Step();
+            var entities = game.Entities;
+            entities.CompleteAllTrackedJobs();
+            using var published = entities.CreateEntityQuery(ComponentType.ReadOnly<TimelineLibrary>());
+            using var clock = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(entities);
+            using var chunks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback, LocomotionEntry>().Build(entities);
+            var index = published.GetSingleton<TimelineLibrary>().Kinds;
+            var sum = 0ul;
+            var job = new PartsJob
+            {
+                Pack = KindPackView.Of(in clock, in index, true, 0),
+                DenseChunkHandle = entities.GetComponentTypeHandle<TimelineDenseChunk>(true),
+                PlaybackHandle = entities.GetBufferTypeHandle<Playback>(true),
+                Sum = &sum,
+                Speed = index.KindOf(KindIndex.IdOf("KindPure.Locomotion")),
+                Lift = index.KindOf(KindIndex.IdOf("KindPure.Lift")),
+                Rounds = 50,
+            };
+            var count = chunks.CalculateChunkCount();
+            foreach (var asked in new[] { new v128(~0ul, ~0ul), new v128(~0ul, 0ul), new v128(0ul, ~0ul) })
+            {
+                var text = "";
+                job.Asked = asked;
+                for (job.Depth = 0; job.Depth < 6; job.Depth++)
+                {
+                    var best = double.MaxValue;
+                    for (var take = 0; take < 15; take++)
+                    {
+                        var start = Stopwatch.GetTimestamp();
+                        job.Run(chunks);
+                        best = Math.Min(best, (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / count / job.Rounds);
+                    }
+                    text += string.Format(CultureInfo.InvariantCulture, " {0}={1:F1}", new[] { "begin", "load", "hits", "listed", "speed", "lift" }[job.Depth], best);
+                }
+                Row(writer, string.Format(CultureInfo.InvariantCulture, "parts rows={0} active={1} chunks={2} words={3} nsPerChunk{4} sum={5:X}", rows, active, count, asked.ULong1 == 0 ? "first" : asked.ULong0 == 0 ? "last" : "both", text, sum));
+            }
         }
 
         static double Mean(double[] sorted)
