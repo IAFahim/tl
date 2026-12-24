@@ -625,6 +625,7 @@ public sealed class PlainGeneratorTests
 
         var packed = RunUnity(game, PackedRows);
         Assert.Contains("KindDense.Register(", packed.Single(s => s.Name == "TlUnity.Fused.g.cs").Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(packed, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
         Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", packed.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
         Assert.Contains(packed, s => s.Name != "TlUnity.Fused.g.cs" && s.Text.Contains("KindPackRows", StringComparison.Ordinal));
     }

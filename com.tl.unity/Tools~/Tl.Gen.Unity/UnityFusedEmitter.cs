@@ -91,7 +91,7 @@ namespace Tl.Gen.Unity
                 EmitChunkEntry(writer, "System" + group[0] + ".", group.ConvertAll(static s => "System" + s + "."));
                 W(writer, "}");
             }
-            W(writer, "public static partial class TimelineJobs");
+            W(writer, (first.Namespace == TlGenUnityGenerator.AutoNamespace ? "internal" : "public") + " static partial class TimelineJobs");
             W(writer, "{");
             W(writer, "public unsafe struct Fused : global::Tl.Unity.ITlKindJobs");
             W(writer, "{");
