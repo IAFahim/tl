@@ -29,6 +29,25 @@ prepare() {
   "testables": ["com.tl.unity"]
 }
 JSON
+  mkdir -p "$probe/Assets/Compare"
+  cat > "$probe/Assets/Compare/Compare.asmdef" <<'JSON'
+{
+  "name": "Compare",
+  "references": ["Tl.Unity.KindsPure.Bench", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
+JSON
+  cat > "$probe/Assets/Compare/CompareRun.cs" <<'CS'
+public class CompareRun
+{
+    [NUnit.Framework.Test, NUnit.Framework.Timeout(3600000)]
+    public void Measure() => KindPure.PureShapeBench.RunBatch();
+}
+CS
   "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
 }
 rm -rf "$out/base-src"; git -C "$root" worktree prune
@@ -42,9 +61,9 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
     for arm in base head; do
       for mode in "" -pureSplit; do
         echo "TlCompare: arm=$arm run=$run workers=$n mode=${mode:-cell}" >> "$bench"
-        "$unity" -batchmode -nographics -quit -projectPath "$out/probe-$arm" -job-worker-count "$n" -executeMethod KindPure.PureShapeBench.RunBatch $mode \
+        "$unity" -batchmode -nographics -projectPath "$out/probe-$arm" -job-worker-count "$n" -runTests -testPlatform EditMode -testFilter CompareRun.Measure -testResults "$out/run-$arm-$run-$n$mode.xml" $mode \
           -pureLog "$bench" -pureRows "${TL_COMPARE_ROWS:-100,1000,10000}" -pureActive "${TL_COMPARE_ACTIVE:-4,40,100}" -pureWarmup 80 -pureMeasure 128 -pureRuns 3 \
-          -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
+          -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; grep -m1 -A20 '<failure>' "$out/run-$arm-$run-$n$mode.xml" >&2; grep -E 'error CS|Exception' "$out/run-$arm-$run-$n$mode.log" | sort -u | head -10 >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
       done
     done
   done
