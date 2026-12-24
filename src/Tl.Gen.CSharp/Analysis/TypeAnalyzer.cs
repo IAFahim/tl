@@ -29,8 +29,6 @@ internal sealed record TypeAnalysis(
             Append(builder, consumer.TrackTypeName);
             Append(builder, consumer.ClipTypeName);
             Append(builder, consumer.Identity);
-            Append(builder, consumer.Layout.ToString());
-            Append(builder, string.Join("\0", consumer.LayoutTypes ?? []));
             Append(builder, consumer.Job.TypeName);
         }
         foreach (var diagnostic in JobDiagnostics)
@@ -102,7 +100,7 @@ internal static class TypeAnalyzer
             if (ok && track is INamedTypeSymbol { IsReadOnly: false }) { Err($"track type '{Name(track)}' must be a readonly struct; a mutating Blend would write interned asset bytes."); ok = false; }
             if (ok && !track.AllInterfaces.Any(item => Same(item.OriginalDefinition, contracts.Blend) && item.TypeArguments.Length == 1 && Same(item.TypeArguments[0], clip))) { Err($"track type '{Name(track)}' must implement Tl.IBlend<{Name(clip)}>."); ok = false; }
             if (!ok) { valid = false; continue; }
-            discovered.Add(new(Name(track), Name(clip), new JobDefinition(name), identity, PairLayout.Of(track, clip), PairLayout.NestedTypes(track, clip)));
+            discovered.Add(new(Name(track), Name(clip), new JobDefinition(name), identity));
         }
         if (!valid)
             return ([], errors.Items);

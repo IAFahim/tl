@@ -98,6 +98,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
 
     internal Plan(TimelineWorld world, bool keep)
     {
+        world.Expect(default(TRow).Shapes);
         World = world;
         Epoch = world.PlaybackEpoch;
         var view = world._view;
@@ -249,14 +250,13 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             Plan.Kinds[kind].Adds = (code.Traits & Adds) != 0;
             if (at < 0) return;
             Plan.Idles |= (code.Traits & Idle) != 0;
-            if (section.Kinds[at].ValueBytes != sizeof(TValue)) throw new InvalidOperationException($"Kind '{code.Id}' is {sizeof(TValue)} bytes in code but {section.Kinds[at].ValueBytes} in the loaded library; rebake the library with tl.");
+            section.Fits(at, sizeof(TValue));
             var lines = code.Feeders.Length == 0 ? [] : code.Feeders.Split('\n');
             for (var f = 0; f < section.FeederCount; f++)
             {
-                var feeder = section.Feeders[f];
-                if (feeder.Kind != at) continue;
-                var line = Array.IndexOf(lines, section.Text(feeder.ConsumerOffset, feeder.ConsumerLength) + "." + section.Text(feeder.MethodOffset, feeder.MethodLength) + ":" + feeder.Trigger);
-                if (line < 0) throw new InvalidOperationException($"Kind '{code.Id}' is fed by '{section.Text(feeder.ConsumerOffset, feeder.ConsumerLength)}' in the loaded library, which {typeof(TRow).Name} was not compiled with; rebake the library with tl, or reference the assembly that feeds it.");
+                if (section.Feeders[f].Kind != at) continue;
+                var line = Array.IndexOf(lines, section.FeederOf(f));
+                if (line < 0) throw new InvalidOperationException($"Kind '{code.Id}' is fed by '{section.FeederOf(f)}' in the loaded library, which {typeof(TRow).Name} was not compiled with; rebake the library with tl, or reference the assembly that feeds it.");
                 Plan.Routes[f] = kind << 16 | line;
             }
         }

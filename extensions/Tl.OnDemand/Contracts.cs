@@ -26,6 +26,7 @@ public unsafe interface IOnDemandRow
 {
     int KindCount { get; }
     string Known { get; }
+    (ulong, ulong, int, int, string, string)[] Shapes { get; }
     void Kinds<TVisitor>(ref TVisitor visitor) where TVisitor : struct, IOnDemandVisitor;
     ulong Column<T>(out int offset) where T : unmanaged;
 }

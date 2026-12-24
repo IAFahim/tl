@@ -125,8 +125,11 @@ internal static partial class SystemReader
         if (Contracts(compilation) is not { } contracts) return null;
         var consumer = TypeAnalyzer.IsNewStyle(type) ? ReadConsumer(type, node, contracts, compilation) : null;
         var events = EventElements(type, contracts.Events);
-        if (consumer is null && events.Count == 0) return null;
-        return Stamp(Mk(type, node, compilation, Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics, Events = events.Count == 0 ? null : events });
+        var idle = new DiagnosticList(compilation);
+        if (consumer is null && (HasMethod(type, "ExecuteActive") || HasMethod(type, "Fold")) && type.AllInterfaces.Any(face => Symbols.Same(face.OriginalDefinition, contracts.Track)))
+            Symbols.Error(idle, node, "TLGEN98", $"Consumer '{Symbols.Name(type)}' never runs. Feed a kind with [Feeds] or [Pulse], or write Events<T> in ExecuteActive.");
+        if (consumer is null && events.Count == 0 && idle.Items.Count == 0) return null;
+        return Stamp(Mk(type, node, compilation, Consumer) with { Consumer = consumer, Diagnostics = consumer?.Diagnostics ?? idle.Items, Events = events.Count == 0 ? null : events });
     }
 
     internal static ImmutableArray<SystemTypeModel?> CollectModels(CSharpCompilation compilation)

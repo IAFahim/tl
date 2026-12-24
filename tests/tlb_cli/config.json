@@ -16,7 +16,7 @@
         "exitCode": 0,
         "output": {
           "path": "$out/alpha.tlb",
-          "sha256": "73f2d3b186384340eeae2e872b0fc682470f4fada32495e85649963985e5cd44"
+          "sha256": "544912e509fac3dcea490c650fa1c9310f89290f1a807d12a8c7e9333a3f547c"
         }
       }
     },
@@ -69,7 +69,7 @@
         ],
         "output": {
           "path": "$out/alpha.tlb",
-          "sha256": "73f2d3b186384340eeae2e872b0fc682470f4fada32495e85649963985e5cd44"
+          "sha256": "544912e509fac3dcea490c650fa1c9310f89290f1a807d12a8c7e9333a3f547c"
         }
       }
     },
@@ -114,7 +114,7 @@
         "exitCode": 0,
         "output": {
           "path": "$out/alpha.stripped.tlb",
-          "sha256": "4c410fff5e955916bd3d05b1703069fbff4c1ab3f73144368eb9a304bae7726c"
+          "sha256": "ade387bbcbbb771f2b16ed6c96eba565537a95f455533cc585625f3993e94353"
         }
       }
     },
