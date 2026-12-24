@@ -16,6 +16,7 @@ public sealed unsafe class TlWorkers : IDisposable
     internal static long Patience = Stopwatch.Frequency / 10000;
     internal long Worth = Patience;
     readonly (long Sweep, long Work)[] _last = new (long, long)[64];
+    [ThreadStatic] static int _pinned;
     Exception? _error;
     bool _disposed;
     public TlWorkers(int workers)
@@ -29,7 +30,11 @@ public sealed unsafe class TlWorkers : IDisposable
         }
     }
     public int WorkerCount => _w;
-    public static IntPtr Pin(object o) => GCHandle.ToIntPtr(GCHandle.Alloc(o));
+    public static IntPtr Pin(object o)
+    {
+        _pinned = RuntimeHelpers.GetHashCode(o);
+        return GCHandle.ToIntPtr(GCHandle.Alloc(o));
+    }
     public static object? Target(IntPtr h) => GCHandle.FromIntPtr(h).Target;
     public static void Free(IntPtr h) => GCHandle.FromIntPtr(h).Free();
     public static void ClampRange(int n, int first, int last, out int firstEntity, out int endEntity)
@@ -71,7 +76,7 @@ public sealed unsafe class TlWorkers : IDisposable
         _error = null; _body = body; _state = state; _ends = ends; _chunks = chunks;
         Volatile.Write(ref _left, chunks + 1);
         Volatile.Write(ref _open, chunks);
-        var sweep = (long)body ^ (long)ends[chunks - 1] << 40 ^ chunks;
+        var sweep = (long)body ^ (long)ends[chunks - 1] << 40 ^ chunks ^ (long)_pinned << 32;
         ref var last = ref _last[(ulong)(sweep * -7046029254386353131) >> 58];
         var sweeps = waits && _w > 1;
         waits &= last.Sweep != sweep || last.Work / 4 < Worth;

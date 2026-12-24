@@ -167,6 +167,41 @@ public sealed unsafe class WorkersTests
         Assert.Equal(2 * chunks, swept.Calls);
     }
 
+    static void Crowd(void* state, int first, int end, int chunk)
+    {
+        var swept = (Swept*)state;
+        if (Environment.CurrentManagedThreadId != swept->Caller) Interlocked.Increment(ref swept->Others);
+        if (swept->Waits) Thread.Sleep(20);
+        else for (var from = Stopwatch.GetTimestamp(); Stopwatch.GetTimestamp() - from < Stopwatch.Frequency / 10000;) { }
+    }
+
+    [Fact]
+    public void ASmallWorldStaysOnTheCallingThreadWhenItTakesTurnsWithALargeOne()
+    {
+        const int chunks = 8, turns = 10;
+        var ends = stackalloc int[chunks];
+        for (var i = 0; i < chunks; i++) ends[i] = i + 1;
+        using var pool = new TlWorkers(4) { Worth = Stopwatch.Frequency / 100 };
+        object large = new(), small = new();
+        int alone = 0, quiet = 0;
+        for (var turn = 0; turn < turns; turn++)
+        {
+            if (Turn(large, true) == 0) alone++;
+            if (Turn(small, false) == 0) quiet++;
+        }
+        Assert.Equal(0, alone);
+        Assert.InRange(quiet, turns - 2, turns);
+
+        int Turn(object world, bool busy)
+        {
+            var swept = new Swept { Caller = Environment.CurrentManagedThreadId, Waits = busy };
+            var pinned = TlWorkers.Pin(world);
+            pool.Sweep(&Crowd, &swept, ends, chunks);
+            TlWorkers.Free(pinned);
+            return swept.Others;
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(long.MaxValue / 9)]
