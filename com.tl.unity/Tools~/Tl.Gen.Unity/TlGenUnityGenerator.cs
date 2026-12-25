@@ -147,9 +147,6 @@ namespace Tl.Gen.Unity
             return result.ToImmutable();
         }
 
-        static Tl.Gen.CSharp.Model.KindDecl Declared(Tl.Gen.CSharp.Model.KindDecl kind)
-            => kind.Inferred ? kind with { Inferred = false, Ordered = false, Monoid = 0, LaneFields = new List<Tl.Gen.CSharp.Model.LaneField>(), Precombined = kind.Precombined && kind.Associative } : kind;
-
         static List<UnitySystemModel?> ResolveDirectColumns(ImmutableArray<UnitySystemModel?> found, CSharpCompilation compilation)
         {
             var tlState = compilation.GetTypeByMetadataName("Tl.TlStateAttribute");
@@ -211,7 +208,7 @@ namespace Tl.Gen.Unity
                     models.Add(auto);
                 }
             }
-            var assignments = read.Assignments.Select(static a => a with { Kinds = a.Kinds.Select(Declared).ToList() }).ToList();
+            var assignments = read.Assignments;
             var failed = false;
             foreach (var diagnostic in diagnostics)
             {

@@ -365,7 +365,7 @@ namespace Tl.Gen.Unity
                 {
                     var info = kinds[k];
                     W(writer, "var __kid" + k + " = Index.KindOf(" + KindId(info.Key) + ");");
-                    W(writer, "if (__kid" + k + " >= 0) { var __s" + k + " = default(KindSpans_" + k + "); __b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
+                    W(writer, "if (Index.TakesSpanValues(__kid" + k + ")) { var __s" + k + " = default(KindSpans_" + k + "); " + (info.Decl.Ordered ? "__b.Exact = true; " : "") + "__b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
                 }
                 W(writer, "}");
                 W(writer, "}");
@@ -1147,11 +1147,13 @@ namespace Tl.Gen.Unity
             W(writer, "if (!__ok) continue;");
         }
 
+        static KindDecl Checked(KindDecl kind) => kind.Inferred ? kind with { Monoid = 0 } : kind;
+
         static void EmitSpanValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
-            => W(writer, Values(assignment, info.Decl, "KindSpans_" + ordinal, true, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
+            => W(writer, Values(assignment, Checked(info.Decl), "KindSpans_" + ordinal, true, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
         static void EmitPulseValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
-            => W(writer, Values(assignment, info.Decl, "KindPulses_" + ordinal, false, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
+            => W(writer, Values(assignment, Checked(info.Decl), "KindPulses_" + ordinal, false, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
         static void EmitValueWalk(StringBuilder writer, KindDecl kind)
         {

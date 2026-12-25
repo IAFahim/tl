@@ -271,9 +271,11 @@ namespace Tl.Gen.Unity
             {
                 W(writer, "__r0 &= ~__listed.ULong0;");
                 W(writer, "__r1 &= ~__listed.ULong1;");
-                W(writer, "if ((__r0 | __r1) == 0) return;");
+                W(writer, "if ((__r0 | __r1) != 0)");
+                W(writer, "{");
                 EmitColumns(writer, model, shape, columns);
                 W(writer, "Idle_" + ordinal + "(__r0, __r1" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
+                W(writer, "}");
             }
             W(writer, "}");
             if (kind.IdleParams is null) return;

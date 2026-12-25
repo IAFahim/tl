@@ -32,12 +32,22 @@ A kind is named by its type name (`Damage`). New code writes `[TlKind]`; the tes
 
 Explicit Unity systems can share an ECS component by declaring the same `[TlState]` type in their span columns. Each column's span type defines whether the system reads or writes the component.
 
-## Precombined spans (`Associative = true`)
+## Precombined spans
 
-A kind that declares `Associative = true` on `[TimelineKind]`/`[TlKind]`, or names its rule (`Combine = KindCombine.Sum`, `Max`, `Min`, `Or` or `Pick`), reads one precombined value per playback slot instead of evaluating every live span, when every `[Feeds]` method of the kind in that system takes only the frame and its own fold results and none reads `Synthetic` or `Interrupted` (the same rules as tl, IAFahim/tl#655; `TLGEN115` is an info diagnostic naming why an opted-in kind keeps the per-span walk). Move per-entity inputs into `Apply`.
+A kind reads one precombined value per playback slot instead of evaluating every live span. A plain `[TlKind]` gets this by itself, as in
+.NET: the generator reads its `Combine` and takes it when it is a plain sum, maximum, minimum, `|=`, or "the last (or the highest) value wins", and
+`Combine`, `Apply` and the span feeders only compute. `Combine = KindCombine.Sum` (`Max`, `Min`, `Or`, `Pick`) or `Associative = true`
+declares the same thing by hand, which also lets floats be added in any order.
+
+Every `[Feeds]` method of the kind in that system may take only the frame and its own fold results, and may not read `Synthetic` or
+`Interrupted`. Move per-entity inputs into `Apply`. `TLGEN115` is an info diagnostic that names why a declared kind keeps the per-span walk.
+
+A sum of floats depends on the order of the adds. When two clips of one timeline feed the same plain kind on the same tick, joining them first could round another way
+than adding them one by one, so that kind keeps the per-span walk for that library. State is the same bit for bit either way, and the same as in .NET.
+Name the rule (`Combine = KindCombine.Sum`) to pack such a kind too.
 
 - The generated `TimelineJobs.<System>.Schedule` builds each precombined table on the main thread the first time it runs after a library is published (`KindIndex.SpanValues`, `UnsafeUtility` memory, so it runs under Burst); `KindIndex.Dispose` frees it with the library. When a system owns multiple consecutive precombined kinds with no `Group`, `Idle`, or context bindings, they fuse into one shared table (`KindValues`) and walk each entity's playbacks once per step with word-level `Active` mask updates (up to 10 kinds per table).
-- `PrecombinedPulses` kinds (`Accepts = KindEntries.Pulses` with no `Group` and no `Idle`, fed only by clip start and end pulses that read the frame and folds) also build a precombined pulse table (`KindIndex.PulseValues`) once per library and route unpaused 1x stepping pulses into per-thread hit lanes (`KindPulseLane`). When no structural change occurs (`EntityManager.GetComponentOrderVersion<Playback>()`), `PulseJob` applies them in parallel straight to the chunk and `FinishJob` spills hits for enabled rows with missing columns back to `<Kind>Entry` buffers, allowing chunks with no active rows to skip `<Kind>Entry` buffers. A buffered game pulse stays active while its entity is disabled and is read on its first eligible consumer update. Both `Precombined` and `PrecombinedPulses` kinds default to `[InternalBufferCapacity(0)]` when not pinned by `Inline` in the kind attribute or a `KindCapacity` constant, which fits more entities in a chunk, while `KindIndex.WorkerCache` caches per-thread archetype metadata inside `KindTickJob`.
+- `PrecombinedPulses` kinds (`Accepts = KindEntries.Pulses` with no `Group` and no `Idle`, fed only by clip start and end pulses that read the frame and folds) also build a precombined pulse table (`KindIndex.PulseValues`) once per library and route unpaused 1x stepping pulses into per-thread hit lanes (`KindPulseLane`). When no structural change occurs (`EntityManager.GetComponentOrderVersion<Playback>()`), `PulseJob` applies them in parallel straight to the chunk and `FinishJob` spills hits for enabled rows with missing columns back to `<Kind>Entry` buffers, allowing chunks with no active rows to skip `<Kind>Entry` buffers. A buffered game pulse stays active while its entity is disabled and is read on its first eligible consumer update. Both `Precombined` and `PrecombinedPulses` kinds default to `[InternalBufferCapacity(0)]` when not pinned by `Inline` in the kind attribute or a `KindCapacity` constant, which fits more entities in a chunk. A plain kind that takes spans and pulses keeps the computed capacity for its pulses. `KindIndex.WorkerCache` caches per-thread archetype metadata inside `KindTickJob`.
 - `Tests/KindsPure` runs tl's `benchmarks/KindShape` pure domain: `PureHashTests` checks that both opted-in kinds read precombined tables and that the state hash equals the .NET host's for the same library and script. `KindPure.PureShapeBench.RunBatch` (`-pureRows`, `-pureActive`, `-pureRuns`, `-pureLog`) times it; `-define:TL_BASELINE` in a `csc.rsp` next to `Tl.Unity.KindsPure.asmdef` drops the opt-in for the per-span arm.
 - On the exact path a kind that accepts only pulses does not walk playback slots. On a packed row it walks them at most on a tick where one of its pulses fires.
 
@@ -130,7 +140,7 @@ the kind's entry buffer in an `ITlBaker`.
 - Kind sets: the director baker adds a kind's entry buffer (and the components its `Apply` writes) only when a timeline of the object
   reaches it, so objects that play different timelines land in different archetypes with nothing unused. When code starts a timeline
   that needs other kinds, `TlKindReachSystem` adds them to the entity before the tick.
-- The default inline capacity divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` sets the capacity explicitly. Additional entries move to the heap. The Kind Report shows the inline bytes each entity pays. A smaller inline capacity
+- The default inline capacity is 0 for a kind that reads ready values (see Precombined spans). For any other kind it divides 128 bytes by the entry size before adding firing coordinates to ungrouped kinds. `[TlKind(Inline = n)]` sets the capacity explicitly. Additional entries move to the heap. The Kind Report shows the inline bytes each entity pays. A smaller inline capacity
   that still holds the usual entry count makes rows smaller and chunks fuller: 4 instead of 10 for a kind with at most 4 entries cut a
   4M-row tick by 14 % and 370 MB (measured at `aeb87e90`, when spans were still entries).
 - Game pulses: `[TlKind(GamePulses = n)]` is written into the library and sizes the .NET host's rows. In Unity only `Inline` sizes the
@@ -209,7 +219,7 @@ struct: structs that share no written data then run in one pass over the chunks.
   its clock as the third argument. `TimelineTicks.Read` copies all slots of an entity with their real ticks. Change playbacks through
   `TimelineRequest` or `TlRequests`.
 - **What a kind has to be.** Anything: `Idle`, a group, spans and pulses together, values that depend on the entity and `Sum<T>` all run in the
-  packed job. A kind whose value can be combined exactly (`Associative` or a named `Combine`) reads packed words. Any other kind
+  packed job. A kind whose value can be combined exactly (see Precombined spans) reads packed words. Any other kind
   walks the playbacks of its packed rows one by one, as on the exact path, and the row stays packed for the others.
 - **Events.** `OnClipStart`, `OnClipEnd` and `ExecuteActive` run only for the rows in which one of them has something to raise this step; the
   tables mark those ticks. The other rows only have their event buffers cleared.

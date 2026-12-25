@@ -28,7 +28,7 @@ bash eng/fight/prepare.sh ../tl "$project"
 grep FIGHT fight-pc.txt
 ```
 
-`BuildFight.Windows` needs Unity's IL2CPP Windows module. Without it use `BuildFight.WindowsCoreClr`, which builds `Builds/WindowsCoreClr/Fight.exe`, a CoreCLR player, and `BuildFight.Linux` one for Linux. `prepare.sh ... --lean` gives the kinds of the automatic route an entry buffer of 1 (`KindCapacity`) in place of the generated 6 to 10, which puts more fighters in a chunk.
+`BuildFight.Windows` needs Unity's IL2CPP Windows module. Without it use `BuildFight.WindowsCoreClr`, which builds `Builds/WindowsCoreClr/Fight.exe`, a CoreCLR player, and `BuildFight.Linux` one for Linux. `prepare.sh ... --lean` gives the kinds of the automatic route an entry buffer of 1 (`KindCapacity`) in place of the generated ones: 10 for `Harm`, none for the others.
 
 ## Android phone
 

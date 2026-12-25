@@ -205,7 +205,10 @@ namespace Tl.Unity
         public bool NeedsBufferScan(int kind) => (uint)kind >= (uint)KindCount || SlowCount == null || HeldBufferKinds == null || TickFastPulses == null || SlowCount[kind] != 0 || HeldBufferKinds[kind] != 0 || (*TickFastPulses >> kind & 1) == 0;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool NeedsSpanValues(int kind) => (uint)kind < (uint)KindCount && Values != null && Values[kind].Data == null;
+        public bool NeedsSpanValues(int kind) => TakesSpanValues(kind) && Values[kind].Data == null;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TakesSpanValues(int kind) => (uint)kind < (uint)KindCount && Values != null && Values[kind].Part >= 0;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Chained(int kind) => (uint)kind < 64u && (ChainedKinds >> kind & 1) != 0;
@@ -929,7 +932,11 @@ namespace Tl.Unity
 
         public void SpanValues<TFill>(int kind, ref TFill fill) where TFill : struct, global::Tl.IKindFill
         {
-            if ((uint)kind >= (uint)KindCount || Values[kind].Data != null) return;
+            while (NeedsSpanValues(kind) && !FillSpanValues(ref fill)) { }
+        }
+
+        bool FillSpanValues<TFill>(ref TFill fill) where TFill : struct, global::Tl.IKindFill
+        {
             var views = Zeroed<global::Tl.KindValues>(64);
             var row = Zeroed<int>(Math.Max(1, TimelineCount));
             byte* data = null;
@@ -937,19 +944,25 @@ namespace Tl.Unity
             try
             {
                 var b = global::Tl.KindBuild.Of(in Score, Timelines, views, row, true, ref fill);
-                if (b.Kinds != 0)
+                if (b.Kinds == 0) return true;
+                var bytes = (long)b.Rows * b.Stride;
+                if (bytes > int.MaxValue)
+                    throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
+                data = ZeroedBytes(Math.Max(1L, bytes), 64);
+                b.Fill(data, ref fill);
+                var mixed = false;
+                for (var k = 0; k < KindCount; k++)
                 {
-                    var bytes = (long)b.Rows * b.Stride;
-                    if (bytes > int.MaxValue)
-                        throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
-                    data = ZeroedBytes(Math.Max(1L, bytes), 64);
-                    b.Fill(data, ref fill);
-                    for (var k = 0; k < KindCount; k++)
-                        if ((b.Kinds >> k & 1) != 0)
-                            Values[k] = views[k];
-                    if (Dense != null) Dense->TableEpoch++;
-                    committed = true;
+                    if ((b.Kinds >> k & 1) == 0 || !views[k].Mixed) continue;
+                    Values[k].Part = -1;
+                    mixed = true;
                 }
+                if (mixed) return false;
+                for (var k = 0; k < KindCount; k++)
+                    if ((b.Kinds >> k & 1) != 0)
+                        Values[k] = views[k];
+                if (Dense != null) Dense->TableEpoch++;
+                return committed = true;
             }
             finally
             {

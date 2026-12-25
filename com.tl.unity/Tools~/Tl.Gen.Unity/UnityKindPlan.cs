@@ -128,7 +128,7 @@ namespace Tl.Gen.Unity
                     if (member is IFieldSymbol { IsConst: true })
                         return type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + kind.Name;
             }
-            if (kind.Precombined || kind.PrecombinedPulses)
+            if (kind.Precombined && !(kind.Inferred && kind.Accepts == 2) || kind.PrecombinedPulses)
                 return "0";
             var computed = InlineBudgetBytes / (kind.Group.Length == 0 ? entryBytes - 4 : entryBytes);
             return (computed < 1 ? 1 : computed).ToString(System.Globalization.CultureInfo.InvariantCulture);

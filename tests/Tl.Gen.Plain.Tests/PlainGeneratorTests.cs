@@ -677,10 +677,12 @@ public sealed class PlainGeneratorTests
         }
         """;
 
-    [Fact]
-    public void TheGeneratedSystemPacksItsRows()
+    [Theory]
+    [InlineData("(Combine = KindCombine.Sum)")]
+    [InlineData("")]
+    public void TheGeneratedSystemPacksItsRows(string rule)
     {
-        var made = RunUnity(PackedGame.Replace("COMBINE", "Combine = KindCombine.Sum", StringComparison.Ordinal));
+        var made = RunUnity(PackedGame.Replace("(COMBINE)", rule, StringComparison.Ordinal));
         Assert.DoesNotContain(made, s => s.Name == "TlUnity.Fused.g.cs");
         Assert.DoesNotContain(made, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
         Assert.Contains(made, s => s.Name == "TlUnity.AutoFused.g.cs");
@@ -694,7 +696,7 @@ public sealed class PlainGeneratorTests
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest);
         const string stubs = "namespace Unity.Entities { public interface IComponentData { } }";
-        var sources = new[] { stubs, PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal) };
+        var sources = new[] { stubs, PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal).Replace("total += next", "total = total * 0.5f + next", StringComparison.Ordinal) };
         var compilation = CSharpCompilation.Create("Hello.Unity", sources.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"Source{i}.cs")), References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
         var driver = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(compilation);
