@@ -130,7 +130,7 @@ namespace Unity.Jobs
     {
         internal ulong jobGroup;
         internal int version;
-        public readonly bool IsCompleted => version != 2 || (StandIn.Threads.Next() & 1) == 0;
+        public readonly bool IsCompleted => version != 2 || jobGroup <= finished || (StandIn.Threads.Next() & 1) == 0;
         public readonly void Complete() { }
         public static void ScheduleBatchedJobs() { }
         public static void CompleteAll(ref JobHandle a, ref JobHandle b) { }
@@ -149,7 +149,8 @@ namespace Unity.Jobs
         public override readonly int GetHashCode() => jobGroup.GetHashCode();
         public static bool operator ==(JobHandle a, JobHandle b) => a.jobGroup == b.jobGroup;
         public static bool operator !=(JobHandle a, JobHandle b) => a.jobGroup != b.jobGroup;
-        static ulong next;
+        static ulong next, finished;
+        internal static void Finish() => finished = next;
         internal static JobHandle Done() => new JobHandle { jobGroup = ++next, version = 1 };
         internal static JobHandle Open() => new JobHandle { jobGroup = ++next, version = StandIn.Threads.Shuffled ? 2 : 1 };
     }
