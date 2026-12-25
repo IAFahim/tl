@@ -1,0 +1,31 @@
+name: packed kernels build for Android
+on:
+  push:
+    branches: [claude/project-thread-bvjaso]
+    paths: ['.github/workflows/kernel-parity.yml']
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive}
+      - name: Build the test app with Burst and IL2CPP
+        run: |
+          unity="$(python3 eng/unity_editor.py editor)"
+          ls "$(dirname "$unity")/Data/PlaybackEngines"
+          project="$PWD/artifacts/kernel-parity"
+          rm -rf "$project"; mkdir -p artifacts
+          "$unity" -batchmode -nographics -quit -createProject "$project" -logFile artifacts/create.log
+          bash eng/kernel-parity/prepare.sh external/tl-kinds "$project"
+          "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Android -executeMethod BuildKernelParity.Android -logFile artifacts/build.log || { grep -aE 'error|Error|BuildFailed|KERNEL' artifacts/build.log | sort -u | head -40; exit 1; }
+          grep -a 'KERNEL BUILD' artifacts/build.log
+          ls -l "$project/Builds"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kernel-parity-android
+          path: |
+            artifacts/build.log
+            artifacts/kernel-parity/Builds/*.apk
