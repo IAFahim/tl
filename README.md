@@ -1279,6 +1279,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 - `external/tl-kinds`: the pinned IAFahim/tl commit the package's `Core/` and in-process packer are synced from (`eng/sync-tl-core.sh`, `eng/sync-tl-bake.sh`, `eng/build-generators.sh`, each with `--check`).
 - `eng/sync-unity-fixtures.sh` regenerates the checked-in KindGame consumer sources. Its `--check` mode runs in the generator CI job. Unity registers the fixture components from the checked-in declarations.
 - `eng/test-com-tl-unity.sh`: runs the package's EditMode and PlayMode tests in a scratch project with the newest Unity 7 editor.
+- `TL_COMPARE_PLAYER=1 TL_COMPARE_BASE=<commit> bash eng/compare-engines.sh`: builds a Linux player of that commit and one of your checkout, and measures the packed engine in both in turn. Without `TL_COMPARE_PLAYER` it measures in the Editor. Trust the player: in the Editor a step takes longer, because the Editor adds its own checks.
 - `eng/standin/run.sh . --all`: runs the EditMode tests with only the .NET SDK, for a computer without Unity. It doesn't replace a Unity run; see [its README](eng/standin/README.md).
 - Agents: read [AGENTS.md](AGENTS.md) first.
 
