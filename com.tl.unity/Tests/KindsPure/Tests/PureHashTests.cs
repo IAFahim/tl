@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using Tl.Unity;
 using Unity.Entities;
+using Unity.Jobs;
+using Unity.Jobs.LowLevel.Unsafe;
 
 namespace KindPure
 {
@@ -27,6 +29,118 @@ namespace KindPure
             Assert.IsTrue(precombined, "Locomotion and Lift declare Associative and take only the frame and their folds, so both must read precombined tables");
             Assert.AreEqual(dotNetHash.ToString("X16"), hash.ToString("X16"));
         }
+
+        [TestCase(64, 4, 0x6A8FB244B3B8D901UL)]
+        [TestCase(64, 12, 0x0FD6ED2A84680DBAUL)]
+        public void ASmallWorldPlaysTheSameWhenItsStepsRunOnWorkers(int rows, int active, ulong dotNetHash)
+        {
+            var hash = PureShapeBench.Play(_library, rows, active, StepsLikeDotNetKindShape, out _, true);
+            Assert.AreEqual(dotNetHash.ToString("X16"), hash.ToString("X16"));
+        }
+
+        [TestCase(1, 1, true)]
+        [TestCase(KindStep.SmallStep / (KindStep.PlaybacksPerRow + 1), 1, true)]
+        [TestCase(KindStep.SmallStep / (KindStep.PlaybacksPerRow + 1) + 1, 1, false)]
+        [TestCase(KindStep.SmallStep / (KindStep.PlaybacksPerRow + 12), 12, true)]
+        [TestCase(KindStep.SmallStep / (KindStep.PlaybacksPerRow + 12) + 1, 12, false)]
+        public void AStepRunsOnTheCallingThreadWhileFewRowsPlayFewTimelines(int rows, int active, bool here)
+        {
+            using var game = PureShapeBench.World(_library, rows, active, false);
+            for (var i = 0; i < 3; i++)
+            {
+                game.Step();
+                game.Entities.CompleteAllTrackedJobs();
+            }
+            Assert.AreEqual(here, game.StepsOnThisThread);
+        }
+
+        [Test]
+        public void AStepReturnsToTheCallingThreadWhenMostPlaybacksStopped()
+        {
+            const int rows = 110, active = 8;
+            using var game = PureShapeBench.World(_library, rows, active, false);
+            Run();
+            Assert.IsFalse(game.StepsOnThisThread);
+            for (var row = 0; row < rows; row++)
+                for (var k = 1; k < active; k++)
+                    game.Request(row, global::Tl.RequestOp.Stop, (ushort)(1 + (row * 7 + k * 13) % 500), 0);
+            Run();
+            Assert.IsTrue(game.StepsOnThisThread);
+
+            void Run()
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    game.Step();
+                    game.Entities.CompleteAllTrackedJobs();
+                }
+            }
+        }
+
+        struct Nothing : IJob
+        {
+            public void Execute()
+            {
+            }
+        }
+
+        [Test]
+        public void ASmallStepNeverWaitsForAnotherJob()
+        {
+            var workers = JobsUtility.JobWorkerCount;
+            using var game = PureShapeBench.World(_library, 8, 4);
+            game.Step();
+            Assert.IsTrue(game.StepsOnThisThread);
+            try
+            {
+                JobsUtility.JobWorkerCount = 0;
+                var writer = new Nothing().Schedule();
+                var pending = !writer.IsCompleted;
+                game.WaitFor(writer);
+                game.Step();
+                Assert.AreEqual(!pending, game.StepsOnThisThread);
+            }
+            finally
+            {
+                JobsUtility.JobWorkerCount = workers;
+            }
+            game.Entities.CompleteAllTrackedJobs();
+            game.Step();
+            Assert.IsTrue(game.StepsOnThisThread);
+        }
+
+#if ENABLE_UNITY_COLLECTIONS_CHECKS && !TL_STANDIN
+        [Test]
+        public void StepsOnTheCallingThreadDoNotPileUpSafetyRecords()
+        {
+            using var game = PureShapeBench.World(_library, 8, 4);
+            for (var i = 0; i < 1000; i++) game.Step();
+            var here = 0;
+            for (var i = 0; i < 64; i++)
+            {
+                game.Step();
+                if (game.StepsOnThisThread) here++;
+            }
+            Assert.Greater(here, 0);
+            Assert.Less(game.MostSafetyRecords(), 500);
+        }
+
+        [Test]
+        public void AKindSystemThatRunsOnlyInStepsOnTheCallingThreadDoesNotPileUpSafetyRecords()
+        {
+            using var game = PureShapeBench.World(_library, 8, 4);
+            var ran = 0;
+            for (var i = 0; i < 1000; i++)
+            {
+                game.TickHandle.Update(game.World.Unmanaged);
+                if (!game.StepsOnThisThread) continue;
+                game.MovementHandle.Update(game.World.Unmanaged);
+                ran++;
+            }
+            Assert.Greater(ran, 500);
+            Assert.Less(game.MostSafetyRecords(), 500);
+        }
+#endif
 
         [Test]
         public unsafe void AMassStartGivesItsRequestBlocksBackAndARowThatRequestsEveryStepKeepsItsBlock()

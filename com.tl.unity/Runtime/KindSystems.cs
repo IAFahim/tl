@@ -66,6 +66,67 @@ namespace Tl.Unity
         }
     }
 
+    internal struct KindWork
+    {
+        public int Playbacks, Runs;
+        public bool Here, AlwaysOnWorkers;
+    }
+
+    public static unsafe class KindStep
+    {
+        internal const int PlaybacksPerRow = 12;
+        internal const int SmallStep = 160 * PlaybacksPerRow;
+
+        internal static bool Few(int rows, int playbacks) => (long)rows * PlaybacksPerRow + playbacks <= SmallStep;
+
+        internal static bool Few(EntityQuery rows) => Few(rows.CalculateEntityCountWithoutFiltering(), 0);
+
+        internal static bool SafetyListsNeedAScheduledJob(ref int runs)
+        {
+#if ENABLE_UNITY_COLLECTIONS_CHECKS
+            return ++runs % 61 == 0;
+#else
+            return false;
+#endif
+        }
+
+        internal static bool Free(JobHandle dependsOn)
+        {
+            if (!dependsOn.IsCompleted) return false;
+            dependsOn.Complete();
+            return true;
+        }
+
+        internal static JobHandle Chunks<TJob>(bool here, ref TJob job, EntityQuery rows, JobHandle dependsOn) where TJob : unmanaged, IJobChunk
+        {
+            if (!here) return job.ScheduleParallelByRef(rows, dependsOn);
+            job.RunByRef(rows);
+            return default;
+        }
+
+        internal static JobHandle One<TJob>(bool here, ref TJob job, JobHandle dependsOn) where TJob : unmanaged, IJob
+        {
+            if (!here) return job.ScheduleByRef(dependsOn);
+            job.RunByRef();
+            return default;
+        }
+
+        static bool Here(in KindIndex index, JobHandle dependsOn) => index.Work != null && index.Work->Here && !SafetyListsNeedAScheduledJob(ref index.Work->Runs) && Free(dependsOn);
+
+        public static JobHandle Schedule<TJob>(ref TJob job, EntityQuery rows, in KindIndex index, JobHandle dependsOn) where TJob : unmanaged, IJobChunk
+            => Chunks(Here(in index, dependsOn), ref job, rows, dependsOn);
+
+        public static JobHandle ScheduleOne<TJob>(ref TJob job, in KindIndex index, JobHandle dependsOn) where TJob : unmanaged, IJob
+            => One(Here(in index, dependsOn), ref job, dependsOn);
+
+        public static JobHandle ScheduleThreads<TJob>(ref TJob job, in KindIndex index, JobHandle dependsOn) where TJob : unmanaged, IJobParallelFor
+        {
+            if (!Here(in index, dependsOn)) return job.ScheduleByRef(index.ThreadCount, 1, dependsOn);
+            job.RunByRef(index.ThreadCount);
+            return default;
+        }
+    }
+
     public struct TimelineKindClock : IComponentData
     {
         public ushort Now;
@@ -100,7 +161,7 @@ namespace Tl.Unity
         TimelineKindTick _tick;
         uint _bound;
         bool _isBound;
-        int _requestOrderVersion;
+        int _requestOrderVersion, _runs;
         uint _glideGeneration;
         ulong _glideIndex;
         SystemHandle _denseHandle;
@@ -217,6 +278,15 @@ namespace Tl.Unity
             _isBound = true;
         }
 
+        bool Here(ref SystemState state, in KindIndex index, int rows)
+        {
+            if (!KindStep.Few(rows, index.Work->Playbacks) || index.Work->AlwaysOnWorkers || KindStep.SafetyListsNeedAScheduledJob(ref _runs) || !KindStep.Free(state.Dependency)) return false;
+            var writers = _tick.Writers;
+            for (var i = 0; i < writers->Length; i++)
+                if (!KindStep.Free((*writers)[i])) return false;
+            return true;
+        }
+
         PackWorld* Pack(ref SystemState state, in KindIndex index, in TimelineDense dense)
         {
             var world = _denseState->World;
@@ -263,6 +333,8 @@ namespace Tl.Unity
             if (!_noProvenance.IsEmptyIgnoreFilter) state.EntityManager.AddComponent<KindEntryProvenance>(_noProvenance);
             if (!_bare.IsEmptyIgnoreFilter)
                 state.EntityManager.AddComponent(_bare, ComponentType.ChunkComponent<TimelineDenseChunk>());
+            var rows = _query.CalculateEntityCountWithoutFiltering();
+            var here = index.Work->Here = Here(ref state, in index, rows);
             KindHandleSet.Update(ref _handles, ref state, _pulseKinds);
             _denseChunkHandle.Update(ref state);
             _paramRowHandle.Update(ref state);
@@ -292,9 +364,9 @@ namespace Tl.Unity
                     Back = dense.Direction < 0,
                     Lanes = owed,
                 };
-                if (left) state.Dependency = leave.ScheduleParallel(_leaving, state.Dependency);
+                if (left) state.Dependency = KindStep.Chunks(here, ref leave, _leaving, state.Dependency);
                 leave.Stay = true;
-                if (owed != 0) state.Dependency = leave.ScheduleParallel(_query, state.Dependency);
+                if (owed != 0) state.Dependency = KindStep.Chunks(here, ref leave, _query, state.Dependency);
             }
             if (_denseState->Stale)
             {
@@ -330,7 +402,11 @@ namespace Tl.Unity
             var stepDir = SystemAPI.GetSingleton<TimelineStep>().Forward ? 1 : -1;
             _sideHandle.Update(ref state);
             var keeps = !_keeps.IsEmptyIgnoreFilter;
-            if (_kept && !keeps) state.Dependency = new KindForgetJob { PlaybackHandle = _playbackHandle, SideHandle = _sideHandle }.ScheduleParallel(_sides, state.Dependency);
+            if (_kept && !keeps)
+            {
+                var forgets = new KindForgetJob { PlaybackHandle = _playbackHandle, SideHandle = _sideHandle };
+                state.Dependency = KindStep.Chunks(here, ref forgets, _sides, state.Dependency);
+            }
             _kept = keeps;
             var turns = stepDir < 0 != dense.Direction < 0;
             if (turns || !_ready)
@@ -338,7 +414,7 @@ namespace Tl.Unity
                 _ready = true;
                 _disabledHandle.Update(ref state);
                 _prefabHandle.Update(ref state);
-                state.Dependency = new KindTurnJob
+                var turn = new KindTurnJob
                 {
                     Turns = turns,
                     Packs = pack != null,
@@ -353,7 +429,8 @@ namespace Tl.Unity
                     DueHandle = _dueHandle,
                     Clock = dense.Clock,
                     Now = now,
-                }.ScheduleParallel(_turning, state.Dependency);
+                };
+                state.Dependency = KindStep.Chunks(here, ref turn, _turning, state.Dependency);
             }
             var limit = (int)state.EntityManager.GetComponentData<TimelineGlide>(state.SystemHandle).Limit;
             var forget = _glideIndex != identity || _glideGeneration != library.Generation || clock.GlideStepDir != stepDir || clock.GlideLimit != limit;
@@ -417,21 +494,27 @@ namespace Tl.Unity
                 TrackResets = senders->Length != 0,
                 Handovers = keeps,
                 Turning = turns,
+                Few = KindStep.Few(rows, 0),
             };
             if (index.KindCount <= KindHandlesOf8.Capacity)
             {
                 ref var handles = ref UnsafeUtility.As<KindHandleSet, KindHandlesOf8>(ref _handles);
-                dependency = new KindPulseClearFewJob { Clear = clear, Handles = handles }.Schedule(dependency);
-                dependency = new KindTickFewJob { Tick = tick, Handles = handles }.ScheduleParallel(_query, dependency);
+                var clears = new KindPulseClearFewJob { Clear = clear, Handles = handles };
+                var ticks = new KindTickFewJob { Tick = tick, Handles = handles };
+                dependency = KindStep.One(here, ref clears, dependency);
+                dependency = KindStep.Chunks(here, ref ticks, _query, dependency);
             }
             else
             {
-                dependency = new KindPulseClearJob { Clear = clear, Handles = _handles }.Schedule(dependency);
-                dependency = new KindTickJob { Tick = tick, Handles = _handles }.ScheduleParallel(_query, dependency);
+                var clears = new KindPulseClearJob { Clear = clear, Handles = _handles };
+                var ticks = new KindTickJob { Tick = tick, Handles = _handles };
+                dependency = KindStep.One(here, ref clears, dependency);
+                dependency = KindStep.Chunks(here, ref ticks, _query, dependency);
             }
             if (senders->Length != 0)
             {
-                dependency = new KindResetsJob { Queue = _resets, Set = _resetSet }.Schedule(dependency);
+                var resets = new KindResetsJob { Queue = _resets, Set = _resetSet };
+                dependency = KindStep.One(here, ref resets, dependency);
                 var storage = _storage;
                 for (var i = 0; i < senders->Length; i++)
                 {
@@ -447,8 +530,9 @@ namespace Tl.Unity
                         Index = index,
                         Resets = _resetSet,
                     };
-                    dependency = merge.Schedule(dependency);
-                    dependency = sender.Dispose(dependency);
+                    dependency = KindStep.One(here, ref merge, dependency);
+                    if (here) sender.Dispose();
+                    else dependency = sender.Dispose(dependency);
                 }
                 senders->Clear();
             }

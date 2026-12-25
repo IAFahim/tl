@@ -138,7 +138,8 @@ namespace Tl.Unity
         public void OnUpdate(ref SystemState state)
         {
             _closed.Update(ref state);
-            state.Dependency = new ClearClosedJob { Closed = _closed }.ScheduleParallel(_closedQuery, state.Dependency);
+            var clears = new ClearClosedJob { Closed = _closed };
+            state.Dependency = KindStep.Chunks(KindStep.Few(_closedQuery) && KindStep.Free(state.Dependency), ref clears, _closedQuery, state.Dependency);
         }
 
         [BurstCompile]

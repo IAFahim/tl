@@ -32,7 +32,8 @@ namespace FightHost
             foreach (var part in Options().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
                 _options[part.Split('=')[0]] = part.Substring(part.IndexOf('=') + 1);
             _file = new StreamWriter(Path.Combine(Application.persistentDataPath, "fight.log")) { AutoFlush = true };
-            _shapes = Resources.Load<TextAsset>("shapes").text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(static line => new Shape(line)).ToArray();
+            var made = Option("sizes", "", "").Replace('_', ' ').Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            _shapes = Resources.Load<TextAsset>("shapes").text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Concat(made).Select(static line => new Shape(line)).ToArray();
             _allWorkers = JobsUtility.JobWorkerCount;
             Probe.TryAllocationCounter();
             StartCoroutine(Guarded(Everything()));

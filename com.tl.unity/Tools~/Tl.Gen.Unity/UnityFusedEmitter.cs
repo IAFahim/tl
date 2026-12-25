@@ -138,7 +138,7 @@ namespace Tl.Gen.Unity
                     W(writer, "if ((Skip & " + ((1ul << group.Count) - 1 << group[0]) + "ul) == 0)");
                     W(writer, "{");
                     W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, in view, ref index, forward, dependsOn)")) + " };");
-                    W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
+                    W(writer, "dependsOn = global::Tl.Unity.KindStep.Schedule(ref job, _rows" + group[0] + ", in index, dependsOn);");
                     foreach (var s in group)
                         if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, ref index, dependsOn);");
                     var pulses = pulsesOf(group);

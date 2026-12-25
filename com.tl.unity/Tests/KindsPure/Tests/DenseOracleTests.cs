@@ -2197,15 +2197,16 @@ namespace KindPure
             Assert.IsFalse(entities.IsComponentEnabled<DamageActive>(row));
         }
 
-        [Test]
-        public void AConsumerThatSkipsStepsStillGetsEveryTimelineAndGamePulseExactlyOnce()
+        [TestCase(24)]
+        [TestCase(100)]
+        public void AConsumerThatSkipsStepsStillGetsEveryTimelineAndGamePulseExactlyOnce(int rows)
         {
-            const int Rows = 24, Steps = 120, Skipped = Steps / 4;
-            using var dense = new PureWorld(Rows, _first, _second, false, PureRows.Eager, true);
-            using var plain = new PureWorld(Rows, _first, _second, false, PureRows.Eager, false);
-            using var every = new PureWorld(Rows, _first, _second, false, PureRows.Eager, true);
+            const int Steps = 120, Skipped = Steps / 4;
+            using var dense = new PureWorld(rows, _first, _second, false, PureRows.Eager, true);
+            using var plain = new PureWorld(rows, _first, _second, false, PureRows.Eager, false);
+            using var every = new PureWorld(rows, _first, _second, false, PureRows.Eager, true);
             foreach (var world in new[] { dense, plain, every })
-                for (var row = 0; row < Rows; row++)
+                for (var row = 0; row < rows; row++)
                     world.Start(row, PureControls.Loop, (ushort)(row % 7));
             var denseRowSteps = 0;
             for (var step = 0; step < Steps; step++)
@@ -2213,7 +2214,7 @@ namespace KindPure
                 var skip = step % 4 == 1;
                 if (skip)
                     foreach (var world in new[] { dense, plain, every })
-                        for (var row = 0; row < Rows; row++)
+                        for (var row = 0; row < rows; row++)
                         {
                             world.Damage(row, 7);
                             world.Damage(row, 11);
@@ -2231,9 +2232,9 @@ namespace KindPure
                 if (differs.Length != 0)
                     Assert.Fail("step " + step + ": a consumer that skipped steps read other pulses than one that ran every step, at " + differs);
             }
-            UnityEngine.Debug.Log("TlDenseOracle: skippedConsumer denseRowSteps=" + denseRowSteps + " of " + Rows * Steps);
-            Assert.GreaterOrEqual(denseRowSteps * 5, Rows * Steps * 2, "only " + denseRowSteps + " of " + Rows * Steps + " row-steps ran dense while the consumer skipped");
-            for (var row = 0; row < Rows; row++)
+            UnityEngine.Debug.Log("TlDenseOracle: skippedConsumer denseRowSteps=" + denseRowSteps + " of " + rows * Steps);
+            Assert.GreaterOrEqual(denseRowSteps * 5, rows * Steps * 2, "only " + denseRowSteps + " of " + rows * Steps + " row-steps ran dense while the consumer skipped");
+            for (var row = 0; row < rows; row++)
                 Assert.Less(Health(every, row), 1_000_000 - Skipped * 18, "row " + row + " never received a timeline hit next to its game pulses");
         }
 

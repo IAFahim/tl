@@ -623,7 +623,7 @@ return jobs;
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
 var job = Prepare(ref state, in view, ref index, forward, dependsOn);
-return Pulses(ref state, ref index, Away(in job.Pack, ref index, job.ScheduleParallel(_query, dependsOn)));
+return Pulses(ref state, ref index, Away(in job.Pack, ref index, global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn)));
 }
 public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);
 public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
@@ -676,7 +676,7 @@ public JobHandle Pulses(ref SystemState state, ref global::Tl.Unity.KindIndex in
 var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();
 var __pulses0 = new VitalsPulsesJob_0 { Index = index };
 PulsesOf_0(ref index, __order, out __pulses0.Pulse0, out __pulses0.Finish0);
-if (__pulses0.Pulse0.Kind >= 0) dependsOn = __pulses0.Schedule(index.ThreadCount, 1, dependsOn);
+if (__pulses0.Pulse0.Kind >= 0) dependsOn = global::Tl.Unity.KindStep.ScheduleThreads(ref __pulses0, in index, dependsOn);
 return dependsOn;
 }
 }

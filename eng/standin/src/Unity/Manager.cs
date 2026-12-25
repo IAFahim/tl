@@ -28,7 +28,11 @@ namespace Unity.Entities
         public static bool operator ==(EntityManager a, EntityManager b) => a.m_Store == b.m_Store;
         public static bool operator !=(EntityManager a, EntityManager b) => a.m_Store != b.m_Store;
 
-        public readonly void CompleteAllTrackedJobs() => _ = Store;
+        public readonly void CompleteAllTrackedJobs()
+        {
+            _ = Store;
+            global::Unity.Jobs.JobHandle.Finish();
+        }
         public readonly void CompleteDependencyBeforeRO<T>() => _ = Store;
         public readonly void CompleteDependencyBeforeRW<T>() => _ = Store;
         public readonly bool Exists(Entity entity) => Store.Exists(entity);

@@ -52,7 +52,7 @@ namespace Tl.Unity
         }
 
         static global::Tl.KindLanes Of(in global::Tl.KindLanes shape, bool pulse)
-            => new global::Tl.KindLanes(shape.Combine, pulse && shape.Linear, shape.Bytes) { Pulses = pulse, Count = shape.Count, List = shape.List };
+            => new global::Tl.KindLanes(shape.Combine, false, shape.Bytes) { Pulses = pulse, Count = shape.Count, List = shape.List };
 
         static bool Any(in KindIndex index, int kind, uint* meta, bool half)
         {
