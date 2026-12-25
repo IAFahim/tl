@@ -14,6 +14,8 @@ namespace FightHost
 {
     public sealed class FightRunner : MonoBehaviour
     {
+        const string FusedChanges = "twice-animation,twice-motion,twice-impulse,twice-blow,twice-window,twice-guard,twice-harm,twice-boon,twice-cost,twice-cue,twice-glow,without-animation,without-cue,without-glow";
+        const string WrittenChanges = FusedChanges + ",twice-footstep,without-footstep";
         static readonly int[] Tl = { Phase.Send, Phase.Tick, Phase.Systems }, Game = { Phase.Decide, Phase.Move }, TickOnly = { Phase.Tick }, SystemsOnly = { Phase.Systems }, SendOnly = { Phase.Send };
 
         readonly Dictionary<string, string> _options = new Dictionary<string, string>();
@@ -105,10 +107,11 @@ namespace FightHost
                     "trace" => Trace(routes[0], shapes[0], Number("steps", 600, 600)),
                     "check" => Check(routes, shapes),
                     "measure" => Measure(routes, shapes, workers, Number("runs", 5, 3), Number("steps", 1200, 1200), Number("warm", 300, 300)),
+                    "tracks" => Tracks(routes, shapes, workers, Number("runs", 3, 3), Number("steps", 600, 600), Number("warm", 300, 300)),
                     "frames" => Play(routes, paced, workers, Number("seconds", 30, 30), 60),
                     "jobs" => Jobs(workers, Number("frames", 300, 300)),
                     "nonstop" => Play(quick, hot, new[] { _allWorkers }, Number("hotSeconds", 120, 120), 0),
-                    _ => throw new ArgumentException("No mode '" + mode + "'. The modes are trace, check, measure, frames, jobs and nonstop."),
+                    _ => throw new ArgumentException("No mode '" + mode + "'. The modes are trace, check, measure, tracks, frames, jobs and nonstop."),
                 };
                 while (work.MoveNext()) yield return work.Current;
             }
@@ -167,12 +170,12 @@ namespace FightHost
                 }
                 _failures++;
                 var expected = parts[2].Split(' ');
-                Say("CHECK " + route.Name + " " + shape.Name + " DIFFERS from .NET after step " + step + ": " + string.Join(" ", hashes.Split(' ').Where((h, i) => h != expected[i])));
+                Say("CHECK " + Named(route) + " " + shape.Name + " DIFFERS from .NET after step " + step + ": " + string.Join(" ", hashes.Split(' ').Where((h, i) => h != expected[i])));
                 return;
             }
             var lost = fight.Dropped != 0 || fight.Full;
             if (lost || same == 0) _failures++;
-            Say("CHECK " + route.Name + " " + shape.Name + " same as .NET at " + same + " steps up to " + fight.Step + (lost ? ", but dropped " + fight.Dropped + " requests or pulses, order list full: " + fight.Full : ""));
+            Say("CHECK " + Named(route) + " " + shape.Name + " same as .NET at " + same + " steps up to " + fight.Step + (lost ? ", but dropped " + fight.Dropped + " requests or pulses, order list full: " + fight.Full : ""));
         }
 
         sealed class Times
@@ -265,6 +268,43 @@ namespace FightHost
             times.Packed /= counted;
             times.Live /= counted;
             times.ChunkCapacity = fight.ChunkCapacity;
+        }
+
+        static string Named(Route route) => route.Change.Length == 0 ? route.Name : route.Name + " " + route.Change;
+
+        IEnumerator Tracks(Route[] routes, Shape[] shapes, int[] workers, int runs, int steps, int warm)
+        {
+            foreach (var route in routes)
+            {
+                var changes = route.Version == "fused" ? FusedChanges : WrittenChanges;
+                var others = Option("changes", changes, changes).Split(',').Select(route.With).Prepend(route).ToArray();
+                foreach (var other in others)
+                    foreach (var shape in shapes)
+                    {
+                        Check(other, shape);
+                        yield return null;
+                    }
+                foreach (var shape in shapes)
+                    foreach (var count in workers)
+                        foreach (var other in others)
+                        {
+                            var pair = new[] { route, other };
+                            var times = new[] { new Times(runs, steps), new Times(runs, steps) };
+                            for (var run = -1; run < runs; run++)
+                                for (var i = 0; i < pair.Length; i++)
+                                {
+                                    var arm = (i + run + 1) % pair.Length;
+                                    JobsUtility.JobWorkerCount = count;
+                                    Time(pair[arm], shape, warm, steps, false, run, times[arm]);
+                                    JobsUtility.JobWorkerCount = _allWorkers;
+                                    yield return null;
+                                }
+                            Say("TRACK " + Host(new Row().Add("route", route.Name).Add("version", route.Version).Add("change", other.Change.Length == 0 ? "same" : other.Change).Add("shape", shape.Name).Add("fighters", shape.Fighters).Add("workers", count).Add("runs", runs).Add("steps", steps).Add("warmSteps", warm)
+                                .Add("ms", Across(times[1].Chained, steps, Tl).Average()).Add("msBefore", Across(times[0].Chained, steps, Tl).Average())
+                                .Add("gameMs", Across(times[1].Chained, steps, Game).Average()).Add("gameMsBefore", Across(times[0].Chained, steps, Game).Average())
+                                .Add("packed", times[1].Packed / shape.Fighters).Add("packedBefore", times[0].Packed / shape.Fighters).Add("libraryBytes", other.LibraryBytes).Add("libraryBytesBefore", route.LibraryBytes)));
+                        }
+            }
         }
 
         static double Milliseconds(long ticks) => ticks * 1000d / Stopwatch.Frequency;

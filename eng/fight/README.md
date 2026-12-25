@@ -47,17 +47,28 @@ A phone checks the states, plays 60 steps a second as a game does, times empty j
 
 A short run that only shows that the player is right takes `-fight "modes=check,measure runs=1 steps=300 warm=60"`. Every shape and route must print `same as .NET`, and the last line must be `FIGHT DONE failures=0`.
 
+## What one track costs
+
+`prepare.sh ... --tracks` also bakes the fight with one kind of track changed: `twice-glow` gives every timeline that has a glow track a second one that changes nothing in the fight, and `without-glow` leaves the glow tracks out. The kinds are those of `tracks` in tl's `benchmarks/Fight`.
+
+```bash
+Fight -batchmode -nographics -logFile tracks-1.txt -fight "modes=tracks shapes=arena,horde,battle routes=automatic"
+```
+
+It checks every changed fight against .NET, and then plays each of them in turns with the normal one. The change `same` is the normal fight against itself, which shows the noise. Start the player several times: a difference counts when all runs agree on its direction and it is larger than `same` ever got.
+
 ## Options
 
 On a PC pass `-fight "name=value name=value"`, on a phone `-e fight "'name=value name=value'"` at the end of `am start`.
 
 | Option | PC | Phone | |
 |---|---|---|---|
-| `modes` | `check,frames,jobs,measure` | `check,frames,jobs,measure,nonstop` | run in this order. `trace` prints the state hashes of every step of the first shape, in the form of `trace` in .NET |
+| `modes` | `check,frames,jobs,measure` | `check,frames,jobs,measure,nonstop` | run in this order. `trace` prints the state hashes of every step of the first shape, in the form of `trace` in .NET. `tracks` is [above](#what-one-track-costs) |
 | `shapes` | all six | `duel,pack,arena,horde` | 2, 24, 120, 500, 2,000 and 10,000 fighters: `duel`, `pack`, `arena`, `horde`, `raid`, `battle` |
 | `routes` | all three | all three | |
 | `workers` | `0,all` | `0,all` | job workers beside the main thread |
-| `runs`, `steps`, `warm` | 5, 1200, 300 | 3, 1200, 300 | for `measure`, the same steps as in .NET |
+| `runs`, `steps`, `warm` | 5, 1200, 300 | 3, 1200, 300 | for `measure`, the same steps as in .NET. `tracks` takes 3, 600, 300 |
+| `changes` | all | all | for `tracks`, such as `twice-glow,without-cue`. The fused fight has no `footstep` |
 | `paced`, `seconds` | `duel,pack,horde,battle`, 30 | `duel,pack,horde`, 30 | for `frames`, which plays each shape, route and worker count this long |
 | `hot`, `hotSeconds` | `horde`, 120 | `horde`, 120 | for `nonstop`, with all workers |
 | `frames` | 300 | 300 | for `jobs` |
@@ -67,6 +78,7 @@ On a PC pass `-fight "name=value name=value"`, on a phone `-e fight "'name=value
 - `CHECK`: the state of every fighter against .NET after steps 1, 2, 10, 60, 300, 600, 900 and 1,200. The run fails when a column differs, or when tl dropped a request or a pulse.
 - `RESULT`: `medianMs`, `p99Ms` and `slowestStepMs` are tl's cost for one step: sending the requests and hits, the tick, and the kind system. Each step's time is its median over the runs, and `slowestSeenMs` is the slowest single time. `gameMs` is the game's own code. `sendMs`, `tickMs` and `systemsMs` come from separate runs that wait for the jobs after each part. `packed` is the share of fighters whose row took the fast path. `managedBytes` is -1 where the player can't count allocations.
 - `JOBS`: what a chain of jobs that do nothing costs once per frame, to tell how much of a small fight is the job system. An empty loop is an `IJobParallelFor` with one turn per thread, the way tl hands out hits.
+- `TRACK`: `ms` is one step of tl with the change and `msBefore` without it, each the mean of all steps, with every step the median over the runs. `packed` and `libraryBytes` come in the same pairs.
 - `FRAMES` and `NONSTOP`: one line for every 10 seconds. `tickScheduleMs` is only the time to hand the tick to the job system, and `systemsAndWaitMs` includes the wait for all jobs. Each line ends with Android's thermal status (0 is cool, -1 is unknown).
 
 ## The report in tl
@@ -77,4 +89,4 @@ tl's `benchmarks/report/player.py` turns a finished log into the receipt behind 
 python3 ../tl/benchmarks/report/player.py pc fight-pc.txt <full tl commit of com.tl.unity> <yyyy-mm-dd>
 ```
 
-Use `phone` in place of `pc` for a phone log. `--net` adds the same fight in .NET on the same machine, from the files that `measure --json` of `benchmarks/Fight` wrote.
+Use `phone` in place of `pc` for a phone log, and `tracks` with all the logs of `modes=tracks` for `unity-tracks.json`. `--net` adds the same fight in .NET on the same machine, from the files that `measure --json` of `benchmarks/Fight` wrote.
