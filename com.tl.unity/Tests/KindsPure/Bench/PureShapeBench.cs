@@ -215,7 +215,7 @@ namespace KindPure
             return bytes;
         }
 
-        public static byte[] Library(int liveTracks)
+        public static byte[] Library(int liveTracks, int onceEvery = TimelineCount + 1, float lift = 1f)
         {
             var names = new List<string>();
             for (var i = 0; i < TimelineCount; i++) names.Add("shape" + (i + 1).ToString("D4", CultureInfo.InvariantCulture));
@@ -226,7 +226,7 @@ namespace KindPure
             for (var i = 0; i < TimelineCount; i++)
             {
                 var duration = DurationOf(i);
-                var timeline = new TypedTimeline { Name = names[i], Duration = (uint)duration, Loops = true };
+                var timeline = new TypedTimeline { Name = names[i], Duration = (uint)duration, Loops = (i + 1) % onceEvery != 0 };
                 for (var track = 0; track < TracksPerTimeline; track++)
                 {
                     var covered = Math.Max(1, duration * liveTracks / TracksPerTimeline);
@@ -240,7 +240,7 @@ namespace KindPure
                     if (track < 8)
                     {
                         typed.Type = typeof(ArcTrack);
-                        typed.Data = Raw(new ArcTrack { Scale = 1f });
+                        typed.Data = Raw(new ArcTrack { Scale = lift });
                         typed.Clips.Add(new TypedClip { Type = typeof(ArcClip), Start = start, End = firstEnd, Data = Raw(new ArcClip { Velocity = 1 + seed % 5 }) });
                         if (split) typed.Clips.Add(new TypedClip { Type = typeof(ArcClip), Start = secondStart, End = end, Data = Raw(new ArcClip { Velocity = 1 + (seed + 2) % 5 }) });
                     }

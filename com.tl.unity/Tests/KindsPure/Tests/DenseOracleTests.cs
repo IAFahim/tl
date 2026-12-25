@@ -43,6 +43,8 @@ namespace KindPure
         byte[] _second;
         byte[] _shapeFirst;
         byte[] _shapeSecond;
+        byte[] _onceFirst;
+        byte[] _onceSecond;
 
         [OneTimeSetUp]
         public void BakeBothControlLibrariesOnce()
@@ -51,6 +53,8 @@ namespace KindPure
             _second = PureControls.Library(true);
             _shapeFirst = PureShapeBench.Library(PureShapeBench.LiveTracks);
             _shapeSecond = PureShapeBench.Library(PureShapeBench.LiveTracks - 1);
+            _onceFirst = PureShapeBench.Library(PureShapeBench.LiveTracks, 4, 0.3f);
+            _onceSecond = PureShapeBench.Library(PureShapeBench.LiveTracks - 1, 4, 0.3f);
         }
 
         sealed class SameRequestsToBothWorlds : IPureRequests
@@ -1072,15 +1076,17 @@ namespace KindPure
         }
 
         [Test]
-        public void DenseRowsMatchExplicitRowsUnderARandomScriptWithRewindsReloadAndSkippedVitals([Values] PureRows rows, [Values(4, 7, 24)] int slots)
+        public void DenseRowsMatchExplicitRowsUnderARandomScriptWithRewindsReloadAndSkippedVitals([Values] PureRows rows, [Values(4, 7, 24)] int slots, [Values(1, 8)] int gap)
         {
             const int Rows = 48;
             const int Steps = 600;
             const int Calm = 9;
+            const uint SeeksStopsAndStarts = 20;
             var wideRows = slots > 16;
             var timelines = wideRows ? 40 : 5;
-            using var dense = new PureWorld(Rows, wideRows ? _shapeFirst : _first, wideRows ? _shapeSecond : _second, false, rows, true);
-            using var plain = new PureWorld(Rows, wideRows ? _shapeFirst : _first, wideRows ? _shapeSecond : _second, false, rows, false);
+            var libraries = !wideRows ? (_first, _second) : gap == 1 ? (_shapeFirst, _shapeSecond) : (_onceFirst, _onceSecond);
+            using var dense = new PureWorld(Rows, libraries.Item1, libraries.Item2, false, rows, true);
+            using var plain = new PureWorld(Rows, libraries.Item1, libraries.Item2, false, rows, false);
             var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
             var rng = 0xC0FFEE12u;
             for (var r = 0; r < Rows; r++)
@@ -1102,10 +1108,10 @@ namespace KindPure
                     dense.HotSwapLibrary(second);
                     plain.HotSwapLibrary(second);
                 }
-                for (var r = 0; r < Rows; r++)
+                for (var r = 0; step % gap == 0 && r < Rows; r++)
                 {
-                    if (Next(ref rng) % Calm != 0) continue;
-                    RandomControl(both, r, Next(ref rng), timelines);
+                    if (Next(ref rng) % (gap == 1 ? Calm : 2) != 0) continue;
+                    RandomControl(both, r, gap == 1 ? Next(ref rng) : Next(ref rng) | SeeksStopsAndStarts, timelines);
                     controls++;
                 }
                 var vitals = step % 23 is < 5 or > 10;
