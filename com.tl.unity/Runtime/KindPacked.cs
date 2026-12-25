@@ -21,10 +21,12 @@ namespace Tl.Unity
         internal int First;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public global::Tl.Playback* SlotsOf(int row) => (global::Tl.Playback*)(*Playbacks)[row - First].GetUnsafeReadOnlyPtr();
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int CountOf(int row) => (*Playbacks)[row - First].Length;
+        public global::Tl.Playback* SlotsOf(int row, out int count)
+        {
+            var buffer = (*Playbacks)[row - First];
+            count = buffer.Length;
+            return (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
+        }
 
         public bool Phases => true;
 
@@ -36,8 +38,8 @@ namespace Tl.Unity
 
         public void Turn(int row)
         {
-            var slots = SlotsOf(row);
-            for (int i = 0, n = CountOf(row); i < n; i++) global::Tl.PlaybackRules.Turn(ref slots[i], true);
+            var slots = SlotsOf(row, out var count);
+            for (var i = 0; i < count; i++) global::Tl.PlaybackRules.Turn(ref slots[i], true);
         }
 
         public global::Tl.KindCrossing* Copies(int row, out int samples)

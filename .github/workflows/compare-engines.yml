@@ -1,4 +1,4 @@
-name: engine speed against main, one worker, second look
+name: engine speed against main, one case
 on:
   push:
     branches: [claude/project-thread-bvjaso]
@@ -20,7 +20,7 @@ jobs:
           TL_COMPARE_WORKERS: 1
           TL_COMPARE_RUNS: 3
           TL_COMPARE_ROWS: 10000
-          TL_COMPARE_ACTIVE: 14,40
+          TL_COMPARE_ACTIVE: 14
           TL_COMPARE_MODES: cell -pureSplit -pureParts
       - uses: actions/upload-artifact@v7
         if: always()

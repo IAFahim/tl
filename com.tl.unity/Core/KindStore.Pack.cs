@@ -383,8 +383,11 @@ public sealed unsafe partial class KindStore
 
     readonly struct Host(KindStore store) : IPackHost
     {
-        public Playback* SlotsOf(int row) => store._players.SlotsOf(row);
-        public int CountOf(int row) => store._players.SlotCountOf(row);
+        public Playback* SlotsOf(int row, out int count)
+        {
+            count = store._players.SlotCountOf(row);
+            return store._players.SlotsOf(row);
+        }
 
         public bool Speaks(int row, ulong kinds)
         {

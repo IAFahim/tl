@@ -450,19 +450,20 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             {
                 var pair = program[k].Pair;
                 var row = (SlotRow*)(blob + program[k].Slot);
-                var dst = flat + cursor;
-                dst->Pair = pair;
-                dst->PairKey = pairs[pair].Key;
-                dst->TrackIndex = row->TrackIndex;
-                dst->WindowStart = row->WindowStart;
-                dst->WindowEnd = row->WindowEnd;
-                dst->FactorStart = row->FactorStart;
-                dst->FactorSpan = row->FactorSpan;
-                dst->TrackValueIndex = row->TrackValueIndex;
-                dst->FirstValueIndex = row->FirstValueIndex;
-                dst->SecondValueIndex = row->SecondValueIndex;
-                dst->FrameRow = row;
-                cursor++;
+                flat[cursor++] = new()
+                {
+                    Pair = pair,
+                    PairKey = pairs[pair].Key,
+                    TrackIndex = row->TrackIndex,
+                    WindowStart = row->WindowStart,
+                    WindowEnd = row->WindowEnd,
+                    FactorStart = row->FactorStart,
+                    FactorSpan = row->FactorSpan,
+                    TrackValueIndex = row->TrackValueIndex,
+                    FirstValueIndex = row->FirstValueIndex,
+                    SecondValueIndex = row->SecondValueIndex,
+                    FrameRow = row,
+                };
             }
         }
         var markers = blob + markerOff;

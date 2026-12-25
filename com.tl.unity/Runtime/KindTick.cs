@@ -775,8 +775,7 @@ namespace Tl.Unity
             {
                 var bit = bits & (0ul - bits);
                 var row = (word << 6) + global::Unity.Mathematics.math.tzcnt(bits);
-                var slots = host.SlotsOf(host.First + row);
-                var n = host.CountOf(host.First + row);
+                var slots = host.SlotsOf(host.First + row, out var n);
                 bool fits = true, cold = anyClosed && ctx.IsClosed(row);
                 for (var i = 0; i < n; i++)
                 {
