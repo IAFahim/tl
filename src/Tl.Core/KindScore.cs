@@ -163,16 +163,16 @@ public unsafe struct KindBuild
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool Drop(int kind)
     {
-        if (Filling) Views[kind].Part = -1;
+        if (Filling) (Views[kind].Part, Views[kind].Mixed) = (-1, false);
         return Filling;
     }
 
     public void Add<T, TSpans>(int kind, int part, ushort* routes, ref TSpans spans, T identity = default) where T : unmanaged where TSpans : struct, IKindSpanValues<T>
     {
-        if ((uint)kind >= 64 || routes == null) return;
-        var v = Views + kind;
         var exact = Exact;
         Exact = false;
+        if ((uint)kind >= 64 || routes == null) return;
+        var v = Views + kind;
         if (Filling)
         {
             if ((Kinds >> kind & 1) == 0) return;

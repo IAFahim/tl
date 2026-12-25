@@ -35,6 +35,36 @@ public ref partial struct RiseSystem
     public Span<Rises> Rises;
 }
 
+public struct ShareClip
+{
+    public int Whole, By;
+}
+
+public struct Shares
+{
+    public float Total;
+}
+
+[TimelineSystemMember(typeof(ShareSystem))]
+public struct ShareTrack : ITlTrack<ShareClip>
+{
+    [Feeds(typeof(Share))]
+    public static float Divide(in TlFrame<ShareClip> f) => f.Clip.Whole / f.Clip.By;
+}
+
+[TimelineKind]
+public struct Share
+{
+    public static void Combine(ref float total, in float next) => total += next;
+    public static void Apply(in float total, ref Shares shares) => shares.Total += total;
+}
+
+[TimelineSystem]
+public ref partial struct ShareSystem
+{
+    public Span<Shares> Shares;
+}
+
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public struct Tight
 {
@@ -266,6 +296,43 @@ public sealed class PackEdgeTests
                 if (e % 3 == 0) players.Start(e, 3);
             }
         }, static rises => (world, players) => new RiseSystem { Rises = rises }.Run(world, players));
+    }
+
+    [Fact]
+    public void AClipThatThrowsWhileItsValuesAreTabledLeavesTheOtherClipsAsTheyAre()
+    {
+        var good = new ShareClip { Whole = 6, By = 2 };
+        var library = Bake(Loop(Track((0, 20, good)), Track((0, 20, good))), Loop(Track((0, 20, new ShareClip { Whole = 1 }))));
+        for (var round = 0; round < 20; round++)
+        {
+            using var world = new TimelineWorld(library);
+            using var players = new PlaybackTable(Rows, 4);
+            using var kinds = new KindStore(world, players);
+            var shares = new Shares[Rows];
+            for (var e = 0; e < Rows; e++) players.Start(e, 1, (ushort)(e % 20));
+            for (var step = 1; step <= 24; step++)
+            {
+                world.Tick(players);
+                new ShareSystem { Shares = shares }.Run(world, players);
+                Assert.All(shares, share => Assert.Equal(6f * step, share.Total));
+            }
+        }
+    }
+
+    struct NoValues : IKindSpanValues<float>
+    {
+        public unsafe bool Evaluate(int feeder, LibraryStep* step, LibraryTimeline* timeline, ushort tick, bool backward, out float value) => throw new InvalidOperationException();
+        public void Combine(ref float total, in float next) => throw new InvalidOperationException();
+    }
+
+    [Fact]
+    public unsafe void AKindThatTheLibraryDoesNotKnowLeavesNoRuleForTheNextOne()
+    {
+        var build = new KindBuild { Exact = true };
+        var none = default(NoValues);
+        build.Add<float, NoValues>(-1, 0, null, ref none);
+        Assert.False(build.Exact);
+        Assert.Equal(0ul, build.Kinds);
     }
 
     static byte[] Grains() => Bake(Loop(Track((0, 14, new GrainClip { Amount = 1 }))), Loop(Track((3, 20, new GrainClip { Amount = 5 }))));
