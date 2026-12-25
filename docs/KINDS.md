@@ -229,6 +229,10 @@ Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` fie
   `TLUNITY9110`, which says which system and why. The same rules and the same warning hold for the system Tl generates when the assembly
   has `TlPackedRows`; it then keeps the exact path. The attribute does nothing in an assembly whose `[TimelineSystem]` structs run its kinds.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
+- **When it doesn't pay.** In a fight where rows play 2 or 3 timelines and start new ones all the time, making the packed values ready costs
+  as much as reading them saves. In `eng/fight` on a PC, December 2026, packing is 3 to 9 % slower than the exact path from 120 to 500
+  fighters, at most 3.5 µs a step. It is about 11 % faster for 60 fighters with 14 timelines each, and 8 to 20 % faster from 2,000 fighters
+  up.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
   7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of
