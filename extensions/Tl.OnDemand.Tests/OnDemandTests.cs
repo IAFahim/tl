@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Security.Cryptography;
 using Arena;
 using Tl;
@@ -405,6 +406,16 @@ public sealed unsafe class OnDemandTests
                 for (var n = 0; n < 4; n++) Assert.Equal((one.Motion.X, one.Motion.Y, one.Health.Value, one.Stamina.Value), (many[n][e].Motion.X, many[n][e].Motion.Y, many[n][e].Health.Value, many[n][e].Stamina.Value));
             }
         }
+    }
+
+    [Fact]
+    public void NoGeneratedKindHasTwoMethodsThatLookTheSameToIl2Cpp()
+    {
+        const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var kinds = typeof(OnDemandTests).Assembly.GetTypes().Where(static t => t.GetInterfaces().Any(static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IOnDemandKind<,,>))).ToList();
+        Assert.True(kinds.Count > 20);
+        foreach (var kind in kinds)
+            Assert.Empty(kind.GetMethods(all).GroupBy(static m => m.Name + "(" + string.Join(", ", m.GetParameters().Select(static p => p.ParameterType)) + ")").Where(static g => g.Count() > 1).Select(g => kind.Name + "." + g.Key));
     }
 
     [Fact]
