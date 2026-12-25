@@ -33,7 +33,7 @@ JSON
   cat > "$probe/Assets/Compare/Compare.asmdef" <<'JSON'
 {
   "name": "Compare",
-  "references": ["Tl.Unity.KindsPure.Bench", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Tl.Unity.KindsPure.Bench", "Unity.Entities", "Unity.Collections", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll"],
@@ -45,7 +45,14 @@ JSON
 public class CompareRun
 {
     [NUnit.Framework.Test, NUnit.Framework.Timeout(3600000)]
-    public void Measure() => KindPure.PureShapeBench.RunBatch();
+    public void Measure()
+    {
+        var all = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-pureJobs") >= 0)
+            foreach (var method in typeof(Unity.Entities.ArchetypeChunk).GetMethods(all))
+                UnityEngine.Debug.Log("TlApi: " + (method.IsPublic ? "public " : "hidden ") + method);
+        KindPure.PureShapeBench.RunBatch();
+    }
 }
 CS
   "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
@@ -79,3 +86,4 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
   done
 done
 cat "$bench"
+grep -h '^TlApi:' "$out"/run-*.log | sort -u
