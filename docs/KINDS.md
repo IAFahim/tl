@@ -130,12 +130,14 @@ the kind's entry buffer in an `ITlBaker`.
 Handing a job to a worker thread costs 10 to 15 µs a step, whatever the job does. A fight of two costs less than that to play. So a step
 that has little to do runs its jobs at once, on the thread that updates the system, and a bigger step uses the workers as before.
 
-- **The limit.** Rows times 12 plus live playbacks, at most 1,920. That is about 130 fighters with 2 timelines each, or 70 with 14. Above
-  it the workers win.
+- **The limit.** Rows times 12 plus the live playbacks the last step looked at, at most 1,920. That is about 130 fighters with 2 timelines
+  each, or 70 with 14. A chunk of packed rows in which nothing happens adds only its rows, because the tick skips it. The limit is set
+  where the workers begin to win on the exact path. Packed rows are cheaper, so there it is on the low side.
 - **It never waits.** When a job the step depends on is still running, the step goes to the workers too.
-- **It uses main-thread time.** Such a step takes 4 to 32 µs there. On 11 workers the same steps took 16 to 37 µs from start to end.
+- **It uses main-thread time.** Such a step takes 4 to 32 µs there in the fight benchmark's `automatic` route. On 11 workers the same steps
+  took 16 to 37 µs from start to end.
 - **The result is the same.** The jobs, their order and what they write do not change.
-- **With Unity's safety checks on** (the Editor), one step in 64 goes to the workers. Unity keeps a record of every job that ran on the
+- **With Unity's safety checks on** (the Editor), one job in 61 goes to the workers. Unity keeps a record of every job that ran on the
   calling thread, and only a scheduled job clears them. Without that, a step in the Editor became slower the longer the game ran.
 - **To test the other way,** set `TL_KINDS_ALWAYS_ON_WORKERS=1` for the KindsPure tests. Every step then goes to the workers.
 

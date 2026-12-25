@@ -54,6 +54,29 @@ namespace KindPure
             Assert.AreEqual(here, game.StepsOnThisThread);
         }
 
+        [Test]
+        public void AStepReturnsToTheCallingThreadWhenMostPlaybacksStopped()
+        {
+            const int rows = 110, active = 8;
+            using var game = PureShapeBench.World(_library, rows, active, false);
+            Run();
+            Assert.IsFalse(game.StepsOnThisThread);
+            for (var row = 0; row < rows; row++)
+                for (var k = 1; k < active; k++)
+                    game.Request(row, global::Tl.RequestOp.Stop, (ushort)(1 + (row * 7 + k * 13) % 500), 0);
+            Run();
+            Assert.IsTrue(game.StepsOnThisThread);
+
+            void Run()
+            {
+                for (var i = 0; i < 4; i++)
+                {
+                    game.Step();
+                    game.Entities.CompleteAllTrackedJobs();
+                }
+            }
+        }
+
         struct Nothing : IJob
         {
             public void Execute()
@@ -99,7 +122,23 @@ namespace KindPure
                 if (game.StepsOnThisThread) here++;
             }
             Assert.Greater(here, 0);
-            Assert.Less(game.SafetyRecordsOfPlaybacks(), 500);
+            Assert.Less(game.MostSafetyRecords(), 500);
+        }
+
+        [Test]
+        public void AKindSystemThatRunsOnlyInStepsOnTheCallingThreadDoesNotPileUpSafetyRecords()
+        {
+            using var game = PureShapeBench.World(_library, 8, 4);
+            var ran = 0;
+            for (var i = 0; i < 1000; i++)
+            {
+                game.TickHandle.Update(game.World.Unmanaged);
+                if (!game.StepsOnThisThread) continue;
+                game.MovementHandle.Update(game.World.Unmanaged);
+                ran++;
+            }
+            Assert.Greater(ran, 500);
+            Assert.Less(game.MostSafetyRecords(), 500);
         }
 #endif
 

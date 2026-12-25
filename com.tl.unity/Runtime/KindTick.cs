@@ -436,12 +436,7 @@ namespace Tl.Unity
             tables.Handovers = Handovers;
             var paramChunk = Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle);
             var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
-            if (Few)
-            {
-                var visited = 0;
-                for (var row = 0; row < count; row++) visited += playbacks[row].Length;
-                System.Threading.Interlocked.Add(ref Index.Work->Playbacks, visited);
-            }
+            if (Few) System.Threading.Interlocked.Add(ref Index.Work->Playbacks, Live(playbacks, count));
             var hasDenseChunk = Space != null && clocks == null && chunk.HasChunkComponent(ref DenseChunkHandle);
             var enableMasks = stackalloc v128[Index.KindCount];
             var ctx = new KindCursor
@@ -652,6 +647,18 @@ namespace Tl.Unity
                 TimelineTicks.Encode((global::Tl.Playback*)buffer.GetUnsafePtr(), buffer.Length, clocks[row]);
                 DueNow(dues[row], buffer.Length);
             }
+        }
+
+        static int Live(BufferAccessor<Playback> playbacks, int count)
+        {
+            var live = 0;
+            for (var row = 0; row < count && live <= KindStep.SmallStep; row++)
+            {
+                var slots = (global::Tl.Playback*)playbacks[row].GetUnsafeReadOnlyPtr();
+                for (var slot = playbacks[row].Length - 1; slot >= 0; slot--)
+                    if (slots[slot].Timeline != 0) live++;
+            }
+            return live;
         }
 
         bool Calm(in ArchetypeChunk chunk)

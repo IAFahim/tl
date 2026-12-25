@@ -68,7 +68,7 @@ namespace Tl.Unity
 
     internal struct KindWork
     {
-        public int Playbacks;
+        public int Playbacks, Runs;
         public bool Here, AlwaysOnWorkers;
     }
 
@@ -81,10 +81,10 @@ namespace Tl.Unity
 
         internal static bool Few(EntityQuery rows) => Few(rows.CalculateEntityCountWithoutFiltering(), 0);
 
-        internal static bool SafetyListsNeedAScheduledStep(int step)
+        internal static bool SafetyListsNeedAScheduledJob(ref int runs)
         {
 #if ENABLE_UNITY_COLLECTIONS_CHECKS
-            return (step & 63) == 0;
+            return ++runs % 61 == 0;
 #else
             return false;
 #endif
@@ -111,7 +111,7 @@ namespace Tl.Unity
             return default;
         }
 
-        static bool Here(in KindIndex index, JobHandle dependsOn) => index.Work != null && index.Work->Here && Free(dependsOn);
+        static bool Here(in KindIndex index, JobHandle dependsOn) => index.Work != null && index.Work->Here && !SafetyListsNeedAScheduledJob(ref index.Work->Runs) && Free(dependsOn);
 
         public static JobHandle Schedule<TJob>(ref TJob job, EntityQuery rows, in KindIndex index, JobHandle dependsOn) where TJob : unmanaged, IJobChunk
             => Chunks(Here(in index, dependsOn), ref job, rows, dependsOn);
@@ -161,7 +161,7 @@ namespace Tl.Unity
         TimelineKindTick _tick;
         uint _bound;
         bool _isBound;
-        int _requestOrderVersion;
+        int _requestOrderVersion, _runs;
         uint _glideGeneration;
         ulong _glideIndex;
         SystemHandle _denseHandle;
@@ -278,9 +278,9 @@ namespace Tl.Unity
             _isBound = true;
         }
 
-        bool Here(ref SystemState state, in KindIndex index, int rows, int now)
+        bool Here(ref SystemState state, in KindIndex index, int rows)
         {
-            if (!KindStep.Few(rows, index.Work->Playbacks) || index.Work->AlwaysOnWorkers || KindStep.SafetyListsNeedAScheduledStep(now) || !KindStep.Free(state.Dependency)) return false;
+            if (!KindStep.Few(rows, index.Work->Playbacks) || index.Work->AlwaysOnWorkers || KindStep.SafetyListsNeedAScheduledJob(ref _runs) || !KindStep.Free(state.Dependency)) return false;
             var writers = _tick.Writers;
             for (var i = 0; i < writers->Length; i++)
                 if (!KindStep.Free((*writers)[i])) return false;
@@ -333,10 +333,8 @@ namespace Tl.Unity
             if (!_noProvenance.IsEmptyIgnoreFilter) state.EntityManager.AddComponent<KindEntryProvenance>(_noProvenance);
             if (!_bare.IsEmptyIgnoreFilter)
                 state.EntityManager.AddComponent(_bare, ComponentType.ChunkComponent<TimelineDenseChunk>());
-            var clock = state.EntityManager.GetComponentData<TimelineKindClock>(state.SystemHandle);
-            var now = (ushort)((clock.Now + 1) & TimelineTicks.Mask);
             var rows = _query.CalculateEntityCountWithoutFiltering();
-            var here = index.Work->Here = Here(ref state, in index, rows, now);
+            var here = index.Work->Here = Here(ref state, in index, rows);
             KindHandleSet.Update(ref _handles, ref state, _pulseKinds);
             _denseChunkHandle.Update(ref state);
             _paramRowHandle.Update(ref state);
@@ -347,6 +345,8 @@ namespace Tl.Unity
             _clockHandle.Update(ref state);
             _dueHandle.Update(ref state);
             _entityHandle.Update(ref state);
+            var clock = state.EntityManager.GetComponentData<TimelineKindClock>(state.SystemHandle);
+            var now = (ushort)((clock.Now + 1) & TimelineTicks.Mask);
             var dense = state.EntityManager.GetComponentData<TimelineDense>(_denseHandle);
             var same = dense.Space != null && _denseState->Index == identity && _denseState->Generation == library.Generation;
             var owed = same ? KindDense.Owed(index.Dense, dense.Sequence) : 0ul;

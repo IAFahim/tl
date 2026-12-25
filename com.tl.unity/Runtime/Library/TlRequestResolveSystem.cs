@@ -13,7 +13,7 @@ namespace Tl.Unity
     {
         EntityQuery _requests;
         BufferTypeHandle<TimelineRequest> _handle;
-        int _steps;
+        int _runs;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -31,7 +31,7 @@ namespace Tl.Unity
                 return;
             _handle.Update(ref state);
             var resolve = new TlRequestResolveJob { Ids = SystemAPI.GetSingleton<TlLibraryIndex>().Ids, Requests = _handle };
-            var here = KindStep.Few(_requests) && !KindStep.SafetyListsNeedAScheduledStep(++_steps) && KindStep.Free(state.Dependency);
+            var here = KindStep.Few(_requests) && !KindStep.SafetyListsNeedAScheduledJob(ref _runs) && KindStep.Free(state.Dependency);
             state.Dependency = KindStep.Chunks(here, ref resolve, _requests, state.Dependency);
         }
     }

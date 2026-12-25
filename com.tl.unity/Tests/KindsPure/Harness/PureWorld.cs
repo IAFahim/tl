@@ -361,11 +361,15 @@ namespace KindPure
         public void AlwaysOnWorkers() => Work->AlwaysOnWorkers = true;
 
 #if ENABLE_UNITY_COLLECTIONS_CHECKS && !TL_STANDIN
-        public int SafetyRecordsOfPlaybacks()
+        public int MostSafetyRecords()
         {
-            var handle = Entities.GetBufferTypeHandle<Playback>(true);
-            var field = handle.GetType().GetField("m_Safety0", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            return AtomicSafetyHandle.GetReaderArray((AtomicSafetyHandle)field.GetValue(handle), 0, IntPtr.Zero);
+            var field = typeof(DynamicComponentTypeHandle).GetField("m_Safety0", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            using var types = Entities.GetComponentTypes(Rows[0]);
+            var most = 0;
+            foreach (var type in types)
+                if (!type.IsZeroSized)
+                    most = Math.Max(most, AtomicSafetyHandle.GetReaderArray((AtomicSafetyHandle)field.GetValue(Entities.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(type.TypeIndex))), 0, IntPtr.Zero));
+            return most;
         }
 #endif
 
