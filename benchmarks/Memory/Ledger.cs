@@ -121,20 +121,21 @@ public sealed unsafe class Ledger
         var kinds = Math.Max(1, store.KindCount);
         var words = players.PlayingWords;
         Add(Where.Entity, "kinds each entity can reach", store, "_mask");
-        Add(Where.Entity, "bits per entity", store, "_closedEntity", "_unpacked", "_tries", "_tells");
-        Add(Where.Entity, "chunk headers", store, "_chunks", "_sides");
+        var blocks = Get<object>(store, "_b");
+        Add(Where.Entity, "bits per entity", store, "_closedEntity", "_unpacked");
+        Add(Where.Entity, "chunk headers", blocks, "Chunks");
         Many(Where.Entity, "bits per entity", At(store, "_ranks"), kinds);
         Many(Where.Entity, "bits per entity", At(store, "_listed"), kinds);
         Many(Where.Entity, "bits per entity", At(store, "_allowed"), 64);
         foreach (var at in Get<System.Collections.IDictionary>(store, "_columns").Values) Add(Where.Columns, "columns the store owns", (nint)at);
-        for (var w = 0; At(store, "_chunks") != 0 && w < words; w++)
+        for (var w = 0; At(blocks, "Chunks") != 0 && w < words; w++)
         {
-            var chunk = Item(store, "_chunks", w);
+            var chunk = Item(blocks, "Chunks", w);
             Add(Where.Cells, "cells and due ticks", chunk, "Due");
-            Add(Where.Ahead, "values read 32 ticks ahead", chunk, "Window");
-            Add(Where.Cells, "cells of other speeds", Item(store, "_sides", w), "Below");
+            Add(Where.Ahead, Get<bool>(chunk, "Live") ? "values read 32 ticks ahead" : "where the values of each slot start", chunk, "Window");
+            Add(Where.Cells, "cells of other speeds", Item(blocks, "Sides", w), "Below");
         }
-        Add(Where.Ahead, "values kept for the next system", store, "_kept");
+        Add(Where.Ahead, "values kept for the next system", blocks, "_kept");
         for (var k = 0; k < store.KindCount; k++) if (store.Table(k) is not null and var table) Rows(*table);
         Add(Where.Waiting, "queued pulses", store, "_queues", "_pulseHits");
         for (var k = 0; k < store.KindCount; k++)
@@ -146,7 +147,7 @@ public sealed unsafe class Ledger
         Add(Where.Waiting, "ticks crossed at other speeds", crossings, "Items");
         for (var i = 0; i < Get<int>(crossings, "Capacity"); i++) Add(Where.Waiting, "ticks crossed at other speeds", Get<object>(Item(crossings, "Items", i), "Value"), "Items");
         Shared(store, kinds);
-        if (At(store, "_pack") != 0) Pack(Item(store, "_pack"));
+        if (At(blocks, "Pack") != 0) Pack(Item(blocks, "Pack"));
     }
 
     void Rows(object table)
@@ -180,10 +181,9 @@ public sealed unsafe class Ledger
 
     void Pack(object pack)
     {
-        const string Coded = "values of each tick as 16-bit words", Now = "this tick's words", Listed = "values listed one by one";
+        const string Coded = "values of each tick as 16-bit words", Now = "where each timeline stands", Listed = "values listed one by one";
         Add(Where.Packed, Coded, pack, "Spans", "Lifts", "Calm", "Edges", "CalmAt", "Span", "Duration", "Word", "Fields", "Kind", "Ear", "EarBit", "Ticks");
-        Add(Where.Packed, Now, pack, "Frame", "Rise", "Where", "First", "Now", "Used", "Cast", "Marked");
-        foreach (var bag in new[] { "Few", "Runs", "Whole" }) Add(Where.Packed, Now, Get<object>(pack, bag), "Items");
+        Add(Where.Packed, Now, pack, "Laps", "First", "Owner", "Where");
         for (var k = 0; k < 64; k++)
         {
             var kind = Item(pack, "Kind", k);

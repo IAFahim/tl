@@ -1,5 +1,3 @@
-using Microsoft.CodeAnalysis;
-
 namespace Tl.Gen.CSharp.Analysis;
 
 public sealed record DeclarationDiagnostic(

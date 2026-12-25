@@ -1,6 +1,3 @@
-using System.Text;
-using Tl.Gen.CSharp.Model;
-
 namespace Tl.Gen.CSharp.Analysis;
 
 internal enum SystemModelKind : byte { System, Kind, State, Consumer, Feeder, Module }

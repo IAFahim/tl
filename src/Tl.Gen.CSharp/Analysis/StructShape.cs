@@ -1,6 +1,3 @@
-using System.Text;
-using Microsoft.CodeAnalysis;
-
 namespace Tl.Gen.CSharp.Analysis;
 
 internal static class StructShape

@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using Tl.Gen.CSharp.Analysis;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp;
@@ -453,14 +447,6 @@ internal sealed partial class SystemEmitter
 
         string Column(int r) => $"__c{shape.Column(k.ApplyParams[code.Reads[r].Param - 1].TypeName, k.ApplyParams[code.Reads[r].Param - 1].Kind == ConsumerParamKind.Column)}";
         string At(int r) => $"{Column(r)} + __at, __p{r}, sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})";
-    }
-
-    static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)
-    {
-        foreach (var p in ps)
-            if (p.Kind == ConsumerParamKind.Context || (p.Kind is (ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly) && shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column) < 0 && shape.Context(p.TypeName) >= 0))
-                return true;
-        return false;
     }
 
     static string ApplyTail(KernelShape shape, KindDecl kind)

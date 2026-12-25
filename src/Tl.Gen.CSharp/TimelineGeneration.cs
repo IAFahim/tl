@@ -1,8 +1,3 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Tl.Gen.CSharp.Analysis;
-using Tl.Gen.CSharp.Model;
-
 namespace Tl.Gen.CSharp;
 
 public static class TimelineGeneration

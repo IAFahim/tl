@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using Tl.Gen.CSharp.Analysis;
-
 namespace Tl.Gen.CSharp.Model;
 
 internal enum SystemFieldKind : byte

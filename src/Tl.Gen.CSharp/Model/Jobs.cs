@@ -1,5 +1,3 @@
-using Tl.Gen.CSharp.Analysis;
-
 namespace Tl.Gen.CSharp.Model;
 
 public sealed record JobDefinition(string TypeName);

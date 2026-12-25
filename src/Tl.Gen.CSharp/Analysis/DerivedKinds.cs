@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Microsoft.CodeAnalysis;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Model.DerivedKind;
 
 namespace Tl.Gen.CSharp.Analysis;

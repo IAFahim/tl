@@ -433,6 +433,21 @@ public static unsafe class KindRules
         }
     }
 
+    internal static void Speak<TRows, TPulse>(in KindTables t, ref TRows rows, int row, int slot, ref Playback s, int step, byte substep, ulong kinds, ulong fast, ref TPulse pulse) where TRows : struct, IKindRows where TPulse : struct, IKindPulseSink
+    {
+        var dir = Direction(s.Flags, step);
+        if ((s.Flags & Began) != 0)
+        {
+            Boundary(in t, ref rows, row, slot, ref s, dir, substep, false, kinds);
+            return;
+        }
+        var cell = t.PulseCell(s.Timeline - 1, s.Tick, dir > 0 ? 0 : 1);
+        if (cell < 0) return;
+        kinds &= t.PulseMasks[cell];
+        for (fast &= kinds, kinds ^= fast; fast != 0; fast &= fast - 1) pulse.Push(in t, Tz(fast), row, cell, slot, new KindProvenance(s.Tick, (sbyte)dir, substep));
+        if (kinds != 0) ApplyEventsFiltered(in t, ref rows, row, slot, s.Timeline, s.Tick, dir, substep, kinds);
+    }
+
     internal static void ApplyEventsFiltered<TRows>(in KindTables t, ref TRows rows, int row, int i, ushort id, int tick, int dir, byte substep, ulong kindMask) where TRows : struct, IKindRows
     {
         var tk = t.Sec.TimelineOf(id);

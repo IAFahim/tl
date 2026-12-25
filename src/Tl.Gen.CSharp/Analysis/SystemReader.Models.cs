@@ -1,9 +1,4 @@
 using System.Collections.Immutable;
-using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Analysis.NewStyle;
 using static Tl.Gen.CSharp.Model.SystemFieldKind;
 using static Tl.Gen.CSharp.Analysis.SystemModelKind;
@@ -18,11 +13,14 @@ internal static partial class SystemReader
         => type.ContainingType is { } outer ? LookupName(outer) + "+" + type.MetadataName : type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() + "." + type.MetadataName : type.MetadataName;
     static SystemTypeModel Stamp(SystemTypeModel model) => model with { Fingerprint = SystemDigest.Of(model) };
 
-    internal static SystemTypeModel? KindOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
+    internal static SystemTypeModel? Marked(GeneratorAttributeSyntaxContext context, SystemModelKind kind, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        return context.SemanticModel.Compilation is CSharpCompilation compilation && context.TargetSymbol is INamedTypeSymbol type && context.TargetNode is TypeDeclarationSyntax node
-            ? KindOf(compilation, type, node) : null;
+        var node = context.TargetNode;
+        return context.SemanticModel.Compilation is not CSharpCompilation compilation ? null
+            : context.TargetSymbol is IMethodSymbol method ? FeederOf(compilation, method, node)
+            : context.TargetSymbol is not INamedTypeSymbol type ? null
+            : kind == Kind ? KindOf(compilation, type, node) : TypeOf(compilation, type, node, kind);
     }
 
     internal static SystemTypeModel? KindOf(CSharpCompilation compilation, INamedTypeSymbol type, SyntaxNode node)
@@ -43,19 +41,9 @@ internal static partial class SystemReader
         return Stamp(Mk(type, node, compilation, Kind) with { KindDecl = kind, Diagnostics = diagnostics.Items, ApplyPlain = applyPlain, IdlePlain = idlePlain });
     }
 
-    internal static SystemTypeModel? SystemOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
-        => TypeOf(context, cancellation, SystemModelKind.System, state: false);
-    internal static SystemTypeModel? StateOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
-        => TypeOf(context, cancellation, State, state: true);
-    static SystemTypeModel? TypeOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation, SystemModelKind kind, bool state)
+    static SystemTypeModel? TypeOf(Compilation compilation, INamedTypeSymbol type, SyntaxNode node, SystemModelKind kind)
     {
-        cancellation.ThrowIfCancellationRequested();
-        return context.TargetSymbol is INamedTypeSymbol type && context.TargetNode is TypeDeclarationSyntax node
-            ? TypeOf(context.SemanticModel.Compilation, type, node, kind, state) : null;
-    }
-
-    static SystemTypeModel? TypeOf(Compilation compilation, INamedTypeSymbol type, SyntaxNode node, SystemModelKind kind, bool state)
-    {
+        var state = kind == State;
         if (state && type.TypeKind != TypeKind.Struct) return null;
         var diagnostics = new DiagnosticList(compilation);
         var system = state ? null : ReadSystem(type, node, diagnostics);
@@ -63,13 +51,6 @@ internal static partial class SystemReader
     }
 
     static IMethodSymbol? ApplyLike(INamedTypeSymbol type, string name) => type.GetMembers(name).OfType<IMethodSymbol>().FirstOrDefault(static m => m.IsStatic && m.ReturnsVoid && m.Arity == 0);
-
-    internal static SystemTypeModel? FeederOf(GeneratorAttributeSyntaxContext context, CancellationToken cancellation)
-    {
-        cancellation.ThrowIfCancellationRequested();
-        return context.SemanticModel.Compilation is CSharpCompilation compilation && context.TargetSymbol is IMethodSymbol method && context.TargetNode is MethodDeclarationSyntax node
-            ? FeederOf(compilation, method, node) : null;
-    }
 
     internal static SystemTypeModel? FeederOf(CSharpCompilation compilation, IMethodSymbol method, SyntaxNode node)
     {
@@ -139,24 +120,20 @@ internal static partial class SystemReader
         var kindContracts = KindContractsOf(compilation);
         var builder = ImmutableArray.CreateBuilder<SystemTypeModel?>();
         var seen = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
-        foreach (var tree in compilation.SyntaxTrees)
+        foreach (var (model, node) in Connections.Nodes<TypeDeclarationSyntax>(compilation))
         {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+            if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type || !seen.Add(type)) continue;
+            if (IsSystem(type, contracts)) builder.Add(TypeOf(compilation, type, node, SystemModelKind.System));
+            if (kindContracts is not null)
             {
-                if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type || !seen.Add(type)) continue;
-                if (IsSystem(type, contracts)) builder.Add(TypeOf(compilation, type, node, SystemModelKind.System, false));
-                if (kindContracts is not null)
-                {
-                    if (type.GetAttributes().Any(a => IsKindContract(kindContracts, a.AttributeClass)))
-                        builder.Add(KindOf(compilation, type, node));
-                    foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
-                        foreach (var attr in method.GetAttributes())
-                            if (Symbols.Same(attr.AttributeClass, kindContracts.Feeds) || Symbols.Same(attr.AttributeClass, kindContracts.Pulse))
-                                builder.Add(FeederOf(compilation, method, method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() ?? node));
-                }
-                if (TrackOf(compilation, type, node) is { } track) builder.Add(track);
+                if (type.GetAttributes().Any(a => IsKindContract(kindContracts, a.AttributeClass)))
+                    builder.Add(KindOf(compilation, type, node));
+                foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
+                    foreach (var attr in method.GetAttributes())
+                        if (Symbols.Same(attr.AttributeClass, kindContracts.Feeds) || Symbols.Same(attr.AttributeClass, kindContracts.Pulse))
+                            builder.Add(FeederOf(compilation, method, method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() ?? node));
             }
+            if (TrackOf(compilation, type, node) is { } track) builder.Add(track);
         }
         return builder.ToImmutable();
     }

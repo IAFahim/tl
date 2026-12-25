@@ -27,17 +27,15 @@ public interface IPulseFold<T> where T : unmanaged
 }
 
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class FeedsAttribute : Attribute
+public sealed class FeedsAttribute(Type kind) : Attribute
 {
-    public FeedsAttribute(Type kind) { Kind = kind; }
-    public Type Kind { get; }
+    public Type Kind { get; } = kind;
 }
 
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class PulseAttribute : Attribute
+public sealed class PulseAttribute(Type kind) : Attribute
 {
-    public PulseAttribute(Type kind) { Kind = kind; }
-    public Type Kind { get; }
+    public Type Kind { get; } = kind;
     public ClipEvent On { get; set; }
 }
 

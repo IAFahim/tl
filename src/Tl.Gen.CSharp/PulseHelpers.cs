@@ -1,5 +1,3 @@
-using Tl.Gen.CSharp.Model;
-
 namespace Tl.Gen.CSharp;
 
 static class PulseHelpers

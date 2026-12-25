@@ -421,12 +421,12 @@ public sealed unsafe class GlideWorldTests
             world.ApplyRequests(table);
             world.Advance(table);
         }
-        Checked.ResetVisited();
+        Checked.VisitedEntities = 0;
         world.Advance(fast);
         Assert.Equal(0, Checked.VisitedEntities);
         for (var i = 0; i < 1023; i++) world.Advance(fast);
         Assert.Equal(129, Checked.VisitedEntities);
-        Checked.ResetVisited();
+        Checked.VisitedEntities = 0;
         for (var i = 0; i < 1024; i++) world.Advance(old);
         Assert.Equal(129 * 1024, Checked.VisitedEntities);
         for (var row = 0; row < 129; row++) Same(old, fast, row);
