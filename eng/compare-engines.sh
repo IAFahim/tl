@@ -69,21 +69,21 @@ for arm in $arms; do
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
   prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1
+  echo "ready: $arm"
 done
 bench="$out/bench.log"
-rm -f "$bench"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
   for n in ${TL_COMPARE_WORKERS:-1 8}; do
     for arm in $arms; do
       for mode in ${TL_COMPARE_MODES:-cell -pureSplit}; do
-        echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" >> "$bench"
+        echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" > "$bench"
         flag="$mode"; [ "$mode" = cell ] && flag=""
         "$unity" -batchmode -nographics -projectPath "$out/probe-$arm" -job-worker-count "$n" -runTests -testPlatform EditMode -testFilter CompareRun.Measure -testResults "$out/run-$arm-$run-$n$mode.xml" $flag \
           -pureLog "$bench" -pureRows "${TL_COMPARE_ROWS:-1000,10000}" -pureActive "${TL_COMPARE_ACTIVE:-4,14,40,100}" -pureWarmup 80 -pureMeasure 128 -pureRuns 3 \
           -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; grep -m1 -A20 '<failure>' "$out/run-$arm-$run-$n$mode.xml" >&2; grep -E 'error CS|Exception' "$out/run-$arm-$run-$n$mode.log" | sort -u | head -10 >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
+        cat "$bench"
       done
     done
   done
 done
-cat "$bench"
 grep -h '^TlApi:' "$out"/run-*.log | sort -u
