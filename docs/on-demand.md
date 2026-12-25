@@ -54,6 +54,7 @@ One game can use both. Give each its own entities or its own timelines.
 | `table.Now` | Ticks done so far. |
 | `table.Read<T>(entity)` | The component's value after the last tick. `Read<Fighter>` gives the whole struct. |
 | `table.Read<T>(entities, values)` | The same for many entities, faster than one by one. |
+| `table.Reader<T>()` | A small struct that reads one component: `reader[entity]` gives what `Read<T>(entity)` gives. It holds pointers and nothing managed, so a [job](#in-a-job) can carry it. Take a new one after every `Tick`, `Write`, `Rewind` or `Dispose`: an old one may point at freed memory. |
 | `table.Read<T>(entity, ahead)` | The value `ahead` ticks from now if nothing else is sent. It leaves out requests that no `Tick` has applied yet. |
 | `table.Write(entity, value)` | Sets a component now. Kinds carry on from it. |
 | `table.Rewind(tick)` | Back to how everything stood right after that tick. It undoes every `Write` and request since, so send them again, corrected, and tick on. It reaches back `rewindTicks` ticks, 0 unless you ask for more. |
@@ -109,6 +110,27 @@ A kind that divides by its total, or throws for some other reason while the tabl
 - An `Apply` that throws can do so from a `Read`, because that's where it runs. An overflow in `checked` code can wrap instead of throwing.
 - Kinds of different packs run in the order of their `Order`, then their name. That only matters when they change the same component.
 
+## In a job
+
+`table.Read<T>(entity)` needs the table, which a Burst job can't hold. Take a reader for the component you need, give it to the job, and finish the job before you change the table:
+
+```csharp
+[BurstCompile(FloatMode = FloatMode.Strict)]
+unsafe struct ReadHealth : IJobParallelFor
+{
+    [NativeDisableUnsafePtrRestriction] public OnDemandReader<FighterRow, Health> Reader;
+    [ReadOnly] public NativeArray<int> Visible;
+    [WriteOnly] public NativeArray<Health> Values;
+
+    public void Execute(int i) => Values[i] = Reader[Visible[i]];
+}
+
+table.Tick();
+new ReadHealth { Reader = table.Reader<Health>(), Visible = visible, Values = values }.Schedule(visible.Length, 64).Complete();
+```
+
+Any number of jobs may hold readers of one table, also for the same entities.
+
 ## Set it up
 
 ```sh
@@ -146,4 +168,4 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 77 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 81 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
