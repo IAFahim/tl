@@ -60,11 +60,6 @@ namespace Tl.Unity
         public void Give(void* block) => KindDense.Free(block);
     }
 
-    public struct PackTrial
-    {
-        public static readonly global::Unity.Burst.SharedStatic<int> Mode = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackTrial>();
-    }
-
     internal unsafe struct PackSeat
     {
         internal ArchetypeChunk Chunk;
@@ -255,7 +250,7 @@ namespace Tl.Unity
 
         internal void Refill(int seat, ChunkHost host, ushort clock)
         {
-            host.Early = (PackTrial.Mode.Data & 2) != 0 ? 0 : 8;
+            host.Early = 8;
             Blocks.Refill(host, 2 * seat, 2 * seat + 2);
             Seats[seat].Rest = math.min(RestOf(2 * seat, clock), RestOf(2 * seat + 1, clock));
         }
@@ -282,7 +277,7 @@ namespace Tl.Unity
             int lanes = chunk->Lanes, stride = lanes * Pack.Size;
             line.At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride;
             line.Width = stride == Pack.Record ? 0 : lanes;
-            if ((PackTrial.Mode.Data & 1) == 0) Fetch(line.At, stride);
+            Fetch(line.At, stride);
         }
 
         internal static void Fetch(byte* at, int bytes)

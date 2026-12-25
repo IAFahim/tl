@@ -34,15 +34,15 @@ public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useE
 var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
 var __room = stackalloc byte[__packed ? __pk.Room : 0];
 if (__packed) __pk.Load(in chunk, ref PlaybackHandle, __room);
-Run(in chunk, __packed, ref __pk);
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
+Run(in chunk, __packed, ref __pk, __epl);
 }
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-internal void Run(in ArchetypeChunk chunk, bool __packed, ref global::Tl.Unity.KindPackRows __pk)
+internal void Run(in ArchetypeChunk chunk, bool __packed, ref global::Tl.Unity.KindPackRows __pk, global::Unity.Burst.Intrinsics.v128 __epl)
 {
 var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
-var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
 var __has0 = __kid0 >= 0 && chunk.Has(ref DamageEntryHandle);
 var __a0 = __has0 ? chunk.GetEnableableBits(ref DamageActiveHandle) : default;

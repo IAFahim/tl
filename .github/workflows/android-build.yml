@@ -1,0 +1,72 @@
+name: Android test apps
+on:
+  push:
+    branches: [claude/project-thread-bvjaso]
+    paths: ['.github/workflows/android-build.yml']
+  workflow_dispatch:
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive}
+      - uses: actions/setup-dotnet@v6
+        with: {global-json-file: external/tl-kinds/global.json}
+      - name: Bake the fight and copy its rules
+        run: |
+          mkdir -p fight/ProjectSettings && touch fight/ProjectSettings/ProjectVersion.txt
+          bash eng/fight/prepare.sh external/tl-kinds fight --package .
+          sed -i "s#file:$PWD/#file:@PACKAGE@/#" fight/Packages/manifest.json
+          grep @PACKAGE@ fight/Packages/manifest.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fight-project
+          path: |
+            fight/Assets
+            fight/Packages
+  android:
+    needs: prepare
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive}
+      - uses: actions/download-artifact@v8
+        with: {name: fight-project, path: artifacts/fight-files}
+      - name: Build both apps with Burst and IL2CPP for ARM64
+        run: |
+          newest="$(python3 eng/unity_editor.py editor)"
+          unity=""
+          for editor in $(ls -d "$(dirname "$newest")"/../../*/Editor/Unity | sort -V); do
+            [ -d "$(dirname "$editor")/Data/PlaybackEngines/AndroidPlayer" ] && unity="$(realpath "$editor")"
+          done
+          [ -n "$unity" ] || { echo "no Unity 7 editor with the Android module"; exit 1; }
+          echo "editor $unity"
+          failed=0
+          build() {
+            local name="$1" project="$2" method="$3"
+            "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Android -executeMethod "$method" -logFile "artifacts/$name.log" && echo "$name: built" \
+              || { failed=1; echo "$name: failed"; grep -aE 'error CS|error:|Burst error|BuildFailed|Exception' "artifacts/$name.log" | sort -u | head -40; }
+            grep -aE 'KERNEL BUILD|FIGHT BUILD' "artifacts/$name.log" | sort -u
+            ls -l "$project/Builds" || true
+          }
+          rm -rf artifacts/kernels artifacts/fight
+          for project in kernels fight; do "$unity" -batchmode -nographics -quit -createProject "$PWD/artifacts/$project" -logFile "artifacts/$project.create.log"; done
+          bash eng/kernel-parity/prepare.sh external/tl-kinds "$PWD/artifacts/kernels"
+          build kernel-parity "$PWD/artifacts/kernels" BuildKernelParity.Android
+          rm -rf artifacts/fight/Assets artifacts/fight/Packages
+          cp -r artifacts/fight-files/Assets artifacts/fight-files/Packages artifacts/fight/
+          sed -i "s#@PACKAGE@#$PWD#" artifacts/fight/Packages/manifest.json
+          build fight "$PWD/artifacts/fight" BuildFight.Android
+          exit $failed
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-test-apps
+          path: |
+            artifacts/*.log
+            artifacts/kernels/Builds/*.apk
+            artifacts/fight/Builds/*.apk

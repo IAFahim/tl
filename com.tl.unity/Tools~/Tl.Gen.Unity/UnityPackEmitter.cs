@@ -75,7 +75,8 @@ namespace Tl.Gen.Unity
             W(writer, "var __packed = " + first + "Pack.Begin(in chunk, ref " + first + "DenseChunkHandle, ref " + first + "PlaybackHandle, out var __pk);");
             W(writer, "var __room = stackalloc byte[__packed ? __pk.Room : 0];");
             W(writer, "if (__packed) __pk.Load(in chunk, ref " + first + "PlaybackHandle, __room);");
-            foreach (var system in systems) W(writer, system + "Run(in chunk, __packed, ref __pk);");
+            W(writer, "var __epl = chunk.GetEnableableBits(ref " + first + "PlayingHandle);");
+            foreach (var system in systems) W(writer, system + "Run(in chunk, __packed, ref __pk, __epl);");
             W(writer, "}");
         }
 
@@ -85,12 +86,11 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++) columns.Add(ApplyColumnIndices(shape, kinds[k].Decl.ApplyParams));
             EmitChunkEntry(writer, "", new List<string> { "" });
             W(writer, SkipInit);
-            W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk)");
+            W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk, " + V128 + " __epl)");
             W(writer, "{");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
             W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
-            W(writer, "var __epl = chunk.GetEnableableBits(ref PlayingHandle);");
             for (var k = 0; k < kinds.Count; k++)
             {
                 var name = kinds[k].Name;
