@@ -70,7 +70,7 @@ namespace OnDemandHost
             if (wrong != null) Fail(wrong);
         }
 
-        public static string Compare(string name, Host host)
+        public static string? Compare(string name, Host host)
         {
             var expected = Lines("expected");
             var lines = new List<string>();
