@@ -694,6 +694,16 @@ namespace Tl.Unity
                 var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
             }
+            for (var kinds = seat->Reach & Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
+            {
+                var kind = global::Unity.Mathematics.math.tzcnt(kinds);
+                if (Index.HeldBufferKinds[kind] == 0) continue;
+                var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, kind));
+                if (((active.ULong0 & all0) | (active.ULong1 & all1)) == 0) continue;
+                var entries = chunk.GetUntypedBufferAccessor(ref *KindHandleSet.Entry(_handles, kind));
+                for (var row = 0; row < count; row++)
+                    if (entries.GetBufferLength(row) != 0) return false;
+            }
             for (var kinds = seat->Reach & Dense->Pulses; kinds != 0; kinds &= kinds - 1)
             {
                 var enabled = chunk.GetEnableableBits(ref *KindHandleSet.Enabled(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));

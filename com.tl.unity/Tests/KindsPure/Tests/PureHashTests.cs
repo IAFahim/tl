@@ -114,14 +114,14 @@ namespace KindPure
         public void StepsOnTheCallingThreadDoNotPileUpSafetyRecords()
         {
             using var game = PureShapeBench.World(_library, 8, 4);
-            for (var i = 0; i < 1000; i++) game.Step();
             var here = 0;
-            for (var i = 0; i < 64; i++)
+            for (var i = 0; i < 1000; i++)
             {
                 game.Step();
                 if (game.StepsOnThisThread) here++;
+                game.LetWorkersFinish();
             }
-            Assert.Greater(here, 0);
+            Assert.Greater(here, 500);
             Assert.Less(game.MostSafetyRecords(), 500);
         }
 

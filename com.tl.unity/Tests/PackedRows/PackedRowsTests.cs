@@ -425,6 +425,7 @@ namespace PackedRows
     public unsafe class PackedRowsRandomTests
     {
         const int Timelines = 7;
+        static readonly int[] s_hits = { HitKindKind.Id, BothKindKind.Id, GroupedKindKind.Id, JoinedKindKind.Id, ChainKindKind.Id };
 
         static byte[] Raw<T>(T value) where T : unmanaged
         {
@@ -505,12 +506,13 @@ namespace PackedRows
                 return row;
             }
 
-            public void Hit(int e, int amount)
+            public void Hit(int e, int amount, int kind)
             {
                 var sender = Entities.GetComponentData<TimelineKindTick>(_tick).BeginPulses(1);
                 var writer = sender.Writer;
                 writer.Begin(0);
-                new global::Tl.Unity.KindPulses<int>(writer, HitKindKind.Id).To(Rows[e], amount);
+                if (kind == ChainKindKind.Id) new global::Tl.Unity.KindPulses<float>(writer, kind).To(Rows[e], amount);
+                else new global::Tl.Unity.KindPulses<int>(writer, kind).To(Rows[e], amount);
                 writer.End();
             }
 
@@ -573,7 +575,34 @@ namespace PackedRows
         }
 
         [Test]
-        public void RandomGamesEndTheSameWithPackedAndExactRows([Range(1, 12)] int seed)
+        public void AHitThatWaitedForASkippedConsumerStaysItsOwnBatch([Values(BothKindKind.Id, GroupedKindKind.Id, JoinedKindKind.Id)] int kind, [Values(false, true)] bool again)
+        {
+            var names = new List<string> { "t0" };
+            var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(PlainKind).Assembly });
+            var timeline = new TypedTimeline { Name = "t0", Duration = 200, Loops = true };
+            var track = new TypedTrack { Type = typeof(TlNoSettings<ManyClip>) };
+            track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = 0, End = 190, Data = Raw(new ManyClip { Amount = 1f, Count = 2, Whole = true }) });
+            timeline.Tracks.Add(track);
+            var tlb = LibraryBake.BakeTyped(timeline, manifest);
+            var bytes = global::Tl.LibraryAssembler.Assemble(new List<global::Tl.LibraryPart> { new global::Tl.LibraryPart { Name = "t0", Tlb = tlb, Kinds = LibraryBake.KindPayload("t0", tlb, kinds) } }, 60, global::Tl.LibrarySettings.Default);
+            using var dense = new Game(bytes, 3, true);
+            using var exact = new Game(bytes, 3, false);
+            foreach (var game in new[] { dense, exact })
+                for (var e = 0; e < 3; e++) game.Entities.GetBuffer<TimelineRequest>(game.Rows[e]).Add(TimelineRequest.Start(-1, 1));
+            for (var step = 0; step < 120; step++)
+            {
+                if (step == 60) { Assert.AreEqual(3, dense.Packed()); dense.Hit(1, 5, kind); exact.Hit(1, 5, kind); }
+                if (step == 61 && again) { dense.Hit(2, 1, BothKindKind.Id); exact.Hit(2, 1, BothKindKind.Id); }
+                dense.Step(true, step != 60);
+                exact.Step(true, step != 60);
+                if (step < 20) Thread.Sleep(2);
+                for (var e = 0; e < 3; e++) Assert.AreEqual(exact.Text(e), dense.Text(e), "step " + step + " row " + e);
+            }
+        }
+
+        [Test]
+        public void RandomGamesEndTheSameWithPackedAndExactRows([Range(1, 24)] int seed)
         {
             var random = new Random(seed);
             var bytes = Library(random);
@@ -589,8 +618,9 @@ namespace PackedRows
                 {
                     var e = random.Next(rows);
                     var amount = random.Next(1, 9);
-                    dense.Hit(e, amount);
-                    exact.Hit(e, amount);
+                    var kind = s_hits[random.Next(s_hits.Length)];
+                    dense.Hit(e, amount, kind);
+                    exact.Hit(e, amount, kind);
                 }
                 var busy = step < 5 || step % 60 < 12;
                 for (var asks = busy ? random.Next(0, rows / 4 + 2) : random.Next(8) == 0 ? 1 : 0; asks > 0; asks--)
