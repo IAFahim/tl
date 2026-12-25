@@ -139,12 +139,17 @@ internal unsafe partial struct KindPackBuild
 
     bool Side(int kind) => (Bound >> kind & 1) == 0 && (lanes[kind].Pulses || (lanes[kind].Lists & KindLists.Pulses) != 0 && sides != null && sides[2 * kind + 1].Data != null);
 
+    readonly KindPulseValues* Parts(int kind, int side)
+    {
+        var from = lanes[kind].Pulses ? table + kind : side == 0 && spans[kind].Mixed ? &spans[kind].Parts : sides == null ? null : sides + 2 * kind + side % 2;
+        return from == null || from->Data == null ? null : from;
+    }
+
     bool List(int kind, int side)
     {
         var pulses = side == 1;
         var values = spans + kind;
-        var from = lanes[kind].Pulses ? table + kind : sides == null ? null : sides + 2 * kind + (pulses ? 1 : 0);
-        if (from != null && from->Data == null) from = null;
+        var from = Parts(kind, side);
         var cues = side == 2 || !pulses && (lanes[kind].Lists & KindLists.Cues) != 0;
         var size = cues ? sizeof(KindCue) : lanes[kind].Bytes;
         var mark = Zeroed<int>(Rows);

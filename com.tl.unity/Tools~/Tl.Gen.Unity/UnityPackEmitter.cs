@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
@@ -12,13 +13,13 @@ namespace Tl.Gen.Unity
         const string Tzcnt = "(int)global::Unity.Mathematics.math.tzcnt(";
         const string Unsafe = "global::Unity.Collections.LowLevel.Unsafe.";
 
-        static bool Packs(KindDecl kind) => kind.Monoid != 0 || kind.Adds || kind.Each && kind.Linear;
+        static bool Packs(KindDecl kind) => (kind.Precombined || kind.PrecombinedPulses) && (kind.Monoid != 0 && !(kind.Inferred && kind.Accepts == 1) || kind.Adds || kind.Each && kind.Linear);
 
         static void EmitPackFields(StringBuilder writer, IReadOnlyList<UnityKindInfo> kinds)
         {
             W(writer, "public global::Tl.Unity.KindPackView Pack;");
             W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk> DenseChunkHandle;");
-            if (kinds.Any(static k => k.Pulses))
+            if (kinds.Any(static k => k.Fires))
             {
                 W(writer, "[ReadOnly] [" + Unsafe + "NativeDisableContainerSafetyRestriction] public EntityTypeHandle EntityHandle;");
                 W(writer, "[" + Unsafe + "NativeSetThreadIndex] public int ThreadIndex;");
@@ -50,6 +51,9 @@ namespace Tl.Gen.Unity
             return checks.Count == 1 && checks[0][0] == '(' ? checks[0] : "(" + string.Join(" && ", checks) + ")";
         }
 
+        static List<int> OwnColumns(UnitySystemModel model, Shape shape, SystemAssignment assignment, KindDecl kind)
+            => KindColumnIndices(model, assignment, kind).Where(i => shape.UsedColumns[i]).ToList();
+
         static string OwnColumns(Shape shape, IReadOnlyList<int> own)
         {
             var args = new StringBuilder();
@@ -59,9 +63,9 @@ namespace Tl.Gen.Unity
         }
 
         static string PackedParams(KindDecl kind)
-            => kind.Accepts == 0
+            => kind.Accepts != 1
                 ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy"
-                : ", " + V128 + " __own" + (Sums(kind) ? ", " + kind.ValueTypeName + "* __sums" : "") + (kind.Each ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks" : "");
+                : !kind.PrecombinedPulses ? "" : ", " + V128 + " __own" + (Sums(kind) ? ", " + kind.ValueTypeName + "* __sums" : "") + (kind.Each ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks" : "");
 
         static bool Sums(KindDecl kind) => !kind.Each || Packs(kind);
 
@@ -80,10 +84,10 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitPackedExecute(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, List<List<int>> runs)
+        static void EmitPackedExecute(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds, List<UnityContext> events, List<List<int>> runs)
         {
             var columns = new List<List<int>>();
-            for (var k = 0; k < kinds.Count; k++) columns.Add(ApplyColumnIndices(shape, kinds[k].Decl.ApplyParams));
+            for (var k = 0; k < kinds.Count; k++) columns.Add(OwnColumns(model, shape, assignment, kinds[k].Decl));
             EmitChunkEntry(writer, "", new List<string> { "" });
             W(writer, SkipInit);
             W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk, " + V128 + " __epl)");
@@ -100,29 +104,34 @@ namespace Tl.Gen.Unity
                 W(writer, "var __e" + k + " = __has" + k + " ? chunk.GetEnableableBits(ref " + name + "EnabledHandle) : default;");
             }
             for (var k = 0; k < kinds.Count; k++)
-                if (kinds[k].Pulses)
+                if (kinds[k].Decl.Accepts != 0)
                     EmitDropDisabledPulses(writer, kinds[k], "__kid" + k, "__a" + k, "__e" + k, kinds[k].Name + "EntryHandle", kinds[k].Name + "ActiveHandle");
-            var wanted = new List<string>();
-            for (var k = 0; k < kinds.Count; k++) wanted.Add("(__a" + k + ".ULong# | __epl.ULong#) & __e" + k + ".ULong#");
+            string Wants(int k) => (kinds[k].Decl.IdleParams is not null ? "" : kinds[k].Decl.Accepts == 1 ? "__a" + k + ".ULong# & " : "(__a" + k + ".ULong# | __epl.ULong#) & ") + "__e" + k + ".ULong# & __m#";
+            string Word(string text, int w) => text.Replace("#", w == 0 ? "0" : "1");
+            if (events.Count != 0) W(writer, "var __x = " + string.Join(" || ", events.Select(static e => "chunk.Has(ref " + e.Name + "EventHandle)")) + ";");
+            var wanted = Enumerable.Range(0, kinds.Count).Select(k => "(" + Wants(k) + ")").ToList();
             for (var w = 0; w < 2; w++)
-                W(writer, "var __w" + w + " = (" + string.Join(" | ", wanted).Replace("#", w.ToString()) + ") & __m" + w + ";");
-            W(writer, "if (!__packed && (__w0 | __w1) == 0) return;");
+                W(writer, "var __w" + w + " = " + (wanted.Count == 0 ? "0ul" : Word(string.Join(" | ", wanted), w)) + ";");
+            W(writer, "if (!__packed && (__w0 | __w1) == 0" + (events.Count == 0 ? "" : " && !__x") + ") return;");
             W(writer, "if (__packed && Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) __pk.Walk();");
             W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
             var walked = new List<string>();
-            for (var k = 0; k < kinds.Count; k++) walked.Add("__has" + k + (Packs(kinds[k].Decl) ? " && !__pk.Packs(__kid" + k + ")" : ""));
-            var users = new List<string> { "__packed && (" + string.Join(" || ", walked) + ")" };
+            for (var k = 0; k < kinds.Count; k++)
+                if (kinds[k].Spans || kinds[k].Fires) walked.Add("__has" + k + (Packs(kinds[k].Decl) && kinds[k].Decl.Accepts != 2 ? " && !__pk.Packs(__kid" + k + ")" : ""));
+            var users = new List<string>();
+            if (events.Count != 0) users.Add("__x");
+            if (walked.Count != 0) users.Add("__packed && (" + string.Join(" || ", walked) + ")");
             for (var k = 0; k < kinds.Count; k++)
             {
-                if (!kinds[k].Pulses) users.Add("__l" + k);
-                W(writer, "var __l" + k + " = " + (kinds[k].Pulses
-                    ? Either("__a" + k + ".ULong0 & __e" + k + ".ULong0 & __m0", "__a" + k + ".ULong1 & __e" + k + ".ULong1 & __m1")
-                    : Either("(__a" + k + ".ULong0 | __epl.ULong0) & __e" + k + ".ULong0 & __m0 & ~__p0", "(__a" + k + ".ULong1 | __epl.ULong1) & __e" + k + ".ULong1 & __m1 & ~__p1")) + ";");
+                var spans = kinds[k].Spans;
+                if (spans) users.Add("__l" + k);
+                W(writer, "var __l" + k + " = " + Either(Word(Wants(k) + (spans ? " & ~__p#" : ""), 0), Word(Wants(k) + (spans ? " & ~__p#" : ""), 1)) + ";");
             }
-            W(writer, "var __playbacks = " + string.Join(" || ", users) + " ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;");
-            if (users.Count > 1) W(writer, "var __copy = stackalloc global::Tl.Playback[256];");
+            W(writer, "var __playbacks = " + (users.Count == 0 ? "false" : string.Join(" || ", users)) + " ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;");
+            if (events.Count != 0 || kinds.Any(static k => k.Spans)) W(writer, "var __copy = stackalloc global::Tl.Playback[256];");
+            if (events.Count != 0) W(writer, "if (__x) Events(chunk, __playbacks, __copy, __packed ? __pk.Heard(Ear, Forward) : new " + V128 + "(~0ul, ~0ul));");
             for (var c = 0; c < shape.Columns.Count; c++)
             {
                 if (!shape.UsedColumns[c]) continue;
@@ -133,12 +142,17 @@ namespace Tl.Gen.Unity
             }
             for (var k = 0; k < kinds.Count; k++)
             {
-                if (!kinds[k].Pulses || columns[k].Count == 0) continue;
+                if (!kinds[k].Fires || columns[k].Count == 0) continue;
                 W(writer, "if (__l" + k + " && (" + string.Join(" || ", columns[k].ConvertAll(static c => "__c" + c + " == null")) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
             }
             for (var k = 0; k < kinds.Count; k++)
             {
-                if (kinds[k].Pulses)
+                if (!kinds[k].Spans && !kinds[k].Fires)
+                {
+                    W(writer, "if (__l" + k + Ready(columns[k]) + ") Kind_" + k + "(chunk" + ColumnArgs(shape, false) + ");");
+                    continue;
+                }
+                if (kinds[k].Fires)
                 {
                     W(writer, "if (!(__packed && __has" + k + " && Packed_" + k + "(in chunk, ref __pk, __playbacks, __kid" + k + ", " + Bits("__e" + k, "__p0", "__p1") + ", __a" + k + ", __l" + k + ")) && __l" + k + Ready(columns[k]) + ") Kind_" + k + "(chunk, " + PulseArgs(kinds[k].Decl, "default", "null") + ColumnArgs(shape, false) + ");");
                     continue;
@@ -148,7 +162,7 @@ namespace Tl.Gen.Unity
                 W(writer, "if (__packed)");
                 W(writer, "{");
                 foreach (var i in run)
-                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __copy, __kid" + i + ", " + Bits("__e" + i, "(__a" + i + ".ULong0 | __epl.ULong0) & __p0", "(__a" + i + ".ULong1 | __epl.ULong1) & __p1") + ", __a" + i + ");");
+                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __copy, __kid" + i + ", " + Bits("__e" + i, "__p0", "__p1") + ", __a" + i + ", __epl);");
                 W(writer, "}");
                 if (at >= 0)
                 {
@@ -179,12 +193,13 @@ namespace Tl.Gen.Unity
 
         const string HitCount = "global::Unity.Mathematics.math.countbits(__hits.ULong0) + global::Unity.Mathematics.math.countbits(__hits.ULong1)";
 
-        static void EmitPackedKind(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
+        static void EmitPackedKind(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, UnityKindInfo info, int ordinal)
         {
             var kind = info.Decl;
-            var columns = ApplyColumnIndices(shape, kind.ApplyParams);
+            if (!info.Spans && !info.Fires) return;
+            var columns = info.Fires ? ApplyColumnIndices(shape, kind.ApplyParams) : OwnColumns(model, shape, assignment, kind);
             EmitApply(writer, shape, kind, ordinal, columns);
-            if (info.Pulses)
+            if (info.Fires)
             {
                 EmitPulseWalk(writer, shape, kind, ordinal);
                 EmitPackedPulses(writer, model, shape, kind, ordinal, columns);
@@ -192,44 +207,86 @@ namespace Tl.Gen.Unity
             else EmitPackedSpans(writer, model, shape, info, ordinal, columns);
         }
 
+        static void EmitWalk(StringBuilder writer, UnitySystemModel model, Shape shape, int ordinal, List<int> columns, string rows)
+        {
+            EmitColumns(writer, model, shape, columns);
+            W(writer, "var __skip = Skip;");
+            W(writer, "Skip = new " + V128 + "(~" + rows + "0, ~" + rows + "1);");
+            W(writer, "Kind_" + ordinal + "(chunk, __playbacks, __copy" + OwnColumns(shape, columns) + ");");
+            W(writer, "Skip = __skip;");
+        }
+
         static void EmitPackedSpans(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal, List<int> columns)
         {
             var kind = info.Decl;
             W(writer, SkipInit);
-            W(writer, "void Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, " + V128 + " __rows, " + V128 + " __active)");
+            W(writer, "void Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, " + V128 + " __rows, " + V128 + " __active, " + V128 + " __epl)");
             W(writer, "{");
-            W(writer, "if ((__rows.ULong0 | __rows.ULong1) == 0" + (columns.Count == 0 ? "" : " || !" + Present(model, shape, columns)) + ") return;");
-            if (Packs(kind))
+            W(writer, "ulong __r0 = __rows.ULong0, __r1 = __rows.ULong1;");
+            W(writer, "if ((__r0 | __r1) == 0" + (columns.Count == 0 ? "" : " || !" + Present(model, shape, columns)) + ") return;");
+            if (!Packs(kind))
             {
-                W(writer, "if (!__pk.Packs(__kid))");
-                W(writer, "{");
-            }
-            EmitColumns(writer, model, shape, columns);
-            W(writer, "var __skip = Skip;");
-            W(writer, "Skip = new " + V128 + "(~__rows.ULong0, ~__rows.ULong1);");
-            W(writer, "Kind_" + ordinal + "(chunk, __playbacks, __copy" + OwnColumns(shape, columns) + ");");
-            W(writer, "Skip = __skip;");
-            if (Packs(kind))
-            {
-                W(writer, "return;");
+                EmitWalk(writer, model, shape, ordinal, columns, "__r");
                 W(writer, "}");
-                W(writer, "var __hits = __pk.Hits(__kid, __rows);");
-                W(writer, "var __hit = " + HitCount + ";");
-                W(writer, "if (__hit != 0)");
+                return;
+            }
+            W(writer, "if (!__pk.Packs(__kid))");
+            W(writer, "{");
+            EmitWalk(writer, model, shape, ordinal, columns, "__r");
+            W(writer, "return;");
+            W(writer, "}");
+            if (kind.Accepts == 2)
+            {
+                W(writer, "ulong __t0 = 0, __t1 = 0;");
+                W(writer, "var __entries = chunk.GetBufferAccessorRO(ref " + info.Name + "EntryHandle);");
+                W(writer, "for (var __b = __r0 & __active.ULong0; __b != 0; __b &= __b - 1) if (__entries[" + Tzcnt + "__b)].Length != 0) __t0 |= __b & (0ul - __b);");
+                W(writer, "for (var __b = __r1 & __active.ULong1; __b != 0; __b &= __b - 1) if (__entries[64 + " + Tzcnt + "__b)].Length != 0) __t1 |= __b & (0ul - __b);");
+                W(writer, "if ((__t0 | __t1) != 0)");
+                W(writer, "{");
+                EmitWalk(writer, model, shape, ordinal, columns, "__t");
+                W(writer, "__r0 &= ~__t0;");
+                W(writer, "__r1 &= ~__t1;");
+                W(writer, "}");
+            }
+            W(writer, "var __live = new " + V128 + "(__r0 & (__active.ULong0 | __epl.ULong0), __r1 & (__active.ULong1 | __epl.ULong1));");
+            W(writer, "var __hits = __pk.Hits(__kid, __live);");
+            W(writer, "var __hit = " + HitCount + ";");
+            W(writer, "if (__hit != 0)");
+            W(writer, "{");
+            EmitColumns(writer, model, shape, columns);
+            W(writer, "var __values = stackalloc " + kind.ValueTypeName + "[128];");
+            EmitRead(writer, kind);
+            W(writer, "Apply_" + ordinal + "(__values, __hits, __hit, chunk.Count" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
+            W(writer, "}");
+            W(writer, "var __listed = __pk.Listed(__kid, __live, __hits);");
+            W(writer, "var __z0 = (__listed.ULong0 ^ __active.ULong0) & __live.ULong0;");
+            W(writer, "var __z1 = (__listed.ULong1 ^ __active.ULong1) & __live.ULong1;");
+            W(writer, "if ((__z0 | __z1) != 0)");
+            W(writer, "{");
+            W(writer, "var __mask = chunk.GetEnabledMask(ref " + info.Name + "ActiveHandle);");
+            W(writer, "for (; __z0 != 0; __z0 &= __z0 - 1) { var __b = " + Tzcnt + "__z0); __mask[__b] = (__listed.ULong0 >> __b & 1) != 0; }");
+            W(writer, "for (; __z1 != 0; __z1 &= __z1 - 1) { var __b = " + Tzcnt + "__z1); __mask[64 + __b] = (__listed.ULong1 >> __b & 1) != 0; }");
+            W(writer, "}");
+            if (kind.IdleParams is not null)
+            {
+                W(writer, "__r0 &= ~__listed.ULong0;");
+                W(writer, "__r1 &= ~__listed.ULong1;");
+                W(writer, "if ((__r0 | __r1) != 0)");
                 W(writer, "{");
                 EmitColumns(writer, model, shape, columns);
-                W(writer, "var __values = stackalloc " + kind.ValueTypeName + "[128];");
-                EmitRead(writer, kind);
-                W(writer, "Apply_" + ordinal + "(__values, __hits, __hit, chunk.Count" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
+                W(writer, "Idle_" + ordinal + "(__r0, __r1" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
                 W(writer, "}");
-                W(writer, "var __listed = __pk.Listed(__kid, __rows, __hits);");
-                W(writer, "var __z0 = (__listed.ULong0 ^ __active.ULong0) & __rows.ULong0;");
-                W(writer, "var __z1 = (__listed.ULong1 ^ __active.ULong1) & __rows.ULong1;");
-                W(writer, "if ((__z0 | __z1) == 0) return;");
-                W(writer, "var __mask = chunk.GetEnabledMask(ref " + info.Name + "ActiveHandle);");
-                W(writer, "for (; __z0 != 0; __z0 &= __z0 - 1) { var __b = " + Tzcnt + "__z0); __mask[__b] = (__listed.ULong0 >> __b & 1) != 0; }");
-                W(writer, "for (; __z1 != 0; __z1 &= __z1 - 1) { var __b = " + Tzcnt + "__z1); __mask[64 + __b] = (__listed.ULong1 >> __b & 1) != 0; }");
             }
+            W(writer, "}");
+            if (kind.IdleParams is null) return;
+            W(writer, (BindsContext(shape, kind.IdleParams) ? "" : "static ") + "void Idle_" + ordinal + "(ulong __r0, ulong __r1" + ColumnParams(shape, columns, true) + ")");
+            W(writer, "{");
+            W(writer, "for (var __w = 0; __w < 2; __w++)");
+            W(writer, "for (var __b = __w == 0 ? __r0 : __r1; __b != 0; __b &= __b - 1)");
+            W(writer, "{");
+            W(writer, "var __row = (__w << 6) + " + Tzcnt + "__b);");
+            W(writer, kind.TypeName + ".Idle(" + CallArgs(shape, kind.IdleParams, "", "__row", "") + ");");
+            W(writer, "}");
             W(writer, "}");
         }
 
@@ -321,7 +378,7 @@ namespace Tl.Gen.Unity
             var tail = ApplyTail(shape, kind);
             var apply = kind.TypeName + ".Apply(in __t[__row]" + tail + ");";
             W(writer, SkipInit);
-            W(writer, "static void Apply_" + ordinal + "([NoAlias] " + kind.ValueTypeName + "* __t, " + V128 + " __hits, int __hit, int __count" + ColumnParams(shape, columns, true) + ")");
+            W(writer, (BindsContext(shape, kind.ApplyParams) ? "" : "static ") + "void Apply_" + ordinal + "([NoAlias] " + kind.ValueTypeName + "* __t, " + V128 + " __hits, int __hit, int __count" + ColumnParams(shape, columns, true) + ")");
             W(writer, "{");
             if (kind.Lanes is { } lanes)
             {

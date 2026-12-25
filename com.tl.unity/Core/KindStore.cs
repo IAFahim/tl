@@ -252,6 +252,17 @@ public sealed unsafe partial class KindStore : IDisposable
             var half = (nuint)b.Rows * (nuint)b.Stride;
             data = (byte*)Zeroed(half * (b.Split ? 2u : 1u));
             b.Fill(data, ref fill);
+            var mixed = b.Mixed();
+            for (var pass = 0; mixed != 0 && pass < 2; pass++)
+            {
+                for (var kinds = mixed; kinds != 0; kinds &= kinds - 1)
+                {
+                    ref var parts = ref views[Tz(kinds)].Parts;
+                    if (pass == 0) parts.Start = Zeroed<int>(2 * _score.Cells + 1);
+                    else parts.Data = (byte*)Zeroed((nuint)parts.Start[parts.Cells] * (nuint)parts.Stride);
+                }
+                b.Part(ref fill);
+            }
             for (var r = 0; b.Split && r < b.Rows; r++) *(uint*)(data + half + (nuint)r * (nuint)b.Stride) = *(uint*)(data + (nuint)r * (nuint)b.Stride);
             for (var kinds = b.Kinds; kinds != 0; kinds &= kinds - 1)
             {
@@ -264,7 +275,11 @@ public sealed unsafe partial class KindStore : IDisposable
             data = null;
             _valuesEpoch++;
         }
-        finally { Free4(row, data); }
+        finally
+        {
+            for (var k = 0; data != null && k < 64; k++) views[k].Parts.Free();
+            Free4(row, data);
+        }
     }
 
     public long SpanValueBytes(int kind) => (uint)kind < (uint)_kindCount && _values[kind].Data != null ? _values[kind].Bytes : 0;

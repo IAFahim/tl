@@ -54,7 +54,7 @@ namespace InventoryDemo.Tests
                     var playbacks = entities.GetBuffer<Playback>(backpack);
                     if (playbacks.Length == 0 || playbacks[0].Timeline == 0)
                         continue;
-                    last = playbacks[0].Tick;
+                    last = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
                     var bag = entities.GetComponentData<Bag>(backpack);
                     if (coinAt < 0 && bag.Coin == 10)
                         coinAt = last;

@@ -44,7 +44,7 @@ namespace ForceDemo.Tests
             yield return Speed(entities, entity, v => speedBefore = v);
             var id = entities.GetBuffer<TlTimelineSet>(entity)[0].Id;
             var content = entities.GetBuffer<TlTimelineSet>(entity)[0].Blob.Value.Content;
-            var tickBefore = entities.GetBuffer<Playback>(entity)[0].Tick;
+            var tickBefore = TimelineTicks.Dense(entities).TickAt(entities.GetBuffer<Playback>(entity, true), 0);
 
             var serialized = new SerializedObject(clip.asset);
             serialized.FindProperty("Data.Strength").floatValue = 12f;
@@ -63,7 +63,7 @@ namespace ForceDemo.Tests
                 }
             }
             var registered = entities.GetBuffer<TlTimelineSet>(entity)[0];
-            var tickAfter = entities.GetBuffer<Playback>(entity)[0].Tick;
+            var tickAfter = TimelineTicks.Dense(entities).TickAt(entities.GetBuffer<Playback>(entity, true), 0);
             var speedAfter = 0f;
             yield return Speed(entities, entity, v => speedAfter = v);
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "ForceDemo live edit latency={0:0.000}s id={1}->{2} tick={3}->{4} speed={5:0.00}->{6:0.00}", latency, id, registered.Id, tickBefore, tickAfter, speedBefore, speedAfter));

@@ -93,14 +93,14 @@ namespace KindPureDispatch
     [DisableAutoCreation]
     public partial struct StandaloneDamageSystem : ISystem
     {
-        TimelineJobs.ApplyDamage _jobs;
+        public TimelineJobs.ApplyDamage Jobs;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
-            _jobs = TimelineJobs.ApplyDamage.Create(ref state);
+            Jobs = TimelineJobs.ApplyDamage.Create(ref state);
         }
 
         [BurstCompile]
@@ -108,7 +108,7 @@ namespace KindPureDispatch
         {
             var library = SystemAPI.GetSingleton<TimelineLibrary>();
             var step = SystemAPI.GetSingleton<TimelineStep>();
-            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
+            state.Dependency = Jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
         }
     }
 
@@ -139,6 +139,7 @@ namespace KindPureDispatch
             _dispatch = _world.CreateSystem<DispatchSystem>();
             _standaloneDamage = _world.CreateSystem<StandaloneDamageSystem>();
             _world.Unmanaged.GetUnsafeSystemRef<DispatchSystem>(_dispatch).Jobs.DenseEnabled = dense;
+            _world.Unmanaged.GetUnsafeSystemRef<StandaloneDamageSystem>(_standaloneDamage).Jobs.DenseEnabled = dense;
             Row = SpawnRow();
         }
 

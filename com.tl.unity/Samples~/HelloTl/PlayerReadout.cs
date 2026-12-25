@@ -28,9 +28,11 @@ public sealed class PlayerReadout : MonoBehaviour
         var player = _player.GetSingletonEntity();
         var x = manager.GetComponentData<LocalTransform>(player).Position.x;
         var tick = -1;
-        foreach (var playback in manager.GetBuffer<Playback>(player, true))
-            if (playback.Timeline != 0)
-                tick = playback.Tick;
+        var dense = TimelineTicks.Dense(manager);
+        var playbacks = manager.GetBuffer<Playback>(player, true);
+        for (var i = 0; i < playbacks.Length; i++)
+            if (playbacks[i].Timeline != 0)
+                tick = dense.TickAt(playbacks, i);
         _started |= tick >= 0;
         _text = tick >= 0 ? "player x = " + x + "   timeline tick " + tick : _started ? "player x = " + x + "   (timeline finished)" : "player x = " + x + "   (starting)";
         if (x != _last)

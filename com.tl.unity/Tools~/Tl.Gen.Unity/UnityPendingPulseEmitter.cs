@@ -1,5 +1,6 @@
 using System.Text;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
@@ -31,7 +32,7 @@ namespace Tl.Gen.Unity
                 foreach (var kind in kinds)
                 {
                     if (!kind.Pulses) continue;
-                    var feeders = kind.Foreign ? FeedersOf(assignment, kind.Key) : FeedersOf(assignment, kind.Decl);
+                    var feeders = FeedersOf(assignment, kind.Decl);
                     if (!feeders.Any(item => item.feeder.Trigger != FeederTrigger.Span)) continue;
                     var name = "TlPendingPulseJob_" + id + "_" + calls.Count;
                     calls.Add("global::" + ns + "." + name + ".Run(manager, index, kinds, parameters);");

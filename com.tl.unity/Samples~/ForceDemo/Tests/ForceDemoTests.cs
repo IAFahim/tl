@@ -82,8 +82,9 @@ namespace ForceDemo.Tests
                     if (playbacks.Length == 0 || playbacks[0].Timeline == 0)
                         continue;
                     var playback = playbacks[0];
+                    var tick = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
                     var x = entities.GetComponentData<LocalTransform>(entity).Position.x;
-                    var gap = playback.Timeline == push && playback.Tick >= 165 && playback.Tick <= 178;
+                    var gap = playback.Timeline == push && tick >= 165 && tick <= 178;
                     if (gap && !inGap)
                     {
                         laps++;
@@ -102,7 +103,7 @@ namespace ForceDemo.Tests
                         }
                     }
                     inGap = gap;
-                    if (playback.Timeline == back && playback.Tick >= 125 && playback.Tick <= 175 && !float.IsNaN(pushedX) && float.IsNaN(backX))
+                    if (playback.Timeline == back && tick >= 125 && tick <= 175 && !float.IsNaN(pushedX) && float.IsNaN(backX))
                         backX = x;
                 }
                 var line = string.Format(CultureInfo.InvariantCulture, "TL-DEMO force x={0:0.0000} back={1:0.0000} expected={2:0.0000} warnings={3} errors={4} picture={5} pictureError={6:0.0000} cameraLag={7:0.000} pictureLap={8} shot={9}",

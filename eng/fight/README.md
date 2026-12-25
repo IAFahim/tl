@@ -8,11 +8,11 @@ Plays the fight of tl's [`benchmarks/Fight`](https://github.com/IAFahim/tl/tree/
 
 | Route | What runs | Who uses it |
 |---|---|---|
-| `automatic` | `TlKindSystem`, the system tl generates for kinds with no system of their own | the default for a library |
+| `automatic` | `TlKindSystem`, the system tl generates for kinds with no system of their own, with packed rows | the default for a library |
 | `fused` | `TimelineJobs.Fused` with packed rows, for `[TimelineSystem]` structs | a game that writes its own systems |
 | `fused-exact` | the same with `DenseEnabled = false`, so every row takes the exact path | shows what packing gains |
 
-`fused` refuses a kind with `Idle`, a kind that takes both spans and pulses, and events. Its version of the fight has the same moves without those three.
+The version of the fight that `fused` plays has the same moves without `Idle`, without a kind that takes both spans and pulses, and without events, because `TimelineJobs.Fused` could not take those three before December 2026.
 
 ## PC
 
@@ -28,7 +28,7 @@ bash eng/fight/prepare.sh ../tl "$project"
 grep FIGHT fight-pc.txt
 ```
 
-`BuildFight.Windows` needs Unity's IL2CPP Windows module. Without it use `BuildFight.WindowsCoreClr`, which builds `Builds/WindowsCoreClr/Fight.exe`, a CoreCLR player, and `BuildFight.Linux` one for Linux. `prepare.sh ... --lean` gives the kinds of the automatic route an entry buffer of 1 (`KindCapacity`) in place of the generated 6 to 10, which puts more fighters in a chunk.
+`BuildFight.Windows` needs Unity's IL2CPP Windows module. Without it use `BuildFight.WindowsCoreClr`, which builds `Builds/WindowsCoreClr/Fight.exe`, a CoreCLR player, and `BuildFight.Linux` one for Linux. `prepare.sh ... --lean` gives the kinds of the automatic route an entry buffer of 1 (`KindCapacity`) in place of the generated ones: 10 for `Harm`, none for the others.
 
 ## Android phone
 
@@ -93,3 +93,22 @@ python3 ../tl/benchmarks/report/player.py pc fight-pc.txt <full tl commit of com
 ```
 
 Use `phone` in place of `pc` for a phone log, and `tracks` with all the logs of `modes=tracks` for `unity-tracks.json`. `--net` adds the same fight in .NET on the same machine, from the files that `measure --json` of `benchmarks/Fight` wrote.
+
+## Before and after a change
+
+`arms.sh` measures two commits of `com.tl.unity` and .NET, one after the other on the same machine:
+
+```bash
+bash eng/fight/arms.sh prepare artifacts/fight-files <commit to compare with>
+bash eng/fight/arms.sh measure artifacts/fight-files <commit to compare with>
+```
+
+`prepare` needs a .NET 10 SDK, and `measure` needs the newest Unity 7 and builds a Linux player for each commit. The workflow "fight in a built player" does both: `prepare` on GitHub's machine, `measure` on the project's.
+
+## Without Unity
+
+`check.sh` plays the fight in [`eng/standin`](../standin) and compares every state with .NET. It has no Burst and measures nothing, but it is done in under a minute:
+
+```bash
+bash eng/fight/check.sh
+```

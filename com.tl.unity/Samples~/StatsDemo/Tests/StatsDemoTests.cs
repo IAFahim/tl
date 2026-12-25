@@ -51,7 +51,7 @@ namespace StatsDemo.Tests
                     var playbacks = entities.GetBuffer<Playback>(hero);
                     if (playbacks.Length == 0 || playbacks[0].Timeline == 0)
                         continue;
-                    int tick = playbacks[0].Tick;
+                    int tick = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
                     var health = entities.GetComponentData<Health>(hero);
                     var attack = entities.GetComponentData<Attack>(hero);
                     mostBonus = Mathf.Max(mostBonus, attack.Bonus);

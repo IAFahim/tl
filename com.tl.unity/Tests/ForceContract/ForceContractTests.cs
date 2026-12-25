@@ -46,10 +46,14 @@ namespace Tl.Unity.ForceContract.Tests
 
         [Test]
         public void TheKindCapacityIsComputedWithoutAKindsFile()
-        {
-            var kind = Type.GetType("ForceContract.ForceKindKind" + Assembly);
-            Assert.AreEqual(6, (int)kind.GetField("InlineCapacity").GetValue(null));
-        }
+            => Assert.AreEqual(6, InlineCapacity("ForceHitKind"));
+
+        [Test]
+        public void AKindThatReadsReadyValuesKeepsNoEntriesInItsChunk()
+            => Assert.AreEqual(0, InlineCapacity("ForceKind"));
+
+        static int InlineCapacity(string kind)
+            => (int)Type.GetType("ForceContract." + kind + "Kind" + Assembly).GetField("InlineCapacity").GetValue(null);
 
         [Test]
         public void TheApplySystemIsAnUnmanagedSystemAfterTheTimelineGroup()
