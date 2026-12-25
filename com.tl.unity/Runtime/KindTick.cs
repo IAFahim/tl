@@ -694,7 +694,7 @@ namespace Tl.Unity
                 var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
             }
-            for (var kinds = seat->Reach & Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
+            for (var kinds = seat->Reach & PulseKinds & Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
             {
                 var kind = global::Unity.Mathematics.math.tzcnt(kinds);
                 if (Index.HeldBufferKinds[kind] == 0) continue;
