@@ -313,13 +313,13 @@ internal unsafe struct Reading<TKind, TValue, TDelta, TSum>
         if (fits) sum = known.Sum;
         var start = fits ? known.Ticks : after;
         var whole = until & ~63L;
-        var any = false;
+        var any = start < whole && Compete(start, whole, ref sum);
         if (start < whole)
         {
-            any = Compete(start, whole, ref sum);
             start = whole;
             if (In->Keep && clean && Interlocked.CompareExchange(ref memo->Version, version + 1, version) == version)
             {
+                Thread.MemoryBarrier();
                 memo->Ticks = (int)whole;
                 memo->Sum = sum;
                 if (from != null) *from = after;

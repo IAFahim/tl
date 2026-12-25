@@ -118,7 +118,7 @@ A kind that divides by its total, or throws for some other reason while the tabl
 [BurstCompile(FloatMode = FloatMode.Strict)]
 unsafe struct ReadHealth : IJobParallelFor
 {
-    [NativeDisableUnsafePtrRestriction] public OnDemandReader<FighterRow, Health> Reader;
+    [NativeDisableUnsafePtrRestriction] public OnDemandReader<Fighter, Health> Reader;
     [ReadOnly] public NativeArray<int> Visible;
     [WriteOnly] public NativeArray<Health> Values;
 
@@ -129,7 +129,7 @@ table.Tick();
 new ReadHealth { Reader = table.Reader<Health>(), Visible = visible, Values = values }.Schedule(visible.Length, 64).Complete();
 ```
 
-Any number of jobs may hold readers of one table, also for the same entities. With `FloatMode.Strict` the values are the same bits as in .NET.
+Any number of jobs may hold readers of one table, also for the same entities. With `FloatMode.Strict` the values are the same bits as in .NET, as long as your kinds only add, subtract, multiply, divide and take square roots. `MathF.Sin` or `MathF.Pow` in a kind can round differently in Burst.
 
 ## Set it up
 
@@ -163,10 +163,11 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 - Starting and stopping something costs more than on a `PlaybackTable` too.
 - Going back is where it wins. `Rewind` costs only the entities that changed in the ticks it goes back over, before you read anything. Reading every value afterwards can turn that around in a large world.
 - In Unity, one Burst job reads 1.4 to 2.6 times as fast as the same C# without Burst. Reading every entity in jobs on 12 threads is 4 to 7 times as fast again. The [table](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand#results) is in tl.unity.
+- A read that goes over hundreds of timelines chained with `Next` in one go is slow: 0.2 ms for 900 of them, 2 ms for 3,000. A chain that comes back to its start is not affected.
 - Going back further costs memory only for the entities that changed, and far less than one `PlaybackTable.Save` image for each tick.
 
 `dotnet run -c Release --project extensions/Tl.OnDemand.Bench -- --rows 10000 --active 40` measures it on your machine; `--arm rewind --rewind 1000` measures going back a long way.
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 81 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 82 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.

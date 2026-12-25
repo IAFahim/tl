@@ -409,6 +409,47 @@ public sealed unsafe class OnDemandTests
     }
 
     [Fact]
+    public void ManyThreadsThatReadOneEntityNeverSeeAHalfWrittenNote()
+    {
+        const int Threads = 6, Entities = 8, Reads = 2;
+        using var world = new TimelineWorld(Libraries.Of(
+            Libraries.Line(20, true, null, (0, 10, new OrbitClip { Speed = 1, Priority = 1 })),
+            Libraries.Line(30, true, null, (0, 30, new OrbitClip { Speed = 3, Priority = 0 }))));
+        using var shared = new OnDemandTable<OreView>(world, Entities);
+        using var alone = new OnDemandTable<OreView>(world, Entities);
+        for (var e = 0; e < Entities; e++)
+            foreach (var table in new[] { shared, alone })
+            {
+                table[e].Start(1, (ushort)e);
+                table[e].Start(2, (ushort)(3 * e));
+            }
+        var expected = new double[Entities];
+        var wrong = 0;
+        using var ready = new Barrier(Threads, _ =>
+        {
+            for (var i = 0; i < 67; i++)
+            {
+                shared.Tick();
+                alone.Tick();
+            }
+            for (var e = 0; e < Entities; e++) expected[e] = alone.Read<Orbit>(e).Angle;
+        });
+        var threads = Enumerable.Range(0, Threads).Select(_ => new Thread(() =>
+        {
+            for (var round = 0; round < 10_000; round++)
+            {
+                ready.SignalAndWait();
+                var reader = shared.Reader<Orbit>();
+                for (var i = 0; i < Entities * Reads; i++)
+                    if (!reader[i % Entities].Angle.Equals(expected[i % Entities])) Interlocked.Increment(ref wrong);
+            }
+        })).ToArray();
+        foreach (var thread in threads) thread.Start();
+        foreach (var thread in threads) thread.Join();
+        Assert.Equal(0, wrong);
+    }
+
+    [Fact]
     public void NoGeneratedKindHasTwoMethodsThatLookTheSameToIl2Cpp()
     {
         const BindingFlags all = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;

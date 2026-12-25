@@ -32,7 +32,7 @@ BUGS = [
     ("Plan.cs", "2 * level[value] + (plan->FirstWins ? 1 - kind : kind)", "2 * level[value] + (plan->FirstWins ? kind : 1 - kind)"),
     ("Plan.cs", "(n + 1 < end ? _runs[n + 1].Start : duration) - 1 - run.Start", "(n + 1 < end ? _runs[n + 1].Start : duration) - run.Start"),
     ("Elapsed.cs", "var whole = until & ~63L;", "var whole = until;"),
-    ("Elapsed.cs", "var any = false;\n        if (start < whole)", "var any = true;\n        if (start < whole)"),
+    ("Elapsed.cs", "var any = start < whole && Compete(", "var any = start >= whole || Compete("),
     ("OnDemandTable.cs", " && DueOf(entity, At(entity)) is not 0 and var due && At(entity)->Anchor + due - 1 <= Now", ""),
     ("OnDemandTable.cs", "            Undo(ref frame, used);\n", ""),
     ("OnDemandTable.cs", "        head->Written = false;\n        Trim(head);", "        Trim(head);"),
@@ -86,6 +86,7 @@ BUGS = [
     ("Elapsed.cs", "pieces.First == 0 ? pieces.Items", "true ? pieces.Items"),
     ("Elapsed.cs", "(pieces.First, pieces.Count) = (first, pieces.Before);", "(pieces.First, pieces.Count) = (first, 0);"),
     ("OnDemandReader.cs", "(uint)entity < (uint)_view.Entities ? ", "entity < _view.Entities ? "),
+    ("Elapsed.cs", "fits &= clean && known.Ticks <= until;", "fits &= known.Ticks <= until;"),
 ]
 
 
