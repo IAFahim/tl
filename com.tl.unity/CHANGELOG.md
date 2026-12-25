@@ -14,6 +14,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 - `studio-demos.json`: what each of the nine demo scenes shows, what to try, and links to its pictures and clips. Made for the demo cards of IAFahim/studio#31. IAFahim/tl.unity#100.
 
 ### Fixed
+- Two generated job sets that a game schedules side by side, from the same handle, no longer share one counter for the end of their pulse jobs. Each kind has its own. Systems that pass their dependencies on, as the docs show, were never affected.
 - One step back undoes exactly what the last step played, tick zero included: seven steps up and six back leave sums and one-shots as they were after one. The first step after a turn plays the tick a playback stands on once more, the other way, and stays there. Before, a one-shot at tick zero stayed applied, and a per-tick sum came back one tick short. Games that never turn time around play exactly as before.
 - A packed kind no longer throws `InvalidOperationException` on ARM64 when some, but not all, rows of a chunk are hit in a tick.
 - A library that was baked before a clip, track or marker struct was edited is refused with the name of the struct. Before, it played with wrong values. Unity does not import a SubScene again for such an edit by itself: select the SubScene, then **Assets > Reimport**.

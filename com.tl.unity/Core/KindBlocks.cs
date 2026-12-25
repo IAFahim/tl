@@ -640,7 +640,7 @@ internal unsafe struct KindBlocks
                         if (Redue(host, (w << 6) + Tz(bits), step)) todo |= bits & 0ul - bits;
                 }
                 else if (c->Finite != 0) todo |= PackKernels.Equal(c->Due, to) & c->Finite & packed;
-                todo |= d->Fixed & packed;
+                if (c->Near != 0) todo |= d->Fixed & packed;
             }
             if (todo == 0) continue;
             if (packed != 0 && c->Cells == null) Restore(host, w);
