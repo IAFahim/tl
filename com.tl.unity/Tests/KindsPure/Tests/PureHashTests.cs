@@ -132,6 +132,7 @@ namespace KindPure
             var ran = 0;
             for (var i = 0; i < 1000; i++)
             {
+                game.LetWorkersFinish();
                 game.TickHandle.Update(game.World.Unmanaged);
                 if (!game.StepsOnThisThread) continue;
                 game.MovementHandle.Update(game.World.Unmanaged);
