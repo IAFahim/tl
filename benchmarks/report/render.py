@@ -211,7 +211,7 @@ def track_table(results, change, first):
     for kind, cells in found.items():
         row = cells[last]
         rows.append([TRACKS[kind], number(row["playing"], 1)] + [signed(cells[shape]["gainNs"], 1) if clear(cells[shape]) else "noise" for shape in shapes] + [
-            number(abs(row["gainNs"]) / row["playing"], 1) if clear(row) else "",
+            signed(row["gainNs"] / row["playing"], 1) if clear(row) else "",
             signed((row["libraryBytes"] - row["libraryBytesBefore"]) / 1024, 1),
             signed((row["once"] - row["onceBefore"]) / 1024),
             signed((row["each"] - row["eachBefore"]) / row["fighters"]),

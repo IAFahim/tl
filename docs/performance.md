@@ -92,40 +92,40 @@ Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .
 
 ### What one more track costs
 
-An attack holds several tracks. This is what happens to a step when every timeline that has a track of one kind gets a second one. The copy runs the same code and changes nothing in the fight: it moves by nothing, pays nothing, or says what the first one says. Both libraries take turns in one process, and the fighters do exactly the same in both. These two tables are from a desktop PC, on which a step takes less than half as long as on the cloud machine of the tables above. *Noise* means that the difference is no larger than what the fight differs from itself, or that not all runs agree on its direction.
+An attack holds several tracks. This is what happens to a step when every timeline that has a track of one kind gets a second one. The copy runs the same code, but it moves by nothing, pays nothing, or says what the first one says, so the fighters do exactly the same. Only a second sound or animation is also heard or asked for twice. Both libraries take turns in one process. These two tables are from a desktop PC, which is faster than the cloud machine of the tables above, so don't compare the two. *Noise* means that the difference is no larger than what the fight differs from itself, or that not all runs agree on its direction.
 
 <!-- measured: fight-tracks. Written by benchmarks/report/render.py, don't edit -->
 | One more track of | Such tracks playing on a fighter, battle | arena, ns per fighter | horde, ns per fighter | battle, ns per fighter | One such track that plays, battle, ns | Library file, KB | Shared tables, KB | Per fighter, battle, bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Animation: asks for a clip when it starts and when it ends | 1.9 | +5.0 | +5.3 | +2.4 | 1.3 | +64.1 | +304 | +72 |
+| Animation: asks for a clip when it starts and when it ends | 1.9 | +5.0 | +5.3 | +2.4 | +1.3 | +64.1 | +304 | +72 |
 | Root motion: a curve that adds up on every tick | 0.7 | noise | noise | noise |  | +36.2 | +803 | 0 |
 | Impulse: one push when it starts | 0.6 | noise | noise | noise |  | +6.8 | +19 | +9 |
 | Blow: the strike that counts on every tick | 0.3 | noise | noise | noise |  | +16.5 | +56 | 0 |
-| Input window: an event on every tick | 0.2 | noise | noise | +0.6 | 2.8 | +5.9 | +19 | 0 |
+| Input window: an event on every tick | 0.2 | noise | noise | +0.6 | +2.8 | +5.9 | +19 | 0 |
 | Guard: flags on every tick | 1.8 | noise | noise | noise |  | +72.5 | +511 | 0 |
 | Damage over time: a number on some ticks | 0.5 | noise | noise | noise |  | +1.6 | +52 | 0 |
 | Buff: a change when it starts and when it ends | 0.2 | noise | noise | noise |  | +9.2 | +44 | +3 |
 | Cost: one payment when it starts | 0.6 | noise | noise | noise |  | +9.4 | +28 | +4 |
 | Sound: one event when it starts | 2.0 | noise | noise | noise |  | +22.3 | +74 | +24 |
-| Glow: a curve that adds up on every tick | 2.3 | +9.6 | +7.4 | +13.9 | 6.1 | +46.5 | +974 | 0 |
+| Glow: a curve that adds up on every tick | 2.3 | +9.6 | +7.4 | +13.9 | +6.1 | +46.5 | +974 | 0 |
 | Footstep: a marker | 0.1 | noise | noise | noise |  | +0.8 | +2 | 0 |
 
 | Leaving out | Such tracks playing on a fighter, battle | arena, ns per fighter | horde, ns per fighter | battle, ns per fighter | One such track that plays, battle, ns | Library file, KB | Shared tables, KB | Per fighter, battle, bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Animation: asks for a clip when it starts and when it ends | 1.9 | -23.0 | -25.3 | -12.8 | 6.9 | -90.0 | -702 | -65 |
-| Sound: one event when it starts | 2.0 | -3.0 | -2.9 | -3.6 | 1.8 | -78.2 | -274 | 0 |
-| Glow: a curve that adds up on every tick | 2.3 | +56.5 | +62.3 | +34.0 | 14.8 | -98.8 | -658 | -8 |
-| Footstep: a marker | 0.1 | -1.6 | noise | -1.0 | 7.6 | -1.0 | -237 | -5 |
+| Animation: asks for a clip when it starts and when it ends | 1.9 | -23.0 | -25.3 | -12.8 | -6.9 | -90.0 | -702 | -65 |
+| Sound: one event when it starts | 2.0 | -3.0 | -2.9 | -3.6 | -1.8 | -78.2 | -274 | 0 |
+| Glow: a curve that adds up on every tick | 2.3 | +56.5 | +62.3 | +34.0 | +14.8 | -98.8 | -658 | -8 |
+| Footstep: a marker | 0.1 | -1.6 | noise | -1.0 | -7.6 | -1.0 | -237 | -5 |
 
 One step of the whole fight, per fighter: arena 163 ns, noise 1.6 ns; horde 149 ns, noise 0.7 ns; battle 135 ns, noise 0.6 ns.
 
 Engine `60f8fdd8`, Desktop PC, AMD Ryzen 5 8500G, Omarchy, .NET 10.0.15, 2026-12-25: `dotnet run --project benchmarks/Fight -c Release -- tracks --shapes arena,horde,battle --steps 600 --runs 3`, the middle of 7 runs
 <!-- /measured -->
 
-- **Most tracks cost next to nothing in time.** What a timeline adds on each tick is worked out once per library, and all fighters read the same tables. A second track of the same kind changes the numbers in the tables, not how often they are read. A track that acts once, such as a cost or an impulse, only counts in that step. Read anything below 1 ns as *at most 1 ns*: two full measurements disagreed there on input windows, guards, sounds and footsteps.
-- **The first track of a kind costs more than the second.** Leaving out all sounds saves about 3 ns per fighter, and a second sound costs nothing that can be measured.
-- **Animation and glow are the two that cost time.** An animation track sends the game a request when its clip starts and when it ends, and each one is handled by itself. Glow is a curve, as root motion is, but a second one costs more than leaving out the first one saves. Why is not worked out yet.
-- **Leaving out glow makes this fight slower.** That is a fault in how kinds share a lookup, not a gain from glow. It is [reported with a fix](https://github.com/IAFahim/tl/pull/785#issuecomment-8041902752). In a trial with that fix, leaving out glow saves about 11 ns per fighter in the horde and 8.5 ns in the battle.
+- **Most tracks cost next to nothing in time.** What a timeline adds on each tick is worked out once per library, and all fighters read the same tables. A second track of the same kind changes the numbers in the tables, not how often they are read. A track that acts once, such as a cost or an impulse, only counts in that step. Read anything below 1 ns as *at most 1 ns*, because the runs differ from each other by that much.
+- **The first track of a kind costs more than the second.** Leaving out all sounds saves about 3 ns per fighter, and what a second sound adds is within the noise.
+- **Animation and glow are the two that cost time.** An animation track sends the game a request when its clip starts and when it ends, and each one is handled by itself. Glow is a curve, as root motion is, but a second glow costs 7 to 14 ns and a second root motion stays within the noise. Why is not worked out yet.
+- **Leaving out glow makes this fight slower.** That is a fault in how kinds share a lookup, not a gain from glow. The + in its row is time lost, not the price of a glow track. It is [reported with a fix](https://github.com/IAFahim/tl/pull/785#issuecomment-8041902752), and in a trial with that fix the fight without glow was the faster one.
 - **The shared tables grow with every track that has a value on every tick**, once per library and not per fighter.
 - Only four kinds can be left out, because no fighter looks at what they do. Without its blows or its guard, this would be another fight.
 

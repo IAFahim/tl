@@ -38,6 +38,8 @@ class PerformancePageTests(unittest.TestCase):
             self.assertEqual(1, len({receipt[field] for name, receipt in OWN.items() if name not in AGAINST_ITSELF}), f"measure everything again: more than one {field}")
         for tables in (THREADED, set(OWN) - THREADED - AGAINST_ITSELF):
             self.assertEqual(1, len({OWN[name]["engine"] for name in tables}), f"measure everything again: more than one engine in {sorted(tables)}")
+        for name in AGAINST_ITSELF:
+            self.assertIn(OWN[name]["engine"], {receipt["engine"] for other, receipt in OWN.items() if other not in AGAINST_ITSELF}, f"measure {name} again: no other table has its engine")
         for name, receipt in RESULTS.items():
             self.assertRegex(receipt["engine"], "^[0-9a-f]{40}$", name)
             for field in ("date", "machine", "os", "command", "rows"):
