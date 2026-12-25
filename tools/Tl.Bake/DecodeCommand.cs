@@ -48,7 +48,11 @@ internal static class DecodeCommand
         }
         Write(Path.Combine(dir, "tl.project.json"), TlJson.ExportProject(entries.Select(e => e.Name + ".json").ToList(), channels, manifest.TickRate));
         Console.WriteLine($"decode: {entries.Count} timelines -> {dir}");
-        if (BinaryPrimitives.ReadUInt32LittleEndian(lib.AsSpan(4)) >= 2) Console.WriteLine("decode: kind settings (project.kinds) are not stored in game.tlib; copy them from the authoring project.");
+        uint U(int at) => BinaryPrimitives.ReadUInt32LittleEndian(lib.AsSpan(at));
+        if (U(4) >= 2 && U(28) != 0) Console.WriteLine("decode: kind settings (project.kinds) are not stored in game.tlib; copy them from the authoring project.");
+        if (U(4) < 3 || U(36) == 0) return 0;
+        using var world = new TimelineWorld(lib);
+        Console.WriteLine($"decode: params ({string.Join(", ", Enumerable.Range(0, world.ParamCount).Select(world.ParamName))}) are not written back; {U((int)U(36) + 8)} chained clip fields hold their default numbers. Copy both from the authoring project.");
         return 0;
     }
 
