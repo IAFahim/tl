@@ -25,11 +25,11 @@ jobs:
         env:
           TL_COMPARE_PLAYER: 1
           TL_COMPARE_WORKERS: 1
-          TL_COMPARE_RUNS: 6
+          TL_COMPARE_RUNS: 5
           TL_COMPARE_REUSE: 1
           TL_COMPARE_ROWS: 10000,50000
           TL_COMPARE_ACTIVE: 4,14,40,100
-          TL_COMPARE_TRIALS: 0 4
+          TL_COMPARE_TRIALS: 0 4 16 20 24
       - uses: actions/upload-artifact@v7
         if: always()
         with:

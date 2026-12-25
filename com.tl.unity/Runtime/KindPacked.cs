@@ -577,6 +577,7 @@ namespace Tl.Unity
                 if (hits.ULong1 != 0) global::Tl.PackKernels.Look((ushort*)Record(ref Line1, kind) + field->Ref[0], table, sizeof(T), hits.ULong1, (byte*)(into + 64), sizeof(T));
                 return;
             }
+            if ((PackTrial.Mode.Data & 16) != 0 && pack.Kind[kind].Bytes == 4 && field->Op == global::Tl.PackOp.Int && field->Size == 4) hits = new v128(Rows0, Rows1);
             if (hits.ULong0 != 0) pack.Read(kind, Record(ref Line0, kind), hits.ULong0, into);
             if (hits.ULong1 != 0) pack.Read(kind, Record(ref Line1, kind), hits.ULong1, into + 64);
         }
