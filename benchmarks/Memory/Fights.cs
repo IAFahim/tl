@@ -7,9 +7,10 @@ namespace MemoryBench;
 static class Scenes
 {
     public const string All = "duel,pack,arena,horde,raid,battle", Quick = "horde";
-    static readonly Library Baked = Library.Bake();
+    static readonly Options Chosen = Options.Of(Environment.GetCommandLineArgs());
+    static readonly Library Baked = Library.Bake(Chosen);
 
-    public static IScene Open(string shape, double edits) => new Fights(Baked, Shape.Of(shape));
+    public static IScene Open(string shape, double edits) => new Fights(Baked, Shape.Of(shape), Chosen);
 }
 
 sealed unsafe class Fights : IScene
@@ -17,10 +18,10 @@ sealed unsafe class Fights : IScene
     readonly FightWorld _fight;
     readonly long[] _at = new long[Phase.Count + 1];
 
-    public Fights(Library library, Shape shape)
+    public Fights(Library library, Shape shape, Options options)
     {
         Name = shape.Name;
-        _fight = new(library, shape, new Options());
+        _fight = new(library, shape, options);
         Columns = [.. _fight.ColumnList.Select(c => new KeptBlock(c.Name, c.At, (long)c.Stride * _fight.Fighters))];
     }
 

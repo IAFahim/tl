@@ -203,6 +203,17 @@ sealed unsafe class FightWorld : IDisposable
     }
 #endif
 
+    public bool SameOrders(FightWorld other)
+    {
+        if (_orders.Count != other._orders.Count) return false;
+        for (var i = 0; i < _orders.Count; i++)
+        {
+            Order mine = _orders.Items[i], its = other._orders.Items[i];
+            if (mine.Fighter != its.Fighter || mine.Value != its.Value || mine.At != its.At || mine.Kind != its.Kind) return false;
+        }
+        return true;
+    }
+
     public ulong Hash()
     {
         var hash = 14695981039346656037ul;

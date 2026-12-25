@@ -69,10 +69,10 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
     {
         var clock = Stopwatch.StartNew();
         while (clock.Elapsed.TotalSeconds < seconds)
-            foreach (var exact in (bool[])[false, true]) Run(shape, exact, 300, null, out _, out _, out _, out _);
+            foreach (var exact in (bool[])[false, true]) Run(library, shape, exact, 300, null, out _, out _, out _, out _);
     }
 
-    void Run(Shape shape, bool exact, int steps, long[]? into, out double setup, out double first, out long allocated, out ulong hash)
+    void Run(Library library, Shape shape, bool exact, int steps, long[]? into, out double setup, out double first, out long allocated, out ulong hash)
     {
         Span<long> at = stackalloc long[Phase.Count + 1];
         var from = Stopwatch.GetTimestamp();
@@ -109,16 +109,60 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
     {
         var arms = ((string Name, bool Exact)[])[("packed", false), ("exact", true)];
         var timings = arms.Select(a => new Timing { Name = a.Name, Runs = [.. Enumerable.Range(0, runs).Select(_ => new long[steps * Phase.Count])], Setup = new double[runs], First = new double[runs] }).ToArray();
-        foreach (var (_, exact) in arms) Run(shape, exact, steps, null, out _, out _, out _, out _);
+        foreach (var (_, exact) in arms) Run(library, shape, exact, steps, null, out _, out _, out _, out _);
         for (var r = 0; r < runs; r++)
             for (var a = 0; a < arms.Length; a++)
             {
                 var timing = timings[a];
-                Run(shape, arms[a].Exact, steps, timing.Runs[r], out timing.Setup[r], out timing.First[r], out var allocated, out timing.Hash);
+                Run(library, shape, arms[a].Exact, steps, timing.Runs[r], out timing.Setup[r], out timing.First[r], out var allocated, out timing.Hash);
                 timing.Allocated = Math.Max(timing.Allocated, allocated);
             }
         if (timings[0].Hash != timings[1].Hash) throw new InvalidOperationException($"{shape.Name}: the packed and the exact run ended in different states.");
         return timings;
+    }
+
+    public TrackResult Against(Library changed, string kind, string change, Shape shape, int steps)
+    {
+        var (playing, packed, packedBefore) = Follow(changed, shape, steps);
+        Library[] arms = [library, changed];
+        var timings = arms.Select(_ => new Timing { Name = kind, Runs = [.. Enumerable.Range(0, runs).Select(_ => new long[steps * Phase.Count])], Setup = new double[runs], First = new double[runs] }).ToArray();
+        for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < 0.5;)
+            foreach (var arm in arms) Run(arm, shape, false, steps, null, out _, out _, out _, out _);
+        for (var r = 0; r < runs; r++)
+            for (var i = 0; i < arms.Length; i++)
+            {
+                var a = (i + r) % arms.Length;
+                Run(arms[a], shape, false, steps, timings[a].Runs[r], out timings[a].Setup[r], out timings[a].First[r], out _, out _);
+            }
+        return new()
+        {
+            Kind = kind, Change = change, Shape = shape.Name, Fighters = shape.Fighters, Workers = options.Workers, Runs = runs, Steps = steps, WarmSteps = warmSteps, BetweenMegabytes = betweenMegabytes, StepsPerSecond = stepsPerSecond,
+            Timelines = changed.Changed.Count(static c => c > 0), Tracks = changed.Changed.Sum(), Playing = playing / shape.Fighters, Packed = packed / shape.Fighters, PackedBefore = packedBefore / shape.Fighters,
+            LibraryBytes = changed.Bytes.Length, LibraryBytesBefore = library.Bytes.Length,
+            Ms = Middle(1, Tl), MsBefore = Middle(0, Tl), SendMs = Middle(1, Phase.Send) - Middle(0, Phase.Send), TickMs = Middle(1, Phase.Tick) - Middle(0, Phase.Tick), SystemsMs = Middle(1, Phase.Systems) - Middle(0, Phase.Systems), GameMs = Middle(1, Game) - Middle(0, Game),
+        };
+
+        double Middle(int arm, params int[] phases) => timings[arm].Of(steps, phases).Average() / 1e6;
+    }
+
+    (double Playing, double Packed, double PackedBefore) Follow(Library changed, Shape shape, int steps)
+    {
+        Span<long> at = stackalloc long[Phase.Count + 1];
+        using var before = new FightWorld(library, shape, options);
+        using var after = new FightWorld(changed, shape, options);
+        Census first = new(before), second = new(after);
+        double playing = 0, packed = 0, packedBefore = 0;
+        for (var s = 0; s < warmSteps + steps; s++)
+        {
+            before.Run(at);
+            after.Run(at);
+            if (!before.SameOrders(after)) throw new InvalidOperationException($"{shape.Name}: with other tracks the fighters did something else in step {s}.");
+            if (s < warmSteps) continue;
+            packedBefore += first.Read().Packed;
+            packed += second.Read().Packed;
+            playing += second.Playing(changed.Changed);
+        }
+        return (playing / steps, packed / steps, packedBefore / steps);
     }
 
     StepFacts[] Count(Shape shape, int steps, out FightTotals totals)
@@ -146,7 +190,7 @@ sealed class Measure(Library library, Options options, int runs, int warmSteps, 
         double fighters = shape.Fighters, live = facts.Average(static f => f.Live), seconds = steps / 60d;
         return new()
         {
-            Shape = shape.Name, Game = shape.Game, Fighters = shape.Fighters, Workers = options.Workers, Runs = runs, Steps = steps, WarmSteps = warmSteps, BetweenMegabytes = betweenMegabytes, StepsPerSecond = stepsPerSecond, Without = options.Left,
+            Shape = shape.Name, Game = shape.Game, Fighters = shape.Fighters, Workers = options.Workers, Runs = runs, Steps = steps, WarmSteps = warmSteps, BetweenMegabytes = betweenMegabytes, StepsPerSecond = stepsPerSecond, Without = options.Left, Twice = options.Doubled,
             Kinds = totals.Kinds, SlotsPerFighter = totals.Slots, LibraryBytes = library.Bytes.Length, TimelinesPerFighter = live / fighters, MostTimelines = facts.Max(static f => f.MostLive), OverSlots = Share(static f => f.Spilled),
             Starts = Each(static f => f.Starts), Stops = Each(static f => f.Stops), Pauses = Each(static f => f.Pauses), SpeedChanges = Each(static f => f.Speeds), Pulses = Each(static f => f.Pulses),
             Attacks = totals.PerSecond(static t => t.Attacks, seconds, fighters), Hits = totals.PerSecond(static t => t.Hits, seconds, fighters),
