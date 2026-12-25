@@ -3,17 +3,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Runtime.CompilerServices;
 #if UNITY_EDITOR || !TL_BENCH_PLAYER
 using Tl.Gen.Tlb;
 #endif
-using Tl.Unity;
-using Unity.Burst;
-using Unity.Burst.Intrinsics;
 using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
-using Unity.Entities;
-using Unity.Jobs;
 
 namespace KindPure
 {
@@ -56,8 +49,6 @@ namespace KindPure
             Row(writer, "env unity=" + UnityEngine.Application.unityVersion + " burst=" + Unity.Burst.BurstCompiler.IsEnabled + " workers=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount + " threadIndices=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount + " timelines=" + TimelineCount + " live=" + LiveTracks + " warmup=" + warmup + " measure=" + measure + " runs=" + runs);
             var library = baked == null ? Library(LiveTracks) : File.ReadAllBytes(baked);
             var split = Array.IndexOf(args, "-pureSplit") >= 0;
-            var parts = Array.IndexOf(args, "-pureParts") >= 0;
-            var jobs = Array.IndexOf(args, "-pureJobs") >= 0;
             var every = 0;
             string perfControl = null, perfAck = null;
             for (var i = 0; i + 1 < args.Length; i++)
@@ -72,9 +63,7 @@ namespace KindPure
             {
                 var rows = int.Parse(rowsText, CultureInfo.InvariantCulture);
                 var active = int.Parse(activeText, CultureInfo.InvariantCulture);
-                if (jobs) Jobs(writer, library, rows, active, warmup, dense);
-                else if (parts) Parts(writer, library, rows, active, warmup, dense);
-                else if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
+                if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
                 else Cell(writer, library, rows, active, warmup, measure, runs, every, dense);
             }
         }
@@ -106,262 +95,6 @@ namespace KindPure
             Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3} tickMeanMs={8:F4} movementMeanMs={9:F4}",
                 rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2], Mean(samples[0]), Mean(samples[1])));
             Row(writer, Memory(game, rows, active, dense));
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct PartsJob : IJobChunk
-        {
-            public KindPackView Pack;
-            [ReadOnly] public ComponentTypeHandle<TimelineDenseChunk> DenseChunkHandle;
-            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
-            [NativeDisableUnsafePtrRestriction] public ulong* Sum;
-            public v128 Asked;
-            public int Speed, Lift, Depth, Rounds;
-
-            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
-            {
-                for (var i = 0; i < Rounds; i++) *Sum += Once(in chunk);
-            }
-
-            [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-            [MethodImpl(MethodImplOptions.NoInlining)]
-            ulong Once(in ArchetypeChunk chunk)
-            {
-                if (!Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var rows)) return 0;
-                if (Depth == 0) return rows.Rows0;
-                var room = stackalloc byte[rows.Room];
-                rows.Load(in chunk, ref PlaybackHandle, room);
-                if (Depth == 1) return rows.Rows0;
-                v128 speeds = rows.Hits(Speed, Asked), lifts = rows.Hits(Lift, Asked);
-                var sum = speeds.ULong0 ^ speeds.ULong1 ^ lifts.ULong0 ^ lifts.ULong1;
-                if (Depth == 2) return sum;
-                v128 fast = rows.Listed(Speed, Asked), high = rows.Listed(Lift, Asked);
-                sum += fast.ULong0 ^ fast.ULong1 ^ high.ULong0 ^ high.ULong1;
-                if (Depth == 3) return sum;
-                var values = stackalloc Speed[128];
-                rows.Read(Speed, speeds, values);
-                sum += ((ulong*)values)[7];
-                if (Depth == 4) return sum;
-                var rises = stackalloc float[128];
-                rows.Read(Lift, lifts, rises);
-                return sum + ((ulong*)rises)[7];
-            }
-        }
-
-        static void Parts(StreamWriter writer, byte[] library, int rows, int active, int warmup, bool dense)
-        {
-            using var game = World(library, rows, active, dense);
-            for (var i = 0; i <= warmup; i++) game.Step();
-            var entities = game.Entities;
-            entities.CompleteAllTrackedJobs();
-            using var published = entities.CreateEntityQuery(ComponentType.ReadOnly<TimelineLibrary>());
-            using var clock = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(entities);
-            using var chunks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback, LocomotionEntry>().Build(entities);
-            var index = published.GetSingleton<TimelineLibrary>().Kinds;
-            var sum = 0ul;
-            var job = new PartsJob
-            {
-                Pack = KindPackView.Of(in clock, in index, true, 0),
-                DenseChunkHandle = entities.GetComponentTypeHandle<TimelineDenseChunk>(true),
-                PlaybackHandle = entities.GetBufferTypeHandle<Playback>(true),
-                Sum = &sum,
-                Speed = index.KindOf(KindIndex.IdOf("KindPure.Locomotion")),
-                Lift = index.KindOf(KindIndex.IdOf("KindPure.Lift")),
-                Rounds = 50,
-            };
-            var count = chunks.CalculateChunkCount();
-            foreach (var asked in new[] { new v128(~0ul, ~0ul), new v128(~0ul, 0ul), new v128(0ul, ~0ul) })
-            {
-                var text = "";
-                job.Asked = asked;
-                for (job.Depth = 0; job.Depth < 6; job.Depth++)
-                {
-                    var best = double.MaxValue;
-                    for (var take = 0; take < 15; take++)
-                    {
-                        var start = Stopwatch.GetTimestamp();
-                        job.Run(chunks);
-                        best = Math.Min(best, (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / count / job.Rounds);
-                    }
-                    text += string.Format(CultureInfo.InvariantCulture, " {0}={1:F1}", new[] { "begin", "load", "hits", "listed", "speed", "lift" }[job.Depth], best);
-                }
-                Row(writer, string.Format(CultureInfo.InvariantCulture, "parts rows={0} active={1} chunks={2} words={3} nsPerChunk{4} sum={5:X}", rows, active, count, asked.ULong1 == 0 ? "first" : asked.ULong0 == 0 ? "last" : "both", text, sum));
-            }
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct NothingJob : IJob
-        {
-            [NativeDisableUnsafePtrRestriction] public long* Seen;
-
-            public void Execute() => (*Seen)++;
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct NothingEachThreadJob : IJobParallelFor
-        {
-            [NativeDisableUnsafePtrRestriction] public long* Seen;
-
-            public void Execute(int index) => Seen[8 * index]++;
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct ChunkQueryJob : IJobChunk
-        {
-            [NativeDisableUnsafePtrRestriction] public long* Seen;
-            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
-            [NativeSetThreadIndex] public int Thread;
-            public bool Versions;
-
-            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
-                => Seen[8 * Thread] += chunk.Count + (Versions ? chunk.GetChangeVersion(ref PlaybackHandle) : 0);
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct ChunkListJob : IJobParallelFor
-        {
-            [NativeDisableUnsafePtrRestriction] public long* Seen;
-            [ReadOnly] public NativeArray<ArchetypeChunk> Chunks;
-            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
-            [NativeSetThreadIndex] public int Thread;
-            public bool Versions;
-
-            public void Execute(int index)
-                => Seen[8 * Thread] += Chunks[index].Count + (Versions ? Chunks[index].GetChangeVersion(ref PlaybackHandle) : 0);
-        }
-
-        [BurstCompile(CompileSynchronously = true)]
-        struct ChunkCallsJob : IJobChunk
-        {
-            [NativeDisableUnsafePtrRestriction] public ulong* Seen;
-            [ReadOnly] public ComponentTypeHandle<LiftActive> A;
-            [ReadOnly] public ComponentTypeHandle<LiftEnabled> B;
-            [ReadOnly] public ComponentTypeHandle<LocomotionActive> C;
-            [ReadOnly] public ComponentTypeHandle<LocomotionEnabled> D;
-            [ReadOnly] public DynamicComponentTypeHandle E;
-            [ReadOnly] public BufferTypeHandle<Playback> F;
-            [ReadOnly] public ComponentTypeHandle<TimelineDenseChunk> G;
-            [ReadOnly] public ComponentTypeHandle<Movement_MotionData> H;
-            public int Call, Rounds;
-
-            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
-            {
-                var sum = 0ul;
-                for (var i = 0; i < Rounds; i++) sum += Once(in chunk);
-                *Seen += sum;
-            }
-
-            [MethodImpl(MethodImplOptions.NoInlining)]
-            ulong Once(in ArchetypeChunk chunk)
-            {
-                if (Call == 0) return (ulong)chunk.Count;
-                if (Call == 1) return chunk.GetEnableableBits(ref A).ULong0 + chunk.GetEnableableBits(ref B).ULong0 + chunk.GetEnableableBits(ref C).ULong0 + chunk.GetEnableableBits(ref D).ULong0;
-                if (Call == 2) return (chunk.Has(ref A) ? 1ul : 0) + (chunk.Has(ref B) ? 1ul : 0) + (chunk.Has(ref C) ? 1ul : 0) + (chunk.Has(ref D) ? 1ul : 0);
-                if (Call == 3) return chunk.GetEnableableBits(ref E).ULong0;
-                if (Call == 4) return chunk.GetChangeVersion(ref F);
-                if (Call == 5) return (ulong)chunk.GetBufferAccessorRO(ref F).Length;
-                if (Call == 6) return chunk.HasChunkComponent(ref G) ? (ulong)chunk.GetChunkComponentData(ref G).Block : 0;
-                return (ulong)chunk.GetComponentDataPtrRO(ref H);
-            }
-        }
-
-        static string Timed(string name, Func<Unity.Jobs.JobHandle> schedule)
-        {
-            const int Takes = 600;
-            var ready = new double[Takes];
-            var whole = new double[Takes];
-            for (var i = -50; i < Takes; i++)
-            {
-                var start = Stopwatch.GetTimestamp();
-                var handle = schedule();
-                var scheduled = Stopwatch.GetTimestamp();
-                handle.Complete();
-                var end = Stopwatch.GetTimestamp();
-                if (i < 0) continue;
-                ready[i] = (scheduled - start) * 1e6 / Stopwatch.Frequency;
-                whole[i] = (end - start) * 1e6 / Stopwatch.Frequency;
-            }
-            Array.Sort(ready);
-            Array.Sort(whole);
-            return string.Format(CultureInfo.InvariantCulture, " {0}={1:F2}/{2:F2}", name, ready[Takes / 2], whole[Takes / 2]);
-        }
-
-        static void Jobs(StreamWriter writer, byte[] library, int rows, int active, int warmup, bool dense)
-        {
-            using var game = World(library, rows, active, dense);
-            for (var i = 0; i <= warmup; i++) game.Step();
-            var entities = game.Entities;
-            entities.CompleteAllTrackedJobs();
-            using var chunks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback, LocomotionEntry>().Build(entities);
-            using var list = chunks.ToArchetypeChunkArray(Allocator.Persistent);
-            using var seen = new NativeArray<long>(8 * Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount, Allocator.Persistent);
-            var at = (long*)seen.GetUnsafePtr();
-            var threads = Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount;
-            var handle = entities.GetBufferTypeHandle<Playback>(true);
-            var text = "";
-            foreach (var length in new[] { 1, 2, 4, 7 })
-                text += Timed("chain" + length, () =>
-                {
-                    var last = default(Unity.Jobs.JobHandle);
-                    for (var i = 0; i < length; i++) last = new NothingJob { Seen = at }.Schedule(last);
-                    return last;
-                });
-            text += Timed("threads", () => new NothingEachThreadJob { Seen = at }.Schedule(threads, 1));
-            foreach (var versions in new[] { false, true })
-            {
-                var tail = versions ? "V" : "";
-                text += Timed("query" + tail, () => new ChunkQueryJob { Seen = at, PlaybackHandle = handle, Versions = versions }.ScheduleParallel(chunks, default));
-                text += Timed("queryOne" + tail, () => new ChunkQueryJob { Seen = at, PlaybackHandle = handle, Versions = versions }.Schedule(chunks, default));
-                foreach (var batch in new[] { 1, 4, 16 })
-                    text += Timed("list" + batch + tail, () => new ChunkListJob { Seen = at, Chunks = list, PlaybackHandle = handle, Versions = versions }.Schedule(list.Length, batch));
-            }
-            var spent = new double[4][];
-            for (var s = 0; s < 4; s++) spent[s] = new double[600];
-            var calls = new ChunkCallsJob
-            {
-                Seen = (ulong*)at, Rounds = 50,
-                A = entities.GetComponentTypeHandle<LiftActive>(true), B = entities.GetComponentTypeHandle<LiftEnabled>(true),
-                C = entities.GetComponentTypeHandle<LocomotionActive>(true), D = entities.GetComponentTypeHandle<LocomotionEnabled>(true),
-                E = entities.GetDynamicComponentTypeHandle(ComponentType.ReadOnly<LiftActive>()), F = handle,
-                G = entities.GetComponentTypeHandle<TimelineDenseChunk>(true), H = entities.GetComponentTypeHandle<Movement_MotionData>(true),
-            };
-            text += " nsPerChunk";
-            for (calls.Call = 0; calls.Call < 8; calls.Call++)
-            {
-                var best = double.MaxValue;
-                for (var take = 0; take < 15; take++)
-                {
-                    var start = Stopwatch.GetTimestamp();
-                    calls.Run(chunks);
-                    best = Math.Min(best, (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / list.Length / calls.Rounds);
-                }
-                text += string.Format(CultureInfo.InvariantCulture, " {0}={1:F1}", new[] { "nothing", "bits4", "has4", "dynamicBits", "version", "buffers", "chunkComponent", "pointer" }[calls.Call], best);
-            }
-            var probe = Type.GetType("Tl.Unity.StepProbe, Tl.Unity");
-            var mark = probe == null ? (Action<int>)(static _ => { }) : (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), probe.GetMethod("Mark"));
-            probe?.GetMethod("Open").Invoke(null, null);
-            for (var i = 0; i < 600; i++)
-            {
-                var from = Stopwatch.GetTimestamp();
-                mark(0);
-                game.TickHandle.Update(game.World.Unmanaged);
-                mark(21);
-                var ticked = Stopwatch.GetTimestamp();
-                entities.CompleteAllTrackedJobs();
-                var done = Stopwatch.GetTimestamp();
-                mark(23);
-                game.MovementHandle.Update(game.World.Unmanaged);
-                mark(31);
-                var moved = Stopwatch.GetTimestamp();
-                entities.CompleteAllTrackedJobs();
-                var end = Stopwatch.GetTimestamp();
-                var all = new[] { ticked - from, done - ticked, moved - done, end - moved };
-                for (var s = 0; s < 4; s++) spent[s][i] = all[s] * 1e6 / Stopwatch.Frequency;
-            }
-            for (var s = 0; s < 4; s++) Array.Sort(spent[s]);
-            if (probe != null) text += " probe" + (string)probe.GetMethod("Close").Invoke(null, null) + " kinds=" + UnsafeUtility.SizeOf(typeof(PureWorld).Assembly.GetType("KindPure.TlFusedChunkJob0"));
-            text += string.Format(CultureInfo.InvariantCulture, " tickSchedule={0:F2} tickRun={1:F2} kindsSchedule={2:F2} kindsRun={3:F2}", spent[0][300], spent[1][300], spent[2][300], spent[3][300]);
-            Row(writer, string.Format(CultureInfo.InvariantCulture, "jobs rows={0} active={1} chunks={2} microseconds scheduled/done{3} seen={4}", rows, active, list.Length, text, at[8]));
         }
 
         static double Mean(double[] sorted)

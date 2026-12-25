@@ -47,10 +47,6 @@ public class CompareRun
     [NUnit.Framework.Test, NUnit.Framework.Timeout(3600000)]
     public void Measure()
     {
-        var all = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
-        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-pureJobs") >= 0)
-            foreach (var method in typeof(Unity.Entities.ArchetypeChunk).GetMethods(all))
-                UnityEngine.Debug.Log("TlApi: " + (method.IsPublic ? "public " : "hidden ") + method);
         KindPure.PureShapeBench.RunBatch();
     }
 }
@@ -137,16 +133,13 @@ CS
     || { grep -E 'error CS|error:|Exception|PURE|Error building|BuildFailed' "$probe.build.log" | sort -u | head -40 >&2; tail -60 "$probe.build.log" >&2; return 1; }
   grep -h '^PURE' "$probe.build.log" | sort -u
 }
-arms="${TL_COMPARE_ARMS:-base head}"
 player="${TL_COMPARE_PLAYER:-0}"
-for arm in $arms; do
+for arm in base head; do
   from="$root"
-  if [ "$arm" != head ]; then
-    from="$out/$arm-src"
-    commit=HEAD; [ "$arm" = base ] && commit="$base"
+  if [ "$arm" = base ]; then
+    from="$out/base-src"
     rm -rf "$from"; git -C "$root" worktree prune
-    git -C "$root" worktree add --detach "$from" "$commit" >/dev/null || exit 1
-    [ "$arm" = base ] || git -C "$from" apply --binary "$root/eng/variants/$arm.patch" || exit 1
+    git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
   if [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
@@ -155,7 +148,7 @@ done
 bench="$out/bench.log"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
   for n in ${TL_COMPARE_WORKERS:-1 8}; do
-    for arm in $arms; do
+    for arm in base head; do
       for mode in ${TL_COMPARE_MODES:-cell -pureSplit}; do
         echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" > "$bench"
         flag="$mode"; [ "$mode" = cell ] && flag=""
@@ -174,4 +167,3 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
     done
   done
 done
-grep -hs '^TlApi:' "$out"/run-*.log | sort -u || true
