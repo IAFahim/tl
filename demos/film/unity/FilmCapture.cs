@@ -60,7 +60,7 @@ public class FilmCapture
                 if (playbacks.Length > 0 && playbacks[0].Timeline != 0 && (playbacks[0].Flags & global::Tl.PlaybackFlags.StartPending) == 0)
                 {
                     entity = found[i];
-                    tick = (int)playbacks[0].Tick;
+                    tick = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
                 }
             }
             found.Dispose();
