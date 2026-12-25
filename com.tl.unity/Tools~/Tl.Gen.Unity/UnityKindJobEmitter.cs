@@ -1,6 +1,7 @@
 using System.Text;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
@@ -266,12 +267,7 @@ namespace Tl.Gen.Unity
             return false;
         }
 
-        internal static bool IsTlFrame(ConsumerMethod method)
-            => method.Params.Count > 0
-                && method.Params[0].Kind == ConsumerParamKind.Frame
-                && method.Params[0].TypeName.StartsWith("global::Tl.TlFrame<", StringComparison.Ordinal);
-
-        internal static string Emit(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, string moduleId, bool packs)
+        internal static string Emit(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, string moduleId)
         {
             var ns = model.Namespace.StartsWith("global::") ? model.Namespace.Substring(8) : model.Namespace;
             var shape = ShapeOf(model, assignment, kinds);
@@ -294,11 +290,11 @@ namespace Tl.Gen.Unity
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;");
             W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;");
-            W(writer, (packs ? "[" + Unsafe + "NativeDisableContainerSafetyRestriction] " : "") + "public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
+            W(writer, "[" + Unsafe + "NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
             W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
             W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;");
-            if (packs) EmitPackFields(writer, kinds);
+            EmitPackFields(writer, kinds);
             foreach (var column in model.Columns)
                 EmitColumnHandles(writer, model, column);
             foreach (var context in model.Contexts)
@@ -308,6 +304,7 @@ namespace Tl.Gen.Unity
             var events = eventConsumers.Count == 0 ? new List<UnityContext>() : new List<UnityContext>(model.Events);
             foreach (var evented in events)
                 W(writer, "public BufferTypeHandle<global::Tl.Unity.TimelineEvent<" + evented.TypeName + ">> " + evented.Name + "EventHandle;");
+            if (events.Count != 0) W(writer, "public int Ear;");
             for (var k = 0; k < kinds.Count; k++)
             {
                 var kind = kinds[k];
@@ -346,18 +343,17 @@ namespace Tl.Gen.Unity
                 if (fusedKinds.Contains(k))
                     W(writer, "public bool NoEnt_" + k + ";");
             var pulseFast = FastPulses(kinds);
-            if (packs) EmitPackedExecute(writer, model, shape, kinds, runs);
-            else EmitExecute(writer, model, shape, assignment, kinds, events, values, runs, fusedKinds, pulseFast);
+            EmitPackedExecute(writer, model, shape, assignment, kinds, events, runs);
             for (var k = 0; k < kinds.Count; k++)
             {
-                if (packs) EmitPackedKind(writer, model, shape, kinds[k], k);
-                EmitKind(writer, shape, assignment, assignmentIndex, kinds[k], k, values.Contains(k), moduleId, packs);
+                EmitPackedKind(writer, model, shape, assignment, kinds[k], k);
+                EmitKind(writer, shape, assignment, assignmentIndex, kinds[k], k, values.Contains(k), moduleId);
             }
             for (var k = 0; k < kinds.Count; k++)
                 if (values.Contains(k))
-                    EmitSpanValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
+                    EmitSpanValues(writer, assignment, assignmentIndex, kinds[k], k);
                 else if (kinds[k].Decl.PrecombinedPulses)
-                    EmitPulseValues(writer, shape, assignment, assignmentIndex, kinds[k], k);
+                    EmitPulseValues(writer, assignment, assignmentIndex, kinds[k], k);
             if (values.Count > 0)
             {
                 W(writer, "public struct KindFill : global::Tl.IKindFill");
@@ -369,13 +365,13 @@ namespace Tl.Gen.Unity
                 {
                     var info = kinds[k];
                     W(writer, "var __kid" + k + " = Index.KindOf(" + KindId(info.Key) + ");");
-                    W(writer, "if (__kid" + k + " >= 0) { var __s" + k + " = default(KindSpans_" + k + "); __b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
+                    W(writer, "if (Index.TakesSpanValues(__kid" + k + ")) { var __s" + k + " = default(KindSpans_" + k + "); " + (info.Decl.Ordered ? "__b.Exact = true; " : "") + "__b.Add<" + info.Decl.ValueTypeName + ", KindSpans_" + k + ">(__kid" + k + ", 0, Index.Routes, ref __s" + k + "); }");
                 }
                 W(writer, "}");
                 W(writer, "}");
             }
             for (var r = 0; r < runs.Count; r++)
-                EmitFused(writer, shape, assignment, assignmentIndex, kinds, runs[r], runs.Count == 1 ? "Fused" : "Fused_" + r, packs);
+                EmitFused(writer, shape, assignment, assignmentIndex, kinds, runs[r], runs.Count == 1 ? "Fused" : "Fused_" + r);
             if (events.Count != 0)
                 EmitEvents(writer, events, eventConsumers, assignmentIndex);
             W(writer, "}");
@@ -387,171 +383,9 @@ namespace Tl.Gen.Unity
             var pulseGroups = PulseGroups(new[] { new PulseSystem { Model = model, Shape = shape, Kinds = kinds } });
             for (var g = 0; g < pulseGroups.Count; g++)
                 EmitPulsesJob(writer, model.SystemTypeName + "PulsesJob_" + g, pulseGroups[g], _ => model.SystemTypeName);
-            EmitEntry(writer, model, shape, events, kinds, values, fusedKinds, pulseFast, pulseGroups, packs);
+            EmitEntry(writer, model, shape, events, eventConsumers, kinds, values, fusedKinds, pulseFast, pulseGroups);
             W(writer, "}");
             return writer.ToString().Replace("\r\n", "\n");
-        }
-
-        static void EmitExecute(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds, List<UnityContext> events, List<int> values, List<List<int>> runs, HashSet<int> fusedKinds, List<int> pulseFast)
-        {
-            W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)");
-            W(writer, "{");
-            W(writer, "var __count = chunk.Count;");
-            if (kinds.Any(kind => kind.Decl.Accepts != 0))
-            {
-                W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
-                W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
-            }
-            var hasNonSpanless = false;
-            for (var k = 0; k < kinds.Count; k++)
-                if (kinds[k].Decl.Accepts != 1) { hasNonSpanless = true; break; }
-            if (hasNonSpanless)
-                W(writer, "var __epl = chunk.GetEnableableBits(ref PlayingHandle);");
-            var live = new StringBuilder();
-            for (var k = 0; k < kinds.Count; k++)
-            {
-                var name = kinds[k].Name;
-                W(writer, "var __l" + k + " = false;");
-                if (fusedKinds.Contains(k))
-                    W(writer, "var __has" + k + " = chunk.Has(ref " + name + "EntryHandle);");
-                if (kinds[k].Decl.Accepts == 1 || fusedKinds.Contains(k))
-                {
-                    W(writer, "var __a" + k + " = default(global::Unity.Burst.Intrinsics.v128);");
-                    W(writer, "var __e" + k + " = default(global::Unity.Burst.Intrinsics.v128);");
-                }
-                if (pulseFast.Contains(k))
-                {
-                    W(writer, "var __kid" + k + " = KindSlot_" + k + " != 0 ? KindSlot_" + k + " - 2 : Index.KindOf(" + KindId(kinds[k].Key) + ");");
-                    W(writer, "if (__kid" + k + " >= 0 && " + (fusedKinds.Contains(k) ? "__has" + k : "chunk.Has(ref " + name + "EntryHandle)") + ")");
-                    W(writer, "{");
-                    W(writer, "__a" + k + " = chunk.GetEnableableBits(ref " + name + "ActiveHandle);");
-                    W(writer, "if (((__a" + k + ".ULong0 & __m0) | (__a" + k + ".ULong1 & __m1)) != 0)");
-                    W(writer, "{");
-                    W(writer, "__e" + k + " = chunk.GetEnableableBits(ref " + name + "EnabledHandle);");
-                    EmitDropDisabledPulses(writer, kinds[k], "__kid" + k, "__a" + k, "__e" + k, name + "EntryHandle", name + "ActiveHandle");
-                    W(writer, "__l" + k + " = ((__a" + k + ".ULong0 & __e" + k + ".ULong0 & __m0) | (__a" + k + ".ULong1 & __e" + k + ".ULong1 & __m1)) != 0;");
-                    W(writer, "}");
-                    W(writer, "}");
-                }
-                else
-                {
-                    W(writer, "if (" + (fusedKinds.Contains(k) ? "__has" + k : "chunk.Has(ref " + name + "EntryHandle)") + ")");
-                    W(writer, "{");
-                    var kindIndex = "KindSlot_" + k + " != 0 ? KindSlot_" + k + " - 2 : Index.KindOf(" + KindId(kinds[k].Key) + ")";
-                    if (kinds[k].Decl.IdleParams is not null)
-                    {
-                        if (kinds[k].Decl.Accepts != 0)
-                        {
-                            W(writer, "var __idleActive = chunk.GetEnableableBits(ref " + name + "ActiveHandle);");
-                            W(writer, "var __idleEnabled = chunk.GetEnableableBits(ref " + name + "EnabledHandle);");
-                            EmitDropDisabledPulses(writer, kinds[k], kindIndex, "__idleActive", "__idleEnabled", name + "EntryHandle", name + "ActiveHandle");
-                        }
-                        W(writer, "__l" + k + " = true;");
-                    }
-                    else if (kinds[k].Decl.Accepts == 1)
-                    {
-                        W(writer, "__a" + k + " = chunk.GetEnableableBits(ref " + name + "ActiveHandle);");
-                        W(writer, "__e" + k + " = chunk.GetEnableableBits(ref " + name + "EnabledHandle);");
-                        EmitDropDisabledPulses(writer, kinds[k], kindIndex, "__a" + k, "__e" + k, name + "EntryHandle", name + "ActiveHandle");
-                        W(writer, "__l" + k + " = ((__a" + k + ".ULong0 & __e" + k + ".ULong0) | (__a" + k + ".ULong1 & __e" + k + ".ULong1)) != 0;");
-                    }
-                    else
-                    {
-                        W(writer, (fusedKinds.Contains(k) ? "" : "var ") + "__a" + k + " = chunk.GetEnableableBits(ref " + name + "ActiveHandle);");
-                        W(writer, (fusedKinds.Contains(k) ? "" : "var ") + "__e" + k + " = chunk.GetEnableableBits(ref " + name + "EnabledHandle);");
-                        if (kinds[k].Decl.Accepts != 0)
-                            EmitDropDisabledPulses(writer, kinds[k], kindIndex, "__a" + k, "__e" + k, name + "EntryHandle", name + "ActiveHandle");
-                        W(writer, "__l" + k + " = (((__a" + k + ".ULong0 | __epl.ULong0) & __e" + k + ".ULong0) | ((__a" + k + ".ULong1 | __epl.ULong1) & __e" + k + ".ULong1)) != 0;");
-                    }
-                    W(writer, "}");
-                }
-                live.Append(k == 0 ? "" : " && ").Append("!__l" + k);
-            }
-            if (events.Count != 0)
-            {
-                var any = new StringBuilder();
-                for (var e = 0; e < events.Count; e++)
-                    any.Append(e == 0 ? "" : " || ").Append("chunk.Has(ref " + events[e].Name + "EventHandle)");
-                W(writer, "var __x = " + any + ";");
-                live.Append(kinds.Count == 0 ? "!__x" : " && !__x");
-            }
-            if (live.Length != 0)
-                W(writer, "if (" + live + ") return;");
-            var pbUsers = new List<string>();
-            if (events.Count != 0) pbUsers.Add("__x");
-            for (var k = 0; k < kinds.Count; k++)
-                if (kinds[k].Decl.Accepts != 1)
-                    pbUsers.Add("__l" + k);
-            if (pbUsers.Count != 0)
-                W(writer, "var __playbacks = (" + string.Join(" || ", pbUsers) + ") ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;");
-            if (events.Count != 0)
-                W(writer, "if (__x) Events(chunk, __playbacks);");
-            var colKinds = new List<int>[shape.Columns.Count];
-            for (var i = 0; i < shape.Columns.Count; i++) colKinds[i] = new List<int>();
-            for (var k = 0; k < kinds.Count; k++)
-                foreach (var ci in KindColumnIndices(model, assignment, kinds[k].Decl))
-                    if (!colKinds[ci].Contains(k))
-                        colKinds[ci].Add(k);
-            for (var i = 0; i < shape.Columns.Count; i++)
-            {
-                if (!shape.UsedColumns[i])
-                    continue;
-                var column = shape.Columns[i];
-                var needTerms = new List<string>();
-                foreach (var k in colKinds[i]) needTerms.Add("__l" + k);
-                var needExpr = needTerms.Count == 0 ? "false" : string.Join(" || ", needTerms);
-                W(writer, "var __c" + i + " = (" + needExpr + ") ? " + ColumnPointer(model, column, "chunk") + " : null;");
-            }
-            foreach (var k in pulseFast)
-            {
-                var reqCols = new List<string>();
-                foreach (var i in KindColumnIndices(model, assignment, kinds[k].Decl))
-                    if (shape.UsedColumns[i])
-                        reqCols.Add("__c" + i + " == null");
-                if (reqCols.Count != 0)
-                    W(writer, "if (__l" + k + " && __kid" + k + " >= 0 && (" + string.Join(" || ", reqCols) + ")) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid" + k + "]);");
-            }
-            var rAt = 0;
-            for (var k = 0; k < kinds.Count; k++)
-            {
-                var cur = rAt < runs.Count ? runs[rAt] : null;
-                if (cur != null && k == cur[0])
-                {
-                    var fName = runs.Count == 1 ? "Fused" : "Fused_" + rAt;
-                    var allHas = new List<string>();
-                    var anyLive = new List<string>();
-                    var extraArgs = new List<string> { "__epl" };
-                    var allCols = new SortedSet<int>();
-                    foreach (var fk in cur)
-                    {
-                        allHas.Add("__has" + fk);
-                        anyLive.Add("__l" + fk);
-                        extraArgs.Add("__a" + fk);
-                        extraArgs.Add("__e" + fk);
-                        foreach (var ci in KindColumnIndices(model, assignment, kinds[fk].Decl))
-                            if (shape.UsedColumns[ci])
-                                allCols.Add(ci);
-                    }
-                    var cond = "(" + string.Join(" || ", anyLive) + ") && " + string.Join(" && ", allHas);
-                    foreach (var ci in allCols)
-                        cond += " && __c" + ci + " != null";
-                    W(writer, "if (!(" + cond + " && " + fName + "(chunk, __playbacks, " + string.Join(", ", extraArgs) + ColumnArgs(shape, false) + ")))");
-                    W(writer, "{");
-                }
-                var guard = new StringBuilder("__l" + k);
-                foreach (var i in KindColumnIndices(model, assignment, kinds[k].Decl))
-                    if (shape.UsedColumns[i])
-                        guard.Append(" && __c" + i + " != null");
-                var kindArgs = kinds[k].Decl.Accepts == 1 ? ColumnArgs(shape, false) : ", __playbacks" + ColumnArgs(shape, false);
-                if (kindArgs.StartsWith(", ", StringComparison.Ordinal)) kindArgs = kindArgs.Substring(2);
-                W(writer, "if (" + guard + ") Kind_" + k + "(chunk" + (kindArgs.Length == 0 ? "" : ", " + kindArgs) + ");");
-                if (cur != null && k == cur[cur.Count - 1])
-                {
-                    W(writer, "}");
-                    rAt++;
-                }
-            }
-            W(writer, "}");
         }
 
         static void EmitDropDisabledPulses(StringBuilder writer, UnityKindInfo info, string kind,
@@ -1040,7 +874,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups, bool packs)
+        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -1049,11 +883,8 @@ namespace Tl.Gen.Unity
             handles.Add(("ProvenanceHandle", "BufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", "GetBufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", false));
             handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
             handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
-            if (packs)
-            {
-                handles.Add(("DenseChunkHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", "GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", true));
-                if (pulseFast.Count > 0) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
-            }
+            handles.Add(("DenseChunkHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", "GetComponentTypeHandle<global::Tl.Unity.TimelineDenseChunk>", true));
+            if (pulseFast.Count > 0) handles.Add(("EntityHandle", "EntityTypeHandle", "GetEntityTypeHandle", true));
             foreach (var column in model.Columns)
             {
                 var component = PublicColumnType(model, column);
@@ -1072,12 +903,13 @@ namespace Tl.Gen.Unity
             var name = model.SystemTypeName;
             W(writer, (model.Namespace == TlGenUnityGenerator.AutoNamespace ? "internal" : "public") + " static partial class TimelineJobs");
             W(writer, "{");
-            W(writer, "public" + (model.Contexts.Any(context => context.TypeName.EndsWith("*", StringComparison.Ordinal)) ? " unsafe" : "") + " struct " + name);
+            W(writer, "public unsafe struct " + name);
             W(writer, "{");
+            W(writer, "public bool DenseEnabled;");
             W(writer, "EntityQuery _query;");
             W(writer, "EntityQuery _params;");
-            var away = packs && kinds.Any(static k => k.Pulses);
-            if (packs) W(writer, "EntityQuery _dense" + (away ? ", _away" : "") + ";");
+            var away = kinds.Any(static k => k.Fires);
+            W(writer, "EntityQuery _dense" + (away ? ", _away" : "") + ";");
             if (pulseFast.Count > 0)
                 W(writer, "EntityStorageInfoLookup _Storage;");
             foreach (var handle in handles)
@@ -1085,13 +917,13 @@ namespace Tl.Gen.Unity
             W(writer, "public static " + name + " Create(ref SystemState state)");
             W(writer, "{");
             W(writer, "var jobs = default(" + name + ");");
+            W(writer, "jobs.DenseEnabled = true;");
             W(writer, "jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());");
             if (pulseFast.Count > 0)
                 W(writer, "jobs._Storage = state.GetEntityStorageInfoLookup();");
-            if (packs)
-                W(writer, "jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);");
-                if (away) W(writer, "jobs._away = global::Tl.Unity.KindPackView.AwayRows(ref state);");
-            if (!packs && kinds.Count == 1 && kinds[0].Decl.Accepts == 1 && kinds[0].Decl.IdleParams is null && events.Count == 0)
+            W(writer, "jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);");
+            if (away) W(writer, "jobs._away = global::Tl.Unity.KindPackView.AwayRows(ref state);");
+            if (kinds.Count == 1 && !kinds[0].Spans && !kinds[0].Fires && kinds[0].Decl.IdleParams is null && events.Count == 0)
             {
                 W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>().WithAllRW<" + kinds[0].Entry + ">().WithAllRW<" + kinds[0].Active + ">();");
                 W(writer, "jobs._query = builder.Build(ref state);");
@@ -1123,20 +955,24 @@ namespace Tl.Gen.Unity
             }
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
-            W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
+            W(writer, "Tables(ref index, dependsOn);");
+            W(writer, "return Start(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
+            W(writer, "}");
+            W(writer, "internal JobHandle Start(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
+            W(writer, "{");
+            W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ");");
             W(writer, "return Pulses(ref state, ref index" + contextArgs + ", " + (away ? "Away(in job.Pack, ref index, " : "") + "global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn)" + (away ? ")" : "") + ");");
             W(writer, "}");
-            if (packs)
-            {
-                if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
-                W(writer, "public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
-                W(writer, "{");
-                for (var k = 0; k < kinds.Count; k++)
-                    W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-                EmitTables(writer, name, kinds, values);
-                W(writer, "}");
-            }
-            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
+            if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
+            W(writer, "public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
+            W(writer, "{");
+            for (var k = 0; k < kinds.Count; k++)
+                W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
+            EmitTables(writer, name, kinds, values);
+            EmitRegister(writer, kinds);
+            W(writer, "}");
+            EmitLanes(writer, kinds);
+            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ")");
             W(writer, "{");
             foreach (var handle in handles)
                 W(writer, "_" + handle.field + ".Update(ref state);");
@@ -1144,23 +980,30 @@ namespace Tl.Gen.Unity
                 W(writer, "_Storage.Update(ref state);");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-            if (packs) W(writer, "Tables(ref index, dependsOn);");
-            else EmitTables(writer, name, kinds, values);
+            if (events.Count != 0)
+            {
+                W(writer, "var __keys = stackalloc ulong[" + 2 * consumers.Count + "];");
+                for (var c = 0; c < consumers.Count; c++)
+                {
+                    var consumer = consumers[c].consumer;
+                    var when = (EventMethod(consumer, ConsumerMethodKind.OnClipStart) != null ? 1 : 0) | (EventMethod(consumer, ConsumerMethodKind.OnClipEnd) != null ? 2 : 0) | (EventMethod(consumer, ConsumerMethodKind.ExecuteActive) != null ? 4 : 0);
+                    W(writer, "__keys[" + 2 * c + "] = " + consumer.PairKey + "UL;");
+                    W(writer, "__keys[" + (2 * c + 1) + "] = " + when + "UL;");
+                }
+            }
             W(writer, "var job = new " + name + "ChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, ", KindSlot_" + k + " = __id" + k + " + 2");
             for (var k = 0; k < kinds.Count; k++)
                 if (fusedKinds.Contains(k))
                     W(writer, ", NoEnt_" + k + (kinds[k].Decl.Accepts == 0 ? " = __id" + k + " >= 0 && !index.PerEntity(__id" + k + ")" : " = false"));
-            if (packs)
-            {
-                var pulses = pulseFast.ConvertAll(static k => "((uint)__id" + k + " < 64u ? 1ul << __id" + k + " : 0ul)");
-                W(writer, ", Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, " + (pulses.Count == 0 ? "0ul" : string.Join(" | ", pulses)) + ")");
-            }
+            var pulses = pulseFast.ConvertAll(static k => "((uint)__id" + k + " < 64u ? 1ul << __id" + k + " : 0ul)");
+            W(writer, ", Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, " + (pulses.Count == 0 ? "0ul" : string.Join(" | ", pulses)) + ")");
             foreach (var handle in handles)
                 W(writer, ", " + handle.field + " = _" + handle.field);
             foreach (var context in model.Contexts)
                 W(writer, ", " + context.Name + " = " + context.Name);
+            if (events.Count != 0) W(writer, ", Ear = global::Tl.Unity.KindDense.Listen(index.Dense, __keys, " + consumers.Count + ")");
             W(writer, " };");
             W(writer, "return job;");
             W(writer, "}");
@@ -1242,36 +1085,33 @@ namespace Tl.Gen.Unity
         {
             W(writer, "var __def = __sp->Step;");
             W(writer, "if (__def == null) continue;");
-            W(writer, "var __kflags = (__backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None) | (global::Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward) ? global::Tl.FrameFlags.Synthetic : global::Tl.FrameFlags.None);");
-            W(writer, "if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;");
-            W(writer, "if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;");
+            W(writer, KindFlags("global::Tl.KindScore.Synthetic(__pb->Flags, __tick, __def, __backward)"));
         }
 
-        static void EmitCases(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, List<(int consumer, FeederDecl feeder)> feeders, string selector, bool spans, string skip = "continue", bool preEval = false, bool entity = true, bool pulsesOnly = false, string frameArchive = "", bool saveFrame = false)
+        static void EmitCases(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, List<(int consumer, FeederDecl feeder)> feeders, string selector, bool spans, bool pulsesOnly = false, string frameArchive = "", bool saveFrame = false)
         {
             var any = false;
             for (var i = 0; i < feeders.Count; i++)
             {
                 var (c, feeder) = feeders[i];
                 if (spans && feeder.Trigger != FeederTrigger.Span) continue;
-                if ((preEval || pulsesOnly) && feeder.Trigger == FeederTrigger.Span) continue;
+                if (pulsesOnly && feeder.Trigger == FeederTrigger.Span) continue;
                 if (!any) { W(writer, "switch (" + selector + ")"); W(writer, "{"); any = true; }
                 var consumer = assignment.Consumers[c];
                 W(writer, "case " + i + ":");
                 W(writer, "{");
                 var marker = feeder.Trigger == FeederTrigger.Marker;
-                var frameVar = marker ? "__mf" + c : IsTlFrame(feeder.Method) ? "__tf" + c : "__f" + c;
+                var frameVar = marker ? "__mf" + c : IsTlFrame(feeder.Method.Params) ? "__tf" + c : "__f" + c;
+                var folds = !marker && feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed) ? FoldOf(consumer)!.Params : new List<ConsumerParam>();
                 if (frameArchive.Length != 0) W(writer, "var __word = 0;");
                 if (frameArchive.Length != 0 && !saveFrame)
                 {
                     var frameType = marker ? "global::Tl.MarkerFrame<" + consumer.MarkerTypeName + ">" :
-                        IsTlFrame(feeder.Method) ? "global::Tl.TlFrame<" + consumer.ClipTypeName + ">" :
+                        IsTlFrame(feeder.Method.Params) ? "global::Tl.TlFrame<" + consumer.ClipTypeName + ">" :
                         "global::Tl.Frame<" + consumer.TrackTypeName + ", " + consumer.ClipTypeName + ">";
                     W(writer, "var " + frameVar + " = " + frameArchive + ".Read<" + frameType + ">(__frameSides, __kid, __j, ref __word);");
-                    var fold = FoldOf(consumer);
-                    if (fold != null && !marker)
-                        for (var o = 0; o < fold.Params.Count; o++)
-                            W(writer, "var __fd" + c + "_" + o + " = " + frameArchive + ".Read<" + fold.Params[o].TypeName + ">(__frameSides, __kid, __j, ref __word);");
+                    for (var o = 0; o < folds.Count; o++)
+                        W(writer, "var __fd" + c + "_" + o + " = " + frameArchive + ".Read<" + folds[o].TypeName + ">(__frameSides, __kid, __j, ref __word);");
                 }
                 else if (marker)
                 {
@@ -1282,24 +1122,19 @@ namespace Tl.Gen.Unity
                 }
                 else
                 {
-                    if (!spans && !preEval)
+                    if (!spans)
                     {
                         W(writer, "var __def = Index.StepInWindow(__en->Timeline, __en->Step, __tick);");
                         W(writer, "if (__def == null) break;");
                     }
-                    EmitMaterialize(writer, consumer, assignmentIndex, c, entity);
-                    if (FoldOf(consumer) != null)
-                        EmitFeeds(writer, consumer, c);
-                    if (IsTlFrame(feeder.Method))
-                        W(writer, "var " + frameVar + " = new global::Tl.TlFrame<" + consumer.ClipTypeName + ">(in __f" + c + ");");
+                    EmitMaterialize(writer, consumer, assignmentIndex, c);
+                    writer.Append(Feeder(consumer, feeder, c, true, out _));
                 }
                 if (saveFrame)
                 {
                     W(writer, frameArchive + ".Save(__frameSides, __kid, __j, ref __word, " + frameVar + ");");
-                    var fold = FoldOf(consumer);
-                    if (fold != null && !marker)
-                        for (var o = 0; o < fold.Params.Count; o++)
-                            W(writer, frameArchive + ".Save(__frameSides, __kid, __j, ref __word, __fd" + c + "_" + o + ");");
+                    for (var o = 0; o < folds.Count; o++)
+                        W(writer, frameArchive + ".Save(__frameSides, __kid, __j, ref __word, __fd" + c + "_" + o + ");");
                 }
                 else
                     W(writer, "__v = " + consumer.ConsumerTypeName + "." + feeder.MethodName + "(" + CallArgs(shape, feeder.Method.Params, frameVar, "__row", marker ? "" : "__fd" + c + "_") + ");");
@@ -1309,108 +1144,16 @@ namespace Tl.Gen.Unity
             }
             if (any)
                 W(writer, "}");
-            W(writer, "if (!__ok) " + skip + ";");
+            W(writer, "if (!__ok) continue;");
         }
 
-        static List<(int consumer, FeederDecl feeder)> FeedersOf(SystemAssignment assignment, KindDecl kind)
-        {
-            var feeders = new List<(int consumer, FeederDecl feeder)>();
-            for (var c = 0; c < assignment.Consumers.Count; c++)
-                foreach (var feeder in assignment.Consumers[c].Feeders)
-                    if (feeder.KindName == kind.Id)
-                        feeders.Add((c, feeder));
-            feeders.Sort((a, b) =>
-            {
-                var by = string.CompareOrdinal(a.feeder.ConsumerMetadata, b.feeder.ConsumerMetadata);
-                return by != 0 ? by : string.CompareOrdinal(a.feeder.MethodName, b.feeder.MethodName);
-            });
-            return feeders;
-        }
+        static KindDecl Checked(KindDecl kind) => kind.Inferred ? kind with { Monoid = 0 } : kind;
 
-        static void EmitSpanValues(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
-        {
-            var kind = info.Decl;
-            var value = kind.ValueTypeName;
-            var law = kind.Monoid != 0;
-            W(writer, "public struct KindSpans_" + ordinal + " : global::Tl.IKindSpanValues<" + value + ">");
-            W(writer, "{");
-            if (law)
-            {
-                EmitLaw(writer, kind);
-                W(writer, "public bool Evaluate(int __r, global::Tl.LibraryStep* __def, global::Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out " + value + " __v)");
-                W(writer, "{");
-                W(writer, "if (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;");
-                W(writer, "__Law(in __v);");
-                W(writer, "return true;");
-                W(writer, "}");
-            }
-            W(writer, (law ? "bool __Evaluate" : "public bool Evaluate") + "(int __r, global::Tl.LibraryStep* __def, global::Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out " + value + " __v)");
-            W(writer, "{");
-            W(writer, "__v = default;");
-            W(writer, "var __kflags = __backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None;");
-            W(writer, "if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;");
-            W(writer, "if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;");
-            W(writer, "var __ok = false;");
-            EmitCases(writer, shape, assignment, assignmentIndex, FeedersOf(assignment, kind), "__r", true, "return false", entity: false);
-            W(writer, "return true;");
-            W(writer, "}");
-            W(writer, law
-                ? "public void Combine(ref " + value + " total, in " + value + " next) { var __a = total; " + LaneOp(kind, "__a", "next") + kind.TypeName + ".Combine(ref total, in next); __Same(__a, total); }"
-                : "public void Combine(ref " + value + " total, in " + value + " next) => " + kind.TypeName + ".Combine(ref total, in next);");
-            W(writer, "}");
-        }
+        static void EmitSpanValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
+            => W(writer, Values(assignment, Checked(info.Decl), "KindSpans_" + ordinal, true, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
-        static void EmitLaw(StringBuilder writer, KindDecl kind)
-        {
-            var t = kind.ValueTypeName;
-            W(writer, t + " __last; bool __seen;");
-            W(writer, "void __Law(in " + t + " __v)");
-            W(writer, "{");
-            W(writer, t + " __a, __b;");
-            if (kind.Monoid != 5)
-                W(writer, Identity(kind, "__a") + "__b = __a; " + LaneOp(kind, "__a", "__v") + kind.TypeName + ".Combine(ref __b, in __v); __Same(__a, __b);");
-            W(writer, "__a = __v; __b = __v; " + LaneOp(kind, "__a", "__v") + kind.TypeName + ".Combine(ref __b, in __v); __Same(__a, __b);");
-            W(writer, "if (__seen) { __a = __last; __b = __last; " + LaneOp(kind, "__a", "__v") + kind.TypeName + ".Combine(ref __b, in __v); __Same(__a, __b); }");
-            W(writer, "__last = __v; __seen = true;");
-            W(writer, "}");
-            var tests = new List<string>();
-            for (var f = kind.Monoid == 5 ? 1 : 0; f < kind.LaneFields.Count; f++)
-            {
-                var field = kind.LaneFields[f];
-                var a = LanePath("__a", field.Path);
-                var b = LanePath("__b", field.Path);
-                tests.Add(field.Type == "float" ? "global::Unity.Mathematics.math.asint(" + a + ") != global::Unity.Mathematics.math.asint(" + b + ")"
-                    : field.Type == "double" ? "global::Unity.Mathematics.math.aslong(" + a + ") != global::Unity.Mathematics.math.aslong(" + b + ")"
-                    : a + " != " + b);
-            }
-            var monoid = kind.Monoid switch { 1 => "Sum", 2 => "Max", 3 => "Min", 4 => "Or", 5 => "Pick", _ => "Custom" };
-            W(writer, "static void __Same(" + t + " __a, " + t + " __b)");
-            W(writer, "{");
-            if (tests.Count > 0)
-                W(writer, "if (" + string.Join(" || ", tests) + ") throw new global::System.InvalidOperationException(\"Tl: kind '" + kind.Id + "' declares Combine = " + monoid + ", but " + kind.TypeName.Replace("global::", "") + ".Combine gives a different result on values from the library; fix Combine or the declaration.\");");
-            W(writer, "}");
-        }
-
-        static void EmitPulseValues(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
-        {
-            var kind = info.Decl;
-            var value = kind.ValueTypeName;
-            W(writer, "public struct KindPulses_" + ordinal + " : global::Tl.IKindSpanValues<" + value + ">");
-            W(writer, "{");
-            W(writer, "public bool Evaluate(int __r, global::Tl.LibraryStep* __def, global::Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out " + value + " __v)");
-            W(writer, "{");
-            W(writer, "__v = default;");
-            W(writer, "if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;");
-            W(writer, "var __kflags = __backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None;");
-            W(writer, "if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;");
-            W(writer, "if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;");
-            W(writer, "var __ok = false;");
-            EmitCases(writer, shape, assignment, assignmentIndex, FeedersOf(assignment, kind), "__r", false, "return false", preEval: true, entity: false);
-            W(writer, "return true;");
-            W(writer, "}");
-            W(writer, "public void Combine(ref " + value + " total, in " + value + " next) { }");
-            W(writer, "}");
-        }
+        static void EmitPulseValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
+            => W(writer, Values(assignment, Checked(info.Decl), "KindPulses_" + ordinal, false, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
         static void EmitValueWalk(StringBuilder writer, KindDecl kind)
         {
@@ -1503,14 +1246,10 @@ namespace Tl.Gen.Unity
             W(writer, "var __tl = Index.Timelines + (__en->Timeline - 1);");
             W(writer, "var __tick = __prov.Tick;");
             W(writer, "var __backward = __prov.Direction < 0;");
-            W(writer, "var __kflags = (__backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None)");
-            W(writer, "| ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0 ? global::Tl.FrameFlags.Synthetic : global::Tl.FrameFlags.None)");
-            W(writer, "| ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0 ? global::Tl.FrameFlags.Interrupted : global::Tl.FrameFlags.None);");
-            W(writer, "if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;");
-            W(writer, "if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;");
+            W(writer, KindFlags("(__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0", "(__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0"));
         }
 
-        static void EmitFused(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, List<int> fused, string name, bool packs)
+        static void EmitFused(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, List<int> fused, string name)
         {
             var f0 = fused[0];
             var bitParams = new StringBuilder(", global::Unity.Burst.Intrinsics.v128 __epl");
@@ -1518,7 +1257,7 @@ namespace Tl.Gen.Unity
                 bitParams.Append(", global::Unity.Burst.Intrinsics.v128 __ema" + i + ", global::Unity.Burst.Intrinsics.v128 __eme" + i);
             W(writer, "bool " + name + "(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks" + bitParams + ColumnArgs(shape, true) + ")");
             W(writer, "{");
-            if (packs) W(writer, "if (Pack.Settles) return false;");
+            W(writer, "if (Pack.Settles) return false;");
             W(writer, "if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;");
             foreach (var i in fused)
             {
@@ -1538,11 +1277,8 @@ namespace Tl.Gen.Unity
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
             W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
-            if (packs)
-            {
-                W(writer, "__m0 &= ~Skip.ULong0;");
-                W(writer, "__m1 &= ~Skip.ULong1;");
-            }
+            W(writer, "__m0 &= ~Skip.ULong0;");
+            W(writer, "__m1 &= ~Skip.ULong1;");
             var fastCond = new List<string> { "!__anySampled", "__clocks == null" };
             foreach (var i in fused)
             {
@@ -1555,18 +1291,10 @@ namespace Tl.Gen.Unity
             foreach (var i in fused)
                 W(writer, "ulong __n" + i + "_0 = 0, __n" + i + "_1 = 0;");
             W(writer, "ulong __dn0 = 0, __dn1 = 0;");
-            if (packs)
-            {
-                W(writer, "for (var __kw = 0; __kw < 2; __kw++)");
-                W(writer, "for (var __kb = __kw == 0 ? __m0 : __m1; __kb != 0; __kb &= __kb - 1)");
-                W(writer, "{");
-                W(writer, "var __row = (__kw << 6) + (int)global::Unity.Mathematics.math.tzcnt(__kb);");
-            }
-            else
-            {
-                W(writer, "for (var __row = 0; __row < __count; __row++)");
-                W(writer, "{");
-            }
+            W(writer, "for (var __kw = 0; __kw < 2; __kw++)");
+            W(writer, "for (var __kb = __kw == 0 ? __m0 : __m1; __kb != 0; __kb &= __kb - 1)");
+            W(writer, "{");
+            W(writer, "var __row = (__kw << 6) + (int)global::Unity.Mathematics.math.tzcnt(__kb);");
             W(writer, "var __pbuf = __playbacks[__row];");
             W(writer, "var __run = (global::Tl.Playback*)__pbuf.GetUnsafeReadOnlyPtr();");
             W(writer, "var __cnt = __pbuf.Length;");
@@ -1641,7 +1369,7 @@ namespace Tl.Gen.Unity
             foreach (var i in fused)
             {
                 W(writer, "var __ema" + i + "w = __kw == 0 ? __ema" + i + ".ULong0 : __ema" + i + ".ULong1;");
-                W(writer, "var __eme" + i + "w = " + (packs ? "(__kw == 0 ? __m0 : __m1) & " : "") + "(__kw == 0 ? __eme" + i + ".ULong0 : __eme" + i + ".ULong1);");
+                W(writer, "var __eme" + i + "w = (__kw == 0 ? __m0 : __m1) & (__kw == 0 ? __eme" + i + ".ULong0 : __eme" + i + ".ULong1);");
                 W(writer, "var __kb" + i + " = (__ema" + i + "w | __eplw) & __eme" + i + "w;");
             }
             W(writer, "var __kba = " + string.Join(" | ", fused.ConvertAll(static i => "__kb" + i)) + ";");
@@ -1788,34 +1516,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static bool Lanes(KindDecl kind) => kind.Monoid is > 0 and < 5;
-
-        static string LanePath(string root, string path) => path.Length == 0 ? root : root + "." + path;
-
-        static string Identity(KindDecl kind, string target)
-        {
-            var sb = new StringBuilder(target + " = default; ");
-            if (Lanes(kind))
-                foreach (var f in kind.LaneFields)
-                    sb.Append(LanePath(target, f.Path) + " = " + (kind.Monoid switch { 1 => f.Type == "float" ? "-0f" : f.Type == "double" ? "-0d" : "0", 2 => f.Type + ".MinValue", 3 => f.Type + ".MaxValue", _ => f.Type == "bool" ? "false" : "0" }) + "; ");
-            return sb.ToString();
-        }
-
-        static string LaneOp(KindDecl kind, string total, string next)
-        {
-            if (kind.Monoid == 5) return (kind.LaneFields[0].Path.Length == 0 ? "" : "if (" + next + "." + kind.LaneFields[0].Path + " >= " + total + "." + kind.LaneFields[0].Path + ") ") + total + " = " + next + "; ";
-            var sb = new StringBuilder();
-            foreach (var f in kind.LaneFields)
-            {
-                var t = LanePath(total, f.Path);
-                var n = LanePath(next, f.Path);
-                sb.Append(kind.Monoid switch { 1 => t + " += " + n + "; ", 2 => t + " = global::System.Math.Max(" + t + ", " + n + "); ", 3 => t + " = global::System.Math.Min(" + t + ", " + n + "); ", _ => t + " |= " + n + "; " });
-            }
-            return sb.ToString();
-        }
-
-
-        static void EmitKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal, bool useValues, string moduleId, bool packs)
+        static void EmitKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal, bool useValues, string moduleId)
         {
             var kind = info.Decl;
             var feeders = FeedersOf(assignment, kind);
@@ -1824,7 +1525,7 @@ namespace Tl.Gen.Unity
             var value = kind.ValueTypeName;
             var applyArgs = CallArgs(shape, kind.ApplyParams, "", "__row", "");
             var tail = applyArgs.Length == 0 ? "" : ", " + applyArgs;
-            W(writer, "void Kind_" + ordinal + "(in ArchetypeChunk chunk" + (packs ? PackedParams(kind) : spanless ? "" : ", BufferAccessor<global::Tl.Unity.Playback> __playbacks") + ColumnArgs(shape, true) + ")");
+            W(writer, "void Kind_" + ordinal + "(in ArchetypeChunk chunk" + PackedParams(kind) + ColumnArgs(shape, true) + ")");
             W(writer, "{");
             if (!spanless)
                 W(writer, "var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);");
@@ -1840,7 +1541,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __acc = chunk.GetBufferAccessor(ref " + info.Name + "EntryHandle);");
             W(writer, "var __ema = chunk.GetEnableableBits(ref " + info.Name + "ActiveHandle);");
             W(writer, "var __eme = chunk.GetEnableableBits(ref " + info.Name + "EnabledHandle);");
-            if (packs && !spanless) W(writer, "__eme = new global::Unity.Burst.Intrinsics.v128(__eme.ULong0 & ~Skip.ULong0, __eme.ULong1 & ~Skip.ULong1);");
+            if (!spanless) W(writer, "__eme = new global::Unity.Burst.Intrinsics.v128(__eme.ULong0 & ~Skip.ULong0, __eme.ULong1 & ~Skip.ULong1);");
             W(writer, "var __stride = sizeof(" + info.Entry + ");");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __active = chunk.GetEnabledMask(ref " + info.Name + "ActiveHandle);");
@@ -1867,8 +1568,7 @@ namespace Tl.Gen.Unity
             else
             {
                 EmitRowHead(writer);
-                if (packs) EmitSettled(writer);
-                else W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt)) continue;");
+                EmitSettled(writer);
                 W(writer, "var __listed = false;");
                 W(writer, "var __sampled = __smp != 0;");
                 W(writer, "var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;");
@@ -1878,7 +1578,7 @@ namespace Tl.Gen.Unity
                 W(writer, "var __frameSides = __provenance.Length == 0 ? default : __provenance[__row];");
             W(writer, "for (var __batch = new global::Tl.KindBatch(__len == 0 ? 0 : __side.DeferredCount); __batch.Substep < __sk; __batch.Advance())");
             W(writer, "{");
-            if (packs && spanless) EmitOwn(writer, shape, kind, ordinal, tail);
+            if (info.Fires) EmitOwn(writer, shape, kind, ordinal, tail);
             else if (!kind.Each)
             {
                 W(writer, value + " __total = default;");
@@ -1966,7 +1666,7 @@ namespace Tl.Gen.Unity
             W(writer, "for (var __iw = 0; __iw < 2; __iw++)");
             W(writer, "{");
             W(writer, "if (__iw == 1 && __count <= 64) break;");
-            W(writer, "var __ib = __iw == 0 ? ~__ia.ULong0 & __ie.ULong0 : ~__ia.ULong1 & __ie.ULong1;");
+            W(writer, "var __ib = __iw == 0 ? ~__ia.ULong0 & __ie.ULong0" + (info.Spans ? " & ~Skip.ULong0" : "") + " : ~__ia.ULong1 & __ie.ULong1" + (info.Spans ? " & ~Skip.ULong1" : "") + ";");
             if (TracksIdlePulses(kind)) W(writer, "__ib &= ~(__iw == 0 ? __pulsedLo : __pulsedHi);");
             W(writer, "while (__ib != 0)");
             W(writer, "{");
@@ -2006,7 +1706,7 @@ namespace Tl.Gen.Unity
 
         static string EventArgs(IReadOnlyList<UnityContext> events, ConsumerMethod method, int index, SystemConsumer consumer)
         {
-            var args = new StringBuilder(IsTlFrame(method) ? "new global::Tl.TlFrame<" + consumer.ClipTypeName + ">(in __f" + index + ")" : "in __f" + index);
+            var args = new StringBuilder(IsTlFrame(method.Params) ? "new global::Tl.TlFrame<" + consumer.ClipTypeName + ">(in __f" + index + ")" : "in __f" + index);
             for (var p = 1; p < method.Params.Count; p++)
             {
                 var element = UnityKindPlan.EventElement(method.Params[p].TypeName);
@@ -2079,7 +1779,7 @@ namespace Tl.Gen.Unity
                 W(writer, "{");
                 W(writer, "__pcopy = __pbs[__s];");
                 W(writer, "if (__pcopy.Timeline == 0 || (__pcopy.Rate != 0 && global::Tl.PlaybackRules.Crossed(in __pcopy) == 0)) continue;");
-                W(writer, "global::Tl.Unity.TimelineTicks.Decode(&__pcopy, (__clocks == null ? (ushort)0 : __clocks[__row]));");
+                W(writer, "global::Tl.Unity.TimelineTicks.Decode(&__pcopy, __clock);");
                 W(writer, "__pk = 1;");
                 W(writer, "}");
                 W(writer, "for (var __j = 0; __j < __pk; __j++)");
@@ -2092,7 +1792,7 @@ namespace Tl.Gen.Unity
             W(writer, "if (__tl == null || __tl->Duration == 0) continue;");
             if (closing)
             {
-                W(writer, "var __rt = global::Tl.Unity.TimelineTicks.Real(__pb, (__clocks == null ? (ushort)0 : __clocks[__row]));");
+                W(writer, "var __rt = global::Tl.Unity.TimelineTicks.Real(__pb, __clock);");
                 W(writer, "var __tick = __rt < __tl->Duration ? __rt : (ushort)(__tl->Duration - 1);");
             }
             else
@@ -2118,7 +1818,7 @@ namespace Tl.Gen.Unity
             var closes = false;
             foreach (var (_, consumer) in consumers)
                 closes |= EventMethod(consumer, ConsumerMethodKind.OnClipEnd) != null;
-            W(writer, "void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks)");
+            W(writer, "void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, " + V128 + " __heard)");
             W(writer, "{");
             W(writer, "var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);");
             EmitCrossings(writer);
@@ -2132,10 +1832,6 @@ namespace Tl.Gen.Unity
             }
             W(writer, "for (var __row = 0; __row < chunk.Count; __row++)");
             W(writer, "{");
-            W(writer, "var __slots = __playbacks[__row];");
-            W(writer, "var __pbs = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();");
-            W(writer, "var __n = __slots.Length;");
-            W(writer, "var __smp = __copies == null || __crossings.Length == 0 ? 0 : (int)__copies[__row].Copies; var __pcs = __smp == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();");
             for (var e = 0; e < events.Count; e++)
             {
                 var type = events[e].TypeName;
@@ -2143,6 +1839,13 @@ namespace Tl.Gen.Unity
                 W(writer, "var __cap" + e + " = 0;");
                 W(writer, "if (__has" + e + ") { __o" + e + " = __acc" + e + "[__row]; __o" + e + ".Clear(); __cap" + e + " = __o" + e + ".Capacity < 8 ? 8 : __o" + e + ".Capacity; }");
             }
+            W(writer, "if (((__row < 64 ? __heard.ULong0 >> __row : __heard.ULong1 >> (__row - 64)) & 1) == 0) continue;");
+            W(writer, "var __slots = __playbacks[__row];");
+            W(writer, "var __pbs = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();");
+            W(writer, "var __n = __slots.Length;");
+            W(writer, "var __clock = __clocks == null ? (ushort)0 : __clocks[__row];");
+            W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__pbs, __n)) { __n = global::System.Math.Max(0, Pack.Settle(__pbs, __n, __copy)); __pbs = __copy; __clock = 0; }");
+            W(writer, "var __smp = __copies == null || __crossings.Length == 0 ? 0 : (int)__copies[__row].Copies; var __pcs = __smp == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();");
             W(writer, "if (__n == 0) continue;");
             W(writer, "while (true)");
             W(writer, "{");
@@ -2178,63 +1881,8 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static ConsumerMethod? FoldOf(SystemConsumer consumer)
-        {
-            foreach (var method in consumer.Methods)
-                if (method.Kind == ConsumerMethodKind.Fold)
-                    return method;
-            return null;
-        }
+        static void EmitMaterialize(StringBuilder writer, SystemConsumer consumer, int assignment, int index)
+            => W(writer, Clip(consumer, index, UnityKindEmitter.FrameOf(assignment, index), "__kflags", "Params", "global::Tl.Unity.TimelineParamRow.Of(in chunk, ref ParamRowHandle, __row)", " && Params.Header != null"));
 
-        static int LaneBytes(SystemConsumer consumer)
-        {
-            var fold = FoldOf(consumer);
-            if (fold == null)
-                return 0;
-            var bytes = 0;
-            foreach (var size in fold.FoldSizes)
-                bytes += size;
-            return bytes;
-        }
-
-        static void EmitMaterialize(StringBuilder writer, SystemConsumer consumer, int assignment, int index, bool entity = true)
-        {
-            W(writer, "byte* __row" + index + " = (byte*)__def->FrameRow;");
-            W(writer, "byte* __first" + index + " = __row" + index + " + sizeof(" + consumer.TrackTypeName + ");");
-            W(writer, "byte* __second" + index + " = __def->FactorSpan == 0 ? null : __first" + index + " + sizeof(" + consumer.ClipTypeName + ");");
-            W(writer, "float __blend" + index + " = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));");
-            W(writer, "ushort __len" + index + " = (ushort)(__def->WindowEnd - __def->WindowStart);");
-            W(writer, "ushort __within" + index + " = (ushort)(__tick - __def->WindowStart);");
-            W(writer, "sbyte __dir" + index + " = __backward ? (sbyte)-1 : (sbyte)1;");
-            if (entity) W(writer, consumer.ClipTypeName + " __pf" + index + ", __ps" + index + ";");
-            if (entity) W(writer, "if ((__def->FirstBind | __def->SecondBind) != 0 && Params.Header != null) { var __pe" + index + " = global::Tl.Unity.TimelineParamRow.Of(in chunk, ref ParamRowHandle, __row); __first" + index + " = Params.Copy(__first" + index + ", (byte*)&__pf" + index + ", sizeof(" + consumer.ClipTypeName + "), __tl->Binds, __def->FirstBind, __pe" + index + "); if (__second" + index + " != null) __second" + index + " = Params.Copy(__second" + index + ", (byte*)&__ps" + index + ", sizeof(" + consumer.ClipTypeName + "), __tl->Binds, __def->SecondBind, __pe" + index + "); }");
-            W(writer, UnityKindEmitter.FramesType + ".Frame_" + assignment + "_" + index + "(__row" + index + ", __first" + index + ", __second" + index + ", __blend" + index + ", __tick, __len" + index + ", __within" + index + ", (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir" + index + ", __kflags, out var __t" + index + ", out var __cc" + index + ", out var __f" + index + ");");
-        }
-
-        static void EmitFeeds(StringBuilder writer, SystemConsumer consumer, int index)
-        {
-            var fold = FoldOf(consumer);
-            if (fold == null || LaneBytes(consumer) == 0)
-                return;
-            W(writer, "byte* __lane" + index + " = (byte*)__def->FoldLane + (((uint)__tick - __def->WindowStart) * 2u + (__backward ? 1u : 0u)) * (uint)" + LaneBytes(consumer) + ";");
-            for (var o = 0; o < fold.Params.Count; o++)
-                W(writer, fold.Params[o].TypeName + " __fd" + index + "_" + o + " = default;");
-            W(writer, "if (__def->FoldLane == null)");
-            W(writer, "{");
-            var foldArgs = new StringBuilder("in __f" + index);
-            for (var o = 0; o < fold.Params.Count; o++)
-                foldArgs.Append(", " + fold.Params[o].Modifier + "__fd" + index + "_" + o);
-            W(writer, consumer.ConsumerTypeName + ".Fold(" + foldArgs + ");");
-            W(writer, "}");
-            W(writer, "else");
-            W(writer, "{");
-            var offset = 0;
-            for (var o = 0; o < fold.Params.Count; o++)
-            {
-                W(writer, "__fd" + index + "_" + o + " = *(" + fold.Params[o].TypeName + "*)(__lane" + index + " + " + offset + ");");
-                offset += fold.FoldSizes[o];
-            }
-            W(writer, "}");
-        }
     }
 }

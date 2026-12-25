@@ -4,7 +4,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$1" 2>/dev/null && pwd)" || { echo "FAILED: no folder $1"; exit 1; }
 shift
 pure="Tl.Unity.KindsPure.Tests"
-every="$pure,Tl.Unity.Kinds.Tests,Tl.Unity.Tests,Tl.Unity.Library.Tests?,Tl.Unity.Params.Tests?,Tl.Unity.CombineLaw.Tests,Tl.Unity.Generated.Tests,Tl.Unity.Direct.Tests,Tl.Unity.PushTests,Tl.Unity.ParityTests,Tl.Unity.PackedRows.Tests"
+every="$pure,Tl.Unity.Kinds.Tests,Tl.Unity.Tests,Tl.Unity.Library.Tests?,Tl.Unity.Params.Tests?,Tl.Unity.CombineLaw.Tests,Tl.Unity.Generated.Tests,Tl.Unity.Direct.Tests,Tl.Unity.PushTests,Tl.Unity.ParityTests,Tl.Unity.PackedRows.Tests,Tl.Unity.ForceContract?"
 targets="${STANDIN_TARGETS:-$pure}"
 rest=()
 for arg in "$@"; do if [ "$arg" = "--all" ]; then targets="$every"; else rest+=("$arg"); fi; done

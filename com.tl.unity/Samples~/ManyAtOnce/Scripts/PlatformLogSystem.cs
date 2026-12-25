@@ -13,19 +13,15 @@ namespace ManyAtOnce
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            var dense = SystemAPI.GetSingleton<TimelineDense>();
             foreach (var (platform, timelinesOfTheDirector, playbacks) in SystemAPI.Query<RefRO<Platform>, DynamicBuffer<TlTimelineSet>, DynamicBuffer<Tl.Unity.Playback>>())
             {
                 var ride = timelinesOfTheDirector[0].Id;
-                var rideTick = -1;
+                var rideTick = dense.TickOf(playbacks, ride);
                 var playing = 0;
                 foreach (var playback in playbacks)
-                {
-                    if (playback.Timeline == 0)
-                        continue;
-                    playing++;
-                    if (playback.Timeline == ride)
-                        rideTick = playback.Tick;
-                }
+                    if (playback.Timeline != 0)
+                        playing++;
                 if (rideTick >= 0 && rideTick % 15 == 0)
                     Debug.Log($"Many at once: Ride tick {rideTick}, platform height {platform.ValueRO.Height}, playbacks {playing}");
             }

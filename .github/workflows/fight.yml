@@ -1,0 +1,47 @@
+name: fight in a built player
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: commit of tl.unity to compare with, or empty
+        default: ""
+      options:
+        description: options of the fight player
+        default: modes=check,measure workers=0,all
+      runs:
+        description: times to start each player
+        default: "2"
+concurrency:
+  group: fight-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ inputs.base }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive, fetch-depth: 0}
+      - uses: actions/setup-dotnet@v6
+        with: {global-json-file: external/tl-kinds/global.json}
+      - name: Bake the fight, copy its rules and build it for .NET
+        run: bash eng/fight/arms.sh prepare artifacts/fight-files ${BASE:+"$BASE"}
+      - uses: actions/upload-artifact@v7
+        with: {name: fight-arms, path: artifacts/fight-files}
+  measure:
+    needs: prepare
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 120
+    env:
+      BASE: ${{ inputs.base }}
+      OPTIONS: ${{ inputs.options }}
+      RUNS: ${{ inputs.runs }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {submodules: recursive, fetch-depth: 0}
+      - uses: actions/download-artifact@v8
+        with: {name: fight-arms, path: artifacts/fight-files}
+      - run: bash eng/fight/arms.sh measure artifacts/fight-files ${BASE:+"$BASE"}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: fight-logs, path: artifacts/fight-arms/*.log}

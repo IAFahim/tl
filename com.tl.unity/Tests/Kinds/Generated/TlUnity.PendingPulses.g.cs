@@ -61,9 +61,10 @@ var __prov = __side.Read(__j, __en, Index.FiringOffset(Kind));
 var __tl = Index.Timelines + (__en->Timeline - 1);
 var __tick = __prov.Tick;
 var __backward = __prov.Direction < 0;
-var __kflags = (__backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0 ? global::Tl.FrameFlags.Synthetic : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0 ? global::Tl.FrameFlags.Interrupted : global::Tl.FrameFlags.None);
+var __kflags = global::Tl.FrameFlags.None;
+if (__backward) __kflags |= global::Tl.FrameFlags.Reverse;
+if ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0) __kflags |= global::Tl.FrameFlags.Synthetic;
+if ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0) __kflags |= global::Tl.FrameFlags.Interrupted;
 if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;
 var __ok = false;
@@ -171,9 +172,10 @@ var __prov = __side.Read(__j, __en, Index.FiringOffset(Kind));
 var __tl = Index.Timelines + (__en->Timeline - 1);
 var __tick = __prov.Tick;
 var __backward = __prov.Direction < 0;
-var __kflags = (__backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0 ? global::Tl.FrameFlags.Synthetic : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0 ? global::Tl.FrameFlags.Interrupted : global::Tl.FrameFlags.None);
+var __kflags = global::Tl.FrameFlags.None;
+if (__backward) __kflags |= global::Tl.FrameFlags.Reverse;
+if ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0) __kflags |= global::Tl.FrameFlags.Synthetic;
+if ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0) __kflags |= global::Tl.FrameFlags.Interrupted;
 if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;
 int __v = default;

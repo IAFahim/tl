@@ -33,11 +33,14 @@ public sealed class ForceOverlay : MonoBehaviour
         var x = manager.GetComponentData<LocalTransform>(cube).Position.x;
         var name = "-";
         var seconds = 0f;
-        foreach (var playback in manager.GetBuffer<Playback>(cube, true))
+        var dense = TimelineTicks.Dense(manager);
+        var playbacks = manager.GetBuffer<Playback>(cube, true);
+        for (var i = 0; i < playbacks.Length; i++)
         {
+            var playback = playbacks[i];
             if (playback.Timeline == 0)
                 continue;
-            seconds = playback.Tick / (float)TicksPerSecond;
+            seconds = dense.TickAt(playbacks, i) / (float)TicksPerSecond;
             foreach (var entry in manager.GetBuffer<TlTimelineSet>(cube, true))
                 if (entry.Id == playback.Timeline)
                     name = NameOf(entry);

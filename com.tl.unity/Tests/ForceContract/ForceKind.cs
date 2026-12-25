@@ -10,6 +10,13 @@ namespace ForceContract
         public static void Apply(in float3 total, ref Force force) => force.Value += total;
     }
 
+    [TlKind(Accepts = KindEntries.Both)]
+    public struct ForceHitKind
+    {
+        public static void Combine(ref float3 total, in float3 next) => total += next;
+        public static void Apply(in float3 total, ref Force force) => force.Value += total;
+    }
+
     public struct ForceTrack : ITlTrack<ForceClip>
     {
         [Feeds(typeof(ForceKind))]

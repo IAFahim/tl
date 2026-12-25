@@ -13,21 +13,28 @@ namespace KindGame
         static bool Plays(KindWorld game, int row, ushort timeline) => System.Array.Exists(game.Slots(row), slot => slot.Timeline == timeline);
 
         [Test]
-        public void SixHundredStepKindScriptHashesLikeDotNet()
+        public void SixHundredStepKindScriptHashesLikeDotNet([Values] bool packs)
         {
             using (var scan = new LogScan())
-            using (var game = new KindWorld(KindScript.Rows))
+            using (var game = new KindWorld(KindScript.Rows) { Packs = packs })
             {
                 var hash = KindScript.Play(game, KindScript.Steps);
                 Assert.AreEqual("", scan.Report(), "warnings or errors logged during the steps");
                 Assert.AreEqual(KindScript.Pinned, hash);
                 Assert.AreEqual(0, game.Tick.DroppedPulses);
                 Assert.AreEqual(0, game.Tick.DroppedStarts);
+                for (var row = 0; row < KindScript.Rows; row++)
+                {
+                    game.StopAll(row);
+                    game.Start(row, Timelines.Run);
+                }
+                for (var step = 0; step < 8; step++) game.Step(true);
+                Assert.AreEqual(packs ? KindScript.Rows : 0, game.Packed());
             }
         }
 
         [Test]
-        public void OneWorkerAndEveryWorkerGiveTheSameHashAcrossChunks()
+        public void OneWorkerAndEveryWorkerGiveTheSameHashAcrossChunks([Values] bool packs)
         {
             const int rows = 320;
             var workers = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
@@ -41,13 +48,13 @@ namespace KindGame
                 {
                     Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = pass == 0 ? 1 : Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerMaximumCount;
                     var hashes = pass == 0 ? one : every;
-                    using (var game = new KindWorld(rows))
+                    using (var game = new KindWorld(rows) { Packs = packs })
                     {
                         Assert.IsFalse(game.Entities.GetChunk(game.Rows[0]).Equals(game.Entities.GetChunk(game.Rows[rows - 1])), "the rows fit one chunk");
                         hashes[0] = KindScript.Play(game, 300, rows);
                         Assert.AreEqual(0, game.Tick.DroppedStarts);
                     }
-                    using (var game = new KindWorld(rows, true))
+                    using (var game = new KindWorld(rows, true) { Packs = packs })
                     {
                         game.AimEachRowAtTheNext();
                         hashes[1] = KindScript.PlayCross(game, 300, rows);
@@ -63,10 +70,10 @@ namespace KindGame
         }
 
         [Test]
-        public void EventScriptRaisesTheSameCuesAsThePlainHost()
+        public void EventScriptRaisesTheSameCuesAsThePlainHost([Values] bool packs)
         {
             using (var scan = new LogScan())
-            using (var game = new KindWorld(KindScript.Rows, true))
+            using (var game = new KindWorld(KindScript.Rows, true) { Packs = packs })
             {
                 var hash = KindScript.PlayEvents(game, KindScript.Steps);
                 Assert.AreEqual("", scan.Report(), "warnings or errors logged during the steps");
@@ -76,10 +83,10 @@ namespace KindGame
         }
 
         [Test]
-        public void EventsHashIsIndependentOfChunkPartitioning()
+        public void EventsHashIsIndependentOfChunkPartitioning([Values] bool packs)
         {
-            using var unsplit = new KindWorld(KindScript.Rows, true);
-            using var split = new KindWorld(KindScript.Rows, true);
+            using var unsplit = new KindWorld(KindScript.Rows, true) { Packs = packs };
+            using var split = new KindWorld(KindScript.Rows, true) { Packs = packs };
             var originalChunk = unsplit.Entities.GetChunk(unsplit.Rows[0]);
             for (var row = 1; row < KindScript.Rows; row++)
                 Assert.AreEqual(originalChunk, unsplit.Entities.GetChunk(unsplit.Rows[row]));
@@ -100,10 +107,10 @@ namespace KindGame
         }
 
         [Test]
-        public void CrossScriptStompsTheAimedRowLikeThePlainHost()
+        public void CrossScriptStompsTheAimedRowLikeThePlainHost([Values] bool packs)
         {
             using (var scan = new LogScan())
-            using (var game = new KindWorld(KindScript.Rows, true))
+            using (var game = new KindWorld(KindScript.Rows, true) { Packs = packs })
             {
                 game.AimEachRowAtTheNext();
                 var hash = KindScript.PlayCross(game, KindScript.Steps);
@@ -114,11 +121,12 @@ namespace KindGame
         }
 
         [Test]
-        public void CrossScriptOnRowsSpawnedWithoutKindsHashesLikeThePlainHost()
+        public void CrossScriptOnRowsSpawnedWithoutKindsHashesLikeThePlainHost([Values] bool packs)
         {
             using (var scan = new LogScan())
             using (var game = KindWorld.WithoutKinds(KindScript.Rows, true))
             {
+                game.Packs = packs;
                 var before = Bytes(game);
                 game.AimEachRowAtTheNext();
                 var hash = KindScript.PlayCross(game, KindScript.Steps);
@@ -138,9 +146,9 @@ namespace KindGame
         }
 
         [Test]
-        public void AWhistleOnOneRowStartsAStompOnTheRowItAimsAtWhichHitsTwoTicksLater()
+        public void AWhistleOnOneRowStartsAStompOnTheRowItAimsAtWhichHitsTwoTicksLater([Values] bool packs)
         {
-            using (var game = new KindWorld(3, true))
+            using (var game = new KindWorld(3, true) { Packs = packs })
             {
                 game.AimEachRowAtTheNext();
                 game.Start(1, Timelines.Whistle);
@@ -160,9 +168,9 @@ namespace KindGame
         }
 
         [Test]
-        public void AWhistleRaisesOneCueOnTheStepItStarts()
+        public void AWhistleRaisesOneCueOnTheStepItStarts([Values] bool packs)
         {
-            using (var game = new KindWorld(3, true))
+            using (var game = new KindWorld(3, true) { Packs = packs })
             {
                 game.Start(1, Timelines.Whistle);
                 game.Step();

@@ -137,6 +137,7 @@ namespace ParamsGame
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
             _jobs = TimelineJobs.Weave.Create(ref state);
+            _jobs.DenseEnabled = false;
         }
 
         [BurstCompile]

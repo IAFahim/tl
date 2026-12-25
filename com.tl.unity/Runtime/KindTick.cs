@@ -669,7 +669,7 @@ namespace Tl.Unity
             var seat = Pack->Seats + at;
             var word = 2 * at;
             ulong rows0 = Pack->Blocks.Packed[word], rows1 = Pack->Blocks.Packed[word + 1];
-            if ((rows0 | rows1) == 0 || (seat->Exact0 | seat->Exact1) != 0) return false;
+            if ((rows0 | rows1) == 0 || (seat->Exact0 | seat->Exact1 | seat->Close0 | seat->Close1) != 0) return false;
             if (Index.TickFastPulses == null) return false;
             var slow = seat->Reach & Dense->Pulses & ~*Index.TickFastPulses;
             if (slow != 0 && StepDir < 0) return false;
@@ -693,6 +693,16 @@ namespace Tl.Unity
             {
                 var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
+            }
+            for (var kinds = seat->Reach & PulseKinds & Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
+            {
+                var kind = global::Unity.Mathematics.math.tzcnt(kinds);
+                if (Index.HeldBufferKinds[kind] == 0) continue;
+                var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, kind));
+                if (((active.ULong0 & all0) | (active.ULong1 & all1)) == 0) continue;
+                var entries = chunk.GetUntypedBufferAccessor(ref *KindHandleSet.Entry(_handles, kind));
+                for (var row = 0; row < count; row++)
+                    if (entries.GetBufferLength(row) != 0) return false;
             }
             for (var kinds = seat->Reach & Dense->Pulses; kinds != 0; kinds &= kinds - 1)
             {
@@ -828,7 +838,7 @@ namespace Tl.Unity
             ref var blocks = ref Pack->Blocks;
             var host = Host(ref ctx, seat);
             var at = 2 * seat + word;
-            ulong packed = blocks.Packed[at], stirred = blocks.Stirred[at], tells = blocks.Tells[at], ended = 0, exact = 0;
+            ulong packed = blocks.Packed[at], stirred = blocks.Stirred[at], tells = blocks.Tells[at], ended = 0, exact = 0, closing = 0;
             blocks.Tells[at] = 0;
             var before = word == 0 ? Pack->Seats[seat].Exact0 : Pack->Seats[seat].Exact1;
             if (blocks.Turned == blocks.Step) stirred |= packed;
@@ -845,6 +855,7 @@ namespace Tl.Unity
                 {
                     if (slots[i].Rate == 0) slots[i].Phase = 0;
                     fits &= Stays(slots + i);
+                    if ((slots[i].Flags & global::Tl.PlaybackFlags.Stopping) != 0) closing |= bit;
                     cold |= slots[i].Timeline != 0 && (slots[i].Flags & (global::Tl.PlaybackFlags.Began | global::Tl.PlaybackFlags.ReenterPending)) == global::Tl.PlaybackFlags.Began;
                 }
                 if ((packed & bit) == 0)
@@ -868,8 +879,8 @@ namespace Tl.Unity
                 var speaks = (tells & bit) != 0 || (held & bit) != 0 && Meets(slots, n, holds, ClockTo) || (cold || (waits & bit) != 0) && Meets(slots, n, pulses, ClockTo);
                 if ((speaks || (waits & bit) != 0) && Deliver(in tables, ref ctx, ref sink, seat, row, slots, n, copy, speaks, cold, pulses)) exact |= bit;
             }
-            if (word == 0) Pack->Seats[seat].Exact0 = exact;
-            else Pack->Seats[seat].Exact1 = exact;
+            if (word == 0) (Pack->Seats[seat].Exact0, Pack->Seats[seat].Close0) = (exact, closing);
+            else (Pack->Seats[seat].Exact1, Pack->Seats[seat].Close1) = (exact, closing);
             return packed | ended;
         }
 

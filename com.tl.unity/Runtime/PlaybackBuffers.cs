@@ -6,6 +6,7 @@ namespace Tl.Unity
     public struct Playback : IBufferElementData
     {
         public ushort Timeline;
+        [System.Obsolete("A row that Tl packs keeps a phase here, not its tick. Read it with TimelineDense.TickOf or TickAt and change it with a TimelineRequest.")]
         public ushort Tick;
         public byte Channel;
         public global::Tl.PlaybackFlags Flags;

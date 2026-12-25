@@ -69,7 +69,7 @@ public static global::Tl.Unity.KindPulses<int> Pulses(global::Tl.Unity.KindPulse
 }
 namespace TlUnityGenerated
 {
-public sealed partial class TlUnityModule_Tl_Unity_Kinds : global::Tl.ITlModule, global::Tl.Unity.IKindModule
+public sealed unsafe partial class TlUnityModule_Tl_Unity_Kinds : global::Tl.ITlModule, global::Tl.Unity.IKindModule
 {
 public int PairCount { get { return 1; } }
 public ulong PairKey(int index)
@@ -96,7 +96,7 @@ case 0: return 0;
 default: return 0;
 }
 }
-public unsafe void FoldStep(int index, byte* track, byte* first, byte* second, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, byte* lane)
+public void FoldStep(int index, byte* track, byte* first, byte* second, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, byte* lane)
 {
 switch (index)
 {
@@ -118,12 +118,12 @@ registry.Add(new global::Tl.Unity.KindDescriptor("KindGame.Damage", typeof(globa
 registry.Add(new global::Tl.Unity.KindDescriptor("KindGame.Lift", typeof(global::KindGame.LiftEntry), typeof(global::KindGame.LiftActive), typeof(global::KindGame.LiftEnabled), 4, 16, "KindGame.Jump.Evaluate:0", new global::System.Type[] { typeof(global::KindGame.Movement_JumpPowerData), typeof(global::KindGame.Movement_MotionData) }, 12));
 registry.Add(new global::Tl.Unity.KindDescriptor("KindGame.Locomotion", typeof(global::KindGame.LocomotionEntry), typeof(global::KindGame.LocomotionActive), typeof(global::KindGame.LocomotionEnabled), 8, 20, "KindGame.Walk.Evaluate:0", new global::System.Type[] { typeof(global::KindGame.Movement_MotionData), typeof(global::KindGame.Movement_TargetData), typeof(global::KindGame.Movement_WalkStatData) }, 16));
 registry.Add(new global::Tl.Unity.KindDescriptor("KindGame.StatChange", typeof(global::KindGame.StatChangeEntry), typeof(global::KindGame.StatChangeActive), typeof(global::KindGame.StatChangeEnabled), 4, 16, "KindGame.ChangeStat.Start:1\nKindGame.Steps.OnStep:3", new global::System.Type[] { typeof(global::KindGame.Movement_StaminaData), typeof(global::KindGame.Movement_TargetData) }, 12));
-registry.AddShapes(new (ulong, ulong, int, int, string, string)[] { (12035272218298781967UL, 7002029791269941243UL, global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.HitTrack>(), global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.HitClip>(), "KindGame.HitTrack", "KindGame.HitClip"), (13756092712169899253UL, 3903301657UL, 0, 0, "KindGame.StepMarker", ""), (14068976065496153043UL, 14543757462694588411UL, global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.ArcTrack>(), global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.ArcClip>(), "KindGame.ArcTrack", "KindGame.ArcClip"), (14738931399888711613UL, 16764552964031967227UL, global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.StatTrack>(), global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.StatClip>(), "KindGame.StatTrack", "KindGame.StatClip"), (2290808817844024295UL, 16388435007109656571UL, global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.WalkTrack>(), global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.WalkClip>(), "KindGame.WalkTrack", "KindGame.WalkClip"), (3462762029702372951UL, 1051641636781092859UL, global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.CueTrack>(), global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<global::KindGame.CueClip>(), "KindGame.CueTrack", "KindGame.CueClip") });
+registry.AddShapes(new (ulong, ulong, int, int, string, string)[] { (12035272218298781967UL, 7002029791269941243UL, sizeof(global::KindGame.HitTrack), sizeof(global::KindGame.HitClip), "KindGame.HitTrack", "KindGame.HitClip"), (13756092712169899253UL, 3903301657UL, 0, 0, "KindGame.StepMarker", ""), (14068976065496153043UL, 14543757462694588411UL, sizeof(global::KindGame.ArcTrack), sizeof(global::KindGame.ArcClip), "KindGame.ArcTrack", "KindGame.ArcClip"), (14738931399888711613UL, 16764552964031967227UL, sizeof(global::KindGame.StatTrack), sizeof(global::KindGame.StatClip), "KindGame.StatTrack", "KindGame.StatClip"), (2290808817844024295UL, 16388435007109656571UL, sizeof(global::KindGame.WalkTrack), sizeof(global::KindGame.WalkClip), "KindGame.WalkTrack", "KindGame.WalkClip"), (3462762029702372951UL, 1051641636781092859UL, sizeof(global::KindGame.CueTrack), sizeof(global::KindGame.CueClip), "KindGame.CueTrack", "KindGame.CueClip") });
 }
 }
 internal static unsafe class TlUnityFrames
 {
-public static void Frame_0_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.StatTrack track, out global::KindGame.StatClip clip, out global::Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip> frame)
+internal static void Frame_0_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.StatTrack track, out global::KindGame.StatClip clip, out global::Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip> frame)
 {
 track = *(global::KindGame.StatTrack*)trackPtr;
 clip = *(global::KindGame.StatClip*)firstPtr;
@@ -139,7 +139,7 @@ if (tick == 0) __flags |= global::Tl.FrameFlags.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= global::Tl.FrameFlags.TimelineEnd;
 frame = new global::Tl.Frame<global::KindGame.StatTrack, global::KindGame.StatClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-public static void Frame_0_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.ArcTrack track, out global::KindGame.ArcClip clip, out global::Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip> frame)
+internal static void Frame_0_1(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.ArcTrack track, out global::KindGame.ArcClip clip, out global::Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip> frame)
 {
 track = *(global::KindGame.ArcTrack*)trackPtr;
 clip = *(global::KindGame.ArcClip*)firstPtr;
@@ -155,7 +155,7 @@ if (tick == 0) __flags |= global::Tl.FrameFlags.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= global::Tl.FrameFlags.TimelineEnd;
 frame = new global::Tl.Frame<global::KindGame.ArcTrack, global::KindGame.ArcClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-public static void Frame_0_3(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.WalkTrack track, out global::KindGame.WalkClip clip, out global::Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip> frame)
+internal static void Frame_0_3(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.WalkTrack track, out global::KindGame.WalkClip clip, out global::Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip> frame)
 {
 track = *(global::KindGame.WalkTrack*)trackPtr;
 clip = *(global::KindGame.WalkClip*)firstPtr;
@@ -171,7 +171,7 @@ if (tick == 0) __flags |= global::Tl.FrameFlags.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= global::Tl.FrameFlags.TimelineEnd;
 frame = new global::Tl.Frame<global::KindGame.WalkTrack, global::KindGame.WalkClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-public static void Frame_0_4(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.CueTrack track, out global::KindGame.CueClip clip, out global::Tl.Frame<global::KindGame.CueTrack, global::KindGame.CueClip> frame)
+internal static void Frame_0_4(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.CueTrack track, out global::KindGame.CueClip clip, out global::Tl.Frame<global::KindGame.CueTrack, global::KindGame.CueClip> frame)
 {
 track = *(global::KindGame.CueTrack*)trackPtr;
 clip = *(global::KindGame.CueClip*)firstPtr;
@@ -187,7 +187,7 @@ if (tick == 0) __flags |= global::Tl.FrameFlags.TimelineStart;
 if (tick == (ushort)(duration - 1)) __flags |= global::Tl.FrameFlags.TimelineEnd;
 frame = new global::Tl.Frame<global::KindGame.CueTrack, global::KindGame.CueClip>(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);
 }
-public static void Frame_1_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.HitTrack track, out global::KindGame.HitClip clip, out global::Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> frame)
+internal static void Frame_1_0(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out global::KindGame.HitTrack track, out global::KindGame.HitClip clip, out global::Tl.Frame<global::KindGame.HitTrack, global::KindGame.HitClip> frame)
 {
 track = *(global::KindGame.HitTrack*)trackPtr;
 clip = *(global::KindGame.HitClip*)firstPtr;

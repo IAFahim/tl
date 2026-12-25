@@ -86,7 +86,7 @@ namespace ForceDemo.Tests
                     break;
                 }
                 started = true;
-                var at = playbacks[0].Tick;
+                var at = TimelineTicks.Dense(entities).TickAt(playbacks, 0);
                 if (at >= 125 && at <= 175)
                 {
                     playEnd = x;
@@ -160,7 +160,7 @@ namespace ForceDemo.Tests
                 }
                 started = true;
                 if ((playbacks[0].Flags & global::Tl.PlaybackFlags.StartPending) == 0)
-                    play[playbacks[0].Tick] = entities.GetComponentData<LocalTransform>(entity).Position.x;
+                    play[TimelineTicks.Dense(entities).TickAt(playbacks, 0)] = entities.GetComponentData<LocalTransform>(entity).Position.x;
             }
             yield return new ExitPlayMode();
 

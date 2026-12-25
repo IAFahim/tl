@@ -1,6 +1,7 @@
 using System.Text;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
@@ -14,21 +15,6 @@ namespace Tl.Gen.Unity
 
     internal static partial class UnityKindJobEmitter
     {
-        static List<(int consumer, FeederDecl feeder)> FeedersOf(SystemAssignment assignment, string kind)
-        {
-            var feeders = new List<(int consumer, FeederDecl feeder)>();
-            for (var c = 0; c < assignment.Consumers.Count; c++)
-                foreach (var feeder in assignment.Consumers[c].Feeders)
-                    if (feeder.KindName == kind)
-                        feeders.Add((c, feeder));
-            feeders.Sort((a, b) =>
-            {
-                var by = string.CompareOrdinal(a.feeder.ConsumerMetadata, b.feeder.ConsumerMetadata);
-                return by != 0 ? by : string.CompareOrdinal(a.feeder.MethodName, b.feeder.MethodName);
-            });
-            return feeders;
-        }
-
         static Shape FeedShapeOf(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds, bool pulsesOnly = false)
         {
             var shape = new Shape();
@@ -37,7 +23,7 @@ namespace Tl.Gen.Unity
             shape.UsedColumns = new bool[shape.Columns.Count];
             shape.UsedContexts = new bool[shape.Contexts.Count];
             foreach (var kind in kinds)
-                foreach (var (_, feeder) in FeedersOf(assignment, kind.Key))
+                foreach (var (_, feeder) in FeedersOf(assignment, kind.Decl))
                 {
                     if (pulsesOnly && feeder.Trigger == FeederTrigger.Span) continue;
                     foreach (var parameter in feeder.Method.Params)
@@ -177,7 +163,7 @@ namespace Tl.Gen.Unity
 
         static void EmitFeedKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
         {
-            var feeders = FeedersOf(assignment, info.Key);
+            var feeders = FeedersOf(assignment, info.Decl);
             var value = info.Decl.ValueTypeName;
             W(writer, "void Feed_" + ordinal + "(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks" + ColumnArgs(shape, true) + ")");
             W(writer, "{");

@@ -12,7 +12,7 @@ namespace KindGame
     public partial struct MovementSystem : ISystem
     {
         ComponentLookup<Anchor> _anchors;
-        TimelineJobs.Movement _jobs;
+        public TimelineJobs.Movement Jobs;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -20,7 +20,7 @@ namespace KindGame
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
             _anchors = state.GetComponentLookup<Anchor>(true);
-            _jobs = TimelineJobs.Movement.Create(ref state);
+            Jobs = TimelineJobs.Movement.Create(ref state);
         }
 
         [BurstCompile]
@@ -31,7 +31,7 @@ namespace KindGame
             _anchors.Update(ref state);
             var anchors = new AnchorLookup { Anchors = _anchors };
             SystemAPI.TryGetSingleton<PulseBonus>(out var bonus);
-            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, anchors, bonus, state.Dependency);
+            state.Dependency = Jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, anchors, bonus, state.Dependency);
         }
     }
 
@@ -40,14 +40,14 @@ namespace KindGame
     [UpdateAfter(typeof(TimelineKindTickSystem))]
     public partial struct VitalsSystem : ISystem
     {
-        TimelineJobs.Vitals _jobs;
+        public TimelineJobs.Vitals Jobs;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
-            _jobs = TimelineJobs.Vitals.Create(ref state);
+            Jobs = TimelineJobs.Vitals.Create(ref state);
         }
 
         [BurstCompile]
@@ -55,7 +55,7 @@ namespace KindGame
         {
             var library = SystemAPI.GetSingleton<TimelineLibrary>();
             var step = SystemAPI.GetSingleton<TimelineStep>();
-            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
+            state.Dependency = Jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
         }
     }
 
@@ -149,6 +149,7 @@ namespace KindGame
             TickHandle = World.CreateSystem<TimelineKindTickSystem>();
             MovementHandle = World.CreateSystem<MovementSystem>();
             VitalsHandle = World.CreateSystem<VitalsSystem>();
+            Packs = false;
             _step = Entities.CreateEntityQuery(typeof(TimelineStep));
             Rows = new Entity[count];
             for (var i = 0; i < count; i++)
@@ -156,6 +157,26 @@ namespace KindGame
         }
 
         public TimelineKindTick Tick => Entities.GetComponentData<TimelineKindTick>(TickHandle);
+
+        public bool Packs
+        {
+            set
+            {
+                World.Unmanaged.GetUnsafeSystemRef<MovementSystem>(MovementHandle).Jobs.DenseEnabled = value;
+                World.Unmanaged.GetUnsafeSystemRef<VitalsSystem>(VitalsHandle).Jobs.DenseEnabled = value;
+            }
+        }
+
+        public unsafe int Packed()
+        {
+            var count = 0;
+            foreach (var row in Rows)
+            {
+                var slots = Entities.GetBuffer<Playback>(row, true);
+                if (DenseSlots.IsDense((global::Tl.Playback*)slots.GetUnsafeReadOnlyPtr(), slots.Length)) count++;
+            }
+            return count;
+        }
 
         Entity Spawn()
         {

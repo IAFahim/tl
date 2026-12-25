@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
@@ -34,6 +35,8 @@ namespace Tl.Gen.Unity
         public string Enabled => "global::" + Namespace + "." + Decl.Name + "Enabled";
         public int FiringOffset => Decl.Group.Length == 0 ? EntryBytes - 4 : 8;
         public bool Pulses => Decl.Accepts != 0;
+        public bool Fires => Decl.PrecombinedPulses;
+        public bool Spans => Decl.Accepts != 1;
         public bool Foreign => Decl.Foreign;
 
         internal static int KindId(string name)
@@ -101,24 +104,9 @@ namespace Tl.Gen.Unity
             return string.Join("\n", list);
         }
 
-        static ConsumerMethod? FoldOf(SystemConsumer consumer)
-        {
-            foreach (var method in consumer.Methods)
-                if (method.Kind == ConsumerMethodKind.Fold)
-                    return method;
-            return null;
-        }
+        static int LaneBytes(SystemConsumer consumer) => FoldOf(consumer)?.FoldSizes.Sum() ?? 0;
 
-        static int LaneBytes(SystemConsumer consumer)
-        {
-            var fold = FoldOf(consumer);
-            if (fold == null)
-                return 0;
-            var bytes = 0;
-            foreach (var size in fold.FoldSizes)
-                bytes += size;
-            return bytes;
-        }
+        internal static string FrameOf(int assignment, int consumer) => FramesType + "." + FrameName(assignment, consumer);
 
         static string FrameName(int assignment, int consumer)
         {
@@ -188,7 +176,7 @@ namespace Tl.Gen.Unity
                 for (var c = 0; c < assignments[a].Consumers.Count; c++)
                     if (FoldOf(assignments[a].Consumers[c]) != null && !assignments[a].Consumers[c].IsMarker)
                         folds.Add((assignments[a].Consumers[c], a, c));
-            W(writer, "public sealed partial class TlUnityModule_" + id + " : global::Tl.ITlModule, global::Tl.Unity.IKindModule");
+            W(writer, "public sealed unsafe partial class TlUnityModule_" + id + " : global::Tl.ITlModule, global::Tl.Unity.IKindModule");
             W(writer, "{");
             W(writer, "public int PairCount { get { return " + folds.Count + "; } }");
             W(writer, "public ulong PairKey(int index)");
@@ -224,7 +212,7 @@ namespace Tl.Gen.Unity
             W(writer, "default: return 0;");
             W(writer, "}");
             W(writer, "}");
-            W(writer, "public unsafe void FoldStep(int index, byte* track, byte* first, byte* second, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, byte* lane)");
+            W(writer, "public void FoldStep(int index, byte* track, byte* first, byte* second, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, byte* lane)");
             W(writer, "{");
             W(writer, "switch (index)");
             W(writer, "{");
@@ -262,22 +250,10 @@ namespace Tl.Gen.Unity
                     W(writer, "registry.AddFeeds(new global::Tl.Unity.KindFeeds(\"" + kind.Key + "\", " + key + ", \"" + kind.Signature.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\"", "\\\"") + "\"));");
                 else
                     W(writer, "registry.Add(new global::Tl.Unity.KindDescriptor(\"" + kind.Key + "\", typeof(" + kind.Entry + "), typeof(" + kind.Active + "), typeof(" + kind.Enabled + "), " + kind.ValueBytes + ", " + kind.EntryBytes + ", \"" + kind.Signature.Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\"", "\\\"") + "\", " + ColumnTypes(kind.Columns) + ", " + kind.FiringOffset + "));");
-            var shapes = Shapes(assignments);
-            if (shapes.Length != 0)
-                W(writer, "registry.AddShapes(new (ulong, ulong, int, int, string, string)[] { " + shapes + " });");
+            var consumers = assignments.SelectMany(static a => a.Consumers).ToList();
+            if (consumers.Count != 0) W(writer, "registry.AddShapes(" + Shapes(consumers) + ");");
             W(writer, "}");
             W(writer, "}");
-        }
-
-        static string Shapes(IReadOnlyList<SystemAssignment> assignments)
-        {
-            static string Size(string type) => type.Length == 0 ? "0" : "global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<" + type + ">()";
-            static string Bare(string type) => type.StartsWith("global::", StringComparison.Ordinal) ? type.Substring(8) : type;
-            var rows = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var assignment in assignments)
-                foreach (var c in assignment.Consumers)
-                    rows.Add("(" + c.PairKey + "UL, " + c.Layout + "UL, " + Size(c.TrackTypeName) + ", " + Size(c.ClipTypeName) + ", \"" + Bare(c.TrackTypeName + c.MarkerTypeName) + "\", \"" + Bare(c.ClipTypeName) + "\")");
-            return string.Join(", ", rows);
         }
 
         static void EmitFrames(StringBuilder writer, IReadOnlyList<SystemAssignment> assignments)
@@ -290,30 +266,7 @@ namespace Tl.Gen.Unity
                     var consumer = assignments[a].Consumers[c];
                     if (consumer.IsMarker)
                         continue;
-                    W(writer, "public static void " + FrameName(a, c) + "(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, global::Tl.FrameFlags extra, out " + consumer.TrackTypeName + " track, out " + consumer.ClipTypeName + " clip, out global::Tl.Frame<" + consumer.TrackTypeName + ", " + consumer.ClipTypeName + "> frame)");
-                    W(writer, "{");
-                    W(writer, "track = *(" + consumer.TrackTypeName + "*)trackPtr;");
-                    W(writer, "clip = *(" + consumer.ClipTypeName + "*)firstPtr;");
-                    W(writer, "if (secondPtr != null)");
-                    W(writer, "{");
-                    W(writer, consumer.ClipTypeName + " __second = *(" + consumer.ClipTypeName + "*)secondPtr;");
-                    if (consumer.ClipBlendable)
-                    {
-                        W(writer, "static T __Blend<T>(T first, in T second, float factor) where T : unmanaged, global::Tl.IBlend<T> { first.Blend(in first, in second, factor, out var result); return result; }");
-                        W(writer, "clip = __Blend(clip, in __second, blend);");
-                    }
-                    else if (consumer.TrackBlendable)
-                        W(writer, "track.Blend(in clip, in __second, blend, out clip);");
-                    else
-                        W(writer, "throw new global::System.InvalidOperationException(\"" + consumer.ConsumerTypeName.Replace("global::", "") + ": blended window without IBlend.\");");
-                    W(writer, "}");
-                    W(writer, "var __flags = (direction < 0 ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None) | extra;");
-                    W(writer, "if (withinClip == 0) __flags |= global::Tl.FrameFlags.ClipStart;");
-                    W(writer, "if (withinClip == (ushort)(windowLength - 1)) __flags |= global::Tl.FrameFlags.ClipEnd;");
-                    W(writer, "if (tick == 0) __flags |= global::Tl.FrameFlags.TimelineStart;");
-                    W(writer, "if (tick == (ushort)(duration - 1)) __flags |= global::Tl.FrameFlags.TimelineEnd;");
-                    W(writer, "frame = new global::Tl.Frame<" + consumer.TrackTypeName + ", " + consumer.ClipTypeName + ">(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
-                    W(writer, "}");
+                    W(writer, Frame(consumer, FrameName(a, c)));
                 }
             W(writer, "}");
         }

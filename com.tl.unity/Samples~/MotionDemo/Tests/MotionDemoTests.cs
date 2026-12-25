@@ -146,7 +146,7 @@ namespace MotionDemo.Tests
             var playbacks = entities.GetBuffer<Playback>(entity);
             for (var i = 0; i < playbacks.Length; i++)
                 if (playbacks[i].Timeline != 0)
-                    return playbacks[i].Tick;
+                    return TimelineTicks.Dense(entities).TickAt(playbacks, i);
             return -1;
         }
 
