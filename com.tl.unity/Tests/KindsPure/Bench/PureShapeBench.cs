@@ -12,46 +12,8 @@ using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
-[module: System.Runtime.CompilerServices.SkipLocalsInit]
-
-namespace System.Runtime.CompilerServices
-{
-    internal sealed class SkipLocalsInitAttribute : Attribute
-    {
-    }
-}
-
 namespace KindPure
 {
-    [BurstCompile(CompileSynchronously = true)]
-    unsafe struct StackJob : Unity.Jobs.IJob
-    {
-        [NativeDisableUnsafePtrRestriction] public ulong* Sum;
-        public bool Skips;
-
-        public void Execute()
-        {
-            for (var i = 0; i < 100000; i++) *Sum += Skips ? Skipped(i) : Plain(i);
-        }
-
-        [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static ulong Skipped(int i)
-        {
-            var room = stackalloc byte[4096];
-            room[i & 4095] = 1;
-            return room[i * 7 & 4095];
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static ulong Plain(int i)
-        {
-            var room = stackalloc byte[4096];
-            room[i & 4095] = 1;
-            return room[i * 7 & 4095];
-        }
-    }
-
     public static unsafe class PureShapeBench
     {
         const int TimelineCount = 500;
@@ -199,17 +161,6 @@ namespace KindPure
                 Rounds = 50,
             };
             var count = chunks.CalculateChunkCount();
-            foreach (var skips in new[] { true, false })
-            {
-                var least = double.MaxValue;
-                for (var take = 0; take < 9; take++)
-                {
-                    var from = Stopwatch.GetTimestamp();
-                    Unity.Jobs.IJobExtensions.Run(new StackJob { Sum = &sum, Skips = skips });
-                    least = Math.Min(least, (Stopwatch.GetTimestamp() - from) * 1e9 / Stopwatch.Frequency / 100000);
-                }
-                Row(writer, "stack burstAttribute=" + skips + " nsPerCall=" + least.ToString("F2", CultureInfo.InvariantCulture));
-            }
             foreach (var asked in new[] { new v128(~0ul, ~0ul), new v128(~0ul, 0ul), new v128(0ul, ~0ul) })
             {
                 var text = "";
