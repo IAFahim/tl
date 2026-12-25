@@ -351,8 +351,7 @@ public sealed unsafe partial class KindStore
             _shared = true;
             try
             {
-                workers.Sweep(&Repack, state, ends, parts);
-                workers.Sweep(&Refill, state, ends, parts);
+                workers.Sweep(&Pass, state, ends, parts);
             }
             finally
             {
@@ -360,25 +359,21 @@ public sealed unsafe partial class KindStore
                 TlWorkers.Free(state[0]);
             }
         }
-        else
-        {
-            _b.Repack(Here, step, 0, words);
-            _b.Refill(Here, 0, words);
-        }
+        else Pass(step, 0, words);
         _b.Lead = 0;
         _b.Where = null;
     }
 
-    static void Repack(void* state, int first, int end, int part)
+    static void Pass(void* state, int first, int end, int part)
     {
         var on = (KindStore)TlWorkers.Target(*(IntPtr*)state)!;
-        on._b.Repack(on.Here, (int)((IntPtr*)state)[1], first, end);
+        on.Pass((int)((IntPtr*)state)[1], first, end);
     }
 
-    static void Refill(void* state, int first, int end, int part)
+    void Pass(int step, int first, int end)
     {
-        var on = (KindStore)TlWorkers.Target(*(IntPtr*)state)!;
-        on._b.Refill(on.Here, first, end);
+        _b.Repack(Here, step, first, end);
+        _b.Refill(Here, first, end);
     }
 
     readonly struct Host(KindStore store) : IPackHost
