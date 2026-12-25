@@ -224,6 +224,41 @@ namespace KindPure
                 => Seen[8 * Thread] += Chunks[index].Count + (Versions ? Chunks[index].GetChangeVersion(ref PlaybackHandle) : 0);
         }
 
+        [BurstCompile(CompileSynchronously = true)]
+        struct ChunkCallsJob : IJobChunk
+        {
+            [NativeDisableUnsafePtrRestriction] public ulong* Seen;
+            [ReadOnly] public ComponentTypeHandle<LiftActive> A;
+            [ReadOnly] public ComponentTypeHandle<LiftEnabled> B;
+            [ReadOnly] public ComponentTypeHandle<LocomotionActive> C;
+            [ReadOnly] public ComponentTypeHandle<LocomotionEnabled> D;
+            [ReadOnly] public DynamicComponentTypeHandle E;
+            [ReadOnly] public BufferTypeHandle<Playback> F;
+            [ReadOnly] public ComponentTypeHandle<TimelineDenseChunk> G;
+            [ReadOnly] public ComponentTypeHandle<Movement_MotionData> H;
+            public int Call, Rounds;
+
+            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                var sum = 0ul;
+                for (var i = 0; i < Rounds; i++) sum += Once(in chunk);
+                *Seen += sum;
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            ulong Once(in ArchetypeChunk chunk)
+            {
+                if (Call == 0) return (ulong)chunk.Count;
+                if (Call == 1) return chunk.GetEnableableBits(ref A).ULong0 + chunk.GetEnableableBits(ref B).ULong0 + chunk.GetEnableableBits(ref C).ULong0 + chunk.GetEnableableBits(ref D).ULong0;
+                if (Call == 2) return (chunk.Has(ref A) ? 1ul : 0) + (chunk.Has(ref B) ? 1ul : 0) + (chunk.Has(ref C) ? 1ul : 0) + (chunk.Has(ref D) ? 1ul : 0);
+                if (Call == 3) return chunk.GetEnableableBits(ref E).ULong0;
+                if (Call == 4) return chunk.GetChangeVersion(ref F);
+                if (Call == 5) return (ulong)chunk.GetBufferAccessorRO(ref F).Length;
+                if (Call == 6) return chunk.HasChunkComponent(ref G) ? (ulong)chunk.GetChunkComponentData(ref G).Block : 0;
+                return (ulong)chunk.GetComponentDataPtrRO(ref H);
+            }
+        }
+
         static string Timed(string name, Func<Unity.Jobs.JobHandle> schedule)
         {
             const int Takes = 600;
@@ -276,6 +311,26 @@ namespace KindPure
             }
             var spent = new double[4][];
             for (var s = 0; s < 4; s++) spent[s] = new double[600];
+            var calls = new ChunkCallsJob
+            {
+                Seen = (ulong*)at, Rounds = 50,
+                A = entities.GetComponentTypeHandle<LiftActive>(true), B = entities.GetComponentTypeHandle<LiftEnabled>(true),
+                C = entities.GetComponentTypeHandle<LocomotionActive>(true), D = entities.GetComponentTypeHandle<LocomotionEnabled>(true),
+                E = entities.GetDynamicComponentTypeHandle(ComponentType.ReadOnly<LiftActive>()), F = handle,
+                G = entities.GetComponentTypeHandle<TimelineDenseChunk>(true), H = entities.GetComponentTypeHandle<Movement_MotionData>(true),
+            };
+            text += " nsPerChunk";
+            for (calls.Call = 0; calls.Call < 8; calls.Call++)
+            {
+                var best = double.MaxValue;
+                for (var take = 0; take < 15; take++)
+                {
+                    var start = Stopwatch.GetTimestamp();
+                    calls.Run(chunks);
+                    best = Math.Min(best, (Stopwatch.GetTimestamp() - start) * 1e9 / Stopwatch.Frequency / list.Length / calls.Rounds);
+                }
+                text += string.Format(CultureInfo.InvariantCulture, " {0}={1:F1}", new[] { "nothing", "bits4", "has4", "dynamicBits", "version", "buffers", "chunkComponent", "pointer" }[calls.Call], best);
+            }
             var probe = Type.GetType("Tl.Unity.StepProbe, Tl.Unity");
             var mark = probe == null ? (Action<int>)(static _ => { }) : (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), probe.GetMethod("Mark"));
             probe?.GetMethod("Open").Invoke(null, null);
