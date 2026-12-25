@@ -14,20 +14,12 @@ SPEC.loader.exec_module(RELEASE_ARTIFACTS)
 
 
 class ReleaseArtifactTests(unittest.TestCase):
-    def test_tlgen_export_exposes_defaulted_backend_and_output(self):
-        targets = (ROOT / "src" / "Tl.Gen.CSharp" / "build" / "Tl.Gen.CSharp.targets").read_text(encoding="utf-8")
-        self.assertIn('<TlGenBackend Condition="\'$(TlGenBackend)\' == \'\'">csharp</TlGenBackend>', targets)
-        self.assertIn('<TlGenOutput Condition="\'$(TlGenOutput)\' == \'\'">$(IntermediateOutputPath)TlGenCompile\\</TlGenOutput>', targets)
-        self.assertIn('--backend &quot;$(TlGenBackend)&quot;', targets)
-        self.assertIn("EnsureTrailingSlash(\'$(TlGenOutput)\')", targets)
-
     def test_ci_proves_a_clean_isolated_output_build(self):
         script = (ROOT / "eng" / "test-isolated-output").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         self.assertIn("git -C \"$root\" ls-files -z", script)
-        self.assertEqual(4, script.count('--artifacts-path "$artifacts"'))
-        self.assertIn("-t:TlGenExport", script)
-        self.assertIn("stale/Tl.Gen.CSharp.dll", script)
+        self.assertEqual(2, script.count('--artifacts-path "$artifacts"'))
+        self.assertIn('test -f "$artifacts/bin/Tl.Gen.CSharp/release_netstandard2.0/Tl.Gen.CSharp.dll"', script)
         self.assertIn('find "$source" -type d', script)
         self.assertIn("- run: eng/test-isolated-output", workflow)
 

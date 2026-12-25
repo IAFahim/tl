@@ -9,7 +9,7 @@ public sealed class PublicApiTests
     [Fact]
     public void CSharpGeneratorPublicApiMatchesApproval()
     {
-        var actual = GetPublicApi(typeof(GeneratorCli).Assembly);
+        var actual = GetPublicApi(typeof(TimelineIncrementalGenerator).Assembly);
         var approvedPath = Path.Combine(AppContext.BaseDirectory, "Tl.Gen.CSharp.PublicApi.approved.txt");
         Assert.True(File.Exists(approvedPath), "Missing public API approval: Tl.Gen.CSharp.PublicApi.approved.txt");
         var expected = File.ReadAllText(approvedPath);

@@ -12,8 +12,6 @@ type Tl.Gen.CSharp.Analysis.DeclarationDiagnostic
   Method System.String ToString()
 type Tl.Gen.CSharp.Analysis.JobReader
   Method Tl.Gen.CSharp.Model.JobReadResult Read(Microsoft.CodeAnalysis.CSharp.CSharpCompilation)
-type Tl.Gen.CSharp.GeneratorCli
-  Method Int32 Main(System.String[])
 type Tl.Gen.CSharp.Model.JobConsumer
   Method Tl.Gen.CSharp.Model.JobConsumer <Clone>$()
   Property System.String ClipTypeName
