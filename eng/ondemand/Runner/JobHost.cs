@@ -1,5 +1,6 @@
 using Tl;
 using Unity.Burst;
+using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs;
 using OnDemandHost;
@@ -37,7 +38,14 @@ namespace OnDemandHost
         readonly bool _workers;
         readonly int* _managed;
 
-        public JobHost(bool workers, int* managed) => (_workers, _managed) = (workers, managed);
+        public JobHost(bool workers)
+        {
+            _workers = workers;
+            _managed = (int*)UnsafeUtility.Malloc(sizeof(int), sizeof(int), Allocator.Persistent);
+            *_managed = 0;
+        }
+
+        public int RanAsManaged => *_managed;
 
         void Go<T>(T job, int count, int batch) where T : struct, IJobParallelFor
         {

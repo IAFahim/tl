@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using OnDemandHost;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
@@ -22,11 +23,19 @@ public static class BuildOnDemand
     public static void WindowsCoreClr() => Build(BuildTarget.StandaloneWindows64, NamedBuildTarget.Standalone, "Builds/WindowsCoreClr/OnDemand.exe",
         Enum.GetValues(typeof(ScriptingImplementation)).Cast<ScriptingImplementation>().First(static b => b.ToString().IndexOf("CoreCLR", StringComparison.OrdinalIgnoreCase) >= 0));
 
+    static bool SameInEditor()
+    {
+        var wrong = OnDemandRunner.Compare("editor", new JobHost(true));
+        if (wrong != null) Debug.LogError("ONDEMAND FAILED " + wrong);
+        return wrong == null;
+    }
+
     static void Build(BuildTarget target, NamedBuildTarget named, string output, ScriptingImplementation backend)
     {
+        if (!SameInEditor()) EditorApplication.Exit(1);
         const string scene = "Assets/OnDemand.unity";
         var made = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        new GameObject("OnDemand").AddComponent<OnDemandHost.OnDemandRunner>();
+        new GameObject("OnDemand").AddComponent<OnDemandRunner>();
         EditorSceneManager.SaveScene(made, scene);
         PlayerSettings.SetScriptingBackend(named, backend);
         if (backend == ScriptingImplementation.IL2CPP) PlayerSettings.SetIl2CppCompilerConfiguration(named, Il2CppCompilerConfiguration.Release);

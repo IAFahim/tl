@@ -2,17 +2,14 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.Collections;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace OnDemandHost
 {
-    public sealed unsafe class OnDemandRunner : MonoBehaviour
+    public sealed class OnDemandRunner : MonoBehaviour
     {
         int _failures;
-        int* _managed;
 
         static void Say(string text) => Debug.Log("ONDEMAND " + text);
 
@@ -21,17 +18,16 @@ namespace OnDemandHost
             Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
             Application.runInBackground = true;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            _managed = (int*)UnsafeUtility.Malloc(sizeof(int), 4, Allocator.Persistent);
-            *_managed = 0;
             Say("HOST unity=" + Application.unityVersion + " backend=" + Backend + " workers=" + JobsUtility.JobWorkerCount + " machine=" + SystemInfo.processorType + " device=" + SystemInfo.deviceModel + " build=" + Resources.Load<TextAsset>("build").text.Trim());
             yield return null;
-            var hosts = new (string Name, Host Host)[] { ("burst", new JobHost(false, _managed)), ("burst-workers", new JobHost(true, _managed)), ("managed", new TableHost()) };
+            JobHost one = new JobHost(false), all = new JobHost(true);
+            var hosts = new (string Name, Host Host)[] { ("burst", one), ("burst-workers", all), ("managed", new TableHost()) };
             foreach (var (name, host) in hosts)
             {
                 Guarded(name, () => Check(name, host));
                 yield return null;
             }
-            if (*_managed != 0) Fail("Burst did not compile the jobs: " + *_managed + " ran as C#");
+            if (one.RanAsManaged + all.RanAsManaged != 0) Fail("Burst did not compile the jobs: " + (one.RanAsManaged + all.RanAsManaged) + " ran as C#");
             var shapes = Argument("shapes", Application.isMobilePlatform ? "10000x40,100000x4" : Speed.Shapes);
             var library = Resources.Load<TextAsset>("speed").bytes;
             foreach (var shape in shapes.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
@@ -70,23 +66,29 @@ namespace OnDemandHost
 
         void Check(string name, Host host)
         {
-            var expected = Resources.Load<TextAsset>("expected").text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var wrong = Compare(name, host);
+            if (wrong != null) Fail(wrong);
+        }
+
+        public static string Compare(string name, Host host)
+        {
+            var expected = Lines("expected");
             var lines = new List<string>();
-            foreach (var game in Resources.Load<TextAsset>("games").text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var game in Lines("games"))
             {
                 var parts = game.Split(' ');
                 lines.AddRange(Game.Run(parts[0], Resources.Load<TextAsset>("game-" + parts[0]).bytes, int.Parse(parts[1]), int.Parse(parts[2]), int.Parse(parts[3]), host));
             }
             var same = lines.Where((line, i) => i < expected.Length && line == expected[i]).Count();
             Say("CHECK " + name + " " + same + " of " + expected.Length + " states same as .NET");
-            if (same == expected.Length && lines.Count == expected.Length) return;
+            if (same == expected.Length && lines.Count == expected.Length) return null;
             for (var i = 0; i < lines.Count; i++)
                 if (i >= expected.Length || lines[i] != expected[i])
-                {
-                    Fail(name + " got " + lines[i] + " instead of " + (i < expected.Length ? expected[i] : "nothing"));
-                    break;
-                }
+                    return name + " got " + lines[i] + " instead of " + (i < expected.Length ? expected[i] : "nothing");
+            return name + " got " + lines.Count + " states instead of " + expected.Length;
         }
+
+        static string[] Lines(string resource) => Resources.Load<TextAsset>(resource).text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
 #if ENABLE_IL2CPP
         const string Backend = "IL2CPP";
