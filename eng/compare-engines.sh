@@ -142,28 +142,26 @@ for arm in base head; do
     git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
-  if [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
+  if [ "$player" = 1 ] && [ "${TL_COMPARE_REUSE:-0}" = 1 ] && [ "$arm" = base ] && [ -x "$out/player-$arm/Player/Pure.x86_64" ]; then echo "reuse: $arm"; elif [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
   echo "ready: $arm after $SECONDS s"
 done
 bench="$out/bench.log"
+lscpu | grep -iE 'model name|cache'
+free -g | head -2
+command -v perf; cat /proc/sys/kernel/perf_event_paranoid
+shape="-pureRows ${TL_COMPARE_ROWS:-1000,10000} -pureActive ${TL_COMPARE_ACTIVE:-4,14,40,100} -pureWarmup 80 -pureMeasure 128 -pureRuns 3"
+play() {
+  local arm="$1" trial="$2" run="$3" n="$4" mode="$5" flag="$5"
+  [ "$mode" = cell ] && flag=""
+  echo "TlCompare: arm=$arm$trial run=$run workers=$n mode=$mode" > "$bench"
+  timeout 600 "$out/player-$arm/Player/Pure.x86_64" -batchmode -nographics -job-worker-count "$n" $flag -pureLibrary "$out/player-$arm/pure.tlib" -pureLog "$bench" $shape -pureTrial "${trial:-0}" -logFile "$out/play-$arm$trial-$run-$n$mode.log" \
+    || { echo "player $arm$trial run $run workers $n failed" >&2; tail -60 "$out/play-$arm$trial-$run-$n$mode.log" >&2; exit 1; }
+  cat "$bench"
+}
+ls -d "$(dirname "$unity")"/../../*/Editor/Data/PlaybackEngines/* "$HOME"/Unity/Hub/Editor/*/Editor/Data/PlaybackEngines/* 2>/dev/null
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
-  for n in ${TL_COMPARE_WORKERS:-1 8}; do
-    for arm in base head; do
-      for mode in ${TL_COMPARE_MODES:-cell -pureSplit}; do
-        echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" > "$bench"
-        flag="$mode"; [ "$mode" = cell ] && flag=""
-        shape="-pureRows ${TL_COMPARE_ROWS:-1000,10000} -pureActive ${TL_COMPARE_ACTIVE:-4,14,40,100} -pureWarmup 80 -pureMeasure 128 -pureRuns 3"
-        if [ "$player" = 1 ]; then
-          timeout 600 "$out/player-$arm/Player/Pure.x86_64" -batchmode -nographics -job-worker-count "$n" $flag -pureLibrary "$out/player-$arm/pure.tlib" -pureLog "$bench" $shape -logFile "$out/play-$arm-$run-$n$mode.log" \
-            || { echo "player $arm run $run workers $n failed" >&2; tail -60 "$out/play-$arm-$run-$n$mode.log" >&2; exit 1; }
-          cat "$bench"
-          continue
-        fi
-        "$unity" -batchmode -nographics -projectPath "$out/probe-$arm" -job-worker-count "$n" -runTests -testPlatform EditMode -testFilter CompareRun.Measure -testResults "$out/run-$arm-$run-$n$mode.xml" $flag \
-          -pureLog "$bench" $shape \
-          -logFile "$out/run-$arm-$run-$n$mode.log" || { echo "bench $arm run $run workers $n failed" >&2; grep -m1 -A20 '<failure>' "$out/run-$arm-$run-$n$mode.xml" >&2; grep -E 'error CS|Exception' "$out/run-$arm-$run-$n$mode.log" | sort -u | head -10 >&2; tail -40 "$out/run-$arm-$run-$n$mode.log" >&2; exit 1; }
-        cat "$bench"
-      done
-    done
+  for mode in cell -pureSplit; do
+    play base "" "$run" 1 "$mode"
+    for trial in $TL_COMPARE_TRIALS; do play head "$trial" "$run" 1 "$mode"; done
   done
 done

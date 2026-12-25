@@ -19,23 +19,17 @@ jobs:
       TL_COMPARE_BASE: ${{ inputs.base || '635e115a1a2222099c1f8c20242302a942488443' }}
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0}
+        with: {fetch-depth: 0, clean: false}
       - name: in a built player
         run: bash eng/compare-engines.sh
         env:
           TL_COMPARE_PLAYER: 1
-          TL_COMPARE_WORKERS: 1 8
-          TL_COMPARE_RUNS: 7
-          TL_COMPARE_ROWS: 1000,10000,50000
-          TL_COMPARE_ACTIVE: 4,14,40,100
-      - name: in the Editor
-        run: bash eng/compare-engines.sh
-        env:
           TL_COMPARE_WORKERS: 1
           TL_COMPARE_RUNS: 5
-          TL_COMPARE_ROWS: 1000,10000
-          TL_COMPARE_ACTIVE: 4,14,40,100
-          TL_COMPARE_MODES: cell
+          TL_COMPARE_REUSE: 1
+          TL_COMPARE_ROWS: 10000,50000
+          TL_COMPARE_ACTIVE: 14,20,28,40,100
+          TL_COMPARE_TRIALS: 0 1 2 3
       - uses: actions/upload-artifact@v7
         if: always()
         with:
