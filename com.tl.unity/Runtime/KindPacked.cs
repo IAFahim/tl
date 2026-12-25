@@ -84,7 +84,6 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] int* _freed;
         internal global::Tl.KindPack Pack;
         internal global::Tl.KindBlocks Blocks;
-        internal fixed int Places[64];
 
         static readonly global::Unity.Burst.SharedStatic<int> Pools = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackWorld>();
 
@@ -140,13 +139,9 @@ namespace Tl.Unity
             Pack = *Tables->Source;
             Pack.Start(UnsafeUtility.Malloc(Pack.Room, 64, Allocator.Persistent));
             Pack.Return(dense.Clock, dense.Direction < 0);
-            for (var kind = 0; kind < 64; kind++) Places[kind] = PlaceOf(Pack.Kind[kind].Lanes);
             Blocks.Mixes = false;
             if (_capacity != 0) Open(_capacity);
         }
-
-        readonly int PlaceOf(ulong lanes)
-            => lanes == 0 || (lanes & lanes - 1) != 0 || lanes >> 4 * Pack.Words != 0 ? -1 : math.countbits(Pack.Held & lanes - 1) << 8 | math.tzcnt(lanes);
 
         internal void Rebase(in KindIndex index, in TimelineDense dense)
         {
@@ -507,10 +502,9 @@ namespace Tl.Unity
         readonly byte* Record(ref PackLine line, int kind)
         {
             if (line.Width == 0) return line.At;
-            var place = World->Places[kind];
-            if (place >= 0) return line.At + 2 * ((place >> 8) * line.Width - 64 * (place & 255));
             ref var pack = ref World->Pack;
             var lanes = pack.Kind[kind].Lanes;
+            if ((lanes & lanes - 1) == 0 && lanes >> 4 * pack.Words == 0) return line.At + 2 * (math.countbits(pack.Held & lanes - 1) * line.Width - 64 * math.tzcnt(lanes));
             if ((lanes & ~line.Copied) != 0) pack.Spell(line.At, line.Width, lanes & ~line.Copied, line.Room);
             line.Copied |= lanes;
             return line.Room;
