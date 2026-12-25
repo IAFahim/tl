@@ -43,7 +43,8 @@ Every `[Feeds]` method of the kind in that system may take only the frame and it
 `Interrupted`. Move per-entity inputs into `Apply`. `TLGEN115` is an info diagnostic that names why a declared kind keeps the per-span walk.
 
 A sum of floats depends on the order of the adds. When two clips of one timeline feed the same plain kind on the same tick, joining them first could round another way
-than adding them one by one, so that kind keeps the per-span walk for that library. State is the same bit for bit either way, and the same as in .NET.
+than adding them one by one. Packed rows still read such a kind from the tables when none of its sums can round: every single value is a whole number or a binary fraction such as 2.5 or 0.125,
+and none is large. Otherwise the kind walks its clips in that library, and so do rows that are not packed. State is the same bit for bit either way, and the same as in .NET.
 Name the rule (`Combine = KindCombine.Sum`) to pack such a kind too.
 
 - The generated `TimelineJobs.<System>.Schedule` builds each precombined table on the main thread the first time it runs after a library is published (`KindIndex.SpanValues`, `UnsafeUtility` memory, so it runs under Burst); `KindIndex.Dispose` frees it with the library. When a system owns multiple consecutive precombined kinds with no `Group`, `Idle`, or context bindings, they fuse into one shared table (`KindValues`) and walk each entity's playbacks once per step with word-level `Active` mask updates (up to 10 kinds per table).

@@ -318,6 +318,7 @@ namespace PackedRows
     {
         public float Amount;
         public int Count;
+        public bool Whole;
     }
 
     [TlKind]
@@ -383,7 +384,7 @@ namespace PackedRows
 
     public struct ManyTrack : ITlTrack<ManyClip>
     {
-        [Feeds(typeof(PlainKind))] public static float Plain(in TlFrame<ManyClip> frame) => frame.Clip.Amount * frame.Progress;
+        [Feeds(typeof(PlainKind))] public static float Plain(in TlFrame<ManyClip> frame) => frame.Clip.Whole ? frame.Clip.Count * 0.25f + frame.WithinClip : frame.Clip.Amount * frame.Progress;
         [Feeds(typeof(PeakKind))] public static int Peak(in TlFrame<ManyClip> frame) => frame.Clip.Count * 3 - frame.WithinClip;
         [Feeds(typeof(BothKind))] public static int Both(in TlFrame<ManyClip> frame) => frame.Clip.Count + frame.WithinClip;
         [Pulse(typeof(BothKind), On = ClipEvent.Start)] public static int BothStart(in TlFrame<ManyClip> frame) => 1000 * frame.Clip.Count;
@@ -439,6 +440,7 @@ namespace PackedRows
             var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
             var kinds = LibraryBake.Kinds(new[] { typeof(PlainKind).Assembly });
             var parts = new List<global::Tl.LibraryPart>();
+            var whole = random.Next(2) == 0;
             for (var n = 0; n < Timelines; n++)
             {
                 var duration = random.Next(3, 60);
@@ -451,7 +453,7 @@ namespace PackedRows
                     for (var at = random.Next(0, 4); at < duration;)
                     {
                         var end = Math.Min(duration, at + random.Next(1, 20));
-                        track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = (uint)at, End = (uint)end, Data = Raw(new ManyClip { Amount = random.Next(4) == 0 ? 0f : (float)random.NextDouble() * 3f, Count = random.Next(0, 5) }) });
+                        track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = (uint)at, End = (uint)end, Data = Raw(new ManyClip { Amount = random.Next(4) == 0 ? 0f : (float)random.NextDouble() * 3f, Count = random.Next(0, 5), Whole = whole }) });
                         at = end + random.Next(0, 9);
                     }
                     if (track.Clips.Count != 0) timeline.Tracks.Add(track);

@@ -152,6 +152,7 @@ namespace Tl.Unity
         public global::Tl.KindCalm Calm;
         public global::Tl.KindScore Score;
         public global::Tl.KindValues* Values;
+        internal global::Tl.KindValues* JoinedValues => Values + KindCount;
         public uint* SpanMeta;
         public int* PulseBase;
         public byte* PulseBits;
@@ -885,7 +886,7 @@ namespace Tl.Unity
                 }
                 var steps = new ScoreSteps { Index = index };
                 index.Score = global::Tl.KindScore.Build(in tables, ref steps);
-                index.Values = Zeroed<global::Tl.KindValues>(Math.Max(1, index.KindCount));
+                index.Values = Zeroed<global::Tl.KindValues>(2 * Math.Max(1, index.KindCount));
                 index.PulseValuesTable = Zeroed<global::Tl.KindPulseValues>(3 * Math.Max(1, index.KindCount));
                 index.TablePulses = Zeroed<ulong>(2);
                 index.ThreadCount = Math.Max(1, global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount);
@@ -950,24 +951,36 @@ namespace Tl.Unity
                     throw new InvalidOperationException("Tl: a precombined kind table would exceed 2 GB.");
                 data = ZeroedBytes(Math.Max(1L, bytes), 64);
                 b.Fill(data, ref fill);
-                var mixed = false;
+                var mixed = b.Mixed();
+                for (var pass = 0; mixed != 0 && pass < 2; pass++)
+                {
+                    for (var k = 0; k < KindCount; k++)
+                    {
+                        if ((mixed >> k & 1) == 0) continue;
+                        ref var parts = ref views[k].Parts;
+                        if (pass == 0) parts.Start = Zeroed<int>(2 * Score.Cells + 1);
+                        else parts.Data = ZeroedBytes((long)parts.Start[parts.Cells] * parts.Stride, 16);
+                    }
+                    b.Part(ref fill);
+                }
                 for (var k = 0; k < KindCount; k++)
                 {
-                    if ((b.Kinds >> k & 1) == 0 || !views[k].Mixed) continue;
-                    Values[k].Part = -1;
-                    mixed = true;
+                    if ((mixed >> k & 1) != 0) Values[k].Part = -1;
+                    if ((b.Kinds >> k & 1) != 0) (mixed != 0 ? JoinedValues : Values)[k] = views[k];
                 }
-                if (mixed) return false;
-                for (var k = 0; k < KindCount; k++)
-                    if ((b.Kinds >> k & 1) != 0)
-                        Values[k] = views[k];
                 if (Dense != null) Dense->TableEpoch++;
-                return committed = true;
+                committed = true;
+                return mixed == 0;
             }
             finally
             {
                 if (!committed)
                 {
+                    for (var k = 0; k < 64; k++)
+                    {
+                        Free(views[k].Parts.Start);
+                        Free(views[k].Parts.Data);
+                    }
                     Free(row);
                     Free(data);
                 }
@@ -1190,12 +1203,14 @@ namespace Tl.Unity
             Free(Calm.Forward);
             Free(Calm.Backward);
             Free(Calm.Start);
-            for (var k = 0; Values != null && k < Math.Max(1, KindCount); k++)
-                if (Values[k].Shift == 0)
-                {
-                    Free(Values[k].Row);
-                    Free(Values[k].Data);
-                }
+            for (var k = 0; Values != null && k < 2 * Math.Max(1, KindCount); k++)
+            {
+                Free(Values[k].Parts.Start);
+                Free(Values[k].Parts.Data);
+                if (Values[k].Shift != 0) continue;
+                Free(Values[k].Row);
+                Free(Values[k].Data);
+            }
             Free(Values);
             Free(SpanMeta);
             Free(PulseBase);
