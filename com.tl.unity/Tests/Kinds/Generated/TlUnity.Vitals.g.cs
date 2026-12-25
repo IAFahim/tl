@@ -566,8 +566,9 @@ public VitalsFinish_0 Finish0;
 public void Execute(int threadIndex)
 {
 Pulse0.Execute(ref Index, threadIndex);
-if (global::System.Threading.Interlocked.Increment(ref *Index.PulsesDone) != Index.ThreadCount) return;
-*Index.PulsesDone = 0;
+ref var __done = ref Index.PulsesDone[Pulse0.Kind];
+if (global::System.Threading.Interlocked.Increment(ref __done) != Index.ThreadCount) return;
+__done = 0;
 Finish0.Execute(ref Index);
 }
 }

@@ -706,8 +706,9 @@ namespace Tl.Gen.Unity
             W(writer, "public void Execute(int threadIndex)");
             W(writer, "{");
             for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Pulse" + i + ".Execute(ref Index, threadIndex);");
-            W(writer, "if (global::System.Threading.Interlocked.Increment(ref *Index.PulsesDone) != Index.ThreadCount) return;");
-            W(writer, "*Index.PulsesDone = 0;");
+            W(writer, "ref var __done = ref Index.PulsesDone[" + string.Join(" : ", group.Kinds.Select((_, i) => i == group.Kinds.Count - 1 ? "Pulse" + i + ".Kind" : "Pulse" + i + ".Kind >= 0 ? Pulse" + i + ".Kind")) + "];");
+            W(writer, "if (global::System.Threading.Interlocked.Increment(ref __done) != Index.ThreadCount) return;");
+            W(writer, "__done = 0;");
             for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Finish" + i + ".Execute(ref Index);");
             W(writer, "}");
             W(writer, "}");

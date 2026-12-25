@@ -176,7 +176,6 @@ namespace Tl.Unity
                 for (var t = 0; t < Index.ThreadCount; t++)
                     Index.WorkerCache[t].Flags = 0;
             if (Index.TickOrderVersion != null) *Index.TickOrderVersion = OrderVersion;
-            if (Index.PulsesDone != null) *Index.PulsesDone = 0;
             if (Index.PrevSampledCount != null && Index.SampledCount != null)
             {
                 *Index.PrevSampledCount = *Index.SampledCount;
@@ -192,6 +191,7 @@ namespace Tl.Unity
                 }
                 Index.SpillCount[k] = 0;
                 Index.HeldSeen[k] = 0;
+                Index.PulsesDone[k] = 0;
                 var baseLane = Index.PulseLanes + k * Index.ThreadCount;
                 var anyPending = false;
                 for (var t = 0; t < Index.ThreadCount; t++)

@@ -902,7 +902,7 @@ namespace Tl.Unity
                 index.SpillCount = Zeroed<int>(Math.Max(1, index.KindCount));
                 index.HeldSeen = Zeroed<int>(Math.Max(1, index.KindCount));
                 index.TickOrderVersion = Zeroed<int>(1);
-                index.PulsesDone = Zeroed<int>(1);
+                index.PulsesDone = Zeroed<int>(Math.Max(1, index.KindCount));
                 index.SampledCount = Zeroed<int>(1);
                 index.PrevSampledCount = Zeroed<int>(1);
                 *index.SampledCount = 1;
