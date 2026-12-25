@@ -505,11 +505,20 @@ namespace PackedRows
                 return row;
             }
 
-            public void Step(bool forward)
+            public void Hit(int e, int amount)
+            {
+                var sender = Entities.GetComponentData<TimelineKindTick>(_tick).BeginPulses(1);
+                var writer = sender.Writer;
+                writer.Begin(0);
+                new global::Tl.Unity.KindPulses<int>(writer, HitKindKind.Id).To(Rows[e], amount);
+                writer.End();
+            }
+
+            public void Step(bool forward, bool apply = true)
             {
                 _step.SetSingleton(new TimelineStep { Forward = forward });
                 _tick.Update(World.Unmanaged);
-                _apply.Update(World.Unmanaged);
+                if (apply) _apply.Update(World.Unmanaged);
                 Entities.CompleteAllTrackedJobs();
             }
 
@@ -572,9 +581,17 @@ namespace PackedRows
             using var dense = new Game(bytes, rows, true);
             using var exact = new Game(bytes, rows, false);
             var forward = true;
+            var hits = random.Next(3) switch { 0 => 0, 1 => 1, _ => 8 };
             long packed = 0;
             for (var step = 0; step < 400; step++)
             {
+                if (random.Next(8) < hits)
+                {
+                    var e = random.Next(rows);
+                    var amount = random.Next(1, 9);
+                    dense.Hit(e, amount);
+                    exact.Hit(e, amount);
+                }
                 var busy = step < 5 || step % 60 < 12;
                 for (var asks = busy ? random.Next(0, rows / 4 + 2) : random.Next(8) == 0 ? 1 : 0; asks > 0; asks--)
                 {
@@ -604,8 +621,9 @@ namespace PackedRows
                     }
                 }
                 if (random.Next(50) == 0) forward = !forward;
-                dense.Step(forward);
-                exact.Step(forward);
+                var apply = seed % 2 == 0 || random.Next(6) != 0;
+                dense.Step(forward, apply);
+                exact.Step(forward, apply);
                 if (step < 20) Thread.Sleep(2);
                 packed += dense.Packed();
                 for (var e = 0; e < rows; e++) Assert.AreEqual(exact.Text(e), dense.Text(e), "seed " + seed + " step " + step + " row " + e + (forward ? " forward" : " backward"));

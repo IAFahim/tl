@@ -280,6 +280,20 @@ namespace Tl.Unity
             Fetch(line.At, stride);
         }
 
+        internal v128 Fires(int seat, v128 rows, ulong kinds, byte* room)
+        {
+            var on = new KindPackRows { World = (PackWorld*)UnsafeUtility.AddressOf(ref this), Tables = Tables, Word = 2 * seat, Rows0 = rows.ULong0, Rows1 = rows.ULong1 };
+            on.Line0.Room = room;
+            on.Line1.Room = room + Pack.Record;
+            if (rows.ULong0 != 0) Lend(on.Word, ref on.Line0);
+            if (rows.ULong1 != 0) Lend(on.Word + 1, ref on.Line1);
+            var lanes = 0ul;
+            for (var rest = kinds; rest != 0; rest &= rest - 1) lanes |= Pack.Kind[math.tzcnt(rest)].Lanes;
+            if (on.Line0.At == null && rows.ULong0 != 0) on.Line0.At = Blocks.Totals(on.Word, lanes, on.Line0.Room);
+            if (on.Line1.At == null && rows.ULong1 != 0) on.Line1.At = Blocks.Totals(on.Word + 1, lanes, on.Line1.Room);
+            return on.Fires(kinds);
+        }
+
         internal static void Fetch(byte* at, int bytes)
         {
             var end = at + bytes;
@@ -543,6 +557,18 @@ namespace Tl.Unity
             if (!Packs(kind) && (Tables->Walked >> kind & 1) == 0) return default;
             var exact = (Tables->Pulses >> kind & 1) != 0;
             return new v128(Marks(kind, ref Line0, Rows0 & rows.ULong0 & (exact ? ~Exact0 : ~0ul)), Marks(kind, ref Line1, Rows1 & rows.ULong1 & (exact ? ~Exact1 : ~0ul)));
+        }
+
+        internal v128 Fires(ulong kinds)
+        {
+            ulong on0 = 0, on1 = 0;
+            for (; kinds != 0; kinds &= kinds - 1)
+            {
+                var kind = math.tzcnt(kinds);
+                on0 |= Marks(kind, ref Line0, Rows0 & ~on0);
+                on1 |= Marks(kind, ref Line1, Rows1 & ~on1);
+            }
+            return new v128(on0, on1);
         }
 
         public v128 Listed(int kind, v128 rows) => new v128(Marks(kind, ref Line0, Rows0 & rows.ULong0), Marks(kind, ref Line1, Rows1 & rows.ULong1));

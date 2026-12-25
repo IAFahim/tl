@@ -136,6 +136,22 @@ builds throw. `DroppedPulses` above zero usually means the object has not played
 a timeline that feeds the kind: let one of its timelines reach the kind, or add
 the kind's entry buffer in an `ITlBaker`.
 
+### Small steps run on the calling thread
+
+Handing a job to a worker thread costs 10 to 15 µs a step, whatever the job does. A fight of two costs less than that to play. So a step
+that has little to do runs its jobs at once, on the thread that updates the system, and a bigger step uses the workers as before.
+
+- **The limit.** Rows times 12 plus the live playbacks the last step looked at, at most 1,920. That is about 130 fighters with 2 timelines
+  each, or 70 with 14. A chunk of packed rows in which nothing happens adds only its rows, because the tick skips it. The limit is set
+  where the workers begin to win in the fight's `automatic` route. A `Fused` job set is cheaper, so there it is on the low side.
+- **It never waits.** When a job the step depends on is still running, the step goes to the workers too.
+- **It uses main-thread time.** Such a step takes 4 to 32 µs there in the fight benchmark's `automatic` route. On 11 workers the same steps
+  took 16 to 37 µs from start to end.
+- **The result is the same.** The jobs, their order and what they write do not change.
+- **With Unity's safety checks on** (the Editor), one job in 61 goes to the workers. Unity keeps a record of every job that ran on the
+  calling thread, and only a scheduled job clears them. Without that, a step in the Editor became slower the longer the game ran.
+- **To test the other way,** set `TL_KINDS_ALWAYS_ON_WORKERS=1` for the KindsPure tests. Every step then goes to the workers.
+
 ## Sizing
 
 - Kind sets: the director baker adds a kind's entry buffer (and the components its `Apply` writes) only when a timeline of the object
@@ -229,6 +245,10 @@ struct: structs that share no written data then run in one pass over the chunks.
   first. Code that names `TimelineJobs.Fused` then gets warning `TLUNITY9110`, which says which system and why. Schedule each system's own jobs
   then; they pack their rows too.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
+- **When it doesn't pay.** In a fight where rows play 2 or 3 timelines and start new ones all the time, making the packed values ready costs
+  as much as reading them saves. In `eng/fight` on a PC, December 2026, packing is 3 to 9 % slower than the exact path from 120 to 500
+  fighters, at most 3.5 µs a step. It is about 11 % faster for 60 fighters with 14 timelines each, and 8 to 20 % faster from 2,000 fighters
+  up.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
   7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of

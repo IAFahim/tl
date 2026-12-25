@@ -155,7 +155,7 @@ namespace Tl.Gen.Unity
             foreach (var kind in kinds)
                 W(writer, ", " + kind.Name + "Owner = index.OwnerOf(" + kind.Id + ", " + key + ")");
             W(writer, " };");
-            W(writer, "return job.ScheduleParallel(_query, dependsOn);");
+            W(writer, "return global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn);");
             W(writer, "}");
             W(writer, "}");
             W(writer, "}");

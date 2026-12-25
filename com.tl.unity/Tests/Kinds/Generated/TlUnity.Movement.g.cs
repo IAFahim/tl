@@ -844,7 +844,7 @@ return Start(ref state, in view, ref index, forward, Anchors, Bonus, dependsOn);
 internal JobHandle Start(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
 var job = Prepare(ref state, in view, ref index, forward, Anchors, Bonus);
-return Pulses(ref state, ref index, Anchors, Bonus, job.ScheduleParallel(_query, dependsOn));
+return Pulses(ref state, ref index, Anchors, Bonus, global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn));
 }
 public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
 {

@@ -39,7 +39,7 @@ With Tl the programmer writes **one small file once** (chapter 1). After that th
 - **Designers can change it without you.** Distance, timing and "come back" are Inspector fields on a clip.
 - **Exact replay.** The same timeline gives the same numbers every run, in Unity, in a plain .NET program, and in IL2CPP and CoreCLR players (checked by comparing a hash of the whole state).
 - **Rewind and speed.** Run the world backward, or one timeline at 0.25x to 4x, from code or the on-screen panel.
-- **Speed.** Every tick runs as Burst jobs on all worker threads, and a warm tick allocates 0 bytes. The [Crowd demo's README](com.tl.unity/Samples~/CrowdDemo/README.md) has the measured time for 10,000 and 100,000 dancers.
+- **Speed.** Every tick runs as Burst jobs, on all worker threads once there is enough to do, and a warm tick allocates 0 bytes. The [Crowd demo's README](com.tl.unity/Samples~/CrowdDemo/README.md) has the measured time for 10,000 and 100,000 dancers.
 
 ---
 

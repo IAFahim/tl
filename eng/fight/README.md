@@ -67,6 +67,7 @@ On a PC pass `-fight "name=value name=value"`, on a phone `-e fight "'name=value
 |---|---|---|---|
 | `modes` | `check,frames,jobs,measure` | `check,frames,jobs,measure,nonstop` | run in this order. `trace` prints the state hashes of every step of the first shape, in the form of `trace` in .NET. `tracks` is [above](#what-one-track-costs) |
 | `shapes` | all six | `duel,pack,arena,horde` | 2, 24, 120, 500, 2,000 and 10,000 fighters: `duel`, `pack`, `arena`, `horde`, `raid`, `battle` |
+| `sizes` | none | none | fights of your own for `measure`, as `name_fighters_brawl_heroes_heroPassives_foePassives`, such as `sizes=mid_250_25_2_6_0 shapes=mid`. There are no .NET states to `check` them against |
 | `routes` | all three | all three | |
 | `workers` | `0,all` | `0,all` | job workers beside the main thread |
 | `runs`, `steps`, `warm` | 5, 1200, 300 | 3, 1200, 300 | for `measure`, the same steps as in .NET. `tracks` takes 3, 600, 300 |
