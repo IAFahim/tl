@@ -6,15 +6,24 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## 0.4.0-preview.1
 
-Everything since `0.3.0-preview.2`: the packed engine, the rewind buffer, and tl 5.0.0 with the changes after it (tl main `8399480`).
+Everything since `0.3.0-preview.2`: the packed engine, the rewind buffer, clip values that come from each entity, and tl 5.0.0 with the changes after it (tl main `8399480`).
 
 When you update from `0.3.0-preview.2`:
 
 1. Reimport every SubScene that has Tl timelines.
 2. Where the compiler warns about `Playback.Tick`, read `TimelineDense.TickOf` or `TickAt`.
 3. A game that plays backwards over a **Play next** needs a `TlKeepHandovers` component on any entity, or a rewind buffer.
+4. A `TimelineSnapshot` saved with `0.3.0-preview.2` can't be restored: `Restore` returns false. Save it again with this version.
+5. Tl always runs at 60 ticks per second. If you had set another rate in **Project Settings > Tl**, set the ECS fixed step to 60 and reimport.
+6. If your game has its own system for the Force pack's `Force`, remove it. `ForcePushSystem` now moves the object and clears the push.
+7. If your game took one extra step back to make a rewind come out right, drop that step.
+8. A kind with a `Group` now runs in Unity. Before, it was skipped with the warning `TLUNITY9104`.
+9. **Play next** keeps the channel of the timeline that started. Before, it changed to the next timeline's channel. Check your `StopChannel` calls.
 
 ### Added
+- **Clip values from the entity:** a clip field can take its value from each entity instead of the clip. Name the params in **Project Settings > Tl**, chain a field to one in the clip Inspector, and give the entity its values with `TimelineParams`. **Tl > Export Params Guide** writes the list. IAFahim/tl#70.
+- **Instance keys:** `requests.Start(timeline, atTick, instanceKey)` and `requests.StopInstance(instanceKey)` stop one of several plays of the same timeline, also after a **Play next**.
+- `TimelineTicks.MoveEntitiesFrom` and `CopyEntitiesFrom` take entities that play timelines to another world.
 - `TimelineDense.TickOf(playbacks, timeline)` gives the tick of a timeline that plays on an entity, or -1, and `TickAt(playbacks, slot)` the tick of one playback, whether Tl packed the row or not. In a system or a job take the value from `SystemAPI.GetSingleton<TimelineDense>()`, elsewhere from `TimelineTicks.Dense(entityManager)`.
 - In the copied .NET API, `world.NameOf(timeline)` and `players.TickOf(entity, timeline)` arrive, and the public type `Tl.Inspection` is gone.
 - **Rewind buffer** (`TlRewind`): a world that has the component remembers its last ticks, 1,000 or as many as you ask for. One call or request goes back to any of them, steps through them one tick at a time, returns to the present, or plays on from there. Everything tl changed comes back, one-shot hits included, plus the components you name with `Keep`. Entities destroyed with `TlDestroy` come back too. A world without it runs no system and uses no memory. See `https://github.com/IAFahim/tl/blob/main/docs/rewind.md`.
@@ -33,7 +42,7 @@ When you update from `0.3.0-preview.2`:
 - Unity compiles the package and its KindsPure tests without the static-cleanup warnings UAL0010 and UAL0013. `KindPackHook.Waits`, the switch tests use to make pack tables ready at once, goes back to off when Play mode starts or ends; the hook's delegate and the rewind tests' baked libraries are kept. Before, every project that installs tl.unity got three of these warnings from `KindDense.cs`.
 - A world with a rewind buffer keeps the kinds its library plays, not every kind the project compiles. Before, a project whose kinds added up to more than 256 component types could not open a buffer at all ("The rewind buffer keeps at most 256 component types"), even when its library played only a few of them. A library that needs more still gets that error. IAFahim/tl.unity#117.
 - A state type or a system column named `Clock`, `Playback`, `Playing`, `Entity`, `Crossing`, `Provenance`, `ParamRow` or `DenseChunk` compiles. Before, the generated job had two fields with one name.
-- The kinds of a `[TimelineSystem]` struct outside any namespace run. Before, its generated job did nothing. `FoldsPulses` on `[TlKind]` now warns `TLUNITY9108`, and an `Inline` below 1, which Unity ignores, warns `TLUNITY9111`. IAFahim/tl.unity#110.
+- The kinds of a `[TimelineSystem]` struct outside any namespace run. Before, its generated job did nothing. An `Inline` below 1 on `[TlKind]`, which Unity ignores, warns `TLUNITY9111`. IAFahim/tl.unity#110.
 - A row that was disabled while a library was published takes up its timelines on the first tick after it wakes. Before, it could stand still for up to 255 ticks.
 - Scrubbing the Timeline window now previews the Motion pack's Scale (non-uniform too, through `PostTransformMatrix`) and Tint (a temporary property block on the tinted renderers, removed when the preview ends). Before, only position and rotation showed until Play mode. `TlPreview` gains `Result.LocalScale` and the `Previewed` / `PreviewEnded` events for packs. Studio audit 2026-12-18, gap 30.
 - Motion pack Spin turns the object on top of its rest rotation and writes the rotation only while the yaw changes; before, one Spin clip replaced the whole rotation with a yaw every frame for the rest of the object's life. Tint now also colours renderers on child objects of the director (the ones with no nearer Playable Director). The README says why the Clock pack has no Unity adapter. Studio audit 2026-12-18, gap 38.
@@ -44,6 +53,8 @@ When you update from `0.3.0-preview.2`:
 - Restoring a snapshot is exact when entities changed since the capture. One that got a `TimelineClock` came back ahead of its tick, and one made after the capture lost the pulse that still waited for its kinds. IAFahim/tl.unity#107.
 
 ### Changed
+- A hit for a kind that is switched off is dropped when it arrives. Before, some landed after the kind was switched on again. IAFahim/tl#708.
+- A playback that was paused before its first tick plays that tick after Resume.
 - **Every generated job now packs rows, whatever its kinds do**, in the system Tl generates and in the jobs of your own `[TimelineSystem]` structs. Before, only `TimelineJobs.Fused` did, and one kind with `Idle`, a group, spans together with pulses, `Sum<T>`, a value that depends on the entity, or one event method kept a whole assembly out of it. `TimelineJobs.Fused` takes all of these now and still runs systems that share no written data in one pass. Only a system with a context, or one in another namespace, can't join it. State stays the same bit for bit. `DenseEnabled = false` on a job set keeps its kinds on the exact path. In the fight benchmark, on a Ryzen 5 8500G without worker threads, the system Tl generates goes from 38.4 to 30.9 µs a step at 120 fighters, from 1,235 to 637 at 2,000 and from 4,757 to 2,667 at 10,000. With 11 workers 2,000 fighters go from 254 to 161 and 10,000 from 802 to 517. A `Fused` job set takes the same time as before. IAFahim/tl#759.
 - **A plain `[TlKind]` reads ready values in Unity too, as it does in .NET.** Before, Unity evaluated its clips for every row and every step unless the kind named its rule with `Combine = KindCombine.Sum` (or `Max`, `Min`, `Or`, `Pick`) or `Associative = true`. The generator now reads the kind's `Combine`. Such a kind also takes 160 bytes less in each entity's chunk. State stays the same bit for bit: floats whose sum depends on the order of the adds are still added one by one, unless none of them can round (whole numbers, 2.5, 0.125). IAFahim/tl#759.
 - Because rows are packed by default, `Playback.Tick` in the buffer is not the tick of most rows. The compiler now warns where code uses that field, and `TimelineDense.TickOf` gives the tick. The samples and the Timeline preview read it that way. IAFahim/tl.unity#123.
@@ -59,7 +70,7 @@ When you update from `0.3.0-preview.2`:
 - Once per world, the first playback that runs backwards costs one longer step while the rows move to tables that hold both directions: 15 instead of 8 ms at 1,000,000 x 2. Without worker threads the tables are built in that step and in the second one.
 - Memory: a row holds less, 1,558 instead of 2,036 bytes at 10,000 x 40 and 312 instead of 326 at 1,000,000 x 2. Its playback buffer gets the space its requests need instead of doubling, and the per-thread pulse lists shrink again after a burst of starts.
 - Unity snapshots write format 8 and still read formats 4 to 7.
-- Pins tl at main `8399480` (#795): 5.0.0 and the changes after it. `PlaybackTable.CountOf` counts what plays now, and `SlotCountOf` counts the slots. The fields of a generated system are named after their type (`Health`, not `C0_Health`), kind entries take a third of the memory, and small worlds step faster in plain .NET. A library is checked against the clip structs it was baked from. Code made by an older Plain generator must be regenerated.
+- Pins tl at main `8399480` (IAFahim/tl#796): 5.0.0 and the changes after it. `PlaybackTable.CountOf` counts what plays now, and `SlotCountOf` counts the slots. Kind entries take a third of the memory. In plain .NET, small worlds step faster and the fields of a generated system are named after their type (`Health`, not `C0_Health`). A library is checked against the clip structs it was baked from. Code made by an older Plain generator must be regenerated.
 - Tl clips in the Timeline window are marked with a warning icon (its tooltip says why) when they set something Tl does not bake: **Ease In** / **Ease Out**, a Manual blend curve, or an overlap of a clip type without `IBlend` (Tl keeps the earlier clip). Baking logs one warning for ease and Manual curves. Before, the Timeline window offered these on every Tl clip and they were dropped without a word. Studio audit 2026-12-18, gap 23.
 
 ## 0.3.0-preview.2
