@@ -15,6 +15,7 @@ ROOT = HERE.parents[1]
 RESULTS = HERE / "results"
 ENGINE = "src/*.cs"
 EXTENSIONS = {"fight-rollback": "Tl.Rewind", "loops-rollback": "Tl.Rewind", "on-demand": "Tl.OnDemand"}
+ALONGSIDE = {"fight-parts": "Fight/Fused", "fight-tracks": "Memory"}
 SHAPES = "10000x4,10000x40,50000x100,1000000x1,1000000x4"
 FIGHTS = "duel,pack,arena,horde,raid,battle"
 
@@ -53,7 +54,7 @@ def machine(name):
         "cpu": cpu(),
         "cores": os.cpu_count(),
         "os": system,
-        "host": ".NET " + re.search(r"Microsoft\.NETCore\.App (10\.\S+)", subprocess.run(["dotnet", "--list-runtimes"], cwd=ROOT.parent, check=True, capture_output=True, text=True).stdout)[1],
+        "host": ".NET " + re.findall(r"Microsoft\.NETCore\.App (10\.\S+)", subprocess.run(["dotnet", "--list-runtimes"], cwd=ROOT.parent, check=True, capture_output=True, text=True).stdout)[-1],
     }
 
 
@@ -124,6 +125,22 @@ def fight_parts(rounds):
         fight("no hits either", "Fight", "horde,battle", "--without", "hitstop,speed,hits"),
         fight("fused", "Fight/Fused", "horde,battle"),
     )
+
+
+def tracks(rounds):
+    shapes = "arena,horde,battle"
+    found = [rows("Fight", "Kinds", "tracks", "--shapes", shapes, "--steps", "600", "--runs", "3") for _ in range(rounds)]
+    changes = dict.fromkeys((row["kind"], row["change"]) for row in found[0] if row["change"] != "same")
+    for kind, change in changes:
+        run("Fight", "Kinds", "verify", "--shapes", FIGHTS, "--steps", "1200", "--" + change, kind)
+    held = {("none", "same"): memory("Memory", "bytes", shapes), **{(kind, change): memory("Memory", "bytes", shapes, "--" + change, kind) for kind, change in changes}}
+    result = []
+    for same in zip(*found, strict=True):
+        row = middle(list(same))
+        gains = [(one["ms"] - one["msBefore"]) * 1e6 / one["fighters"] for one in same]
+        before, after = (next(scene for scene in held[case] if scene["scene"] == row["shape"]) for case in (("none", "same"), (row["kind"], row["change"])))
+        result.append({**row, "gainNs": median(gains), "gainNsLeast": min(gains), "gainNsMost": max(gains), "each": after["each"], "eachBefore": before["each"], "once": after["once"], "onceBefore": before["once"]})
+    return result
 
 
 def changing(rounds, shapes, shares):
@@ -209,6 +226,7 @@ SECTIONS = {
     "fight": ("Fight", "measure --steps 600 --runs 1", 5, fights),
     "fight-paced": ("Fight", "measure --steps 600 --runs 1 --pace 60", 3, lambda rounds: turns(rounds, fight("", "Fight", FIGHTS, "--pace", "60"))),
     "fight-parts": ("Fight", "measure --shapes horde,battle --steps 600 --runs 1", 9, fight_parts),
+    "fight-tracks": ("Fight", "tracks --shapes arena,horde,battle --steps 600 --runs 3", 7, tracks),
     "fight-bytes": ("Memory", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory", "bytes", FIGHTS))),
     "fight-rollback": ("Memory", "rollback --shapes all", 5, lambda rounds: turns(rounds, lambda: memory("Memory", "rollback", FIGHTS))),
     "loops-bytes": ("Memory/Loops", "bytes --shapes all", 1, lambda rounds: turns(rounds, lambda: memory("Memory/Loops", "bytes", SHAPES))),
@@ -230,8 +248,8 @@ def main():
     for name in names:
         project, arguments, rounds, measure = SECTIONS[name]
         build(project, *(["-p:CoreTfm=net10.0"] if name == "lazy" else []))
-        if name == "fight-parts":
-            build("Fight/Fused")
+        if name in ALONGSIDE:
+            build(ALONGSIDE[name])
         RESULTS.mkdir(exist_ok=True)
         (RESULTS / (name + ".json")).write_text(json.dumps({**names[name], **head, "command": command(project, arguments), "runs": rounds, "rows": measure(rounds)}, indent=1) + "\n", encoding="utf-8")
 

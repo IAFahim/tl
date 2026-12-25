@@ -32,6 +32,7 @@ sealed unsafe class Library
     public Moves[] Classes = [];
     public Effects Effects;
     public int Timelines, Clips, Ticks;
+    public int[] Changed = [];
 
     static TlCurve Curve(Func<float, float> shape)
     {
@@ -94,12 +95,13 @@ sealed unsafe class Library
         return names;
     }
 
-    public static Library Bake()
+    public static Library Bake(Options? options = null)
     {
+        options ??= new();
         var names = Names();
         ushort Id(string name) => (ushort)(names.BinarySearch(name, StringComparer.Ordinal) + 1);
         var sheets = new List<Sheet>();
-        var library = new Library { Classes = new Moves[Fighters.Length] };
+        var library = new Library { Classes = new Moves[Fighters.Length], Changed = new int[names.Count] };
         for (var c = 0; c < Fighters.Length; c++) library.Classes[c] = Fighter(c, Id, sheets);
         library.Effects = Shared(Id, sheets);
         sheets.Sort(static (a, b) => string.CompareOrdinal(a.Timeline.Name, b.Timeline.Name));
@@ -109,6 +111,7 @@ sealed unsafe class Library
         var parts = new List<LibraryPart>();
         foreach (var sheet in sheets)
         {
+            library.Changed[parts.Count] = options.Without.Sum(k => Tracks.Remove(sheet.Timeline, k)) + options.Twice.Sum(k => Tracks.Double(sheet.Timeline, k));
             var tlb = LibraryBake.BakeTyped(sheet.Timeline, manifest);
             parts.Add(new LibraryPart { Name = sheet.Timeline.Name!, Tlb = tlb, Kinds = LibraryBake.KindPayload(sheet.Timeline.Name!, tlb, kinds) });
             library.Clips += sheet.Timeline.Tracks.Sum(static t => t.Clips.Count) + sheet.Timeline.Markers.Count;
