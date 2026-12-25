@@ -630,7 +630,8 @@ namespace Tl.Unity
             var all0 = count >= 64 ? ~0ul : (1ul << count) - 1;
             var all1 = count <= 64 ? 0ul : count == 128 ? ~0ul : (1ul << (count - 64)) - 1;
             if ((playing.ULong0 & all0) != rows0 || (playing.ULong1 & all1) != rows1) return false;
-            if (Due(word, rows0) || Due(word + 1, rows1)) return false;
+            var rests = Pack->Blocks.Step < seat->Rest;
+            if (!rests && (Due(word, rows0) || Due(word + 1, rows1))) return false;
             if (Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) return false;
             if (((all0 ^ rows0) | (all1 ^ rows1)) != 0 && HadSampled(in chunk))
             {
@@ -650,9 +651,9 @@ namespace Tl.Unity
                 if (((rows0 & ~enabled.ULong0) | (rows1 & ~enabled.ULong1)) != 0) return false;
             }
             if (Pack->Sweep) seat->Seen = DenseTo;
-            if (Pack->Blocks.Rests(word) && Pack->Blocks.Rests(word + 1)) return true;
+            if (rests) return true;
             var slots = chunk.GetBufferAccessorRO(ref PlaybackHandle);
-            Pack->Refill(at, new ChunkHost { Playbacks = &slots, First = at << 7 });
+            Pack->Refill(at, new ChunkHost { Playbacks = &slots, First = at << 7 }, (ushort)ClockTo);
             return true;
         }
 
@@ -748,7 +749,7 @@ namespace Tl.Unity
                 kept->Reach = ctx.Reach;
                 kept->OrderVersion = chunk.GetOrderVersion();
                 kept->PlaybackVersion = chunk.GetChangeVersion(ref PlaybackHandle);
-                Pack->Refill(seat, Host(ref ctx, seat));
+                Pack->Refill(seat, Host(ref ctx, seat), (ushort)ClockTo);
             }
             for (var word = 0; word < 2; word++)
                 for (var bits = word == 0 ? plays.ULong0 & ~done.ULong0 : plays.ULong1 & ~done.ULong1; bits != 0; bits &= bits - 1)

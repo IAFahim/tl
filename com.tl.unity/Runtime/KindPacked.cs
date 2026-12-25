@@ -57,9 +57,20 @@ namespace Tl.Unity
         internal ArchetypeChunk Chunk;
         internal ulong Exact0, Exact1, Reach;
         internal uint OrderVersion, PlaybackVersion, Seen;
+        internal int Rest;
         internal bool Taken, Known;
 
         internal readonly bool Holds(in ArchetypeChunk chunk) => Known && OrderVersion == chunk.GetOrderVersion();
+    }
+
+    internal unsafe struct PackLine
+    {
+        [NativeDisableUnsafePtrRestriction] internal byte* At;
+        [NativeDisableUnsafePtrRestriction] internal byte* Room;
+        internal ulong Copied;
+        internal int Width;
+
+        internal readonly bool Needs => At == null || Width != 0;
     }
 
     internal unsafe struct PackWorld
@@ -231,7 +242,34 @@ namespace Tl.Unity
         internal readonly ushort PhaseOf(int row, int slot, global::Tl.Playback* s)
             => (ushort)(Blocks.CellOf(row, slot) - Pack.First[(s->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? s->Timeline - 1 + Pack.Timelines : s->Timeline - 1]);
 
-        internal void Refill(int seat, ChunkHost host) => Blocks.Refill(host, 2 * seat, 2 * seat + 2);
+        internal void Refill(int seat, ChunkHost host, ushort clock)
+        {
+            Blocks.Refill(host, 2 * seat, 2 * seat + 2);
+            Seats[seat].Rest = math.min(RestOf(2 * seat, clock), RestOf(2 * seat + 1, clock));
+        }
+
+        readonly int RestOf(int word, ushort clock)
+        {
+            var rows = Blocks.Packed[word];
+            if (rows == 0) return int.MaxValue;
+            var chunk = Blocks.Chunks + word;
+            if ((chunk->Dirty | chunk->Near) != 0) return 0;
+            var rest = chunk->From + global::Tl.KindPack.Ahead;
+            for (var bits = chunk->Finite & rows; bits != 0; bits &= bits - 1)
+            {
+                var due = chunk->Due[math.tzcnt(bits)];
+                rest = math.min(rest, Blocks.Step + math.min((ushort)(due - clock), (ushort)(clock - due)));
+            }
+            return rest;
+        }
+
+        internal readonly PackLine LineOf(int word)
+        {
+            var chunk = Blocks.Chunks + word;
+            if (!chunk->Live) return default;
+            int lanes = chunk->Lanes, stride = lanes * Pack.Size;
+            return new PackLine { At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride, Width = stride == Pack.Record ? 0 : lanes };
+        }
 
         internal void Fit(int seat, int count)
         {
@@ -320,6 +358,8 @@ namespace Tl.Unity
                 rows.Rows1 = World->Blocks.Packed[rows.Word + 1];
                 rows.Exact0 = World->Seats[seat].Exact0;
                 rows.Exact1 = World->Seats[seat].Exact1;
+                rows.Line0 = World->LineOf(rows.Word);
+                rows.Line1 = World->LineOf(rows.Word + 1);
                 return (rows.Rows0 | rows.Rows1) != 0;
             }
             rows.Word = -1;
@@ -402,8 +442,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
         [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
-        [NativeDisableUnsafePtrRestriction] internal byte* Record0;
-        [NativeDisableUnsafePtrRestriction] internal byte* Record1;
+        internal PackLine Line0, Line1;
         internal long Clock;
         internal int Word;
         internal bool Back, Walks;
@@ -416,9 +455,7 @@ namespace Tl.Unity
             return true;
         }
 
-        readonly bool Ready(int word) => Word >= 0 && World->Blocks.Lends(Word + word);
-
-        public int Room => World->Pack.Record * ((Rows0 == 0 || Ready(0) ? 0 : 1) + (Rows1 == 0 || Ready(1) ? 0 : 1)) + 64;
+        public readonly int Room => World->Pack.Record * ((Rows0 != 0 && Line0.Needs ? 1 : 0) + (Rows1 != 0 && Line1.Needs ? 1 : 0)) + 64;
 
         [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Load(in ArchetypeChunk chunk, ref BufferTypeHandle<Playback> playbacks, byte* room)
@@ -426,9 +463,8 @@ namespace Tl.Unity
             room = (byte*)((ulong)(room + 63) & ~63ul);
             if (Word >= 0)
             {
-                if (Rows0 != 0) Record0 = Line(Word, room);
-                if (Record0 == room) room += World->Pack.Record;
-                if (Rows1 != 0) Record1 = Line(Word + 1, room);
+                if (Rows0 != 0) room = Open(ref Line0, Word, room);
+                if (Rows1 != 0) Open(ref Line1, Word + 1, room);
                 return;
             }
             var buffers = chunk.GetBufferAccessorRO(ref playbacks);
@@ -450,24 +486,29 @@ namespace Tl.Unity
                             starts[64 * i + row] = World->Pack.PlaceOf(slots[i].Timeline - 1, (slots[i].Flags & global::Tl.PlaybackFlags.Reverse) != 0, Space->TickAt(slots + i, Clock));
                 }
                 World->Pack.Gather(starts, widest, 64, room, rows, ~0ul, 0);
-                if (word == 0) Record0 = room;
-                else Record1 = room;
+                if (word == 0) Line0.At = room;
+                else Line1.At = room;
                 room += World->Pack.Record;
             }
         }
 
-        readonly byte* Line(int word, byte* room)
+        readonly byte* Open(ref PackLine line, int word, byte* room)
         {
-            ref var blocks = ref World->Blocks;
+            if (!line.Needs) return room;
+            line.Room = room;
+            if (line.At == null) line.At = World->Blocks.Totals(word, ~0ul, room);
+            return room + World->Pack.Record;
+        }
+
+        readonly byte* Record(ref PackLine line, int kind)
+        {
+            if (line.Width == 0) return line.At;
             ref var pack = ref World->Pack;
-            var chunk = blocks.Chunks + word;
-            if (!chunk->Live) return blocks.Totals(word, ~0ul, room);
-            var width = chunk->Lanes;
-            var line = chunk->Window + (long)(blocks.Step - chunk->From) * width * pack.Size;
-            if (width * pack.Size == pack.Record) return line;
-            if (width > 16 || pack.Floats != 0) return blocks.Totals(word, ~0ul, room);
-            for (var held = pack.Held; held != 0; held &= held - 1, line += 2 * width) *(v256*)(room + math.tzcnt(held) * 128) = *(v256*)line;
-            return room;
+            var lanes = pack.Kind[kind].Lanes;
+            if ((lanes & lanes - 1) == 0 && lanes >> 4 * pack.Words == 0) return line.At + 2 * (math.countbits(pack.Held & lanes - 1) * line.Width - 64 * math.tzcnt(lanes));
+            if ((lanes & ~line.Copied) != 0) pack.Spell(line.At, line.Width, lanes & ~line.Copied, line.Room);
+            line.Copied |= lanes;
+            return line.Room;
         }
 
         public void Walk() => Walks = true;
@@ -479,16 +520,17 @@ namespace Tl.Unity
             if ((uint)kind >= 64u) return default;
             if (!Packs(kind) && (Tables->Walked >> kind & 1) == 0) return default;
             var exact = (Tables->Pulses >> kind & 1) != 0;
-            return new v128(Marks(kind, Record0, Rows0 & rows.ULong0 & (exact ? ~Exact0 : ~0ul)), Marks(kind, Record1, Rows1 & rows.ULong1 & (exact ? ~Exact1 : ~0ul)));
+            return new v128(Marks(kind, ref Line0, Rows0 & rows.ULong0 & (exact ? ~Exact0 : ~0ul)), Marks(kind, ref Line1, Rows1 & rows.ULong1 & (exact ? ~Exact1 : ~0ul)));
         }
 
-        public v128 Listed(int kind, v128 rows) => new v128(Marks(kind, Record0, Rows0 & rows.ULong0), Marks(kind, Record1, Rows1 & rows.ULong1));
+        public v128 Listed(int kind, v128 rows) => new v128(Marks(kind, ref Line0, Rows0 & rows.ULong0), Marks(kind, ref Line1, Rows1 & rows.ULong1));
 
         public v128 Listed(int kind, v128 rows, v128 hits) => (Tables->Pulses >> kind & 1) == 0 ? hits : Listed(kind, rows);
 
-        readonly ulong Marks(int kind, byte* record, ulong rows)
+        readonly ulong Marks(int kind, ref PackLine line, ulong rows)
         {
             if (rows == 0) return 0;
+            var record = Record(ref line, kind);
             ref var pack = ref World->Pack;
             if ((pack.Listed >> kind & 1) == 0) return pack.Has(kind, record, rows);
             var side = pack.Kind[kind].Side[1];
@@ -502,20 +544,25 @@ namespace Tl.Unity
             if (pack.Kind[kind].Count == 1 && field->Op == global::Tl.PackOp.Table && field->Size == sizeof(T))
             {
                 var table = field->Table + (pack.Backward && !pack.Mixed ? field->Back : 0);
-                if (hits.ULong0 != 0) global::Tl.PackKernels.Look((ushort*)Record0 + field->Ref[0], table, sizeof(T), hits.ULong0, (byte*)into, sizeof(T));
-                if (hits.ULong1 != 0) global::Tl.PackKernels.Look((ushort*)Record1 + field->Ref[0], table, sizeof(T), hits.ULong1, (byte*)(into + 64), sizeof(T));
+                if (hits.ULong0 != 0) global::Tl.PackKernels.Look((ushort*)Record(ref Line0, kind) + field->Ref[0], table, sizeof(T), hits.ULong0, (byte*)into, sizeof(T));
+                if (hits.ULong1 != 0) global::Tl.PackKernels.Look((ushort*)Record(ref Line1, kind) + field->Ref[0], table, sizeof(T), hits.ULong1, (byte*)(into + 64), sizeof(T));
                 return;
             }
-            if (hits.ULong0 != 0) World->Pack.Read(kind, Record0, hits.ULong0, into);
-            if (hits.ULong1 != 0) World->Pack.Read(kind, Record1, hits.ULong1, into + 64);
+            if (hits.ULong0 != 0) pack.Read(kind, Record(ref Line0, kind), hits.ULong0, into);
+            if (hits.ULong1 != 0) pack.Read(kind, Record(ref Line1, kind), hits.ULong1, into + 64);
         }
 
         public static void Spread(v128 hits, int count, int* on)
         {
-            for (var word = 0; word << 6 < count; word++)
+            for (var at = 0; at < count; at += 8)
             {
-                var bits = word == 0 ? hits.ULong0 : hits.ULong1;
-                for (var i = 0; i < 64; i++) on[(word << 6) + i] = -(int)(bits >> i & 1);
+                var bits = (int)((at < 64 ? hits.ULong0 : hits.ULong1) >> (at & 63));
+                if (X86.Avx2.IsAvx2Supported)
+                {
+                    var lanes = new v256(1, 2, 4, 8, 16, 32, 64, 128);
+                    X86.Avx.mm256_storeu_si256(on + at, X86.Avx2.mm256_cmpeq_epi32(X86.Avx2.mm256_and_si256(X86.Avx.mm256_set1_epi32(bits), lanes), lanes));
+                }
+                else for (var i = 0; i < 8; i++) on[at + i] = bits << 31 - i >> 31;
             }
         }
 
