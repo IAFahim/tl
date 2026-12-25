@@ -8,41 +8,26 @@ concurrency:
   group: compare-engines-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  costs:
+  player:
     runs-on: [self-hosted, unity]
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with: {submodules: recursive, fetch-depth: 0}
       - run: bash eng/compare-engines.sh
         env:
           TL_COMPARE_BASE: 635e115a1a2222099c1f8c20242302a942488443
-          TL_COMPARE_WORKERS: 1
-          TL_COMPARE_RUNS: 1
+          TL_COMPARE_PLAYER: 1
+          TL_COMPARE_WORKERS: 1 8
+          TL_COMPARE_RUNS: 5
           TL_COMPARE_ROWS: 1000,10000
-          TL_COMPARE_ACTIVE: 14
-          TL_COMPARE_ARMS: probe base head
-          TL_COMPARE_MODES: -pureJobs
-  compare:
-    needs: costs
-    if: ${{ !cancelled() }}
-    runs-on: [self-hosted, unity]
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive, fetch-depth: 0}
-      - run: lscpu | grep -E 'Model name|L2|L3'; command -v perf || true; uptime
-      - run: bash eng/compare-engines.sh
-        env:
-          TL_COMPARE_BASE: 635e115a1a2222099c1f8c20242302a942488443
-          TL_COMPARE_WORKERS: 1
-          TL_COMPARE_RUNS: 4
-          TL_COMPARE_ROWS: 1000,1000,10000,10000
-          TL_COMPARE_ACTIVE: 14
-          TL_COMPARE_ARMS: base head
-          TL_COMPARE_MODES: cell -pureSplit
+          TL_COMPARE_ACTIVE: 4,14,40
+          TL_COMPARE_ARMS: base head probe
+          TL_COMPARE_MODES: cell -pureSplit -pureJobs
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: compare-engines
-          path: artifacts/compare-engines/*.log
+          path: |
+            artifacts/compare-engines/*.log
+            !artifacts/compare-engines/bench.log

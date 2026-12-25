@@ -4,7 +4,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
 using Tl.Gen.Tlb;
+#endif
 using Tl.Unity;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
@@ -33,22 +35,26 @@ namespace KindPure
             var warmup = 40;
             var measure = 16;
             var runs = 5;
+            string baked = null;
             for (var i = 0; i + 1 < args.Length; i++)
             {
                 if (args[i] == "-pureLog") log = args[i + 1];
+                if (args[i] == "-pureLibrary") baked = args[i + 1];
                 if (args[i] == "-pureRows") rowsList = args[i + 1];
                 if (args[i] == "-pureActive") activeList = args[i + 1];
                 if (args[i] == "-pureWarmup") warmup = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-pureMeasure") measure = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-pureRuns") runs = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
             }
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
             Unity.Burst.BurstCompiler.Options.EnableBurstCompileSynchronously = true;
             Unity.Burst.BurstCompiler.Options.EnableBurstSafetyChecks = false;
             Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled = false;
+#endif
             NativeLeakDetection.Mode = NativeLeakDetectionMode.Disabled;
             using var writer = new StreamWriter(log, append: true);
             Row(writer, "env unity=" + UnityEngine.Application.unityVersion + " burst=" + Unity.Burst.BurstCompiler.IsEnabled + " workers=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount + " threadIndices=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount + " timelines=" + TimelineCount + " live=" + LiveTracks + " warmup=" + warmup + " measure=" + measure + " runs=" + runs);
-            var library = Library(LiveTracks);
+            var library = baked == null ? Library(LiveTracks) : File.ReadAllBytes(baked);
             var split = Array.IndexOf(args, "-pureSplit") >= 0;
             var parts = Array.IndexOf(args, "-pureParts") >= 0;
             var jobs = Array.IndexOf(args, "-pureJobs") >= 0;
@@ -353,7 +359,7 @@ namespace KindPure
                 for (var s = 0; s < 4; s++) spent[s][i] = all[s] * 1e6 / Stopwatch.Frequency;
             }
             for (var s = 0; s < 4; s++) Array.Sort(spent[s]);
-            if (probe != null) text += " probe" + (string)probe.GetMethod("Close").Invoke(null, null) + " kinds=" + UnsafeUtility.SizeOf(Type.GetType("KindPure.TlFusedChunkJob0, Tl.Unity.KindsPure"));
+            if (probe != null) text += " probe" + (string)probe.GetMethod("Close").Invoke(null, null) + " kinds=" + UnsafeUtility.SizeOf(typeof(PureWorld).Assembly.GetType("KindPure.TlFusedChunkJob0"));
             text += string.Format(CultureInfo.InvariantCulture, " tickSchedule={0:F2} tickRun={1:F2} kindsSchedule={2:F2} kindsRun={3:F2}", spent[0][300], spent[1][300], spent[2][300], spent[3][300]);
             Row(writer, string.Format(CultureInfo.InvariantCulture, "jobs rows={0} active={1} chunks={2} microseconds scheduled/done{3} seen={4}", rows, active, list.Length, text, at[8]));
         }
@@ -393,6 +399,7 @@ namespace KindPure
             return bytes;
         }
 
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
         public static byte[] Library(int liveTracks, int onceEvery = TimelineCount + 1, float lift = 1f)
         {
             var names = new List<string>();
@@ -450,6 +457,9 @@ namespace KindPure
             }
             return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
         }
+#else
+        static byte[] Library(int liveTracks) => throw new NotSupportedException("name a library with -pureLibrary");
+#endif
 
         static string Memory(PureWorld game, int rows, int active, bool dense)
         {
