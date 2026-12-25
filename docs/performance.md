@@ -475,6 +475,44 @@ Engine `ac7b62e6`, AMD Ryzen 5 8500G, 6 cores and 12 threads, Windows 11, tl.uni
 - **Unity takes longer, most of all with many fighters.** At 10,000 fighters `automatic` takes about two and a half times as long as .NET, and `fused` about twice as long. `automatic` also looks at every timeline on every step, where .NET packs them.
 - At 2 fighters back to back Unity takes several times as long, but the times are a few thousandths of a millisecond. The player times empty jobs too, and one job that does nothing costs 0.003 ms on this PC.
 
+#### What one more track costs in Unity
+
+The same comparison as [in .NET](#what-one-more-track-costs), on the same desktop PC, with the route `automatic`: every timeline that has a track of one kind gets a second one, or loses the one it has. The numbers are ns per fighter for one step. The player checks each of these fights against .NET first. *Noise* means the same as there.
+
+<!-- measured: unity-tracks. Written by benchmarks/report/render.py, don't edit -->
+| One more track of | arena, no workers | arena, 11 workers | horde, no workers | horde, 11 workers | battle, no workers | battle, 11 workers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Animation: asks for a clip when it starts and when it ends | noise | noise | +5.8 | noise | +5.5 | noise |
+| Root motion: a curve that adds up on every tick | noise | noise | +4.3 | noise | +7.3 | noise |
+| Impulse: one push when it starts | noise | noise | noise | noise | -2.6 | noise |
+| Blow: the strike that counts on every tick | noise | noise | noise | noise | noise | noise |
+| Input window: an event on every tick | noise | noise | noise | noise | noise | noise |
+| Guard: flags on every tick | noise | noise | +4.9 | noise | +12.1 | noise |
+| Damage over time: a number on some ticks | noise | noise | noise | noise | +4.2 | noise |
+| Buff: a change when it starts and when it ends | noise | noise | noise | noise | noise | noise |
+| Cost: one payment when it starts | noise | noise | noise | noise | noise | noise |
+| Sound: one event when it starts | noise | noise | +2.1 | noise | +2.5 | noise |
+| Glow: a curve that adds up on every tick | noise | noise | +6.6 | noise | +15.1 | +2.6 |
+| Footstep: a marker | noise | noise | noise | noise | noise | noise |
+
+| Leaving out | arena, no workers | arena, 11 workers | horde, no workers | horde, 11 workers | battle, no workers | battle, 11 workers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Animation: asks for a clip when it starts and when it ends | -16.8 | noise | -19.2 | -4.6 | -29.1 | -4.0 |
+| Sound: one event when it starts | noise | noise | -13.1 | noise | -28.1 | -4.5 |
+| Glow: a curve that adds up on every tick | -39.7 | noise | -51.7 | -9.9 | -78.2 | -11.1 |
+| Footstep: a marker | noise | noise | -3.9 | noise | -2.4 | noise |
+
+One step of the whole fight, per fighter: arena with no workers 348 ns, noise 8.6 ns; arena with 11 workers 363 ns, noise 14.9 ns; horde with no workers 351 ns, noise 1.0 ns; horde with 11 workers 144 ns, noise 2.6 ns; battle with no workers 496 ns, noise 1.7 ns; battle with 11 workers 83 ns, noise 1.8 ns.
+
+Engine `caeed11d`, Desktop PC, AMD Ryzen 5 8500G, Linux 7.3 Omarchy 4.6.1 64bit, tl.unity `611f16a5`, Unity 7000.0.0b2 with IL2CPP and Burst, 2026-12-25: `eng/fight` of tl.unity at `611f16a5`, `modes=tracks`, the middle of 5 runs of the player, each 3 times 600 steps
+<!-- /measured -->
+
+- **Glow costs the most here too.** Without workers one more glow adds 2 to 3 % to a step of the horde and the battle, and leaving out all glow saves 11 to 16 % of a step in all three fights.
+- **A second guard or root motion costs time here and not in .NET.** The likely reason is that `automatic` looks at every timeline on every step, where .NET packs them. It has not been checked.
+- **The fight without glow is not slower.** The fault that .NET has there doesn't show in Unity.
+- **With 11 workers** the same work is spread, so in the battle a track costs a fifth or less of what it costs without them. In the horde only leaving out glow or animation shows, and in the arena nothing does.
+- Read less than 5 ns without workers as nothing. A second impulse can't make the battle faster, and still it measured 2.6 ns less.
+
 #### On a phone
 
 On an Android phone at 60 steps a second, which is what a game sees:
@@ -540,7 +578,7 @@ python3 benchmarks/report/measure.py --machine "my PC"
 python3 benchmarks/report/render.py
 ```
 
-The first command measures every .NET table on this page, one after the other, in about two hours. It starts each test several times in turn and keeps the middle result, because a machine can be slow for a minute. It refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it. The tables of the Unity fight come from the log of its player: `python3 benchmarks/report/player.py phone fight.log <tl commit> <date>` (or `pc`, with `--net` for the .NET runs on the same machine), then `render.py`.
+The first command measures every .NET table on this page, one after the other, in about two hours. It starts each test several times in turn and keeps the middle result, because a machine can be slow for a minute. It refuses to run when the engine has changes without a commit. `--only fight-bytes,fight-rollback` picks tables. The second writes them into this page and the README. [Benchmarks](../benchmarks/README.md) lists the tools behind it. The tables of the Unity fight come from the log of its player: `python3 benchmarks/report/player.py phone fight.log <tl commit> <date>` (or `pc`, with `--net` for the .NET runs on the same machine, or `tracks` with the logs of all runs), then `render.py`.
 
 - Close other programs. A shared machine gives times up to twice as long from one run to the next.
 - Compare two versions of tl only when both run on the same machine at the same time. `benchmarks/KindDuel/duel.py` does that.
