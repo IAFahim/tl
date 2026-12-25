@@ -9,7 +9,7 @@ code or numbers from them. How things work today is in [USING-ECS.md](../USING-E
 | [zero-config-ux.md](zero-config-ux.md) | **Built** for its main path: git URL, Force track in the `+` menu, Playable Director, Play, live edit, scrub preview. |
 | [zero-config-arch.md](zero-config-arch.md) | **Built.** Sections 7 to 14 hold the result of each phase. |
 | [live-preview.md](live-preview.md) | **Built.** Packages can now also show more than the Transform (`TlPreview.Previewed`) and preview several objects together (`TlPreview.ScenePreview`). |
-| [engine-agnostic.md](engine-agnostic.md) | **Built**, with a different control API and host API. The packed engine later added loops that each host has its own copy of; IAFahim/tl#759 is the plan to join them. |
+| [engine-agnostic.md](engine-agnostic.md) | **Built**, with a different control API and host API. The packed engine is one part too since IAFahim/tl#759. |
 | [engine-agnostic-spikes.md](engine-agnostic-spikes.md), [spikes/](spikes) | **Done.** All four answers are used. The sources in `spikes/` are not compiled by anything. |
 | [decisions.md](decisions.md) | **In force**, except the two state hashes and the line about no releases. Previews are released since; [HANDOFF.md](../HANDOFF.md) has the hashes of today. |
 | [demo-set.md](demo-set.md) | **Built**, except the Arena scene (F). |

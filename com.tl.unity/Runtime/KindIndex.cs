@@ -172,6 +172,7 @@ namespace Tl.Unity
         public int* SpillCount;
         public int* HeldSeen;
         public int* TickOrderVersion;
+        public int* PulsesDone;
         public int* SampledCount;
         public int* PrevSampledCount;
         public KindWorkerCache* WorkerCache;
@@ -901,6 +902,7 @@ namespace Tl.Unity
                 index.SpillCount = Zeroed<int>(Math.Max(1, index.KindCount));
                 index.HeldSeen = Zeroed<int>(Math.Max(1, index.KindCount));
                 index.TickOrderVersion = Zeroed<int>(1);
+                index.PulsesDone = Zeroed<int>(1);
                 index.SampledCount = Zeroed<int>(1);
                 index.PrevSampledCount = Zeroed<int>(1);
                 *index.SampledCount = 1;
@@ -1202,6 +1204,7 @@ namespace Tl.Unity
             Free(SpillCount);
             Free(HeldSeen);
             Free(TickOrderVersion);
+            Free(PulsesDone);
             Free(SampledCount);
             Free(PrevSampledCount);
             if (PulseValuesTable != null)

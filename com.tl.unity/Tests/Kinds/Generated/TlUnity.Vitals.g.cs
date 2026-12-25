@@ -34,15 +34,15 @@ public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useE
 var __packed = Pack.Begin(in chunk, ref DenseChunkHandle, ref PlaybackHandle, out var __pk);
 var __room = stackalloc byte[__packed ? __pk.Room : 0];
 if (__packed) __pk.Load(in chunk, ref PlaybackHandle, __room);
-Run(in chunk, __packed, ref __pk);
+var __epl = chunk.GetEnableableBits(ref PlayingHandle);
+Run(in chunk, __packed, ref __pk, __epl);
 }
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-internal void Run(in ArchetypeChunk chunk, bool __packed, ref global::Tl.Unity.KindPackRows __pk)
+internal void Run(in ArchetypeChunk chunk, bool __packed, ref global::Tl.Unity.KindPackRows __pk, global::Unity.Burst.Intrinsics.v128 __epl)
 {
 var __count = chunk.Count;
 var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;
 var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);
-var __epl = chunk.GetEnableableBits(ref PlayingHandle);
 var __kid0 = KindSlot_0 != 0 ? KindSlot_0 - 2 : Index.KindOf(804387256);
 var __has0 = __kid0 >= 0 && chunk.Has(ref DamageEntryHandle);
 var __a0 = __has0 ? chunk.GetEnableableBits(ref DamageActiveHandle) : default;
@@ -110,7 +110,7 @@ Skip = __packed ? new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __p
 var __p0 = Skip.ULong0;
 var __p1 = Skip.ULong1;
 var __l0 = ((__a0.ULong0 & __e0.ULong0 & __m0) | (__a0.ULong1 & __e0.ULong1 & __m1)) != 0;
-var __playbacks = __packed ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
+var __playbacks = __packed && (__has0 && !__pk.Packs(__kid0)) ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
 var __c0 = __l0 ? (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle) : null;
 if (__l0 && (__c0 == null)) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid0]);
 if (!(__packed && __has0 && Packed_0(in chunk, ref __pk, __playbacks, __kid0, new global::Unity.Burst.Intrinsics.v128(__e0.ULong0 & __p0, __e0.ULong1 & __p1), __a0, __l0)) && __l0 && __c0 != null) Kind_0(chunk, default, null, __c0);
@@ -321,15 +321,13 @@ return true;
 public void Combine(ref int total, in int next) { }
 }
 }
-[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-public unsafe struct VitalsPulseJob_0 : IJobParallelFor
+public unsafe struct VitalsPulses_0
 {
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;
 public int Kind;
 public int OrderVersion;
 [ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::KindGame.DamageEnabled> EnabledHandle;
 [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
-public void Execute(int threadIndex)
+public void Execute(ref global::Tl.Unity.KindIndex Index, int threadIndex)
 {
 if (Kind < 0 || Index.TickFastPulses == null || (*Index.TickFastPulses >> Kind & 1) == 0) return;
 if (Index.TickOrderVersion == null || *Index.TickOrderVersion != OrderVersion) return;
@@ -388,19 +386,17 @@ lane->Keep(kept);
 if (kept > 0) global::System.Threading.Interlocked.Increment(ref Index.SpillCount[Kind]);
 }
 }
-[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-public unsafe struct VitalsFinishJob_0 : IJob
+public unsafe struct VitalsFinish_0
 {
-[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;
 public int Kind;
 public int OrderVersion;
-[ReadOnly] public EntityStorageInfoLookup Storage;
-public BufferTypeHandle<global::KindGame.DamageEntry> EntryHandle;
-public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
-public ComponentTypeHandle<global::KindGame.DamageActive> ActiveHandle;
-[ReadOnly] public ComponentTypeHandle<global::KindGame.DamageEnabled> EnabledHandle;
-public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
-public void Execute()
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public EntityStorageInfoLookup Storage;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::KindGame.DamageEntry> EntryHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::KindGame.DamageActive> ActiveHandle;
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::KindGame.DamageEnabled> EnabledHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
+public void Execute(ref global::Tl.Unity.KindIndex Index)
 {
 if (Kind < 0 || Index.HeldBufferKinds == null) return;
 var fast = Index.TickFastPulses != null && (*Index.TickFastPulses >> Kind & 1) != 0;
@@ -561,6 +557,20 @@ Index.HeldSeen[Kind] = 0;
 Index.SlowCount[Kind] = 0;
 }
 }
+[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+public unsafe struct VitalsPulsesJob_0 : IJobParallelFor
+{
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;
+public VitalsPulses_0 Pulse0;
+public VitalsFinish_0 Finish0;
+public void Execute(int threadIndex)
+{
+Pulse0.Execute(ref Index, threadIndex);
+if (global::System.Threading.Interlocked.Increment(ref *Index.PulsesDone) != Index.ThreadCount) return;
+*Index.PulsesDone = 0;
+Finish0.Execute(ref Index);
+}
+}
 public static partial class TimelineJobs
 {
 public struct Vitals
@@ -611,16 +621,16 @@ return jobs;
 }
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
-var job = Prepare(ref state, view, index, forward, dependsOn);
-return Pulses(ref state, index, Away(in job.Pack, index, job.ScheduleParallel(_query, dependsOn)));
+var job = Prepare(ref state, in view, ref index, forward, dependsOn);
+return Pulses(ref state, ref index, Away(in job.Pack, ref index, job.ScheduleParallel(_query, dependsOn)));
 }
-public JobHandle Away(in global::Tl.Unity.KindPackView pack, global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);
-public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)
+public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);
+public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
 {
 var __id0 = index.KindOf(804387256);
 if (index.NeedsPulseValues(__id0)) { dependsOn.Complete(); var __kp0 = default(VitalsChunkJob.KindPulses_0); index.PulseValues<int, VitalsChunkJob.KindPulses_0>(__id0, ref __kp0); }
 }
-public VitalsChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
+public VitalsChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
 _PlaybackHandle.Update(ref state);
 _ClockHandle.Update(ref state);
@@ -636,7 +646,7 @@ _DamageActiveHandle.Update(ref state);
 _DamageEnabledHandle.Update(ref state);
 _Storage.Update(ref state);
 var __id0 = index.KindOf(804387256);
-Tables(index, dependsOn);
+Tables(ref index, dependsOn);
 var job = new VitalsChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)
 , KindSlot_0 = __id0 + 2
 , Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))
@@ -655,13 +665,18 @@ var job = new VitalsChunkJob { View = view, Index = index, Forward = forward, Pa
  };
 return job;
 }
-public JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, JobHandle __dep)
+internal void PulsesOf_0(ref global::Tl.Unity.KindIndex index, int __order, out VitalsPulses_0 __pulse, out VitalsFinish_0 __finish)
 {
-var __id0 = index.KindOf(804387256);
-var __orderVer = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();
-__dep = new VitalsPulseJob_0 { Index = index, Kind = __id0, OrderVersion = __orderVer, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle }.Schedule(index.ThreadCount, 1, __dep);
-__dep = new VitalsFinishJob_0 { Index = index, Kind = __id0, OrderVersion = __orderVer, Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _DamageEntryHandle, ActiveHandle = _DamageActiveHandle, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle }.Schedule(__dep);
-return __dep;
+__pulse = new VitalsPulses_0 { Kind = index.KindOf(804387256), OrderVersion = __order, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle };
+__finish = new VitalsFinish_0 { Kind = index.KindOf(804387256), OrderVersion = __order, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle, Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _DamageEntryHandle, ActiveHandle = _DamageActiveHandle };
+}
+public JobHandle Pulses(ref SystemState state, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
+{
+var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();
+var __pulses0 = new VitalsPulsesJob_0 { Index = index };
+PulsesOf_0(ref index, __order, out __pulses0.Pulse0, out __pulses0.Finish0);
+if (__pulses0.Pulse0.Kind >= 0) dependsOn = __pulses0.Schedule(index.ThreadCount, 1, dependsOn);
+return dependsOn;
 }
 }
 }

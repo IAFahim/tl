@@ -73,14 +73,16 @@ failed = [case for case in tree.parse(sys.argv[1]).iter("test-case") if case.get
 for case in failed[:40]:
     text = " / ".join(line.strip() for tag in ("message", "stack-trace") for line in (case.findtext("failure/" + tag) or "").splitlines() if line.strip())
     print("failed:", case.get("fullname"), "::", text[:600])
+for case in failed[40:]:
+    print("failed:", case.get("fullname"))
 ' "$xml" >&2
     grep -E 'error CS|error BC[0-9]+|Failed|Exception' "$log" | sort -u | head -20 >&2
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
   fi
 done
-metas="$(cd "$root" && git ls-files --others --exclude-standard -- 'com.tl.unity/*.meta' 'com.tl.unity/**/*.meta')"
+metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'com.tl.unity/*.meta' 'com.tl.unity/**/*.meta')"
 if [ -n "$metas" ]; then
-  echo "Unity wrote .meta files that the repository lacks; commit them (copies under $out/metas):"
-  (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; done)
+  echo "Unity wrote .meta files that the repository lacks or has in another form; commit them (copies under $out/metas):"
+  (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; echo; done)
 fi
 exit $status

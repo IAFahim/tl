@@ -87,18 +87,6 @@ public sealed unsafe class PlaybackImage : IDisposable
         fixed (T* p = &value) Io(p, sizeof(T));
     }
 
-    [MethodImpl(KindStore.Inline)]
-    internal ushort RowLength(ushort value)
-    {
-        if (!Saving || _at + 2 > _capacity) return Of(value);
-        var data = _data + _at;
-        var bytes = (byte*)&value;
-        data[0] = bytes[0];
-        data[1] = bytes[1];
-        _at += 2;
-        return value;
-    }
-
     internal void Same(long value, bool valid = true)
     {
         if (Of(value) != value || !valid) Mismatch();

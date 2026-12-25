@@ -43,6 +43,8 @@ namespace KindPure
         byte[] _second;
         byte[] _shapeFirst;
         byte[] _shapeSecond;
+        byte[] _onceFirst;
+        byte[] _onceSecond;
 
         [OneTimeSetUp]
         public void BakeBothControlLibrariesOnce()
@@ -51,6 +53,8 @@ namespace KindPure
             _second = PureControls.Library(true);
             _shapeFirst = PureShapeBench.Library(PureShapeBench.LiveTracks);
             _shapeSecond = PureShapeBench.Library(PureShapeBench.LiveTracks - 1);
+            _onceFirst = PureShapeBench.Library(PureShapeBench.LiveTracks, 4, 0.3f);
+            _onceSecond = PureShapeBench.Library(PureShapeBench.LiveTracks - 1, 4, 0.3f);
         }
 
         sealed class SameRequestsToBothWorlds : IPureRequests
@@ -167,7 +171,7 @@ namespace KindPure
 
         [TestCase(PureRows.Eager)]
         [TestCase(PureRows.Glide)]
-        public void TheFirstOrdinaryStepAfterBeginCanCertifyTheRow(PureRows rows)
+        public void ARowPacksInTheStepThatBeginsItsPlayback(PureRows rows)
         {
             using var dense = new PureWorld(1, _first, null, false, rows, true);
             using var plain = new PureWorld(1, _first, null, false, rows, false);
@@ -181,7 +185,7 @@ namespace KindPure
             dense.Step(true);
             plain.Step(true);
             Assert.AreEqual("", FirstDifference(dense, plain, 0));
-            Assert.AreEqual(0, dense.DenseRows());
+            Assert.AreEqual(1, dense.DenseRows());
 
             dense.Step(true);
             plain.Step(true);
@@ -363,12 +367,13 @@ namespace KindPure
         }
 
         [Test]
-        public unsafe void ManyRowsReadTheCopiedTablesAndFewReadThemInPlace()
+        public unsafe void OnlyTimelinesThatPlayTakeWorkAfterMostRowsStop()
         {
             const int rows = 1200, few = 5;
             using var dense = PureShapeBench.World(_shapeFirst, rows, 2);
             using var plain = PureShapeBench.World(_shapeFirst, rows, 2, false);
             var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
+            int all = 0, later = 0;
             for (var step = 0; step < 560; step++)
             {
                 if (step == 30 || step == 545)
@@ -377,13 +382,16 @@ namespace KindPure
                 if (step == 300) both.Request(1, global::Tl.RequestOp.Start, 77, 3);
                 dense.Step(step % 97 != 96);
                 plain.Step(step % 97 != 96);
+                dense.Entities.CompleteAllTrackedJobs();
+                if (step is > 5 and < 30) all += TimelineTicks.Dense(dense.Entities).World->Moved;
+                if (step is > 305 and < 345) later += TimelineTicks.Dense(dense.Entities).World->Moved;
                 if (step % 16 != 0 && step is > 40 and < 540 && step % 256 > 4) continue;
                 Assert.AreEqual(plain.Hash(), dense.Hash(), "step " + step);
-                if (step is not (29 or 256 or 320 or 528 or 559)) continue;
-                var clock = TimelineTicks.Dense(dense.Entities);
+                if (step is not (29 or 320 or 528 or 559)) continue;
                 Assert.AreEqual(step is 29 or 559 ? rows : few, dense.DenseRows());
-                Assert.AreEqual(step is 29 or 559, clock.World->Spread == clock.Sequence, "step " + step);
             }
+            Assert.Greater(later, 0);
+            Assert.Less(later * 4, all);
         }
 
         [Test]
@@ -1068,15 +1076,17 @@ namespace KindPure
         }
 
         [Test]
-        public void DenseRowsMatchExplicitRowsUnderARandomScriptWithRewindsReloadAndSkippedVitals([Values] PureRows rows, [Values(4, 7, 24)] int slots)
+        public void DenseRowsMatchExplicitRowsUnderARandomScriptWithRewindsReloadAndSkippedVitals([Values] PureRows rows, [Values(4, 7, 24)] int slots, [Values(1, 8)] int gap)
         {
             const int Rows = 48;
             const int Steps = 600;
             const int Calm = 9;
+            const uint SeeksStopsAndStarts = 20;
             var wideRows = slots > 16;
             var timelines = wideRows ? 40 : 5;
-            using var dense = new PureWorld(Rows, wideRows ? _shapeFirst : _first, wideRows ? _shapeSecond : _second, false, rows, true);
-            using var plain = new PureWorld(Rows, wideRows ? _shapeFirst : _first, wideRows ? _shapeSecond : _second, false, rows, false);
+            var libraries = !wideRows ? (_first, _second) : gap == 1 ? (_shapeFirst, _shapeSecond) : (_onceFirst, _onceSecond);
+            using var dense = new PureWorld(Rows, libraries.Item1, libraries.Item2, false, rows, true);
+            using var plain = new PureWorld(Rows, libraries.Item1, libraries.Item2, false, rows, false);
             var both = new SameRequestsToBothWorlds { Dense = dense, Explicit = plain };
             var rng = 0xC0FFEE12u;
             for (var r = 0; r < Rows; r++)
@@ -1098,10 +1108,10 @@ namespace KindPure
                     dense.HotSwapLibrary(second);
                     plain.HotSwapLibrary(second);
                 }
-                for (var r = 0; r < Rows; r++)
+                for (var r = 0; step % gap == 0 && r < Rows; r++)
                 {
-                    if (Next(ref rng) % Calm != 0) continue;
-                    RandomControl(both, r, Next(ref rng), timelines);
+                    if (Next(ref rng) % (gap == 1 ? Calm : 2) != 0) continue;
+                    RandomControl(both, r, gap == 1 ? Next(ref rng) : Next(ref rng) | SeeksStopsAndStarts, timelines);
                     controls++;
                 }
                 var vitals = step % 23 is < 5 or > 10;

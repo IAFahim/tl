@@ -17,7 +17,7 @@ cat > "$stage/Tl.Core.asmdef" <<'JSON'
   "noEngineReferences": true
 }
 JSON
-printf '%s\n' '-langversion:latest' '-nullable:enable' '-nowarn:UAL0010,UAL0013,UAC0005' > "$stage/csc.rsp"
+printf '%s\n' '-langversion:latest' '-nullable:enable' '-define:TL_SIMD' '-nowarn:UAL0010,UAL0013,UAC0005' > "$stage/csc.rsp"
 cat > "$stage/GlobalUsings.cs" <<'CS'
 global using global::System;
 global using global::System.Collections.Generic;

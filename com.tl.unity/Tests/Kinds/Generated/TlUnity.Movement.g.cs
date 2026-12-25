@@ -763,10 +763,10 @@ return jobs;
 }
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
-var job = Prepare(ref state, view, index, forward, Anchors, Bonus, dependsOn);
-return Pulses(ref state, index, Anchors, Bonus, job.ScheduleParallel(_query, dependsOn));
+var job = Prepare(ref state, in view, ref index, forward, Anchors, Bonus, dependsOn);
+return Pulses(ref state, ref index, Anchors, Bonus, job.ScheduleParallel(_query, dependsOn));
 }
-public MovementChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
+public MovementChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
 _PlaybackHandle.Update(ref state);
 _ClockHandle.Update(ref state);
@@ -822,9 +822,9 @@ var job = new MovementChunkJob { View = view, Index = index, Forward = forward, 
  };
 return job;
 }
-public JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle __dep)
+public JobHandle Pulses(ref SystemState state, ref global::Tl.Unity.KindIndex index, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
-return __dep;
+return dependsOn;
 }
 }
 }

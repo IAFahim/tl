@@ -239,7 +239,7 @@ public sealed unsafe partial class KindStore : IDisposable
     void BuildSpans<T>(ref T fill) where T : struct, IKindFill
     {
         var views = stackalloc KindValues[64];
-        new Span<KindValues>(views, 64).Clear();
+        Flood(views, default, 64);
         var row = Zeroed<int>(Math.Max(1, _score.TimelineCount));
         byte* data = null;
         try
@@ -617,13 +617,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Image(PlaybackImage m)
     {
-        var install = m.Installing;
-        if (install)
-        {
-            ClearSamples();
-            for (var k = 0; k < _kindCount; k++) _pulseHits[k].Count = 0;
-            _capturedPulseMask = 0;
-        }
+        var install = Unload(m);
         var sampled = m.Of(_sampled);
         if (sampled)
             for (var i = 0; i < _players.EntityCapacity; i++)
@@ -643,19 +637,10 @@ public sealed unsafe partial class KindStore : IDisposable
             var t = _tables[k];
             if (t != null && _owner[k] == k) t->Image(m);
             m.Io(_listed[k], t == null ? 8 : t->Words * 8L);
-            var q = _queues + k;
-            var n = m.Of(q->Count);
-            Reserve(ref q->Items, ref q->Capacity, n, 0, 16, m, q->Stride);
-            m.Io(q->Items, (long)n * q->Stride);
-            if (install) q->Count = n;
+            ImageQueue(m, _queues + k);
         }
-        ImagePendingPulses(m, m.Saving ? PendingPulseMask() : 0);
-        if (install)
-        {
-            _sampled = sampled;
-            _t.FastPulseMask = _tickTablePulses = _tablePulses;
-            DroppedPulses = dropped;
-        }
+        ImagePending(m);
+        if (install) (_sampled, DroppedPulses) = (sampled, dropped);
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -918,8 +903,8 @@ public sealed unsafe partial class KindStore : IDisposable
         if (packs) PackPass(step, by, words, workers);
         if (_players.RawView.SlotsPerEntity <= 4) TickRows<byte>(step, words);
         else TickRows<int>(step, words);
-        _packs = _pack != null && Packs(words);
-        if (_pack != null) (_packLive, _packLists, _packOwed) = _packs ? (_pack->Kinds & ~_pack->Listed, _pack->Listed, _pack->Pulses) : default;
+        _packs = _b.Pack != null && _b.Any();
+        if (_b.Pack != null) (_packLive, _packLists, _packOwed) = _packs ? (_b.Pack->Kinds & ~_b.Pack->Listed, _b.Pack->Listed, _b.Pack->Pulses) : default;
         _players.DenseClock = (ushort)(_players.DenseClock + by);
         _players.Time += by;
         _players.Steps++;
@@ -939,19 +924,19 @@ public sealed unsafe partial class KindStore : IDisposable
         var view = _players.RawView;
         var pulse = default(BufferPulseSink);
         for (var w = 0; w < words; w++)
-            for (var bits = _packed == null ? playing[w] : playing[w] & ~_packed[w] | _tells[w]; bits != 0; bits &= bits - 1)
+            for (var bits = _b.Packed == null ? playing[w] : playing[w] & ~_b.Packed[w] | _b.Tells[w]; bits != 0; bits &= bits - 1)
             {
                 var bit = Tz(bits);
                 var e = (w << 6) | bit;
-                if (_packed != null)
+                if (_b.Packed != null)
                 {
-                    if ((_tells[w] >> bit & 1) != 0)
+                    if ((_b.Tells[w] >> bit & 1) != 0)
                     {
-                        _tells[w] &= ~(1ul << bit);
+                        _b.Tells[w] &= ~(1ul << bit);
                         Tell(e, step);
                         continue;
                     }
-                    _tries[w] |= 1ul << bit;
+                    _b.Tries[w] |= 1ul << bit;
                 }
                 var run = view.RunOf(e);
                 var count = view.SlotCountOf(e);
@@ -1318,7 +1303,7 @@ public sealed unsafe partial class KindStore : IDisposable
     {
         if (bytes == 4) *(int*)to = *(int*)from;
         else if (bytes == 8) *(long*)to = *(long*)from;
-        else Buffer.MemoryCopy(from, to, bytes, bytes);
+        else Copy(from, to, bytes);
     }
 
     internal static T* Zeroed<T>(int count) where T : unmanaged => (T*)Zeroed((nuint)count * (nuint)sizeof(T));
@@ -1344,7 +1329,23 @@ public sealed unsafe partial class KindStore : IDisposable
     }
 
     internal static void Copy<T>(T* source, T* target, int count) where T : unmanaged
-        => new ReadOnlySpan<T>(source, count).CopyTo(new Span<T>(target, count));
+    {
+#if TL_JIT
+        Buffer.MemoryCopy(source, target, (long)count * sizeof(T), (long)count * sizeof(T));
+#else
+        for (var i = 0; target <= source && i < count; i++) target[i] = source[i];
+        for (var i = count - 1; target > source && i >= 0; i--) target[i] = source[i];
+#endif
+    }
+
+    internal static void Flood<T>(T* at, T value, int count) where T : unmanaged
+    {
+#if TL_JIT
+        new Span<T>(at, count).Fill(value);
+#else
+        for (var i = 0; i < count; i++) at[i] = value;
+#endif
+    }
 
     internal static void* Zeroed(nuint bytes)
     {
@@ -1452,7 +1453,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static int Pop(ulong v)
     {
-#if NET
+#if TL_JIT
         return System.Numerics.BitOperations.PopCount(v);
 #else
         v -= (v >> 1) & 0x5555555555555555ul;
@@ -1463,10 +1464,10 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal static int Tz(ulong v)
     {
-#if NET
+#if TL_JIT
         return System.Numerics.BitOperations.TrailingZeroCount(v);
 #else
-        return Pop((v & (ulong)-(long)v) - 1);
+        return Pop(~v & v - 1);
 #endif
     }
 }

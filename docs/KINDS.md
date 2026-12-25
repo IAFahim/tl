@@ -176,11 +176,17 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 
 ## Packed rows
 
-Schedule one generated `TimelineJobs.Fused` job set per library. The kind tick then packs every row it can, and the generated jobs read a
-whole chunk with a few vector loads instead of walking each row's playbacks. The generated `TlKindSystem` and a system's own
-`TimelineJobs.<System>` jobs keep the exact path, because packing changes what a raw `Playback.Tick` holds.
+There are two ways to turn it on. The kind tick then packs every row it can, and the generated jobs read a whole chunk with a few vector
+loads instead of walking each row's playbacks.
 
-The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
+- **Kinds without a system of your own:** write `[assembly: Tl.Unity.TlPackedRows]` in the assembly that holds them. The system Tl
+  generates then schedules the packed jobs. Nothing else changes.
+- **Your own `[TimelineSystem]` structs:** schedule one generated `TimelineJobs.Fused` job set per library.
+
+It is not on by itself, because packing changes what a raw `Playback.Tick` holds: read ticks with `TimelineTicks.Read`. Without the
+attribute, the generated `TlKindSystem` and a system's own `TimelineJobs.<System>` jobs keep the exact path.
+
+Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
 `OnCreate`, the same `_jobs.Schedule(...)` call in `OnUpdate`. It replaces the systems that schedule the assembly's own job sets.
 `KindPure.PureFusedSystem` in `Tests/KindsPure/Harness/PureWorld.cs` is the tested one.
 
@@ -189,15 +195,15 @@ The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in
 - **Where values come from.** The values of every `Precombined` kind at every tick of every timeline are encoded as bit fields in 16-bit
   words. A job builds these tables after the first step, and again after a library swap or the first reversed playback. Rows take the
   exact path until the tables are ready, so no step waits for them. The values of several playbacks combine with plain integer adds, and a lookup turns the sum back into
-  the kind's value. Rows with many playbacks read 32 ticks ahead into a window per chunk; rows with few gather from a two-byte cell per playback.
-  A handful of rows on long timelines read the tables in place instead, so the step costs what plays, not what the library holds.
-- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, no slow pulse entries are pending, and
-  the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set, and each timeline must be
+  the kind's value. Rows with 12 or more playbacks read 32 ticks ahead into a window per 64 rows. Rows with fewer remember where each
+  playback's values start in the tables, look that up again only when a playback starts, ends or loops and once every 32 ticks, and
+  gather the values from there each step.
+- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, and the row is an eager or glide row. Every kind that takes spans from its timelines must be in a `Fused` job set, and each timeline must be
   shorter than 65,535 ticks. Rows with `TimelineClock` use the lazy path. Rows with their own parameter values (`TimelineParamRow`) stay on
   the exact path when the library connects a parameter to a kind. A kind whose values do not fit the words is read per playback as before;
   the rest of the row still packs.
-- **What unpacks a row.** An end that does not loop, a slow pulse, a request, a world direction change, a library change, or a write to
-  its `Playback` buffer. The row takes that step with the full rules and packs again on the next one.
+- **What unpacks a row.** An end that does not loop, a request, a library change, or a write to its `Playback` buffer. The row takes that
+  step with the full rules and is packed again at the end of it when it fits.
 - **Skipped consumers.** A kind system that did not run gets the pulses it missed on its next run. If every kind system skips a step, the
   next tick hands out that step's pulses first. They come before newer entries already in the buffer.
 - **Reading and writing.** Read slots with `TimelineTicks.Read`, which decodes packed and lazy playbacks. Change playbacks through
@@ -206,10 +212,15 @@ The system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in
   can't is enough for the generator to make no `TimelineJobs.Fused`: a system with a context, event methods, more than 10 span kinds or
   another namespace than the first, or a kind with `Idle`, a group, both spans and pulses, spans without `Associative` or a named `Combine`,
   values that depend on the entity, or a kind made by tl (`Sum<T>` and the like). Code that names `TimelineJobs.Fused` then gets warning
-  `TLUNITY9110`, which says which system and why. An assembly without a `[TimelineSystem]` struct has no `Fused` either: its kinds run in
-  `TlKindSystem`.
+  `TLUNITY9110`, which says which system and why. The same rules and the same warning hold for the system Tl generates when the assembly
+  has `TlPackedRows`; it then keeps the exact path. The attribute does nothing in an assembly whose `[TimelineSystem]` structs run its kinds.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
+- **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
+  7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of
+  an `Avx2` call stops an ARM64 build with "Both operands to a binary operator are not of the same type!", also behind `Avx2.IsSupported`: write
+  `Avx2.Or`, `Avx2.Subtract` and the like for the whole expression. tl's `BurstTests` finds both in `Tl.Core`, and `eng/kernel-parity` compares
+  the packed loops in a player with .NET.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
 
@@ -226,6 +237,14 @@ Measured on the exact path in November 2026, on 20,000 rows with 200 playbacks e
 What did help there: one lookup of a clip's step per clip instead of per frame, `EnabledMask` instead of `SetComponentEnabled` on each row, and an AVX2 or SSE2 scan for the slots that are due. A tick that visits every row is held back by memory, not by cores: 11 workers made it about 2.4 times faster than one.
 
 `eng/worker-scaling.sh` compares two builds on 1, 5 and 11 workers. One build can differ up to 3 times from itself between runs on the project's runner, so only large differences count.
+
+What Unity itself costs a packed step, measured in December 2026 in a Linux player (IL2CPP, release, Unity 7000.0.0b2, Ryzen 5 8500G, one worker). A step of 10,000 rows with 14 playbacks each takes 46 µs there.
+
+- A system that schedules jobs pays 1 µs after its `OnUpdate`, whatever the jobs do. So one system that schedules all kinds beats one system per kind.
+- One more job in a chain costs 0.05 µs to schedule and 0.2 µs to run. An `IJobChunk` visit of an empty job takes 2.4 ns per chunk, and a kept list of chunks in place of the query saves nothing worth having.
+- A call on a chunk takes 1 to 5 ns: `Has` 1, `GetComponentDataPtrRO`, `GetChangeVersion` and `GetEnableableBits` 3, `GetBufferAccessor` 5. `HasChunkComponent` with `GetChunkComponentData` takes 7.
+- With 50,000 rows a step waits for memory. Fetching the totals of a chunk just before they are read makes the step 16 to 21% shorter, and fetching the playbacks of the row 8 places ahead up to 12%. With 10,000 rows each changes 2% or less.
+- The Editor makes the scheduling code two to three times slower, also with Burst's safety checks and the job debugger off. Compare engines in a player: `TL_COMPARE_PLAYER=1 bash eng/compare-engines.sh`.
 
 ## Kind Report
 

@@ -75,7 +75,8 @@ namespace Tl.Gen.Unity
             W(writer, "var __packed = " + first + "Pack.Begin(in chunk, ref " + first + "DenseChunkHandle, ref " + first + "PlaybackHandle, out var __pk);");
             W(writer, "var __room = stackalloc byte[__packed ? __pk.Room : 0];");
             W(writer, "if (__packed) __pk.Load(in chunk, ref " + first + "PlaybackHandle, __room);");
-            foreach (var system in systems) W(writer, system + "Run(in chunk, __packed, ref __pk);");
+            W(writer, "var __epl = chunk.GetEnableableBits(ref " + first + "PlayingHandle);");
+            foreach (var system in systems) W(writer, system + "Run(in chunk, __packed, ref __pk, __epl);");
             W(writer, "}");
         }
 
@@ -85,12 +86,11 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++) columns.Add(ApplyColumnIndices(shape, kinds[k].Decl.ApplyParams));
             EmitChunkEntry(writer, "", new List<string> { "" });
             W(writer, SkipInit);
-            W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk)");
+            W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk, " + V128 + " __epl)");
             W(writer, "{");
             W(writer, "var __count = chunk.Count;");
             W(writer, "var __m0 = __count >= 64 ? ~0ul : (1ul << __count) - 1;");
             W(writer, "var __m1 = __count <= 64 ? 0ul : (__count >= 128 ? ~0ul : (1ul << (__count - 64)) - 1);");
-            W(writer, "var __epl = chunk.GetEnableableBits(ref PlayingHandle);");
             for (var k = 0; k < kinds.Count; k++)
             {
                 var name = kinds[k].Name;
@@ -111,7 +111,9 @@ namespace Tl.Gen.Unity
             W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
-            var users = new List<string> { "__packed" };
+            var walked = new List<string>();
+            for (var k = 0; k < kinds.Count; k++) walked.Add("__has" + k + (Packs(kinds[k].Decl) ? " && !__pk.Packs(__kid" + k + ")" : ""));
+            var users = new List<string> { "__packed && (" + string.Join(" || ", walked) + ")" };
             for (var k = 0; k < kinds.Count; k++)
             {
                 if (!kinds[k].Pulses) users.Add("__l" + k);
@@ -220,7 +222,7 @@ namespace Tl.Gen.Unity
                 EmitRead(writer, kind);
                 W(writer, "Apply_" + ordinal + "(__values, __hits, __hit, chunk.Count" + string.Concat(columns.ConvertAll(static c => ", __c" + c)) + ");");
                 W(writer, "}");
-                W(writer, "var __listed = __pk.Listed(__kid, __rows);");
+                W(writer, "var __listed = __pk.Listed(__kid, __rows, __hits);");
                 W(writer, "var __z0 = (__listed.ULong0 ^ __active.ULong0) & __rows.ULong0;");
                 W(writer, "var __z1 = (__listed.ULong1 ^ __active.ULong1) & __rows.ULong1;");
                 W(writer, "if ((__z0 | __z1) == 0) return;");

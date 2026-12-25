@@ -379,8 +379,8 @@ public sealed class PlainGeneratorTests
         Assert.Contains("(*index.TablePulses >> kind0 & 1) != 0", fused, StringComparison.Ordinal);
         var order = new[]
         {
-            "if ((Skip >> 0 & 1) == 0) _system0.Tables(index, dependsOn);",
-            "if ((Skip >> 1 & 1) == 0) _system1.Tables(index, dependsOn);",
+            "if ((Skip >> 0 & 1) == 0) _system0.Tables(ref index, dependsOn);",
+            "if ((Skip >> 1 & 1) == 0) _system1.Tables(ref index, dependsOn);",
             "Register(in index);",
             "if ((Skip >> 0 & 1) == 0) dependsOn = _system0.Schedule(",
             "if ((Skip >> 1 & 1) == 0) dependsOn = _system1.Schedule(",
@@ -393,6 +393,75 @@ public sealed class PlainGeneratorTests
         Assert.Contains("Interlocked.Increment(ref Index.HeldSeen[__kid0])", job, StringComparison.Ordinal);
         Assert.Contains("KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))", job, StringComparison.Ordinal);
         Assert.DoesNotContain("Settle(", job, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PulseKindsShareOneJobUntilTwoOfThemTouchTheSameComponent()
+    {
+        static string Kind(string name, string apply) => $$"""
+                [TimelineKind(Accepts = KindEntries.Pulses)]
+                public struct {{name}}Kind
+                {
+                    public static void Combine(ref int total, in int next) => total += next;
+                    public static void Apply({{apply}};
+                }
+
+                [TlClip("PulseGroups/{{name}}")]
+                public struct {{name}}Clip { public int Amount; }
+
+            """;
+        static string Track(string name, string system) => $$"""
+                [TimelineSystemMember(typeof({{system}}))]
+                public struct {{name}}Track : ITlTrack<{{name}}Clip>
+                {
+                    [Pulse(typeof({{name}}Kind), On = ClipEvent.Start)]
+                    public static int Start(in TlFrame<{{name}}Clip> frame) => frame.Clip.Amount;
+                }
+
+            """;
+        var source = """
+            using System;
+            using Tl;
+
+            namespace PulseGroups
+            {
+                [TlState]
+                public partial struct Health { public int Value; }
+
+                [TlState]
+                public partial struct Mana { public int Value; }
+
+                [TlState]
+                public partial struct Score { public int Value; }
+
+            """
+            + Kind("Hit", "in int total, ref Health health) => health.Value -= total") + Track("Hit", "LifeSystem")
+            + Kind("Mend", "in int total, ref Mana mana) => mana.Value += total") + Track("Mend", "LifeSystem")
+            + Kind("Rot", "in int total, in Mana mana, ref Health health) => health.Value -= total * mana.Value") + Track("Rot", "LifeSystem")
+            + Kind("Win", "in int total, ref Score score) => score.Value += total") + Track("Win", "ScoreSystem")
+            + """
+                [TimelineSystem]
+                public ref partial struct LifeSystem
+                {
+                    public Span<Health> Health;
+                    public Span<Mana> Mana;
+                }
+
+                [TimelineSystem]
+                public ref partial struct ScoreSystem
+                {
+                    public Span<Score> Score;
+                }
+            }
+            """;
+        var sources = RunUnity(source);
+        var own = Assert.Single(sources, s => s.Name == "TlUnity.LifeSystem.g.cs").Text;
+        var fused = Assert.Single(sources, s => s.Name == "TlUnity.Fused.g.cs").Text;
+        Assert.Equal(new[] { 2, 1 }, KindsOfEachJob(own, "LifeSystemPulsesJob_"));
+        Assert.Equal(new[] { 2, 2 }, KindsOfEachJob(fused, "TlFusedPulsesJob0_"));
+
+        static int[] KindsOfEachJob(string text, string name) => text.Split("public unsafe struct " + name).Skip(1)
+            .Select(job => job[..job.IndexOf("public void Execute", StringComparison.Ordinal)].Split(" Pulse").Length - 1).ToArray();
     }
 
     [Fact]
@@ -585,6 +654,63 @@ public sealed class PlainGeneratorTests
         Assert.Contains("KindPackRows.Spread(__hits, __count, __on);", heal, StringComparison.Ordinal);
         Assert.Contains("ApplyLoops.HealKind.Apply(in __t[__row], ref __n0);", heal, StringComparison.Ordinal);
         Assert.Contains("__c0[__row].@Value = __on[__row] != 0 ? __n0.@Value : __o0.@Value;", heal, StringComparison.Ordinal);
+    }
+
+    const string PackedGame = """
+        using Tl;
+        namespace Packed
+        {
+            [TlState] public partial struct Lamp { public float Light; }
+            [TlClip("Packed/Glow")] public struct GlowClip { public float Amount; }
+            [TlKind(COMBINE)]
+            public struct GlowKind
+            {
+                public static void Combine(ref float total, in float next) => total += next;
+                public static void Apply(in float total, ref Lamp lamp) => lamp.Light += total;
+            }
+            public struct GlowTrack : ITlTrack<GlowClip>
+            {
+                [Feeds(typeof(GlowKind))] public static float Evaluate(in TlFrame<GlowClip> frame) => frame.Clip.Amount;
+            }
+        }
+        """;
+
+    const string PackedRows = """
+        [assembly: Tl.Unity.TlPackedRows]
+        namespace Tl.Unity
+        {
+            [System.AttributeUsage(System.AttributeTargets.Assembly)]
+            public sealed class TlPackedRowsAttribute : System.Attribute { }
+        }
+        """;
+
+    [Fact]
+    public void TheGeneratedSystemPacksItsRowsWhenTheAssemblyAsksForIt()
+    {
+        var game = PackedGame.Replace("COMBINE", "Combine = KindCombine.Sum", StringComparison.Ordinal);
+        var plain = RunUnity(game);
+        Assert.DoesNotContain(plain, s => s.Name == "TlUnity.Fused.g.cs");
+        Assert.DoesNotContain("TimelineJobs.Fused", plain.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
+
+        var packed = RunUnity(game, PackedRows);
+        Assert.Contains("KindDense.Register(", packed.Single(s => s.Name == "TlUnity.Fused.g.cs").Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(packed, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
+        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", packed.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
+        Assert.Contains(packed, s => s.Name != "TlUnity.Fused.g.cs" && s.Text.Contains("KindPackRows", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AKindThatCannotPackSaysWhyAndKeepsTheExactPath()
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        const string stubs = "namespace Unity.Entities { public interface IComponentData { } }";
+        var sources = new[] { stubs, PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal), PackedRows };
+        var compilation = CSharpCompilation.Create("Hello.Unity", sources.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"Source{i}.cs")), References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+        var driver = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(compilation);
+        var warning = Assert.Single(driver.GetRunResult().Diagnostics, diagnostic => diagnostic.Id == "TLUNITY9110");
+        Assert.Contains("declares no Combine", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.DoesNotContain("TimelineJobs.Fused", GeneratedMap(driver)["TlUnity.AutoSystem.g.cs"], StringComparison.Ordinal);
     }
 
     static Dictionary<string, string> GeneratedMap(GeneratorDriver driver)

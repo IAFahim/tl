@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
 using Tl.Gen.Tlb;
+#endif
 using Unity.Collections;
 
 namespace KindPure
@@ -26,22 +28,26 @@ namespace KindPure
             var warmup = 40;
             var measure = 16;
             var runs = 5;
+            string baked = null;
             for (var i = 0; i + 1 < args.Length; i++)
             {
                 if (args[i] == "-pureLog") log = args[i + 1];
+                if (args[i] == "-pureLibrary") baked = args[i + 1];
                 if (args[i] == "-pureRows") rowsList = args[i + 1];
                 if (args[i] == "-pureActive") activeList = args[i + 1];
                 if (args[i] == "-pureWarmup") warmup = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-pureMeasure") measure = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-pureRuns") runs = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
             }
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
             Unity.Burst.BurstCompiler.Options.EnableBurstCompileSynchronously = true;
             Unity.Burst.BurstCompiler.Options.EnableBurstSafetyChecks = false;
             Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobDebuggerEnabled = false;
+#endif
             NativeLeakDetection.Mode = NativeLeakDetectionMode.Disabled;
             using var writer = new StreamWriter(log, append: true);
             Row(writer, "env unity=" + UnityEngine.Application.unityVersion + " burst=" + Unity.Burst.BurstCompiler.IsEnabled + " workers=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount + " threadIndices=" + Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount + " timelines=" + TimelineCount + " live=" + LiveTracks + " warmup=" + warmup + " measure=" + measure + " runs=" + runs);
-            var library = Library(LiveTracks);
+            var library = baked == null ? Library(LiveTracks) : File.ReadAllBytes(baked);
             var split = Array.IndexOf(args, "-pureSplit") >= 0;
             var every = 0;
             string perfControl = null, perfAck = null;
@@ -86,9 +92,17 @@ namespace KindPure
             }
             Perf(perfControl, perfAck, "disable");
             for (var s = 0; s < 3; s++) Array.Sort(samples[s]);
-            Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3}",
-                rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2]));
+            Row(writer, string.Format(CultureInfo.InvariantCulture, "split rows={0} active={1} dense={2} denseRows={3} precombined={4} tickMs={5:F3} movementMs={6:F3} vitalsMs={7:F3} tickMeanMs={8:F4} movementMeanMs={9:F4}",
+                rows, active, dense, game.DenseRows(), game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift"), samples[0][measure / 2], samples[1][measure / 2], samples[2][measure / 2], Mean(samples[0]), Mean(samples[1])));
             Row(writer, Memory(game, rows, active, dense));
+        }
+
+        static double Mean(double[] sorted)
+        {
+            var kept = sorted.Length - sorted.Length / 50;
+            var sum = 0.0;
+            for (var i = 0; i < kept; i++) sum += sorted[i];
+            return sum / kept;
         }
 
         static void Row(StreamWriter writer, string text)
@@ -118,7 +132,8 @@ namespace KindPure
             return bytes;
         }
 
-        public static byte[] Library(int liveTracks)
+#if UNITY_EDITOR || !TL_BENCH_PLAYER
+        public static byte[] Library(int liveTracks, int onceEvery = TimelineCount + 1, float lift = 1f)
         {
             var names = new List<string>();
             for (var i = 0; i < TimelineCount; i++) names.Add("shape" + (i + 1).ToString("D4", CultureInfo.InvariantCulture));
@@ -129,7 +144,7 @@ namespace KindPure
             for (var i = 0; i < TimelineCount; i++)
             {
                 var duration = DurationOf(i);
-                var timeline = new TypedTimeline { Name = names[i], Duration = (uint)duration, Loops = true };
+                var timeline = new TypedTimeline { Name = names[i], Duration = (uint)duration, Loops = (i + 1) % onceEvery != 0 };
                 for (var track = 0; track < TracksPerTimeline; track++)
                 {
                     var covered = Math.Max(1, duration * liveTracks / TracksPerTimeline);
@@ -143,7 +158,7 @@ namespace KindPure
                     if (track < 8)
                     {
                         typed.Type = typeof(ArcTrack);
-                        typed.Data = Raw(new ArcTrack { Scale = 1f });
+                        typed.Data = Raw(new ArcTrack { Scale = lift });
                         typed.Clips.Add(new TypedClip { Type = typeof(ArcClip), Start = start, End = firstEnd, Data = Raw(new ArcClip { Velocity = 1 + seed % 5 }) });
                         if (split) typed.Clips.Add(new TypedClip { Type = typeof(ArcClip), Start = secondStart, End = end, Data = Raw(new ArcClip { Velocity = 1 + (seed + 2) % 5 }) });
                     }
@@ -175,6 +190,9 @@ namespace KindPure
             }
             return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
         }
+#else
+        static byte[] Library(int liveTracks) => throw new NotSupportedException("name a library with -pureLibrary");
+#endif
 
         static string Memory(PureWorld game, int rows, int active, bool dense)
         {
@@ -219,6 +237,7 @@ namespace KindPure
         static void Cell(StreamWriter writer, byte[] library, int rows, int active, int warmup, int measure, int runs, int every, bool dense)
         {
             var medians = new List<double>();
+            var means = new List<double>();
             var hash = 0ul;
             long allocated = 0;
             double setupMs = 0;
@@ -248,15 +267,17 @@ namespace KindPure
                 allocated = Math.Max(allocated, spent);
                 Array.Sort(samples);
                 medians.Add(samples[measure / 2]);
+                means.Add(Mean(samples));
                 requestHeap = game.RequestHeapBytes(4096);
                 chunkCapacity = game.Entities.GetChunk(game.Rows[0]).Archetype.ChunkCapacity;
                 hash = game.Hash();
                 precombined = game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift");
             }
             medians.Sort();
+            means.Sort();
             var ms = medians[medians.Count / 2];
-            Row(writer, string.Format(CultureInfo.InvariantCulture, "cell rows={0} active={1} requestEvery={10} dense={13} precombined={2} stepMs={3:F3} minMs={4:F3} maxMs={5:F3} nsPerActive={6:F2} setupMs={7:F0} alloc={8} chunkCapacity={11} requestHeapBytesPerRow={12} hash={9:X16}",
-                rows, active, precombined, ms, medians[0], medians[medians.Count - 1], ms * 1e6 / ((double)rows * active), setupMs, allocated, hash, every, chunkCapacity, requestHeap, dense));
+            Row(writer, string.Format(CultureInfo.InvariantCulture, "cell rows={0} active={1} requestEvery={10} dense={13} precombined={2} stepMs={3:F3} minMs={4:F3} maxMs={5:F3} nsPerActive={6:F2} setupMs={7:F0} alloc={8} chunkCapacity={11} requestHeapBytesPerRow={12} meanMs={14:F4} hash={9:X16}",
+                rows, active, precombined, ms, medians[0], medians[medians.Count - 1], ms * 1e6 / ((double)rows * active), setupMs, allocated, hash, every, chunkCapacity, requestHeap, dense, means[means.Count / 2]));
         }
     }
 }

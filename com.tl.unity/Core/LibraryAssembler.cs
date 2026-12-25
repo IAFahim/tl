@@ -290,17 +290,8 @@ public static class LibraryAssembler
         string? name = null;
         var most = 0;
         for (var i = 0; i < payloads.Length; i++)
-        {
-            var payload = payloads[i];
-            if (payload == null)
-                continue;
-            var count = payload.MaxSpans[kind] + payload.MaxPulses[kind];
-            if (count > most)
-            {
-                most = count;
-                name = parts[i].Name;
-            }
-        }
+            if (payloads[i] is { } payload && payload.MaxSpans[kind] + payload.MaxPulses[kind] is var count && count > most)
+                (most, name) = (count, parts[i].Name);
         return name;
     }
 
@@ -308,12 +299,8 @@ public static class LibraryAssembler
     {
         var most = 0;
         for (var i = 0; i < payloads.Length; i++)
-        {
-            var payload = payloads[i];
-            if (payload == null || channel != uint.MaxValue && channels[i] != channel)
-                continue;
-            most = Math.Max(most, pulses ? payload.MaxPulses[kind] : payload.MaxSpans[kind]);
-        }
+            if (payloads[i] is { } payload && (channel == uint.MaxValue || channels[i] == channel))
+                most = Math.Max(most, (pulses ? payload.MaxPulses : payload.MaxSpans)[kind]);
         return most;
     }
 
