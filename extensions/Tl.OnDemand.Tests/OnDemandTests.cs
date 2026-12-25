@@ -408,13 +408,40 @@ public sealed unsafe class OnDemandTests
         }
     }
 
+    static byte[] TwoOrbits() => Libraries.Of(
+        Libraries.Line(20, true, null, (0, 10, new OrbitClip { Speed = 1, Priority = 1 })),
+        Libraries.Line(30, true, null, (0, 30, new OrbitClip { Speed = 3, Priority = 0 })));
+
+    [Fact]
+    public void ANoteThatAnotherThreadIsWritingIsNotUsed()
+    {
+        using var world = new TimelineWorld(TwoOrbits());
+        using var table = new OnDemandTable<OreView>(world, 1);
+        table[0].Start(1);
+        table[0].Start(2);
+        for (var i = 0; i < 100; i++) table.Tick();
+        var expected = table.Read<Orbit>(0).Angle;
+        var view = (View)typeof(OnDemandTable<OreView>).GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(table)!;
+        var notes = 0;
+        for (var k = 0; k < view.KindCount; k++)
+        {
+            if (!view.Kinds[k].Folds) continue;
+            var note = (Memo<double>*)(view.Memos + view.Kinds[k].Memo);
+            if (note->Version != 2 || note->Ticks != 64) continue;
+            note->Version = 3;
+            note->Sum += 1000;
+            notes++;
+        }
+        Assert.Equal(1, notes);
+        Assert.Equal(expected, table.Read<Orbit>(0).Angle);
+        Assert.Equal(expected, table.Reader<Orbit>()[0].Angle);
+    }
+
     [Fact]
     public void ManyThreadsThatReadOneEntityNeverSeeAHalfWrittenNote()
     {
         const int Threads = 6, Entities = 8, Reads = 2;
-        using var world = new TimelineWorld(Libraries.Of(
-            Libraries.Line(20, true, null, (0, 10, new OrbitClip { Speed = 1, Priority = 1 })),
-            Libraries.Line(30, true, null, (0, 30, new OrbitClip { Speed = 3, Priority = 0 }))));
+        using var world = new TimelineWorld(TwoOrbits());
         using var shared = new OnDemandTable<OreView>(world, Entities);
         using var alone = new OnDemandTable<OreView>(world, Entities);
         for (var e = 0; e < Entities; e++)
