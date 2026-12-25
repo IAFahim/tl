@@ -1119,7 +1119,7 @@ Honest list. Some of these are design decisions still to be made.
 - **Version:** preview. CI runs the EditMode and PlayMode suites on Linux with the newest Unity 7 (the runner is described in `docs/CI-RUNNER.md`: who hosts it and how to restart it). Both suites passed on Linux and on Windows with 7000.0.0b2 on 23 December 2026. The Linux and macOS players and the macOS editor have not been run. IL2CPP and CoreCLR Windows players were run for the scenes and sample listed in chapter 11.
 - **The packed engine is always on.** Tl packs rows, whatever their kinds do: a row whose playbacks just run on is stored so that a tick can skip it. Because of that, `Playback.Tick` in the buffer is not the tick of a packed row, and the compiler warns when you read it. Read ticks with `TimelineDense.TickOf` (chapter 12 has the line to write). The generated jobs of your own `[TimelineSystem]` structs do the same. Numbers and rules: **Packed rows** in [docs/KINDS.md](docs/KINDS.md#packed-rows).
 - **Sizes.** At most 64 kinds in a project (baking stops with an error past that), 256 playbacks on one object, 15 named channels, and 65,535 ticks (about 18 minutes) in one timeline.
-- **Install** is by git URL. `#main` moves; pin a release tag such as `#v0.4.0-preview.1` to stay on one version.
+- **Install** is by git URL. `#main` moves; pin a release tag such as `#v0.3.0-preview.2` to stay on one version.
 - **Floats:** the Motion pack's float results matched bit for bit between .NET and Burst in tests. Other CPUs and compilers are untested.
 
 ---
