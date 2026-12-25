@@ -193,6 +193,40 @@ public sealed class PackEdgeTests
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public unsafe void TickOfGivesTheTickOfTheFirstPlaybackOfATimeline(bool packs)
+    {
+        var library = Bake(Loop(Track((2, 9, new GrainClip { Amount = 1 }))), Loop(Track((0, 20, new GrainClip { Amount = 2 }))), Loop(Track((0, 20, new GrainClip { Amount = 3 }))));
+        using var world = new TimelineWorld(library);
+        using var players = new PlaybackTable(Rows, 4);
+        using var kinds = new KindStore(world, players) { DenseEnabled = packs };
+        for (var e = 0; e < Rows; e++)
+        {
+            players.Start(e, 1, (ushort)(e % 20));
+            players.Start(e, 2, 3);
+            players.Start(e, 1, 7);
+        }
+        Assert.Equal(-1, players.TickOf(0, 1));
+        var packed = false;
+        for (var step = 0; step < 50; step++)
+        {
+            if (step == 30) players.Stop(5, 2);
+            world.Tick(players, step < 40);
+            new GrainSystem { Tight = new Tight[Rows], Shared = new Shared[Rows] }.Run(world, players, step < 40);
+            packed |= kinds.PackedEntities > 0;
+            var on = step < 40 ? step : 79 - step;
+            for (var e = 0; e < Rows; e++)
+            {
+                Assert.Equal((e % 20 + on) % 20, players.TickOf(e, 1));
+                Assert.Equal(e == 5 && step >= 30 ? -1 : (3 + on) % 20, players.TickOf(e, 2));
+                Assert.Equal(-1, players.TickOf(e, 3));
+            }
+        }
+        Assert.Equal(packs, packed);
+    }
+
     static string Play<T>(byte[] library, bool packs, Action<PlaybackTable> start, Func<T[], Systems> run) where T : unmanaged
     {
         using var world = new TimelineWorld(library);

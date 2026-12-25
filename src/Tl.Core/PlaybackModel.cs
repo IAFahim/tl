@@ -501,6 +501,17 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     internal int* Counts => _counts;
 
+    public int TickOf(int entity, ushort timeline)
+    {
+        Alive.Settle(entity);
+        var slots = new Slots(this, entity);
+        var at = PlaybackRules.Find(ref slots, timeline);
+        if (at < 0) return -1;
+        var found = slots[at];
+        if (Frozen) LazyTicks.Shift(&found, 1, Clock, Forward);
+        return found.Tick;
+    }
+
     public bool Find(int entity, byte channel, out Playback playback)
     {
         Alive.Settle(entity);

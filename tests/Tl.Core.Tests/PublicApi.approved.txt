@@ -111,58 +111,6 @@ type Tl.ITlModule
   Method UInt64 PairKey(Int32)
 type Tl.ITlTrack`1
 type Tl.ITrack`2
-type Tl.Inspection
-  NestedType Tl.Inspection+BakeSnapshot
-  NestedType Tl.Inspection+InternSnapshot
-  NestedType Tl.Inspection+PairSnapshot
-  Method TablesSnapshot Tables()
-  NestedType Tl.Inspection+TablesSnapshot
-type Tl.Inspection+BakeSnapshot
-  Method BakeSnapshot <Clone>$()
-  Method Void Deconstruct(Int32 ByRef, Int32 ByRef)
-  Property Int32 Entries
-  Method Boolean Equals(System.Object)
-  Method Boolean Equals(BakeSnapshot)
-  Method Int32 GetHashCode()
-  Property Int32 Slots
-  Method System.String ToString()
-type Tl.Inspection+InternSnapshot
-  Method InternSnapshot <Clone>$()
-  Property Int64 AllocBytes
-  Property Int32 Capacity
-  Method Void Deconstruct(Int32 ByRef, Int32 ByRef, Int32 ByRef, Int64 ByRef, Int64 ByRef, Int64 ByRef, Int64 ByRef)
-  Property Int32 Distinct
-  Method Boolean Equals(System.Object)
-  Method Boolean Equals(InternSnapshot)
-  Method Int32 GetHashCode()
-  Property Int64 GraveyardBlocks
-  Property Int64 GraveyardBytes
-  Property Int32 Live
-  Property Int64 PeakLiveBytes
-  Method System.String ToString()
-type Tl.Inspection+PairSnapshot
-  Method PairSnapshot <Clone>$()
-  Property Int32 ConsumerCapacity
-  Property Int32 Consumers
-  Method Void Deconstruct(Int32 ByRef, Int32 ByRef, Int32 ByRef, Int32 ByRef, Int32 ByRef, Int32 ByRef)
-  Method Boolean Equals(System.Object)
-  Method Boolean Equals(PairSnapshot)
-  Method Int32 GetHashCode()
-  Property Int32 LoadFactorPermille
-  Property Int32 Pairs
-  Property Int32 SlotRowBytes
-  Property Int32 Slots
-  Method System.String ToString()
-type Tl.Inspection+TablesSnapshot
-  Method TablesSnapshot <Clone>$()
-  Property BakeSnapshot Bake
-  Method Void Deconstruct(InternSnapshot ByRef, PairSnapshot ByRef, BakeSnapshot ByRef)
-  Method Boolean Equals(System.Object)
-  Method Boolean Equals(TablesSnapshot)
-  Method Int32 GetHashCode()
-  Property InternSnapshot Intern
-  Property PairSnapshot Pair
-  Method System.String ToString()
 type Tl.KindBuild
   Method Void Add[T,TSpans](Int32, Int32, UInt16*, TSpans ByRef, T)
   Method Void Fill[TFill](Byte*, TFill ByRef)
@@ -663,6 +611,7 @@ type Tl.PlaybackTable
   Method Void StopInstance(Int32, UInt32)
   Property UInt64* SystemPlaying
   Property Tl.PlaybackView SystemView
+  Method Int32 TickOf(Int32, UInt16)
   Property Tl.PlaybackView View
 type Tl.PlaybackView
   Field UInt16* BlockOrigins
@@ -777,6 +726,7 @@ type Tl.TimelineWorld
   Method Boolean Chains(UInt64)
   Method Void Dispose()
   Method UInt16 Find(System.String)
+  Method System.String NameOf(UInt16)
   Property Int32 ParamCount
   Method System.String ParamName(Int32)
   Method Int32 ParamOf(System.String)
