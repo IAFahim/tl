@@ -35,7 +35,7 @@ def sh(*command, **options):
 
 
 def build(work, folder, name):
-    sh("dotnet", "build", folder, "-c", "Release", "-p:NuGetAudit=false", "-o", work / name, cwd=work)
+    sh("dotnet", "build", folder, "-c", "Release", "-p:NuGetAudit=false", "-p:UseSharedCompilation=false", "--disable-build-servers", "-o", work / name, cwd=work)
     return work / name
 
 
@@ -90,7 +90,6 @@ def main():
             (work / f"{name}-src" / f"{name}.csproj").write_text(project.format(*extra))
             build(work, work / f"{name}-src", name)
         arms = [arm(work, options.base, "base", work / "Gate" / "Gate.dll"), arm(work, options.head, "head", work / "Gate" / "Gate.dll")]
-        sh("dotnet", "build-server", "shutdown", cwd=work)
         print("shape | workers | median ms | paired | quiet ms | quiet ratio | tick | movement | vitals | setup ms | alloc | state")
         for _ in range(options.rounds):
             for workers in options.workers.split(","):
