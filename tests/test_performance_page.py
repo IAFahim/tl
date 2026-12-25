@@ -59,6 +59,20 @@ class PerformancePageTests(unittest.TestCase):
             self.assertLessEqual(row["gainNsLeast"], row["gainNs"])
             self.assertLessEqual(row["gainNs"], row["gainNsMost"])
 
+    def test_unity_plays_every_kind_of_track_against_the_same_fight(self):
+        receipt = RESULTS["unity-tracks"]
+        rows = receipt["rows"]
+        places = {(row["workers"], row["shape"]) for row in rows}
+        left_out = {row["kind"] for row in RESULTS["fight-tracks"]["rows"] if row["change"] == "without"}
+        cases = {("same", "none")} | {("twice", kind) for kind in RENDER.TRACKS} | {("without", kind) for kind in left_out}
+        self.assertEqual({(*place, *case) for place in places for case in cases}, {(row["workers"], row["shape"], row["change"], row["kind"]) for row in rows})
+        self.assertEqual(len(rows), len(places) * len(cases))
+        self.assertEqual(receipt["checks"], len({row["shape"] for row in rows}) * len(cases))
+        self.assertGreaterEqual(receipt["runs"], 5)
+        for row in rows:
+            self.assertLessEqual(row["gainNsLeast"], row["gainNs"])
+            self.assertLessEqual(row["gainNs"], row["gainNsMost"])
+
     def test_a_warm_step_allocates_nothing(self):
         for row in RESULTS["loops"]["rows"]:
             self.assertEqual(0, row["allocated"], row)

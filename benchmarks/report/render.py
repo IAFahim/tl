@@ -195,6 +195,10 @@ def track_noise(receipt):
     return {row["shape"]: max(abs(row["gainNsLeast"]), abs(row["gainNsMost"])) for row in receipt["rows"] if row["change"] == "same"}
 
 
+def clear(row, noise):
+    return row["gainNsLeast"] * row["gainNsMost"] > 0 and abs(row["gainNs"]) > noise
+
+
 def track_table(results, change, first):
     receipt = results["fight-tracks"]
     noise = track_noise(receipt)
@@ -204,14 +208,11 @@ def track_table(results, change, first):
             found.setdefault(row["kind"], {})[row["shape"]] = row
     shapes, last = list(noise), list(noise)[-1]
 
-    def clear(row):
-        return row["gainNsLeast"] * row["gainNsMost"] > 0 and abs(row["gainNs"]) > noise[row["shape"]]
-
     rows = []
     for kind, cells in found.items():
         row = cells[last]
-        rows.append([TRACKS[kind], number(row["playing"], 1)] + [signed(cells[shape]["gainNs"], 1) if clear(cells[shape]) else "noise" for shape in shapes] + [
-            signed(row["gainNs"] / row["playing"], 1) if clear(row) else "",
+        rows.append([TRACKS[kind], number(row["playing"], 1)] + [signed(cells[shape]["gainNs"], 1) if clear(cells[shape], noise[shape]) else "noise" for shape in shapes] + [
+            signed(row["gainNs"] / row["playing"], 1) if clear(row, noise[last]) else "",
             signed((row["libraryBytes"] - row["libraryBytesBefore"]) / 1024, 1),
             signed((row["once"] - row["onceBefore"]) / 1024),
             signed((row["each"] - row["eachBefore"]) / row["fighters"]),
@@ -327,6 +328,22 @@ def fight_player(results, name, mode):
 
 def stamp(receipt, how):
     return f"\nEngine `{receipt['engine'][:8]}`, {receipt['machine']}, {receipt['os']}, {receipt['host']}, {receipt['date']}: {how}\n"
+
+
+def unity_tracks(results):
+    receipt = results["unity-tracks"]
+    columns = list(dict.fromkeys((row["workers"], row["shape"]) for row in receipt["rows"]))
+    found = {(row["change"], row["kind"], row["workers"], row["shape"]): row for row in receipt["rows"]}
+    noise = {column: max(abs(found[("same", "none", *column)][key]) for key in ("gainNsLeast", "gainNsMost")) for column in columns}
+    text = []
+    for change, first in (("twice", "One more track of"), ("without", "Leaving out")):
+        rows = []
+        for kind in dict.fromkeys(row["kind"] for row in receipt["rows"] if row["change"] == change):
+            cells = [found[(change, kind, *column)] for column in columns]
+            rows.append([TRACKS[kind]] + [signed(cell["gainNs"], 1) if clear(cell, noise[column]) else "noise" for column, cell in zip(columns, cells, strict=True)])
+        text.append(table([first] + [f"{shape}, {'no' if workers == 0 else workers} workers" for workers, shape in columns], rows))
+    whole = "; ".join(f"{shape} with {'no' if workers == 0 else workers} workers {number(found[('same', 'none', workers, shape)]['msBefore'] * 1e6 / found[('same', 'none', workers, shape)]['fighters'])} ns, noise {number(noise[(workers, shape)], 1)} ns" for workers, shape in columns)
+    return "\n".join(text) + f"\nOne step of the whole fight, per fighter: {whole}.\n" + stamp(receipt, f"{receipt['command']}, `modes=tracks`, the middle of {receipt['runs']} runs of the player, each {receipt['runsInside']} times {receipt['steps']:,} steps")
 
 
 def unity_pc_paced(results):
@@ -447,6 +464,7 @@ BLOCKS = {
     "unity-pc": unity_pc,
     "unity-pc-net-paced": unity_pc_net_paced,
     "unity-pc-net": unity_pc_net,
+    "unity-tracks": unity_tracks,
     "unity-phone-paced": unity_phone_paced,
     "unity-phone": unity_phone,
     "unity-loops": unity_loops,
