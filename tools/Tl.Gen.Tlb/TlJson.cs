@@ -11,7 +11,7 @@ public static class TlJson
         try
         {
             var root = document.RootElement;
-            Object(root, "project", "schema", "tickRate", "channels", "timelines", "kinds", "packs");
+            Object(root, "project", "schema", "tickRate", "channels", "!timelines", "kinds", "packs");
             Schema(root);
             if (root.TryGetProperty("tickRate", out var rate) && (rate.ValueKind != JsonValueKind.Number || !rate.TryGetUInt32(out var ticks) || ticks == 0)) Fail("project.tickRate must be a positive integer.");
             Strings(root.GetProperty("timelines"), "project.timelines", ushort.MaxValue, false);
@@ -22,14 +22,13 @@ public static class TlJson
                 var names = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var pack in packs.EnumerateArray())
                 {
-                    Object(pack, "pack", "name", "assembly", "version", "layout");
+                    Object(pack, "pack", "!name", "!assembly", "!version", "!layout");
                     foreach (var key in new[] { "name", "assembly", "version", "layout" }) Text(pack.GetProperty(key), "pack." + key);
                     if (!names.Add(pack.GetProperty("name").GetString()!)) Fail("duplicate pack name.");
                 }
             }
             return document;
         }
-        catch (KeyNotFoundException error) { document.Dispose(); throw new BakeDiagnosticException("project is missing a required property: " + error.Message); }
         catch { document.Dispose(); throw; }
     }
 
@@ -39,7 +38,7 @@ public static class TlJson
         try
         {
             var root = document.RootElement;
-            Object(root, "scene", "schema", "project", "entities", "requests", "direction");
+            Object(root, "scene", "schema", "project", "!entities", "requests", "direction");
             Schema(root);
             if (root.TryGetProperty("project", out var project)) Text(project, "scene.project");
             var entities = root.GetProperty("entities");
@@ -53,7 +52,7 @@ public static class TlJson
                     Array(states, "entity.states");
                     foreach (var state in states.EnumerateArray())
                     {
-                        Object(state, "state", "namespace", "type", "data");
+                        Object(state, "state", "!namespace", "!type", "!data");
                         if (state.GetProperty("namespace").ValueKind != JsonValueKind.String) Fail("state.namespace must be a string.");
                         Text(state.GetProperty("type"), "state.type");
                         if (state.GetProperty("data").ValueKind != JsonValueKind.Object) Fail("state.data must be an object.");
@@ -63,7 +62,7 @@ public static class TlJson
                 Array(play, "entity.play");
                 foreach (var start in play.EnumerateArray())
                 {
-                    Object(start, "play", "timeline", "tick");
+                    Object(start, "play", "!timeline", "tick");
                     Text(start.GetProperty("timeline"), "play.timeline");
                     if (start.TryGetProperty("tick", out var tick)) Number(tick, "play.tick", ushort.MaxValue);
                 }
@@ -73,7 +72,7 @@ public static class TlJson
                 Array(requests, "scene.requests");
                 foreach (var request in requests.EnumerateArray())
                 {
-                    Object(request, "request", "step", "entity", "op", "timeline", "channel", "tick", "speed", "reverse");
+                    Object(request, "request", "!step", "!entity", "!op", "timeline", "channel", "tick", "speed", "reverse");
                     Number(request.GetProperty("step"), "request.step", int.MaxValue);
                     Number(request.GetProperty("entity"), "request.entity", entities.GetArrayLength() - 1);
                     var op = request.GetProperty("op");
@@ -81,12 +80,11 @@ public static class TlJson
                     var operation = op.GetString();
                     if (!(operation is "Start" or "Stop" or "Pause" or "Resume" or "Seek" or "SetSpeed" or "SetReverse" or "StopChannel" or "StopAll" or "PauseChannel" or "ResumeChannel" or "SeekChannel" or "SetSpeedChannel" or "SetReverseChannel")) Fail("unknown request operation.");
                     var allowed = new List<string> { "step", "entity", "op" };
-                    if (operation!.EndsWith("Channel", StringComparison.Ordinal)) { Text(request.GetProperty("channel"), "request.channel"); allowed.Add("channel"); }
-                    else if (operation != "StopAll") { Text(request.GetProperty("timeline"), "request.timeline"); allowed.Add("timeline"); }
-                    if (operation is "Seek" or "Start" or "SeekChannel") allowed.Add("tick");
-                    if (operation is "Seek" or "SeekChannel") Number(request.GetProperty("tick"), "request.tick", ushort.MaxValue);
-                    if (operation.StartsWith("SetSpeed", StringComparison.Ordinal)) { _ = request.GetProperty("speed"); allowed.Add("speed"); }
-                    if (operation.StartsWith("SetReverse", StringComparison.Ordinal)) { _ = request.GetProperty("reverse"); allowed.Add("reverse"); }
+                    if (operation!.EndsWith("Channel", StringComparison.Ordinal)) allowed.Add("!channel");
+                    else if (operation != "StopAll") allowed.Add("!timeline");
+                    if (operation is "Seek" or "Start" or "SeekChannel") allowed.Add(operation == "Start" ? "tick" : "!tick");
+                    if (operation.StartsWith("SetSpeed", StringComparison.Ordinal)) allowed.Add("!speed");
+                    if (operation.StartsWith("SetReverse", StringComparison.Ordinal)) allowed.Add("!reverse");
                     Object(request, "request", allowed.ToArray());
                     if (request.TryGetProperty("timeline", out var timeline)) Text(timeline, "request.timeline");
                     if (request.TryGetProperty("channel", out var channel)) Text(channel, "request.channel");
@@ -100,7 +98,7 @@ public static class TlJson
                 Array(direction, "scene.direction");
                 foreach (var turn in direction.EnumerateArray())
                 {
-                    Object(turn, "direction", "step", "forward");
+                    Object(turn, "direction", "!step", "!forward");
                     Number(turn.GetProperty("step"), "direction.step", int.MaxValue);
                     var forward = turn.GetProperty("forward");
                     if (forward.ValueKind != JsonValueKind.True && forward.ValueKind != JsonValueKind.False) Fail("direction.forward must be a boolean.");
@@ -108,7 +106,6 @@ public static class TlJson
             }
             return document;
         }
-        catch (KeyNotFoundException error) { document.Dispose(); throw new BakeDiagnosticException("scene is missing a required property: " + error.Message); }
         catch { document.Dispose(); throw; }
     }
 
@@ -143,7 +140,9 @@ public static class TlJson
         if (element.ValueKind != JsonValueKind.Object) Fail(context + " must be an object.");
         Unique(element, context);
         foreach (var property in element.EnumerateObject())
-            if (!keys.Contains(property.Name)) Fail($"unknown {context} property '{property.Name}'.");
+            if (!keys.Any(key => key.TrimStart('!') == property.Name)) Fail($"unknown {context} property '{property.Name}'.");
+        foreach (var key in keys)
+            if (key[0] == '!' && !element.TryGetProperty(key.Substring(1), out _)) Fail($"{context} is missing the required property '{key.Substring(1)}'.");
     }
 
     static void Unique(JsonElement element, string context)
