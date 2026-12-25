@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.CSharp;
 using Tl.Gen.CSharp.Analysis;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.CSharp;
 
@@ -17,7 +18,7 @@ internal sealed partial class SystemEmitter
         _source.Append("}\n");
         if (row.Namespace.Length != 0) _source.Append("namespace ").Append(row.Namespace).Append("\n{\n");
         _source.Append($"unsafe partial struct @{row.Name} : global::Tl.IOnDemandRow\n{{\n");
-        _source.Append($"static readonly (ulong, ulong, int, int, string, string)[] __shapes = {Shapes(row.Assignment.Consumers)}\n(ulong, ulong, int, int, string, string)[] global::Tl.IOnDemandRow.Shapes => __shapes;\n");
+        _source.Append($"static readonly (ulong, ulong, int, int, string, string)[] __shapes = {Shapes(row.Assignment.Consumers)};\n(ulong, ulong, int, int, string, string)[] global::Tl.IOnDemandRow.Shapes => __shapes;\n");
         _source.Append($"int global::Tl.IOnDemandRow.KindCount => {row.Kinds.Count};\n");
         _source.Append($"string global::Tl.IOnDemandRow.Known => {SymbolDisplay.FormatLiteral(row.Known, true)};\n");
         _source.Append("void global::Tl.IOnDemandRow.Kinds<TVisitor>(ref TVisitor visitor)\n{\n");
@@ -83,38 +84,9 @@ internal sealed partial class SystemEmitter
     {
         Open($"public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, __FF __extra, void* __marker, out {value} __v)");
         W("__v = default;");
-        EmitFrameFlags(null, null);
-        W("__kflags |= __extra;");
-        Open("switch (__r)");
-        for (var i = 0; i < feeders.Count; i++)
-        {
-            var (c, feeder) = feeders[i];
-            var consumer = assignment.Consumers[c];
-            Open($"case {i}:");
-            var frame = $"__f{c}";
-            if (feeder.Trigger == FeederTrigger.Marker)
-            {
-                frame = $"__mf{c}";
-                W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__marker;");
-                W($"var {frame} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
-            }
-            else
-            {
-                EmitMaterialize(consumer, c, "__kflags", false);
-                if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
-                if (IsTlFrame(feeder.Method.Params))
-                {
-                    W($"var __tf{c} = new Tl.TlFrame<{consumer.ClipTypeName}>(in {frame});");
-                    frame = $"__tf{c}";
-                }
-            }
-            W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(null!, feeder.Method.Params, frame, $"__fd{c}_")});");
-            W("__ok = true;");
-            W("break;");
-            Close();
-        }
-        Close();
-        W("return __ok;");
+        W(KindFlags() + "\n__kflags |= __extra;");
+        W(Evaluate(assignment, feeders, null, false, static c => $"Frame_{c}", static (consumer, c) =>
+            $"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__marker;\nvar __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);"));
         Close();
     }
 

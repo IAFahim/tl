@@ -13,6 +13,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.1" PrivateAssets="all" />
     <Compile Include="..\..\src\Tl.Gen.CSharp\Analysis\*.cs;..\..\src\Tl.Gen.CSharp\Model\*.cs" LinkBase="Shared" />
-    <Compile Include="..\..\src\Tl.Gen.CSharp\SystemEmitter.cs;..\..\src\Tl.Gen.CSharp\DerivedKindsEmitter.cs;..\..\src\Tl.Gen.CSharp\Polyfills.cs" LinkBase="Shared" />
+    <Compile Include="..\..\src\Tl.Gen.CSharp\SystemEmitter.cs;..\..\src\Tl.Gen.CSharp\KindText.cs;..\..\src\Tl.Gen.CSharp\DerivedKindsEmitter.cs;..\..\src\Tl.Gen.CSharp\Polyfills.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

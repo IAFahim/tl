@@ -1,3 +1,4 @@
+using static Tl.Gen.CSharp.KindText;
 using static Tl.Gen.CSharp.Model.ConsumerMethodKind;
 
 namespace Tl.Gen.CSharp;
@@ -24,7 +25,7 @@ internal sealed partial class SystemEmitter
 
     void W(string text)
     {
-        _source.Append(text.Replace("global::Tl.", "Tl.").Replace("global::System.", "System.").Replace("global::TlSystems.", "TlSystems.")).Append('\n');
+        _source.Append(text.Replace("global::Tl.FrameFlags.", "__FF.").Replace("global::Tl.", "Tl.").Replace("global::System.", "System.").Replace("global::TlSystems.", "TlSystems.")).Append('\n');
     }
 
     void Open(string header) => W(header + "\n{");
@@ -34,67 +35,21 @@ internal sealed partial class SystemEmitter
         for (var i = 0; i < count; i++) _source.Append("}\n");
     }
 
-    static ConsumerMethod? FoldOf(SystemConsumer consumer)
-    {
-        foreach (var method in consumer.Methods)
-            if (method.Kind == Fold) return method;
-        return null;
-    }
-
-    static string Shapes(IEnumerable<SystemConsumer> consumers)
-    {
-        static string Size(string type) => type.Length == 0 ? "0" : $"sizeof({type})";
-        var rows = consumers.Select(static c => $"({c.PairKey}UL, {c.Layout}UL, {Size(c.TrackTypeName)}, {Size(c.ClipTypeName)}, \"{Bare(c.TrackTypeName + c.MarkerTypeName)}\", \"{Bare(c.ClipTypeName)}\")").Distinct().OrderBy(static r => r, StringComparer.Ordinal);
-        return $"new (ulong, ulong, int, int, string, string)[] {{ {string.Join(", ", rows)} }};";
-    }
-
     void EmitFrameHelper(SystemConsumer consumer, int index, bool cued)
     {
-        string track = consumer.TrackTypeName, clip = consumer.ClipTypeName, frame = $"Tl.Frame<{track}, {clip}>";
-        Open($"internal static void Frame_{index}(byte* trackPtr, byte* firstPtr, byte* secondPtr, float blend, ushort tick, ushort windowLength, ushort withinClip, ushort trackIndex, ushort duration, sbyte direction, Tl.FrameFlags extra, out {track} track, out {clip} clip, out {frame} frame)");
-        W($"track = *({track}*)trackPtr;");
-        W($"clip = *({clip}*)firstPtr;");
-        W("if (secondPtr != null)");
-        EmitBlend(consumer, "secondPtr", "blend");
-        EmitFlags("direction", "extra", "withinClip", "windowLength", "tick", "duration");
-        W($"frame = new {frame}(in track, in clip, tick, windowLength, withinClip, trackIndex, __flags);");
-        Close();
+        W(Frame(consumer, $"Frame_{index}"));
         if (!cued) return;
+        string track = consumer.TrackTypeName, clip = consumer.ClipTypeName, frame = $"Tl.Frame<{track}, {clip}>";
         Open($"static {frame} Cue_{index}(Tl.KindCue* cue, ushort tick, {clip}* room)");
         W($"var first = ({clip}*)(cue->Row + sizeof({track})); var within = (ushort)(tick - cue->Start);");
         Open("if (cue->Blends)");
         W($"var track = *({track}*)cue->Row; var clip = *first;");
-        EmitBlend(consumer, "(first + 1)", "cue->Blend");
+        W(Blend(consumer, "(first + 1)", "cue->Blend"));
         W("*room = clip; first = room;");
         Close();
-        EmitFlags("cue->Direction", "__FF.None", "within", "cue->Length", "tick", "cue->Duration");
+        W(ClipFlags("cue->Direction", "__FF.None", "within", "cue->Length", "tick", "cue->Duration"));
         W($"return new {frame}(in *({track}*)cue->Row, in *first, tick, cue->Length, within, cue->Track, __flags);");
         Close();
-    }
-
-    void EmitBlend(SystemConsumer consumer, string second, string factor)
-    {
-        W("{");
-        W($"{consumer.ClipTypeName} __second = *({consumer.ClipTypeName}*){second};");
-        if (consumer.ClipBlendable)
-        {
-            W("static T __Blend<T>(T first, in T second, float factor) where T : unmanaged, Tl.IBlend<T> { first.Blend(in first, in second, factor, out var result); return result; }");
-            W($"clip = __Blend(clip, in __second, {factor});");
-        }
-        else if (consumer.TrackBlendable)
-            W($"track.Blend(in clip, in __second, {factor}, out clip);");
-        else
-            W($"throw new System.InvalidOperationException(\"{consumer.ConsumerTypeName}: blended window without IBlend.\");");
-        Close();
-    }
-
-    void EmitFlags(string direction, string extra, string within, string length, string tick, string duration)
-    {
-        W($"var __flags = ({direction} < 0 ? __FF.Reverse : __FF.None) | {extra};");
-        W($"if ({within} == 0) __flags |= __FF.ClipStart;");
-        W($"if ({within} == (ushort)({length} - 1)) __flags |= __FF.ClipEnd;");
-        W($"if ({tick} == 0) __flags |= __FF.TimelineStart;");
-        W($"if ({tick} == (ushort)({duration} - 1)) __flags |= __FF.TimelineEnd;");
     }
 
     static string Sanitize(string typeName)
@@ -103,8 +58,6 @@ internal sealed partial class SystemEmitter
         foreach (var c in typeName) builder.Append(char.IsLetterOrDigit(c) ? c : '_');
         return builder.ToString();
     }
-
-    static string Bare(string typeName) => typeName.StartsWith("global::", StringComparison.Ordinal) ? typeName.Substring(8) : typeName;
 
     sealed class KernelShape
     {
@@ -165,11 +118,6 @@ internal sealed partial class SystemEmitter
         }
     }
 
-    static bool IsTlFrame(IReadOnlyList<ConsumerParam> parameters)
-        => parameters.Count > 0
-            && parameters[0].Kind == ConsumerParamKind.Frame
-            && parameters[0].TypeName.StartsWith("global::Tl.TlFrame<", StringComparison.Ordinal);
-
     static bool HasEvents(SystemAssignment assignment)
         => assignment.Consumers.Any(static consumer => consumer.Methods.Any(IsEvent));
 
@@ -179,7 +127,7 @@ internal sealed partial class SystemEmitter
     {
         var consumers = assignment.Consumers;
         Open($"internal static unsafe class TlSystem_{shape.Safe}");
-        W("internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = " + Shapes(consumers));
+        W("internal static readonly (ulong, ulong, int, int, string, string)[] Shapes = " + Shapes(consumers) + ";");
         for (var c = 0; c < consumers.Count; c++)
             if (!consumers[c].IsMarker) EmitFrameHelper(consumers[c], c, consumers[c].Feeders.Any(static f => f.Trigger == FeederTrigger.Span));
         Open(BaseSig(shape, "Run", false));
@@ -314,8 +262,8 @@ internal sealed partial class SystemEmitter
                 Close();
             }
             var k = assignment.Kinds[i];
-            if (values.Contains(i) || k.Listed) EmitValuesStruct(assignment, shape, k, i, true);
-            if (k.Pulsed) EmitValuesStruct(assignment, shape, k, i, false);
+            if (values.Contains(i) || k.Listed) EmitValuesStruct(assignment, k, i, true);
+            if (k.Pulsed) EmitValuesStruct(assignment, k, i, false);
             if (Lists(k) || packs[i]) EmitLanes(shape, k, i);
         }
         if (values.Count == 0) return;
@@ -462,97 +410,19 @@ internal sealed partial class SystemEmitter
         return string.Join("\\n", parts);
     }
 
-    static string LanePath(string root, string path) => path.Length == 0 ? root : root + "." + path;
-
-    static string Identity(KindDecl k, string target)
-    {
-        var sb = new StringBuilder($"{target} = default; ");
-        if (Lanes(k))
-            foreach (var f in k.LaneFields)
-                sb.Append($"{LanePath(target, f.Path)} = {k.Monoid switch { 1 => f.Type == "float" ? "-0f" : f.Type == "double" ? "-0d" : "0", 2 => f.Type + ".MinValue", 3 => f.Type + ".MaxValue", _ => f.Type == "bool" ? "false" : "0" }}; ");
-        return sb.ToString();
-    }
-
-    static bool Lanes(KindDecl k) => k.Monoid is > 0 and < 5;
-
-    static string LaneOp(KindDecl k, string total, string next)
-    {
-        if (k.Monoid == 5) return (k.LaneFields[0].Path.Length == 0 ? "" : $"if ({next}.{k.LaneFields[0].Path} >= {total}.{k.LaneFields[0].Path}) ") + $"{total} = {next}; ";
-        var sb = new StringBuilder();
-        foreach (var f in k.LaneFields)
-        {
-            var t = LanePath(total, f.Path);
-            var n = LanePath(next, f.Path);
-            sb.Append(k.Monoid switch { 1 => $"{t} += {n}; ", 2 => $"{t} = System.Math.Max({t}, {n}); ", 3 => $"{t} = System.Math.Min({t}, {n}); ", _ => $"{t} |= {n}; " });
-        }
-        return sb.ToString();
-    }
-
-    void EmitLaw(KindDecl k)
-    {
-        var t = k.ValueTypeName;
-        W($"{t} __last; bool __seen;");
-        W($"void __Law(in {t} __v)\n{{\n{t} __a, __b;");
-        var check = $"{LaneOp(k, "__a", "__v")}{k.TypeName}.Combine(ref __b, in __v); __Same(__a, __b);";
-        if (k.Monoid != 5) W($"{Identity(k, "__a")}__b = __a; {check}");
-        W($"__a = __v; __b = __v; {check}");
-        W($"if (__seen) {{ __a = __last; __b = __last; {check} }}");
-        W("__last = __v; __seen = true;\n}");
-        var differs = "if (" + string.Join(" || ", k.LaneFields.Skip(k.Monoid == 5 ? 1 : 0).Select(f => f.Type switch
-            {
-                "float" => $"System.BitConverter.SingleToInt32Bits({LanePath("__a", f.Path)}) != System.BitConverter.SingleToInt32Bits({LanePath("__b", f.Path)})",
-                "double" => $"System.BitConverter.DoubleToInt64Bits({LanePath("__a", f.Path)}) != System.BitConverter.DoubleToInt64Bits({LanePath("__b", f.Path)})",
-                _ => $"{LanePath("__a", f.Path)} != {LanePath("__b", f.Path)}",
-            })) + ") ";
-        W($"static void __Same({t} __a, {t} __b)\n{{\n{differs}throw new System.InvalidOperationException(\"Tl: kind '{k.Id}' declares Combine = {SystemReader.MonoidName(k.Monoid)}, but {k.TypeName.Replace("global::", "")}.Combine gives a different result on values from the library; fix Combine or the declaration.\");\n}}");
-    }
-
     static string Acc(KindDecl k, string item, string sep = "\n")
         => $"if (__has) {k.TypeName}.Combine(ref __total, in {item});{sep}else {{ __total = {item}; __has = true; }}";
 
     static string ApplyOrAccumulate(KindDecl kind, string item, string tail, string separator = "\n")
         => kind.Each ? $"{kind.TypeName}.Apply(in {item}{tail});" : Acc(kind, item, sep: separator);
 
-    static List<(int consumer, FeederDecl feeder)> FeedersOf(SystemAssignment assignment, KindDecl kind)
-    {
-        var feeders = new List<(int consumer, FeederDecl feeder)>();
-        for (var c = 0; c < assignment.Consumers.Count; c++)
-            foreach (var feeder in assignment.Consumers[c].Feeders)
-                if (feeder.KindName == kind.Id) feeders.Add((c, feeder));
-        feeders.Sort(static (a, b) =>
-        {
-            var by = string.CompareOrdinal(a.feeder.ConsumerMetadata, b.feeder.ConsumerMetadata);
-            return by != 0 ? by : string.CompareOrdinal(a.feeder.MethodName, b.feeder.MethodName);
-        });
-        return feeders;
-    }
+    void EmitValuesStruct(SystemAssignment assignment, KindDecl kind, int index, bool spans)
+        => W(Values(assignment, kind, $"{(!spans ? "KindPulses" : kind.Listed ? "KindParts" : "KindSpans")}_{index}", spans, false, static c => $"Frame_{c}",
+            "public global::Tl.TimelineWorld world; public __Store __ks;\n", static (consumer, c) => Marker(consumer, c, "__ks.MarkerOf(__tl->Id, (int)__def - 1)")));
 
-    void EmitValuesStruct(SystemAssignment assignment, KernelShape shape, KindDecl kind, int index, bool spans)
-    {
-        var value = kind.ValueTypeName;
-        var law = kind.Monoid != 0 && !(spans && kind.Listed);
-        Open($"internal struct {(!spans ? "KindPulses" : kind.Listed ? "KindParts" : "KindSpans")}_{index} : Tl.IKindSpanValues<{value}>");
-        var marked = !spans && FeedersOf(assignment, kind).Any(static f => f.feeder.Trigger == FeederTrigger.Marker);
-        if (marked) W("public Tl.TimelineWorld world; public __Store __ks;");
-        if (law)
-        {
-            EmitLaw(kind);
-            W($"public bool Evaluate(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out {value} __v)\n{{\nif (!__Evaluate(__r, __def, __tl, __tick, __backward, out __v)) return false;\n__Law(in __v);\nreturn true;\n}}");
-        }
-        Open($"{(law ? "bool __Evaluate" : "public bool Evaluate")}(int __r, Tl.LibraryStep* __def, Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out {value} __v)");
-        W("__v = default;");
-        if (!spans) W($"if ({(marked ? "(ulong)__def > 65536 && (" : "")}__tick < __def->WindowStart || __tick >= __def->WindowEnd{(marked ? ")" : "")}) return false;");
-        EmitFrameFlags(null, null);
-        EmitCases(assignment, shape, FeedersOf(assignment, kind), spans, false, precomputed: true);
-        W("return true;");
-        Close();
-        W(law
-            ? $"public void Combine(ref {value} total, in {value} next) {{ var __a = total; {LaneOp(kind, "__a", "next")}{kind.TypeName}.Combine(ref total, in next); __Same(__a, total); }}"
-            : spans && !kind.Listed
-            ? $"public void Combine(ref {value} total, in {value} next) => {kind.TypeName}.Combine(ref total, in next);"
-            : $"public void Combine(ref {value} total, in {value} next) {{ }}");
-        Close();
-    }
+    static string Marker(SystemConsumer consumer, int c, string step)
+        => $"byte* __mptr{c};\nif (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, {step}, sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");\n"
+            + $"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__mptr{c};\nvar __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);";
 
     void EmitValueWalk(KindDecl kind)
     {
@@ -835,16 +705,9 @@ internal sealed partial class SystemEmitter
         W("var __backward = forward ? (__pb.Flags & __PF.Reverse) != 0 : (__pb.Flags & __PF.Reverse) == 0;");
     }
 
-    void EmitFrameFlags(string? synthetic, string? interrupted)
-    {
-        void Flag(string? t, string f) { if (t != null) W($"if ({t}) __kflags |= __FF.{f};"); }
-        W("var __kflags = __FF.None;");
-        Flag("__backward", "Reverse"); Flag(synthetic, "Synthetic"); Flag(interrupted, "Interrupted");
-        Flag("__tick == 0", "TimelineStart"); Flag("__tick == (ushort)(__tl->Duration - 1)", "TimelineEnd");
-        W("var __ok = false;");
-    }
+    void EmitFrameFlags(string? synthetic, string? interrupted) => W(KindFlags(synthetic, interrupted) + "\nvar __ok = false;");
 
-    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool precomputed = false, bool cue = false)
+    void EmitCases(SystemAssignment assignment, KernelShape shape, List<(int consumer, FeederDecl feeder)> feeders, bool spans, bool bound, bool cue = false)
     {
         var any = false;
         for (var i = 0; i < feeders.Count; i++)
@@ -854,38 +717,31 @@ internal sealed partial class SystemEmitter
             if (!any) { W("switch (__r & 0xff)"); W("{"); any = true; }
             var consumer = assignment.Consumers[c];
             Open($"case {i}:");
-            if (feeder.Trigger == FeederTrigger.Marker)
-            {
-                W($"byte* __mptr{c};");
-                W($"if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, {(precomputed ? "__ks.MarkerOf(__tl->Id, (int)__def - 1)" : "__ks.MarkerOf(__en->Timeline, __en->Step)")}, sizeof({consumer.MarkerTypeName}), out __mptr{c})) throw new System.InvalidOperationException(\"Tl: marker values are not published for this library.\");");
-                W($"{consumer.MarkerTypeName} __m{c} = *({consumer.MarkerTypeName}*)__mptr{c};");
-                W($"var __mf{c} = new Tl.MarkerFrame<{consumer.MarkerTypeName}>(in __m{c}, __tick, 0, __kflags);");
-                W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, $"__mf{c}")});");
-            }
+            var input = $"__mf{c}";
+            if (feeder.Trigger == FeederTrigger.Marker) W(Marker(consumer, c, "__ks.MarkerOf(__en->Timeline, __en->Step)"));
             else
             {
-                if (!spans && !precomputed)
+                if (!spans)
                 {
                     W("var __def = __ks.StepOf(__en->Timeline, __en->Step, __tick);");
                     W("if (__def == null || __tick < __def->WindowStart || __tick >= __def->WindowEnd) break;");
                 }
                 if (cue) EmitCue(consumer, c, bound);
                 else EmitMaterialize(consumer, c, "__kflags", bound);
-                if (feeder.Method.Params.Any(static p => p.Kind == ConsumerParamKind.FoldFeed)) EmitFeeds(consumer, c);
-                var frameVar = $"__f{c}";
-                if (IsTlFrame(feeder.Method.Params))
-                {
-                    frameVar = $"__tf{c}";
-                    W($"var {frameVar} = new Tl.TlFrame<{consumer.ClipTypeName}>(in __f{c});");
-                }
-                W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, frameVar, $"__fd{c}_")});");
+                Fed(Feeder(consumer, feeder, c, false, out input));
             }
+            W($"__v = {consumer.ConsumerTypeName}.{feeder.MethodName}({CallArgs(shape, feeder.Method.Params, input, $"__fd{c}_")});");
             W("__ok = true;");
             W("break;");
             Close();
         }
         if (any) Close();
-        W(precomputed ? "if (!__ok) return false;" : "if (!__ok) continue;");
+        W("if (!__ok) continue;");
+    }
+
+    void Fed(string text)
+    {
+        if (text.Length != 0) W(text.Substring(0, text.Length - 1));
     }
 
     void EmitEntries(SystemAssignment assignment, KernelShape shape, KindDecl kind, List<(int consumer, FeederDecl feeder)> feeders, int valueAt, string tail, bool bound, bool feed = false)
@@ -1002,18 +858,7 @@ internal sealed partial class SystemEmitter
     }
 
     void EmitMaterialize(SystemConsumer consumer, int index, string flags, bool bound)
-    {
-        var clip = consumer.ClipTypeName;
-        W($"byte* __row{index} = (byte*)__def->FrameRow;");
-        W($"byte* __first{index} = __row{index} + sizeof({consumer.TrackTypeName});");
-        W($"byte* __second{index} = __def->FactorSpan == 0 ? null : __first{index} + sizeof({clip});");
-        W($"float __blend{index} = __def->FactorSpan == 0 ? 0f : (__def->FactorSpan <= 1 ? 0.5f : (__tick - __def->FactorStart) / (float)(__def->FactorSpan - 1));");
-        W($"ushort __len{index} = (ushort)(__def->WindowEnd - __def->WindowStart);");
-        W($"ushort __within{index} = (ushort)(__tick - __def->WindowStart);");
-        W($"sbyte __dir{index} = __backward ? (sbyte)-1 : (sbyte)1;");
-        if (bound) W($"{clip} __pf{index}, __ps{index};\nif ((__def->FirstBind | __def->SecondBind) != 0) {{ __first{index} = players.Params.Copy(__first{index}, (byte*)&__pf{index}, sizeof({clip}), __tl->Binds, __def->FirstBind, __e); if (__second{index} != null) __second{index} = players.Params.Copy(__second{index}, (byte*)&__ps{index}, sizeof({clip}), __tl->Binds, __def->SecondBind, __e); }}");
-        W($"Frame_{index}(__row{index}, __first{index}, __second{index}, __blend{index}, __tick, __len{index}, __within{index}, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir{index}, {flags}, out var __t{index}, out var __cc{index}, out var __f{index});");
-    }
+        => W(bound ? Clip(consumer, index, $"Frame_{index}", flags, "players.Params", "__e") : Clip(consumer, index, $"Frame_{index}", flags));
 
     void EmitCue(SystemConsumer consumer, int index, bool bound)
     {
@@ -1030,16 +875,6 @@ internal sealed partial class SystemEmitter
         W($"var __first = players.Params.Copy(__cue->Row + sizeof({track}), (byte*)&__pf{index}, sizeof({clip}), __cue->Binds, __cue->First, __e); var __second = __cue->Blends ? players.Params.Copy(__cue->Row + sizeof({track}) + sizeof({clip}), (byte*)&__ps{index}, sizeof({clip}), __cue->Binds, __cue->Second, __e) : null;");
         W($"Frame_{index}(__cue->Row, __first, __second, __cue->Blend, __tick, __cue->Length, (ushort)(__tick - __cue->Start), __cue->Track, __cue->Duration, __cue->Direction, __FF.None, out __t{index}, out __cc{index}, out __f{index});");
         Close();
-    }
-
-    void EmitFeeds(SystemConsumer consumer, int index)
-    {
-        var fold = FoldOf(consumer);
-        if (fold is null) return;
-        for (var o = 0; o < fold.Params.Count; o++)
-            W($"{fold.Params[o].TypeName} __fd{index}_{o} = default;");
-        var args = string.Join(", ", fold.Params.Select((p, o) => $"{p.Modifier}__fd{index}_{o}"));
-        W($"{consumer.ConsumerTypeName}.Fold(in __f{index}, {args});");
     }
 
     static string CallArgs(KernelShape shape, IReadOnlyList<ConsumerParam> parameters, string frame = "", string feedPrefix = "", string? eventClip = null)
