@@ -145,7 +145,7 @@ for arm in $arms; do
     from="$out/$arm-src"
     commit=HEAD; [ "$arm" = base ] && commit="$base"
     rm -rf "$from"; git -C "$root" worktree prune
-    git -C "$root" worktree add --detach "$from" "$commit" >/dev/null && git -C "$from" submodule update --init --recursive >/dev/null || exit 1
+    git -C "$root" worktree add --detach "$from" "$commit" >/dev/null || exit 1
     [ "$arm" = base ] || git -C "$from" apply --binary "$root/eng/variants/$arm.patch" || exit 1
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
