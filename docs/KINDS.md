@@ -243,6 +243,7 @@ What Unity itself costs a packed step, measured in December 2026 in a Linux play
 - A system that schedules jobs pays 1 µs after its `OnUpdate`, whatever the jobs do. So one system that schedules all kinds beats one system per kind.
 - One more job in a chain costs 0.05 µs to schedule and 0.2 µs to run. An `IJobChunk` visit of an empty job takes 2.4 ns per chunk, and a kept list of chunks in place of the query saves nothing worth having.
 - A call on a chunk takes 1 to 5 ns: `Has` 1, `GetComponentDataPtrRO`, `GetChangeVersion` and `GetEnableableBits` 3, `GetBufferAccessor` 5. `HasChunkComponent` with `GetChunkComponentData` takes 7.
+- With 50,000 rows a step waits for memory. Fetching the totals of a chunk just before they are read makes the step 16 to 21% shorter, and fetching the playbacks of the row 8 places ahead up to 12%. With 10,000 rows each changes 2% or less.
 - The Editor makes the scheduling code two to three times slower, also with Burst's safety checks and the job debugger off. Compare engines in a player: `TL_COMPARE_PLAYER=1 bash eng/compare-engines.sh`.
 
 ## Kind Report

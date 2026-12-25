@@ -18,6 +18,8 @@ wait
 grep KERNEL kernels.txt
 ```
 
+The workflow "Android test apps" builds this app and the fight of `eng/fight` on the project's machine and keeps both `.apk` files. It needs no phone, and it shows whether Burst compiles the kernels for ARM64.
+
 Start `adb logcat` before the app: a phone's log buffer can be as small as 64 KiB, and the lines are gone when the app has quit. The app shows over a locked screen, so the phone does not have to be unlocked. Without `com.unity.modules.androidjni` in the manifest the Android player ends with SIGTRAP before its first log line.
 
 The 13 kernels before IAFahim/tl#785 passed on 2026-12-24 with tl `b7ac21c6` on an OPPO A6x (CPH2819, Snapdragon SM6225, Android 17): 13 of 13 through Burst and 13 of 13 through IL2CPP.

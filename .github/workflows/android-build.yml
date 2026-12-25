@@ -1,8 +1,5 @@
 name: Android test apps
 on:
-  push:
-    branches: [claude/project-thread-bvjaso]
-    paths: ['.github/workflows/android-build.yml']
   workflow_dispatch:
 concurrency:
   group: android-build-${{ github.ref }}

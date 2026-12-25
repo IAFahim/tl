@@ -41,6 +41,8 @@ adb logcat -s Unity > fight-phone.txt &
 adb shell am start -W -n tl.fight/com.unity3d.player.UnityPlayerGameActivity
 ```
 
+The workflow "Android test apps" builds `Fight.apk` on the project's machine, without a phone.
+
 Stop `adb logcat` when the line `FIGHT DONE` is there. The log buffer of a phone can be as small as 64 KiB, so start `adb logcat` before the app. The app also writes every line to `/sdcard/Android/data/tl.fight/files/fight.log`. It shows over a locked screen. The manifest needs `com.unity.modules.androidjni`: without it the player ends with SIGTRAP before its first line.
 
 A phone checks the states, plays 60 steps a second as a game does, times empty jobs, measures, and then steps without a pause so that the heat shows. This takes about 20 minutes.
