@@ -371,6 +371,13 @@ namespace KindPure
                     most = Math.Max(most, AtomicSafetyHandle.GetReaderArray((AtomicSafetyHandle)field.GetValue(Entities.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(type.TypeIndex))), 0, IntPtr.Zero));
             return most;
         }
+
+        public void LetWorkersFinish()
+        {
+            global::Unity.Jobs.JobHandle.ScheduleBatchedJobs();
+            foreach (var system in new[] { RequestHandle, TickHandle, MovementHandle })
+                while (!World.Unmanaged.ResolveSystemStateRef(system).Dependency.IsCompleted) System.Threading.Thread.Yield();
+        }
 #endif
 
         public void WaitFor(global::Unity.Jobs.JobHandle job) => Entities.GetComponentData<TimelineKindTick>(TickHandle).AddPulseWriter(job);
