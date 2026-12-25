@@ -37,6 +37,7 @@ namespace KindPure
                 if (args[i] == "-pureActive") activeList = args[i + 1];
                 if (args[i] == "-pureWarmup") warmup = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
                 if (args[i] == "-pureMeasure") measure = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
+                if (args[i] == "-pureTrial") Trial(int.Parse(args[i + 1], CultureInfo.InvariantCulture));
                 if (args[i] == "-pureRuns") runs = int.Parse(args[i + 1], CultureInfo.InvariantCulture);
             }
 #if UNITY_EDITOR || !TL_BENCH_PLAYER
@@ -66,6 +67,14 @@ namespace KindPure
                 if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
                 else Cell(writer, library, rows, active, warmup, measure, runs, every, dense);
             }
+        }
+
+        static void Trial(int mode)
+        {
+            var type = typeof(Tl.Unity.Playback).Assembly.GetType("Tl.Unity.PackTrial");
+            if (type == null) return;
+            var shared = (Unity.Burst.SharedStatic<int>)type.GetField("Mode").GetValue(null);
+            shared.Data = mode;
         }
 
         static void Perf(string control, string ack, string command)
