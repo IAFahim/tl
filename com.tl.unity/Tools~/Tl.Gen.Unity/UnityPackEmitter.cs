@@ -111,7 +111,9 @@ namespace Tl.Gen.Unity
             W(writer, "Skip = __packed ? new " + V128 + "(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;");
             W(writer, "var __p0 = Skip.ULong0;");
             W(writer, "var __p1 = Skip.ULong1;");
-            var users = new List<string> { "__packed" };
+            var walked = new List<string>();
+            for (var k = 0; k < kinds.Count; k++) walked.Add("__has" + k + (Packs(kinds[k].Decl) ? " && !__pk.Packs(__kid" + k + ")" : ""));
+            var users = new List<string> { "__packed && (" + string.Join(" || ", walked) + ")" };
             for (var k = 0; k < kinds.Count; k++)
             {
                 if (!kinds[k].Pulses) users.Add("__l" + k);

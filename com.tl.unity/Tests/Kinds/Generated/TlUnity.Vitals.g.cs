@@ -110,7 +110,7 @@ Skip = __packed ? new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __p
 var __p0 = Skip.ULong0;
 var __p1 = Skip.ULong1;
 var __l0 = ((__a0.ULong0 & __e0.ULong0 & __m0) | (__a0.ULong1 & __e0.ULong1 & __m1)) != 0;
-var __playbacks = __packed ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
+var __playbacks = __packed && (__has0 && !__pk.Packs(__kid0)) ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
 var __c0 = __l0 ? (global::KindGame.Health*)chunk.GetComponentDataPtrRW(ref HealthHandle) : null;
 if (__l0 && (__c0 == null)) global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__kid0]);
 if (!(__packed && __has0 && Packed_0(in chunk, ref __pk, __playbacks, __kid0, new global::Unity.Burst.Intrinsics.v128(__e0.ULong0 & __p0, __e0.ULong1 & __p1), __a0, __l0)) && __l0 && __c0 != null) Kind_0(chunk, default, null, __c0);
