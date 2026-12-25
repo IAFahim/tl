@@ -142,7 +142,7 @@ for arm in base head; do
     git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
-  if [ "$player" = 1 ] && [ "${TL_COMPARE_REUSE:-0}" = 1 ] && [ "$arm" = base ] && [ -x "$out/player-$arm/Player/Pure.x86_64" ]; then echo "reuse: $arm"; elif [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
+  if [ "$player" = 1 ] && [ "${TL_COMPARE_REUSE:-0}" = 1 ] && [ -x "$out/player-$arm/Player/Pure.x86_64" ]; then echo "reuse: $arm"; elif [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
   echo "ready: $arm after $SECONDS s"
 done
 bench="$out/bench.log"
@@ -158,11 +158,16 @@ play() {
     || { echo "player $arm$trial run $run workers $n failed" >&2; tail -60 "$out/play-$arm$trial-$run-$n$mode.log" >&2; exit 1; }
   cat "$bench"
 }
+cat /sys/kernel/mm/transparent_hugepage/enabled /sys/kernel/mm/transparent_hugepage/defrag
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
-  for n in ${TL_COMPARE_WORKERS:-1 8}; do
-    for mode in cell -pureSplit; do
-      play base "" "$run" "$n" "$mode"
-      for trial in $TL_COMPARE_TRIALS; do play head "$trial" "$run" "$n" "$mode"; done
+  for mode in cell -pureSplit; do
+    for order in 14,20,28,40 40,28,20,14; do
+      for rows in 10000 50000; do
+        shape="-pureRows $rows -pureActive $order -pureWarmup 80 -pureMeasure 128 -pureRuns 3"
+        echo "TlOrder: $order"
+        play base "" "$run" 1 "$mode"
+        play head 20 "$run" 1 "$mode"
+      done
     done
   done
 done
