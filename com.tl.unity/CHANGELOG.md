@@ -21,8 +21,8 @@ When you update from `0.3.0-preview.2`:
 9. **Play next** keeps the channel of the timeline that started. Before, it changed to the next timeline's channel. Check your `StopChannel` calls.
 
 ### Added
-- **Clip values from the entity:** a clip field can take its value from each entity instead of the clip. Name the params in **Project Settings > Tl**, chain a field to one in the clip Inspector, and give the entity its values with `TimelineParams`. **Tl > Export Params Guide** writes the list. IAFahim/tl#70.
-- **Instance keys:** `requests.Start(timeline, atTick, instanceKey)` and `requests.StopInstance(instanceKey)` stop one of several plays of the same timeline, also after a **Play next**.
+- **Clip values from the entity:** a clip field can take its value from each entity instead of the clip. Name the params in **Project Settings > Tl** and chain a field to one in the clip Inspector. In code, put the values in a `ParamTable`, give the world one `TimelineParams` made with `TimelineParams.For(kinds, table.Rows)`, and give each entity a `TimelineParamRow` with its row in the table. **Tl > Export Params Guide** writes the list. IAFahim/tl.unity#70.
+- **Instance keys:** start a timeline with `requests.Start(timeline, atTick, instanceKey)` and stop only that play with `requests.StopInstance(instanceKey)`, also after a **Play next**.
 - `TimelineTicks.MoveEntitiesFrom` and `CopyEntitiesFrom` take entities that play timelines to another world.
 - `TimelineDense.TickOf(playbacks, timeline)` gives the tick of a timeline that plays on an entity, or -1, and `TickAt(playbacks, slot)` the tick of one playback, whether Tl packed the row or not. In a system or a job take the value from `SystemAPI.GetSingleton<TimelineDense>()`, elsewhere from `TimelineTicks.Dense(entityManager)`.
 - In the copied .NET API, `world.NameOf(timeline)` and `players.TickOf(entity, timeline)` arrive, and the public type `Tl.Inspection` is gone.
