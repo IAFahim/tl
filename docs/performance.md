@@ -508,7 +508,7 @@ Engine `caeed11d`, Desktop PC, AMD Ryzen 5 8500G, Linux 7.3 Omarchy 4.6.1 64bit,
 <!-- /measured -->
 
 - **Glow costs the most here too.** Without workers one more glow adds 2 to 3 % to a step of the horde and the battle, and leaving out all glow saves 11 to 16 % of a step in all three fights.
-- **A second guard or root motion costs time here and not in .NET.** The likely reason is that `automatic` looks at every timeline on every step, where .NET packs them. It has not been checked.
+- **In the battle a second guard or root motion costs time here, and not in .NET.** The likely reason is that `automatic` looks at every timeline on every step, where .NET packs them. It has not been checked.
 - **The fight without glow is not slower.** The fault that .NET has there doesn't show in Unity.
 - **With 11 workers** the same work is spread, so in the battle a track costs a fifth or less of what it costs without them. In the horde only leaving out glow or animation shows, and in the arena nothing does.
 - Read less than 5 ns without workers as nothing. A second impulse can't make the battle faster, and still it measured 2.6 ns less.

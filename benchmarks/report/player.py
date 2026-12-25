@@ -48,12 +48,14 @@ def player(log):
 
 def tracks(logs):
     heads = [checked(log) for log in logs]
-    if any(head != heads[0] for head in heads):
+    if any(head != heads[0] for head in heads) or any(entries(log, "HOST") != entries(logs[0], "HOST") for log in logs):
         raise SystemExit("The logs are from different players or machines.")
+    if len({tuple(lines(log, "TRACK")) for log in logs}) != len(logs):
+        raise SystemExit("Two of the logs are the same run.")
     played = [entries(log, "TRACK") for log in logs]
     rows = []
     for same in zip(*played, strict=True):
-        if len({(row["route"], row["shape"], row["workers"], row["change"], row["runs"], row["steps"]) for row in same}) != 1:
+        if len({(row["route"], row["shape"], row["workers"], row["change"], row["runs"], row["steps"], row["warmSteps"]) for row in same}) != 1:
             raise SystemExit("The logs do not hold the same runs in the same order.")
         first = same[0]
         change, _, kind = first["change"].partition("-")
