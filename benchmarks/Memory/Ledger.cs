@@ -183,7 +183,7 @@ public sealed unsafe class Ledger
     {
         const string Coded = "values of each tick as 16-bit words", Now = "where each timeline stands", Listed = "values listed one by one";
         Add(Where.Packed, Coded, pack, "Spans", "Lifts", "Calm", "Edges", "CalmAt", "Span", "Duration", "Word", "Fields", "Kind", "Ear", "EarBit", "Ticks");
-        Add(Where.Packed, Now, pack, "Laps", "First", "Owner");
+        Add(Where.Packed, Now, pack, "Laps", "First", "Owner", "Where");
         for (var k = 0; k < 64; k++)
         {
             var kind = Item(pack, "Kind", k);

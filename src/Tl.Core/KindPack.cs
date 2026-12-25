@@ -123,9 +123,9 @@ internal unsafe struct KindPack
 {
     internal const int Ahead = 32, Pad = 32, Empty = 1;
     internal int Timelines, Words, Floats, Record, Size, Cells, SpanCells;
-    internal bool Wide, Mixed, HasLists;
+    internal bool Wide, Narrow, Mixed, HasLists;
     internal ulong Kinds, Pulses, Listed, Ties, Held;
-    internal int* First, Duration, Span;
+    internal int* First, Duration, Span, Where;
     internal ushort* Calm;
     internal int* CalmAt;
     internal byte* Edges;
@@ -139,11 +139,13 @@ internal unsafe struct KindPack
     internal KindLists* Lists;
     internal uint* Ear;
     internal ushort* EarBit, Ticks;
-    internal int Hears;
+    internal int Hears, Half, Shift;
     internal long Clock, Serial, Bytes;
 
     internal readonly bool Backward => _back;
+    internal readonly int Base => _back && !Mixed ? Half : 0;
     bool _back;
+    long _placed;
 
     [MethodImpl(Inline)]
     internal readonly int NowOf(int line)
@@ -216,7 +218,7 @@ internal unsafe struct KindPack
 
     internal void Return(long clock, bool back)
     {
-        (Clock, _back) = (clock, back);
+        (Clock, _back, Shift) = (clock, back, -1);
         for (var v = 0; v < (Mixed ? 2 : 1) * Timelines; v++)
         {
             var t = v % Timelines;
@@ -224,6 +226,29 @@ internal unsafe struct KindPack
             var now = (int)(clock % Duration[t]);
             Laps[v + 1] = new() { Now = now + (now >> 31 & Duration[t]), Time = (int)clock, Length = Duration[t], From = From(v, t) + (back ? Duration[t] : 0) };
         }
+    }
+
+    [MethodImpl(Optimized)]
+    internal int* Place()
+    {
+        if (Where == null)
+        {
+            Where = Zeroed<int>(Cells);
+            Bytes += 4L * Cells;
+        }
+        var follows = Shift++ >= 0 && Math.Abs(Clock - _placed) == 1;
+        if (!follows) Shift = 0;
+        _placed = Clock;
+        Where[Empty] = Base + Ahead - Shift;
+        for (var v = 1; v <= (Mixed ? 2 : 1) * Timelines; v++)
+        {
+            int cell = First[v - 1], length = Laps[v].Length, from = Laps[v].From;
+            if (cell == 0) continue;
+            var now = NowOf(v);
+            if (follows) Where[cell + (_back ? length - 1 - now : (length - now) % length)] -= length;
+            else for (var i = 0; i < length; i++, now = now + 1 == length ? 0 : now + 1) Where[cell + i] = from + (_back ? ~now : now);
+        }
+        return Where;
     }
 
     internal void Turn(int step, int by)
@@ -248,7 +273,7 @@ internal unsafe struct KindPack
         if (p == null) return;
         Free4(p->First, p->Duration, p->Span, p->Calm);
         Free4(p->CalmAt, p->Spans, p->Lifts, p->Laps);
-        NativeMemory.AlignedFree(p->Owner);
+        Free4(p->Owner, p->Where, null, null);
         for (var k = 0; p->Kind != null && k < 64; k++)
             for (var i = 0; i < p->Kind[k].Count; i++) NativeMemory.AlignedFree(p->Fields[p->Kind[k].First + i].Table);
         for (var i = 0; p->Lists != null && i < 192; i++) Free4(p->Lists[i].At, p->Lists[i].Data);
@@ -263,7 +288,7 @@ internal unsafe struct KindPack
         return From(reverse ? timeline + Timelines : timeline, timeline) + (reverse != _back ? last - tick : tick);
     }
 
-    internal readonly void Gather(int* starts, int columns, int stride, byte* record, ulong rows, ulong lanes, int ahead)
+    internal readonly void Gather<TStart>(TStart* starts, int columns, int stride, byte* record, ulong rows, ulong lanes, int ahead) where TStart : unmanaged
     {
         var used = PackKernels.Used(rows);
         for (var w = 0; w < Words; w++)

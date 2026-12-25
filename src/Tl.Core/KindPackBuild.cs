@@ -660,6 +660,11 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         for (var v = 0; v < 2 * count; v++)
         {
             int t = v % count, h = v / count;
+            if (v == count)
+            {
+                p->Half = p->SpanCells;
+                p->SpanCells += 2 * KindPack.Ahead;
+            }
             if (!_fits[t]) continue;
             var duration = p->Duration[t] = (int)tables.Timelines[t].Duration;
             if (mixed || h == 0)
@@ -674,6 +679,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         }
         p->Wide = p->Cells > limit || 2 * count >= limit;
         p->SpanCells = p->SpanCells + 63 & ~63;
+        p->Narrow = !p->Wide && p->SpanCells - (mixed ? 0 : p->Half) <= limit;
         p->Owner = Zeroed<byte>(p->Cells * (p->Wide ? 4 : 2));
         for (var v = 0; v < 2 * count; v++)
             for (int cell = p->First[v], end = cell + p->Duration[v % count]; cell != 0 && cell < end; cell++)

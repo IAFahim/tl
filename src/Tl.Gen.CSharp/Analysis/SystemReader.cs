@@ -202,15 +202,7 @@ internal static partial class SystemReader
         && Same(pair.TypeArguments[0].OriginalDefinition, contracts.NoSettings)
         && pair.TypeArguments[1].AllInterfaces.Any(blend => Same(blend.OriginalDefinition, contracts.Blend) && Same(blend.TypeArguments[0], pair.TypeArguments[1]));
 
-    static bool HasFeederMethods(INamedTypeSymbol type)
-    {
-        foreach (var member in type.GetMembers())
-            if (member is IMethodSymbol attributed)
-                foreach (var attribute in attributed.GetAttributes())
-                    if (attribute.AttributeClass is { Name: "FeedsAttribute" or "PulseAttribute", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } })
-                        return true;
-        return false;
-    }
+    static bool HasFeederMethods(INamedTypeSymbol type) => type.GetMembers().Any(TypeAnalyzer.Feeds);
 
     static string MetadataName(INamedTypeSymbol type)
     {

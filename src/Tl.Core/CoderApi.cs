@@ -40,22 +40,12 @@ public struct TlNoSettings<TClip> : IBlend<TClip>
     }
 }
 
-public readonly struct TlFrame<TClip>
+public readonly struct TlFrame<TClip>(in Frame<TlNoSettings<TClip>, TClip> frame)
     where TClip : unmanaged
 {
-    public TlFrame(in Frame<TlNoSettings<TClip>, TClip> frame)
-    {
-        Clip = frame.Clip;
-        Tick = frame.TimelineTick;
-        ClipLength = frame.ClipLength;
-        WithinClip = frame.WithinClip;
-        TrackIndex = frame.TrackIndex;
-        Flags = frame.Flags;
-    }
-
-    public readonly TClip Clip;
-    public readonly ushort Tick, ClipLength, WithinClip, TrackIndex;
-    public readonly FrameFlags Flags;
+    public readonly TClip Clip = frame.Clip;
+    public readonly ushort Tick = frame.TimelineTick, ClipLength = frame.ClipLength, WithinClip = frame.WithinClip, TrackIndex = frame.TrackIndex;
+    public readonly FrameFlags Flags = frame.Flags;
     public float Progress => ClipLength == 0 ? 0f : WithinClip / (float)ClipLength;
     public int Direction => Has(FrameFlags.Reverse) ? -1 : 1;
     public bool IsBackward => Has(FrameFlags.Reverse);

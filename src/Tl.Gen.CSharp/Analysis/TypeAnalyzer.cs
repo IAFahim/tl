@@ -106,12 +106,9 @@ internal static class TypeAnalyzer
     {
         foreach (var member in type.GetMembers())
         {
-            if (member is IMethodSymbol { IsStatic: true } attributed)
-                foreach (var attribute in attributed.GetAttributes())
-                    if (attribute.AttributeClass is { Name: "FeedsAttribute" or "PulseAttribute", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } })
-                        return true;
-            if (member is not IMethodSymbol method || !method.IsStatic || method.Arity != 0 || !method.ReturnsVoid)
-                continue;
+            if (member is not IMethodSymbol { IsStatic: true } method) continue;
+            if (Feeds(method)) return true;
+            if (method.Arity != 0 || !method.ReturnsVoid) continue;
             if (method.Name is "ExecuteBatch" or "OnClipStart" or "OnClipEnd" or "OnMarker")
                 return true;
             if (method.Name == "ExecuteActive")
@@ -126,6 +123,9 @@ internal static class TypeAnalyzer
         }
         return false;
     }
+
+    internal static bool Feeds(ISymbol member)
+        => member is IMethodSymbol && member.GetAttributes().Any(static a => a.AttributeClass is { Name: "FeedsAttribute" or "PulseAttribute", ContainingNamespace: { Name: "Tl", ContainingNamespace.IsGlobalNamespace: true } });
 
     static (INamedTypeSymbol Job, INamedTypeSymbol Frame, INamedTypeSymbol Blend)? Contract(Compilation compilation)
     {

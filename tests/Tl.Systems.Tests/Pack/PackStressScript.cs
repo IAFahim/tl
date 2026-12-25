@@ -77,6 +77,7 @@ public sealed class PackScript
     public int Steps { get; init; } = 1;
     public int Workers { get; init; }
     public int Limit { get; init; } = 65536;
+    public int Place { get; init; } = 4;
     public int Few { get; init; } = 1;
     public int Crowd { get; init; } = 1;
     public int Watch { get; init; } = 1;
@@ -90,7 +91,7 @@ public sealed class PackScript
     internal PackScript With(int? rows = null, int? slots = null, int? steps = null, int? workers = null, int? limit = null, int? watch = null, int? reach = null, int? mute = null, bool? slow = null, byte? soil = null, IReadOnlyList<PackAct>? acts = null, IReadOnlyList<(int Timeline, int Track)>? without = null) => new()
     {
         Profile = Profile, Seed = Seed, Flavor = Flavor, Library = Library, Own = Own, Rows = rows ?? Rows, Slots = slots ?? Slots, Steps = steps ?? Steps, Workers = workers ?? Workers,
-        Limit = limit ?? Limit, Few = Few, Crowd = Crowd, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Soil = soil ?? Soil, Acts = acts ?? Acts, Without = without ?? Without,
+        Limit = limit ?? Limit, Place = Place, Few = Few, Crowd = Crowd, Watch = watch ?? Watch, Reach = reach ?? Reach, Mute = mute ?? Mute, Slow = slow ?? Slow, Soil = soil ?? Soil, Acts = acts ?? Acts, Without = without ?? Without,
     };
 
     static readonly PackReference Plain = new("reference", static kinds => { kinds.DenseEnabled = false; });
@@ -98,7 +99,7 @@ public sealed class PackScript
 
     public PackReference[] References => Slow && !BindsWithinAStep ? [Plain, Slowest] : [Plain];
     bool BindsWithinAStep => Acts.Any(static act => act.Op == PackOp.Bind && act.At > 0);
-    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; Crowds(kinds, Few, Crowd); };
+    public Action<KindStore> New => kinds => { kinds.DenseEnabled = true; kinds.PackLimit = Limit; kinds.PlaceCells = Place; Crowds(kinds, Few, Crowd); };
     public static void Crowds(KindStore kinds, int few, int crowd) => (kinds.Blocks.FewRows, kinds.Blocks.CrowdRows) = (few, crowd);
     public int Packed(KindStore kinds)
     {
@@ -113,8 +114,11 @@ public sealed class PackScript
             ref var chunk = ref blocks.Chunks[w];
             if (blocks.Packed[w] == 0 || chunk.Live) continue;
             for (var i = 0; i < chunk.Laid * chunk.Lanes; i++)
-                if ((uint)(((int*)chunk.Window)[i] + blocks.Step - chunk.From) >= (uint)blocks.Pack->SpanCells)
-                    throw new InvalidOperationException($"block {w} lane {i % chunk.Lanes} column {i / chunk.Lanes} starts at {((int*)chunk.Window)[i]} in step {blocks.Step}, laid in step {chunk.From}");
+            {
+                var start = blocks.Pack->Base + (blocks.Pack->Narrow ? ((ushort*)chunk.Window)[i] : ((int*)chunk.Window)[i]);
+                if ((uint)(start + blocks.Step - chunk.From) >= (uint)blocks.Pack->SpanCells)
+                    throw new InvalidOperationException($"block {w} lane {i % chunk.Lanes} column {i / chunk.Lanes} starts at {start} in step {blocks.Step}, laid in step {chunk.From}");
+            }
         }
     }
 
@@ -145,6 +149,7 @@ public sealed class PackScript
         text.Append($"Same(new PackScript\n{{\n    Flavor = \"{Flavor}\", Library = {Library}, Rows = {Rows}, Slots = {Slots}, Steps = {Steps},");
         if (Workers != 0) text.Append($" Workers = {Workers},");
         if (Limit != 65536) text.Append($" Limit = {Limit},");
+        if (Place != 4) text.Append($" Place = {Place},");
         if (Few != 1) text.Append($" Few = {Few},");
         if (Crowd != 1) text.Append($" Crowd = {Crowd},");
         if (Watch != 1) text.Append($" Watch = {Watch},");
@@ -177,6 +182,7 @@ public sealed class PackScript
             Steps = shape.Steps + random.Below(shape.Steps / 4),
             Workers = reach != 0 ? 0 : rows > 64 ? random.Pick([0, 0, 2, 3, 4]) : random.Pick([0, 0, 0, 2]),
             Limit = random.Pick([65536, 65536, 1024, 1]),
+            Place = (seed >> 3 & 1) == 0 ? 4 : 65536,
             Few = rows < 32 ? 1 : (seed & 3) switch { 0 => 16, 3 => 40, _ => 1 },
             Crowd = rows < 32 ? 1 : (seed & 7) switch { 1 or 4 => 24, 5 => 48, _ => 1 },
             Watch = random.Pick([1, 1, 3, 17]),

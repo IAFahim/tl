@@ -20,32 +20,20 @@ internal static class Connections
         WarnColumns(compilation, stateAttribute, diagnostics);
         var clips = new Dictionary<INamedTypeSymbol, Use>(SymbolEqualityComparer.Default);
         var states = new Dictionary<INamedTypeSymbol, Use>(SymbolEqualityComparer.Default);
-        foreach (var tree in compilation.SyntaxTrees)
-        {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
-            {
-                if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type || type.TypeKind != TypeKind.Struct) continue;
-                foreach (var attribute in type.GetAttributes())
-                    if (Same(attribute.AttributeClass, clipAttribute)) clips[type] = new Use { Site = node };
-                    else if (Same(attribute.AttributeClass, stateAttribute)) states[type] = new Use { Site = node };
-            }
-        }
+        foreach (var (type, node, attribute) in Marked(compilation))
+            if (Same(attribute, clipAttribute)) clips[type] = new Use { Site = node };
+            else if (Same(attribute, stateAttribute)) states[type] = new Use { Site = node };
         if (clips.Count == 0 && states.Count == 0) return;
-        foreach (var tree in compilation.SyntaxTrees)
+        foreach (var (model, node) in Nodes<MethodDeclarationSyntax>(compilation))
         {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var node in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
-            {
-                SyntaxNode? body = node.Body ?? (SyntaxNode?)node.ExpressionBody;
-                if (body is null || model.GetDeclaredSymbol(node) is not IMethodSymbol method) continue;
-                foreach (var parameter in method.Parameters)
-                    if (parameter.Type is INamedTypeSymbol { IsGenericType: true } framed && Same(framed.OriginalDefinition, frame)
-                        && framed.TypeArguments[0] is INamedTypeSymbol clip && clips.TryGetValue(clip, out var read))
-                        ScanClip(body, model, parameter, read);
-                    else if (parameter.Type is INamedTypeSymbol whole && clips.TryGetValue(whole, out var held))
-                        ScanWhole(body, model, parameter, held);
-            }
+            SyntaxNode? body = node.Body ?? (SyntaxNode?)node.ExpressionBody;
+            if (body is null || model.GetDeclaredSymbol(node) is not IMethodSymbol method) continue;
+            foreach (var parameter in method.Parameters)
+                if (parameter.Type is INamedTypeSymbol { IsGenericType: true } framed && Same(framed.OriginalDefinition, frame)
+                    && framed.TypeArguments[0] is INamedTypeSymbol clip && clips.TryGetValue(clip, out var read))
+                    ScanClip(body, model, parameter, read);
+                else if (parameter.Type is INamedTypeSymbol whole && clips.TryGetValue(whole, out var held))
+                    ScanWhole(body, model, parameter, held);
         }
         foreach (var pair in clips)
             if (pair.Value.Seen && !pair.Value.Escaped)
@@ -72,19 +60,11 @@ internal static class Connections
         if (kindAttribute is null) return;
         var kinds = new List<(INamedTypeSymbol Type, SyntaxNode Site)>();
         var contexts = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
-        foreach (var tree in compilation.SyntaxTrees)
-        {
-            var model = compilation.GetSemanticModel(tree);
-            foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
-            {
-                if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type || type.TypeKind != TypeKind.Struct) continue;
-                foreach (var attribute in type.GetAttributes())
-                    if (Same(attribute.AttributeClass, kindAttribute)) kinds.Add((type, node));
-                    else if (systemAttribute is not null && Same(attribute.AttributeClass, systemAttribute))
-                        foreach (var field in Fields(type))
-                            if (field.Type is not INamedTypeSymbol { IsGenericType: true }) contexts.Add(field.Type);
-            }
-        }
+        foreach (var (type, node, attribute) in Marked(compilation))
+            if (Same(attribute, kindAttribute)) kinds.Add((type, node));
+            else if (systemAttribute is not null && Same(attribute, systemAttribute))
+                foreach (var field in Fields(type))
+                    if (field.Type is not INamedTypeSymbol { IsGenericType: true }) contexts.Add(field.Type);
         bool Shared(ITypeSymbol type)
             => contexts.Contains(type) || type.GetAttributes().Any(a => Same(a.AttributeClass, stateAttribute))
             || component is not null && type.AllInterfaces.Any(face => Same(face, component));
@@ -96,6 +76,22 @@ internal static class Connections
                     if (NewStyle.IsPlainState(parameter.Type) && !Shared(parameter.Type))
                         Error(diagnostics, Site(Site(parameter, site), compilation), "TLGEN117", $"Kind '{Name(type)}' {method.Name} column '{Name(parameter.Type)}' is not a [TlState] struct, so Unity runs no system for this kind. Mark '{Name(parameter.Type)}' [TlState] (partial and top-level); a later version requires it on both hosts.");
             }
+    }
+
+    internal static IEnumerable<(SemanticModel Model, T Node)> Nodes<T>(Compilation compilation) where T : SyntaxNode
+    {
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var model = compilation.GetSemanticModel(tree);
+            foreach (var node in tree.GetRoot().DescendantNodes().OfType<T>()) yield return (model, node);
+        }
+    }
+
+    static IEnumerable<(INamedTypeSymbol Type, SyntaxNode Site, INamedTypeSymbol? Attribute)> Marked(Compilation compilation)
+    {
+        foreach (var (model, node) in Nodes<TypeDeclarationSyntax>(compilation))
+            if (model.GetDeclaredSymbol(node) is INamedTypeSymbol { TypeKind: TypeKind.Struct } type)
+                foreach (var attribute in type.GetAttributes()) yield return (type, node, attribute.AttributeClass);
     }
 
     static IEnumerable<IFieldSymbol> Fields(INamedTypeSymbol type)

@@ -449,14 +449,6 @@ internal sealed partial class SystemEmitter
         string At(int r) => $"{Column(r)} + __at, __p{r}, sizeof({k.ApplyParams[code.Reads[r].Param - 1].TypeName})";
     }
 
-    static bool BindsContext(KernelShape shape, IReadOnlyList<ConsumerParam> ps)
-    {
-        foreach (var p in ps)
-            if (p.Kind == ConsumerParamKind.Context || (p.Kind is (ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly) && shape.Column(p.TypeName, p.Kind == ConsumerParamKind.Column) < 0 && shape.Context(p.TypeName) >= 0))
-                return true;
-        return false;
-    }
-
     static string ApplyTail(KernelShape shape, KindDecl kind)
     {
         var args = CallArgs(shape, kind.ApplyParams);

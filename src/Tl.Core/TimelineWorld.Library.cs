@@ -264,9 +264,8 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         if (manifestOff < 64 || manifestOff % 8 != 0 || blobOff % 8 != 0) return (BadOffsets, 12, "game.tlib offsets must be 8-aligned.");
         if (manifestOff + count * 32u > blobOff || blobOff > total - 32u) return (SectionsOutOfBounds, 12, "game.tlib sections out of bounds.");
         if (count > 65535) return (TooManyTimelines, 8, "game.tlib declares more than 65535 timelines.");
-        var kinds = version == 2u || (version == 3u && U32(library, 28) != 0);
-        var kindOff = kinds ? U32(library, 28) : 0u;
-        var kindLen = kinds ? U32(library, 32) : 0u;
+        uint kindOff = version > 1u ? U32(library, 28) : 0u, kindLen = U32(library, 32);
+        var kinds = version == 2u || kindOff != 0;
         if (kinds && (kindOff % 8 != 0 || kindOff < blobOff || kindLen < 64 || (ulong)kindOff + kindLen > total - 32u))
             return (KindSectionOutOfBounds, 28, "game.tlib kind section out of bounds; rebake with current tl.");
         var digestAt = (int)(total - 32u);
@@ -349,9 +348,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         var count = U32(library, 8);
         var manifestOff = U32(library, 12);
         var total = U32(library, 20);
-        var kinds = version == 2u || (version == 3u && U32(library, 28) != 0);
-        var kindOff = kinds ? U32(library, 28) : 0u;
-        var kindLen = kinds ? U32(library, 32) : 0u;
+        var kindOff = version > 1u ? U32(library, 28) : 0u;
         _base = (byte*)TrackAlloc((nuint)library.Length);
         _ownsView = true;
         fixed (byte* src = library) Buffer.MemoryCopy(src, _base, library.Length, library.Length);
@@ -374,7 +371,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             _view.NoNext &= timelines[i].Next == 0;
         }
         if (version == 3u) StampParams(timelines, count, _paramOff = U32(library, 36));
-        if (kinds) _view.Kinds = KindSectionReader.CreateView(_base + kindOff, kindLen, (int)count);
+        if (kindOff != 0) _view.Kinds = KindSectionReader.CreateView(_base + kindOff, U32(library, 32), (int)count);
         for (var f = 0; f < _view.Kinds.FeederCount; f++)
             if (_view.Kinds.Feeders[f].Layout != 0) Record(_view.Kinds.Feeders[f].SourceKey, (_view.Kinds.Feeders[f].Layout, 0, 0));
         LoadTexts(manifestOff, count);

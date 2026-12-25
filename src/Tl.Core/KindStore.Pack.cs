@@ -9,7 +9,7 @@ public sealed unsafe partial class KindStore
     internal const MethodImplOptions Optimized = (MethodImplOptions)512, Inline = MethodImplOptions.AggressiveInlining;
     const EditorBrowsableState Hide = EditorBrowsableState.Never;
     internal bool DenseEnabled = true, PulseHitsEnabled = true, SpanValuesEnabled = true;
-    internal int PackLimit = ushort.MaxValue + 1;
+    internal int PackLimit = ushort.MaxValue + 1, PlaceCells = 4;
     internal ulong PackKinds = ulong.MaxValue;
     KindLanes* _shapes;
     ulong _laneKinds;
@@ -332,6 +332,7 @@ public sealed unsafe partial class KindStore
         _b.Fill(crowd);
         _b.Begin(Here, step, by);
         var p = _b.Pack;
+        _b.Where = crowd > p->Cells / PlaceCells ? p->Place() : null;
         for (var m = p->Pulses; m != 0; m &= m - 1)
         {
             var k = Tz(m);
@@ -365,6 +366,7 @@ public sealed unsafe partial class KindStore
             _b.Refill(Here, 0, words);
         }
         _b.Lead = 0;
+        _b.Where = null;
     }
 
     static void Repack(void* state, int first, int end, int part)
