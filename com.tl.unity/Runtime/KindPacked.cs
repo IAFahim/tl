@@ -270,6 +270,12 @@ namespace Tl.Unity
             int lanes = chunk->Lanes, stride = lanes * Pack.Size;
             line.At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride;
             line.Width = stride == Pack.Record ? 0 : lanes;
+            if (word + 2 < Blocks.Words && chunk[2].Live) Fetch(chunk[2].Window + (long)(Blocks.Step - chunk[2].From) * chunk[2].Lanes * Pack.Size, chunk[2].Lanes * Pack.Size);
+        }
+
+        static void Fetch(byte* at, int bytes)
+        {
+            for (var i = 0; i < math.min(bytes, 512); i += 64) Common.Prefetch(at + i, Common.ReadWrite.Read);
         }
 
         internal void Fit(int seat, int count)

@@ -107,6 +107,7 @@ internal static unsafe class PackKernels
     static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
+        var many = word.Slots > 1;
 #if TL_JIT
         if (Avx512BW.IsSupported)
         {
@@ -117,6 +118,7 @@ internal static unsafe class PackKernels
                 best = sizeof(T) == 1 ? Vector512.Max(best, x) : sizeof(T) == 4 ? best | x : Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(x & rank, best & rank), x, best);
                 x &= sums;
                 a += x;
+                if (!many) continue;
                 b += x >> second;
                 c += x >> third;
             }
@@ -140,6 +142,7 @@ internal static unsafe class PackKernels
                 y &= sums;
                 a += x;
                 d += y;
+                if (!many) continue;
                 b += x >> second;
                 e += y >> second;
                 c += x >> third;
@@ -370,16 +373,11 @@ internal static unsafe class PackKernels
             int up = f->Up[0], count = f->Count;
             var low = Vector256.Create((int)mask);
             var sign = Vector256.Create(-(int)(minus & 1));
-            var plain = count == 1 && (minus & 1) == 0 && up == 0 && scale == 0;
+            var plain = count == 1 && (minus & 1) == 0 && up == 0;
             for (var i = 0; i < lanes; i += 8)
             {
                 var sum = Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low;
-                if (plain)
-                {
-                    sum.Store(to + i);
-                    continue;
-                }
-                sum = (sum << up ^ sign) - sign;
+                if (!plain) sum = (sum << up ^ sign) - sign;
                 for (var r = 1; r < count; r++)
                 {
                     var x = Vector256.WidenLower(Vector128.Load(words + f->Ref[r] + i).ToVector256Unsafe()).AsInt32() << f->Up[r];
