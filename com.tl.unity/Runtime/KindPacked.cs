@@ -18,24 +18,18 @@ namespace Tl.Unity
     {
         [NativeDisableUnsafePtrRestriction] internal KindCursor* Cursor;
         [NativeDisableUnsafePtrRestriction] internal BufferAccessor<Playback>* Playbacks;
-        internal int First;
-        internal int Ahead;
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal readonly void Fetch(int row, int lines)
-        {
-            var buffer = (*Playbacks)[row];
-            var at = (byte*)buffer.GetUnsafeReadOnlyPtr();
-            var end = at + math.min(buffer.Length * 8, 64 * lines);
-            for (; at < end; at += 64) Common.Prefetch(at, Common.ReadWrite.Read);
-            Common.Prefetch(end - 1, Common.ReadWrite.Read);
-        }
+        internal int First, Early;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public global::Tl.Playback* SlotsOf(int row, out int count)
         {
-            if (Ahead != 0 && row - First + Ahead < (*Playbacks).Length) Fetch(row - First + Ahead, 4);
-            var buffer = (*Playbacks)[row - First];
+            row -= First;
+            if (Early != 0 && row + Early < Playbacks->Length)
+            {
+                var next = (*Playbacks)[row + Early];
+                PackWorld.Fetch((byte*)next.GetUnsafeReadOnlyPtr(), math.min(next.Length * sizeof(Playback), 256));
+            }
+            var buffer = (*Playbacks)[row];
             count = buffer.Length;
             return (global::Tl.Playback*)buffer.GetUnsafeReadOnlyPtr();
         }
@@ -64,11 +58,6 @@ namespace Tl.Unity
         public void Sampled(int row, ushort samples) => Cursor->Sampled(row - First, samples);
         public void* Take(nuint bytes) => UnsafeUtility.Malloc((long)bytes, 64, Allocator.Persistent);
         public void Give(void* block) => KindDense.Free(block);
-    }
-
-    public struct PackTrial
-    {
-        public static readonly global::Unity.Burst.SharedStatic<int> Mode = global::Unity.Burst.SharedStatic<int>.GetOrCreate<PackTrial>();
     }
 
     internal unsafe struct PackSeat
@@ -261,12 +250,7 @@ namespace Tl.Unity
 
         internal void Refill(int seat, ChunkHost host, ushort clock)
         {
-            var trial = PackTrial.Mode.Data;
-            for (var word = 2 * seat; (trial & 2) != 0 && word < 2 * seat + 2; word++)
-                if (Blocks.Chunks[word].Live && !Blocks.Reads(word))
-                    for (var bits = Blocks.Packed[word]; bits != 0; bits &= bits - 1) host.Fetch((word & 1) * 64 + math.tzcnt(bits), 4);
-            if ((trial & 4) != 0) host.Ahead = 8;
-            if ((trial & 8) != 0) host.Ahead = 16;
+            host.Early = 8;
             Blocks.Refill(host, 2 * seat, 2 * seat + 2);
             Seats[seat].Rest = math.min(RestOf(2 * seat, clock), RestOf(2 * seat + 1, clock));
         }
@@ -289,13 +273,6 @@ namespace Tl.Unity
         internal readonly void Lend(int word, ref PackLine line)
         {
             var chunk = Blocks.Chunks + word;
-            if ((PackTrial.Mode.Data & 1) != 0 && word + 2 < Blocks.Words)
-            {
-                var next = chunk + 2;
-                var wide = next->Lanes * Pack.Size;
-                if (next->Live) Fetch(next->Window + (long)(Blocks.Step - next->From) * wide, wide);
-                else if (next->Window != null) Fetch(next->Window, 2 * next->Laid * next->Lanes);
-            }
             if (!chunk->Live) return;
             int lanes = chunk->Lanes, stride = lanes * Pack.Size;
             line.At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride;
@@ -303,9 +280,10 @@ namespace Tl.Unity
             Fetch(line.At, stride);
         }
 
-        static void Fetch(byte* at, int bytes)
+        internal static void Fetch(byte* at, int bytes)
         {
-            for (var i = 0; i < bytes; i += 64) Common.Prefetch(at + i, Common.ReadWrite.Read);
+            var end = at + bytes;
+            for (at = (byte*)((ulong)at & ~63ul); at < end; at += 64) Common.Prefetch(at, Common.ReadWrite.Read);
         }
 
         internal void Fit(int seat, int count)
@@ -577,7 +555,7 @@ namespace Tl.Unity
                 if (hits.ULong1 != 0) global::Tl.PackKernels.Look((ushort*)Record(ref Line1, kind) + field->Ref[0], table, sizeof(T), hits.ULong1, (byte*)(into + 64), sizeof(T));
                 return;
             }
-            if ((PackTrial.Mode.Data & 16) != 0 && pack.Kind[kind].Bytes == 4 && field->Op == global::Tl.PackOp.Int && field->Size == 4) hits = new v128(Rows0, Rows1);
+            if (pack.Kind[kind].Bytes == 4 && field->Op == global::Tl.PackOp.Int && field->Size == 4) hits = new v128(Rows0, Rows1);
             if (hits.ULong0 != 0) pack.Read(kind, Record(ref Line0, kind), hits.ULong0, into);
             if (hits.ULong1 != 0) pack.Read(kind, Record(ref Line1, kind), hits.ULong1, into + 64);
         }
