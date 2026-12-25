@@ -129,7 +129,7 @@ table.Tick();
 new ReadHealth { Reader = table.Reader<Health>(), Visible = visible, Values = values }.Schedule(visible.Length, 64).Complete();
 ```
 
-Any number of jobs may hold readers of one table, also for the same entities.
+Any number of jobs may hold readers of one table, also for the same entities. With `FloatMode.Strict` the values are the same bits as in .NET.
 
 ## Set it up
 
@@ -152,7 +152,7 @@ A game that builds tl from source references the projects instead:
 </PropertyGroup>
 ```
 
-It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. It doesn't run in Burst yet.
+It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. `com.tl.unity` doesn't contain it yet: [`eng/ondemand`](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand) in tl.unity puts its sources into a Unity project and reads values in Burst jobs.
 
 ## What it costs
 
@@ -162,6 +162,7 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 - Reading costs more than stepping, so the table stops paying early. The last two rows of the figures say from which share of the entities on. A sum of whole numbers, like `Health`, is the cheap case. A kind where the timeline with the highest priority sets a speed that is added up, like `Motion`, is the slowest one to read.
 - Starting and stopping something costs more than on a `PlaybackTable` too.
 - Going back is where it wins. `Rewind` costs only the entities that changed in the ticks it goes back over, before you read anything. Reading every value afterwards can turn that around in a large world.
+- In Unity, one Burst job reads 1.4 to 2.6 times as fast as the same C# without Burst. Reading every entity in jobs on 12 threads is 4 to 7 times as fast again. The [table](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand#results) is in tl.unity.
 - Going back further costs memory only for the entities that changed, and far less than one `PlaybackTable.Save` image for each tick.
 
 `dotnet run -c Release --project extensions/Tl.OnDemand.Bench -- --rows 10000 --active 40` measures it on your machine; `--arm rewind --rewind 1000` measures going back a long way.
