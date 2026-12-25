@@ -162,7 +162,7 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 - Reading costs more than stepping, so the table stops paying early. The last two rows of the figures say from which share of the entities on. A sum of whole numbers, like `Health`, is the cheap case. A kind where the timeline with the highest priority sets a speed that is added up, like `Motion`, is the slowest one to read.
 - Starting and stopping something costs more than on a `PlaybackTable` too.
 - Going back is where it wins. `Rewind` costs only the entities that changed in the ticks it goes back over, before you read anything. Reading every value afterwards can turn that around in a large world.
-- In Unity, one Burst job reads 1.6 to 2.5 times as fast as the same C# without Burst. Reading every entity in jobs on 12 threads is 4 to 6 times as fast again. The [table](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand#results) is in tl.unity.
+- In Unity, one Burst job reads 1.6 to 2.6 times as fast as the same C# without Burst. Reading every entity in jobs on 12 threads is 4 to 6 times as fast again. The [table](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand#results) is in tl.unity.
 - A read that goes over hundreds of timelines chained with `Next` in one go is slow: 0.2 ms for 900 of them, 2 ms for 3,000. A chain that comes back to its start is not affected.
 - Going back further costs memory only for the entities that changed, and far less than one `PlaybackTable.Save` image for each tick.
 
