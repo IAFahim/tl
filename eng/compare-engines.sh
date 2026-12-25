@@ -174,4 +174,4 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
     done
   done
 done
-grep -hs '^TlApi:' "$out"/run-*.log | sort -u
+grep -hs '^TlApi:' "$out"/run-*.log | sort -u || true
