@@ -55,6 +55,12 @@ git -C "$root" worktree add --detach "$out/base-src" "$base" >/dev/null && git -
 cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$out/base-src/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
 prepare "$out/probe-base" "$out/base-src/com.tl.unity" || exit 1
 prepare "$out/probe-head" "$root/com.tl.unity" || exit 1
+for arm in ${TL_COMPARE_ARMS:-}; do
+  [ -f "$root/eng/variants/$arm.patch" ] || continue
+  rm -rf "$out/$arm-src"; git -C "$root" worktree prune
+  git -C "$root" worktree add --detach "$out/$arm-src" HEAD >/dev/null && git -C "$out/$arm-src" submodule update --init --recursive >/dev/null && git -C "$out/$arm-src" apply --binary "$root/eng/variants/$arm.patch" || exit 1
+  prepare "$out/probe-$arm" "$out/$arm-src/com.tl.unity" || exit 1
+done
 bench="$out/bench.log"
 rm -f "$bench"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
