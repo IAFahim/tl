@@ -14,7 +14,8 @@ namespace FightHost
 {
     public sealed class FightRunner : MonoBehaviour
     {
-        const string AllChanges = "twice-animation,twice-motion,twice-impulse,twice-blow,twice-window,twice-guard,twice-harm,twice-boon,twice-cost,twice-cue,twice-glow,twice-footstep,without-animation,without-cue,without-glow,without-footstep";
+        const string FusedChanges = "twice-animation,twice-motion,twice-impulse,twice-blow,twice-window,twice-guard,twice-harm,twice-boon,twice-cost,twice-cue,twice-glow,without-animation,without-cue,without-glow";
+        const string WrittenChanges = FusedChanges + ",twice-footstep,without-footstep";
         static readonly int[] Tl = { Phase.Send, Phase.Tick, Phase.Systems }, Game = { Phase.Decide, Phase.Move }, TickOnly = { Phase.Tick }, SystemsOnly = { Phase.Systems }, SendOnly = { Phase.Send };
 
         readonly Dictionary<string, string> _options = new Dictionary<string, string>();
@@ -106,7 +107,7 @@ namespace FightHost
                     "trace" => Trace(routes[0], shapes[0], Number("steps", 600, 600)),
                     "check" => Check(routes, shapes),
                     "measure" => Measure(routes, shapes, workers, Number("runs", 5, 3), Number("steps", 1200, 1200), Number("warm", 300, 300)),
-                    "tracks" => Tracks(routes, shapes, workers, Option("changes", AllChanges, AllChanges).Split(','), Number("runs", 3, 3), Number("steps", 600, 600), Number("warm", 300, 300)),
+                    "tracks" => Tracks(routes, shapes, workers, Number("runs", 3, 3), Number("steps", 600, 600), Number("warm", 300, 300)),
                     "frames" => Play(routes, paced, workers, Number("seconds", 30, 30), 60),
                     "jobs" => Jobs(workers, Number("frames", 300, 300)),
                     "nonstop" => Play(quick, hot, new[] { _allWorkers }, Number("hotSeconds", 120, 120), 0),
@@ -271,11 +272,12 @@ namespace FightHost
 
         static string Named(Route route) => route.Change.Length == 0 ? route.Name : route.Name + " " + route.Change;
 
-        IEnumerator Tracks(Route[] routes, Shape[] shapes, int[] workers, string[] changes, int runs, int steps, int warm)
+        IEnumerator Tracks(Route[] routes, Shape[] shapes, int[] workers, int runs, int steps, int warm)
         {
             foreach (var route in routes)
             {
-                var others = changes.Select(route.With).Prepend(route).ToArray();
+                var changes = route.Version == "fused" ? FusedChanges : WrittenChanges;
+                var others = Option("changes", changes, changes).Split(',').Select(route.With).Prepend(route).ToArray();
                 foreach (var other in others)
                     foreach (var shape in shapes)
                     {

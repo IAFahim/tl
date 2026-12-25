@@ -68,7 +68,7 @@ On a PC pass `-fight "name=value name=value"`, on a phone `-e fight "'name=value
 | `routes` | all three | all three | |
 | `workers` | `0,all` | `0,all` | job workers beside the main thread |
 | `runs`, `steps`, `warm` | 5, 1200, 300 | 3, 1200, 300 | for `measure`, the same steps as in .NET. `tracks` takes 3, 600, 300 |
-| `changes` | all | all | for `tracks`, such as `twice-glow,without-cue` |
+| `changes` | all | all | for `tracks`, such as `twice-glow,without-cue`. The fused fight has no `footstep` |
 | `paced`, `seconds` | `duel,pack,horde,battle`, 30 | `duel,pack,horde`, 30 | for `frames`, which plays each shape, route and worker count this long |
 | `hot`, `hotSeconds` | `horde`, 120 | `horde`, 120 | for `nonstop`, with all workers |
 | `frames` | 300 | 300 | for `jobs` |
