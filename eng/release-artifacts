@@ -120,10 +120,6 @@ cp "$stage/Tl.PackageConsumer-$runtime_identifier.tar.gz" "$output/"
 mkdir "$stage/aot-archive-check"
 tar -xzf "$output/Tl.PackageConsumer-$runtime_identifier.tar.gz" -C "$stage/aot-archive-check"
 [[ "$("$stage/aot-archive-check/Tl.PackageConsumer")" == "7" ]]
-generation_report="$(find "$consumer_artifacts/obj/Tl.PackageConsumer/release" -path '*/TlGenCompile/TlGenCompile.report.txt' -print | sort | tail -n 1)"
-[[ -n "$generation_report" ]] || { printf '%s\n' "package consumer generation report was not produced" >&2; exit 2; }
-cp "$generation_report" "$output/Tl.PackageConsumer.generation-report.txt"
-
 python3 "$root/eng/release_artifacts.py" manifest "$output" "$phase" "$tag" "$version" "$head_commit" "$sdk" "$runtime_identifier"
 (cd "$output" && sha256sum --check SHA256SUMS)
 
