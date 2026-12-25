@@ -181,6 +181,23 @@ public sealed unsafe class Phase8RuntimeTests : IDisposable
     }
 
     [Fact]
+    public void NameOfGivesTheNameThatFindTakes()
+    {
+        var names = new List<string>();
+        for (ushort id = 1; _world.NameOf(id) is { Length: > 0 } name; id++)
+        {
+            Assert.Equal(id, _world.Find(name));
+            names.Add(name);
+        }
+        Assert.Contains("potion_hop", names);
+        Assert.Equal(names.Order(StringComparer.Ordinal), names);
+        Assert.Equal("", _world.NameOf(0));
+        Assert.Equal("", _world.NameOf(ushort.MaxValue));
+        _world.Reload(LibraryAssembler.Assemble([], 60, LibrarySettings.Default));
+        Assert.Equal("", _world.NameOf(1));
+    }
+
+    [Fact]
     public void FindIsOrdinalAndAnAbsentNameIsZero()
     {
         Assert.Equal((ushort)0, _world.Find("absent"));

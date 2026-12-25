@@ -169,16 +169,18 @@ health 84
 
 ```cs
 Console.WriteLine($"attacking {players.IsPlaying(hero, attack)}, poisoned {players.IsPlaying(hero, poison)}");
+Console.WriteLine($"poison is at tick {players.TickOf(hero, poison)}");
 if (players.Find(hero, channel: 1, out var action))
-    Console.WriteLine($"channel 1 is at tick {action.Tick}");
+    Console.WriteLine($"channel 1 plays {world.NameOf(action.Timeline)} and is at tick {action.Tick}");
 ```
 
 ```
 attacking True, poisoned True
-channel 1 is at tick 24
+poison is at tick 24
+channel 1 plays attack and is at tick 24
 ```
 
-`Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `CountOf(entity)` says how many timelines an entity plays.
+`TickOf` is -1 when the entity doesn't play the timeline, and takes the first one when it plays it more than once. `Find` looks in a channel, numbered from 1 in the order of `channels`. A timeline without a channel has channel 0, which `Find` doesn't search. `NameOf` turns the number of a timeline back into its name. `CountOf(entity)` says how many timelines an entity plays.
 
 ### Stop, replace and pause
 
@@ -348,7 +350,6 @@ A `PlaybackImage` can't be written to a file. After a step and before you ask fo
 `Program.cs`:
 
 ```cs
-string[] names = ["attack", "block", "poison"];
 var file = new List<(string Timeline, int Tick)>();
 unsafe
 {
@@ -357,7 +358,7 @@ unsafe
     {
         var playback = view.SlotOf(hero, slot);
         if (playback->Timeline != 0 && (playback->Flags & PlaybackFlags.Stopping) == 0)
-            file.Add((names.First(name => world.Find(name) == playback->Timeline), view.TickOf(playback)));
+            file.Add((world.NameOf(playback->Timeline), view.TickOf(playback)));
     }
 }
 var savedHealth = health[hero];
