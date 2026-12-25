@@ -617,13 +617,7 @@ public sealed unsafe partial class KindStore : IDisposable
 
     internal void Image(PlaybackImage m)
     {
-        var install = m.Installing;
-        if (install)
-        {
-            ClearSamples();
-            for (var k = 0; k < _kindCount; k++) _pulseHits[k].Count = 0;
-            _capturedPulseMask = 0;
-        }
+        var install = Unload(m);
         var sampled = m.Of(_sampled);
         if (sampled)
             for (var i = 0; i < _players.EntityCapacity; i++)
@@ -643,19 +637,10 @@ public sealed unsafe partial class KindStore : IDisposable
             var t = _tables[k];
             if (t != null && _owner[k] == k) t->Image(m);
             m.Io(_listed[k], t == null ? 8 : t->Words * 8L);
-            var q = _queues + k;
-            var n = m.Of(q->Count);
-            Reserve(ref q->Items, ref q->Capacity, n, 0, 16, m, q->Stride);
-            m.Io(q->Items, (long)n * q->Stride);
-            if (install) q->Count = n;
+            ImageQueue(m, _queues + k);
         }
-        ImagePendingPulses(m, m.Saving ? PendingPulseMask() : 0);
-        if (install)
-        {
-            _sampled = sampled;
-            _t.FastPulseMask = _tickTablePulses = _tablePulses;
-            DroppedPulses = dropped;
-        }
+        ImagePending(m);
+        if (install) (_sampled, DroppedPulses) = (sampled, dropped);
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]

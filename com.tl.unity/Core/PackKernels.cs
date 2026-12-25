@@ -107,53 +107,50 @@ internal static unsafe class PackKernels
     static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
-#if TL_SIMD
-        if (Vector128.IsHardwareAccelerated)
+#if TL_JIT
+        if (Avx512BW.IsSupported)
         {
-            var sums = Vector256.Create(word.Sums);
-            var rank = Vector256.Create(word.Rank);
-            for (var i = 0; i < Ticks; i += 32)
+            Vector512<ushort> sums = Vector512.Create(word.Sums), rank = Vector512.Create(word.Rank), a = default, b = a, c = a, best = a;
+            for (var k = 0; k < count; k++)
             {
-                Vector256<ushort> a = default, b = default, c = default, best = default, d = default, e = default, f = default, rest = default;
-                for (var k = 0; k < count; k++)
-                {
-                    var at = spans + starts[k] + i;
-                    Vector256<ushort> x = Vector256.Load(at), y = Vector256.Load(at + 16);
-                    best = Top<T>(best, x, rank);
-                    rest = Top<T>(rest, y, rank);
-                    x &= sums;
-                    y &= sums;
-                    a += x;
-                    d += y;
-                    b += x >> second;
-                    e += y >> second;
-                    c += x >> third;
-                    f += y >> third;
-                }
-                Close(a, b, c, best, second, third, key, row + i, Ticks);
-                Close(d, e, f, rest, second, third, key, row + i + 16, Ticks);
+                var x = Vector512.Load(spans + starts[k]);
+                best = sizeof(T) == 1 ? Vector512.Max(best, x) : sizeof(T) == 4 ? best | x : Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(x & rank, best & rank), x, best);
+                x &= sums;
+                a += x;
+                b += x >> second;
+                c += x >> third;
             }
+            (a - (b << second)).Store(row);
+            (b - (c << third - second)).Store(row + Ticks);
+            c.Store(row + 2 * Ticks);
+            (best >> key).Store(row + 3 * Ticks);
             return;
         }
 #endif
-        for (var i = 0; i < Ticks; i++)
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
         {
-            int a = 0, b = 0, c = 0;
-            ushort best = 0;
+            Vector256<ushort> sums = Vector256.Create(word.Sums), rank = Vector256.Create(word.Rank), a = default, b = a, c = a, best = a, d = a, e = a, f = a, rest = a;
             for (var k = 0; k < count; k++)
             {
-                var x = spans[starts[k] + i];
-                best = Top<T>(best, x, word.Rank);
-                var sum = x & word.Sums;
-                a += sum;
-                b += sum >> second;
-                c += sum >> third;
+                Vector256<ushort> x = Vector256.Load(spans + starts[k]), y = Vector256.Load(spans + starts[k] + 16);
+                best = Top<T>(best, x, rank);
+                rest = Top<T>(rest, y, rank);
+                x &= sums;
+                y &= sums;
+                a += x;
+                d += y;
+                b += x >> second;
+                e += y >> second;
+                c += x >> third;
+                f += y >> third;
             }
-            row[i] = (ushort)(a - (b << second));
-            row[Ticks + i] = (ushort)(b - (c << third - second));
-            row[2 * Ticks + i] = (ushort)c;
-            row[3 * Ticks + i] = (ushort)(best >> key);
+            Close(a, b, c, best, second, third, key, row, Ticks);
+            Close(d, e, f, rest, second, third, key, row + 16, Ticks);
+            return;
         }
+#endif
+        for (var i = 0; i < Ticks; i++) One<T, int>(starts, count, 1, in word, spans + i, row + i, Ticks);
     }
 
     [MethodImpl(Optimized)]
@@ -177,12 +174,7 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < Ticks; i++)
-        {
-            var a = -0f;
-            for (var k = 0; k < count; k++) a += spans[starts[k] + i];
-            row[i] = a;
-        }
+        for (var i = 0; i < Ticks; i++) One(starts, count, 1, spans + i, row + i);
     }
 
     [MethodImpl(Optimized)]
@@ -231,15 +223,18 @@ internal static unsafe class PackKernels
 #endif
 
     [MethodImpl(Inline)]
-    internal static void Gather(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes)
+    internal static void Gather<TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where TStart : unmanaged
     {
-        if (word.Top == PackTop.Most) Gather<byte>(starts, columns, stride, in word, values, record, lanes);
-        else if (word.Top == PackTop.Any) Gather<int>(starts, columns, stride, in word, values, record, lanes);
-        else Gather<long>(starts, columns, stride, in word, values, record, lanes);
+        if (word.Top == PackTop.Most) Gather<byte, TStart>(starts, columns, stride, in word, values, record, lanes);
+        else if (word.Top == PackTop.Any) Gather<int, TStart>(starts, columns, stride, in word, values, record, lanes);
+        else Gather<long, TStart>(starts, columns, stride, in word, values, record, lanes);
     }
 
+    [MethodImpl(Inline)]
+    static int At<TStart>(TStart* starts, int at) where TStart : unmanaged => sizeof(TStart) == 2 ? ((ushort*)starts)[at] : ((int*)starts)[at];
+
     [MethodImpl(Optimized)]
-    static void Gather<T>(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where T : unmanaged
+    static void Gather<T, TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where T : unmanaged where TStart : unmanaged
     {
         int second = word.Second, third = word.Third, key = word.Key;
 #if TL_SIMD
@@ -265,24 +260,24 @@ internal static unsafe class PackKernels
             return;
         }
 #endif
-        for (var i = 0; i < lanes; i++) One<T>(starts + i, columns, stride, in word, values, record + i);
+        for (var i = 0; i < lanes; i++) One<T, TStart>(starts + i, columns, stride, in word, values, record + i, 64);
     }
 
     internal static void One(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record)
     {
-        if (word.Top == PackTop.Most) One<byte>(starts, columns, stride, in word, values, record);
-        else if (word.Top == PackTop.Any) One<int>(starts, columns, stride, in word, values, record);
-        else One<long>(starts, columns, stride, in word, values, record);
+        if (word.Top == PackTop.Most) One<byte, int>(starts, columns, stride, in word, values, record, 64);
+        else if (word.Top == PackTop.Any) One<int, int>(starts, columns, stride, in word, values, record, 64);
+        else One<long, int>(starts, columns, stride, in word, values, record, 64);
     }
 
     [MethodImpl(Optimized)]
-    static void One<T>(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record) where T : unmanaged
+    static void One<T, TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int run) where T : unmanaged where TStart : unmanaged
     {
         int a = 0, b = 0, c = 0;
         ushort best = 0;
         for (var k = 0; k < columns; k++)
         {
-            var x = values[starts[k * stride]];
+            var x = values[At(starts, k * stride)];
             best = Top<T>(best, x, word.Rank);
             var sum = x & word.Sums;
             a += sum;
@@ -290,25 +285,25 @@ internal static unsafe class PackKernels
             c += sum >> word.Third;
         }
         record[0] = (ushort)(a - (b << word.Second));
-        record[64] = (ushort)(b - (c << word.Third - word.Second));
-        record[128] = (ushort)c;
-        record[192] = (ushort)(best >> word.Key);
+        record[run] = (ushort)(b - (c << word.Third - word.Second));
+        record[2 * run] = (ushort)c;
+        record[3 * run] = (ushort)(best >> word.Key);
     }
 
     [MethodImpl(Inline)]
-    static ulong Four(int* starts, ushort* values) => values[starts[0]] | (ulong)values[starts[1]] << 16 | (ulong)values[starts[2]] << 32 | (ulong)values[starts[3]] << 48;
+    static ulong Four<TStart>(TStart* starts, ushort* values) where TStart : unmanaged => values[At(starts, 0)] | (ulong)values[At(starts, 1)] << 16 | (ulong)values[At(starts, 2)] << 32 | (ulong)values[At(starts, 3)] << 48;
 
     [MethodImpl(Optimized)]
-    internal static void Gather(int* starts, int columns, int stride, float* values, float* record, int lanes)
+    internal static void Gather<TStart>(TStart* starts, int columns, int stride, float* values, float* record, int lanes) where TStart : unmanaged
     {
         for (var i = 0; i < lanes; i++) One(starts + i, columns, stride, values, record + i);
     }
 
     [MethodImpl(Inline)]
-    internal static void One(int* starts, int columns, int stride, float* values, float* record)
+    internal static void One<TStart>(TStart* starts, int columns, int stride, float* values, float* record) where TStart : unmanaged
     {
         var a = -0f;
-        for (var k = 0; k < columns; k++) a += values[starts[k * stride]];
+        for (var k = 0; k < columns; k++) a += values[At(starts, k * stride)];
         *record = a;
     }
 
@@ -320,6 +315,15 @@ internal static unsafe class PackKernels
     [MethodImpl(Inline)]
     internal static void Line(void* from, void* to) => *(Row*)to = *(Row*)from;
 
+#if TL_SIMD
+    [MethodImpl(Inline)]
+    static ulong Bits(Vector256<ushort> low, Vector256<ushort> high)
+    {
+        if (Avx2.IsSupported) return (uint)Avx2.MoveMask(Avx2.Permute4x64(Avx2.PackSignedSaturate(low.AsInt16(), high.AsInt16()).AsInt64(), 0xD8).AsByte());
+        return low.ExtractMostSignificantBits() | (ulong)high.ExtractMostSignificantBits() << 16;
+    }
+
+#endif
     [MethodImpl(Inline)]
     internal static ulong Marks(byte* record, uint mark, int lanes)
     {
@@ -329,7 +333,7 @@ internal static unsafe class PackKernels
         if (Vector128.IsHardwareAccelerated)
         {
             var bits = Vector256.Create((ushort)(mark >> 16));
-            for (var i = 0; i < lanes; i += 16) has |= (ulong)Vector256.Equals(Vector256.Load(lane + i) & bits, default).ExtractMostSignificantBits() << i;
+            for (var i = 0; i < lanes; i += 32) has |= Bits(Vector256.Equals(Vector256.Load(lane + i) & bits, default), Vector256.Equals(Vector256.Load(lane + i + 16) & bits, default)) << i;
             return ~has;
         }
 #endif
@@ -344,7 +348,8 @@ internal static unsafe class PackKernels
 #if TL_SIMD
         if (Vector128.IsHardwareAccelerated)
         {
-            for (var i = 0; i < Lanes; i += 16) mask |= (ulong)Vector256.Equals(Vector256.Load(lane + i), Vector256.Create(value)).ExtractMostSignificantBits() << i;
+            var wanted = Vector256.Create(value);
+            for (var i = 0; i < Lanes; i += 32) mask |= Bits(Vector256.Equals(Vector256.Load(lane + i), wanted), Vector256.Equals(Vector256.Load(lane + i + 16), wanted)) << i;
             return mask;
         }
 #endif

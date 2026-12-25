@@ -26,13 +26,7 @@ public sealed unsafe partial class KindStore
     internal void Rest(PlaybackImage m)
     {
         Pay();
-        var install = m.Installing;
-        if (install)
-        {
-            ClearSamples();
-            for (var k = 0; k < _kindCount; k++) _pulseHits[k].Count = 0;
-            _capturedPulseMask = 0;
-        }
+        var install = Unload(m);
         m.Io(ref _slowPulseMask);
         var dropped = m.Of(DroppedPulses);
         if (install) DroppedPulses = dropped;
@@ -43,13 +37,31 @@ public sealed unsafe partial class KindStore
         for (var k = 0; k < _kindCount; k++)
         {
             if (_tables[k] != null && _owner[k] == k) _tables[k]->Rest(m);
-            var q = _queues + k;
-            var n = m.Of(q->Count);
-            Reserve(ref q->Items, ref q->Capacity, n, 0, 16, m, q->Stride);
-            m.Io(q->Items, (long)n * q->Stride);
-            if (install) q->Count = n;
+            ImageQueue(m, _queues + k);
         }
+        ImagePending(m);
+    }
+
+    bool Unload(PlaybackImage m)
+    {
+        if (!m.Installing) return false;
+        ClearSamples();
+        for (var k = 0; k < _kindCount; k++) _pulseHits[k].Count = 0;
+        _capturedPulseMask = 0;
+        return true;
+    }
+
+    static void ImageQueue(PlaybackImage m, PulseQueue* q)
+    {
+        var n = m.Of(q->Count);
+        Reserve(ref q->Items, ref q->Capacity, n, 0, 16, m, q->Stride);
+        m.Io(q->Items, (long)n * q->Stride);
+        if (m.Installing) q->Count = n;
+    }
+
+    void ImagePending(PlaybackImage m)
+    {
         ImagePendingPulses(m, m.Saving ? PendingPulseMask() : 0);
-        if (install) _t.FastPulseMask = _tickTablePulses = _tablePulses;
+        if (m.Installing) _t.FastPulseMask = _tickTablePulses = _tablePulses;
     }
 }
