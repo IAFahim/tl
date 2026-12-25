@@ -1,4 +1,4 @@
 # Tl.Core (generated)
 
-Copied from [IAFahim/tl@1fd80bf3c985](https://github.com/IAFahim/tl/tree/1fd80bf3c985225050f002c72d2eeb2de5ccf1ac/src/Tl.Core) `src/Tl.Core` by `eng/sync-tl-core.sh`.
+Copied from [IAFahim/tl@b368ea27ec72](https://github.com/IAFahim/tl/tree/b368ea27ec7226f1f4fe9132a1e8fb237fbc66fc/src/Tl.Core) `src/Tl.Core` by `eng/sync-tl-core.sh`.
 Do not edit here: change tl, move the `external/tl-kinds` submodule, and run the script again.

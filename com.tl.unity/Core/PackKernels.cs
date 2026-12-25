@@ -25,9 +25,13 @@ internal static unsafe class PackKernels
             var enters = Vector256.Create((int)PlaybackFlags.ReenterPending << 8);
             var again = Vector256.Create((int)(PlaybackFlags.ReenterPending | PlaybackFlags.Began) << 8);
             var flip = Vector256.Create(p->Backward ? -1 : 0);
-            for (; i + 8 <= count; i += 8)
+            for (; i < count; i += 8)
             {
-                Vector256<float> x = Vector256.Load((float*)(slots + i)), y = Vector256.Load((float*)(slots + i + 4));
+                var from = (long*)(slots + i);
+                var whole = i + 8 <= count;
+                var left = Vector256.Create((long)(count - i));
+                var x = (whole ? Vector256.Load(from) : Avx2.MaskLoad(from, Avx2.CompareGreaterThan(left, Vector256.Create(0L, 1, 2, 3)))).AsSingle();
+                var y = (whole ? Vector256.Load(from + 4) : Avx2.MaskLoad(from + 4, Avx2.CompareGreaterThan(left, Vector256.Create(4L, 5, 6, 7)))).AsSingle();
                 Vector256<int> at = Avx.Shuffle(x, y, 0x88).AsInt32(), flags = Avx.Shuffle(x, y, 0xDD).AsInt32();
                 var id = at & Vector256.Create(0xFFFF);
                 var hidden = Avx2.Or(Avx2.CompareGreaterThan(flags & hides, default), Vector256.Equals(id, default) | Vector256.Equals(flags & again, enters));
@@ -49,13 +53,9 @@ internal static unsafe class PackKernels
                 at = Vector256.ShiftRightLogical(at, 16) + times.AsInt32();
                 at = Avx2.Subtract(at, Avx2.AndNot(Avx2.CompareGreaterThan(ends.AsInt32(), at), ends.AsInt32()));
                 Avx2.Permute4x64(Avx2.Add(Avx2.Xor(at, flip), id).AsInt64(), 0xD8).AsInt32().Store(to + n);
-                if (hidden == default)
-                {
-                    n += 8;
-                    continue;
-                }
-                var shown = ~Avx2.Permute4x64(hidden.AsInt64(), 0xD8).AsInt32().ExtractMostSignificantBits() & 255;
-                for (var from = to + n; shown != 0; shown &= shown - 1) to[n++] = from[Tz((ulong)shown)];
+                var shown = ~(ulong)Avx2.Permute4x64(hidden.AsInt64(), 0xD8).AsInt32().ExtractMostSignificantBits() & 255;
+                if ((shown & shown + 1) == 0) n += Pop(shown);
+                else for (var kept = to + n; shown != 0; shown &= shown - 1) to[n++] = kept[Tz(shown)];
             }
         }
 #endif
@@ -454,6 +454,11 @@ internal static unsafe class PackKernels
     [MethodImpl(Optimized)]
     internal static void Look(ushort* lane, byte* table, int size, ulong rows, byte* to, int stride)
     {
+        if (rows == ~0ul && stride == size && size is 4 or 8)
+        {
+            for (var i = 0; i < Lanes; i += 4) Four(*(ulong*)(lane + i), table, size, to + i * size);
+            return;
+        }
 #if TL_SIMD
         if (Vector128.IsHardwareAccelerated && stride == size && size is 4 or 8 && Pop(rows) > Used(rows) / 4)
         {
@@ -470,11 +475,7 @@ internal static unsafe class PackKernels
         for (; rows != 0; rows &= rows - 1)
         {
             var i = Tz(rows);
-            var from = table + (nint)lane[i] * size;
-            var at = to + (nint)i * stride;
-            if (size == 8) *(long*)at = *(long*)from;
-            else if (size == 4) *(int*)at = *(int*)from;
-            else CopyValue(at, from, size);
+            CopyValue(to + (nint)i * stride, table + (nint)lane[i] * size, size);
         }
     }
 }

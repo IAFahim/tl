@@ -1,4 +1,4 @@
-name: engine speed against main, one worker
+name: engine speed against main, one worker, second look
 on:
   push:
     branches: [claude/project-thread-bvjaso]

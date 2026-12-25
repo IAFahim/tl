@@ -69,8 +69,6 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal byte* Room;
         internal ulong Copied;
         internal int Width;
-
-        internal readonly bool Needs => At == null || Width != 0;
     }
 
     internal unsafe struct PackWorld
@@ -263,12 +261,13 @@ namespace Tl.Unity
             return rest;
         }
 
-        internal readonly PackLine LineOf(int word)
+        internal readonly void Lend(int word, ref PackLine line)
         {
             var chunk = Blocks.Chunks + word;
-            if (!chunk->Live) return default;
+            if (!chunk->Live) return;
             int lanes = chunk->Lanes, stride = lanes * Pack.Size;
-            return new PackLine { At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride, Width = stride == Pack.Record ? 0 : lanes };
+            line.At = chunk->Window + (long)(Blocks.Step - chunk->From) * stride;
+            line.Width = stride == Pack.Record ? 0 : lanes;
         }
 
         internal void Fit(int seat, int count)
@@ -358,8 +357,8 @@ namespace Tl.Unity
                 rows.Rows1 = World->Blocks.Packed[rows.Word + 1];
                 rows.Exact0 = World->Seats[seat].Exact0;
                 rows.Exact1 = World->Seats[seat].Exact1;
-                rows.Line0 = World->LineOf(rows.Word);
-                rows.Line1 = World->LineOf(rows.Word + 1);
+                World->Lend(rows.Word, ref rows.Line0);
+                World->Lend(rows.Word + 1, ref rows.Line1);
                 return (rows.Rows0 | rows.Rows1) != 0;
             }
             rows.Word = -1;
@@ -455,16 +454,18 @@ namespace Tl.Unity
             return true;
         }
 
-        public readonly int Room => World->Pack.Record * ((Rows0 != 0 && Line0.Needs ? 1 : 0) + (Rows1 != 0 && Line1.Needs ? 1 : 0)) + 64;
+        public readonly int Room => 2 * World->Pack.Record + 64;
 
         [global::Unity.Burst.CompilerServices.SkipLocalsInit]
         public void Load(in ArchetypeChunk chunk, ref BufferTypeHandle<Playback> playbacks, byte* room)
         {
             room = (byte*)((ulong)(room + 63) & ~63ul);
+            Line0.Room = room;
+            Line1.Room = room + World->Pack.Record;
             if (Word >= 0)
             {
-                if (Rows0 != 0) room = Open(ref Line0, Word, room);
-                if (Rows1 != 0) Open(ref Line1, Word + 1, room);
+                if (Line0.At == null && Rows0 != 0) Line0.At = World->Blocks.Totals(Word, ~0ul, Line0.Room);
+                if (Line1.At == null && Rows1 != 0) Line1.At = World->Blocks.Totals(Word + 1, ~0ul, Line1.Room);
                 return;
             }
             var buffers = chunk.GetBufferAccessorRO(ref playbacks);
@@ -485,19 +486,9 @@ namespace Tl.Unity
                         if (global::Tl.KindBlocks.Shows(slots + i))
                             starts[64 * i + row] = World->Pack.PlaceOf(slots[i].Timeline - 1, (slots[i].Flags & global::Tl.PlaybackFlags.Reverse) != 0, Space->TickAt(slots + i, Clock));
                 }
-                World->Pack.Gather(starts, widest, 64, room, rows, ~0ul, 0);
-                if (word == 0) Line0.At = room;
-                else Line1.At = room;
-                room += World->Pack.Record;
+                ref var line = ref word == 0 ? ref Line0 : ref Line1;
+                World->Pack.Gather(starts, widest, 64, line.At = line.Room, rows, ~0ul, 0);
             }
-        }
-
-        readonly byte* Open(ref PackLine line, int word, byte* room)
-        {
-            if (!line.Needs) return room;
-            line.Room = room;
-            if (line.At == null) line.At = World->Blocks.Totals(word, ~0ul, room);
-            return room + World->Pack.Record;
         }
 
         readonly byte* Record(ref PackLine line, int kind)

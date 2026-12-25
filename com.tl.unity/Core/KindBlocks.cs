@@ -153,10 +153,6 @@ internal unsafe struct KindBlocks
 
     readonly int Since(int word) => Step - (word >> 1) - (word << 4) & Ahead - 1;
 
-    internal readonly bool Lends(int word) => Leads(word) && Chunks[word].Lanes * Pack->Size == Pack->Record;
-
-    internal readonly bool Rests(int word) => Packed[word] == 0 || Reads(word) && Since(word) != 0 && (Chunks[word].Dirty | Chunks[word].Near) == 0;
-
     [MethodImpl(Optimized)]
     internal byte* Totals(int word, ulong lanes, byte* scratch)
     {
@@ -750,7 +746,7 @@ internal unsafe struct KindBlocks
     {
         var c = Chunks + w;
         int since = Step - c->From, columns = c->Laid, lanes = c->Lanes, less = since + Pack->Base;
-        if (!c->Live && Where != null && Pack->Narrow && rows == Packed[w])
+        if (!c->Live && Where != null && c->Cells != null && Pack->Narrow && rows == Packed[w])
         {
             var cells = (ushort*)c->Cells;
             var gap = less - Pack->Shift;
