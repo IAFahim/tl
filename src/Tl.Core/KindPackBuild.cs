@@ -369,8 +369,8 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
 
     readonly bool Apart(in KindLanes l, int kind, int at, bool sums, ref int shift)
     {
-        var from = l.Pulses ? table + kind : sides == null ? null : sides + 2 * kind;
-        if (from == null || from->Data == null) return false;
+        var from = Parts(kind, 0);
+        if (from == null) return false;
         for (var t = 0; t < tables.TimelineCount; t++)
             for (int cell = 0, n = 0; _fits[t] && n < 2 * (int)tables.Timelines[t].Duration; n++)
             {

@@ -178,6 +178,7 @@ public unsafe struct KindBuild
             if ((Kinds >> kind & 1) == 0) return;
             v->Ordered = exact;
             v->Fill(in Score, Timelines, kind, routes, ByFeeder, ref spans, identity);
+            if (v->Mixed) v->Parts = KindPulseValues.Build<T, TSpans>(in Score, Timelines, kind, part, routes, ByFeeder, ref spans);
             return;
         }
         if ((Kinds >> kind & 1) != 0 || Shift > 27) return;
@@ -213,6 +214,7 @@ public unsafe struct KindValues
     public int Stride, Front, Back, Shift, TimelineCount, Part, Rows, Reversed;
     public long Bytes;
     internal bool Ordered;
+    internal KindPulseValues Parts;
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool Mixed;
 
@@ -288,6 +290,7 @@ public unsafe struct KindValues
 
     public void Free()
     {
+        Parts.Free();
         if (Shift == 0)
         {
             NativeMemory.AlignedFree(Row);
@@ -380,31 +383,37 @@ public unsafe struct KindPulseValues
         }
     }
 
-    internal static KindPulseValues Build<T, TEval>(in KindScore score, LibraryTimeline* timelines, int kind, int part, ushort* routes, ref TEval eval)
+    internal static KindPulseValues Build<T, TEval>(in KindScore score, LibraryTimeline* timelines, int kind, int part, ushort* routes, bool byFeeder, ref TEval eval)
         where T : unmanaged where TEval : struct, IKindSpanValues<T>
     {
-        var ends = new int[2 * score.Cells + 1];
-        var values = new List<T>();
-        for (var t = 0; t < score.TimelineCount; t++)
-            for (var tick = 0; tick < timelines[t].Duration; tick++)
-            {
-                var cell = score.CellOf((ushort)(t + 1), tick, kind);
-                if (cell < 0) break;
-                for (var d = 0; d < 2; d++)
+        var all = new KindPulseValues { Start = Zeroed<int>(2 * score.Cells + 1), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
+        var values = new PackBag<T>();
+        try
+        {
+            for (var t = 0; t < score.TimelineCount; t++)
+                for (var tick = 0; tick < timelines[t].Duration; tick++)
                 {
-                    for (var f = score.Start[cell]; f < score.Start[cell + 1]; f++)
+                    var cell = score.CellOf((ushort)(t + 1), tick, kind);
+                    if (cell < 0) break;
+                    for (var d = 0; d < 2; d++)
                     {
-                        var span = score.Spans + f;
-                        var route = routes[span->Ordinal];
-                        if (route >> 8 == part && span->Step != null && eval.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var v)) values.Add(v);
+                        for (var f = score.Start[cell]; f < score.Start[cell + 1]; f++)
+                        {
+                            var span = score.Spans + f;
+                            var route = routes[byFeeder ? span->Feeder : span->Ordinal];
+                            if (route >> 8 == part && span->Step != null && eval.Evaluate(route & 0xff, span->Step, timelines + t, (ushort)tick, d == 1, out var v)) values.Add(v);
+                        }
+                        all.Start[2 * cell + d + 1] = values.Count;
                     }
-                    ends[2 * cell + d + 1] = values.Count;
                 }
-            }
-        var all = new KindPulseValues { Start = Zeroed<int>(ends.Length), Data = (byte*)Zeroed<T>(Math.Max(1, values.Count)), Stride = sizeof(T), Cells = 2 * score.Cells, Part = part };
-        for (var n = 1; n < ends.Length; n++) all.Start[n] = Math.Max(ends[n], all.Start[n - 1]);
-        for (var i = 0; i < values.Count; i++) ((T*)all.Data)[i] = values[i];
-        return all;
+            for (var n = 1; n <= all.Cells; n++) all.Start[n] = Math.Max(all.Start[n], all.Start[n - 1]);
+            all.Data = (byte*)(values.Items == null ? Zeroed<T>(1) : values.Items);
+            return all;
+        }
+        finally
+        {
+            if (all.Data == null) Free4(all.Start, values.Items);
+        }
     }
 
     internal void Free()
