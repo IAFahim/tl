@@ -14,14 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {submodules: recursive, fetch-depth: 0}
+      - run: lscpu | grep -E 'Model name|L2|L3'; command -v perf || true; uptime
       - run: bash eng/compare-engines.sh
         env:
           TL_COMPARE_BASE: 635e115a1a2222099c1f8c20242302a942488443
           TL_COMPARE_WORKERS: 1
-          TL_COMPARE_RUNS: 3
-          TL_COMPARE_ROWS: 10000
-          TL_COMPARE_ACTIVE: 14
-          TL_COMPARE_MODES: cell -pureSplit -pureParts
+          TL_COMPARE_RUNS: 4
+          TL_COMPARE_ROWS: 10000,10000,10000
+          TL_COMPARE_ACTIVE: 14,40
+          TL_COMPARE_MODES: cell -pureSplit
       - uses: actions/upload-artifact@v7
         if: always()
         with:
