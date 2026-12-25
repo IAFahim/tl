@@ -104,6 +104,7 @@ namespace Unity.Entities
 
         public static void Initialize() { }
         public static int GetTypeCount() => count;
+        public static TypeInfo[] AllTypes { get { lock (Gate) return infos.AsSpan(1, count - 1).ToArray(); } }
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static TypeIndex GetTypeIndex<T>() => Slot<T>.Value;
 

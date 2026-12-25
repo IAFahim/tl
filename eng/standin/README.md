@@ -11,7 +11,7 @@ It is not part of the package.
 It needs the .NET 10 SDK, bash, and tl in `external/tl-kinds` (`git submodule update --init external/tl-kinds`).
 
 1. Build the tool once, and again after a change in `src`: `bash eng/standin/src/publish.sh`
-2. Run every test: `bash eng/standin/run.sh . --all`. On main `417510b` this gave 1211 passed, 0 failed and 10 skipped in about a minute and a half. The skipped tests need Burst; `src/Runner/needs-burst.txt` lists them.
+2. Run every test: `bash eng/standin/run.sh . --all`. On main `8931979` this gave 1211 passed, 0 failed and 11 skipped in about a minute and a half. Ten of the skipped tests need Burst; `src/Runner/needs-burst.txt` lists them. The eleventh needs more component types than this copy has.
 3. Run some tests of the main suite: `bash eng/standin/run.sh . Rewind`
 
 The first argument is the tl.unity checkout to test, so one build of the tool can test several.

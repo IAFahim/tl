@@ -215,6 +215,15 @@ namespace NUnit.Framework
         public static void ByVal(object actual, IResolveConstraint constraint) => That(actual, constraint);
     }
 
+    public static class Assume
+    {
+        public static void That<T>(T actual, IResolveConstraint constraint, string message = null, params object[] args)
+        {
+            var c = constraint.Resolve();
+            if (!c.Matches(actual)) Assert.Inconclusive(message ?? c.Text, args);
+        }
+    }
+
     public static class CollectionAssert
     {
         public static void AreEqual(IEnumerable expected, IEnumerable actual, string message = null, params object[] args) => Assert.AreEqual((object)expected, actual, message, args);

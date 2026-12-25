@@ -644,9 +644,16 @@ namespace Unity.Entities
             job.Execute(in chunk, walk.Index, walk.UsesBits && walk.Enabled != walk.Chunk->Count, in mask);
         }
 
+        static class Kept<T>
+        {
+            public static readonly List<ChunkWalk> Walks = new List<ChunkWalk>();
+            public static readonly T[] Copies = new T[StandIn.Threads.Count];
+        }
+
         static void Shuffled<T>(ref T job, QueryData data) where T : struct, IJobChunk
         {
-            var walks = new List<ChunkWalk>();
+            var walks = Kept<T>.Walks;
+            walks.Clear();
             var walk = new ChunkWalk(data);
             while (walk.Next()) walks.Add(walk);
             for (var i = walks.Count - 1; i > 0; i--)
@@ -654,7 +661,7 @@ namespace Unity.Entities
                 var j = (int)(StandIn.Threads.Next() % (uint)(i + 1));
                 (walks[i], walks[j]) = (walks[j], walks[i]);
             }
-            var copies = new T[StandIn.Threads.Count];
+            var copies = Kept<T>.Copies;
             for (var i = 0; i < copies.Length; i++)
             {
                 copies[i] = job;
