@@ -370,9 +370,16 @@ internal static unsafe class PackKernels
             int up = f->Up[0], count = f->Count;
             var low = Vector256.Create((int)mask);
             var sign = Vector256.Create(-(int)(minus & 1));
+            var plain = count == 1 && (minus & 1) == 0 && up == 0 && scale == 0;
             for (var i = 0; i < lanes; i += 8)
             {
-                var sum = ((Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low) << up ^ sign) - sign;
+                var sum = Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low;
+                if (plain)
+                {
+                    sum.Store(to + i);
+                    continue;
+                }
+                sum = (sum << up ^ sign) - sign;
                 for (var r = 1; r < count; r++)
                 {
                     var x = Vector256.WidenLower(Vector128.Load(words + f->Ref[r] + i).ToVector256Unsafe()).AsInt32() << f->Up[r];
@@ -415,21 +422,10 @@ internal static unsafe class PackKernels
         }
     }
 
-    [MethodImpl(Inline)]
-    static ulong Two(ushort* lane, byte* table, int size) => *(uint*)(table + (nint)lane[0] * size) | (ulong)*(uint*)(table + (nint)lane[1] * size) << 32;
-
     [MethodImpl(Optimized)]
     internal static void Look(ushort* lane, byte* table, int size, int* to)
     {
-#if TL_SIMD
-        if (Vector128.IsHardwareAccelerated)
-        {
-            for (var i = 0; i < Lanes; i += 8)
-                Vector256.Create(Two(lane + i, table, size), Two(lane + i + 2, table, size), Two(lane + i + 4, table, size), Two(lane + i + 6, table, size)).AsInt32().Store(to + i);
-            return;
-        }
-#endif
-        for (var i = 0; i < Lanes; i++) to[i] = *(int*)(table + (nint)lane[i] * size);
+        for (var i = 0; i < Lanes; i += 2) *(ulong*)(to + i) = *(uint*)(table + (nint)lane[i] * size) | (ulong)*(uint*)(table + (nint)lane[i + 1] * size) << 32;
     }
 
     [MethodImpl(Inline)]

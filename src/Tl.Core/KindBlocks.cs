@@ -12,8 +12,7 @@ internal enum PackEdge : byte { Begins = 1, Reenters = 2, Outside = 4, Idles = 8
 
 internal unsafe interface IPackHost
 {
-    Playback* SlotsOf(int row);
-    int CountOf(int row);
+    Playback* SlotsOf(int row, out int count);
     bool Speaks(int row, ulong kinds);
     bool Bounds(int row);
     MotionHistory HistoryOf(int row, int slot);
@@ -115,6 +114,8 @@ internal unsafe struct KindBlocks
         var p = Pack;
         var back = p->Backward;
         p->Turn(step, by);
+        for (int w = 0, load = 0; host.Phases && w < Words && load <= 10 * p->Timelines; w++)
+            if (Packed[w] != 0 && (load += Chunks[w].Load) > 10 * p->Timelines) p->Aim();
         Step++;
         if (by == 0 || back != p->Backward) Turned = Step;
         Lead = by;
@@ -221,15 +222,15 @@ internal unsafe struct KindBlocks
     internal void Settle<THost>(THost host, int entity) where THost : struct, IPackHost
     {
         if ((Sides[entity >> 6].Fixed >> entity & 1) != 0) return;
-        var slots = host.SlotsOf(entity);
-        for (int i = 0, n = host.CountOf(entity); i < n; i++)
+        var slots = host.SlotsOf(entity, out var n);
+        for (var i = 0; i < n; i++)
             if (Shows(slots + i)) slots[i].Tick = (ushort)Pack->TickOf(slots[i].Timeline - 1, (slots[i].Flags & Reverse) != 0, CellOf(entity, i), Lead);
     }
 
     internal bool Moved<THost>(THost host, int entity) where THost : struct, IPackHost
     {
-        var slots = host.SlotsOf(entity);
-        for (int i = 0, n = host.CountOf(entity); i < n; i++)
+        var slots = host.SlotsOf(entity, out var n);
+        for (var i = 0; i < n; i++)
             if (CellOf(entity, i) != Held(slots + i)) return true;
         return false;
     }
@@ -278,7 +279,7 @@ internal unsafe struct KindBlocks
             {
                 if (Items[i].Clears) Host.ClearSlot(row, Items[i].Slot);
                 else Host.SetHistory(row, Items[i].Slot, Items[i].History);
-                var slot = Host.SlotsOf(row) + Items[i].Slot;
+                var slot = Host.SlotsOf(row, out _) + Items[i].Slot;
                 if (slot->Timeline == 0) *slot = default;
             }
         }
@@ -326,8 +327,8 @@ internal unsafe struct KindBlocks
     {
         if (!Settled) Settle(host, entity);
         var p = Pack;
-        var slots = host.SlotsOf(entity);
-        int n = host.CountOf(entity), due = Never;
+        var slots = host.SlotsOf(entity, out var n);
+        var due = Never;
         bool stays = Lead == 0, acts = false, back = step < 0, runs = true;
         for (var i = 0; i < n; i++)
         {
@@ -442,8 +443,7 @@ internal unsafe struct KindBlocks
         var bit = 1ul << entity;
         var packed = (Packed[w] & bit) != 0;
         if (!packed && host.Speaks(entity, Pack->Ties)) return false;
-        var slots = host.SlotsOf(entity);
-        var n = host.CountOf(entity);
+        var slots = host.SlotsOf(entity, out var n);
         var saved = stackalloc Playback[n];
         var hot = stackalloc Playback[n];
         var at = stackalloc byte[n];
@@ -529,13 +529,14 @@ internal unsafe struct KindBlocks
         c->Near &= ~bit;
         Sides[entity >> 6].Deep &= ~bit;
         Sides[entity >> 6].Fixed &= ~bit;
-        c->Load -= (ushort)host.CountOf(entity);
+        host.SlotsOf(entity, out var count);
+        c->Load -= (ushort)count;
     }
 
     internal int Crossed<THost>(THost host, int entity, KindCrossing* into, out bool cold) where THost : struct, IPackHost
     {
-        var slots = host.SlotsOf(entity);
-        int n = host.CountOf(entity), from = n, count = 0, depth = 1;
+        var slots = host.SlotsOf(entity, out var n);
+        int from = n, count = 0, depth = 1;
         var copies = host.Copies(entity, out var samples);
         cold = samples != 0 || host.Bounds(entity);
         for (var i = 0; i < n; i++)
@@ -684,8 +685,8 @@ internal unsafe struct KindBlocks
         for (var bits = Packed[w]; bits != 0; bits &= bits - 1)
         {
             var e = (w << 6) + Tz(bits);
-            var slots = host.SlotsOf(e);
-            for (int i = 0, n = host.CountOf(e); i < n; i++)
+            var slots = host.SlotsOf(e, out var n);
+            for (var i = 0; i < n; i++)
                 if (Shows(slots + i)) Lay(c->Cells, i, e, Pack->First[Pack->LineOf(slots + i) - 1] + slots[i].Tick);
         }
     }
@@ -773,8 +774,10 @@ internal unsafe struct KindBlocks
     [MethodImpl(Optimized)]
     int Starts<THost>(THost host, PackChunk* c, int entity, int* to) where THost : struct, IPackHost
     {
-        if (host.Phases && (Sides[entity >> 6].Fixed >> entity & 1) == 0) return PackKernels.Starts(Pack, host.SlotsOf(entity), host.CountOf(entity), to);
-        int n = 0, count = Math.Min(c->Columns, host.CountOf(entity)), at = entity & 63, shift = Pack->Shift;
+        var slots = host.SlotsOf(entity, out var count);
+        if (host.Phases && (Sides[entity >> 6].Fixed >> entity & 1) == 0) return PackKernels.Starts(Pack, slots, count, to);
+        count = Math.Min(c->Columns, count);
+        int n = 0, at = entity & 63, shift = Pack->Shift;
         if (Where != null && !Pack->Wide)
         {
             for (var cell = (ushort*)c->Cells + at; n < count; cell += c->Lanes) to[n++] = Where[*cell] + shift;

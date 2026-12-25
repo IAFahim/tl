@@ -193,8 +193,11 @@ public sealed unsafe class BlockHostTests
 
         public readonly struct Host(Chunks on) : IPackHost, IKindRows
         {
-            public Playback* SlotsOf(int row) => on.SlotsOf(on.Of[row]);
-            public int CountOf(int row) => on.Counts[on.Of[row]];
+            public Playback* SlotsOf(int row, out int count)
+            {
+                count = on.Counts[on.Of[row]];
+                return on.SlotsOf(on.Of[row]);
+            }
             public bool Speaks(int row, ulong kinds) => false;
             public bool Bounds(int row) => false;
             public MotionHistory HistoryOf(int row, int slot) => on.Histories[on.Of[row] * Each + slot];
@@ -202,7 +205,7 @@ public sealed unsafe class BlockHostTests
             public void SetHistory(int row, int slot, in MotionHistory history)
             {
                 on.Histories[on.Of[row] * Each + slot] = history;
-                ref var flags = ref SlotsOf(row)[slot].Flags;
+                ref var flags = ref SlotsOf(row, out _)[slot].Flags;
                 flags = history.Empty ? flags & ~HasSideState : flags | HasSideState;
             }
 

@@ -154,6 +154,12 @@ internal unsafe struct KindPack
         return (int)(lap >> 32) == (int)Clock ? (int)lap : Aim(Laps + line, lap);
     }
 
+    [MethodImpl(Optimized)]
+    internal readonly void Aim()
+    {
+        for (var v = Lines; v >= 0; v--) NowOf(v);
+    }
+
     readonly int Aim(PackLap* to, long lap)
     {
         var now = (int)lap + (int)Clock - (int)(lap >> 32);
@@ -219,12 +225,10 @@ internal unsafe struct KindPack
     internal void Return(long clock, bool back)
     {
         (Clock, _back, Shift) = (clock, back, -1);
-        for (var v = 0; v < (Mixed ? 2 : 1) * Timelines; v++)
+        for (var v = 0; v < Lines; v++)
         {
-            var t = v % Timelines;
-            if (Duration[t] == 0) continue;
-            var now = (int)(clock % Duration[t]);
-            Laps[v + 1] = new() { Now = now + (now >> 31 & Duration[t]), Time = (int)clock, Length = Duration[t], From = From(v, t) + (back ? Duration[t] : 0) };
+            int t = v % Timelines, length = Math.Max(1, Duration[t]), now = (int)(clock % length);
+            Laps[v + 1] = new() { Now = now + (now >> 31 & length), Time = (int)clock, Length = length, From = From(v, t) + (back ? length : 0) };
         }
     }
 
@@ -240,7 +244,7 @@ internal unsafe struct KindPack
         if (!follows) Shift = 0;
         _placed = Clock;
         Where[Empty] = Base + Ahead - Shift;
-        for (var v = 1; v <= (Mixed ? 2 : 1) * Timelines; v++)
+        for (var v = 1; v <= Lines; v++)
         {
             int cell = First[v - 1], length = Laps[v].Length, from = Laps[v].From;
             if (cell == 0) continue;
@@ -259,7 +263,9 @@ internal unsafe struct KindPack
 
     readonly int From(int v, int t) => Span[(v >= Timelines != _back ? Timelines : 0) + t];
 
-    internal readonly int Room => ((Mixed ? 2 : 1) * Timelines + 1) * sizeof(PackLap);
+    readonly int Lines => Mixed ? 2 * Timelines : Timelines;
+
+    internal readonly int Room => (Lines + 1) * sizeof(PackLap);
 
     internal void Start(void* room)
     {
