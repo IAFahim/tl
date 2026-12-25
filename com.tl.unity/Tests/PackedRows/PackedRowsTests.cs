@@ -1,6 +1,7 @@
 #pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using NUnit.Framework;
 using Tl;
@@ -295,6 +296,319 @@ namespace PackedRows
             using var held = entities.CreateEntityQuery(typeof(TimelineLibrary));
             var index = held.GetSingleton<TimelineLibrary>().Kinds;
             Assert.AreEqual(pull == 0f, index.Values[index.KindOf(PushKindKind.Id)].Data != null);
+        }
+    }
+
+    [TlState]
+    public partial struct Blend
+    {
+        public float Plain;
+        public float Peak;
+        public int Both;
+        public int Grouped;
+        public int Joined;
+        public float Own;
+        public float Chain;
+        public int Hits;
+        public int Idles;
+    }
+
+    [TlClip("PackedRows/Many")]
+    public struct ManyClip
+    {
+        public float Amount;
+        public int Count;
+    }
+
+    [TlKind]
+    public struct PlainKind
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float total, ref Blend to) => to.Plain = to.Plain * 0.5f + total;
+        public static void Idle(ref Blend to) { to.Plain = -1f; to.Idles++; }
+    }
+
+    [TlKind(Combine = KindCombine.Max)]
+    public struct PeakKind
+    {
+        public static void Combine(ref int total, in int next) => total = Math.Max(total, next);
+        public static void Apply(in int total, ref Blend to) => to.Peak = to.Peak * 0.5f + total;
+    }
+
+    [TlKind(Accepts = KindEntries.Both)]
+    public struct BothKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Blend to) => to.Both = to.Both * 3 + total;
+        public static void Idle(ref Blend to) => to.Both += 7;
+    }
+
+    [TlKind(Accepts = KindEntries.Both, Group = "PackedRowsGroup")]
+    public struct GroupedKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Blend to) => to.Grouped = to.Grouped * 5 + total;
+    }
+
+    [TlKind(Accepts = KindEntries.Both, Group = "PackedRowsGroup")]
+    public struct JoinedKind
+    {
+        public static void Combine(ref int total, in int next) => total = next;
+        public static void Apply(in int total, ref Blend to) => to.Joined = to.Joined * 7 + total;
+    }
+
+    [TlKind]
+    public struct OwnKind
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float total, ref Blend to) => to.Own += total;
+    }
+
+    [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
+    public struct ChainKind
+    {
+        public static void Apply(in float one, ref Blend to) => to.Chain = to.Chain * 0.25f + one;
+    }
+
+    [TlKind(Accepts = KindEntries.Pulses)]
+    public struct HitKind
+    {
+        public static void Combine(ref int total, in int next) => total += next;
+        public static void Apply(in int total, ref Blend to) => to.Hits += total;
+    }
+
+    public struct Started { public int At; }
+
+    public struct Running { public int At; }
+
+    public struct ManyTrack : ITlTrack<ManyClip>
+    {
+        [Feeds(typeof(PlainKind))] public static float Plain(in TlFrame<ManyClip> frame) => frame.Clip.Amount * frame.Progress;
+        [Feeds(typeof(PeakKind))] public static int Peak(in TlFrame<ManyClip> frame) => frame.Clip.Count * 3 - frame.WithinClip;
+        [Feeds(typeof(BothKind))] public static int Both(in TlFrame<ManyClip> frame) => frame.Clip.Count + frame.WithinClip;
+        [Pulse(typeof(BothKind), On = ClipEvent.Start)] public static int BothStart(in TlFrame<ManyClip> frame) => 1000 * frame.Clip.Count;
+        [Feeds(typeof(GroupedKind))] public static int Grouped(in TlFrame<ManyClip> frame) => frame.Clip.Count;
+        [Feeds(typeof(JoinedKind))] public static int Joined(in TlFrame<ManyClip> frame) => frame.Clip.Count + 1;
+        [Pulse(typeof(JoinedKind), On = ClipEvent.End)] public static int JoinedEnd(in TlFrame<ManyClip> frame) => 99;
+        [Feeds(typeof(OwnKind))] public static float Own(in TlFrame<ManyClip> frame, in Blend blend) => frame.Clip.Amount + blend.Peak * 0.125f;
+        [Pulse(typeof(ChainKind), On = ClipEvent.Start)] public static float Chain(in TlFrame<ManyClip> frame) => frame.Direction * frame.Clip.Amount;
+        [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static int Hit(in TlFrame<ManyClip> frame) => frame.Clip.Count;
+        [Pulse(typeof(HitKind), On = ClipEvent.End)] public static int HitEnd(in TlFrame<ManyClip> frame) => 100 * frame.Clip.Count;
+        public static void OnClipStart(in TlFrame<ManyClip> frame, ref Events<Started> starts) => starts.Raise(new Started { At = frame.Tick });
+        public static void OnClipEnd(in TlFrame<ManyClip> frame, ref Events<Started> starts) => starts.Raise(new Started { At = 1000 + frame.Tick + (frame.Has(FrameFlags.Interrupted) ? 5000 : 0) });
+        public static void ExecuteActive(in TlFrame<ManyClip> frame, ref Events<Running> runs) => runs.Raise(new Running { At = frame.Tick * 100 + frame.WithinClip });
+    }
+
+    [DisableAutoCreation]
+    public partial struct RandomKindSystem : ISystem
+    {
+        internal bool Dense;
+        EntityQuery _library;
+        global::Tl.Generated.TimelineJobs.Fused _jobs;
+
+        public void OnCreate(ref SystemState state)
+        {
+            _library = state.GetEntityQuery(typeof(TimelineLibrary), typeof(TimelineStep));
+            state.RequireForUpdate(_library);
+            _jobs.Create(ref state);
+        }
+
+        public void OnUpdate(ref SystemState state)
+        {
+            var library = _library.GetSingleton<TimelineLibrary>();
+            _jobs.DenseEnabled = Dense;
+            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, _library.GetSingleton<TimelineStep>().Forward, state.Dependency);
+        }
+    }
+
+    public unsafe class PackedRowsRandomTests
+    {
+        const int Timelines = 7;
+
+        static byte[] Raw<T>(T value) where T : unmanaged
+        {
+            var bytes = new byte[sizeof(T)];
+            fixed (byte* at = bytes) *(T*)at = value;
+            return bytes;
+        }
+
+        static byte[] Library(Random random)
+        {
+            var names = new List<string>();
+            for (var n = 0; n < Timelines; n++) names.Add("t" + n);
+            var manifest = LibraryBake.Manifest(names, new List<string>(), 60);
+            var kinds = LibraryBake.Kinds(new[] { typeof(PlainKind).Assembly });
+            var parts = new List<global::Tl.LibraryPart>();
+            for (var n = 0; n < Timelines; n++)
+            {
+                var duration = random.Next(3, 60);
+                var timeline = new TypedTimeline { Name = names[n], Duration = (uint)duration, Loops = random.Next(3) != 0 };
+                if (!timeline.Loops && random.Next(2) == 0) timeline.Hold = true;
+                else if (!timeline.Loops && random.Next(2) == 0) timeline.Next = names[random.Next(Timelines)];
+                for (var tracks = random.Next(1, 3); tracks > 0; tracks--)
+                {
+                    var track = new TypedTrack { Type = typeof(TlNoSettings<ManyClip>) };
+                    for (var at = random.Next(0, 4); at < duration;)
+                    {
+                        var end = Math.Min(duration, at + random.Next(1, 20));
+                        track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = (uint)at, End = (uint)end, Data = Raw(new ManyClip { Amount = random.Next(4) == 0 ? 0f : (float)random.NextDouble() * 3f, Count = random.Next(0, 5) }) });
+                        at = end + random.Next(0, 9);
+                    }
+                    if (track.Clips.Count != 0) timeline.Tracks.Add(track);
+                }
+                var tlb = LibraryBake.BakeTyped(timeline, manifest);
+                parts.Add(new global::Tl.LibraryPart { Name = names[n], Tlb = tlb, Kinds = LibraryBake.KindPayload(names[n], tlb, kinds) });
+            }
+            return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
+        }
+
+        sealed class Game : IDisposable
+        {
+            public readonly World World;
+            public EntityManager Entities => World.EntityManager;
+            public Entity[] Rows;
+            readonly TlLibrary _library;
+            readonly SystemHandle _tick, _apply;
+            EntityQuery _step;
+
+            public Game(byte[] library, int rows, bool dense)
+            {
+                World = new World(dense ? "Packed" : "Exact");
+                _library = TlLibrary.FromBytes(library);
+                _library.Publish(Entities);
+                _tick = World.CreateSystem<TimelineKindTickSystem>();
+                _apply = World.CreateSystem<RandomKindSystem>();
+                World.Unmanaged.GetUnsafeSystemRef<RandomKindSystem>(_apply).Dense = dense;
+                _step = Entities.CreateEntityQuery(typeof(TimelineStep));
+                Rows = new Entity[rows];
+                for (var e = 0; e < rows; e++) Rows[e] = Make(e);
+            }
+
+            public Entity Make(int e)
+            {
+                var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Blend) };
+                foreach (var set in new[] { PlainKindKind.Types, PeakKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, ChainKindKind.Types, HitKindKind.Types }) types.AddRange(set);
+                types.Add(typeof(TimelineEvent<Started>));
+                types.Add(typeof(TimelineEvent<Running>));
+                var row = Entities.CreateEntity(types.ToArray());
+                Entities.SetComponentEnabled<TimelinePlaying>(row, false);
+                PlainKindKind.Init(Entities, row);
+                PeakKindKind.Init(Entities, row);
+                BothKindKind.Init(Entities, row);
+                GroupedKindKind.Init(Entities, row);
+                JoinedKindKind.Init(Entities, row);
+                OwnKindKind.Init(Entities, row);
+                ChainKindKind.Init(Entities, row);
+                HitKindKind.Init(Entities, row);
+                return row;
+            }
+
+            public void Step(bool forward)
+            {
+                _step.SetSingleton(new TimelineStep { Forward = forward });
+                _tick.Update(World.Unmanaged);
+                _apply.Update(World.Unmanaged);
+                Entities.CompleteAllTrackedJobs();
+            }
+
+            public int Packed()
+            {
+                var packed = 0;
+                foreach (var row in Rows)
+                {
+                    var raw = Entities.GetBuffer<Playback>(row, true);
+                    if (raw.Length != 0 && DenseSlots.IsDense((global::Tl.Playback*)raw.GetUnsafeReadOnlyPtr(), raw.Length)) packed++;
+                }
+                return packed;
+            }
+
+            public string Text(int e)
+            {
+                var text = new StringBuilder();
+                var b = Entities.GetComponentData<Blend>(Rows[e]);
+                text.Append(BitConverter.SingleToInt32Bits(b.Plain)).Append(' ').Append(BitConverter.SingleToInt32Bits(b.Peak)).Append(' ').Append(b.Both).Append(' ').Append(b.Grouped).Append(' ').Append(b.Joined).Append(' ')
+                    .Append(BitConverter.SingleToInt32Bits(b.Own)).Append(' ').Append(BitConverter.SingleToInt32Bits(b.Chain)).Append(' ').Append(b.Hits).Append(' ').Append(b.Idles).Append(" starts");
+                foreach (var s in Entities.GetBuffer<TimelineEvent<Started>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
+                text.Append(" runs");
+                foreach (var s in Entities.GetBuffer<TimelineEvent<Running>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
+                var slots = stackalloc global::Tl.Playback[64];
+                var count = TimelineTicks.Read(Entities, Rows[e], slots, 64);
+                text.Append(" slots");
+                for (var i = 0; i < count; i++) text.Append(' ').Append(slots[i].Timeline).Append('@').Append(slots[i].Tick).Append(':').Append(slots[i].Flags).Append('x').Append(slots[i].Rate).Append('+').Append(slots[i].Phase);
+                return text.ToString();
+            }
+
+            public void Dispose()
+            {
+                World.Dispose();
+                _library.Dispose();
+            }
+        }
+
+        static TimelineRequest Ask(Random random)
+        {
+            var timeline = (ushort)random.Next(1, Timelines + 1);
+            return random.Next(12) switch
+            {
+                0 or 1 or 2 or 3 => TimelineRequest.Start(-1, timeline, (ushort)random.Next(0, 4)),
+                4 or 5 => TimelineRequest.Stop(-1, timeline),
+                6 => TimelineRequest.Pause(-1, timeline),
+                7 => TimelineRequest.Resume(-1, timeline),
+                8 => TimelineRequest.Seek(-1, timeline, (ushort)random.Next(0, 60)),
+                9 => TimelineRequest.Reverse(-1, timeline, random.Next(2) == 0),
+                10 => TimelineRequest.SetSpeed(-1, timeline, (ushort)(random.Next(4) switch { 0 => 8, 1 => 32, _ => 16 })),
+                _ => random.Next(6) == 0 ? TimelineRequest.StopAll(-1) : TimelineRequest.Start(-1, timeline),
+            };
+        }
+
+        [Test]
+        public void RandomGamesEndTheSameWithPackedAndExactRows([Range(1, 12)] int seed)
+        {
+            var random = new Random(seed);
+            var bytes = Library(random);
+            var rows = random.Next(2) == 0 ? random.Next(1, 12) : random.Next(60, 180);
+            using var dense = new Game(bytes, rows, true);
+            using var exact = new Game(bytes, rows, false);
+            var forward = true;
+            long packed = 0;
+            for (var step = 0; step < 400; step++)
+            {
+                var busy = step < 5 || step % 60 < 12;
+                for (var asks = busy ? random.Next(0, rows / 4 + 2) : random.Next(8) == 0 ? 1 : 0; asks > 0; asks--)
+                {
+                    var e = random.Next(rows);
+                    var ask = Ask(random);
+                    dense.Entities.GetBuffer<TimelineRequest>(dense.Rows[e]).Add(ask);
+                    exact.Entities.GetBuffer<TimelineRequest>(exact.Rows[e]).Add(ask);
+                }
+                if (random.Next(40) == 0)
+                {
+                    var e = random.Next(rows);
+                    var on = random.Next(2) == 0;
+                    foreach (var game in new[] { dense, exact })
+                    {
+                        game.Entities.SetComponentEnabled<PlainKindEnabled>(game.Rows[e], on);
+                        game.Entities.SetComponentEnabled<HitKindEnabled>(game.Rows[e], on);
+                        game.Entities.SetComponentEnabled<BothKindEnabled>(game.Rows[e], on);
+                    }
+                }
+                if (random.Next(90) == 0)
+                {
+                    var e = random.Next(rows);
+                    foreach (var game in new[] { dense, exact })
+                    {
+                        game.Entities.DestroyEntity(game.Rows[e]);
+                        game.Rows[e] = game.Make(e);
+                    }
+                }
+                if (random.Next(50) == 0) forward = !forward;
+                dense.Step(forward);
+                exact.Step(forward);
+                if (step < 20) Thread.Sleep(2);
+                packed += dense.Packed();
+                for (var e = 0; e < rows; e++) Assert.AreEqual(exact.Text(e), dense.Text(e), "seed " + seed + " step " + step + " row " + e + (forward ? " forward" : " backward"));
+            }
+            Assert.Greater(packed, 0, "seed " + seed + " packed no row");
         }
     }
 }
