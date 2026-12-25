@@ -130,7 +130,7 @@ namespace Unity.Jobs
     {
         internal ulong jobGroup;
         internal int version;
-        public readonly bool IsCompleted => true;
+        public readonly bool IsCompleted => version != 2 || (StandIn.Threads.Next() & 1) == 0;
         public readonly void Complete() { }
         public static void ScheduleBatchedJobs() { }
         public static void CompleteAll(ref JobHandle a, ref JobHandle b) { }
@@ -151,6 +151,7 @@ namespace Unity.Jobs
         public static bool operator !=(JobHandle a, JobHandle b) => a.jobGroup != b.jobGroup;
         static ulong next;
         internal static JobHandle Done() => new JobHandle { jobGroup = ++next, version = 1 };
+        internal static JobHandle Open() => new JobHandle { jobGroup = ++next, version = StandIn.Threads.Shuffled ? 2 : 1 };
     }
 
     public static class IJobExtensions
@@ -181,6 +182,7 @@ namespace Unity.Jobs
     {
         public static JobHandle Schedule<T>(this T job, int length, int batch, JobHandle dependsOn = default) where T : struct, IJobParallelFor { Run(job, length); return JobHandle.Done(); }
         public static JobHandle ScheduleByRef<T>(this ref T job, int length, int batch, JobHandle dependsOn = default) where T : struct, IJobParallelFor { Run(job, length); return JobHandle.Done(); }
+        public static void RunByRef<T>(this ref T job, int length) where T : struct, IJobParallelFor => Run(job, length);
         public static void Run<T>(this T job, int length) where T : struct, IJobParallelFor
         {
             StandIn.ThreadIndexOf<T>.Prepare(ref job, StandIn.Threads.Index);

@@ -300,6 +300,7 @@ namespace KindPure
             }
             _step = Entities.CreateEntityQuery(typeof(TimelineStep));
             _published = Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            if (Environment.GetEnvironmentVariable("TL_KINDS_ALWAYS_ON_WORKERS") == "1") AlwaysOnWorkers();
             TickHandle = World.CreateSystem<TimelineKindTickSystem>();
             if (spanWalk)
             {
@@ -352,6 +353,23 @@ namespace KindPure
             Entities.SetComponentData(entity, new Vitals_HealthData { Value = new Health { Value = 1_000_000 } });
             return entity;
         }
+
+        KindWork* Work => _published.GetSingleton<TimelineLibrary>().Kinds.Work;
+
+        public bool StepsOnThisThread => Work->Here;
+
+        public void AlwaysOnWorkers() => Work->AlwaysOnWorkers = true;
+
+#if ENABLE_UNITY_COLLECTIONS_CHECKS && !TL_STANDIN
+        public int SafetyRecordsOfPlaybacks()
+        {
+            var handle = Entities.GetBufferTypeHandle<Playback>(true);
+            var field = handle.GetType().GetField("m_Safety0", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            return AtomicSafetyHandle.GetReaderArray((AtomicSafetyHandle)field.GetValue(handle), 0, IntPtr.Zero);
+        }
+#endif
+
+        public void WaitFor(global::Unity.Jobs.JobHandle job) => Entities.GetComponentData<TimelineKindTick>(TickHandle).AddPulseWriter(job);
 
         public void Start(int row, ushort timeline, ushort at)
         {

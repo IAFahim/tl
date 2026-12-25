@@ -720,8 +720,8 @@ namespace Tl.Gen.Unity
             if (group.Apart) W(writer, "var " + local + "Finish = new " + name + "_Finish { Index = index };");
             for (var i = 0; i < group.Kinds.Count; i++)
                 W(writer, system(group.Kinds[i].system) + "PulsesOf_" + group.Kinds[i].kind + "(ref index, __order" + contexts + ", out " + local + ".Pulse" + i + ", out " + local + (group.Apart ? "Finish" : "") + ".Finish" + i + ");");
-            W(writer, "if (" + string.Join(" || ", group.Kinds.Select((_, i) => local + ".Pulse" + i + ".Kind >= 0")) + ") dependsOn = " + local + ".Schedule(index.ThreadCount, 1, dependsOn);");
-            if (group.Apart) W(writer, "if (" + local + ".Pulse0.Kind >= 0) dependsOn = " + local + "Finish.Schedule(dependsOn);");
+            W(writer, "if (" + string.Join(" || ", group.Kinds.Select((_, i) => local + ".Pulse" + i + ".Kind >= 0")) + ") dependsOn = global::Tl.Unity.KindStep.ScheduleThreads(ref " + local + ", in index, dependsOn);");
+            if (group.Apart) W(writer, "if (" + local + ".Pulse0.Kind >= 0) dependsOn = global::Tl.Unity.KindStep.ScheduleOne(ref " + local + "Finish, in index, dependsOn);");
         }
 
         static void EmitPulses(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
@@ -1124,7 +1124,7 @@ namespace Tl.Gen.Unity
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
             W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
-            W(writer, "return Pulses(ref state, ref index" + contextArgs + ", " + (away ? "Away(in job.Pack, ref index, " : "") + "job.ScheduleParallel(_query, dependsOn)" + (away ? ")" : "") + ");");
+            W(writer, "return Pulses(ref state, ref index" + contextArgs + ", " + (away ? "Away(in job.Pack, ref index, " : "") + "global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn)" + (away ? ")" : "") + ");");
             W(writer, "}");
             if (packs)
             {

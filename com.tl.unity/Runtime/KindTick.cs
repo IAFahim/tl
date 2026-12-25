@@ -176,6 +176,7 @@ namespace Tl.Unity
                 for (var t = 0; t < Index.ThreadCount; t++)
                     Index.WorkerCache[t].Flags = 0;
             if (Index.TickOrderVersion != null) *Index.TickOrderVersion = OrderVersion;
+            if (Index.Work != null) Index.Work->Playbacks = 0;
             if (Index.PrevSampledCount != null && Index.SampledCount != null)
             {
                 *Index.PrevSampledCount = *Index.SampledCount;
@@ -346,7 +347,7 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;
         public NativeQueue<Entity>.ParallelWriter Resets;
         public bool TrackResets;
-        internal bool Handovers, Turning;
+        internal bool Handovers, Turning, Few;
 
         readonly long ClockTo => Turning ? DenseFrom : DenseFrom + StepDir;
 
@@ -435,6 +436,12 @@ namespace Tl.Unity
             tables.Handovers = Handovers;
             var paramChunk = Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle);
             var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
+            if (Few)
+            {
+                var visited = 0;
+                for (var row = 0; row < count; row++) visited += playbacks[row].Length;
+                System.Threading.Interlocked.Add(ref Index.Work->Playbacks, visited);
+            }
             var hasDenseChunk = Space != null && clocks == null && chunk.HasChunkComponent(ref DenseChunkHandle);
             var enableMasks = stackalloc v128[Index.KindCount];
             var ctx = new KindCursor

@@ -764,7 +764,7 @@ return jobs;
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
 var job = Prepare(ref state, in view, ref index, forward, Anchors, Bonus, dependsOn);
-return Pulses(ref state, ref index, Anchors, Bonus, job.ScheduleParallel(_query, dependsOn));
+return Pulses(ref state, ref index, Anchors, Bonus, global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn));
 }
 public MovementChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {

@@ -611,8 +611,8 @@ namespace Unity.Entities
     {
         public static JobHandle Schedule<T>(this T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { Go(ref job, query, false); return JobHandle.Done(); }
         public static JobHandle ScheduleByRef<T>(this ref T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { var copy = job; Go(ref copy, query, false); return JobHandle.Done(); }
-        public static JobHandle ScheduleParallel<T>(this T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { Go(ref job, query, true); return JobHandle.Done(); }
-        public static JobHandle ScheduleParallelByRef<T>(this ref T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { var copy = job; Go(ref copy, query, true); return JobHandle.Done(); }
+        public static JobHandle ScheduleParallel<T>(this T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { Go(ref job, query, true); return JobHandle.Open(); }
+        public static JobHandle ScheduleParallelByRef<T>(this ref T job, EntityQuery query, JobHandle dependsOn) where T : struct, IJobChunk { var copy = job; Go(ref copy, query, true); return JobHandle.Open(); }
         public static void Run<T>(this T job, EntityQuery query) where T : struct, IJobChunk => Go(ref job, query, false);
         public static void RunByRef<T>(this ref T job, EntityQuery query) where T : struct, IJobChunk => Go(ref job, query, false);
         public static void RunWithoutJobs<T>(this T job, EntityQuery query) where T : struct, IJobChunk => Go(ref job, query, false);

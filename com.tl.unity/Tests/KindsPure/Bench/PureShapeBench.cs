@@ -226,9 +226,10 @@ namespace KindPure
             return game;
         }
 
-        public static ulong Play(byte[] library, int rows, int active, int steps, out bool precombined)
+        public static ulong Play(byte[] library, int rows, int active, int steps, out bool precombined, bool alwaysOnWorkers = false)
         {
             using var game = World(library, rows, active);
+            if (alwaysOnWorkers) game.AlwaysOnWorkers();
             for (var i = 0; i < steps; i++) game.Step();
             precombined = game.Precombined("KindPure.Locomotion") && game.Precombined("KindPure.Lift");
             return game.Hash();
