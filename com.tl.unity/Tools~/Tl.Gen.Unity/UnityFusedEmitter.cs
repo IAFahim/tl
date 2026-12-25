@@ -129,7 +129,7 @@ namespace Tl.Gen.Unity
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
             W(writer, "{");
             for (var s = 0; s < systems.Count; s++)
-                W(writer, "if ((Skip >> " + s + " & 1) == 0) _system" + s + ".Tables(index, dependsOn);");
+                W(writer, "if ((Skip >> " + s + " & 1) == 0) _system" + s + ".Tables(ref index, dependsOn);");
             W(writer, "Register(in index);");
             foreach (var group in groups)
             {
@@ -137,10 +137,10 @@ namespace Tl.Gen.Unity
                 {
                     W(writer, "if ((Skip & " + ((1ul << group.Count) - 1 << group[0]) + "ul) == 0)");
                     W(writer, "{");
-                    W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, view, index, forward, dependsOn)")) + " };");
+                    W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, in view, ref index, forward, dependsOn)")) + " };");
                     W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
                     foreach (var s in group)
-                        if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, index, dependsOn);");
+                        if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, ref index, dependsOn);");
                     var pulses = pulsesOf(group);
                     if (pulses.Count != 0) W(writer, "var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();");
                     for (var g = 0; g < pulses.Count; g++)

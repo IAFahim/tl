@@ -381,12 +381,12 @@ namespace Tl.Gen.Unity
             W(writer, "}");
             foreach (var k in pulseFast)
             {
-                EmitPulseJob(writer, model, shape, kinds[k], k);
-                EmitFinishJob(writer, model, shape, kinds[k], k);
+                EmitPulses(writer, model, shape, kinds[k], k);
+                EmitFinish(writer, model, shape, kinds[k], k);
             }
             var pulseGroups = PulseGroups(new[] { new PulseSystem { Model = model, Shape = shape, Kinds = kinds } });
             for (var g = 0; g < pulseGroups.Count; g++)
-                if (!pulseGroups[g].Apart) EmitPulsesJob(writer, model.SystemTypeName + "PulsesJob_" + g, pulseGroups[g], _ => model.SystemTypeName);
+                EmitPulsesJob(writer, model.SystemTypeName + "PulsesJob_" + g, pulseGroups[g], _ => model.SystemTypeName);
             EmitEntry(writer, model, shape, events, kinds, values, fusedKinds, pulseFast, pulseGroups, packs);
             W(writer, "}");
             return writer.ToString().Replace("\r\n", "\n");
@@ -673,35 +673,57 @@ namespace Tl.Gen.Unity
 
         static void EmitPulsesJob(StringBuilder writer, string name, PulseGroup group, Func<int, string> system)
         {
-            W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
+            const string index = "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;";
+            const string burst = "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]";
+            if (group.Apart)
+            {
+                var one = system(group.Kinds[0].system);
+                W(writer, burst);
+                W(writer, "public unsafe struct " + name + " : IJobParallelFor");
+                W(writer, "{");
+                W(writer, index);
+                W(writer, "public " + one + "Pulses_" + group.Kinds[0].kind + " Pulse0;");
+                W(writer, "public void Execute(int threadIndex) => Pulse0.Execute(ref Index, threadIndex);");
+                W(writer, "}");
+                W(writer, burst);
+                W(writer, "public unsafe struct " + name + "_Finish : IJob");
+                W(writer, "{");
+                W(writer, index);
+                W(writer, "public " + one + "Finish_" + group.Kinds[0].kind + " Finish0;");
+                W(writer, "public void Execute() => Finish0.Execute(ref Index);");
+                W(writer, "}");
+                return;
+            }
+            W(writer, burst);
             W(writer, "public unsafe struct " + name + " : IJobParallelFor");
             W(writer, "{");
-            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public int* Done;");
-            W(writer, "public int Threads;");
+            W(writer, index);
             for (var i = 0; i < group.Kinds.Count; i++)
             {
-                W(writer, "public " + system(group.Kinds[i].system) + "PulseJob_" + group.Kinds[i].kind + " Pulse" + i + ";");
-                W(writer, "public " + system(group.Kinds[i].system) + "FinishJob_" + group.Kinds[i].kind + " Finish" + i + ";");
+                W(writer, "public " + system(group.Kinds[i].system) + "Pulses_" + group.Kinds[i].kind + " Pulse" + i + ";");
+                W(writer, "public " + system(group.Kinds[i].system) + "Finish_" + group.Kinds[i].kind + " Finish" + i + ";");
             }
             W(writer, "public void Execute(int threadIndex)");
             W(writer, "{");
-            for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Pulse" + i + ".Execute(threadIndex);");
-            W(writer, "if (global::System.Threading.Interlocked.Increment(ref *Done) != Threads) return;");
-            W(writer, "*Done = 0;");
-            for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Finish" + i + ".Execute();");
+            for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Pulse" + i + ".Execute(ref Index, threadIndex);");
+            W(writer, "if (global::System.Threading.Interlocked.Increment(ref *Index.PulsesDone) != Index.ThreadCount) return;");
+            W(writer, "*Index.PulsesDone = 0;");
+            for (var i = 0; i < group.Kinds.Count; i++) W(writer, "Finish" + i + ".Execute(ref Index);");
             W(writer, "}");
             W(writer, "}");
         }
 
-        static void EmitPulsesSchedule(StringBuilder writer, string name, string local, PulseGroup group, Func<int, string> system)
+        static void EmitPulsesSchedule(StringBuilder writer, string name, string local, PulseGroup group, Func<int, string> system, string contexts = "")
         {
-            W(writer, "var " + local + " = new " + name + " { Done = index.PulsesDone, Threads = index.ThreadCount };");
+            W(writer, "var " + local + " = new " + name + " { Index = index };");
+            if (group.Apart) W(writer, "var " + local + "Finish = new " + name + "_Finish { Index = index };");
             for (var i = 0; i < group.Kinds.Count; i++)
-                W(writer, system(group.Kinds[i].system) + "PulsesOf_" + group.Kinds[i].kind + "(in index, __order, out " + local + ".Pulse" + i + ", out " + local + ".Finish" + i + ");");
+                W(writer, system(group.Kinds[i].system) + "PulsesOf_" + group.Kinds[i].kind + "(ref index, __order" + contexts + ", out " + local + ".Pulse" + i + ", out " + local + (group.Apart ? "Finish" : "") + ".Finish" + i + ");");
             W(writer, "if (" + string.Join(" || ", group.Kinds.Select((_, i) => local + ".Pulse" + i + ".Kind >= 0")) + ") dependsOn = " + local + ".Schedule(index.ThreadCount, 1, dependsOn);");
+            if (group.Apart) W(writer, "if (" + local + ".Pulse0.Kind >= 0) dependsOn = " + local + "Finish.Schedule(dependsOn);");
         }
 
-        static void EmitPulseJob(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
+        static void EmitPulses(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
         {
             var kind = info.Decl;
             var value = kind.ValueTypeName;
@@ -709,10 +731,8 @@ namespace Tl.Gen.Unity
             var applyCtxs = ApplyContextIndices(shape, kind.ApplyParams);
             var applyArgs = CallArgs(shape, kind.ApplyParams, "", "__row", "");
             var tail = applyArgs.Length == 0 ? "" : ", " + applyArgs;
-            W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
-            W(writer, "public unsafe struct " + model.SystemTypeName + "PulseJob_" + ordinal + " : IJobParallelFor");
+            W(writer, "public unsafe struct " + model.SystemTypeName + "Pulses_" + ordinal);
             W(writer, "{");
-            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;");
             W(writer, "public int Kind;");
             W(writer, "public int OrderVersion;");
             W(writer, "[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<" + info.Enabled + "> EnabledHandle;");
@@ -726,7 +746,7 @@ namespace Tl.Gen.Unity
                 var ctx = shape.Contexts[xi];
                 W(writer, "public " + ctx.TypeName + " " + ctx.Name + ";");
             }
-            W(writer, "public void Execute(int threadIndex)");
+            W(writer, "public void Execute(ref global::Tl.Unity.KindIndex Index, int threadIndex)");
             W(writer, "{");
             W(writer, "if (Kind < 0 || Index.TickFastPulses == null || (*Index.TickFastPulses >> Kind & 1) == 0) return;");
             W(writer, "if (Index.TickOrderVersion == null || *Index.TickOrderVersion != OrderVersion) return;");
@@ -811,7 +831,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitFinishJob(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
+        static void EmitFinish(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal)
         {
             var kind = info.Decl;
             var value = kind.ValueTypeName;
@@ -819,10 +839,8 @@ namespace Tl.Gen.Unity
             var applyCtxs = ApplyContextIndices(shape, kind.ApplyParams);
             var applyArgs = CallArgs(shape, kind.ApplyParams, "", "__row", "");
             var tail = applyArgs.Length == 0 ? "" : ", " + applyArgs;
-            W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
-            W(writer, "public unsafe struct " + model.SystemTypeName + "FinishJob_" + ordinal + " : IJob");
+            W(writer, "public unsafe struct " + model.SystemTypeName + "Finish_" + ordinal);
             W(writer, "{");
-            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;");
             W(writer, "public int Kind;");
             W(writer, "public int OrderVersion;");
             W(writer, "[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public EntityStorageInfoLookup Storage;");
@@ -840,7 +858,7 @@ namespace Tl.Gen.Unity
                 var ctx = shape.Contexts[xi];
                 W(writer, "public " + ctx.TypeName + " " + ctx.Name + ";");
             }
-            W(writer, "public void Execute()");
+            W(writer, "public void Execute(ref global::Tl.Unity.KindIndex Index)");
             W(writer, "{");
             W(writer, "if (Kind < 0 || Index.HeldBufferKinds == null) return;");
             W(writer, "var fast = Index.TickFastPulses != null && (*Index.TickFastPulses >> Kind & 1) != 0;");
@@ -1104,20 +1122,20 @@ namespace Tl.Gen.Unity
             }
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
-            W(writer, "var job = Prepare(ref state, view, index, forward" + contextArgs + ", dependsOn);");
-            W(writer, "return Pulses(ref state, index" + contextArgs + ", " + (away ? "Away(in job.Pack, index, " : "") + "job.ScheduleParallel(_query, dependsOn)" + (away ? ")" : "") + ");");
+            W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
+            W(writer, "return Pulses(ref state, ref index" + contextArgs + ", " + (away ? "Away(in job.Pack, ref index, " : "") + "job.ScheduleParallel(_query, dependsOn)" + (away ? ")" : "") + ");");
             W(writer, "}");
             if (packs)
             {
-                if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
-                W(writer, "public void Tables(global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
+                if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
+                W(writer, "public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)");
                 W(writer, "{");
                 for (var k = 0; k < kinds.Count; k++)
                     W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
                 EmitTables(writer, name, kinds, values);
                 W(writer, "}");
             }
-            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
+            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
             foreach (var handle in handles)
                 W(writer, "_" + handle.field + ".Update(ref state);");
@@ -1125,7 +1143,7 @@ namespace Tl.Gen.Unity
                 W(writer, "_Storage.Update(ref state);");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-            if (packs) W(writer, "Tables(index, dependsOn);");
+            if (packs) W(writer, "Tables(ref index, dependsOn);");
             else EmitTables(writer, name, kinds, values);
             W(writer, "var job = new " + name + "ChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)");
             for (var k = 0; k < kinds.Count; k++)
@@ -1148,7 +1166,7 @@ namespace Tl.Gen.Unity
             foreach (var k in pulseFast)
             {
                 var info = kinds[k];
-                var both = new List<string> { "Index = index", "Kind = index.KindOf(" + KindId(info.Key) + ")", "OrderVersion = __order", "EnabledHandle = _" + info.Name + "EnabledHandle" };
+                var both = new List<string> { "Kind = index.KindOf(" + KindId(info.Key) + ")", "OrderVersion = __order", "EnabledHandle = _" + info.Name + "EnabledHandle" };
                 foreach (var ci in ApplyColumnIndices(shape, info.Decl.ApplyParams))
                 {
                     var col = shape.Columns[ci];
@@ -1157,23 +1175,17 @@ namespace Tl.Gen.Unity
                 }
                 foreach (var xi in ApplyContextIndices(shape, info.Decl.ApplyParams))
                     both.Add(shape.Contexts[xi].Name + " = " + shape.Contexts[xi].Name);
-                W(writer, "internal void PulsesOf_" + k + "(in global::Tl.Unity.KindIndex index, int __order" + contextParams + ", out " + name + "PulseJob_" + k + " __pulse, out " + name + "FinishJob_" + k + " __finish)");
+                W(writer, "internal void PulsesOf_" + k + "(ref global::Tl.Unity.KindIndex index, int __order" + contextParams + ", out " + name + "Pulses_" + k + " __pulse, out " + name + "Finish_" + k + " __finish)");
                 W(writer, "{");
-                W(writer, "__pulse = new " + name + "PulseJob_" + k + " { " + string.Join(", ", both) + " };");
-                W(writer, "__finish = new " + name + "FinishJob_" + k + " { " + string.Join(", ", both) + ", Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _" + info.Name + "EntryHandle, ActiveHandle = _" + info.Name + "ActiveHandle };");
+                W(writer, "__pulse = new " + name + "Pulses_" + k + " { " + string.Join(", ", both) + " };");
+                W(writer, "__finish = new " + name + "Finish_" + k + " { " + string.Join(", ", both) + ", Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _" + info.Name + "EntryHandle, ActiveHandle = _" + info.Name + "ActiveHandle };");
                 W(writer, "}");
             }
-            W(writer, "public unsafe JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index" + contextParams + ", JobHandle dependsOn)");
+            W(writer, "public JobHandle Pulses(ref SystemState state, ref global::Tl.Unity.KindIndex index" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
             if (pulseGroups.Count != 0) W(writer, "var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();");
             for (var g = 0; g < pulseGroups.Count; g++)
-                if (!pulseGroups[g].Apart) EmitPulsesSchedule(writer, name + "PulsesJob_" + g, "__pulses" + g, pulseGroups[g], static _ => "");
-                else
-                {
-                    var k = pulseGroups[g].Kinds[0].kind;
-                    W(writer, "PulsesOf_" + k + "(in index, __order" + contextArgs + ", out var __pulse" + g + ", out var __finish" + g + ");");
-                    W(writer, "if (__pulse" + g + ".Kind >= 0) dependsOn = __finish" + g + ".Schedule(__pulse" + g + ".Schedule(index.ThreadCount, 1, dependsOn));");
-                }
+                EmitPulsesSchedule(writer, name + "PulsesJob_" + g, "__pulses" + g, pulseGroups[g], static _ => "", contextArgs.ToString());
             W(writer, "return dependsOn;");
             W(writer, "}");
             W(writer, "}");
