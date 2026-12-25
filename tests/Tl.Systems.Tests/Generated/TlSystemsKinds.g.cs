@@ -184,7 +184,6 @@ var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
-if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_0); __ks.List<float, KindSpans_0>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
 var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = false; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 for (var __kw = __firstWord; __kw < __endWord; __kw++)
@@ -387,7 +386,6 @@ var __pl = __ks.Playing;
 var __whole = __ks.RowsAreEntities(__kid);
 var __lst = __ks.ListedOf(__kid);
 var __kfill = new KindFill { Store = __ks }; var __kv = __ks.SpanValues(__kid, __me, ref __kfill);
-if (__kv != null && __kv->Mixed) { var __lf = default(KindSpans_0); __ks.List<float, KindSpans_0>(__kid, __me, false, ref __lf); }
 if (!__ks.HasLanes(__kid)) Lanes_0(__ks, __kid);
 var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = sizeof(TCrossing) > 1 && __ks.HasCues(__kid); var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);
 var __ph = players.Params.Header; var __fed = __ks.FedByParams(__kid);

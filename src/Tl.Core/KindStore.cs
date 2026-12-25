@@ -264,7 +264,11 @@ public sealed unsafe partial class KindStore : IDisposable
             data = null;
             _valuesEpoch++;
         }
-        finally { Free4(row, data); }
+        finally
+        {
+            for (var k = 0; data != null && k < 64; k++) views[k].Parts.Free();
+            Free4(row, data);
+        }
     }
 
     public long SpanValueBytes(int kind) => (uint)kind < (uint)_kindCount && _values[kind].Data != null ? _values[kind].Bytes : 0;

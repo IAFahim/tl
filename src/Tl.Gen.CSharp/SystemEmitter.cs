@@ -468,7 +468,7 @@ internal sealed partial class SystemEmitter
         var lists = Lists(kind);
         if (lists)
         {
-            if (kind.Listed || kind.Ordered && values) W($"{(kind.Listed ? "" : "if (__kv != null && __kv->Mixed) ")}{{ var __lf = default({(kind.Listed ? "KindParts" : "KindSpans")}_{index}); __ks.List<{value}, {(kind.Listed ? "KindParts" : "KindSpans")}_{index}>(__kid, __me, false, ref __lf); }}");
+            if (kind.Listed) W($"{{ var __lf = default(KindParts_{index}); __ks.List<{value}, KindParts_{index}>(__kid, __me, false, ref __lf); }}");
             if (kind.ListedPulses) W($"var __lp = new KindPulses_{index}{(feeders.Any(static f => f.feeder.Trigger == FeederTrigger.Marker) ? " { world = world, __ks = __ks }" : "()")}; __ks.List<{value}, KindPulses_{index}>(__kid, __me, true, ref __lp);");
             W($"if (!__ks.HasLanes(__kid)) Lanes_{index}(__ks, __kid);");
             W($"var __ls = sizeof(TCrossing) > 1 && __ks.HasLists(__kid); var __hc = {(bound && !spanless ? "sizeof(TCrossing) > 1 && __ks.HasCues(__kid)" : "false")}; var __need = __ls || __hc ? __ks.PackLanes(1ul << __kid) : 0; var __room = stackalloc byte[__ls || __hc ? __ks.PackRecord + 64 : 64]; __room += -(long)__room & 63; var __pa = __ks.PackedOf(-1);");
