@@ -133,7 +133,7 @@ public static class BuildPure
     }
 }
 CS
-  "$unity" -batchmode -nographics -quit -projectPath "$probe" -executeMethod BuildPure.Build -logFile "$probe.build.log" \
+  timeout 1200 "$unity" -batchmode -nographics -quit -projectPath "$probe" -executeMethod BuildPure.Build -logFile "$probe.build.log" \
     || { grep -E 'error CS|error:|Exception|PURE|Error building|BuildFailed' "$probe.build.log" | sort -u | head -40 >&2; tail -60 "$probe.build.log" >&2; return 1; }
   grep -h '^PURE' "$probe.build.log" | sort -u
 }
@@ -150,7 +150,7 @@ for arm in $arms; do
     cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
   fi
   if [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
-  echo "ready: $arm"
+  echo "ready: $arm after $SECONDS s"
 done
 bench="$out/bench.log"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
@@ -161,7 +161,7 @@ for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
         flag="$mode"; [ "$mode" = cell ] && flag=""
         shape="-pureRows ${TL_COMPARE_ROWS:-1000,10000} -pureActive ${TL_COMPARE_ACTIVE:-4,14,40,100} -pureWarmup 80 -pureMeasure 128 -pureRuns 3"
         if [ "$player" = 1 ]; then
-          "$out/player-$arm/Player/Pure.x86_64" -batchmode -nographics -job-worker-count "$n" $flag -pureLibrary "$out/player-$arm/pure.tlib" -pureLog "$bench" $shape -logFile "$out/play-$arm-$run-$n$mode.log" \
+          timeout 600 "$out/player-$arm/Player/Pure.x86_64" -batchmode -nographics -job-worker-count "$n" $flag -pureLibrary "$out/player-$arm/pure.tlib" -pureLog "$bench" $shape -logFile "$out/play-$arm-$run-$n$mode.log" \
             || { echo "player $arm run $run workers $n failed" >&2; tail -60 "$out/play-$arm-$run-$n$mode.log" >&2; exit 1; }
           cat "$bench"
           continue
