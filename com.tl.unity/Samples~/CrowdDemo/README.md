@@ -41,9 +41,10 @@ per tick. Start offsets come from the grid position, not a random generator, so 
 `TL-BENCH crowd entities=<n> ns/entity=<x> warmB=0 ...` and writes `Logs/CrowdBench.txt`. It fails unless the dancer count is exact, every
 dancer plays and the warm allocation is 0 B. There is no limit on ns/entity, because a busy machine would fail it.
 
-Measured in CI ([run 51358007356](https://github.com/IAFahim/tl.unity/actions/runs/51358007356), Linux, Unity 7000.0.0b2 editor, tl.unity
-`06a87de`, 23 December 2026): 10,000 dancers 103.1 ns/entity, 100,000 dancers 89.3 ns/entity, 0 B. A dancer feeds three kinds from three
-tracks every tick. The demo uses the system that Tl generates, so its rows are not packed.
+Measured in CI ([run 51841722027](https://github.com/IAFahim/tl.unity/actions/runs/51841722027), Linux, Unity 7000.0.0b2 editor, tl.unity
+`2ca494e`, 25 December 2026): 10,000 dancers 53.4 ns/entity, 100,000 dancers 43.9 ns/entity, 0 B. A dancer feeds three kinds from three
+tracks every tick. The demo uses the system that Tl generates, which packs its rows. Two days earlier, on another engine and without
+packing ([run 51358007356](https://github.com/IAFahim/tl.unity/actions/runs/51358007356), `06a87de`): 103.1 and 89.3 ns/entity.
 
 Not covered: these dancers' `DancePose` compared with .NET. The crowd scene that .NET and Unity do compare by state hash is
 [`demos/crowd`](https://github.com/IAFahim/tl/tree/main/demos/crowd) in tl.

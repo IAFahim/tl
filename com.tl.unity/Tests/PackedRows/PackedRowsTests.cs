@@ -361,11 +361,28 @@ namespace PackedRows
         public static void Apply(in float total, ref Blend to) => to.Own += total;
     }
 
+    [TlClip("PackedRows/Ring")]
+    public struct RingClip
+    {
+        public int Count;
+    }
+
+    public struct Blow
+    {
+        public int Count;
+        public int Weight;
+    }
+
     [TlKind(Accepts = KindEntries.Pulses)]
     public struct HitKind
     {
-        public static void Combine(ref int total, in int next) => total += next;
-        public static void Apply(in int total, ref Blend to) => to.Hits += total;
+        public static void Combine(ref Blow total, in Blow next)
+        {
+            total.Count += next.Count;
+            total.Weight += next.Weight;
+        }
+
+        public static void Apply(in Blow total, ref Blend to) => to.Hits = to.Hits * 3 + total.Count * total.Weight;
     }
 
     public struct Started { public int At; }
@@ -383,11 +400,19 @@ namespace PackedRows
         [Pulse(typeof(JoinedKind), On = ClipEvent.End)] public static int JoinedEnd(in TlFrame<ManyClip> frame) => 99;
         [Feeds(typeof(OwnKind))] public static float Own(in TlFrame<ManyClip> frame, in Blend blend) => frame.Clip.Amount + blend.Plain * 0.125f;
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<ManyClip> frame) => frame.Direction * (1 + frame.Clip.Count);
-        [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static int Hit(in TlFrame<ManyClip> frame) => frame.Clip.Count;
-        [Pulse(typeof(HitKind), On = ClipEvent.End)] public static int HitEnd(in TlFrame<ManyClip> frame) => 100 * frame.Clip.Count;
+        [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static Blow Hit(in TlFrame<ManyClip> frame) => new Blow { Count = 1, Weight = frame.Clip.Count };
+        [Pulse(typeof(HitKind), On = ClipEvent.End)] public static Blow HitEnd(in TlFrame<ManyClip> frame) => new Blow { Count = 1, Weight = 100 * frame.Clip.Count };
         public static void OnClipStart(in TlFrame<ManyClip> frame, ref Events<Started> starts) => starts.Raise(new Started { At = frame.Tick });
         public static void OnClipEnd(in TlFrame<ManyClip> frame, ref Events<Started> starts) => starts.Raise(new Started { At = 1000 + frame.Tick + (frame.Has(FrameFlags.Interrupted) ? 5000 : 0) });
         public static void ExecuteActive(in TlFrame<ManyClip> frame, ref Events<Running> runs) => runs.Raise(new Running { At = frame.Tick * 100 + frame.WithinClip });
+    }
+
+    public struct RingTrack : ITlTrack<RingClip>
+    {
+        [Feeds(typeof(GlowKind))] public static float Glow(in TlFrame<RingClip> frame) => frame.Clip.Count;
+        [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<RingClip> frame) => frame.Direction * (1 + frame.Clip.Count);
+        [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static Blow Hit(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = frame.Clip.Count };
+        [Pulse(typeof(HitKind), On = ClipEvent.End)] public static Blow HitEnd(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = 100 * frame.Clip.Count };
     }
 
     [DisableAutoCreation]
@@ -440,11 +465,13 @@ namespace PackedRows
                 else if (!timeline.Loops && random.Next(2) == 0) timeline.Next = names[random.Next(Timelines)];
                 for (var tracks = random.Next(1, 3); tracks > 0; tracks--)
                 {
-                    var track = new TypedTrack { Type = typeof(TlNoSettings<ManyClip>) };
+                    var rings = n % 2 == 1;
+                    var track = new TypedTrack { Type = rings ? typeof(TlNoSettings<RingClip>) : typeof(TlNoSettings<ManyClip>) };
                     for (var at = random.Next(0, 4); at < duration;)
                     {
                         var end = Math.Min(duration, at + random.Next(1, 20));
-                        track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = (uint)at, End = (uint)end, Data = Raw(new ManyClip { Amount = random.Next(4) == 0 ? 0f : (float)random.NextDouble() * 3f, Count = random.Next(0, 5), Whole = whole }) });
+                        if (rings) track.Clips.Add(new TypedClip { Type = typeof(RingClip), Start = (uint)at, End = (uint)end, Data = Raw(new RingClip { Count = random.Next(0, 5) }) });
+                        else track.Clips.Add(new TypedClip { Type = typeof(ManyClip), Start = (uint)at, End = (uint)end, Data = Raw(new ManyClip { Amount = random.Next(4) == 0 ? 0f : (float)random.NextDouble() * 3f, Count = random.Next(0, 5), Whole = whole }) });
                         at = end + random.Next(0, 9);
                     }
                     if (track.Clips.Count != 0) timeline.Tracks.Add(track);
@@ -501,7 +528,8 @@ namespace PackedRows
                 var sender = Entities.GetComponentData<TimelineKindTick>(_tick).BeginPulses(1);
                 var writer = sender.Writer;
                 writer.Begin(0);
-                new global::Tl.Unity.KindPulses<int>(writer, kind).To(Rows[e], amount);
+                if (kind == HitKindKind.Id) new global::Tl.Unity.KindPulses<Blow>(writer, kind).To(Rows[e], new Blow { Count = 1, Weight = amount });
+                else new global::Tl.Unity.KindPulses<int>(writer, kind).To(Rows[e], amount);
                 writer.End();
             }
 
