@@ -92,7 +92,7 @@ Engine `caeed11d`, 4-core cloud VM, Intel Xeon at 2.1 GHz, Ubuntu 24.04.5 LTS, .
 
 ### What one more track costs
 
-An attack holds several tracks. This is what happens to a step when every timeline that has a track of one kind gets a second one. The copy runs the same code, but it moves by nothing, pays nothing, or says what the first one says, so the fighters do exactly the same. Only a second sound or animation is also heard or asked for twice. Both libraries take turns in one process. These two tables are from a desktop PC, which is faster than the cloud machine of the tables above, so don't compare the two. *Noise* means that the difference is no larger than what the fight differs from itself, or that not all runs agree on its direction.
+An attack holds several tracks. This is what happens to a step when every timeline that has a track of one kind gets a second one. The copy runs the same code, but it moves by nothing, pays nothing, or says what the first one says, so the fighters do exactly the same. Only a second sound, footstep or animation is also heard or asked for twice. Both libraries take turns in one process. These two tables are from a desktop PC, which is faster than the cloud machine of the tables above, so don't compare the two. *Noise* means that the difference is no larger than what the fight differs from itself, or that not all runs agree on its direction.
 
 <!-- measured: fight-tracks. Written by benchmarks/report/render.py, don't edit -->
 | One more track of | Such tracks playing on a fighter, battle | arena, ns per fighter | horde, ns per fighter | battle, ns per fighter | One such track that plays, battle, ns | Library file, KB | Shared tables, KB | Per fighter, battle, bytes |
