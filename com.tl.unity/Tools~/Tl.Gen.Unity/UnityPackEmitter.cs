@@ -13,7 +13,7 @@ namespace Tl.Gen.Unity
         const string Tzcnt = "(int)global::Unity.Mathematics.math.tzcnt(";
         const string Unsafe = "global::Unity.Collections.LowLevel.Unsafe.";
 
-        static bool Packs(KindDecl kind) => (kind.Precombined || kind.PrecombinedPulses) && (kind.Monoid != 0 || kind.Adds || kind.Each && kind.Linear);
+        static bool Packs(KindDecl kind) => (kind.Precombined || kind.PrecombinedPulses) && (kind.Monoid != 0 && !(kind.Inferred && kind.Accepts == 1) || kind.Adds || kind.Each && kind.Linear);
 
         static void EmitPackFields(StringBuilder writer, IReadOnlyList<UnityKindInfo> kinds)
         {
