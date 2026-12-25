@@ -11,7 +11,7 @@ namespace Tl.Unity
     {
         const int CellLimit = ushort.MaxValue + 1;
 
-        internal static PackTables* Build(in KindIndex index, global::Tl.KindLanes* shapes, ulong shaped, ulong spans, ulong pulses, bool mixed)
+        internal static PackTables* Build(in KindIndex index, global::Tl.KindLanes* shapes, ulong shaped, ulong spans, ulong pulses, bool mixed, ulong* ears, int earCount)
         {
             var meta = Zeroed<uint>(index.TimelineCount);
             var lanes = Zeroed<global::Tl.KindLanes>(64);
@@ -26,7 +26,7 @@ namespace Tl.Unity
                 lanes[k] = (shaped >> k & 1) != 0 ? Of(in shapes[k], pulse) : new global::Tl.KindLanes(1, false, 0) { Pulses = pulse };
                 asked |= 1ul << k;
             }
-            var build = new global::Tl.KindPackBuild(index.Tables, index.Score, lanes, index.Values, index.PulseValuesTable, null, meta, mixed);
+            var build = new global::Tl.KindPackBuild(index.Tables, index.Score, lanes, index.Values, index.PulseValuesTable, null, meta, mixed) { Ears = ears, EarCount = earCount };
             var tables = Take(build.Build(asked, CellLimit), spans);
             KindDense.Free(meta);
             KindDense.Free(lanes);

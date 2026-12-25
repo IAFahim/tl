@@ -234,9 +234,10 @@ namespace Tl.Unity.Editor
                 }
                 started = true;
                 var playback = playbacks[followed];
-                if ((playback.Flags & global::Tl.PlaybackFlags.StartPending) != 0 || (read && playback.Tick == lastTick))
+                var now = TimelineTicks.Dense(entities).TickAt(playbacks, followed);
+                if ((playback.Flags & global::Tl.PlaybackFlags.StartPending) != 0 || (read && now == lastTick))
                     continue;
-                lastTick = playback.Tick;
+                lastTick = now;
                 read = true;
                 readTick(entities, entity, lastTick);
             }
@@ -422,10 +423,10 @@ namespace Tl.Unity.Editor
                 var playback = playbacks[followed];
                 if ((playback.Flags & global::Tl.PlaybackFlags.StartPending) != 0)
                     continue;
-                result.Tick = playback.Tick;
+                result.Tick = TimelineTicks.Dense(entities).TickAt(playbacks, followed);
                 held = entities.GetComponentData<LocalTransform>(entity);
                 heldScale = LocalScaleOf(entities, entity);
-                if (playback.Tick >= tick)
+                if (result.Tick >= tick)
                     break;
             }
             var transform = handedOver ? held : entities.GetComponentData<LocalTransform>(entity);

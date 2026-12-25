@@ -48,16 +48,12 @@ namespace ManyAtOnceTests
             {
                 yield return null;
                 var ride = entities.GetBuffer<TlTimelineSet>(platform)[0].Id;
-                var rideTick = -1;
+                var playbacks = entities.GetBuffer<Playback>(platform);
+                var rideTick = TimelineTicks.Dense(entities).TickOf(playbacks, ride);
                 var playing = 0;
-                foreach (var playback in entities.GetBuffer<Playback>(platform))
-                {
-                    if (playback.Timeline == 0)
-                        continue;
-                    playing++;
-                    if (playback.Timeline == ride)
-                        rideTick = playback.Tick;
-                }
+                foreach (var playback in playbacks)
+                    if (playback.Timeline != 0)
+                        playing++;
                 if (rideTick < 0)
                 {
                     if (heightAtTick.Count > 0)

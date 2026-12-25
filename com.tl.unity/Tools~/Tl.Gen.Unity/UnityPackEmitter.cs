@@ -131,7 +131,7 @@ namespace Tl.Gen.Unity
             }
             W(writer, "var __playbacks = " + (users.Count == 0 ? "false" : string.Join(" || ", users)) + " ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;");
             if (events.Count != 0 || kinds.Any(static k => k.Spans)) W(writer, "var __copy = stackalloc global::Tl.Playback[256];");
-            if (events.Count != 0) W(writer, "if (__x) Events(chunk, __playbacks, __copy);");
+            if (events.Count != 0) W(writer, "if (__x) Events(chunk, __playbacks, __copy, __packed ? __pk.Heard(Ear, Forward) : new " + V128 + "(~0ul, ~0ul));");
             for (var c = 0; c < shape.Columns.Count; c++)
             {
                 if (!shape.UsedColumns[c]) continue;

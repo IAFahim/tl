@@ -1,3 +1,4 @@
+#pragma warning disable CS0618
 using NUnit.Framework;
 using Tl.Unity;
 using Unity.Entities;

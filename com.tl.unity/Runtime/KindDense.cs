@@ -17,6 +17,21 @@ namespace Tl.Unity
         public uint Sequence;
         [NativeDisableUnsafePtrRestriction] public DenseSpace* Space;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
+
+        public readonly int TickOf(DynamicBuffer<Playback> playbacks, ushort timeline, ushort clock = 0)
+        {
+            for (var slot = 0; slot < playbacks.Length; slot++)
+                if (playbacks[slot].Timeline == timeline && (playbacks[slot].Flags & global::Tl.PlaybackFlags.Stopping) == 0) return TickAt(playbacks, slot, clock);
+            return -1;
+        }
+
+        public readonly ushort TickAt(DynamicBuffer<Playback> playbacks, int slot, ushort clock = 0)
+        {
+            var slots = (global::Tl.Playback*)playbacks.GetUnsafeReadOnlyPtr();
+            if ((uint)slot >= (uint)playbacks.Length || slots[slot].Timeline == 0) return 0;
+            if (!DenseSlots.IsDense(slots, playbacks.Length)) return TimelineTicks.Real(slots + slot, clock);
+            return Space != null && global::Tl.KindBlocks.Shows(slots + slot) ? Space->TickAt(slots + slot, Clock) : slots[slot].Tick;
+        }
     }
 
     public struct TimelineDenseChunk : IComponentData
@@ -213,7 +228,7 @@ namespace Tl.Unity
                 KindPackPlan.Release(dense->Next);
                 dense->Next = null;
                 if (dense->BuiltEpoch == dense->TableEpoch) return;
-                var job = new KindPackJob { Index = *index, Mixed = dense->Mixed, Shaped = dense->Shaped };
+                var job = new KindPackJob { Index = *index, Mixed = dense->Mixed, Shaped = dense->Shaped, Ears = dense->EarCount };
                 for (var k = 0; k < index->KindCount; k++)
                 {
                     if (index->PerEntity(k)) continue;
@@ -238,12 +253,13 @@ namespace Tl.Unity
         [NativeDisableUnsafePtrRestriction] internal KindIndex Index;
         internal ulong Spans, Pulses, Shaped;
         internal bool Mixed;
+        internal int Ears;
 
         public void Execute()
         {
             try
             {
-                Index.Dense->Next = KindPackPlan.Build(in Index, Index.Dense->Shapes, Shaped, Spans, Pulses, Mixed);
+                Index.Dense->Next = KindPackPlan.Build(in Index, Index.Dense->Shapes, Shaped, Spans, Pulses, Mixed, Index.Dense->Ears, Ears);
             }
             catch (Exception e)
             {
@@ -264,7 +280,8 @@ namespace Tl.Unity
         internal JobHandle Job;
         internal ulong SpanKinds, Pulses, WalkedLanes;
         internal uint WalkSequence;
-        internal int TableEpoch, BuiltEpoch, Asked;
+        [NativeDisableUnsafePtrRestriction] internal ulong* Ears;
+        internal int TableEpoch, BuiltEpoch, Asked, EarCount;
         internal bool Mixed, Building;
         internal volatile bool DispatchingCarriedPulses;
 
@@ -287,6 +304,21 @@ namespace Tl.Unity
             dense->Shapes[kind] = lanes;
             dense->Shaped |= 1ul << kind;
             dense->TableEpoch++;
+        }
+
+        public static int Listen(KindDense* dense, ulong* keys, int count)
+        {
+            const int ears = global::Tl.KindStore.Ears, most = global::Tl.KindStore.EarKeys, size = 2 * most + 1;
+            if (dense == null || count > most) return 0;
+            if (dense->Ears == null) dense->Ears = (ulong*)Zeroed(ears * size * sizeof(ulong));
+            for (var e = 0; e < dense->EarCount; e++)
+                if (dense->Ears[e * size] == (ulong)count && UnsafeUtility.MemCmp(dense->Ears + e * size + 1, keys, 2L * count * sizeof(ulong)) == 0) return e + 1;
+            if (dense->EarCount == ears) return 0;
+            var to = dense->Ears + dense->EarCount * size;
+            to[0] = (ulong)count;
+            UnsafeUtility.MemCpy(to + 1, keys, 2L * count * sizeof(ulong));
+            dense->TableEpoch++;
+            return ++dense->EarCount;
         }
 
         public static void Register(KindDense* dense, ulong spanKinds, ulong pulseKinds)
@@ -359,6 +391,7 @@ namespace Tl.Unity
             KindPackPlan.Release(dense->Tables);
             KindPackPlan.Release(dense->Next);
             Free(dense->Shapes);
+            Free(dense->Ears);
             Free(dense);
         }
     }

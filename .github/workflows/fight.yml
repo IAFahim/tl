@@ -1,8 +1,5 @@
 name: fight in a built player
 on:
-  push:
-    branches: [claude/project-thread-bvjaso]
-    paths: [.github/workflows/fight.yml]
   workflow_dispatch:
     inputs:
       base:
@@ -21,7 +18,7 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     env:
-      BASE: ${{ inputs.base || '57c96bb292831524e870ab8bd8a137b22db20e1d' }}
+      BASE: ${{ inputs.base }}
     steps:
       - uses: actions/checkout@v7
         with: {submodules: recursive, fetch-depth: 0}
@@ -36,9 +33,9 @@ jobs:
     runs-on: [self-hosted, unity]
     timeout-minutes: 120
     env:
-      BASE: ${{ inputs.base || '57c96bb292831524e870ab8bd8a137b22db20e1d' }}
-      OPTIONS: ${{ inputs.options || 'modes=check,measure workers=0,all runs=3 steps=600' }}
-      RUNS: ${{ inputs.runs || '1' }}
+      BASE: ${{ inputs.base }}
+      OPTIONS: ${{ inputs.options }}
+      RUNS: ${{ inputs.runs }}
     steps:
       - uses: actions/checkout@v7
         with: {submodules: recursive, fetch-depth: 0}

@@ -33,6 +33,7 @@ public ComponentTypeHandle<Movement_StaminaData> StaminaHandle;
 public global::KindGame.AnchorLookup Anchors;
 public global::KindGame.PulseBonus Bonus;
 public BufferTypeHandle<global::Tl.Unity.TimelineEvent<global::KindGame.Cue>> CuesEventHandle;
+public int Ear;
 public BufferTypeHandle<global::KindGame.LiftEntry> LiftEntryHandle;
 public ComponentTypeHandle<global::KindGame.LiftActive> LiftActiveHandle;
 [ReadOnly] public ComponentTypeHandle<global::KindGame.LiftEnabled> LiftEnabledHandle;
@@ -138,7 +139,7 @@ var __l1 = (((__a1.ULong0 | __epl.ULong0) & __e1.ULong0 & __m0 & ~__p0) | ((__a1
 var __l2 = ((__a2.ULong0 & __e2.ULong0 & __m0) | (__a2.ULong1 & __e2.ULong1 & __m1)) != 0;
 var __playbacks = __x || __packed && (__has0 || __has1) || __l0 || __l1 ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;
 var __copy = stackalloc global::Tl.Playback[256];
-if (__x) Events(chunk, __playbacks, __copy);
+if (__x) Events(chunk, __playbacks, __copy, __packed ? __pk.Heard(Ear, Forward) : new global::Unity.Burst.Intrinsics.v128(~0ul, ~0ul));
 var __c0 = __l0 || __l1 ? (global::KindGame.Motion*)chunk.GetComponentDataPtrRW(ref MotionHandle) : null;
 var __c1 = __l1 ? (global::KindGame.WalkStat*)chunk.GetComponentDataPtrRO(ref WalkStatHandle) : null;
 var __c2 = __l0 ? (global::KindGame.JumpPower*)chunk.GetComponentDataPtrRO(ref JumpPowerHandle) : null;
@@ -675,7 +676,7 @@ if (__buf.Capacity > global::KindGame.KindCapacity.StatChange) __buf.TrimExcess(
 }
 }
 }
-void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy)
+void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, global::Unity.Burst.Intrinsics.v128 __heard)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
 var __crossings = chunk.Has(ref CrossingHandle) ? chunk.GetBufferAccessor(ref CrossingHandle) : default;
@@ -685,15 +686,16 @@ var __has0 = chunk.Has(ref CuesEventHandle);
 var __acc0 = __has0 ? chunk.GetBufferAccessor(ref CuesEventHandle) : default;
 for (var __row = 0; __row < chunk.Count; __row++)
 {
+var __o0 = default(DynamicBuffer<global::Tl.Unity.TimelineEvent<global::KindGame.Cue>>);
+var __cap0 = 0;
+if (__has0) { __o0 = __acc0[__row]; __o0.Clear(); __cap0 = __o0.Capacity < 8 ? 8 : __o0.Capacity; }
+if (((__row < 64 ? __heard.ULong0 >> __row : __heard.ULong1 >> (__row - 64)) & 1) == 0) continue;
 var __slots = __playbacks[__row];
 var __pbs = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();
 var __n = __slots.Length;
 var __clock = __clocks == null ? (ushort)0 : __clocks[__row];
 if (global::Tl.Unity.DenseSlots.IsDense(__pbs, __n)) { __n = global::System.Math.Max(0, Pack.Settle(__pbs, __n, __copy)); __pbs = __copy; __clock = 0; }
 var __smp = __copies == null || __crossings.Length == 0 ? 0 : (int)__copies[__row].Copies; var __pcs = __smp == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();
-var __o0 = default(DynamicBuffer<global::Tl.Unity.TimelineEvent<global::KindGame.Cue>>);
-var __cap0 = 0;
-if (__has0) { __o0 = __acc0[__row]; __o0.Clear(); __cap0 = __o0.Capacity < 8 ? 8 : __o0.Capacity; }
 if (__n == 0) continue;
 while (true)
 {
@@ -766,7 +768,7 @@ break;
 }
 public static partial class TimelineJobs
 {
-public struct Movement
+public unsafe struct Movement
 {
 EntityQuery _query;
 EntityQuery _params;
@@ -871,6 +873,9 @@ var __id0 = index.KindOf(-1807956668);
 var __id1 = index.KindOf(762452220);
 var __id2 = index.KindOf(-1931731205);
 Tables(ref index, dependsOn);
+var __keys = stackalloc ulong[2];
+__keys[0] = 3462762029702372951UL;
+__keys[1] = 1UL;
 var job = new MovementChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)
 , KindSlot_0 = __id0 + 2
 , KindSlot_1 = __id1 + 2
@@ -900,6 +905,7 @@ var job = new MovementChunkJob { View = view, Index = index, Forward = forward, 
 , StatChangeEnabledHandle = _StatChangeEnabledHandle
 , Anchors = Anchors
 , Bonus = Bonus
+, Ear = global::Tl.Unity.KindDense.Listen(index.Dense, __keys, 1)
  };
 return job;
 }

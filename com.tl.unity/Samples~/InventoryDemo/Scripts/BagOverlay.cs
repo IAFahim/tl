@@ -30,7 +30,7 @@ public sealed class BagOverlay : MonoBehaviour
         _bags.CompleteDependency();
         var entity = _bags.GetSingletonEntity();
         var playbacks = world.EntityManager.GetBuffer<Playback>(entity, true);
-        var tick = playbacks.Length > 0 ? playbacks[0].Tick : 0;
+        var tick = TimelineTicks.Dense(world.EntityManager).TickAt(playbacks, 0);
         _text = "Tick " + tick + "\n" + Show(_bags.GetSingleton<Bag>());
     }
 

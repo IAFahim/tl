@@ -1,3 +1,4 @@
+#pragma warning disable CS0618
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,8 +9,6 @@ using Tl.Unity;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Playback = Tl.Unity.Playback;
-
-[assembly: TlPackedRows]
 
 namespace PackedRows
 {
@@ -39,6 +38,11 @@ namespace PackedRows
         public static void Apply(in int one, ref Lamp lamp) => lamp.Beats += one;
     }
 
+    public struct Flash
+    {
+        public int Tick;
+    }
+
     public struct GlowTrack : ITlTrack<GlowClip>
     {
         [Feeds(typeof(GlowKind))]
@@ -46,6 +50,10 @@ namespace PackedRows
 
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)]
         public static int Beat(in TlFrame<GlowClip> frame) => 1;
+
+        public static void OnClipStart(in TlFrame<GlowClip> frame, ref Events<Flash> flashes) => flashes.Raise(new Flash { Tick = frame.Tick });
+
+        public static void OnClipEnd(in TlFrame<GlowClip> frame, ref Events<Flash> flashes) => flashes.Raise(new Flash { Tick = frame.Has(FrameFlags.Interrupted) ? -frame.Tick : 100 + frame.Tick });
     }
 
     [TestFixture]
@@ -79,6 +87,18 @@ namespace PackedRows
             return global::Tl.LibraryAssembler.Assemble(parts, 60, global::Tl.LibrarySettings.Default);
         }
 
+        static IEnumerable<int> Flashes(global::Tl.Playback[] slots)
+        {
+            foreach (var slot in slots)
+                if (slot.Timeline != 0 && (slot.Flags & global::Tl.PlaybackFlags.Stopping) != 0 && Amount(slot.Tick) != 0f) yield return -slot.Tick;
+            foreach (var slot in slots)
+            {
+                if (slot.Timeline == 0 || (slot.Flags & global::Tl.PlaybackFlags.Stopping) != 0) continue;
+                if (slot.Tick is First or Second) yield return slot.Tick;
+                if (slot.Tick is FirstEnd - 1 or Duration - 1) yield return 100 + slot.Tick;
+            }
+        }
+
         [Test]
         public void TheGeneratedSystemPacksItsRowsAndKeepsEveryValue()
         {
@@ -91,6 +111,7 @@ namespace PackedRows
             var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Lamp) };
             types.AddRange(GlowKindKind.Types);
             types.AddRange(BeatKindKind.Types);
+            types.Add(typeof(TimelineEvent<Flash>));
             var rows = new Entity[Rows];
             var light = new float[Rows];
             var beats = new int[Rows];
@@ -104,13 +125,14 @@ namespace PackedRows
                     entities.GetBuffer<TimelineRequest>(rows[e]).Add(TimelineRequest.Start(-1, (ushort)(1 + k), (ushort)((e * 7 + k * 11) % Duration)));
             }
             var slots = stackalloc global::Tl.Playback[4];
-            int packed = 0, after = 0, moved = 0;
+            int packed = 0, after = 0, moved = 0, cut = 0;
             for (var step = 0; step < 3000 && after < 200; step++)
             {
                 tick.Update(world.Unmanaged);
                 apply.Update(world.Unmanaged);
                 entities.CompleteAllTrackedJobs();
                 packed = 0;
+                var dense = TimelineTicks.Dense(entities);
                 for (var e = 0; e < Rows; e++)
                 {
                     var raw = entities.GetBuffer<Playback>(rows[e], true);
@@ -119,20 +141,36 @@ namespace PackedRows
                     Assert.AreEqual(1 + e % 3, count);
                     for (var i = 0; i < count; i++)
                     {
+                        Assert.AreEqual(slots[i].Tick, dense.TickAt(raw, i));
+                        if (slots[i].Timeline != 0 && (slots[i].Flags & global::Tl.PlaybackFlags.Stopping) == 0) Assert.AreEqual(slots[i].Tick, dense.TickOf(raw, slots[i].Timeline));
                         if (raw[i].Tick != slots[i].Tick) moved++;
+                        if (slots[i].Timeline == 0 || (slots[i].Flags & global::Tl.PlaybackFlags.Stopping) != 0) continue;
                         light[e] += Amount(slots[i].Tick);
                         if (step != 0 && slots[i].Tick is First or Second) beats[e]++;
                     }
+                    Assert.AreEqual(-1, dense.TickOf(raw, 9));
                     var lamp = entities.GetComponentData<Lamp>(rows[e]);
                     if (step == 0) beats[e] = lamp.Beats;
                     Assert.AreEqual(light[e], lamp.Light, "step " + step + " row " + e);
                     Assert.AreEqual(beats[e], lamp.Beats, "step " + step + " row " + e);
+                    if (step == 0) continue;
+                    var flashes = new List<int>();
+                    foreach (var record in entities.GetBuffer<TimelineEvent<Flash>>(rows[e], true)) flashes.Add(record.Record.Value.Tick);
+                    var expected = new List<int>(Flashes(new Span<global::Tl.Playback>(slots, count).ToArray()));
+                    CollectionAssert.AreEqual(expected, flashes, "step " + step + " row " + e);
+                    foreach (var tickOf in expected) cut += tickOf < 0 ? 1 : 0;
                 }
-                if (packed == Rows) after++;
+                if (packed == Rows)
+                {
+                    if (after++ is 40 or 77)
+                        for (var e = after == 41 ? 2 : 5; e < Rows; e += 6)
+                            entities.GetBuffer<TimelineRequest>(rows[e]).Add(TimelineRequest.Stop(1, 2));
+                }
                 else Thread.Sleep(1);
             }
             Assert.AreEqual(Rows, packed);
             Assert.Greater(moved, 0);
+            Assert.Greater(cut, 0);
         }
     }
 }

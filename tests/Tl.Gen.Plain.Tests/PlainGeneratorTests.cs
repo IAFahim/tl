@@ -675,42 +675,63 @@ public sealed class PlainGeneratorTests
         }
         """;
 
-    const string PackedRows = """
-        [assembly: Tl.Unity.TlPackedRows]
-        namespace Tl.Unity
-        {
-            [System.AttributeUsage(System.AttributeTargets.Assembly)]
-            public sealed class TlPackedRowsAttribute : System.Attribute { }
-        }
-        """;
-
     [Fact]
-    public void TheGeneratedSystemPacksItsRowsWhenTheAssemblyAsksForIt()
+    public void TheGeneratedSystemPacksItsRows()
     {
-        var game = PackedGame.Replace("COMBINE", "Combine = KindCombine.Sum", StringComparison.Ordinal);
-        var plain = RunUnity(game);
-        Assert.DoesNotContain(plain, s => s.Name == "TlUnity.Fused.g.cs");
-        Assert.DoesNotContain("TimelineJobs.Fused", plain.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
-
-        var packed = RunUnity(game, PackedRows);
-        Assert.Contains("KindDense.Register(", packed.Single(s => s.Name == "TlUnity.Fused.g.cs").Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(packed, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
-        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", packed.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
-        Assert.Contains(packed, s => s.Name != "TlUnity.Fused.g.cs" && s.Text.Contains("KindPackRows", StringComparison.Ordinal));
+        var made = RunUnity(PackedGame.Replace("COMBINE", "Combine = KindCombine.Sum", StringComparison.Ordinal));
+        Assert.DoesNotContain(made, s => s.Name == "TlUnity.Fused.g.cs");
+        Assert.DoesNotContain(made, s => s.Text.Contains("public static partial class TimelineJobs", StringComparison.Ordinal));
+        var auto = made.Single(s => s.Name == "TlUnity.AutoFused.g.cs").Text;
+        Assert.Contains("KindDense.Register(", auto, StringComparison.Ordinal);
+        Assert.Contains("Lanes_0(index.Dense, kind0);", auto, StringComparison.Ordinal);
+        Assert.Contains("global::Tl.Generated.TimelineJobs.Fused _jobs;", made.Single(s => s.Name == "TlUnity.AutoSystem.g.cs").Text, StringComparison.Ordinal);
+        Assert.Contains(made, s => s.Text.Contains("__pk.Hits(__kid, __live)", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void AKindThatCannotPackSaysWhyAndKeepsTheExactPath()
+    public void AKindWithoutPackedValuesIsWalkedInsideThePackedJob()
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest);
         const string stubs = "namespace Unity.Entities { public interface IComponentData { } }";
-        var sources = new[] { stubs, PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal), PackedRows };
+        var sources = new[] { stubs, PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal) };
+        var compilation = CSharpCompilation.Create("Hello.Unity", sources.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"Source{i}.cs")), References(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+        var driver = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(compilation);
+        Assert.DoesNotContain(driver.GetRunResult().Diagnostics, diagnostic => diagnostic.Id == "TLUNITY9110");
+        var made = GeneratedMap(driver);
+        Assert.Contains("KindDense.Register(", made["TlUnity.AutoFused.g.cs"], StringComparison.Ordinal);
+        Assert.DoesNotContain("Lanes_0", made["TlUnity.AutoFused.g.cs"], StringComparison.Ordinal);
+        Assert.Contains(made.Values, text => text.Contains("void Packed_0(", StringComparison.Ordinal));
+        Assert.DoesNotContain(made.Values, text => text.Contains("__pk.Hits(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ASystemWithAContextSaysWhyThereIsNoFusedJobSet()
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        const string stubs = "namespace Unity.Entities { public interface IComponentData { } }";
+        const string system = """
+            using System;
+            using Tl;
+            namespace Packed
+            {
+                public struct Sun { public float Height; }
+                [TimelineSystem]
+                public ref partial struct LampSystem
+                {
+                    public Span<Lamp> Lamps;
+                    public ref Sun Sun;
+                }
+                public static class Uses { public const string Name = "TimelineJobs.Fused"; }
+            }
+            """;
+        var sources = new[] { stubs, PackedGame.Replace("COMBINE", "Combine = KindCombine.Sum", StringComparison.Ordinal).Replace("ref Lamp lamp) =>", "ref Lamp lamp, in Sun sun) =>", StringComparison.Ordinal), system };
         var compilation = CSharpCompilation.Create("Hello.Unity", sources.Select((text, i) => CSharpSyntaxTree.ParseText(text, parse, $"Source{i}.cs")), References(),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
         var driver = CSharpGeneratorDriver.Create([new TlGenUnityGenerator().AsSourceGenerator()], parseOptions: parse).RunGenerators(compilation);
         var warning = Assert.Single(driver.GetRunResult().Diagnostics, diagnostic => diagnostic.Id == "TLUNITY9110");
-        Assert.Contains("declares no Combine", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        Assert.DoesNotContain("TimelineJobs.Fused", GeneratedMap(driver)["TlUnity.AutoSystem.g.cs"], StringComparison.Ordinal);
+        Assert.Contains("'LampSystem' can't join it: it takes a context", warning.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.DoesNotContain("TlUnity.Fused.g.cs", GeneratedMap(driver).Keys);
     }
 
     static Dictionary<string, string> GeneratedMap(GeneratorDriver driver)

@@ -27,18 +27,20 @@ public partial struct HasteSystem : ISystem
     [BurstCompile]
     public void OnUpdate(ref SystemState state)
     {
-        new StartHaste().Schedule();
+        new StartHaste { Dense = SystemAPI.GetSingleton<TimelineDense>() }.Schedule();
     }
 }
 
 [BurstCompile]
 public partial struct StartHaste : IJobEntity
 {
+    public TimelineDense Dense;
+
     void Execute(in HasteSchedule schedule, in DynamicBuffer<Playback> playbacks, ref DynamicBuffer<TimelineRequest> requests)
     {
         if (playbacks.Length == 0 || playbacks[0].Timeline == 0)
             return;
-        var next = playbacks[0].Tick + 1;
+        var next = Dense.TickAt(playbacks, 0) + 1;
         if (next == schedule.First || next == schedule.Second)
             requests.Start(schedule.Haste);
     }

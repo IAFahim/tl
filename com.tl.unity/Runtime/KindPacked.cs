@@ -63,7 +63,7 @@ namespace Tl.Unity
     internal unsafe struct PackSeat
     {
         internal ArchetypeChunk Chunk;
-        internal ulong Exact0, Exact1, Reach;
+        internal ulong Exact0, Exact1, Close0, Close1, Reach;
         internal uint OrderVersion, PlaybackVersion, Seen;
         internal int Rest;
         internal bool Taken, Known;
@@ -309,7 +309,7 @@ namespace Tl.Unity
         internal void Forget(int seat)
         {
             Seats[seat].Known = false;
-            (Seats[seat].Exact0, Seats[seat].Exact1) = (0, 0);
+            (Seats[seat].Exact0, Seats[seat].Exact1, Seats[seat].Close0, Seats[seat].Close1) = (0, 0, 0, 0);
             Blocks.Forget(2 * seat);
             Blocks.Forget(2 * seat + 1);
         }
@@ -373,6 +373,8 @@ namespace Tl.Unity
                 rows.Rows1 = World->Blocks.Packed[rows.Word + 1];
                 rows.Exact0 = World->Seats[seat].Exact0;
                 rows.Exact1 = World->Seats[seat].Exact1;
+                rows.Close0 = World->Seats[seat].Close0;
+                rows.Close1 = World->Seats[seat].Close1;
                 World->Lend(rows.Word, ref rows.Line0);
                 World->Lend(rows.Word + 1, ref rows.Line1);
                 return (rows.Rows0 | rows.Rows1) != 0;
@@ -453,7 +455,7 @@ namespace Tl.Unity
     public unsafe struct KindPackRows
     {
         public ulong Rows0, Rows1;
-        internal ulong Exact0, Exact1;
+        internal ulong Exact0, Exact1, Close0, Close1;
         [NativeDisableUnsafePtrRestriction] internal PackTables* Tables;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* World;
         [NativeDisableUnsafePtrRestriction] internal DenseSpace* Space;
@@ -507,16 +509,29 @@ namespace Tl.Unity
             }
         }
 
-        readonly byte* Record(ref PackLine line, int kind)
+        readonly byte* Record(ref PackLine line, int kind) => Record(ref line, World->Pack.Kind[kind].Lanes);
+
+        readonly byte* Record(ref PackLine line, ulong lanes)
         {
             if (line.Width == 0) return line.At;
             ref var pack = ref World->Pack;
-            var lanes = pack.Kind[kind].Lanes;
             if ((lanes & lanes - 1) == 0 && lanes >> 4 * pack.Words == 0) return line.At + 2 * (math.countbits(pack.Held & lanes - 1) * line.Width - 64 * math.tzcnt(lanes));
             if ((lanes & ~line.Copied) != 0) pack.Spell(line.At, line.Width, lanes & ~line.Copied, line.Room);
             line.Copied |= lanes;
             return line.Room;
         }
+
+        public v128 Heard(int ear, bool forward)
+        {
+            var all = new v128(~0ul, ~0ul);
+            if (Word < 0 || ear == 0 || ear > World->Pack.Hears || World->Pack.Backward == forward) return all;
+            var mark = World->Pack.Ear[ear - 1];
+            if (mark == 0) return all;
+            return new v128(~Rows0 | Close0 | World->Blocks.Sides[Word].Fixed | Marks(mark, ref Line0, Rows0), ~Rows1 | Close1 | World->Blocks.Sides[Word + 1].Fixed | Marks(mark, ref Line1, Rows1));
+        }
+
+        readonly ulong Marks(uint mark, ref PackLine line, ulong rows)
+            => rows == 0 ? 0 : global::Tl.PackKernels.Marks(Record(ref line, 1ul << (ushort)mark / 64), mark, global::Tl.PackKernels.Used(rows)) & rows;
 
         public void Walk() => Walks = true;
 

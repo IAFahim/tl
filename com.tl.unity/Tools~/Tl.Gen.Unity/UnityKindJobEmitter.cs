@@ -304,6 +304,7 @@ namespace Tl.Gen.Unity
             var events = eventConsumers.Count == 0 ? new List<UnityContext>() : new List<UnityContext>(model.Events);
             foreach (var evented in events)
                 W(writer, "public BufferTypeHandle<global::Tl.Unity.TimelineEvent<" + evented.TypeName + ">> " + evented.Name + "EventHandle;");
+            if (events.Count != 0) W(writer, "public int Ear;");
             for (var k = 0; k < kinds.Count; k++)
             {
                 var kind = kinds[k];
@@ -382,7 +383,7 @@ namespace Tl.Gen.Unity
             var pulseGroups = PulseGroups(new[] { new PulseSystem { Model = model, Shape = shape, Kinds = kinds } });
             for (var g = 0; g < pulseGroups.Count; g++)
                 EmitPulsesJob(writer, model.SystemTypeName + "PulsesJob_" + g, pulseGroups[g], _ => model.SystemTypeName);
-            EmitEntry(writer, model, shape, events, kinds, values, fusedKinds, pulseFast, pulseGroups);
+            EmitEntry(writer, model, shape, events, eventConsumers, kinds, values, fusedKinds, pulseFast, pulseGroups);
             W(writer, "}");
             return writer.ToString().Replace("\r\n", "\n");
         }
@@ -873,7 +874,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
+        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -902,7 +903,7 @@ namespace Tl.Gen.Unity
             var name = model.SystemTypeName;
             W(writer, (model.Namespace == TlGenUnityGenerator.AutoNamespace ? "internal" : "public") + " static partial class TimelineJobs");
             W(writer, "{");
-            W(writer, "public" + (model.Contexts.Any(context => context.TypeName.EndsWith("*", StringComparison.Ordinal)) ? " unsafe" : "") + " struct " + name);
+            W(writer, "public" + (model.Contexts.Any(context => context.TypeName.EndsWith("*", StringComparison.Ordinal)) || events.Count != 0 ? " unsafe" : "") + " struct " + name);
             W(writer, "{");
             W(writer, "EntityQuery _query;");
             W(writer, "EntityQuery _params;");
@@ -971,6 +972,17 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
             W(writer, "Tables(ref index, dependsOn);");
+            if (events.Count != 0)
+            {
+                W(writer, "var __keys = stackalloc ulong[" + 2 * consumers.Count + "];");
+                for (var c = 0; c < consumers.Count; c++)
+                {
+                    var consumer = consumers[c].consumer;
+                    var when = (EventMethod(consumer, ConsumerMethodKind.OnClipStart) != null ? 1 : 0) | (EventMethod(consumer, ConsumerMethodKind.OnClipEnd) != null ? 2 : 0) | (EventMethod(consumer, ConsumerMethodKind.ExecuteActive) != null ? 4 : 0);
+                    W(writer, "__keys[" + 2 * c + "] = " + consumer.PairKey + "UL;");
+                    W(writer, "__keys[" + (2 * c + 1) + "] = " + when + "UL;");
+                }
+            }
             W(writer, "var job = new " + name + "ChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, ", KindSlot_" + k + " = __id" + k + " + 2");
@@ -983,6 +995,7 @@ namespace Tl.Gen.Unity
                 W(writer, ", " + handle.field + " = _" + handle.field);
             foreach (var context in model.Contexts)
                 W(writer, ", " + context.Name + " = " + context.Name);
+            if (events.Count != 0) W(writer, ", Ear = global::Tl.Unity.KindDense.Listen(index.Dense, __keys, " + consumers.Count + ")");
             W(writer, " };");
             W(writer, "return job;");
             W(writer, "}");
@@ -1795,7 +1808,7 @@ namespace Tl.Gen.Unity
             var closes = false;
             foreach (var (_, consumer) in consumers)
                 closes |= EventMethod(consumer, ConsumerMethodKind.OnClipEnd) != null;
-            W(writer, "void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy)");
+            W(writer, "void Events(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, " + V128 + " __heard)");
             W(writer, "{");
             W(writer, "var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);");
             EmitCrossings(writer);
@@ -1809,12 +1822,6 @@ namespace Tl.Gen.Unity
             }
             W(writer, "for (var __row = 0; __row < chunk.Count; __row++)");
             W(writer, "{");
-            W(writer, "var __slots = __playbacks[__row];");
-            W(writer, "var __pbs = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();");
-            W(writer, "var __n = __slots.Length;");
-            W(writer, "var __clock = __clocks == null ? (ushort)0 : __clocks[__row];");
-            W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__pbs, __n)) { __n = global::System.Math.Max(0, Pack.Settle(__pbs, __n, __copy)); __pbs = __copy; __clock = 0; }");
-            W(writer, "var __smp = __copies == null || __crossings.Length == 0 ? 0 : (int)__copies[__row].Copies; var __pcs = __smp == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();");
             for (var e = 0; e < events.Count; e++)
             {
                 var type = events[e].TypeName;
@@ -1822,6 +1829,13 @@ namespace Tl.Gen.Unity
                 W(writer, "var __cap" + e + " = 0;");
                 W(writer, "if (__has" + e + ") { __o" + e + " = __acc" + e + "[__row]; __o" + e + ".Clear(); __cap" + e + " = __o" + e + ".Capacity < 8 ? 8 : __o" + e + ".Capacity; }");
             }
+            W(writer, "if (((__row < 64 ? __heard.ULong0 >> __row : __heard.ULong1 >> (__row - 64)) & 1) == 0) continue;");
+            W(writer, "var __slots = __playbacks[__row];");
+            W(writer, "var __pbs = (global::Tl.Playback*)__slots.GetUnsafeReadOnlyPtr();");
+            W(writer, "var __n = __slots.Length;");
+            W(writer, "var __clock = __clocks == null ? (ushort)0 : __clocks[__row];");
+            W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__pbs, __n)) { __n = global::System.Math.Max(0, Pack.Settle(__pbs, __n, __copy)); __pbs = __copy; __clock = 0; }");
+            W(writer, "var __smp = __copies == null || __crossings.Length == 0 ? 0 : (int)__copies[__row].Copies; var __pcs = __smp == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();");
             W(writer, "if (__n == 0) continue;");
             W(writer, "while (true)");
             W(writer, "{");
