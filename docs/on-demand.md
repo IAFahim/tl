@@ -54,6 +54,7 @@ One game can use both. Give each its own entities or its own timelines.
 | `table.Now` | Ticks done so far. |
 | `table.Read<T>(entity)` | The component's value after the last tick. `Read<Fighter>` gives the whole struct. |
 | `table.Read<T>(entities, values)` | The same for many entities, faster than one by one. |
+| `table.Reader<T>()` | A small struct that reads one component: `reader[entity]` gives what `Read<T>(entity)` gives. It holds pointers and nothing managed, so a [job](#in-a-job) can carry it. Take a new one after every `Tick`, `Write`, `Rewind` or `Dispose`: an old one may point at freed memory. |
 | `table.Read<T>(entity, ahead)` | The value `ahead` ticks from now if nothing else is sent. It leaves out requests that no `Tick` has applied yet. |
 | `table.Write(entity, value)` | Sets a component now. Kinds carry on from it. |
 | `table.Rewind(tick)` | Back to how everything stood right after that tick. It undoes every `Write` and request since, so send them again, corrected, and tick on. It reaches back `rewindTicks` ticks, 0 unless you ask for more. |
@@ -109,6 +110,27 @@ A kind that divides by its total, or throws for some other reason while the tabl
 - An `Apply` that throws can do so from a `Read`, because that's where it runs. An overflow in `checked` code can wrap instead of throwing.
 - Kinds of different packs run in the order of their `Order`, then their name. That only matters when they change the same component.
 
+## In a job
+
+`table.Read<T>(entity)` needs the table, which a Burst job can't hold. Take a reader for the component you need, give it to the job, and finish the job before you change the table:
+
+```csharp
+[BurstCompile(FloatMode = FloatMode.Strict)]
+unsafe struct ReadHealth : IJobParallelFor
+{
+    [NativeDisableUnsafePtrRestriction] public OnDemandReader<Fighter, Health> Reader;
+    [ReadOnly] public NativeArray<int> Visible;
+    [WriteOnly] public NativeArray<Health> Values;
+
+    public void Execute(int i) => Values[i] = Reader[Visible[i]];
+}
+
+table.Tick();
+new ReadHealth { Reader = table.Reader<Health>(), Visible = visible, Values = values }.Schedule(visible.Length, 64).Complete();
+```
+
+Any number of jobs may hold readers of one table, also for the same entities. With `FloatMode.Strict` the values are the same bits as in .NET, as long as your kinds only add, subtract, multiply, divide and take square roots. `MathF.Sin` or `MathF.Pow` in a kind can round differently in Burst.
+
 ## Set it up
 
 ```sh
@@ -130,7 +152,7 @@ A game that builds tl from source references the projects instead:
 </PropertyGroup>
 ```
 
-It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. It doesn't run in Burst yet.
+It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates nothing once warm. `com.tl.unity` doesn't contain it yet: [`eng/ondemand`](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand) in tl.unity puts its sources into a Unity project and reads values in Burst jobs.
 
 ## What it costs
 
@@ -140,10 +162,12 @@ It targets `net10.0` and `netstandard2.1`, uses no reflection and allocates noth
 - Reading costs more than stepping, so the table stops paying early. The last two rows of the figures say from which share of the entities on. A sum of whole numbers, like `Health`, is the cheap case. A kind where the timeline with the highest priority sets a speed that is added up, like `Motion`, is the slowest one to read.
 - Starting and stopping something costs more than on a `PlaybackTable` too.
 - Going back is where it wins. `Rewind` costs only the entities that changed in the ticks it goes back over, before you read anything. Reading every value afterwards can turn that around in a large world.
+- In Unity, one Burst job reads 1.6 to 2.6 times as fast as the same C# without Burst. Reading every entity in jobs on 12 threads is 4 to 6 times as fast again. The [table](https://github.com/IAFahim/tl.unity/tree/main/eng/ondemand#results) is in tl.unity.
+- A read that goes over hundreds of timelines chained with `Next` in one go is slow: 0.2 ms for 900 of them, 2 ms for 3,000. A chain that comes back to its start costs up to five times that, however many laps went by.
 - Going back further costs memory only for the entities that changed, and far less than one `PlaybackTable.Save` image for each tick.
 
 `dotnet run -c Release --project extensions/Tl.OnDemand.Bench -- --rows 10000 --active 40` measures it on your machine; `--arm rewind --rewind 1000` measures going back a long way.
 
 ## How it is checked
 
-`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 77 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.
+`extensions/Tl.OnDemand.Tests` runs random libraries and random commands on this table and on the every-tick engine, and compares every component and every playback on every tick: starts, stops, seeks, reverse, speeds, pauses, channels, keys, chains, loops, holds, markers, resets, writes, library swaps, rewinds, reads ahead and gaps of thousands of ticks. Other runs go back up to 1,000 ticks, in jumps and one tick at a time, and must match a table that never went back, bit for bit. `TL_ONDEMAND_SEEDS=100 dotnet test extensions/Tl.OnDemand.Tests -c Release` runs more of them. `python3 extensions/Tl.OnDemand.Tests/plant_bugs.py` plants 82 bugs one at a time and checks that the tests notice each one. `ProofCases.txt` holds more than 400 small kinds, most of them written to trick the build check: each is either refused or matches the every-tick engine.

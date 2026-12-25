@@ -46,7 +46,7 @@ internal sealed partial class SystemEmitter
         var value = kind.ValueTypeName;
         string Args(IReadOnlyList<ConsumerParam> parameters) => string.Join(", ", parameters.Select(p => $"{(p.Kind == ConsumerParamKind.Column ? "ref " : "in ")}(({row.Type}*)row)->@{row.Columns.First(c => c.TypeName == p.TypeName).Name}"));
         var tail = kind.ApplyParams.Count == 0 ? "" : ", " + Args(kind.ApplyParams);
-        var types = "byte, byte";
+        var types = "byte, sbyte";
         if (on.Sums.Count != 0)
         {
             types = $"global::TlOnDemand.{name}_Delta, global::TlOnDemand.{name}_Sum";
@@ -58,7 +58,7 @@ internal sealed partial class SystemEmitter
             }
         }
         var delta = on.Sums.Count == 0 ? "byte" : name + "_Delta";
-        var sum = on.Sums.Count == 0 ? "byte" : name + "_Sum";
+        var sum = on.Sums.Count == 0 ? "sbyte" : name + "_Sum";
         Open($"internal unsafe struct {name} : Tl.IOnDemandKind<{value}, {delta}, {sum}>");
         W($"public string Id => \"{kind.Id}\";");
         W($"public string Feeders => \"{Signature(assignment, kind)}\";");
@@ -108,7 +108,7 @@ internal sealed partial class SystemEmitter
             W($"public void Merge(in {delta} delta, void* sample, void* row) {{ {value} __v = default; {Each((i, l) => $"{Path("__v", l)} = delta._{i};")} {on.Kind.TypeName}.Apply(in __v{tail}); }}");
         }
         W($"public void Add(ref {sum} sum, in {delta} delta, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += ({Wide(l.Type)})delta._{i} * ({Wide(l.Type)})times;")} }} }}");
-        W(on.Sums.Count == 0 ? "" : $"public void Add(ref {sum} sum, in {sum} other, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += other._{i} * ({Wide(l.Type)})times;")} }} }}");
+        W($"public void Add(ref {sum} sum, in {sum} other, long times) {{ unchecked {{ {Each((i, l) => $"sum._{i} += other._{i} * ({Wide(l.Type)})times;")} }} }}");
         W($"public bool Rough(in {sum} sum) => {string.Join(" || ", on.Sums.Select(static (l, i) => (l, i)).Where(static s => Wide(s.l.Type) == "double").Select(static s => $"!(global::System.Math.Abs(sum._{s.i}) < 1 << 24)").Append("false"))};");
         W($"public {delta} Total(in {sum} sum) {{ {delta} __d = default; unchecked {{ {Each((i, l) => $"__d._{i} = ({l.Type})sum._{i};")} }} return __d; }}");
     }

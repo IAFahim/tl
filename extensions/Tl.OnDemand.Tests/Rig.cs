@@ -42,7 +42,7 @@ public static class Libraries
 
     public static byte[] Of(params TypedTimeline[] lines)
     {
-        var names = Enumerable.Range(1, lines.Length).Select(static i => $"line{i}").ToList();
+        var names = Enumerable.Range(1, lines.Length).Select(i => "line" + i.ToString("D" + lines.Length.ToString().Length)).ToList();
         var manifest = LibraryBake.Manifest(names, [], 60);
         var kinds = LibraryBake.Kinds([typeof(ArenaView).Assembly]);
         var parts = new List<LibraryPart>();
@@ -267,6 +267,15 @@ public sealed unsafe class Rows<TRow> : IDisposable where TRow : unmanaged, IOnD
     };
 
     public void Reload(byte[] library) => _world.Reload(library);
+
+    public TRow Read(int entity, int ahead)
+    {
+        var row = Table.Read<TRow>(entity, ahead);
+        if (ahead != 0) return row;
+        var same = Table.Reader<TRow>()[entity];
+        Xunit.Assert.True(new ReadOnlySpan<byte>(&row, sizeof(TRow)).SequenceEqual(new ReadOnlySpan<byte>(&same, sizeof(TRow))), $"the reader differs from the table for {typeof(TRow).Name} of entity {entity}");
+        return row;
+    }
 
     public void Watch(int entity, TRow row)
     {

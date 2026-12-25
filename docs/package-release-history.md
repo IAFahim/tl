@@ -3,6 +3,7 @@
 Next version:
 
 - New: `world.NameOf(timeline)` gives the name of a timeline number, and `players.TickOf(entity, timeline)` the tick an entity's playback is at, or -1. See "Ask what is playing" in docs/using-dotnet.md.
+- New: `OnDemandTable.Reader<T>()` gives a small struct that reads one component and that a job, also a Burst job in Unity, can hold. Reading an entity that plays more than 64 timelines no longer allocates. See "In a job" in docs/on-demand.md.
 - A tiny world that takes turns with a large one on the same `TlWorkers` no longer wakes the threads for nothing ([issue 783](https://github.com/IAFahim/tl/issues/783)).
 - `Inspection` is gone. Its one method returned zeros.
 - The `TlGenExport` MSBuild target is gone, with the `--compile` command line that it ran. It wrote no kind or system code. A build that calls `-t:TlGenExport` no longer finds the target. To see the generated code, see "Generated reports" in the README.

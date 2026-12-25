@@ -15,7 +15,10 @@ internal static unsafe class Bits
     [MethodImpl(AggressiveInlining)]
     public static bool Same<T>(in T a, in T b) where T : unmanaged
     {
-        fixed (T* left = &a, right = &b) return new ReadOnlySpan<byte>(left, sizeof(T)).SequenceEqual(new ReadOnlySpan<byte>(right, sizeof(T)));
+        fixed (T* left = &a, right = &b)
+            for (var i = 0; i < sizeof(T); i++)
+                if (((byte*)left)[i] != ((byte*)right)[i]) return false;
+        return true;
     }
 }
 
@@ -91,9 +94,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
     internal readonly Motion Motion;
     internal readonly KindTables Rules;
     internal readonly int* Routes;
-    internal readonly ulong Tangled;
-    internal bool Idles { get; private set; }
-    internal int MemoBytes { get; set; }
+    internal View View;
     internal long Bytes { get; private set; }
 
     internal Plan(TimelineWorld world, bool keep)
@@ -125,9 +126,10 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             default(TRow).Kinds(ref bind);
             Recognize();
             for (var k = 0; k < KindCount; k++)
-                if (!Kinds[k].Adds && Kinds[k].Section >= 0 && Kinds[k].Group == 0) Tangled |= Tangle(Kinds[k].Columns);
+                if (!Kinds[k].Adds && Kinds[k].Section >= 0 && Kinds[k].Group == 0) View.Tangled |= Tangle(Kinds[k].Columns);
             var build = new Build { Plan = this };
             default(TRow).Kinds(ref build);
+            View = View with { Kinds = Kinds, KindCount = KindCount, Motion = Motion };
         }
         catch
         {
@@ -249,7 +251,7 @@ internal sealed unsafe class Plan<TRow> : IDisposable where TRow : unmanaged, IO
             Plan.Kinds[kind].Columns = columns;
             Plan.Kinds[kind].Adds = (code.Traits & Adds) != 0;
             if (at < 0) return;
-            Plan.Idles |= (code.Traits & Idle) != 0;
+            Plan.View.Idles |= (code.Traits & Idle) != 0;
             section.Fits(at, sizeof(TValue));
             var lines = code.Feeders.Length == 0 ? [] : code.Feeders.Split('\n');
             for (var f = 0; f < section.FeederCount; f++)
@@ -425,8 +427,8 @@ internal sealed unsafe class Maker<TRow, TKind, TValue, TDelta, TSum>(Plan<TRow>
 
     void Rank()
     {
-        plan->Memo = all.MemoBytes;
-        all.MemoBytes += (plan->Turns + 1) * Memo<TSum>.Bytes - 8;
+        plan->Memo = all.View.MemoBytes;
+        all.View.MemoBytes += (plan->Turns + 1) * Memo<TSum>.Bytes - 8;
         if ((code.Traits & Each) != 0) return;
         var seen = new Dictionary<string, int>();
         var values = new List<TValue>();

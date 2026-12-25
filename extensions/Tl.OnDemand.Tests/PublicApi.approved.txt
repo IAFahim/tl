@@ -1,6 +1,9 @@
 type Tl.OnDemandAttribute
   Constructor Void .ctor(System.String[])
   Property System.String[] UnrelatedKinds
+type Tl.OnDemandReader`2
+  Property Int32 EntityCapacity
+  Property T Item [Int32]
 type Tl.OnDemandTable`1
   Constructor Void .ctor(Tl.TimelineWorld, Int32, Int32, Int32, Boolean)
   Method Int32 CountOf(Int32)
@@ -15,6 +18,7 @@ type Tl.OnDemandTable`1
   Method T Read[T](Int32)
   Method T Read[T](Int32, Int32)
   Method Void Read[T](System.ReadOnlySpan`1[System.Int32], System.Span`1[T])
+  Method Tl.OnDemandReader`2[TRow,T] Reader[T]()
   Method Void Rewind(Int32)
   Property Int32 RewindTicks
   Method Int32 Slots(Int32, System.Span`1[Tl.Playback])
