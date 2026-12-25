@@ -307,7 +307,9 @@ public sealed class PlainGeneratorTests
         Assert.Contains("global::Tl.Unity.KindDense.Register(index.Dense, own, spans, pulses);", job, StringComparison.Ordinal);
         Assert.Contains("Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, 0ul)", job, StringComparison.Ordinal);
         Assert.Contains("__pk.Read(__kid, __hits, __values);", job, StringComparison.Ordinal);
-        Assert.Contains("__cnt = Pack.Settle(__run, __cnt, __copy);", job, StringComparison.Ordinal);
+        Assert.Contains("if (__dense && !Pack.Reads) continue;", job, StringComparison.Ordinal);
+        Assert.Contains("__dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("__copy", job, StringComparison.Ordinal);
         foreach (var pulse in new[] { "EntityHandle", "ThreadIndex", "HeldSeen", "Pack.Lanes", "PulseCell", ".Owe(" })
             Assert.DoesNotContain(pulse, job, StringComparison.Ordinal);
     }
@@ -705,7 +707,8 @@ public sealed class PlainGeneratorTests
         Assert.Contains(made.Values, text => text.Contains("KindDense.Register(", StringComparison.Ordinal));
         Assert.DoesNotContain(made.Values, text => text.Contains("Lanes_0", StringComparison.Ordinal));
         Assert.Contains(made.Values, text => text.Contains("void Packed_0(", StringComparison.Ordinal));
-        Assert.DoesNotContain(made.Values, text => text.Contains("__pk.Hits(", StringComparison.Ordinal));
+        Assert.Contains(made.Values, text => text.Contains("if (__pk.Marks(__kid))\n{\nvar __on = __pk.Hits(__kid, __rows);", StringComparison.Ordinal));
+        Assert.DoesNotContain(made.Values, text => text.Contains("__pk.Read(", StringComparison.Ordinal));
     }
 
     [Fact]
