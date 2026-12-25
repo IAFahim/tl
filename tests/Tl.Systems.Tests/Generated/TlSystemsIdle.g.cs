@@ -654,7 +654,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::IdleGame.LineClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::IdleGame.LineClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::IdleGame.LineClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::IdleGame.LineClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::IdleGame.LineClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::IdleGame.Lines.Which(in __f0);
 __ok = true;
@@ -750,8 +750,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -764,12 +763,10 @@ ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::IdleGame.Lines.Which(in __f0);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref int total, in int next) { var __a = total; __a = next; global::IdleGame.Caption.Combine(ref total, in next); __Same(__a, total); }
 }
@@ -1133,7 +1130,7 @@ ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
 global::IdleGame.ReelClip __pf1, __ps1;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::IdleGame.ReelClip), __tl->Binds, __def->FirstBind, __e); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::IdleGame.ReelClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe1 = __e; __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::IdleGame.ReelClip), __tl->Binds, __def->FirstBind, __pe1); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::IdleGame.ReelClip), __tl->Binds, __def->SecondBind, __pe1); }
 Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
 __v = global::IdleGame.Reels.Which(in __f1);
 __ok = true;
@@ -1217,8 +1214,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -1231,12 +1227,10 @@ ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
 Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __kflags, out var __t1, out var __cc1, out var __f1);
 __v = global::IdleGame.Reels.Which(in __f1);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref int total, in int next) { var __a = total; __a = next; global::IdleGame.Footage.Combine(ref total, in next); __Same(__a, total); }
 }

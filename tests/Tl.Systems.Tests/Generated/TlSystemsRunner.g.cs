@@ -423,8 +423,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -433,12 +432,10 @@ if (!Tl.MarkerTableRegistry.TryResolve(world, __tl->Id, __ks.MarkerOf(__tl->Id, 
 global::Game.FootstepMarker __m1 = *(global::Game.FootstepMarker*)__mptr1;
 var __mf1 = new Tl.MarkerFrame<global::Game.FootstepMarker>(in __m1, __tick, 0, __kflags);
 __v = global::Game.Footsteps.Evaluate(in __mf1);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref global::Game.Sound total, in global::Game.Sound next) { }
 }
@@ -779,7 +776,7 @@ ushort __len3 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within3 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir3 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.ArcClip __pf3, __ps3;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first3 = players.Params.Copy(__first3, (byte*)&__pf3, sizeof(global::Game.ArcClip), __tl->Binds, __def->FirstBind, __e); if (__second3 != null) __second3 = players.Params.Copy(__second3, (byte*)&__ps3, sizeof(global::Game.ArcClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe3 = __e; __first3 = players.Params.Copy(__first3, (byte*)&__pf3, sizeof(global::Game.ArcClip), __tl->Binds, __def->FirstBind, __pe3); if (__second3 != null) __second3 = players.Params.Copy(__second3, (byte*)&__ps3, sizeof(global::Game.ArcClip), __tl->Binds, __def->SecondBind, __pe3); }
 Frame_3(__row3, __first3, __second3, __blend3, __tick, __len3, __within3, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir3, __kflags, out var __t3, out var __cc3, out var __f3);
 __v = global::Game.Jump.Evaluate(in __f3, in __c1[__e]);
 __ok = true;
@@ -1169,7 +1166,7 @@ ushort __len2 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within2 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir2 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.InputWindowClip __pf2, __ps2;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first2 = players.Params.Copy(__first2, (byte*)&__pf2, sizeof(global::Game.InputWindowClip), __tl->Binds, __def->FirstBind, __e); if (__second2 != null) __second2 = players.Params.Copy(__second2, (byte*)&__ps2, sizeof(global::Game.InputWindowClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe2 = __e; __first2 = players.Params.Copy(__first2, (byte*)&__pf2, sizeof(global::Game.InputWindowClip), __tl->Binds, __def->FirstBind, __pe2); if (__second2 != null) __second2 = players.Params.Copy(__second2, (byte*)&__ps2, sizeof(global::Game.InputWindowClip), __tl->Binds, __def->SecondBind, __pe2); }
 Frame_2(__row2, __first2, __second2, __blend2, __tick, __len2, __within2, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir2, __kflags, out var __t2, out var __cc2, out var __f2);
 __v = global::Game.InputWindow.Evaluate(in __f2, in __c3[__e]);
 __ok = true;
@@ -1521,7 +1518,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.StatClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.StatClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.StatClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.StatClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.StatClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::Game.ChangeStat.Evaluate(in __f0);
 __ok = true;
@@ -1638,7 +1635,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.StatClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.StatClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.StatClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.StatClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.StatClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::Game.ChangeStat.Evaluate(in __f0);
 __ok = true;
@@ -1667,8 +1664,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -1681,12 +1677,10 @@ ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::Game.ChangeStat.Evaluate(in __f0);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref global::Game.StatClip total, in global::Game.StatClip next) { }
 }
@@ -1995,7 +1989,7 @@ ushort __len4 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within4 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.MoveClip __pf4, __ps4;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first4 = players.Params.Copy(__first4, (byte*)&__pf4, sizeof(global::Game.MoveClip), __tl->Binds, __def->FirstBind, __e); if (__second4 != null) __second4 = players.Params.Copy(__second4, (byte*)&__ps4, sizeof(global::Game.MoveClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe4 = __e; __first4 = players.Params.Copy(__first4, (byte*)&__pf4, sizeof(global::Game.MoveClip), __tl->Binds, __def->FirstBind, __pe4); if (__second4 != null) __second4 = players.Params.Copy(__second4, (byte*)&__ps4, sizeof(global::Game.MoveClip), __tl->Binds, __def->SecondBind, __pe4); }
 Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
 __v = global::Game.Move.Evaluate(in __f4);
 __ok = true;
@@ -2057,8 +2051,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -2071,12 +2064,10 @@ ushort __within4 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir4 = __backward ? (sbyte)-1 : (sbyte)1;
 Frame_4(__row4, __first4, __second4, __blend4, __tick, __len4, __within4, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir4, __kflags, out var __t4, out var __cc4, out var __f4);
 __v = global::Game.Move.Evaluate(in __f4);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref global::Game.Motion total, in global::Game.Motion next) { }
 }
@@ -2207,7 +2198,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.CueClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.CueClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.CueClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.CueClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.CueClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out var __t0, out var __cc0, out var __f0);
 if (!__interrupted && __tick == __def->WindowStart && (__pb.Flags & __PF.ReenterPending) == 0) global::Game.Cues.OnClipStart(in __f0, ref __eb0);
 }
@@ -2221,7 +2212,7 @@ ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.StompClip __pf1, __ps1;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::Game.StompClip), __tl->Binds, __def->FirstBind, __e); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::Game.StompClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe1 = __e; __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::Game.StompClip), __tl->Binds, __def->FirstBind, __pe1); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::Game.StompClip), __tl->Binds, __def->SecondBind, __pe1); }
 Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out var __t1, out var __cc1, out var __f1);
 if (!__interrupted) global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
 }
@@ -2372,7 +2363,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.CueClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.CueClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.CueClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::Game.CueClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::Game.CueClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __base, out var __t0, out var __cc0, out var __f0);
 if (__tick == __def->WindowStart && (__pb.Flags & __PF.ReenterPending) == 0) global::Game.Cues.OnClipStart(in __f0, ref __eb0);
 }
@@ -2386,7 +2377,7 @@ ushort __len1 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within1 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir1 = __backward ? (sbyte)-1 : (sbyte)1;
 global::Game.StompClip __pf1, __ps1;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::Game.StompClip), __tl->Binds, __def->FirstBind, __e); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::Game.StompClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe1 = __e; __first1 = players.Params.Copy(__first1, (byte*)&__pf1, sizeof(global::Game.StompClip), __tl->Binds, __def->FirstBind, __pe1); if (__second1 != null) __second1 = players.Params.Copy(__second1, (byte*)&__ps1, sizeof(global::Game.StompClip), __tl->Binds, __def->SecondBind, __pe1); }
 Frame_1(__row1, __first1, __second1, __blend1, __tick, __len1, __within1, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir1, __base, out var __t1, out var __cc1, out var __f1);
 global::Game.Stomp.ExecuteActive(in __f1, ref __eb1);
 }

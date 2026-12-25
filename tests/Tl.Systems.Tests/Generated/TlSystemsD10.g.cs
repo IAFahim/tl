@@ -364,7 +364,7 @@ ushort __len0 = (ushort)(__def->WindowEnd - __def->WindowStart);
 ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::D10.TwoTrackFoldClip __pf0, __ps0;
-if ((__def->FirstBind | __def->SecondBind) != 0) { __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::D10.TwoTrackFoldClip), __tl->Binds, __def->FirstBind, __e); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::D10.TwoTrackFoldClip), __tl->Binds, __def->SecondBind, __e); }
+if ((__def->FirstBind | __def->SecondBind) != 0) { var __pe0 = __e; __first0 = players.Params.Copy(__first0, (byte*)&__pf0, sizeof(global::D10.TwoTrackFoldClip), __tl->Binds, __def->FirstBind, __pe0); if (__second0 != null) __second0 = players.Params.Copy(__second0, (byte*)&__ps0, sizeof(global::D10.TwoTrackFoldClip), __tl->Binds, __def->SecondBind, __pe0); }
 Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 float __fd0_0 = default;
 global::D10.TwoTrackFold.Fold(in __f0, out __fd0_0);
@@ -428,8 +428,7 @@ var __kflags = __FF.None;
 if (__backward) __kflags |= __FF.Reverse;
 if (__tick == 0) __kflags |= __FF.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= __FF.TimelineEnd;
-var __ok = false;
-switch (__r & 0xff)
+switch (__r)
 {
 case 0:
 {
@@ -444,12 +443,10 @@ Frame_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushor
 float __fd0_0 = default;
 global::D10.TwoTrackFold.Fold(in __f0, out __fd0_0);
 __v = global::D10.TwoTrackFold.Evaluate(in __fd0_0);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref float total, in float next) { }
 }
