@@ -63,7 +63,7 @@ public sealed unsafe partial class KindStore
             if (_lists[at].Cells != 0 || _routes[kind] == null) return;
             var steps = new Steps { Store = this };
             var built = new KindPulseValues { Cells = -1 };
-            try { built = pulses ? KindPulseValues.Build<T, TEval, Steps>(in _t, kind, part, _routes[kind], ref eval, ref steps) : KindPulseValues.Build<T, TEval>(in _score, _tls, kind, part, _routes[kind], false, ref eval); }
+            try { built = pulses ? KindPulseValues.Build<T, TEval, Steps>(in _t, kind, part, _routes[kind], ref eval, ref steps) : KindPulseValues.Build<T, TEval>(in _score, _tls, kind, part, _routes[kind], ref eval); }
             catch (Exception) { }
             if (built.Cells == 0) built.Cells = 1;
             _lists[at] = built;
