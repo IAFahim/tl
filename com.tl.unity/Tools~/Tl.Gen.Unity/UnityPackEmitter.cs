@@ -64,7 +64,7 @@ namespace Tl.Gen.Unity
 
         static string PackedParams(KindDecl kind)
             => kind.Accepts != 1
-                ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy"
+                ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks"
                 : !kind.PrecombinedPulses ? "" : ", " + V128 + " __own" + (Sums(kind) ? ", " + kind.ValueTypeName + "* __sums" : "") + (kind.Each ? ", BufferAccessor<global::Tl.Unity.Playback> __playbacks" : "");
 
         static bool Sums(KindDecl kind) => !kind.Each || Packs(kind);
@@ -130,7 +130,7 @@ namespace Tl.Gen.Unity
                 W(writer, "var __l" + k + " = " + Either(Word(Wants(k) + (spans ? " & ~__p#" : ""), 0), Word(Wants(k) + (spans ? " & ~__p#" : ""), 1)) + ";");
             }
             W(writer, "var __playbacks = " + (users.Count == 0 ? "false" : string.Join(" || ", users)) + " ? chunk.GetBufferAccessor(ref PlaybackHandle) : default;");
-            if (events.Count != 0 || kinds.Any(static k => k.Spans)) W(writer, "var __copy = stackalloc global::Tl.Playback[256];");
+            if (events.Count != 0) W(writer, "var __copy = stackalloc global::Tl.Playback[256];");
             if (events.Count != 0) W(writer, "if (__x) Events(chunk, __playbacks, __copy, __packed ? __pk.Heard(Ear, Forward) : new " + V128 + "(~0ul, ~0ul));");
             for (var c = 0; c < shape.Columns.Count; c++)
             {
@@ -162,7 +162,7 @@ namespace Tl.Gen.Unity
                 W(writer, "if (__packed)");
                 W(writer, "{");
                 foreach (var i in run)
-                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __copy, __kid" + i + ", " + Bits("__e" + i, "__p0", "__p1") + ", __a" + i + ", __epl);");
+                    W(writer, "if (__has" + i + ") Packed_" + i + "(in chunk, ref __pk, __playbacks, __kid" + i + ", " + Bits("__e" + i, "__p0", "__p1") + ", __a" + i + ", __epl);");
                 W(writer, "}");
                 if (at >= 0)
                 {
@@ -173,7 +173,7 @@ namespace Tl.Gen.Unity
                     W(writer, "{");
                 }
                 foreach (var i in run)
-                    W(writer, "if (__l" + i + Ready(columns[i]) + ") Kind_" + i + "(chunk, __playbacks, __copy" + ColumnArgs(shape, false) + ");");
+                    W(writer, "if (__l" + i + Ready(columns[i]) + ") Kind_" + i + "(chunk, __playbacks" + ColumnArgs(shape, false) + ");");
                 if (at >= 0) W(writer, "}");
                 k = run[run.Count - 1];
             }
@@ -212,26 +212,44 @@ namespace Tl.Gen.Unity
             EmitColumns(writer, model, shape, columns);
             W(writer, "var __skip = Skip;");
             W(writer, "Skip = new " + V128 + "(~" + rows + "0, ~" + rows + "1);");
-            W(writer, "Kind_" + ordinal + "(chunk, __playbacks, __copy" + OwnColumns(shape, columns) + ");");
+            W(writer, "Kind_" + ordinal + "(chunk, __playbacks" + OwnColumns(shape, columns) + ");");
             W(writer, "Skip = __skip;");
+        }
+
+        static void EmitMarked(StringBuilder writer, UnitySystemModel model, Shape shape, KindDecl kind, int ordinal, List<int> columns)
+        {
+            W(writer, "if (__pk.Marks(__kid))");
+            W(writer, "{");
+            W(writer, "var __on = __pk.Hits(__kid, __rows);");
+            W(writer, "var __on0 = __on.ULong0 | __active.ULong0;");
+            W(writer, "var __on1 = __on.ULong1 | __active.ULong1;");
+            if (kind.IdleParams is not null)
+                W(writer, "if ((__r0 & ~__on0 | __r1 & ~__on1) != 0) Idle_" + ordinal + "(__r0 & ~__on0, __r1 & ~__on1" + string.Concat(columns.ConvertAll(c => ", " + ColumnPointer(model, shape.Columns[c], "chunk"))) + ");");
+            W(writer, "__r0 &= __on0;");
+            W(writer, "__r1 &= __on1;");
+            W(writer, "if ((__r0 | __r1) == 0) return;");
+            W(writer, "}");
         }
 
         static void EmitPackedSpans(StringBuilder writer, UnitySystemModel model, Shape shape, UnityKindInfo info, int ordinal, List<int> columns)
         {
             var kind = info.Decl;
             W(writer, SkipInit);
-            W(writer, "void Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, " + V128 + " __rows, " + V128 + " __active, " + V128 + " __epl)");
+            W(writer, "void Packed_" + ordinal + "(in ArchetypeChunk chunk, ref " + PackRows + " __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, " + V128 + " __rows, " + V128 + " __active, " + V128 + " __epl)");
             W(writer, "{");
             W(writer, "ulong __r0 = __rows.ULong0, __r1 = __rows.ULong1;");
             W(writer, "if ((__r0 | __r1) == 0" + (columns.Count == 0 ? "" : " || !" + Present(model, shape, columns)) + ") return;");
             if (!Packs(kind))
             {
+                EmitMarked(writer, model, shape, kind, ordinal, columns);
                 EmitWalk(writer, model, shape, ordinal, columns, "__r");
                 W(writer, "}");
+                EmitIdleRows(writer, shape, kind, ordinal, columns);
                 return;
             }
             W(writer, "if (!__pk.Packs(__kid))");
             W(writer, "{");
+            EmitMarked(writer, model, shape, kind, ordinal, columns);
             EmitWalk(writer, model, shape, ordinal, columns, "__r");
             W(writer, "return;");
             W(writer, "}");
@@ -278,6 +296,11 @@ namespace Tl.Gen.Unity
                 W(writer, "}");
             }
             W(writer, "}");
+            EmitIdleRows(writer, shape, kind, ordinal, columns);
+        }
+
+        static void EmitIdleRows(StringBuilder writer, Shape shape, KindDecl kind, int ordinal, List<int> columns)
+        {
             if (kind.IdleParams is null) return;
             W(writer, (BindsContext(shape, kind.IdleParams) ? "" : "static ") + "void Idle_" + ordinal + "(ulong __r0, ulong __r1" + ColumnParams(shape, columns, true) + ")");
             W(writer, "{");
@@ -442,15 +465,10 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitSettled(StringBuilder writer)
+        static void EmitDense(StringBuilder writer)
         {
-            W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt))");
-            W(writer, "{");
-            W(writer, "__cnt = Pack.Settle(__run, __cnt, __copy);");
-            W(writer, "if (__cnt < 0) continue;");
-            W(writer, "__run = __copy;");
-            W(writer, "__clock = 0;");
-            W(writer, "}");
+            W(writer, "var __dense = global::Tl.Unity.DenseSlots.IsDense(__run, __cnt);");
+            W(writer, "if (__dense && !Pack.Reads) continue;");
         }
 
         static void EmitOwn(StringBuilder writer, Shape shape, KindDecl kind, int ordinal, string tail)

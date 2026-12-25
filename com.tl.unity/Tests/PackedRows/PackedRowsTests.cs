@@ -314,6 +314,8 @@ namespace PackedRows
         public float Own;
         public int Hits;
         public int Idles;
+        public float Worn;
+        public int Tired;
     }
 
     [TlClip("PackedRows/Many")]
@@ -359,6 +361,22 @@ namespace PackedRows
     {
         public static void Combine(ref float total, in float next) => total += next;
         public static void Apply(in float total, ref Blend to) => to.Own += total;
+    }
+
+    [TlKind]
+    public struct WornKind
+    {
+        public static void Combine(ref float total, in float next) => total += next;
+        public static void Apply(in float total, ref Blend to) => to.Worn = to.Worn * 0.5f + total;
+        public static void Idle(ref Blend to) => to.Worn += 0.25f;
+    }
+
+    [TlKind(Accepts = KindEntries.Both)]
+    public struct TiredKind
+    {
+        public static void Combine(ref int total, in int next) => total = total * 3 + next;
+        public static void Apply(in int total, ref Blend to) => to.Tired = to.Tired * 5 + total;
+        public static void Idle(ref Blend to) => to.Tired += 11;
     }
 
     [TlClip("PackedRows/Ring")]
@@ -410,6 +428,9 @@ namespace PackedRows
     public struct RingTrack : ITlTrack<RingClip>
     {
         [Feeds(typeof(GlowKind))] public static float Glow(in TlFrame<RingClip> frame) => frame.Clip.Count;
+        [Feeds(typeof(WornKind))] public static float Worn(in TlFrame<RingClip> frame, in Blend blend) => frame.Clip.Count + blend.Idles * 0.125f;
+        [Feeds(typeof(TiredKind))] public static int Tired(in TlFrame<RingClip> frame, in Blend blend) => frame.Clip.Count + blend.Both % 7;
+        [Pulse(typeof(TiredKind), On = ClipEvent.End)] public static int TiredEnd(in TlFrame<RingClip> frame) => 50 + frame.Clip.Count;
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<RingClip> frame) => frame.Direction * (1 + frame.Clip.Count);
         [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static Blow Hit(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = frame.Clip.Count };
         [Pulse(typeof(HitKind), On = ClipEvent.End)] public static Blow HitEnd(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = 100 * frame.Clip.Count };
@@ -440,7 +461,7 @@ namespace PackedRows
     public unsafe class PackedRowsRandomTests
     {
         const int Timelines = 7;
-        static readonly int[] s_hits = { HitKindKind.Id, BothKindKind.Id, GroupedKindKind.Id, JoinedKindKind.Id, BeatKindKind.Id };
+        static readonly int[] s_hits = { HitKindKind.Id, BothKindKind.Id, GroupedKindKind.Id, JoinedKindKind.Id, BeatKindKind.Id, TiredKindKind.Id };
 
         static byte[] Raw<T>(T value) where T : unmanaged
         {
@@ -507,7 +528,7 @@ namespace PackedRows
             public Entity Make(int e)
             {
                 var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Blend), typeof(Lamp) };
-                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types }) types.AddRange(set);
+                foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, WornKindKind.Types, TiredKindKind.Types }) types.AddRange(set);
                 types.Add(typeof(TimelineEvent<Started>));
                 types.Add(typeof(TimelineEvent<Running>));
                 var row = Entities.CreateEntity(types.ToArray());
@@ -520,6 +541,8 @@ namespace PackedRows
                 OwnKindKind.Init(Entities, row);
                 BeatKindKind.Init(Entities, row);
                 HitKindKind.Init(Entities, row);
+                WornKindKind.Init(Entities, row);
+                TiredKindKind.Init(Entities, row);
                 return row;
             }
 
@@ -552,6 +575,8 @@ namespace PackedRows
                 return packed;
             }
 
+            char On<T>(int e) where T : unmanaged, IEnableableComponent => Entities.IsComponentEnabled<T>(Rows[e]) ? '1' : '0';
+
             public string Text(int e)
             {
                 var text = new StringBuilder();
@@ -564,6 +589,7 @@ namespace PackedRows
                 foreach (var s in Entities.GetBuffer<TimelineEvent<Running>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
                 var slots = stackalloc global::Tl.Playback[64];
                 var count = TimelineTicks.Read(Entities, Rows[e], slots, 64);
+                text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(On<HitKindActive>(e)).Append(On<WornKindActive>(e)).Append(On<TiredKindActive>(e)).Append(' ').Append(BitConverter.SingleToInt32Bits(b.Worn)).Append(' ').Append(b.Tired);
                 text.Append(" slots");
                 for (var i = 0; i < count; i++) text.Append(' ').Append(slots[i].Timeline).Append('@').Append(slots[i].Tick).Append(':').Append(slots[i].Flags).Append('x').Append(slots[i].Rate).Append('+').Append(slots[i].Phase);
                 return text.ToString();
@@ -657,6 +683,7 @@ namespace PackedRows
                         game.Entities.SetComponentEnabled<PlainKindEnabled>(game.Rows[e], on);
                         game.Entities.SetComponentEnabled<HitKindEnabled>(game.Rows[e], on);
                         game.Entities.SetComponentEnabled<BothKindEnabled>(game.Rows[e], on);
+                        game.Entities.SetComponentEnabled<TiredKindEnabled>(game.Rows[e], on);
                     }
                 }
                 if (random.Next(90) == 0)

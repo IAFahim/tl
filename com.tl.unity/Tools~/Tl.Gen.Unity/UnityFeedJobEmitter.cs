@@ -216,7 +216,7 @@ namespace Tl.Gen.Unity
             W(writer, "*(" + value + "*)((byte*)__en + Index.ValueOffset(__kid)) = __v;");
             W(writer, "__en->Flags |= global::Tl.KindEntryFlags.Ready;");
             W(writer, "}");
-            EmitSlotWalk(writer, "__kid");
+            EmitSlotWalk(writer, "__kid", false);
             W(writer, "if (__i < __cnt && __pb->Rate != 0) continue;");
             EmitSpanHead(writer);
             W(writer, "if ((__r >> 8) != __owner) continue;");

@@ -237,7 +237,9 @@ struct: structs that share no written data then run in one pass over the chunks.
   `TimelineRequest` or `TlRequests`.
 - **What a kind has to be.** Anything: `Idle`, a group, spans and pulses together, values that depend on the entity and `Sum<T>` all run in the
   packed job. A kind whose value can be combined exactly (see Precombined spans) reads packed words. Any other kind
-  walks the playbacks of its packed rows one by one, as on the exact path, and the row stays packed for the others.
+  walks the playbacks of its packed rows one by one, as on the exact path, and the row stays packed for the others. The tables mark the
+  ticks on which such a kind has a clip, so a step walks only the rows that have one, or had one the step before. The other rows go
+  straight to `Idle` when the kind has it.
 - **Events.** `OnClipStart`, `OnClipEnd` and `ExecuteActive` run only for the rows in which one of them has something to raise this step; the
   tables mark those ticks. The other rows only have their event buffers cleared.
 - **When there is no `Fused`.** It holds the kinds of the assembly's `[TimelineSystem]` structs, and all of these systems have to join. One that
@@ -246,9 +248,10 @@ struct: structs that share no written data then run in one pass over the chunks.
   then; they pack their rows too.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
 - **When it doesn't pay.** In a fight where rows play 2 or 3 timelines and start new ones all the time, making the packed values ready costs
-  as much as reading them saves. In `eng/fight` on a PC, December 2026, packing is 3 to 9 % slower than the exact path from 120 to 500
-  fighters, at most 3.5 µs a step. It is about 11 % faster for 60 fighters with 14 timelines each, and 8 to 20 % faster from 2,000 fighters
-  up.
+  as much as reading them saves. In `eng/fight` on a PC, December 2026, packing is 2 to 9 % slower than the exact path from 120 to 500
+  fighters, at most 3.7 µs a step. It is about 10 % faster for 60 fighters with 14 timelines each, and 8 to 21 % faster from 2,000 fighters
+  up. A library in which hardly any kind fits the words gains nothing either: with IAFahim/py's physics kinds, where one of six span kinds
+  does, packing is 3 to 7 % slower.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
   7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of

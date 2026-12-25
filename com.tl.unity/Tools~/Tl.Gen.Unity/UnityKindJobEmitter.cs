@@ -1056,7 +1056,9 @@ namespace Tl.Gen.Unity
             return unchecked((int)hash);
         }
 
-        static void EmitSlotWalk(StringBuilder writer, string kindIdVar)
+        static string SlotTick(bool packs) => "ushort __tick = __i >= __cnt ? __pb->Tick : " + (packs ? "__dense ? Pack.TickOf(__pb) : " : "") + "global::Tl.Unity.TimelineTicks.Real(__pb, __clock);";
+
+        static void EmitSlotWalk(StringBuilder writer, string kindIdVar, bool packs)
         {
             W(writer, "var __spans = (Index.SpanKinds >> " + kindIdVar + " & 1) != 0;");
             W(writer, "for (var __q = 0; __spans && __q < __cnt + __smp; __q++)");
@@ -1065,7 +1067,7 @@ namespace Tl.Gen.Unity
             W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
             W(writer, "if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> " + kindIdVar + " & 1) == 0) continue;");
-            W(writer, "ushort __tick = __i < __cnt ? global::Tl.Unity.TimelineTicks.Real(__pb, __clock) : __pb->Tick;");
+            W(writer, SlotTick(packs));
             W(writer, "var __cell = Index.Score.CellOf(__pb->Timeline, __tick, " + kindIdVar + ");");
             W(writer, "if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;");
         }
@@ -1155,14 +1157,14 @@ namespace Tl.Gen.Unity
         static void EmitPulseValues(StringBuilder writer, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
             => W(writer, Values(assignment, Checked(info.Decl), "KindPulses_" + ordinal, false, true, c => UnityKindEmitter.FrameOf(assignmentIndex, c)));
 
-        static void EmitValueWalk(StringBuilder writer, KindDecl kind)
+        static void EmitValueWalk(StringBuilder writer, KindDecl kind, bool packs)
         {
             W(writer, "for (var __q = 0; __q < __cnt + __smp; __q++)");
             W(writer, "{");
             W(writer, "var __i = __q < __smp ? __cnt + __q : __q - __smp;");
             W(writer, "var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;");
             W(writer, "if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;");
-            W(writer, "ushort __tick = __i < __cnt ? global::Tl.Unity.TimelineTicks.Real(__pb, __clock) : __pb->Tick;");
+            W(writer, SlotTick(packs));
             W(writer, "var __vh = __kv->HeadOf(__pb->Timeline, __tick);");
             W(writer, "if (__vh == null || (uint)(__kv->Row[__pb->Timeline - 1] + __tick) >= (uint)__kv->Rows || (*__vh >> __kv->Shift & 1) == 0) continue;");
             W(writer, "var __vr = (byte*)__vh;");
@@ -1483,7 +1485,7 @@ namespace Tl.Gen.Unity
                 W(writer, "var __has = __sj >= 0 && __fh" + i + ";");
                 W(writer, "if (__sj >= 0 && __sampled)");
                 W(writer, "{");
-                EmitValueWalk(writer, kind);
+                EmitValueWalk(writer, kind, false);
                 W(writer, "}");
                 W(writer, "else __listed |= __fl" + i + ";");
                 W(writer, "if (__len != 0)");
@@ -1568,7 +1570,7 @@ namespace Tl.Gen.Unity
             else
             {
                 EmitRowHead(writer);
-                EmitSettled(writer);
+                EmitDense(writer);
                 W(writer, "var __listed = false;");
                 W(writer, "var __sampled = __smp != 0;");
                 W(writer, "var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;");
@@ -1594,14 +1596,14 @@ namespace Tl.Gen.Unity
             {
                 W(writer, "if (__kv->Data != null && (__prw == null || (uint)__prw[__row].Value >= (uint)Params.Header->Count || Params.Header->Layouts[__prw[__row].Value] == 0))");
                 W(writer, "{");
-                EmitValueWalk(writer, kind);
+                EmitValueWalk(writer, kind, true);
                 W(writer, "}");
                 W(writer, "else");
                 W(writer, "{");
             }
             if (!spanless)
             {
-                EmitSlotWalk(writer, "__kid");
+                EmitSlotWalk(writer, "__kid", true);
                 W(writer, "if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }");
                 W(writer, "else if (__cross[__q].Substep != __sj) continue;");
                 EmitSpanHead(writer);

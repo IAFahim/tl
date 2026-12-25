@@ -10,7 +10,7 @@ namespace Tl.Unity
 {
     internal unsafe struct PackTables
     {
-        internal ulong Kinds, Pulses, Walked, Spans;
+        internal ulong Kinds, Pulses, Walked, Marked, Spans;
         [NativeDisableUnsafePtrRestriction] internal global::Tl.KindPack* Source;
     }
 
@@ -350,6 +350,11 @@ namespace Tl.Unity
 
         public bool Settles => World == null && Space != null;
 
+        public bool Reads => Space != null;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ushort TickOf(global::Tl.Playback* slot) => DenseSlots.TickOf(Space, slot, Clock);
+
         public static KindPackView Of(in EntityQuery dense, in KindIndex index, bool forward, ulong pulses)
         {
             if (dense.IsEmptyIgnoreFilter) return default;
@@ -550,6 +555,8 @@ namespace Tl.Unity
         public void Walk() => Walks = true;
 
         public bool Packs(int kind) => (uint)kind < 64u && ((Walks ? Tables->Pulses : Tables->Kinds) >> kind & 1) != 0;
+
+        public bool Marks(int kind) => (uint)kind < 64u && (Tables->Marked >> kind & 1) != 0;
 
         public v128 Hits(int kind, v128 rows)
         {

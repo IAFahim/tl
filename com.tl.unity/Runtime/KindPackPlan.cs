@@ -9,7 +9,7 @@ namespace Tl.Unity
 {
     internal static unsafe class KindPackPlan
     {
-        const int CellLimit = ushort.MaxValue + 1;
+        const int CellLimit = ushort.MaxValue + 1, IntLane = 4;
 
         internal static PackTables* Build(in KindIndex index, global::Tl.KindLanes* shapes, ulong shaped, ulong spans, ulong pulses, bool mixed, ulong* ears, int earCount)
         {
@@ -19,17 +19,28 @@ namespace Tl.Unity
             for (var k = 0; k < index.KindCount; k++) values[k] = index.TakesSpanValues(k) ? index.Values[k] : index.JoinedValues[k];
             for (var t = 0; t < index.TimelineCount; t++)
                 if (Fits(in index, t, spans)) meta[t] = index.SpanMeta[t];
-            var asked = 0ul;
+            ulong asked = 0, marked = 0;
             for (var kinds = spans | pulses; kinds != 0; kinds &= kinds - 1)
             {
                 var k = math.tzcnt(kinds);
                 var pulse = (pulses >> k & 1) != 0;
-                if (!pulse && (values[k].Data == null || (shaped >> k & 1) == 0 && Any(in index, in values[k], meta, false) || Any(in index, in values[k], meta, true))) continue;
-                lanes[k] = (shaped >> k & 1) != 0 ? Of(in shapes[k], pulse) : new global::Tl.KindLanes(1, false, 0) { Pulses = pulse };
+                if (!pulse && (values[k].Data == null || (shaped >> k & 1) == 0 && Any(in index, in values[k], meta, false) || Any(in index, in values[k], meta, true)))
+                {
+                    values[k] = Marks(in index, k, meta);
+                    lanes[k] = new global::Tl.KindLanes(1, false, sizeof(int));
+                    lanes[k].Add(null, null, IntLane);
+                    marked |= 1ul << k;
+                }
+                else lanes[k] = (shaped >> k & 1) != 0 ? Of(in shapes[k], pulse) : new global::Tl.KindLanes(1, false, 0) { Pulses = pulse };
                 asked |= 1ul << k;
             }
             var build = new global::Tl.KindPackBuild(index.Tables, index.Score, lanes, values, index.PulseValuesTable, null, meta, mixed) { Ears = ears, EarCount = earCount };
-            var tables = Take(build.Build(asked, CellLimit), spans);
+            var tables = Take(build.Build(asked, CellLimit), spans, marked);
+            for (; marked != 0; marked &= marked - 1)
+            {
+                KindDense.Free(values[math.tzcnt(marked)].Row);
+                KindDense.Free(values[math.tzcnt(marked)].Data);
+            }
             KindDense.Free(meta);
             KindDense.Free(lanes);
             KindDense.Free(values);
@@ -72,7 +83,25 @@ namespace Tl.Unity
             return false;
         }
 
-        static PackTables* Take(global::Tl.KindPack* p, ulong spans)
+        static global::Tl.KindValues Marks(in KindIndex index, int kind, uint* meta)
+        {
+            var marks = new global::Tl.KindValues { Stride = 2 * sizeof(uint), Front = sizeof(uint), Back = sizeof(uint), TimelineCount = index.TimelineCount, Row = (int*)KindDense.Zeroed((long)index.TimelineCount * sizeof(int)) };
+            for (var t = 0; t < index.TimelineCount; t++)
+            {
+                marks.Row[t] = meta[t] == 0 || index.Score.CellOf((ushort)(t + 1), 0, kind) < 0 ? -1 : marks.Rows;
+                if (marks.Row[t] >= 0) marks.Rows += (int)index.Timelines[t].Duration;
+            }
+            marks.Data = (byte*)KindDense.Zeroed((long)marks.Rows * marks.Stride);
+            for (var t = 0; t < index.TimelineCount; t++)
+                for (var tick = 0; marks.Row[t] >= 0 && tick < index.Timelines[t].Duration; tick++)
+                {
+                    var cell = index.Score.CellOf((ushort)(t + 1), tick, kind);
+                    if (index.Score.Start[cell] != index.Score.Start[cell + 1]) *(uint*)(marks.Data + (long)(marks.Row[t] + tick) * marks.Stride) = 7;
+                }
+            return marks;
+        }
+
+        static PackTables* Take(global::Tl.KindPack* p, ulong spans, ulong marked)
         {
             if (p == null) return null;
             Drop(ref p->Laps);
@@ -82,7 +111,7 @@ namespace Tl.Unity
                 Drop(ref p->Lists[i].Data);
             }
             var tables = Zeroed<PackTables>(1);
-            *tables = new PackTables { Source = p, Kinds = p->Kinds & ~p->Listed, Pulses = p->Pulses, Walked = p->Listed & p->Pulses, Spans = spans };
+            *tables = new PackTables { Source = p, Kinds = p->Kinds & ~p->Listed & ~marked, Pulses = p->Pulses, Walked = p->Listed & p->Pulses | p->Kinds & ~p->Listed & marked, Marked = p->Kinds & ~p->Listed & marked, Spans = spans };
             return tables;
         }
 
