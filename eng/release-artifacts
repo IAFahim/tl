@@ -65,8 +65,6 @@ for package_pass in raw-a raw-b; do
     solution_properties=(
         "${properties[@]}"
         -p:PathMap="$root=/_/%2C$solution_artifacts=/_build/"
-        -p:TlGenAssembly="$solution_artifacts/bin/Tl.Gen.CSharp/release_net10.0/Tl.Gen.CSharp.dll"
-        -p:TlGenPackOutput="$solution_artifacts/bin/Tl.Gen.CSharp/release_net10.0/"
         -p:TlGenAnalyzerPackOutput="$solution_artifacts/bin/Tl.Gen.CSharp/release_netstandard2.0/"
         -p:TlOnDemandGenOutput="$solution_artifacts/bin/Tl.OnDemand.Gen/release/"
     )
@@ -97,24 +95,11 @@ consumer_artifacts="$stage/consumer-artifacts"
 consumer_properties=(
     "${properties[@]}"
     -p:PathMap="$root=/_/%2C$consumer_artifacts=/_consumer/"
-    -p:TlGenAssembly="$solution_artifacts/bin/Tl.Gen.CSharp/release_net10.0/Tl.Gen.CSharp.dll"
 )
 dotnet restore "$consumer" --force --no-cache --source "$output" --artifacts-path "$consumer_artifacts" -p:NuGetAudit=false
 dotnet build "$consumer" -c Release --no-restore --artifacts-path "$consumer_artifacts" "${consumer_properties[@]}"
 jit_output="$consumer_artifacts/bin/Tl.PackageConsumer/release"
 [[ "$("$jit_output/Tl.PackageConsumer")" == "7" ]]
-
-export_log="$stage/Tl.PackageConsumer.export.log"
-dotnet msbuild "$consumer" -t:TlGenExport -p:Configuration=Release -p:ArtifactsPath="$consumer_artifacts" "${consumer_properties[@]}" | tee "$export_log"
-grep -F "TlGenCompile: cache miss" "$export_log"
-cache_log="$stage/Tl.PackageConsumer.cache.log"
-dotnet msbuild "$consumer" -t:TlGenExport -p:Configuration=Release -p:ArtifactsPath="$consumer_artifacts" "${consumer_properties[@]}" | tee "$cache_log"
-grep -F "TlGenCompile: cache hit" "$cache_log"
-
-unity_export="$stage/Tl.PackageConsumer.unity"
-dotnet msbuild "$consumer" -t:TlGenExport -p:Configuration=Release -p:ArtifactsPath="$consumer_artifacts" \
-    -p:TlGenBackend=unity-entities -p:TlGenOutput="$unity_export" "${consumer_properties[@]}"
-grep -F $'backend\tunity-entities' "$unity_export/TlGenCompile.report.txt"
 
 for forbidden in Tl.Gen.CSharp.dll Tl.Gen.CSharp.pdb Tl.Gen.dll Tl.Gen.pdb Microsoft.CodeAnalysis.dll Microsoft.CodeAnalysis.CSharp.dll Tl.Gen.C.dll; do
     [[ ! -e "$jit_output/$forbidden" ]] || { printf '%s\n' "JIT output contains $forbidden" >&2; exit 2; }

@@ -275,7 +275,7 @@ The compiler writes the generated systems to disk when you ask for them:
 dotnet build -c Release --no-incremental -p:EmitCompilerGeneratedFiles=true -p:CompilerGeneratedFilesOutputPath=obj/generated
 ```
 
-The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources. The `TlGenExport` MSBuild target is older, writes no kind or system code, and goes away in 6.0.0.
+The output is content-stable. Tests compare it with checked-in snapshots for the KindDomain, IdleDomain, KindSystems, Runner and D10 sources.
 
 ## Numbers
 
