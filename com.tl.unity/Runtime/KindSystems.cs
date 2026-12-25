@@ -278,21 +278,24 @@ namespace Tl.Unity
             var dense = state.EntityManager.GetComponentData<TimelineDense>(_denseHandle);
             var same = dense.Space != null && _denseState->Index == identity && _denseState->Generation == library.Generation;
             var owed = same ? KindDense.Owed(index.Dense, dense.Sequence) : 0ul;
-            var leave = new KindDenseLeaveJob
+            var left = dense.Space != null && !_leaving.IsEmptyIgnoreFilter;
+            if (left || owed != 0)
             {
-                Index = index,
-                Space = dense.Space,
-                PlaybackHandle = _playbackHandle,
-                HorizonHandle = _horizonHandle,
-                EntityHandle = _entityHandle,
-                Clock = dense.Clock,
-                Back = dense.Direction < 0,
-                Lanes = owed,
-            };
-            if (dense.Space != null && !_leaving.IsEmptyIgnoreFilter)
-                state.Dependency = leave.ScheduleParallel(_leaving, state.Dependency);
-            leave.Stay = true;
-            if (owed != 0) state.Dependency = leave.ScheduleParallel(_query, state.Dependency);
+                var leave = new KindDenseLeaveJob
+                {
+                    Index = index,
+                    Space = dense.Space,
+                    PlaybackHandle = _playbackHandle,
+                    HorizonHandle = _horizonHandle,
+                    EntityHandle = _entityHandle,
+                    Clock = dense.Clock,
+                    Back = dense.Direction < 0,
+                    Lanes = owed,
+                };
+                if (left) state.Dependency = leave.ScheduleParallel(_leaving, state.Dependency);
+                leave.Stay = true;
+                if (owed != 0) state.Dependency = leave.ScheduleParallel(_query, state.Dependency);
+            }
             if (_denseState->Stale)
             {
                 state.CompleteDependency();
