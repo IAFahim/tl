@@ -4,7 +4,7 @@ What measures the current engine, what measures something else, and which folder
 
 ## Current engine
 
-`report/measure.py` runs the first six of these and `Glide` and `Tl.OnDemand.Bench` below, and writes one receipt for each table of that page to `report/results`. `report/render.py` writes the receipts into the page and the README. `report/player.py` writes the receipt of the Unity fight on a PC or a phone from the log of its player. Never type a figure there by hand: `tests/test_performance_page.py` fails when a page and its receipts differ, or when the receipts come from more than one engine.
+`report/measure.py` runs the first six of these and `Glide` and `Tl.OnDemand.Bench` below, and writes one receipt for each table of that page to `report/results`. `report/render.py` writes the receipts into the page and the README. `report/player.py` writes the receipt of the Unity fight on a PC or a phone from the log of its player, and the one of its tracks from the logs of all runs. Never type a figure there by hand: `tests/test_performance_page.py` fails when a page and its receipts differ, or when the receipts come from more than one engine. `fight-tracks` may come from another machine than the other .NET tables, because it only compares the fight with itself.
 
 | Harness | Use it for |
 | --- | --- |
