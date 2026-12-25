@@ -76,6 +76,9 @@ namespace OnDemandHost
         readonly MixRow[] _mixes = new MixRow[Entities];
         readonly HarborRow[] _harbors = new HarborRow[Entities];
         readonly FighterRow[] _fighters = new FighterRow[Entities];
+        readonly int[] _mixed = new int[Entities];
+        readonly KindPure.Motion[] _motions = new KindPure.Motion[Entities];
+        readonly KindPure.Health[] _healths = new KindPure.Health[Entities];
         readonly int _timelines;
         Dice _dice = new Dice(0x2545F491);
 
@@ -90,6 +93,7 @@ namespace OnDemandHost
             _fighter = new OnDemandTable<FighterRow>(_world, Entities, slots, Kept);
             for (var e = 0; e < Entities; e++)
             {
+                _mixed[e] = e * 7 % Entities;
                 _fighter.Write(e, new KindPure.WalkStat { Value = 1 + e % 3 });
                 _fighter.Write(e, new KindPure.JumpPower { Value = 1 });
             }
@@ -171,6 +175,13 @@ namespace OnDemandHost
             host.Read(_mix, _mixes);
             host.Read(_harbor, _harbors);
             host.Read(_fighter, _fighters);
+            host.Read(_fighter, _mixed, Entities, _motions);
+            host.Read(_fighter, _mixed, Entities, _healths);
+            for (var i = 0; i < Entities; i++)
+            {
+                var row = _fighters[_mixed[i]];
+                if (!row.Motion.X.Equals(_motions[i].X) || !row.Motion.Y.Equals(_motions[i].Y) || row.Health.Value != _healths[i].Value) throw new InvalidOperationException("entity " + _mixed[i] + " reads one component different from its row");
+            }
             Hash arena = default, ore = default, mix = default, harbor = default, fighter = default;
             for (var e = 0; e < Entities; e++)
             {

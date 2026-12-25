@@ -9,7 +9,7 @@ namespace OnDemandHost
     public static class Speed
     {
         public const string Shapes = "10000x40,100000x4,1000000x2";
-        const int Timelines = 500, Runs = 7;
+        const int Timelines = 500, Block = 64;
 
         public static void Measure(byte[] library, string shape, IReadOnlyList<(string Name, Host Host)> hosts, Action<string> say)
         {
@@ -59,9 +59,10 @@ namespace OnDemandHost
             var clock = Stopwatch.StartNew();
             var warm = 0;
             while (warm < 5 || clock.ElapsedMilliseconds < 1000) { table.Tick(); read(); warm++; }
-            var steps = Math.Max(1, (int)(warm * 200.0 / clock.ElapsedMilliseconds));
-            var samples = new double[Runs];
-            for (var run = 0; run < Runs; run++)
+            var each = clock.Elapsed.TotalMilliseconds / warm;
+            var steps = Block * Math.Max(1, (int)(200 / each / Block));
+            var samples = new double[steps * each > 1000 ? 3 : 7];
+            for (var run = 0; run < samples.Length; run++)
             {
                 clock.Restart();
                 for (var i = 0; i < steps; i++) { table.Tick(); read(); }
@@ -69,7 +70,7 @@ namespace OnDemandHost
             }
             Array.Sort(samples);
             string Text(double number, string format) => number.ToString(format, CultureInfo.InvariantCulture);
-            say("SPEED shape=" + shape + " host=" + host + " read=" + component + " share=" + share + " us=" + Text(samples[Runs / 2], "F2") + " min=" + Text(samples[0], "F2") + " max=" + Text(samples[Runs - 1], "F2") + " nsEach=" + Text(samples[Runs / 2] * 1000 / count, "F1") + (state() == 0 ? " empty" : ""));
+            say("SPEED shape=" + shape + " host=" + host + " read=" + component + " share=" + share + " us=" + Text(samples[samples.Length / 2], "F2") + " min=" + Text(samples[0], "F2") + " max=" + Text(samples[^1], "F2") + " nsEach=" + Text(samples[samples.Length / 2] * 1000 / count, "F1") + " ticks=" + steps + " runs=" + samples.Length + (state() == 0 ? " empty" : ""));
         }
     }
 }

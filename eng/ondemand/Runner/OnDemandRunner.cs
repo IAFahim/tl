@@ -27,7 +27,6 @@ namespace OnDemandHost
                 Guarded(name, () => Check(name, host));
                 yield return null;
             }
-            if (one.RanAsManaged + all.RanAsManaged != 0) Fail("Burst did not compile the jobs: " + (one.RanAsManaged + all.RanAsManaged) + " ran as C#");
             var shapes = Argument("shapes", Application.isMobilePlatform ? "10000x40,100000x4" : Speed.Shapes);
             var library = Resources.Load<TextAsset>("speed").bytes;
             foreach (var shape in shapes.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
@@ -35,6 +34,7 @@ namespace OnDemandHost
                 Guarded(shape, () => Speed.Measure(library, shape, hosts, Say));
                 yield return null;
             }
+            if (one.RanAsManaged + all.RanAsManaged != 0) Fail("Burst did not compile the jobs: " + (one.RanAsManaged + all.RanAsManaged) + " ran as C#");
             Say("RESULT " + (_failures == 0 ? "PASS" : "FAIL " + _failures));
             Application.Quit(_failures == 0 ? 0 : 3);
         }
