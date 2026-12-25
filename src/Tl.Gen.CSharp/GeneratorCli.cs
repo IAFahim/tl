@@ -2,10 +2,6 @@ using System.Collections.Immutable;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Tl.Gen.CSharp.Analysis;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.CompileGenerationCache;
 
 namespace Tl.Gen.CSharp;

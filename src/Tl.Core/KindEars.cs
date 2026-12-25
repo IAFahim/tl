@@ -11,7 +11,7 @@ public sealed unsafe partial class KindStore
     int _earCount;
 
     [EditorBrowsable(Hide)]
-    public int EarRoom => _pack == null ? 64 : 2 * _pack->Record + 64;
+    public int EarRoom => _b.Pack == null ? 64 : 2 * _b.Pack->Record + 64;
 
     [EditorBrowsable(Hide)]
     public int Listen(ulong* keys, int count, bool forward)
@@ -30,7 +30,7 @@ public sealed unsafe partial class KindStore
                 _valuesEpoch++;
                 return -1;
             }
-        return !_packs || _packed == null || _pack->Backward == forward || ear >= _pack->Hears || _pack->Ear[ear] == 0 ? -1 : ear;
+        return !_packs || _b.Packed == null || _b.Pack->Backward == forward || ear >= _b.Pack->Hears || _b.Pack->Ear[ear] == 0 ? -1 : ear;
     }
 
     int Find(ulong* keys, int count, int known)
@@ -48,28 +48,18 @@ public sealed unsafe partial class KindStore
     [EditorBrowsable(Hide)]
     public ulong Heard(int ear, int word, ulong playing, byte* scratch, out ulong own)
     {
-        var packed = _packed[word];
+        var packed = _b.Packed[word];
         own = 0;
         if (packed == 0) return playing;
-        var mark = _pack->Ear[ear];
-        own = packed & ~_sides[word].Fixed;
-        return playing & (~own | PackKernels.Marks(PackTotals(word, Share(1ul << (ushort)mark / 64), scratch), mark));
+        var mark = _b.Pack->Ear[ear];
+        own = packed & ~_b.Sides[word].Fixed;
+        return playing & (~own | PackKernels.Marks(_b.Totals(word, _b.Share(1ul << (ushort)mark / 64, ~ear), scratch), mark, 64));
     }
 
     [EditorBrowsable(Hide)]
     public bool Hears(int ear, int entity, int slot)
     {
-        return (_pack->Spans[(nint)((ushort)_pack->Ear[ear] >> 8) * _pack->SpanCells + _pack->Where[CellOf(entity, slot)]] & _pack->EarBit[ear]) != 0;
-    }
-
-    ulong Share(ulong lanes)
-    {
-        lock (_joinGate)
-        {
-            if (_packFirst == 0) _packFirst = lanes;
-            else if (_packFirst != lanes) _packLater |= lanes;
-        }
-        return lanes;
+        return (_b.Pack->Spans[(nint)((ushort)_b.Pack->Ear[ear] >> 8) * _b.Pack->SpanCells + _b.Pack->PlaceOf(_b.CellOf(entity, slot))] & _b.Pack->EarBit[ear]) != 0;
     }
 }
 
@@ -108,6 +98,6 @@ internal unsafe partial struct KindPackBuild
         p->EarBit = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
         p->Hears = EarCount;
         for (var i = 0; i < _plans.Count; i++)
-            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side]) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At));
+            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side], p->Held) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At), p->Held | 1ul << _plans[i].Ref / 64);
     }
 }

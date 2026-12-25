@@ -165,7 +165,7 @@ public sealed class PackEdgeTests
 
     static byte[] Bytes<T>(T value) where T : unmanaged => MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)).ToArray();
 
-    static TypedTrack Track<T>(params (int From, int To, T Clip)[] clips) where T : unmanaged
+    internal static TypedTrack Track<T>(params (int From, int To, T Clip)[] clips) where T : unmanaged
     {
         var track = new TypedTrack { Type = typeof(TlNoSettings<T>) };
         foreach (var (from, to, clip) in clips) track.Clips.Add(new TypedClip { Type = typeof(T), Start = (uint)from, End = (uint)to, Data = Bytes(clip) });
@@ -179,7 +179,7 @@ public sealed class PackEdgeTests
         return timeline;
     }
 
-    static byte[] Bake(params TypedTimeline[] timelines)
+    internal static byte[] Bake(params TypedTimeline[] timelines)
     {
         for (var i = 0; i < timelines.Length; i++) timelines[i].Name = "t" + (i + 1);
         var kinds = LibraryBake.Kinds([typeof(PackEdgeTests).Assembly]);

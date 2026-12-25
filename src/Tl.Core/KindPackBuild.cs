@@ -262,7 +262,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             int type = l.List.Type[i], at = l.List.At[i], shift = 0;
             var field = new PackField { Op = PackOp.Int, At = at, Size = SizeOf(type) };
             var whole = type != Float;
-            new Span<long>(codes, _runs).Clear();
+            Flood(codes, default, _runs);
             if (!whole)
             {
                 whole = Whole(l, kind, many || !l.Pulses && spans[kind].Mixed, values, at, codes, out shift);
@@ -279,7 +279,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 field.Lane = _floats.Count;
                 var column = Zeroed<float>(Rows);
                 var starts = (int*)_starts[_starts.Count - 1];
-                for (var r = 0; r < _runs; r++) new Span<float>(column + starts[r], starts[r + 1] - starts[r]).Fill(_has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f);
+                for (var r = 0; r < _runs; r++) Flood(column + starts[r], _has[r] ? *(float*)(values + (long)r * l.Bytes + at) : -0f, starts[r + 1] - starts[r]);
                 _floats.Add((nint)column);
                 _fields.Add(field);
                 Blank(kind);
@@ -415,7 +415,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     bool Rank(in KindLanes l, byte* values, int by, int from, int to, int start, int end, bool descending, long* direct, int* codes, ref int ids, ref int orders)
     {
         if (_slots == null) _slots = Zeroed<int>(2 * Distinct);
-        else new Span<int>(_slots, 2 * Distinct).Clear();
+        else Flood(_slots, default, 2 * Distinct);
         int first = _ranked.Count, last = -1;
         for (var r = start; r < end; r++)
         {
@@ -510,7 +510,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         var to = new PackField();
         var only = 0;
-        new Span<long>(direct, _runs).Clear();
+        Flood(direct, default, _runs);
         while (only < l.Count && l.List.Type[only] != Float) only++;
         var plain = only < l.Count;
         for (var i = 0; plain && i < l.Count; i++) plain = l.List.At[i] == l.List.At[0] || l.List.At[i] == l.List.At[only];
@@ -628,7 +628,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
     {
         var kinds = (_kinds & ~_listed) != 0 ? _kinds & ~_listed : _kinds;
         var cost = stackalloc int[64];
-        new Span<int>(cost, 64).Clear();
+        Flood(cost, default, 64);
         for (var i = 0; i < _plans.Count; i++)
             if (_plans[i].Kind >= 0) cost[_plans[i].Kind] += _plans[i].Tops ? 16 : _plans[i].Bits;
         var most = Tz(kinds);
@@ -651,11 +651,8 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         p->Mixed = mixed;
         p->Pulses = _pulseKinds;
         p->First = Zeroed<int>(2 * count);
-        p->Now = Zeroed<int>(count);
         p->Duration = Zeroed<int>(count);
         p->Span = Zeroed<int>(2 * count);
-        p->Used = Zeroed<byte>(count);
-        p->Cast = Zeroed<int>(2 * count);
         p->CalmAt = Zeroed<int>(2 * count);
         p->Calm = Zeroed<ushort>(2 * _half);
         p->Cells = KindPack.Empty + 1;
@@ -663,6 +660,11 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         for (var v = 0; v < 2 * count; v++)
         {
             int t = v % count, h = v / count;
+            if (v == count)
+            {
+                p->Half = p->SpanCells;
+                p->SpanCells += 2 * KindPack.Ahead;
+            }
             if (!_fits[t]) continue;
             var duration = p->Duration[t] = (int)tables.Timelines[t].Duration;
             if (mixed || h == 0)
@@ -675,24 +677,24 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
             p->CalmAt[v] = h * _half + _at[t];
             Settle(p->Calm + p->CalmAt[v], t, duration, h);
         }
-        p->Wide = p->Cells > limit;
+        p->Wide = p->Cells > limit || 2 * count >= limit;
         p->SpanCells = p->SpanCells + 63 & ~63;
-        var cells = p->Cells;
-        p->Cells = p->Cells + 63 & ~63;
-        p->Marked = Zeroed<ulong>(p->Cells / 64);
+        p->Narrow = !p->Wide && p->SpanCells - (mixed ? 0 : p->Half) <= limit;
+        p->Owner = Zeroed<byte>(p->Cells * (p->Wide ? 4 : 2));
+        for (var v = 0; v < 2 * count; v++)
+            for (int cell = p->First[v], end = cell + p->Duration[v % count]; cell != 0 && cell < end; cell++)
+                if (p->Wide) ((int*)p->Owner)[cell] = v + 1;
+                else ((ushort*)p->Owner)[cell] = (ushort)(v + 1);
+        p->Start(NativeMemory.AlignedAlloc((nuint)p->Room, 64));
         p->Spans = Zeroed<ushort>(Max(1, p->Words * p->SpanCells));
-        p->Frame = Zeroed<ushort>(p->Words * p->Cells + 2 * KindPack.Pad);
-        p->Where = Zeroed<int>(cells + KindPack.Pad);
         p->Word = Zeroed<PackWord>(Max(1, p->Words));
         Copy(_words.Items, p->Word, p->Words);
         if (p->Floats != 0)
         {
             p->Lifts = Zeroed<float>(p->Floats * p->SpanCells);
-            p->Rise = Zeroed<float>(p->Floats * p->Cells + KindPack.Pad);
-            new Span<float>(p->Lifts, p->Floats * p->SpanCells).Fill(-0f);
-            new Span<float>(p->Rise, p->Floats * p->Cells).Fill(-0f);
+            Flood(p->Lifts, -0f, p->Floats * p->SpanCells);
         }
-        p->Bytes = 2L * p->Words * (p->SpanCells + p->Cells) + 4L * p->Floats * (p->SpanCells + p->Cells) + 4L * cells + 6L * _half + 33L * count + cells / 8;
+        p->Bytes = (2L * p->Words + 4L * p->Floats) * p->SpanCells + 6L * _half + (p->Wide ? 4L : 2L) * p->Cells + 28L * count + p->Room;
         Lists(p);
         Edges(p);
         for (var v = 0; v < 2 * count; v++)
@@ -719,6 +721,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         }
         Bind(p);
         BindEars(p);
+        p->Size = 2 * Pop(p->Held) + 4 * p->Floats;
         return p;
     }
 
@@ -755,9 +758,12 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 if (plan.Index >= 0) p->Fields[at - 1].Ref[plan.Index] = plan.Ref;
             }
             for (var i = 0; i < kind->Marks; i++) kind->Lanes |= 1ul << (ushort)kind->Mark[i] / 64;
+            var lifts = 0ul;
             for (var i = kind->First; i < at; i++)
-                if (p->Fields[i].Op == PackOp.Float) kind->Lanes |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
+                if (p->Fields[i].Op == PackOp.Float) lifts |= 3ul << 4 * p->Words + 2 * p->Fields[i].Lane;
                 else for (var r = 0; r < p->Fields[i].Count; r++) kind->Lanes |= 1ul << p->Fields[i].Ref[r] / 64;
+            p->Held |= kind->Lanes;
+            kind->Lanes |= lifts;
         }
         _fields.Count = 0;
     }
@@ -776,5 +782,83 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 else if (next == 0 && pass == 0) calm[i] = ushort.MaxValue;
                 else calm[i] = (ushort)Min(ushort.MaxValue, calm[next] == ushort.MaxValue ? ushort.MaxValue : calm[next] + 1);
             }
+    }
+
+    [MethodImpl(Optimized)]
+    void Edges(KindPack* p)
+    {
+        p->Edges = Zeroed<byte>(2 * _half);
+        ulong cues = 0, idles = 0;
+        for (var m = _kinds; m != 0; m &= m - 1)
+        {
+            if ((lanes[Tz(m)].Lists & KindLists.Cues) != 0) cues |= m & (0ul - m);
+            if (lanes[Tz(m)].Idles) idles |= m & (0ul - m);
+        }
+        var sec = tables.Sec;
+        var ties = 0ul;
+        for (var m = _pulseKinds; m != 0; m &= m - 1)
+        {
+            ref var l = ref lanes[Tz(m)];
+            var plain = l.Pulses && (_listed & m & (0ul - m)) == 0 && l.Combine != 5;
+            for (var i = 0; plain && i < l.Count; i++) plain = l.List.Type[i] is not (KindLanes.Float or KindLanes.Double);
+            if (!plain) ties |= m & (0ul - m);
+        }
+        p->Ties = ties;
+        var fires = new PackBag<uint>();
+        for (var t = 0; t < tables.TimelineCount; t++)
+        {
+            if (!_fits[t] || tables.KindCount == 0 || sec.Timelines[t].KindMask == 0) continue;
+            var tk = sec.Timelines + t;
+            var windows = sec.Windows(tk);
+            var events = sec.Events(tk);
+            fires.Count = 0;
+            for (var k = tables.PairStart[t]; k < tables.PairStart[t + 1]; k++)
+                if (sec.Feeders[tables.Pairs[k] & 0xffff].Trigger != 0) fires.Add(tables.Pairs[k]);
+            var duration = (int)tables.Timelines[t].Duration;
+            for (var tick = 0; tick < duration; tick++)
+                for (var d = 0; d < 2; d++)
+                {
+                    PackEdge edge = 0;
+                    var cell = tables.PulseCell(t, tick, d);
+                    int n = 0, to = 0;
+                    if (cell >= 0)
+                    {
+                        (n, to) = ((int)sec.EventStart(tk, tick, d), (int)sec.EventEnd(tk, tick, d));
+                        edge |= PackEdge.Fires;
+                        if ((tables.PulseMasks[cell] & _pulseKinds) != 0) edge |= PackEdge.Reenters;
+                        if ((tables.PulseMasks[cell] & ~_pulseKinds) != 0) edge |= PackEdge.Outside;
+                        if ((tables.PulseMasks[cell] & ties) != 0) edge |= PackEdge.Ties;
+                    }
+                    for (var f = 0; f < fires.Count; f++)
+                    {
+                        var pair = fires[f];
+                        var window = windows[pair >> 16];
+                        var trigger = sec.Feeders[pair & 0xffff].Trigger;
+                        if (!(trigger == 1 ? tick >= window.Start && tick < window.End : tick == (trigger == 2 ? window.End - 1 : window.Start))) continue;
+                        if (trigger == 1 && tick != window.Start)
+                        {
+                            edge |= PackEdge.Fires | ((ties >> sec.Feeders[pair & 0xffff].Kind & 1) != 0 ? PackEdge.Begins : PackEdge.Extra);
+                            continue;
+                        }
+                        while (n < to && events[n].Op < (byte)KindEventOp.PulseStart) n++;
+                        if (n >= to || events[n].Window != pair >> 16 || events[n].Feeder != (pair & 0xffff)) edge |= PackEdge.Begins | PackEdge.Fires;
+                        else n++;
+                    }
+                    for (; n < to; n++)
+                        if (events[n].Op >= (byte)KindEventOp.PulseStart) edge |= PackEdge.Begins;
+                    for (var m = cues | idles; m != 0; m &= m - 1)
+                    {
+                        var at = score.CellOf((ushort)(t + 1), tick, Tz(m));
+                        if (at < 0 || score.Start[at] == score.Start[at + 1]) continue;
+                        if ((idles >> Tz(m) & 1) != 0) edge |= PackEdge.Idles;
+                        if ((cues >> Tz(m) & 1) == 0) continue;
+                        edge |= PackEdge.Reenters;
+                        for (var s = score.Start[at]; s < score.Start[at + 1]; s++)
+                            if (score.Spans[s].Step != null && tick != (d != 0 ? score.Spans[s].Step->WindowEnd - 1 : score.Spans[s].Step->WindowStart)) edge |= PackEdge.Begins;
+                    }
+                    p->Edges[Row(_half, _at[t], duration, tick, d)] = (byte)edge;
+                }
+        }
+        fires.Free();
     }
 }

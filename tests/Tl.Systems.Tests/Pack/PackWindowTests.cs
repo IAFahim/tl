@@ -47,7 +47,7 @@ public sealed unsafe class PackWindowTests
         {
             var at = room + (-(nint)room & 63);
             var record = store.PackTotals(0, ~0ul, at);
-            Assert.True(record != at, "the chunk has no window");
+            Assert.True(store.Blocks.Leads(0), "the chunk has no window");
             for (var lane = 0; lane < size / 128; lane++)
                 for (var e = Busy; e < Rows; e++) Assert.Equal(0, ((ushort*)record)[lane * 64 + e]);
         }

@@ -7,8 +7,9 @@ static class SmallWorldsToo
     [ModuleInitializer]
     internal static void PackEveryRowAndWakeEveryWorker()
     {
-        Set(typeof(KindStore), "Few", 1);
-        Set(typeof(KindStore), "Crowd", 1);
+        var blocks = typeof(TlWorkers).Assembly.GetType("Tl.KindStore", true)!;
+        Set(blocks, "Few", 1);
+        Set(blocks, "Crowd", 1);
         Set(typeof(TlWorkers), "Patience", 0L);
     }
 

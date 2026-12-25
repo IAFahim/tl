@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="'$(PublishAot)' == 'true'">net10.0</TargetFrameworks>
-    <DefineConstants Condition="'$(TargetFramework)' == 'net10.0'">$(DefineConstants);TL_SIMD</DefineConstants>
+    <DefineConstants Condition="'$(TargetFramework)' == 'net10.0'">$(DefineConstants);TL_SIMD;TL_JIT</DefineConstants>
     <RootNamespace>Tl</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Tl.Runtime</PackageId>

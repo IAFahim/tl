@@ -1,11 +1,5 @@
 using System.Collections.Immutable;
-using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
-using Tl.Gen.CSharp.Analysis;
-using Tl.Gen.CSharp.Model;
 using static Tl.Gen.CSharp.Analysis.SystemReader;
 
 namespace Tl.Gen.CSharp;
@@ -29,35 +23,21 @@ public sealed class TimelineIncrementalGenerator : IIncrementalGenerator
             .WithComparer(AnalysisComparer.Instance)
             .WithTrackingName("Tl.Analysis");
         Register(context, analysis);
-        IncrementalValuesProvider<SystemTypeModel?> TypeAttr(string name, Func<GeneratorAttributeSyntaxContext, CancellationToken, SystemTypeModel?> turn)
-            => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is TypeDeclarationSyntax, turn).WithTrackingName(TypeStep);
-        IncrementalValuesProvider<SystemTypeModel?> MethodAttr(string name, Func<GeneratorAttributeSyntaxContext, CancellationToken, SystemTypeModel?> turn)
-            => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is MethodDeclarationSyntax, turn).WithTrackingName(TypeStep);
-        var kinds = TypeAttr("Tl.TlKindAttribute", static (ctx, ct) => KindOf(ctx, ct));
-        var kindsLegacy = TypeAttr("Tl.TimelineKindAttribute", static (ctx, ct) => KindOf(ctx, ct));
-        var systems = TypeAttr("Tl.TimelineSystemAttribute", static (ctx, ct) => SystemOf(ctx, ct));
-        var states = TypeAttr("Tl.TlStateAttribute", static (ctx, ct) => StateOf(ctx, ct));
-        var feeds = MethodAttr("Tl.FeedsAttribute", static (ctx, ct) => FeederOf(ctx, ct));
-        var pulses = MethodAttr("Tl.PulseAttribute", static (ctx, ct) => FeederOf(ctx, ct));
-        var tracks = context.SyntaxProvider
+        IncrementalValuesProvider<SystemTypeModel?> Marked<TNode>(string name, SystemModelKind kind)
+            => context.SyntaxProvider.ForAttributeWithMetadataName(name, static (node, _) => node is TNode, (marked, cancellation) => SystemReader.Marked(marked, kind, cancellation)).WithTrackingName(TypeStep);
+        var models = Marked<TypeDeclarationSyntax>("Tl.TlKindAttribute", SystemModelKind.Kind).Collect();
+        void Add(IncrementalValuesProvider<SystemTypeModel?> more) => models = models.Combine(more.Collect()).Select(static (pair, _) => pair.Left.AddRange(pair.Right));
+        Add(Marked<TypeDeclarationSyntax>("Tl.TimelineKindAttribute", SystemModelKind.Kind));
+        Add(Marked<TypeDeclarationSyntax>("Tl.TimelineSystemAttribute", SystemModelKind.System));
+        Add(Marked<TypeDeclarationSyntax>("Tl.TlStateAttribute", SystemModelKind.State));
+        Add(Marked<MethodDeclarationSyntax>("Tl.FeedsAttribute", SystemModelKind.Feeder));
+        Add(Marked<MethodDeclarationSyntax>("Tl.PulseAttribute", SystemModelKind.Feeder));
+        Add(context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is TypeDeclarationSyntax syntax && (syntax.Identifier.ValueText.StartsWith("TlCompiled_", StringComparison.Ordinal) || syntax.BaseList is not null && syntax.BaseList.Types.Any(candidate => Base(candidate.Type) is "ITlTrack" or "ITrack" or "IMarker")),
                 static (syntax, cancellation) => TrackOf(syntax, cancellation))
-            .WithTrackingName(TypeStep);
-        var models = kinds.Collect().Combine(kindsLegacy.Collect()).Combine(systems.Collect()).Combine(states.Collect())
-            .Combine(feeds.Collect()).Combine(pulses.Collect()).Combine(tracks.Collect())
-            .Select(static (tuple, cancellation) =>
-            {
-                cancellation.ThrowIfCancellationRequested();
-                var a = tuple.Left.Left.Left.Left.Left;
-                var b = tuple.Left.Left.Left.Left.Right;
-                var c = tuple.Left.Left.Left.Right;
-                var d = tuple.Left.Left.Right;
-                var e = tuple.Left.Right;
-                return a.Item1.AddRange(a.Item2).AddRange(b).AddRange(c).AddRange(d).AddRange(e).AddRange(tuple.Right);
-            })
-            .WithTrackingName("Tl.Models");
-        var ordered = models.Combine(context.CompilationProvider)
+            .WithTrackingName(TypeStep));
+        var ordered = models.WithTrackingName("Tl.Models").Combine(context.CompilationProvider)
             .Select(static (pair, cancellation) => Order(pair.Left, pair.Right, cancellation))
             .WithComparer(ModelsComparer.Instance)
             .WithTrackingName("Tl.Ordered");

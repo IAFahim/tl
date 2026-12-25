@@ -1,6 +1,3 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-
 namespace Tl.Gen.CSharp.Analysis;
 
 internal static class Symbols
