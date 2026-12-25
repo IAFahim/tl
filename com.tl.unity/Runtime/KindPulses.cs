@@ -100,7 +100,6 @@ namespace Tl.Unity
         public int ForEachCount;
         [ReadOnly] public EntityStorageInfoLookup Storage;
         [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
-        [ReadOnly] internal KindEnableHandles EnableHandles;
         [NativeDisableUnsafePtrRestriction] public int* Counters;
         [NativeDisableUnsafePtrRestriction] public KindIndex Index;
         [ReadOnly] public NativeHashSet<Entity> Resets;
@@ -145,7 +144,7 @@ namespace Tl.Unity
                     {
                         if ((enabledRead & bit) == 0)
                         {
-                            cursor.ReadEnablement(ref EnableHandles, bit);
+                            cursor.ReadEnablement(bit);
                             enabledRead |= bit;
                         }
                         if (!cursor.IsEnabled(info.IndexInChunk, kind)) continue;

@@ -12,14 +12,10 @@ namespace Tl.Unity
 {
     internal unsafe struct RewindHandles
     {
-        internal const int Capacity = 4 * KindHandleSet.Capacity;
-        KindHandleSet _first, _second;
+        internal const int Capacity = 256;
+        public HandlesOf64 A, B, C, D;
 
-        internal static DynamicComponentTypeHandle* At(RewindHandles* set, int type)
-        {
-            var half = 2 * KindHandleSet.Capacity;
-            return type < half ? (DynamicComponentTypeHandle*)&set->_first + type : (DynamicComponentTypeHandle*)&set->_second + (type - half);
-        }
+        internal static DynamicComponentTypeHandle* At(RewindHandles* set, int type) => (DynamicComponentTypeHandle*)set + type;
     }
 
     internal unsafe struct RewindGroups

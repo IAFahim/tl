@@ -96,7 +96,6 @@ namespace Tl.Unity
         EntityTypeHandle _entityHandle;
         EntityStorageInfoLookup _storage;
         KindHandleSet _handles;
-        KindEnableHandles _enableHandles;
         ulong _pulseKinds;
         TimelineKindTick _tick;
         uint _bound;
@@ -205,14 +204,13 @@ namespace Tl.Unity
         void Bind(ref SystemState state, in KindIndex index)
         {
             var set = default(KindHandleSet);
-            _enableHandles = default;
             _pulseKinds = 0;
             for (var k = 0; k < index.KindCount; k++)
             {
                 if ((index.Bound & (1ul << k)) == 0) continue;
                 KindHandleSet.Put(ref set, k, state.GetDynamicComponentTypeHandle(index.EntryTypes[k]), state.GetDynamicComponentTypeHandle(index.ActiveTypes[k]));
                 if (index.Sec.Kinds[k].Accepts == 0) continue;
-                KindEnableHandles.At(ref _enableHandles, k) = state.GetDynamicComponentTypeHandle(index.EnabledTypes[k]);
+                *KindHandleSet.Enabled(&set, k) = state.GetDynamicComponentTypeHandle(index.EnabledTypes[k]);
                 _pulseKinds |= 1ul << k;
             }
             _handles = set;
@@ -265,9 +263,7 @@ namespace Tl.Unity
             if (!_noProvenance.IsEmptyIgnoreFilter) state.EntityManager.AddComponent<KindEntryProvenance>(_noProvenance);
             if (!_bare.IsEmptyIgnoreFilter)
                 state.EntityManager.AddComponent(_bare, ComponentType.ChunkComponent<TimelineDenseChunk>());
-            KindHandleSet.Update(ref _handles, ref state, index.KindCount);
-            for (var kinds = _pulseKinds; kinds != 0; kinds &= kinds - 1)
-                KindEnableHandles.At(ref _enableHandles, (int)global::Unity.Mathematics.math.tzcnt(kinds)).Update(ref state);
+            KindHandleSet.Update(ref _handles, ref state, _pulseKinds);
             _denseChunkHandle.Update(ref state);
             _paramRowHandle.Update(ref state);
             _playbackHandle.Update(ref state);
@@ -361,7 +357,6 @@ namespace Tl.Unity
             _glideIndex = identity;
             _glideGeneration = library.Generation;
             state.EntityManager.SetComponentData(state.SystemHandle, new TimelineKindClock { Now = now, GlideStepDir = stepDir, GlideLimit = limit });
-            var handles = _handles;
             var counters = _tick.Counters;
             var dependency = state.Dependency;
             var writers = _tick.Writers;
@@ -380,10 +375,10 @@ namespace Tl.Unity
             var moved = orderVer != _requestOrderVersion;
             var sweep = (now & 63) == 0 || moved;
             _requestOrderVersion = orderVer;
-            dependency = new KindPulseClearJob { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage, Handles = handles,
-                Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation, EnableHandles = _enableHandles,
-                Pack = pack, Step = stepDir, Stays = turns, Clock = dense.Clock, Handovers = keeps, Sequence = dense.Sequence + 1u, Moved = moved, Trim = (now & 31) == 0 }.Schedule(dependency);
-            var tick = new KindTickJob
+            var clear = new KindPulseClear { Index = index, AllowFastPulses = senders->Length == 0, OrderVersion = orderVer, Storage = _storage,
+                Requests = _requests, Deferred = _deferred, Provenance = _provenance, Generation = library.Generation,
+                Pack = pack, Step = stepDir, Stays = turns, Clock = dense.Clock, Handovers = keeps, Sequence = dense.Sequence + 1u, Moved = moved, Trim = (now & 31) == 0 };
+            var tick = new KindTick
             {
                 Index = index,
                 EntityHandle = _entityHandle,
@@ -399,8 +394,6 @@ namespace Tl.Unity
                 DueHandle = _dueHandle,
                 Now = now,
                 Sweep = sweep,
-                Handles = handles,
-                EnableHandles = _enableHandles,
                 PulseKinds = _pulseKinds,
                 Tables = index.Tables,
                 Counters = counters,
@@ -422,7 +415,17 @@ namespace Tl.Unity
                 Handovers = keeps,
                 Turning = turns,
             };
-            dependency = tick.ScheduleParallel(_query, dependency);
+            if (index.KindCount <= KindHandlesOf8.Capacity)
+            {
+                ref var handles = ref UnsafeUtility.As<KindHandleSet, KindHandlesOf8>(ref _handles);
+                dependency = new KindPulseClearFewJob { Clear = clear, Handles = handles }.Schedule(dependency);
+                dependency = new KindTickFewJob { Tick = tick, Handles = handles }.ScheduleParallel(_query, dependency);
+            }
+            else
+            {
+                dependency = new KindPulseClearJob { Clear = clear, Handles = _handles }.Schedule(dependency);
+                dependency = new KindTickJob { Tick = tick, Handles = _handles }.ScheduleParallel(_query, dependency);
+            }
             if (senders->Length != 0)
             {
                 dependency = new KindResetsJob { Queue = _resets, Set = _resetSet }.Schedule(dependency);
@@ -436,8 +439,7 @@ namespace Tl.Unity
                         Reader = stream.AsReader(),
                         ForEachCount = stream.ForEachCount,
                         Storage = storage,
-                        Handles = handles,
-                        EnableHandles = _enableHandles,
+                        Handles = _handles,
                         Counters = counters,
                         Index = index,
                         Resets = _resetSet,

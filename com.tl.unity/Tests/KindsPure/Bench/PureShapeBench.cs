@@ -276,14 +276,21 @@ namespace KindPure
             }
             var spent = new double[4][];
             for (var s = 0; s < 4; s++) spent[s] = new double[600];
+            var probe = Type.GetType("Tl.Unity.StepProbe, Tl.Unity");
+            var mark = probe == null ? (Action<int>)(static _ => { }) : (Action<int>)Delegate.CreateDelegate(typeof(Action<int>), probe.GetMethod("Mark"));
+            probe?.GetMethod("Open").Invoke(null, null);
             for (var i = 0; i < 600; i++)
             {
                 var from = Stopwatch.GetTimestamp();
+                mark(0);
                 game.TickHandle.Update(game.World.Unmanaged);
+                mark(21);
                 var ticked = Stopwatch.GetTimestamp();
                 entities.CompleteAllTrackedJobs();
                 var done = Stopwatch.GetTimestamp();
+                mark(23);
                 game.MovementHandle.Update(game.World.Unmanaged);
+                mark(31);
                 var moved = Stopwatch.GetTimestamp();
                 entities.CompleteAllTrackedJobs();
                 var end = Stopwatch.GetTimestamp();
@@ -291,6 +298,7 @@ namespace KindPure
                 for (var s = 0; s < 4; s++) spent[s][i] = all[s] * 1e6 / Stopwatch.Frequency;
             }
             for (var s = 0; s < 4; s++) Array.Sort(spent[s]);
+            if (probe != null) text += " probe" + (string)probe.GetMethod("Close").Invoke(null, null) + " kinds=" + UnsafeUtility.SizeOf(Type.GetType("KindPure.TlFusedChunkJob0, Tl.Unity.KindsPure"));
             text += string.Format(CultureInfo.InvariantCulture, " tickSchedule={0:F2} tickRun={1:F2} kindsSchedule={2:F2} kindsRun={3:F2}", spent[0][300], spent[1][300], spent[2][300], spent[3][300]);
             Row(writer, string.Format(CultureInfo.InvariantCulture, "jobs rows={0} active={1} chunks={2} microseconds scheduled/done{3} seen={4}", rows, active, list.Length, text, at[8]));
         }

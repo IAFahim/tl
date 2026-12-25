@@ -136,7 +136,24 @@ namespace Tl.Unity
     }
 
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-    public unsafe struct KindPulseClearJob : IJob
+    unsafe struct KindPulseClearFewJob : IJob
+    {
+        internal KindPulseClear Clear;
+        [NativeDisableContainerSafetyRestriction] internal KindHandlesOf8 Handles;
+
+        public void Execute() => Clear.Execute((KindHandleSet*)UnsafeUtility.AddressOf(ref Handles));
+    }
+
+    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+    unsafe struct KindPulseClearJob : IJob
+    {
+        internal KindPulseClear Clear;
+        [NativeDisableContainerSafetyRestriction] internal KindHandleSet Handles;
+
+        public void Execute() => Clear.Execute((KindHandleSet*)UnsafeUtility.AddressOf(ref Handles));
+    }
+
+    public unsafe struct KindPulseClear
     {
         [NativeDisableUnsafePtrRestriction] public KindIndex Index;
         public bool AllowFastPulses;
@@ -146,15 +163,13 @@ namespace Tl.Unity
         public int OrderVersion;
         public uint Generation;
         [ReadOnly] public EntityStorageInfoLookup Storage;
-        [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
-        [ReadOnly] internal KindEnableHandles EnableHandles;
         [NativeDisableUnsafePtrRestriction] internal PackWorld* Pack;
         internal int Step;
         internal long Clock;
         internal uint Sequence;
         internal bool Moved, Trim, Stays, Handovers;
 
-        public void Execute()
+        internal void Execute(KindHandleSet* handles)
         {
             if (Pack != null) Pack->Begin(in Index, Handovers, Step, Stays, Clock, Sequence, Moved);
             if (Index.WorkerCache != null)
@@ -183,7 +198,7 @@ namespace Tl.Unity
                     if (baseLane[t].Count > 0) { anyPending = true; break; }
                 if (anyPending)
                 {
-                    FlushKind(k, baseLane);
+                    FlushKind(k, baseLane, handles);
                     Index.HeldBufferKinds[k] = 1;
                 }
                 if (Trim)
@@ -196,9 +211,8 @@ namespace Tl.Unity
             if (Index.Dense != null && Index.Dense->DispatchingCarriedPulses) Index.Dense->DispatchingCarriedPulses = false;
         }
 
-        void FlushKind(int kind, KindPulseLane* baseLane)
+        void FlushKind(int kind, KindPulseLane* baseLane, KindHandleSet* handleSet)
         {
-            var handleSet = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles);
             var mapped = KindHandleSet.IsMapped(handleSet, kind);
             var pv = Index.DispatchPulseValues + kind;
             var canWrite = mapped && pv->Data != null;
@@ -206,7 +220,7 @@ namespace Tl.Unity
             {
                 var entryHandle = KindHandleSet.Entry(handleSet, kind);
                 var activeHandle = KindHandleSet.Active(handleSet, kind);
-                ref var enabled = ref KindEnableHandles.At(ref EnableHandles, kind);
+                ref var enabled = ref *KindHandleSet.Enabled(handleSet, kind);
                 var starts = pv->Start;
                 var carried = Index.DispatchesCarriedPulses(kind);
                 var vbytes = pv->Stride;
@@ -277,7 +291,26 @@ namespace Tl.Unity
     }
 
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
-    public unsafe partial struct KindTickJob : IJobChunk
+    unsafe struct KindTickFewJob : IJobChunk
+    {
+        internal KindTick Tick;
+        [NativeDisableContainerSafetyRestriction] internal KindHandlesOf8 Handles;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            => Tick.Execute(in chunk, (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles));
+    }
+
+    [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+    unsafe struct KindTickJob : IJobChunk
+    {
+        internal KindTick Tick;
+        [NativeDisableContainerSafetyRestriction] internal KindHandleSet Handles;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            => Tick.Execute(in chunk, (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles));
+    }
+
+    public unsafe partial struct KindTick
     {
         [NativeDisableUnsafePtrRestriction] public KindIndex Index;
         [NativeDisableUnsafePtrRestriction] public global::Tl.KindTables Tables;
@@ -293,8 +326,7 @@ namespace Tl.Unity
         public ComponentTypeHandle<TimelineHorizon> HorizonHandle;
         public ComponentTypeHandle<TimelineClock> ClockHandle;
         public BufferTypeHandle<PlaybackDue> DueHandle;
-        [NativeDisableContainerSafetyRestriction] public KindHandleSet Handles;
-        [ReadOnly] internal KindEnableHandles EnableHandles;
+        [NativeDisableUnsafePtrRestriction] KindHandleSet* _handles;
         internal ulong PulseKinds;
         [NativeDisableUnsafePtrRestriction] public int* Counters;
         public int StepDir;
@@ -318,8 +350,9 @@ namespace Tl.Unity
 
         readonly long ClockTo => Turning ? DenseFrom : DenseFrom + StepDir;
 
-        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+        internal void Execute(in ArchetypeChunk chunk, KindHandleSet* handles)
         {
+            _handles = handles;
             global::Tl.KindRules.CountManagedRun(ref Counters[KindCounter.ManagedRuns]);
             if (Pack != null && Calm(in chunk)) return;
             var count = chunk.Count;
@@ -408,7 +441,7 @@ namespace Tl.Unity
             {
                 Index = (KindIndex*)UnsafeUtility.AddressOf(ref Index),
                 Tables = &tables,
-                Handles = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles),
+                Handles = handles,
                 EnableMasks = enableMasks,
                 Buffers = buffers,
                 Masks = masks,
@@ -449,7 +482,7 @@ namespace Tl.Unity
                 if (lost) chunk.GetChunkComponentDataRW(ref DenseChunkHandle) = default;
                 if (!requested) return;
             }
-            ctx.ReadEnablement(ref EnableHandles, ctx.Reach & PulseKinds);
+            ctx.ReadEnablement(ctx.Reach & PulseKinds);
             if (requested)
             {
                 var requests = chunk.GetBufferAccessor(ref RequestHandle);
@@ -584,7 +617,7 @@ namespace Tl.Unity
         }
     }
 
-    public unsafe partial struct KindTickJob
+    public unsafe partial struct KindTick
     {
         static void BySlot(TimelineRequest* items, int count)
         {
@@ -640,15 +673,14 @@ namespace Tl.Unity
                 for (var row = 0; row < count; row++)
                     if (copies[row].Copies != 0) return false;
             }
-            var handles = (KindHandleSet*)UnsafeUtility.AddressOf(ref Handles);
             for (var kinds = seat->Reach & ~Dense->SpanKinds; kinds != 0; kinds &= kinds - 1)
             {
-                var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(handles, global::Unity.Mathematics.math.tzcnt(kinds)));
+                var active = chunk.GetEnableableBits(ref *KindHandleSet.Active(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((active.ULong0 & all0) | (active.ULong1 & all1)) != 0) return false;
             }
             for (var kinds = seat->Reach & Dense->Pulses; kinds != 0; kinds &= kinds - 1)
             {
-                var enabled = chunk.GetEnableableBits(ref KindEnableHandles.At(ref EnableHandles, global::Unity.Mathematics.math.tzcnt(kinds)));
+                var enabled = chunk.GetEnableableBits(ref *KindHandleSet.Enabled(_handles, global::Unity.Mathematics.math.tzcnt(kinds)));
                 if (((rows0 & ~enabled.ULong0) | (rows1 & ~enabled.ULong1)) != 0) return false;
             }
             if (Pack->Sweep) seat->Seen = DenseTo;
@@ -1213,7 +1245,7 @@ namespace Tl.Unity
             return Buffers + kind;
         }
 
-        internal void ReadEnablement(ref KindEnableHandles handles, ulong kinds)
+        internal void ReadEnablement(ulong kinds)
         {
             if (kinds == 0) return;
             var count = Chunk.Count;
@@ -1222,7 +1254,7 @@ namespace Tl.Unity
             for (; kinds != 0; kinds &= kinds - 1)
             {
                 var kind = (int)global::Unity.Mathematics.math.tzcnt(kinds);
-                ref var handle = ref KindEnableHandles.At(ref handles, kind);
+                ref var handle = ref *KindHandleSet.Enabled(Handles, kind);
                 if (!Chunk.Has(ref handle))
                 {
                     Reach &= ~(1ul << kind);
