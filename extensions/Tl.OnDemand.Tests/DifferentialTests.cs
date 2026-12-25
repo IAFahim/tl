@@ -174,7 +174,7 @@ public sealed unsafe class Match : IDisposable
         Assert.Fail($"seed {_shape.Seed} tick {tick} entity {e}: {wrong}\n{string.Join("\n", log)}\nslots: {Slots(_arena.Table, e)}\ntoday: {Slots(_today.Players, e)}");
     }
 
-    Moment Read(int e, int ahead) => new(_arena.Table.Read<ArenaView>(e, ahead), _pure.Table.Read<PureView>(e, ahead), _pack.Table.Read<PackView>(e, ahead), _pose.Table.Read<PoseView>(e, ahead), _ore.Table.Read<OreView>(e, ahead), _mix.Table.Read<MixView>(e, ahead));
+    Moment Read(int e, int ahead) => new(_arena.Read(e, ahead), _pure.Read(e, ahead), _pack.Read(e, ahead), _pose.Read(e, ahead), _ore.Read(e, ahead), _mix.Read(e, ahead));
 
     string? Differs(int e, int tick, Moment want, Moment got)
         => _arena.Differs(e, want.Arena, got.Arena, tick) ?? _pure.Differs(e, want.Pure, got.Pure, tick) ?? _pack.Differs(e, want.Pack, got.Pack, tick)

@@ -103,7 +103,7 @@ public sealed unsafe class OnDemandTests
         table.Tick();
         table.Dispose();
         table.Dispose();
-        Action[] uses = [() => table.Read<Heat>(1), () => table.Read<Heat>(1, 3), () => table.Read([1], new Heat[1]), () => table.Write(1, new Heat()), () => table[1].Stop(1), () => table.CountOf(1), () => table.IsPlaying(1, 1),
+        Action[] uses = [() => table.Read<Heat>(1), () => table.Read<Heat>(1, 3), () => table.Read([1], new Heat[1]), () => table.Write(1, new Heat()), () => table[1].Stop(1), () => table.CountOf(1), () => table.IsPlaying(1, 1), () => table.Reader<Heat>(),
             table.Tick, () => table.Rewind(1), () => _ = table.NativeBytes];
         foreach (var use in uses) Assert.Throws<ObjectDisposedException>(use);
     }
@@ -370,6 +370,8 @@ public sealed unsafe class OnDemandTests
             arena.Read<Rage>(entities, rages);
             pose.Read<Tl.Pack.Motion.Pose>(entities, poses);
             for (var e = 0; e < 64; e++) arena.Read<Rage>(e, 40);
+            var reader = arena.Reader<Rage>();
+            for (var e = 0; e < 64; e++) rages[e] = reader[e];
             arena.Write(round % 64, new Heat { Value = round });
             if (round % 16 == 15) { arena.Rewind(arena.Now - 5); pose.Rewind(pose.Now - 8); }
         }
@@ -395,12 +397,72 @@ public sealed unsafe class OnDemandTests
         {
             for (var i = 0; i < 37; i++) table.Tick();
             var many = new PureView[4][];
-            Parallel.For(0, 4, n => { many[n] = new PureView[256]; for (var e = 0; e < 256; e++) many[n][e] = table.Read<PureView>(e); });
+            var reader = table.Reader<PureView>();
+            Parallel.For(0, 4, n => { many[n] = new PureView[256]; for (var e = 0; e < 256; e++) many[n][e] = n % 2 == 0 ? table.Read<PureView>(e) : reader[e]; });
             for (var e = 0; e < 256; e++)
             {
                 var one = table.Read<PureView>(e);
                 for (var n = 0; n < 4; n++) Assert.Equal((one.Motion.X, one.Motion.Y, one.Health.Value, one.Stamina.Value), (many[n][e].Motion.X, many[n][e].Motion.Y, many[n][e].Health.Value, many[n][e].Stamina.Value));
             }
+        }
+    }
+
+    [Fact]
+    public void AReaderKnowsItsTableAndItsComponent()
+    {
+        using var world = new TimelineWorld(Libraries.Single(20, true, (0, 10, new HeatClip { Rate = 1 })));
+        using var table = new OnDemandTable<ArenaView>(world, 4);
+        table[1].Start(1);
+        for (var i = 0; i < 25; i++) table.Tick();
+        var reader = table.Reader<Heat>();
+        Assert.Equal((4, 15f, 0f), (reader.EntityCapacity, reader[1].Value, reader[3].Value));
+        Assert.Throws<ArgumentOutOfRangeException>(() => reader[4]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => reader[-1]);
+        Assert.Throws<ArgumentOutOfRangeException>(() => default(OnDemandReader<ArenaView, Heat>)[0]);
+        Assert.Contains("ArenaView holds no Life", Assert.Throws<ArgumentException>(() => table.Reader<Life>()).Message);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(70)]
+    public void ALongChainReadsRightInOneGo(int playing)
+    {
+        const int Count = 900;
+        Tl.Gen.Tlb.TypedTimeline Link(int n)
+        {
+            var next = n + 1 < Count ? $"line{n + 2:D3}" : null;
+            var duration = 1 + n % 3;
+            return (n % 7) switch
+            {
+                0 => Libraries.Line(duration, false, next, (0, 1, new HeatClip { Rate = 1 + n % 5 })),
+                1 => Libraries.Line(duration, false, next, (0, duration, new BoostMixClip { By = 1 + n % 4 })),
+                2 => Libraries.Line(duration, false, next, (0, duration, new LiftClip { To = n })),
+                3 => Libraries.Line(duration, false, next, (0, 1, new ClimbClip { By = 1 + n % 3 })),
+                4 when n % 5 == 0 => Libraries.Line(duration, false, next, (0, 1, new SetMixClip { To = n })),
+                5 => Libraries.Line(duration, false, next, (0, duration, new DripMixClip { By = 1 + n % 6 })),
+                _ => Libraries.Line(duration, false, next, (0, 1, new ShowMixClip { Peak = 1 + n % 9 })),
+            };
+        }
+        var library = Libraries.Of(Enumerable.Range(0, Count).Select(Link).ToArray());
+        using var today = new Today(library, 1, playing, false);
+        using var arena = new Rows<ArenaView>(library, 1, playing, 0, false);
+        using var pose = new Rows<PoseView>(library, 1, playing, 0, false);
+        using var mix = new Rows<MixView>(library, 1, playing, 0, false);
+        for (var n = 1; n <= playing; n++)
+        {
+            today.World.Requests(today.Players).For(0, -1).Start((ushort)n);
+            arena.Table[0].Start((ushort)n);
+            pose.Table[0].Start((ushort)n);
+            mix.Table[0].Start((ushort)n);
+        }
+        for (var tick = 1; tick <= 2 * Count; tick++)
+        {
+            today.Tick();
+            arena.Table.Tick();
+            pose.Table.Tick();
+            mix.Table.Tick();
+            if (tick % 97 != 0 && tick != 2 * Count) continue;
+            Assert.Equal((today.Arena[0].Heat, today.Pose[0].Height, today.Mix[0].Mix), (arena.Read(0, 0).Heat, pose.Read(0, 0).Height, mix.Read(0, 0).Mix));
         }
     }
 

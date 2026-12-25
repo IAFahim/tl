@@ -17,13 +17,14 @@ internal struct Piece
 
 internal unsafe struct Pieces
 {
-    public Piece* Items;
-    public int Room, Count;
+    public Piece* Items, End;
+    public int Room, Count, First, Ticks, Slot, Before;
 
     [MethodImpl(AggressiveInlining)]
     public void Add(int row, int from, int to, int slot, long laps, long crossed)
     {
-        if (Count < Room || Room == 1) Items[Room == 1 ? 0 : Count] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
+        var at = Room == 1 ? 0 : Count - First;
+        if ((uint)at < (uint)Room) Items[at] = new() { Row = row, From = from, To = to, Slot = slot, Laps = laps, Crossed = crossed };
         Count++;
     }
 }
@@ -52,12 +53,6 @@ internal unsafe struct Motion
     [MethodImpl(AggressiveInlining)]
     internal readonly int PlaceOf(in Playback s) => (s.Flags & Reverse) != 0 ? Facts[s.Timeline - 1].Duration - 1 - s.Tick : s.Tick;
 
-    internal readonly void Decode(Playback* slots, int count, int ticks, ref Pieces pieces)
-    {
-        for (var i = 0; i < count; i++)
-            if (slots[i].Timeline != 0 && Moves(slots[i].Flags)) Path(in slots[i], i, Crossings(in slots[i], ticks), ref pieces);
-    }
-
     internal readonly bool Locate(in Playback s, long crossing, out Piece place)
     {
         fixed (Piece* at = &place)
@@ -70,7 +65,7 @@ internal unsafe struct Motion
     }
 
     [MethodImpl(AggressiveInlining)]
-    readonly void Path(in Playback s, int slot, long left, ref Pieces pieces)
+    internal readonly void Path(in Playback s, int slot, long left, ref Pieces pieces)
     {
         if (left == 0) return;
         var row = RowOf(in s);
