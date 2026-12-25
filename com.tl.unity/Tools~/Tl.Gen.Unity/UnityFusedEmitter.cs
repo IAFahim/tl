@@ -1,11 +1,12 @@
 using System.Text;
 using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
 
 namespace Tl.Gen.Unity
 {
     internal static partial class UnityKindJobEmitter
     {
-        internal const string FusedFileName = "TlUnity.Fused.g.cs";
+        internal const string FusedFileName = "TlUnity.Fused.g.cs", AutoFusedFileName = "TlUnity.AutoFused.g.cs";
 
         internal sealed class FusedSystem
         {
@@ -14,33 +15,17 @@ namespace Tl.Gen.Unity
             public IReadOnlyList<UnityKindInfo> Kinds = null!;
         }
 
-        internal static bool Fusable(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds) => WhyExact(model, assignment, kinds).Length == 0;
-
-        internal static string WhyExact(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds)
+        internal static string WhyExact(UnitySystemModel model, IReadOnlyList<UnityKindInfo> kinds)
         {
             if (kinds.Count == 0) return "it has no kinds of its own";
             if (model.Contexts.Count != 0) return "it takes a context";
-            if (EventConsumers(assignment).Count != 0) return "it has event methods";
-            var shape = ShapeOf(model, assignment, kinds);
-            var values = 0;
-            foreach (var info in kinds)
-            {
-                var kind = info.Decl;
-                var name = "its kind " + kind.Id + " ";
-                if (kind.Group.Length != 0) return name + "is in a group";
-                if (kind.IdleParams is not null) return name + "has Idle";
-                if (kind.Derived != DerivedKind.None) return name + "is derived";
-                if (BindsContext(shape, kind.ApplyParams)) return name + "takes a context";
-                if (kind.Accepts > 1) return name + "accepts both spans and pulses";
-                foreach (var feeder in FeedersOf(assignment, kind))
-                    if (NeedsLiveFeeder(shape, feeder.feeder)) return name + "is fed by " + feeder.feeder.MethodName + ", which reads the entity's own data";
-                if (!(kind.Accepts == 0 ? kind.Precombined : kind.PrecombinedPulses)) return name + (kind.Accepts == 0 && !kind.Associative ? "takes spans and declares no Combine" : "has values that depend on the entity");
-                if (kind.Precombined && ++values > 10) return "it has more than 10 kinds that take spans";
-            }
             return "";
         }
 
         static int LaneType(string type) => type switch { "sbyte" => 0, "byte" => 1, "short" => 2, "ushort" => 3, "int" => 4, "uint" => 5, "long" => 6, "ulong" => 7, "float" => 8, "double" => 9, _ => 10 };
+
+        static IEnumerable<string> EventsOf(FusedSystem system)
+            => EventConsumers(system.Assignment).Count == 0 ? Array.Empty<string>() : system.Model.Events.Select(static e => "global::Tl.Unity.TimelineEvent<" + e.TypeName + ">");
 
         static List<List<int>> Groups(IReadOnlyList<FusedSystem> systems)
         {
@@ -55,6 +40,7 @@ namespace Tl.Gen.Unity
                     own[PublicColumnType(model, column)] = !column.ReadOnly;
                     if (HasWrapperFallback(model, column)) own[column.ElementTypeName] = !column.ReadOnly;
                 }
+                foreach (var type in EventsOf(systems[s])) own[type] = true;
                 if (groups.Count == 0 || own.Any(pair => written.TryGetValue(pair.Key, out var writes) && (writes || pair.Value)))
                 {
                     groups.Add(new List<int>());
@@ -117,8 +103,12 @@ namespace Tl.Gen.Unity
                 W(writer, "{");
                 W(writer, "var any = new NativeList<ComponentType>(8, Allocator.Temp);");
                 foreach (var s in group)
+                {
                     foreach (var info in systems[s].Kinds)
                         W(writer, "any.Add(ComponentType.ReadWrite<" + info.Entry + ">());");
+                    foreach (var type in EventsOf(systems[s]))
+                        W(writer, "any.Add(ComponentType.ReadWrite<" + type + ">());");
+                }
                 W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();");
                 W(writer, "builder.WithAny(ref any);");
                 W(writer, "_rows" + group[0] + " = builder.Build(ref state);");
@@ -140,7 +130,7 @@ namespace Tl.Gen.Unity
                     W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, in view, ref index, forward, dependsOn)")) + " };");
                     W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
                     foreach (var s in group)
-                        if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, ref index, dependsOn);");
+                        if (systems[s].Kinds.Any(static k => k.Fires)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, ref index, dependsOn);");
                     var pulses = pulsesOf(group);
                     if (pulses.Count != 0) W(writer, "var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();");
                     for (var g = 0; g < pulses.Count; g++)
@@ -169,7 +159,8 @@ namespace Tl.Gen.Unity
             W(writer, "ulong spans = 0, pulses = 0;");
             for (var k = 0; k < kinds.Count; k++)
             {
-                var span = kinds[k].Accepts == 0;
+                var span = kinds[k].Accepts != 1;
+                if (!span && !kinds[k].PrecombinedPulses) continue;
                 W(writer, "var kind" + k + " = index.KindOf(" + KindId(kinds[k].Id) + ");");
                 W(writer, "if ((uint)kind" + k + " < 64u && !index.PerEntity(kind" + k + ")" + (span ? "" : " && (*index.TablePulses >> kind" + k + " & 1) != 0") + ")");
                 W(writer, "{");
@@ -192,7 +183,7 @@ namespace Tl.Gen.Unity
                 else
                     foreach (var field in kinds[k].LaneFields)
                         W(writer, "lanes.Add(&value, &" + LanePath("value", field.Path) + ", " + LaneType(field.Type) + ");");
-                W(writer, "global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, " + (kinds[k].Accepts == 0 ? "false" : "true") + ");");
+                W(writer, "global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, " + (kinds[k].Accepts != 1 ? "false" : "true") + ");");
                 W(writer, "}");
             }
         }

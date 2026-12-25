@@ -48,6 +48,8 @@ static class Program
         if (Directory.Exists(output)) Directory.Delete(output, true);
         Directory.CreateDirectory(output);
         var units = Units(package, skip);
+        foreach (var more in (Environment.GetEnvironmentVariable("STANDIN_EXTRA") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var (name, unit) in Units(Path.GetFullPath(more), skip)) units[name] = unit;
         var order = new List<Unit>();
         var heavy = new HashSet<string> { "Tl.Unity.Editor", "Tl.Unity.Tracks", "Tl.Unity.Tracks.Editor", "Unity.Timeline" };
         foreach (var asked in targets)

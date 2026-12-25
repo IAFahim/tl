@@ -102,8 +102,8 @@ else global::System.Threading.Interlocked.Increment(ref Index.HeldSeen[__disable
 }
 }
 }
-var __w0 = ((__a0.ULong0 | __epl.ULong0) & __e0.ULong0) & __m0;
-var __w1 = ((__a0.ULong1 | __epl.ULong1) & __e0.ULong1) & __m1;
+var __w0 = (__a0.ULong0 & __e0.ULong0 & __m0);
+var __w1 = (__a0.ULong1 & __e0.ULong1 & __m1);
 if (!__packed && (__w0 | __w1) == 0) return;
 if (__packed && Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle)) __pk.Walk();
 Skip = __packed ? new global::Unity.Burst.Intrinsics.v128(__pk.Rows0 & __m0, __pk.Rows1 & __m1) : default;
@@ -248,9 +248,10 @@ var __prov = __side.Read(__j, __en, __stride - 4);
 var __tl = Index.Timelines + (__en->Timeline - 1);
 var __tick = __prov.Tick;
 var __backward = __prov.Direction < 0;
-var __kflags = (__backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0 ? global::Tl.FrameFlags.Synthetic : global::Tl.FrameFlags.None)
-| ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0 ? global::Tl.FrameFlags.Interrupted : global::Tl.FrameFlags.None);
+var __kflags = global::Tl.FrameFlags.None;
+if (__backward) __kflags |= global::Tl.FrameFlags.Reverse;
+if ((__en->Flags & global::Tl.KindEntryFlags.Synthetic) != 0) __kflags |= global::Tl.FrameFlags.Synthetic;
+if ((__en->Flags & global::Tl.KindEntryFlags.Interrupted) != 0) __kflags |= global::Tl.FrameFlags.Interrupted;
 if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;
 var __ok = false;
@@ -288,16 +289,16 @@ if (__buf.Capacity > global::KindGame.KindCapacity.Damage) __buf.TrimExcess();
 }
 }
 }
-public struct KindPulses_0 : global::Tl.IKindSpanValues<int>
+internal struct KindPulses_0 : global::Tl.IKindSpanValues<int>
 {
 public bool Evaluate(int __r, global::Tl.LibraryStep* __def, global::Tl.LibraryTimeline* __tl, ushort __tick, bool __backward, out int __v)
 {
 __v = default;
 if (__tick < __def->WindowStart || __tick >= __def->WindowEnd) return false;
-var __kflags = __backward ? global::Tl.FrameFlags.Reverse : global::Tl.FrameFlags.None;
+var __kflags = global::Tl.FrameFlags.None;
+if (__backward) __kflags |= global::Tl.FrameFlags.Reverse;
 if (__tick == 0) __kflags |= global::Tl.FrameFlags.TimelineStart;
 if (__tick == (ushort)(__tl->Duration - 1)) __kflags |= global::Tl.FrameFlags.TimelineEnd;
-var __ok = false;
 switch (__r)
 {
 case 0:
@@ -311,12 +312,10 @@ ushort __within0 = (ushort)(__tick - __def->WindowStart);
 sbyte __dir0 = __backward ? (sbyte)-1 : (sbyte)1;
 global::TlUnityGenerated.TlUnityFrames.Frame_1_0(__row0, __first0, __second0, __blend0, __tick, __len0, __within0, (ushort)__def->TrackIndex, (ushort)__tl->Duration, __dir0, __kflags, out var __t0, out var __cc0, out var __f0);
 __v = global::KindGame.Hit.Start(in __f0);
-__ok = true;
-break;
-}
-}
-if (!__ok) return false;
 return true;
+}
+}
+return false;
 }
 public void Combine(ref int total, in int next) { }
 }

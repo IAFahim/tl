@@ -22,7 +22,7 @@ namespace Tl.Unity
             {
                 var k = math.tzcnt(kinds);
                 var pulse = (pulses >> k & 1) != 0;
-                if (!pulse && ((shaped >> k & 1) == 0 && Any(in index, k, meta, false) || Any(in index, k, meta, true))) continue;
+                if (!pulse && (index.Values[k].Data == null || (shaped >> k & 1) == 0 && Any(in index, k, meta, false) || Any(in index, k, meta, true))) continue;
                 lanes[k] = (shaped >> k & 1) != 0 ? Of(in shapes[k], pulse) : new global::Tl.KindLanes(1, false, 0) { Pulses = pulse };
                 asked |= 1ul << k;
             }

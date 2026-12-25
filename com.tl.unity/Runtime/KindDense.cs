@@ -218,7 +218,7 @@ namespace Tl.Unity
                 {
                     if (index->PerEntity(k)) continue;
                     var bit = 1ul << k;
-                    if ((dense->RegisteredSpans & bit) != 0 && index->Values[k].Data != null) job.Spans |= bit;
+                    if ((dense->RegisteredSpans & bit) != 0) job.Spans |= bit;
                     if ((dense->RegisteredPulses & *index->TablePulses & bit) != 0 && index->PulseValuesTable[k].Data != null) job.Pulses |= bit;
                 }
                 dense->Asked = dense->TableEpoch;
