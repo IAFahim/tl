@@ -301,7 +301,7 @@ namespace Tl.Gen.Unity
                 context.AddSource(UnityKindJobEmitter.FusedFileName, SourceText.From(UnityKindJobEmitter.EmitFused(fused), System.Text.Encoding.UTF8));
             else if (exact.Length != 0 && compilation.SyntaxTrees.Any(static tree => tree.GetText().ToString().Contains("TimelineJobs.Fused")))
                 context.ReportDiagnostic(Diagnostic.Create(
-                    new DiagnosticDescriptor("TLUNITY9110", "TimelineJobs.Fused is not generated", "TimelineJobs.Fused is not generated, so the rows of this assembly are not packed: {0}. Schedule each system's own jobs, or change that system.", "Tl.Unity", DiagnosticSeverity.Warning, true),
+                    new DiagnosticDescriptor("TLUNITY9110", "TimelineJobs.Fused is not generated", "TimelineJobs.Fused is not generated: {0}. Schedule each system's own jobs, which pack their rows too, or change that system.", "Tl.Unity", DiagnosticSeverity.Warning, true),
                     Microsoft.CodeAnalysis.Location.None, exact));
             var pulseModels = new List<(UnitySystemModel model, SystemAssignment assignment, int index, List<UnityKindInfo> kinds)>();
             foreach (var model in models)

@@ -321,12 +321,11 @@ namespace Tl.Unity
             return ++dense->EarCount;
         }
 
-        public static void Register(KindDense* dense, ulong spanKinds, ulong pulseKinds)
+        public static void Register(KindDense* dense, ulong own, ulong spanKinds, ulong pulseKinds)
         {
             if (dense == null) return;
-            var none = (spanKinds | pulseKinds) == 0;
-            var spans = none ? 0ul : dense->RegisteredSpans | spanKinds;
-            var pulses = none ? 0ul : dense->RegisteredPulses | pulseKinds;
+            var spans = dense->RegisteredSpans & ~own | spanKinds;
+            var pulses = dense->RegisteredPulses & ~own | pulseKinds;
             if (dense->RegisteredSpans == spans && dense->RegisteredPulses == pulses) return;
             dense->RegisteredSpans = spans;
             dense->RegisteredPulses = pulses;

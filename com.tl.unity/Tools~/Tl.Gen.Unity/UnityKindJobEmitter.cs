@@ -903,8 +903,9 @@ namespace Tl.Gen.Unity
             var name = model.SystemTypeName;
             W(writer, (model.Namespace == TlGenUnityGenerator.AutoNamespace ? "internal" : "public") + " static partial class TimelineJobs");
             W(writer, "{");
-            W(writer, "public" + (model.Contexts.Any(context => context.TypeName.EndsWith("*", StringComparison.Ordinal)) || events.Count != 0 ? " unsafe" : "") + " struct " + name);
+            W(writer, "public unsafe struct " + name);
             W(writer, "{");
+            W(writer, "public bool DenseEnabled;");
             W(writer, "EntityQuery _query;");
             W(writer, "EntityQuery _params;");
             var away = kinds.Any(static k => k.Fires);
@@ -916,6 +917,7 @@ namespace Tl.Gen.Unity
             W(writer, "public static " + name + " Create(ref SystemState state)");
             W(writer, "{");
             W(writer, "var jobs = default(" + name + ");");
+            W(writer, "jobs.DenseEnabled = true;");
             W(writer, "jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());");
             if (pulseFast.Count > 0)
                 W(writer, "jobs._Storage = state.GetEntityStorageInfoLookup();");
@@ -953,7 +955,12 @@ namespace Tl.Gen.Unity
             }
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
             W(writer, "{");
-            W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
+            W(writer, "Tables(ref index, dependsOn);");
+            W(writer, "return Start(ref state, in view, ref index, forward" + contextArgs + ", dependsOn);");
+            W(writer, "}");
+            W(writer, "internal JobHandle Start(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
+            W(writer, "{");
+            W(writer, "var job = Prepare(ref state, in view, ref index, forward" + contextArgs + ");");
             W(writer, "return Pulses(ref state, ref index" + contextArgs + ", " + (away ? "Away(in job.Pack, ref index, " : "") + "job.ScheduleParallel(_query, dependsOn)" + (away ? ")" : "") + ");");
             W(writer, "}");
             if (away) W(writer, "public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);");
@@ -962,8 +969,10 @@ namespace Tl.Gen.Unity
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
             EmitTables(writer, name, kinds, values);
+            EmitRegister(writer, kinds);
             W(writer, "}");
-            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ", JobHandle dependsOn)");
+            EmitLanes(writer, kinds);
+            W(writer, "public " + name + "ChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward" + contextParams + ")");
             W(writer, "{");
             foreach (var handle in handles)
                 W(writer, "_" + handle.field + ".Update(ref state);");
@@ -971,7 +980,6 @@ namespace Tl.Gen.Unity
                 W(writer, "_Storage.Update(ref state);");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-            W(writer, "Tables(ref index, dependsOn);");
             if (events.Count != 0)
             {
                 W(writer, "var __keys = stackalloc ulong[" + 2 * consumers.Count + "];");

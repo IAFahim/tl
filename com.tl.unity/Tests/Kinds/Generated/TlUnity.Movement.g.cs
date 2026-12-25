@@ -770,6 +770,7 @@ public static partial class TimelineJobs
 {
 public unsafe struct Movement
 {
+public bool DenseEnabled;
 EntityQuery _query;
 EntityQuery _params;
 EntityQuery _dense;
@@ -798,6 +799,7 @@ ComponentTypeHandle<global::KindGame.StatChangeEnabled> _StatChangeEnabledHandle
 public static Movement Create(ref SystemState state)
 {
 var jobs = default(Movement);
+jobs.DenseEnabled = true;
 jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());
 jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);
 var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();
@@ -836,7 +838,12 @@ return jobs;
 }
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
-var job = Prepare(ref state, in view, ref index, forward, Anchors, Bonus, dependsOn);
+Tables(ref index, dependsOn);
+return Start(ref state, in view, ref index, forward, Anchors, Bonus, dependsOn);
+}
+internal JobHandle Start(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
+{
+var job = Prepare(ref state, in view, ref index, forward, Anchors, Bonus);
 return Pulses(ref state, ref index, Anchors, Bonus, job.ScheduleParallel(_query, dependsOn));
 }
 public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
@@ -844,8 +851,26 @@ public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
 var __id0 = index.KindOf(-1807956668);
 var __id1 = index.KindOf(762452220);
 var __id2 = index.KindOf(-1931731205);
+ulong own = 0, spans = 0, pulses = 0;
+if ((uint)__id0 < 64u)
+{
+own |= 1ul << __id0;
+if (DenseEnabled && !index.PerEntity(__id0))
+{
+spans |= 1ul << __id0;
 }
-public MovementChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
+}
+if ((uint)__id1 < 64u)
+{
+own |= 1ul << __id1;
+if (DenseEnabled && !index.PerEntity(__id1))
+{
+spans |= 1ul << __id1;
+}
+}
+global::Tl.Unity.KindDense.Register(index.Dense, own, spans, pulses);
+}
+public MovementChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus)
 {
 _PlaybackHandle.Update(ref state);
 _ClockHandle.Update(ref state);
@@ -872,7 +897,6 @@ _StatChangeEnabledHandle.Update(ref state);
 var __id0 = index.KindOf(-1807956668);
 var __id1 = index.KindOf(762452220);
 var __id2 = index.KindOf(-1931731205);
-Tables(ref index, dependsOn);
 var __keys = stackalloc ulong[2];
 __keys[0] = 3462762029702372951UL;
 __keys[1] = 1UL;

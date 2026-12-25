@@ -21,7 +21,7 @@ Install for users: Package Manager > Install package from git URL `https://githu
 
 ## State of the work
 
-- **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). The system Tl generates runs every kind on it, and so does the generated `TimelineJobs.Fused` for `[TimelineSystem]` structs. A system's own `TimelineJobs.<System>` jobs stay on the exact path. [KINDS.md](KINDS.md) has the rules.
+- **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). Every generated job runs on it. `DenseEnabled = false` on a job set keeps its kinds on the exact path, which the tests use to compare. [KINDS.md](KINDS.md) has the rules.
 - **Going back in time:** merged in both repositories (tl#763). The guide for both is [rewind.md](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) in tl. `eng/rewind-bench.sh` measures the buffer in Unity.
 - **One engine for .NET and Unity:** tl#759. The packed tables, the vector loops and every rule about which row is packed when are tl's `KindBlocks`, `KindPack` and `PackKernels`, compiled from `com.tl.unity/Core`. Here `KindPacked.cs` and `KindTick.cs` give that engine the rows of a chunk in blocks of 64. The generated packed read and the pulse order still exist on both sides; the issue lists the steps left.
 - **Values on demand (`Tl.OnDemand`):** in tl `main` for .NET. The Unity side is not started (tl#755).

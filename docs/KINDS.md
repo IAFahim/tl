@@ -177,15 +177,14 @@ A row with `TimelineHorizon`, `TimelineClock` and a `PlaybackDue` buffer in its 
 ## Packed rows
 
 The kind tick packs every row it can, and the generated jobs read a whole chunk with a few vector loads instead of walking each row's
-playbacks.
+playbacks. There is nothing to turn on: the system Tl generates, a system's own `TimelineJobs.<System>` jobs and `TimelineJobs.Fused` all do it.
 
-- **Kinds without a system of your own:** nothing to do. The system Tl generates schedules the packed jobs.
-- **Your own `[TimelineSystem]` structs:** schedule one generated `TimelineJobs.Fused` job set per library. A system's own
-  `TimelineJobs.<System>` jobs keep the exact path, and so does every kind of an assembly that schedules them.
+`TimelineJobs.Fused` holds the jobs of all `[TimelineSystem]` structs of an assembly. Schedule it from one system in place of one system for each
+struct: structs that share no written data then run in one pass over the chunks. That system looks like `VitalsSystem` above, with a
+`TimelineJobs.Fused` field: `_jobs.Create(ref state)` in `OnCreate`, the same `_jobs.Schedule(...)` call in `OnUpdate`. `KindPure.PureFusedSystem` in
+`Tests/KindsPure/Harness/PureWorld.cs` is the tested one.
 
-Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` field in place of the one job set: `_jobs.Create(ref state)` in
-`OnCreate`, the same `_jobs.Schedule(...)` call in `OnUpdate`. It replaces the systems that schedule the assembly's own job sets.
-`KindPure.PureFusedSystem` in `Tests/KindsPure/Harness/PureWorld.cs` is the tested one.
+`DenseEnabled = false` on a job set, set after `Create`, keeps its kinds on the exact path. Rows that play such a kind's spans then don't pack.
 
 - **What a row stores.** A packed row's playbacks hold their phase against one world clock per timeline, so a calm row's bytes never
   change and the tick skips its chunk. Slot 0's `Phase` byte marks the row.
@@ -195,8 +194,8 @@ Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` fie
   the kind's value. Rows with 12 or more playbacks read 32 ticks ahead into a window per 64 rows. Rows with fewer remember where each
   playback's values start in the tables, look that up again only when a playback starts, ends or loops and once every 32 ticks, and
   gather the values from there each step.
-- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, and the row is an eager or glide row. Every kind that takes spans from its timelines must run in the system
-  Tl generates or in a `Fused` job set, and each timeline must be shorter than 65,535 ticks. Rows with `TimelineClock` use the lazy path. Rows with their own parameter values (`TimelineParamRow`) stay on
+- **Which rows pack.** All live playbacks run at 1x, nothing is sampled more than once a step, and the row is an eager or glide row. A system must have run each kind that takes spans from
+  its timelines, and each timeline must be shorter than 65,535 ticks. Rows with `TimelineClock` use the lazy path. Rows with their own parameter values (`TimelineParamRow`) stay on
   the exact path when the library connects a parameter to a kind. A kind whose values do not fit the words is read per playback as before;
   the rest of the row still packs.
 - **What unpacks a row.** An end that does not loop, a request, a library change, or a write to its `Playback` buffer. The row takes that
@@ -216,7 +215,8 @@ Your own system looks like `VitalsSystem` above, with a `TimelineJobs.Fused` fie
   tables mark those ticks. The other rows only have their event buffers cleared.
 - **When there is no `Fused`.** It holds the kinds of the assembly's `[TimelineSystem]` structs, and all of these systems have to join. One that
   can't is enough for the generator to make no `TimelineJobs.Fused`: a system with a context, or one in another namespace than the
-  first. Code that names `TimelineJobs.Fused` then gets warning `TLUNITY9110`, which says which system and why.
+  first. Code that names `TimelineJobs.Fused` then gets warning `TLUNITY9110`, which says which system and why. Schedule each system's own jobs
+  then; they pack their rows too.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
 - With no worker threads (`JobsUtility.JobWorkerCount` 0) the tables are built inside the second step and the first reversed one, 1 to 11 and 3 to 43 ms longer, once.
 - **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and

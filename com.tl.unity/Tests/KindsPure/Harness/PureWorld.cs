@@ -22,6 +22,7 @@ namespace KindPure
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
             _jobs = TimelineJobs.Movement.Create(ref state);
+            _jobs.DenseEnabled = false;
         }
 
         [BurstCompile]
@@ -198,6 +199,7 @@ namespace KindPure
             state.RequireForUpdate<TimelineLibrary>();
             state.RequireForUpdate<TimelineStep>();
             _jobs = TimelineJobs.Vitals.Create(ref state);
+            _jobs.DenseEnabled = false;
         }
 
         [BurstCompile]

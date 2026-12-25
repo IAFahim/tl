@@ -573,8 +573,9 @@ Finish0.Execute(ref Index);
 }
 public static partial class TimelineJobs
 {
-public struct Vitals
+public unsafe struct Vitals
 {
+public bool DenseEnabled;
 EntityQuery _query;
 EntityQuery _params;
 EntityQuery _dense, _away;
@@ -594,6 +595,7 @@ ComponentTypeHandle<global::KindGame.DamageEnabled> _DamageEnabledHandle;
 public static Vitals Create(ref SystemState state)
 {
 var jobs = default(Vitals);
+jobs.DenseEnabled = true;
 jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());
 jobs._Storage = state.GetEntityStorageInfoLookup();
 jobs._dense = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.TimelineDense>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);
@@ -621,7 +623,12 @@ return jobs;
 }
 public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
 {
-var job = Prepare(ref state, in view, ref index, forward, dependsOn);
+Tables(ref index, dependsOn);
+return Start(ref state, in view, ref index, forward, dependsOn);
+}
+internal JobHandle Start(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
+{
+var job = Prepare(ref state, in view, ref index, forward);
 return Pulses(ref state, ref index, Away(in job.Pack, ref index, job.ScheduleParallel(_query, dependsOn)));
 }
 public JobHandle Away(in global::Tl.Unity.KindPackView pack, ref global::Tl.Unity.KindIndex index, JobHandle dependsOn) => pack.Away(_away, _PlaybackHandle, _EntityHandle, in index, dependsOn);
@@ -629,8 +636,27 @@ public void Tables(ref global::Tl.Unity.KindIndex index, JobHandle dependsOn)
 {
 var __id0 = index.KindOf(804387256);
 if (index.NeedsPulseValues(__id0)) { dependsOn.Complete(); var __kp0 = default(VitalsChunkJob.KindPulses_0); index.PulseValues<int, VitalsChunkJob.KindPulses_0>(__id0, ref __kp0); }
+ulong own = 0, spans = 0, pulses = 0;
+if ((uint)__id0 < 64u)
+{
+own |= 1ul << __id0;
+if (DenseEnabled && !index.PerEntity(__id0) && (*index.TablePulses >> __id0 & 1) != 0)
+{
+pulses |= 1ul << __id0;
+Lanes_0(index.Dense, __id0);
 }
-public VitalsChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)
+}
+global::Tl.Unity.KindDense.Register(index.Dense, own, spans, pulses);
+}
+static void Lanes_0(global::Tl.Unity.KindDense* dense, int kind)
+{
+if (!global::Tl.Unity.KindDense.NeedsLanes(dense, kind)) return;
+int value = default;
+var lanes = new global::Tl.KindLanes(1, true, sizeof(int));
+lanes.Add(&value, &value, 4);
+global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, true);
+}
+public VitalsChunkJob Prepare(ref SystemState state, in global::Tl.LibraryView view, ref global::Tl.Unity.KindIndex index, bool forward)
 {
 _PlaybackHandle.Update(ref state);
 _ClockHandle.Update(ref state);
@@ -646,7 +672,6 @@ _DamageActiveHandle.Update(ref state);
 _DamageEnabledHandle.Update(ref state);
 _Storage.Update(ref state);
 var __id0 = index.KindOf(804387256);
-Tables(ref index, dependsOn);
 var job = new VitalsChunkJob { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)
 , KindSlot_0 = __id0 + 2
 , Pack = global::Tl.Unity.KindPackView.Of(in _dense, in index, forward, ((uint)__id0 < 64u ? 1ul << __id0 : 0ul))

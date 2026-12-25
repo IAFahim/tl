@@ -56,10 +56,6 @@ namespace Tl.Gen.Unity
         {
             var first = systems[0].Model;
             var ns = first.Namespace.StartsWith("global::") ? first.Namespace.Substring(8) : first.Namespace;
-            var kinds = new List<KindDecl>();
-            foreach (var system in systems)
-                foreach (var info in system.Kinds)
-                    kinds.Add(info.Decl);
             var writer = new StringBuilder();
             W(writer, "using Unity.Burst;");
             W(writer, "using Unity.Collections;");
@@ -119,15 +115,17 @@ namespace Tl.Gen.Unity
             W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
             W(writer, "{");
             for (var s = 0; s < systems.Count; s++)
+            {
+                W(writer, "_system" + s + ".DenseEnabled = DenseEnabled;");
                 W(writer, "if ((Skip >> " + s + " & 1) == 0) _system" + s + ".Tables(ref index, dependsOn);");
-            W(writer, "Register(in index);");
+            }
             foreach (var group in groups)
             {
                 if (group.Count > 1)
                 {
                     W(writer, "if ((Skip & " + ((1ul << group.Count) - 1 << group[0]) + "ul) == 0)");
                     W(writer, "{");
-                    W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, in view, ref index, forward, dependsOn)")) + " };");
+                    W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, in view, ref index, forward)")) + " };");
                     W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
                     foreach (var s in group)
                         if (systems[s].Kinds.Any(static k => k.Fires)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, ref index, dependsOn);");
@@ -140,50 +138,54 @@ namespace Tl.Gen.Unity
                     W(writer, "{");
                 }
                 foreach (var s in group)
-                    W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Schedule(ref state, view, index, forward, dependsOn);");
+                    W(writer, "if ((Skip >> " + s + " & 1) == 0) dependsOn = _system" + s + ".Start(ref state, in view, ref index, forward, dependsOn);");
                 if (group.Count > 1) W(writer, "}");
             }
             W(writer, "return dependsOn;");
             W(writer, "}");
-            EmitRegister(writer, kinds);
             W(writer, "}");
             W(writer, "}");
             W(writer, "}");
             return writer.ToString();
         }
 
-        static void EmitRegister(StringBuilder writer, IReadOnlyList<KindDecl> kinds)
+        static void EmitRegister(StringBuilder writer, IReadOnlyList<UnityKindInfo> kinds)
         {
-            W(writer, "void Register(in global::Tl.Unity.KindIndex index)");
-            W(writer, "{");
-            W(writer, "ulong spans = 0, pulses = 0;");
+            W(writer, "ulong own = 0, spans = 0, pulses = 0;");
             for (var k = 0; k < kinds.Count; k++)
             {
-                var span = kinds[k].Accepts != 1;
-                if (!span && !kinds[k].PrecombinedPulses) continue;
-                W(writer, "var kind" + k + " = index.KindOf(" + KindId(kinds[k].Id) + ");");
-                W(writer, "if ((uint)kind" + k + " < 64u && !index.PerEntity(kind" + k + ")" + (span ? "" : " && (*index.TablePulses >> kind" + k + " & 1) != 0") + ")");
+                var kind = kinds[k].Decl;
+                var span = kind.Accepts != 1;
+                if (!span && !kind.PrecombinedPulses) continue;
+                W(writer, "if ((uint)__id" + k + " < 64u)");
                 W(writer, "{");
-                W(writer, (span ? "spans" : "pulses") + " |= 1ul << kind" + k + ";");
-                if (Packs(kinds[k])) W(writer, "Lanes_" + k + "(index.Dense, kind" + k + ");");
+                W(writer, "own |= 1ul << __id" + k + ";");
+                W(writer, "if (DenseEnabled && !index.PerEntity(__id" + k + ")" + (span ? "" : " && (*index.TablePulses >> __id" + k + " & 1) != 0") + ")");
+                W(writer, "{");
+                W(writer, (span ? "spans" : "pulses") + " |= 1ul << __id" + k + ";");
+                if (Packs(kind)) W(writer, "Lanes_" + k + "(index.Dense, __id" + k + ");");
+                W(writer, "}");
                 W(writer, "}");
             }
-            W(writer, "global::Tl.Unity.KindDense.Register(index.Dense, DenseEnabled ? spans : 0ul, DenseEnabled ? pulses : 0ul);");
-            W(writer, "}");
+            W(writer, "global::Tl.Unity.KindDense.Register(index.Dense, own, spans, pulses);");
+        }
+
+        static void EmitLanes(StringBuilder writer, IReadOnlyList<UnityKindInfo> kinds)
+        {
             for (var k = 0; k < kinds.Count; k++)
             {
-                if (!Packs(kinds[k])) continue;
-                var value = kinds[k].ValueTypeName;
+                var kind = kinds[k].Decl;
+                if (!Packs(kind)) continue;
                 W(writer, "static void Lanes_" + k + "(global::Tl.Unity.KindDense* dense, int kind)");
                 W(writer, "{");
                 W(writer, "if (!global::Tl.Unity.KindDense.NeedsLanes(dense, kind)) return;");
-                W(writer, value + " value = default;");
-                W(writer, "var lanes = new global::Tl.KindLanes(" + (kinds[k].Monoid != 0 ? kinds[k].Monoid : 1) + ", " + (kinds[k].Linear ? "true" : "false") + ", sizeof(" + value + "));");
-                if (kinds[k].Monoid == 0) W(writer, "lanes.Add(&value, &value, " + LaneType(value) + ");");
+                W(writer, kind.ValueTypeName + " value = default;");
+                W(writer, "var lanes = new global::Tl.KindLanes(" + (kind.Monoid != 0 ? kind.Monoid : 1) + ", " + (kind.Linear ? "true" : "false") + ", sizeof(" + kind.ValueTypeName + "));");
+                if (kind.Monoid == 0) W(writer, "lanes.Add(&value, &value, " + LaneType(kind.ValueTypeName) + ");");
                 else
-                    foreach (var field in kinds[k].LaneFields)
+                    foreach (var field in kind.LaneFields)
                         W(writer, "lanes.Add(&value, &" + LanePath("value", field.Path) + ", " + LaneType(field.Type) + ");");
-                W(writer, "global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, " + (kinds[k].Accepts != 1 ? "false" : "true") + ");");
+                W(writer, "global::Tl.Unity.KindDense.Lanes(dense, kind, lanes, " + (kind.Accepts != 1 ? "false" : "true") + ");");
                 W(writer, "}");
             }
         }
