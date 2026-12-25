@@ -26,7 +26,7 @@ public sealed unsafe class BlockHostTests
         public KindTables Moves;
         KindPack* _pack;
         long _serial, _clock;
-        public bool Back;
+        public bool Back, Places;
 
         public Chunks(LibraryTimeline* timelines)
         {
@@ -73,6 +73,7 @@ public sealed unsafe class BlockHostTests
         {
             if (_pack == null) return;
             NativeMemory.AlignedFree(_pack->Laps);
+            NativeMemory.AlignedFree(_pack->Where);
             NativeMemory.Free(_pack);
             Blocks.Release(new Host(this));
             Blocks.Playing = _bits + Words;
@@ -122,9 +123,11 @@ public sealed unsafe class BlockHostTests
             (Blocks.Clock, Blocks.Settled, Blocks.Still) = ((ushort)_clock, false, Moves);
             Blocks.Tls = _timelines;
             Blocks.Begin(host, step, by);
+            Blocks.Where = Places ? _pack->Place() : null;
             for (var c = 0; c < 3; c++) Tick(host, later ? 2 - c : c, step, by, turns);
             for (var c = 0; c < 3; c++) Blocks.Refill(host, 2 * c, 2 * c + 2);
             Blocks.Lead = 0;
+            Blocks.Where = null;
             _clock += by;
         }
 
@@ -289,15 +292,20 @@ public sealed unsafe class BlockHostTests
         Timeline(90, true, Rise(5, 88, 2f)));
 
     [Theory]
-    [InlineData(1, false)]
-    [InlineData(2, false)]
-    [InlineData(3, false)]
-    [InlineData(4, true)]
-    [InlineData(5, true)]
-    [InlineData(6, true)]
-    [InlineData(7, true)]
-    [InlineData(8, true)]
-    public void AHostThatKeepsItsSlotsInChunksPlaysTheSame(int seed, bool calm)
+    [InlineData(1, false, 1, false)]
+    [InlineData(2, false, 1, false)]
+    [InlineData(3, false, 1, false)]
+    [InlineData(4, true, 16, false)]
+    [InlineData(5, true, 16, false)]
+    [InlineData(6, true, 16, false)]
+    [InlineData(7, true, 16, false)]
+    [InlineData(8, true, 16, false)]
+    [InlineData(9, false, 1, true)]
+    [InlineData(10, true, 16, true)]
+    [InlineData(11, true, 1, true)]
+    [InlineData(12, true, 1, true)]
+    [InlineData(13, true, 1, false)]
+    public void AHostThatKeepsItsSlotsInChunksPlaysTheSame(int seed, bool calm, int starts, bool places)
     {
         var random = new Random(seed);
         using var world = new TimelineWorld(Library());
@@ -305,7 +313,7 @@ public sealed unsafe class BlockHostTests
         using var store = new KindStore(world, players);
         (store.Blocks.FewRows, store.Blocks.CrowdRows) = (1, 1);
         var view = world.SystemView;
-        using var chunks = new Chunks(view.Timelines);
+        using var chunks = new Chunks(view.Timelines) { Places = places };
         Span<Rises> rises = new Rises[Rows];
         Span<Tight> tight = new Tight[Rows];
         Span<Shared> shared = new Shared[Rows];
@@ -316,7 +324,7 @@ public sealed unsafe class BlockHostTests
         for (; step < 400; step++)
         {
             var rests = calm && step % 100 > 6;
-            for (var n = step == 0 ? calm ? 16 * Rows : Rows : rests ? 0 : random.Next(9); n > 0; n--) Edit(step == 0 ? (n - 1) % Rows : random.Next(Rows));
+            for (var n = step == 0 ? starts * Rows : rests ? 0 : random.Next(9); n > 0; n--) Edit(step == 0 ? (n - 1) % Rows : random.Next(Rows));
             world.ApplyRequests(players, forward);
             foreach (var e in edited) Take(e);
             edited.Clear();
@@ -338,13 +346,13 @@ public sealed unsafe class BlockHostTests
             Compare();
             for (var w = 0; w < Chunks.Words; w++)
             {
-                if (chunks.Blocks.Packed[w] == 0 || !chunks.Blocks.Leads(w)) continue;
-                ahead++;
+                if (chunks.Blocks.Packed[w] == 0) continue;
+                if (chunks.Blocks.Leads(w)) ahead++;
                 if (chunks.Blocks.Chunks[w].Cells == null) dropped++;
             }
         }
         Assert.True(both > 30000 && hits > 30000, $"{both} rows were packed in both, {hits} values were read");
-        Assert.True(!calm || ahead > 100 && dropped > 100, $"{ahead} blocks read ahead, {dropped} of them kept no cells");
+        Assert.True(!calm || (starts == 1 || ahead > 100) && dropped > 100, $"{ahead} blocks read ahead, {dropped} of them kept no cells");
 
         void Edit(int e)
         {

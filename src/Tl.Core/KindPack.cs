@@ -264,6 +264,7 @@ internal unsafe struct KindPack
     internal void Start(void* room)
     {
         Laps = (PackLap*)room;
+        Where = null;
         *Laps = new() { Length = int.MaxValue };
         Return(0, false);
     }

@@ -750,7 +750,7 @@ internal unsafe struct KindBlocks
     {
         var c = Chunks + w;
         int since = Step - c->From, columns = c->Laid, lanes = c->Lanes, less = since + Pack->Base;
-        if (!c->Live && Where != null && Pack->Narrow && rows == Packed[w])
+        if (!c->Live && Where != null && c->Cells != null && Pack->Narrow && rows == Packed[w])
         {
             var cells = (ushort*)c->Cells;
             var gap = less - Pack->Shift;
