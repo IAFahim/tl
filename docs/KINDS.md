@@ -132,7 +132,7 @@ that has little to do runs its jobs at once, on the thread that updates the syst
 
 - **The limit.** Rows times 12 plus the live playbacks the last step looked at, at most 1,920. That is about 130 fighters with 2 timelines
   each, or 70 with 14. A chunk of packed rows in which nothing happens adds only its rows, because the tick skips it. The limit is set
-  where the workers begin to win on the exact path. Packed rows are cheaper, so there it is on the low side.
+  where the workers begin to win in the fight's `automatic` route. A `Fused` job set is cheaper, so there it is on the low side.
 - **It never waits.** When a job the step depends on is still running, the step goes to the workers too.
 - **It uses main-thread time.** Such a step takes 4 to 32 µs there in the fight benchmark's `automatic` route. On 11 workers the same steps
   took 16 to 37 µs from start to end.
