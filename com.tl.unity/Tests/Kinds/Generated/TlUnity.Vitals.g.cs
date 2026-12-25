@@ -394,12 +394,12 @@ public unsafe struct VitalsFinishJob_0 : IJob
 [global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;
 public int Kind;
 public int OrderVersion;
-[ReadOnly] public EntityStorageInfoLookup Storage;
-public BufferTypeHandle<global::KindGame.DamageEntry> EntryHandle;
-public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
-public ComponentTypeHandle<global::KindGame.DamageActive> ActiveHandle;
-[ReadOnly] public ComponentTypeHandle<global::KindGame.DamageEnabled> EnabledHandle;
-public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public EntityStorageInfoLookup Storage;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::KindGame.DamageEntry> EntryHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::KindGame.DamageActive> ActiveHandle;
+[ReadOnly] [global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<global::KindGame.DamageEnabled> EnabledHandle;
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableContainerSafetyRestriction] public ComponentTypeHandle<Vitals_HealthData> HealthHandle;
 public void Execute()
 {
 if (Kind < 0 || Index.HeldBufferKinds == null) return;
@@ -561,6 +561,21 @@ Index.HeldSeen[Kind] = 0;
 Index.SlowCount[Kind] = 0;
 }
 }
+[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]
+public unsafe struct VitalsPulsesJob_0 : IJobParallelFor
+{
+[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public int* Done;
+public int Threads;
+public VitalsPulseJob_0 Pulse0;
+public VitalsFinishJob_0 Finish0;
+public void Execute(int threadIndex)
+{
+Pulse0.Execute(threadIndex);
+if (global::System.Threading.Interlocked.Increment(ref *Done) != Threads) return;
+*Done = 0;
+Finish0.Execute();
+}
+}
 public static partial class TimelineJobs
 {
 public struct Vitals
@@ -655,13 +670,18 @@ var job = new VitalsChunkJob { View = view, Index = index, Forward = forward, Pa
  };
 return job;
 }
-public JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, JobHandle __dep)
+internal void PulsesOf_0(in global::Tl.Unity.KindIndex index, int __order, out VitalsPulseJob_0 __pulse, out VitalsFinishJob_0 __finish)
 {
-var __id0 = index.KindOf(804387256);
-var __orderVer = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();
-__dep = new VitalsPulseJob_0 { Index = index, Kind = __id0, OrderVersion = __orderVer, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle }.Schedule(index.ThreadCount, 1, __dep);
-__dep = new VitalsFinishJob_0 { Index = index, Kind = __id0, OrderVersion = __orderVer, Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _DamageEntryHandle, ActiveHandle = _DamageActiveHandle, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle }.Schedule(__dep);
-return __dep;
+__pulse = new VitalsPulseJob_0 { Index = index, Kind = index.KindOf(804387256), OrderVersion = __order, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle };
+__finish = new VitalsFinishJob_0 { Index = index, Kind = index.KindOf(804387256), OrderVersion = __order, EnabledHandle = _DamageEnabledHandle, HealthHandle = _HealthHandle, Storage = _Storage, ProvenanceHandle = _ProvenanceHandle, EntryHandle = _DamageEntryHandle, ActiveHandle = _DamageActiveHandle };
+}
+public unsafe JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, JobHandle dependsOn)
+{
+var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();
+var __pulses0 = new VitalsPulsesJob_0 { Done = index.PulsesDone, Threads = index.ThreadCount };
+PulsesOf_0(in index, __order, out __pulses0.Pulse0, out __pulses0.Finish0);
+if (__pulses0.Pulse0.Kind >= 0) dependsOn = __pulses0.Schedule(index.ThreadCount, 1, dependsOn);
+return dependsOn;
 }
 }
 }

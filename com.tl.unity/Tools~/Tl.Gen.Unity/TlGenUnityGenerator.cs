@@ -291,7 +291,7 @@ namespace Tl.Gen.Unity
                     continue;
                 var why = fused.Count != 0 && model.Namespace != fused[0].Model.Namespace ? "it is in another namespace than '" + fused[0].Model.SystemTypeName + "'" : UnityKindJobEmitter.WhyExact(model, assignments[index], own);
                 if (exact.Length == 0 && why.Length != 0) exact = "system '" + model.SystemTypeName + "' can't join it: " + why;
-                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Kinds = own });
+                fused.Add(new UnityKindJobEmitter.FusedSystem { Model = model, Assignment = assignments[index], Kinds = own });
             }
             var asked = compilation.Assembly.GetAttributes().Any(static a => a.AttributeClass?.ToDisplayString() == "Tl.Unity.TlPackedRowsAttribute");
             var packs = false;
@@ -301,7 +301,7 @@ namespace Tl.Gen.Unity
                 var own = kinds.Where(info => !info.Foreign && index >= 0 && assignments[index].Kinds.Any(kind => kind.Id == info.Key)).ToList();
                 exact = index < 0 ? "it has no kinds of its own" : UnityKindJobEmitter.WhyExact(auto, assignments[index], own);
                 packs = exact.Length == 0;
-                if (packs) fused.Add(new UnityKindJobEmitter.FusedSystem { Model = auto, Kinds = own });
+                if (packs) fused.Add(new UnityKindJobEmitter.FusedSystem { Model = auto, Assignment = assignments[index], Kinds = own });
                 else exact = "the system Tl generates can't pack: " + exact;
             }
             if (exact.Length == 0 && fused.Count != 0)

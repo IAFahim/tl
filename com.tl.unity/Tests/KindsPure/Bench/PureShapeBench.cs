@@ -11,6 +11,7 @@ using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
+using Unity.Jobs;
 
 namespace KindPure
 {
@@ -50,6 +51,7 @@ namespace KindPure
             var library = Library(LiveTracks);
             var split = Array.IndexOf(args, "-pureSplit") >= 0;
             var parts = Array.IndexOf(args, "-pureParts") >= 0;
+            var jobs = Array.IndexOf(args, "-pureJobs") >= 0;
             var every = 0;
             string perfControl = null, perfAck = null;
             for (var i = 0; i + 1 < args.Length; i++)
@@ -64,7 +66,8 @@ namespace KindPure
             {
                 var rows = int.Parse(rowsText, CultureInfo.InvariantCulture);
                 var active = int.Parse(activeText, CultureInfo.InvariantCulture);
-                if (parts) Parts(writer, library, rows, active, warmup, dense);
+                if (jobs) Jobs(writer, library, rows, active, warmup, dense);
+                else if (parts) Parts(writer, library, rows, active, warmup, dense);
                 else if (split) Split(writer, library, rows, active, warmup, measure, dense, perfControl, perfAck);
                 else Cell(writer, library, rows, active, warmup, measure, runs, every, dense);
             }
@@ -178,6 +181,118 @@ namespace KindPure
                 }
                 Row(writer, string.Format(CultureInfo.InvariantCulture, "parts rows={0} active={1} chunks={2} words={3} nsPerChunk{4} sum={5:X}", rows, active, count, asked.ULong1 == 0 ? "first" : asked.ULong0 == 0 ? "last" : "both", text, sum));
             }
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct NothingJob : IJob
+        {
+            [NativeDisableUnsafePtrRestriction] public long* Seen;
+
+            public void Execute() => (*Seen)++;
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct NothingEachThreadJob : IJobParallelFor
+        {
+            [NativeDisableUnsafePtrRestriction] public long* Seen;
+
+            public void Execute(int index) => Seen[8 * index]++;
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct ChunkQueryJob : IJobChunk
+        {
+            [NativeDisableUnsafePtrRestriction] public long* Seen;
+            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
+            [NativeSetThreadIndex] public int Thread;
+            public bool Versions;
+
+            public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 chunkEnabledMask)
+                => Seen[8 * Thread] += chunk.Count + (Versions ? chunk.GetChangeVersion(ref PlaybackHandle) : 0);
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct ChunkListJob : IJobParallelFor
+        {
+            [NativeDisableUnsafePtrRestriction] public long* Seen;
+            [ReadOnly] public NativeArray<ArchetypeChunk> Chunks;
+            [ReadOnly] public BufferTypeHandle<Playback> PlaybackHandle;
+            [NativeSetThreadIndex] public int Thread;
+            public bool Versions;
+
+            public void Execute(int index)
+                => Seen[8 * Thread] += Chunks[index].Count + (Versions ? Chunks[index].GetChangeVersion(ref PlaybackHandle) : 0);
+        }
+
+        static string Timed(string name, Func<Unity.Jobs.JobHandle> schedule)
+        {
+            const int Takes = 600;
+            var ready = new double[Takes];
+            var whole = new double[Takes];
+            for (var i = -50; i < Takes; i++)
+            {
+                var start = Stopwatch.GetTimestamp();
+                var handle = schedule();
+                var scheduled = Stopwatch.GetTimestamp();
+                handle.Complete();
+                var end = Stopwatch.GetTimestamp();
+                if (i < 0) continue;
+                ready[i] = (scheduled - start) * 1e6 / Stopwatch.Frequency;
+                whole[i] = (end - start) * 1e6 / Stopwatch.Frequency;
+            }
+            Array.Sort(ready);
+            Array.Sort(whole);
+            return string.Format(CultureInfo.InvariantCulture, " {0}={1:F2}/{2:F2}", name, ready[Takes / 2], whole[Takes / 2]);
+        }
+
+        static void Jobs(StreamWriter writer, byte[] library, int rows, int active, int warmup, bool dense)
+        {
+            using var game = World(library, rows, active, dense);
+            for (var i = 0; i <= warmup; i++) game.Step();
+            var entities = game.Entities;
+            entities.CompleteAllTrackedJobs();
+            using var chunks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback, LocomotionEntry>().Build(entities);
+            using var list = chunks.ToArchetypeChunkArray(Allocator.Persistent);
+            using var seen = new NativeArray<long>(8 * Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount, Allocator.Persistent);
+            var at = (long*)seen.GetUnsafePtr();
+            var threads = Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount;
+            var handle = entities.GetBufferTypeHandle<Playback>(true);
+            var text = "";
+            foreach (var length in new[] { 1, 2, 4, 7 })
+                text += Timed("chain" + length, () =>
+                {
+                    var last = default(Unity.Jobs.JobHandle);
+                    for (var i = 0; i < length; i++) last = new NothingJob { Seen = at }.Schedule(last);
+                    return last;
+                });
+            text += Timed("threads", () => new NothingEachThreadJob { Seen = at }.Schedule(threads, 1));
+            foreach (var versions in new[] { false, true })
+            {
+                var tail = versions ? "V" : "";
+                text += Timed("query" + tail, () => new ChunkQueryJob { Seen = at, PlaybackHandle = handle, Versions = versions }.ScheduleParallel(chunks, default));
+                text += Timed("queryOne" + tail, () => new ChunkQueryJob { Seen = at, PlaybackHandle = handle, Versions = versions }.Schedule(chunks, default));
+                foreach (var batch in new[] { 1, 4, 16 })
+                    text += Timed("list" + batch + tail, () => new ChunkListJob { Seen = at, Chunks = list, PlaybackHandle = handle, Versions = versions }.Schedule(list.Length, batch));
+            }
+            var spent = new double[4][];
+            for (var s = 0; s < 4; s++) spent[s] = new double[600];
+            for (var i = 0; i < 600; i++)
+            {
+                var from = Stopwatch.GetTimestamp();
+                game.TickHandle.Update(game.World.Unmanaged);
+                var ticked = Stopwatch.GetTimestamp();
+                entities.CompleteAllTrackedJobs();
+                var done = Stopwatch.GetTimestamp();
+                game.MovementHandle.Update(game.World.Unmanaged);
+                var moved = Stopwatch.GetTimestamp();
+                entities.CompleteAllTrackedJobs();
+                var end = Stopwatch.GetTimestamp();
+                var all = new[] { ticked - from, done - ticked, moved - done, end - moved };
+                for (var s = 0; s < 4; s++) spent[s][i] = all[s] * 1e6 / Stopwatch.Frequency;
+            }
+            for (var s = 0; s < 4; s++) Array.Sort(spent[s]);
+            text += string.Format(CultureInfo.InvariantCulture, " tickSchedule={0:F2} tickRun={1:F2} kindsSchedule={2:F2} kindsRun={3:F2}", spent[0][300], spent[1][300], spent[2][300], spent[3][300]);
+            Row(writer, string.Format(CultureInfo.InvariantCulture, "jobs rows={0} active={1} chunks={2} microseconds scheduled/done{3} seen={4}", rows, active, list.Length, text, at[8]));
         }
 
         static double Mean(double[] sorted)

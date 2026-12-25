@@ -822,9 +822,9 @@ var job = new MovementChunkJob { View = view, Index = index, Forward = forward, 
  };
 return job;
 }
-public JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle __dep)
+public unsafe JobHandle Pulses(ref SystemState state, global::Tl.Unity.KindIndex index, global::KindGame.AnchorLookup Anchors, global::KindGame.PulseBonus Bonus, JobHandle dependsOn)
 {
-return __dep;
+return dependsOn;
 }
 }
 }

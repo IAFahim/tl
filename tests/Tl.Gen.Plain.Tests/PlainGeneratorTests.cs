@@ -396,6 +396,75 @@ public sealed class PlainGeneratorTests
     }
 
     [Fact]
+    public void PulseKindsShareOneJobUntilTwoOfThemTouchTheSameComponent()
+    {
+        static string Kind(string name, string apply) => $$"""
+                [TimelineKind(Accepts = KindEntries.Pulses)]
+                public struct {{name}}Kind
+                {
+                    public static void Combine(ref int total, in int next) => total += next;
+                    public static void Apply({{apply}};
+                }
+
+                [TlClip("PulseGroups/{{name}}")]
+                public struct {{name}}Clip { public int Amount; }
+
+            """;
+        static string Track(string name, string system) => $$"""
+                [TimelineSystemMember(typeof({{system}}))]
+                public struct {{name}}Track : ITlTrack<{{name}}Clip>
+                {
+                    [Pulse(typeof({{name}}Kind), On = ClipEvent.Start)]
+                    public static int Start(in TlFrame<{{name}}Clip> frame) => frame.Clip.Amount;
+                }
+
+            """;
+        var source = """
+            using System;
+            using Tl;
+
+            namespace PulseGroups
+            {
+                [TlState]
+                public partial struct Health { public int Value; }
+
+                [TlState]
+                public partial struct Mana { public int Value; }
+
+                [TlState]
+                public partial struct Score { public int Value; }
+
+            """
+            + Kind("Hit", "in int total, ref Health health) => health.Value -= total") + Track("Hit", "LifeSystem")
+            + Kind("Mend", "in int total, ref Mana mana) => mana.Value += total") + Track("Mend", "LifeSystem")
+            + Kind("Rot", "in int total, in Mana mana, ref Health health) => health.Value -= total * mana.Value") + Track("Rot", "LifeSystem")
+            + Kind("Win", "in int total, ref Score score) => score.Value += total") + Track("Win", "ScoreSystem")
+            + """
+                [TimelineSystem]
+                public ref partial struct LifeSystem
+                {
+                    public Span<Health> Health;
+                    public Span<Mana> Mana;
+                }
+
+                [TimelineSystem]
+                public ref partial struct ScoreSystem
+                {
+                    public Span<Score> Score;
+                }
+            }
+            """;
+        var sources = RunUnity(source);
+        var own = Assert.Single(sources, s => s.Name == "TlUnity.LifeSystem.g.cs").Text;
+        var fused = Assert.Single(sources, s => s.Name == "TlUnity.Fused.g.cs").Text;
+        Assert.Equal(new[] { 2, 1 }, KindsOfEachJob(own, "LifeSystemPulsesJob_"));
+        Assert.Equal(new[] { 2, 2 }, KindsOfEachJob(fused, "TlFusedPulsesJob0_"));
+
+        static int[] KindsOfEachJob(string text, string name) => text.Split("public unsafe struct " + name).Skip(1)
+            .Select(job => job[..job.IndexOf("public void Execute", StringComparison.Ordinal)].Split(" Pulse").Length - 1).ToArray();
+    }
+
+    [Fact]
     public void TlStateToggleInvalidatesCachedDirectColumnsForKindlessAndKindedSystems()
     {
         const string unityStubs = """

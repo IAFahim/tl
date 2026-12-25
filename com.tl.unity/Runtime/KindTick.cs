@@ -161,6 +161,7 @@ namespace Tl.Unity
                 for (var t = 0; t < Index.ThreadCount; t++)
                     Index.WorkerCache[t].Flags = 0;
             if (Index.TickOrderVersion != null) *Index.TickOrderVersion = OrderVersion;
+            if (Index.PulsesDone != null) *Index.PulsesDone = 0;
             if (Index.PrevSampledCount != null && Index.SampledCount != null)
             {
                 *Index.PrevSampledCount = *Index.SampledCount;

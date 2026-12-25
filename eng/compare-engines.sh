@@ -50,22 +50,24 @@ public class CompareRun
 CS
   "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
 }
-rm -rf "$out/base-src"; git -C "$root" worktree prune
-git -C "$root" worktree add --detach "$out/base-src" "$base" >/dev/null && git -C "$out/base-src" submodule update --init --recursive >/dev/null || exit 1
-cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$out/base-src/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
-prepare "$out/probe-base" "$out/base-src/com.tl.unity" || exit 1
-prepare "$out/probe-head" "$root/com.tl.unity" || exit 1
-for arm in ${TL_COMPARE_ARMS:-}; do
-  [ -f "$root/eng/variants/$arm.patch" ] || continue
-  rm -rf "$out/$arm-src"; git -C "$root" worktree prune
-  git -C "$root" worktree add --detach "$out/$arm-src" HEAD >/dev/null && git -C "$out/$arm-src" submodule update --init --recursive >/dev/null && git -C "$out/$arm-src" apply --binary "$root/eng/variants/$arm.patch" || exit 1
-  prepare "$out/probe-$arm" "$out/$arm-src/com.tl.unity" || exit 1
+arms="${TL_COMPARE_ARMS:-base head}"
+for arm in $arms; do
+  from="$root"
+  if [ "$arm" != head ]; then
+    from="$out/$arm-src"
+    commit=HEAD; [ "$arm" = base ] && commit="$base"
+    rm -rf "$from"; git -C "$root" worktree prune
+    git -C "$root" worktree add --detach "$from" "$commit" >/dev/null && git -C "$from" submodule update --init --recursive >/dev/null || exit 1
+    [ "$arm" = base ] || git -C "$from" apply --binary "$root/eng/variants/$arm.patch" || exit 1
+    cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
+  fi
+  prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1
 done
 bench="$out/bench.log"
 rm -f "$bench"
 for run in $(seq 1 "${TL_COMPARE_RUNS:-2}"); do
   for n in ${TL_COMPARE_WORKERS:-1 8}; do
-    for arm in ${TL_COMPARE_ARMS:-base head}; do
+    for arm in $arms; do
       for mode in ${TL_COMPARE_MODES:-cell -pureSplit}; do
         echo "TlCompare: arm=$arm run=$run workers=$n mode=$mode" >> "$bench"
         flag="$mode"; [ "$mode" = cell ] && flag=""

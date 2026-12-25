@@ -10,6 +10,7 @@ namespace Tl.Gen.Unity
         internal sealed class FusedSystem
         {
             public UnitySystemModel Model = null!;
+            public SystemAssignment Assignment = null!;
             public IReadOnlyList<UnityKindInfo> Kinds = null!;
         }
 
@@ -81,6 +82,7 @@ namespace Tl.Gen.Unity
             W(writer, "namespace " + ns);
             W(writer, "{");
             var groups = Groups(systems);
+            Func<List<int>, List<PulseGroup>> pulsesOf = group => PulseGroups(group.ConvertAll(s => new PulseSystem { Model = systems[s].Model, Shape = ShapeOf(systems[s].Model, systems[s].Assignment, systems[s].Kinds), Kinds = systems[s].Kinds }));
             foreach (var group in groups)
             {
                 if (group.Count == 1) continue;
@@ -90,6 +92,9 @@ namespace Tl.Gen.Unity
                 foreach (var s in group) W(writer, "public " + systems[s].Model.SystemTypeName + "ChunkJob System" + s + ";");
                 EmitChunkEntry(writer, "System" + group[0] + ".", group.ConvertAll(static s => "System" + s + "."));
                 W(writer, "}");
+                var pulses = pulsesOf(group);
+                for (var g = 0; g < pulses.Count; g++)
+                    EmitPulsesJob(writer, "TlFusedPulsesJob" + group[0] + "_" + g, pulses[g], s => systems[group[s]].Model.SystemTypeName);
             }
             W(writer, (first.Namespace == TlGenUnityGenerator.AutoNamespace ? "internal" : "public") + " static partial class TimelineJobs");
             W(writer, "{");
@@ -135,7 +140,11 @@ namespace Tl.Gen.Unity
                     W(writer, "var job = new TlFusedChunkJob" + group[0] + " { " + string.Join(", ", group.ConvertAll(static s => "System" + s + " = _system" + s + ".Prepare(ref state, view, index, forward, dependsOn)")) + " };");
                     W(writer, "dependsOn = job.ScheduleParallel(_rows" + group[0] + ", dependsOn);");
                     foreach (var s in group)
-                        if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Pulses(ref state, index, _system" + s + ".Away(in job.System" + s + ".Pack, index, dependsOn));");
+                        if (systems[s].Kinds.Any(static k => k.Pulses)) W(writer, "dependsOn = _system" + s + ".Away(in job.System" + s + ".Pack, index, dependsOn);");
+                    var pulses = pulsesOf(group);
+                    if (pulses.Count != 0) W(writer, "var __order = state.EntityManager.GetComponentOrderVersion<global::Tl.Unity.Playback>();");
+                    for (var g = 0; g < pulses.Count; g++)
+                        EmitPulsesSchedule(writer, "TlFusedPulsesJob" + group[0] + "_" + g, "__pulses" + g, pulses[g], s => "_system" + group[s] + ".");
                     W(writer, "}");
                     W(writer, "else");
                     W(writer, "{");
