@@ -17,11 +17,11 @@ jobs:
       - run: bash eng/compare-engines.sh
         env:
           TL_COMPARE_BASE: 635e115a1a2222099c1f8c20242302a942488443
-          TL_COMPARE_WORKERS: 1 5 11
+          TL_COMPARE_WORKERS: 1 8
           TL_COMPARE_RUNS: 1
           TL_COMPARE_ROWS: 1000,10000
           TL_COMPARE_ACTIVE: 14
-          TL_COMPARE_ARMS: head
+          TL_COMPARE_ARMS: base head probe
           TL_COMPARE_MODES: -pureJobs
   compare:
     needs: costs
@@ -39,7 +39,7 @@ jobs:
           TL_COMPARE_RUNS: 4
           TL_COMPARE_ROWS: 1000,1000,10000,10000
           TL_COMPARE_ACTIVE: 14
-          TL_COMPARE_ARMS: base head chained
+          TL_COMPARE_ARMS: base head
           TL_COMPARE_MODES: cell -pureSplit
       - uses: actions/upload-artifact@v7
         if: always()
