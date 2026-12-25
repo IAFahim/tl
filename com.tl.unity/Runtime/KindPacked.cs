@@ -257,8 +257,8 @@ namespace Tl.Unity
             var rest = chunk->From + global::Tl.KindPack.Ahead;
             for (var bits = chunk->Finite & rows; bits != 0; bits &= bits - 1)
             {
-                var due = chunk->Due[math.tzcnt(bits)];
-                rest = math.min(rest, Blocks.Step + math.min((ushort)(due - clock), (ushort)(clock - due)));
+                int ahead = (ushort)(chunk->Due[math.tzcnt(bits)] - clock), behind = (ushort)-ahead;
+                rest = math.min(rest, Blocks.Step + math.min(ahead, behind));
             }
             return rest;
         }
