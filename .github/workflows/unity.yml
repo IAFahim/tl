@@ -75,15 +75,22 @@ jobs:
           echo "UNITY=$editor" >> "$GITHUB_ENV"
           echo "testing on Unity $(basename "$(dirname "$(dirname "$editor")")")"
       - run: bash eng/unity/test-com-tl-unity.sh
-      - name: Pack adapters and pack tests, every pack installed
+      - name: Optional UI Toolkit adapter and UI tests
+        if: ${{ !cancelled() }}
+        env:
+          TL_UNITY_UI: 1
+          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-ui
+        run: bash eng/unity/test-com-tl-unity.sh
+      - name: Pack adapters and UI views with every pack installed
         if: ${{ !cancelled() }}
         run: |
           version="$(basename "$(dirname "$(dirname "$UNITY")")")"
-          TL_UNITY_PACKS=1 TL_UNITY_PROBE="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-packs-$version" TL_UNITY_REPORTS="$PWD/artifacts/com-tl-unity-packs" bash eng/unity/test-com-tl-unity.sh EditMode
+          TL_UNITY_PACKS=1 TL_UNITY_UI=1 TL_UNITY_PROBE="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-packs-$version" TL_UNITY_REPORTS="$PWD/artifacts/com-tl-unity-packs" bash eng/unity/test-com-tl-unity.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: unity-reports
           path: |
             artifacts/com-tl-unity
+            artifacts/com-tl-unity-ui
             artifacts/com-tl-unity-packs

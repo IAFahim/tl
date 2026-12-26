@@ -51,6 +51,8 @@
     <Project Path="tools/Tl.Unity.Fixtures/Tl.Unity.Fixtures.csproj" />
   </Folder>
   <Folder Name="/unity/">
+    <Project Path="unity/com.tl.ui/Tl.Ui.csproj" />
+    <Project Path="unity/com.tl.ui/Tests~/Tl.Ui.Tests/Tl.Ui.Tests.csproj" />
     <Project Path="unity/com.tl.unity/Tools~/Tl.Gen.Plain/Tl.Gen.Plain.csproj" />
     <Project Path="unity/com.tl.unity/Tools~/Tl.Gen.Unity/Tl.Gen.Unity.csproj" />
   </Folder>

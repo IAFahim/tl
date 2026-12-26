@@ -4,6 +4,8 @@
 **/obj/
 packs/**/bin~/
 packs/**/obj~/
+unity/com.tl.ui/**/bin~/
+unity/com.tl.ui/**/obj~/
 artifacts/
 
 BenchmarkDotNet.Artifacts/

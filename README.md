@@ -19,6 +19,8 @@ In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project
 `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. No .NET, no tool, no JSON: designers use Unity's Timeline window. Guide:
 [USING-ECS](unity/docs/USING-ECS.md).
 
+For optional [UI Toolkit screens](unity/ui/README.md), add `com.tl.ui` and `com.tl.unity.ui` alongside playback. The .NET solution builds and tests the same [UI rules](unity/com.tl.ui/README.md) without Unity.
+
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and

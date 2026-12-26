@@ -95,7 +95,7 @@ Every screen is built from these. **UITK** means UI Toolkit already does it on U
 |---|---|
 | One screen at a time | **Tl** each screen is a timeline with a Show clip on one channel, End Hold; starting one replaces the other |
 | Intro then menu | **Tl** End Next |
-| Pause | an ECS flag. `Time.timeScale = 0` also freezes UI timelines (see [Limits](../com.tl.unity.ui/README.md#limits)) |
+| Pause | an ECS flag. `Time.timeScale = 0` also freezes UI timelines (see [Limits](../../com.tl.unity.ui/README.md#limits)) |
 
 ## How ECS and UI connect
 

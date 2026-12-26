@@ -12,10 +12,10 @@ Two UPM packages that let a Unity 7 game drive UI Toolkit screens from Tl timeli
 
 | Layer | Package | Job | Input | Output |
 |---|---|---|---|---|
-| Rules | `com.tl.ui` | what each clip writes and how clips combine; engine-free, builds as .NET | clip data, ticks | `UiSwitches`, `UiChannels`, a look per target |
-| Host | `com.tl.unity.ui` | applies looks to UI Toolkit, binds ECS data, sends input back | Tl columns, ECS singletons and buffers, UI Toolkit events | element styles and classes, inbox buffers, timeline requests |
+| Rules | [`com.tl.ui`](../com.tl.ui/) | what each clip writes and how clips combine; engine-free, builds as .NET | clip data, ticks | `UiSwitches`, `UiChannels`, a look per target |
+| Host | [`com.tl.unity.ui`](../com.tl.unity.ui/) | applies looks to UI Toolkit, binds ECS data, sends input back | Tl columns, ECS singletons and buffers, UI Toolkit events | element styles and classes, inbox buffers, timeline requests |
 
-`com.tl.unity` (Tl playback) tracks [IAFahim/tl.unity](https://github.com/IAFahim/tl.unity) `main` (`TlPreview.Evaluated`/`Version`/`Record` and `[assembly: TlMenuEntries]` from IAFahim/tl.unity#51), tested on the newest Unity 7 (`7000.0.0a21`).
+Use [playback](../com.tl.unity/) from the same checkout. Follow [the repository rules](../../AGENTS.md).
 
 ## Start here
 
@@ -31,11 +31,12 @@ Two UPM packages that let a Unity 7 game drive UI Toolkit screens from Tl timeli
 ## Gates
 
 ```bash
-git clone --recurse-submodules https://github.com/IAFahim/tl.unity.ui.git
+git clone https://github.com/IAFahim/tl.git
+cd tl
 ```
 
 ```bash
-dotnet test tl.unity.ui/com.tl.ui/Tests~/Tl.Ui.Tests
+dotnet test unity/com.tl.ui/Tests~/Tl.Ui.Tests
 ```
 
 Then, in a fresh Unity 7 project:

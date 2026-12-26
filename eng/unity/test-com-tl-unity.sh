@@ -23,15 +23,20 @@ if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
   "$unity" -batchmode -nographics -quit -createProject "$(native "$probe")" -logFile "$(native "$out")/create.log" || { echo "project creation failed: $out/create.log" >&2; exit 1; }
 fi
 platform=""
-packs=""
+packages=""
 testables='"com.tl.unity"'
+manifests=()
 if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
-  for pack in "$root"/packs/*/package.json; do
-    name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$pack" | head -1)"
-    packs="$packs    \"$name\": \"file:$(native "$(dirname "$pack")")\","$'\n'
-    testables="$testables, \"$name\""
-  done
+  manifests+=("$root"/packs/*/package.json)
 fi
+if [ "${TL_UNITY_UI:-0}" = 1 ]; then
+  manifests+=("$root"/unity/com.tl.ui/package.json "$root"/unity/com.tl.unity.ui/package.json)
+fi
+for manifest in "${manifests[@]}"; do
+  name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
+  packages="$packages    \"$name\": \"file:$(native "$(dirname "$manifest")")\","$'\n'
+  testables="$testables, \"$name\""
+done
 if [ "$(uname -s)" = Linux ]; then
   platform=$',\n    "com.unity.sdk.linux-x86_64": "1.1.1",\n    "com.unity.toolchain.linux-x86_64-linux": "1.1.1"'
 fi
@@ -39,7 +44,7 @@ cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
     "com.tl.unity": "file:$(native "$root")/unity/com.tl.unity",
-${packs}    "com.unity.burst": "1.8.25",
+${packages}    "com.unity.burst": "1.8.25",
     "com.unity.collections": "6.7.0",
     "com.unity.entities": "6.7.0",
     "com.unity.test-framework": "1.6.0",
@@ -61,6 +66,20 @@ for mode in "$@"; do
   attr() { local value; value="$(printf '%s' "$run" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p")"; echo "${value:-0}"; }
   total="$(attr total)"; passed="$(attr passed)"; failed="$(attr failed)"; skipped="$(attr skipped)"
   echo "$mode exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
+  if [ "${TL_UNITY_UI:-0}" = 1 ] && [ "$total" -gt 0 ]; then
+    "$python" - "$xml" "$mode" "${TL_UNITY_PACKS:-0}" <<'PYTHON' || status=1
+import sys
+import xml.etree.ElementTree as tree
+
+xml, mode, packs = sys.argv[1:]
+passed = [case.get("fullname", "") for case in tree.parse(xml).iter("test-case") if case.get("result") == "Passed"]
+prefix = "TlUiPackage.EditorTests." if mode == "EditMode" else "TlUiPackage.Tests."
+if not any(name.startswith(prefix) for name in passed):
+    sys.exit(f"{mode} reported no passing {prefix} tests")
+if mode == "PlayMode" and packs == "1" and not any(name.startswith("TlUiPackage.Tests.Packs.") for name in passed):
+    sys.exit("PlayMode reported no passing UI pack tests")
+PYTHON
+  fi
   if [ "$code" -ne 0 ] || [ "${errors:-0}" -ne 0 ] || [ "${burst:-0}" -ne 0 ] || [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
     status=1
     [ "$failed" -eq 0 ] || "$python" -c '
@@ -76,7 +95,7 @@ for case in failed[40:]:
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
   fi
 done
-metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta')"
+metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta' 'unity/com.tl.ui/*.meta' 'unity/com.tl.unity.ui/*.meta')"
 if [ -n "$metas" ]; then
   echo "Unity wrote .meta files that the repository lacks or has in another form; commit them (copies under $out/metas):"
   (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; echo; done)
