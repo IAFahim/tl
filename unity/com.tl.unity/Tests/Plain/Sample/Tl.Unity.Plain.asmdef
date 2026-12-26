@@ -1,0 +1,13 @@
+{
+  "name": "Tl.Unity.Plain",
+  "rootNamespace": "PlainGame",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity.Generate.Plain"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

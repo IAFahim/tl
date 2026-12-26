@@ -1,0 +1,25 @@
+name: unity worker scaling
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+concurrency:
+  group: worker-scaling-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scaling:
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - run: bash eng/unity/worker-scaling.sh
+        env:
+          TL_SCALING_BASE: 5a15151
+          TL_SCALING_WORKERS: 1 5 11
+          TL_SCALING_RUNS: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: worker-scaling
+          path: artifacts/worker-scaling/*.log

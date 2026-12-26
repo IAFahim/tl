@@ -2,7 +2,7 @@
 
 This page builds a small fight in a console program and then goes through what a game needs every day. All the code on it is one program: each block goes into the file named above it, and a block for a file that already exists goes at its end. CI builds the page from the packages and compares the output.
 
-Unity has [its own course](https://github.com/IAFahim/tl.unity#readme). The clips, tracks, kinds and columns are the same there.
+Unity has [its own course](../unity/README.md). The clips, tracks, kinds and columns are the same there.
 
 ## The project
 

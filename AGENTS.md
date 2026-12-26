@@ -59,7 +59,7 @@ Launch delegated sub-agents in the background so an incoming session message can
 
 ## Product contract
 
-`tl` compiles immutable, heterogeneous timelines into deterministic execution. The shipped production contract is the data-authored surface owned by issue #56 and the README's authoring-contract sections: pure timeline selection, ordered typed operation jobs over borrowed component storage, and total signed `Tick`. Default state is ready; finite timelines clamp independently; every available crossed frame executes. One baked `game.tlib` holds every timeline. `new TimelineWorld(bytes)` loads it, and code names a timeline by its dense `ushort` id in the sorted manifest or by `Find`. The 3.x intern table behind `TimelineAsset.Load`, the pair-typed `Timeline<TTrack, TClip>` bank and the `Timeline.Bake`/`IBake` walk are gone; issue #597 deleted the last of them. .NET and Unity share domain operation signatures while retaining host-specific scheduling and storage adapters; the Unity host package and its receipts live in the extracted tl.unity repository. C catalog work remains deferred in the extracted local tl.c repository. Authoring/import validates definitions before execution; reflection, hidden allocation, and implicit runtime compilation are outside the generated path. Issue #27 remains the design and evidence record of the removed alpha.3 surface.
+`tl` compiles immutable, heterogeneous timelines into deterministic execution. The shipped production contract is the data-authored surface owned by issue #56 and the README's authoring-contract sections: pure timeline selection, ordered typed operation jobs over borrowed component storage, and total signed `Tick`. Default state is ready; finite timelines clamp independently; every available crossed frame executes. One baked `game.tlib` holds every timeline. `new TimelineWorld(bytes)` loads it, and code names a timeline by its dense `ushort` id in the sorted manifest or by `Find`. The 3.x intern table behind `TimelineAsset.Load`, the pair-typed `Timeline<TTrack, TClip>` bank and the `Timeline.Bake`/`IBake` walk are gone; issue #597 deleted the last of them. .NET and Unity share domain operation signatures while retaining host-specific scheduling and storage adapters; the Unity host package lives in `unity/com.tl.unity`, its test and benchmark scripts in `eng/unity`. `src` is the only copy of the engine you edit: `tools/sync-unity.sh` copies it into the package. C catalog work remains deferred in the extracted local tl.c repository. Authoring/import validates definitions before execution; reflection, hidden allocation, and implicit runtime compilation are outside the generated path. Issue #27 remains the design and evidence record of the removed alpha.3 surface.
 
 Production source plus UTF-8 relative paths must remain at or below 715,000 bytes under `benchmarks/source_budget.py`. Every public abstraction must justify its runtime, generated-code, and maintenance cost. Extensions belong in separate packages when they do not strengthen the irreducible runtime.
 
@@ -133,6 +133,7 @@ Run the smallest relevant checks during development and this core gate before pu
 ```sh
 python3 benchmarks/source_budget.py
 python3 -m unittest discover -s benchmarks -p test_collect.py
+tools/sync-unity.sh --check
 dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false
 dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false
 sh -c 'cd samples/Runner && dotnet run --project ../../tools/Tl.Bake -c Release --no-build -- library timelines --assembly bin/Release/net10.0/Runner.dll --out game.tlib --ids Timelines.g.cs --namespace Runner'
@@ -140,6 +141,8 @@ dotnet build samples/Runner/Runner.csproj -c Release -p:NuGetAudit=false
 dotnet run --project samples/Runner -c Release --no-build -- --verify
 dotnet test tests/Tl.Core.Tests/Tl.Core.Tests.csproj -c Release -p:TlChecked=true -p:NuGetAudit=false
 ```
+
+After a change under `src`, `tools/Tl.Gen.Tlb` or `unity`, run the package's tests too: `bash eng/unity/test-com-tl-unity.sh` with Unity, or `bash eng/unity/standin/src/publish.sh` and `bash eng/unity/standin/run.sh unity --all` without it.
 
 Run JetBrains Inspect Code when available. Classify remaining findings explicitly; do not suppress a real defect or add configuration solely to make a count zero.
 

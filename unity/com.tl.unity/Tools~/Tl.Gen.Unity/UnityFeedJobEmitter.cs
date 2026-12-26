@@ -1,0 +1,241 @@
+using System.Text;
+using Tl.Gen.CSharp.Analysis;
+using Tl.Gen.CSharp.Model;
+using static Tl.Gen.CSharp.KindText;
+
+namespace Tl.Gen.Unity
+{
+    internal static class UnityFeedJobEmitter
+    {
+        internal const string FileName = "TlUnity.FeedSystem.g.cs";
+
+        internal static string Emit(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, int key)
+            => UnityKindJobEmitter.EmitFeed(model, assignment, assignmentIndex, kinds, key);
+    }
+
+    internal static partial class UnityKindJobEmitter
+    {
+        static Shape FeedShapeOf(UnitySystemModel model, SystemAssignment assignment, IReadOnlyList<UnityKindInfo> kinds, bool pulsesOnly = false)
+        {
+            var shape = new Shape();
+            shape.Columns.AddRange(model.Columns);
+            shape.Contexts.AddRange(model.Contexts);
+            shape.UsedColumns = new bool[shape.Columns.Count];
+            shape.UsedContexts = new bool[shape.Contexts.Count];
+            foreach (var kind in kinds)
+                foreach (var (_, feeder) in FeedersOf(assignment, kind.Decl))
+                {
+                    if (pulsesOnly && feeder.Trigger == FeederTrigger.Span) continue;
+                    foreach (var parameter in feeder.Method.Params)
+                    {
+                        if (parameter.Kind != ConsumerParamKind.Column && parameter.Kind != ConsumerParamKind.ColumnReadOnly && parameter.Kind != ConsumerParamKind.Context)
+                            continue;
+                        var at = shape.Columns.FindIndex(c => c.ElementTypeName == parameter.TypeName);
+                        if (at >= 0 && (parameter.Kind == ConsumerParamKind.ColumnReadOnly || !shape.Columns[at].ReadOnly))
+                            shape.UsedColumns[at] = true;
+                        else
+                        {
+                            var ctx = shape.Contexts.FindIndex(c => c.TypeName == parameter.TypeName);
+                            if (ctx >= 0)
+                                shape.UsedContexts[ctx] = true;
+                        }
+                    }
+                }
+            return shape;
+        }
+
+        internal static string EmitFeed(UnitySystemModel model, SystemAssignment assignment, int assignmentIndex, IReadOnlyList<UnityKindInfo> kinds, int key)
+        {
+            var ns = model.Namespace.StartsWith("global::") ? model.Namespace.Substring(8) : model.Namespace;
+            var shape = FeedShapeOf(model, assignment, kinds);
+            var name = model.SystemTypeName + "Feed";
+            var writer = new StringBuilder();
+            W(writer, "using Unity.Burst;");
+            W(writer, "using Unity.Collections;");
+            W(writer, "using Unity.Entities;");
+            W(writer, "using Unity.Jobs;");
+            W(writer, "[assembly: global::Unity.Entities.RegisterGenericSystemType(typeof(global::Tl.Unity.TlFeedSystem<global::" + ns + "." + model.SystemTypeName + "_Feeds>))]");
+            W(writer, "namespace " + ns);
+            W(writer, "{");
+            W(writer, "[BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.Standard)]");
+            W(writer, "public unsafe partial struct " + name + "Job : IJobChunk");
+            W(writer, "{");
+            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.LibraryView View;");
+            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.Unity.KindIndex Index;");
+            W(writer, "public bool Forward;");
+            W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.Playback> PlaybackHandle;");
+            W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineClock> ClockHandle;");
+            W(writer, "[ReadOnly] public BufferTypeHandle<global::Tl.Unity.PlaybackCrossing> CrossingHandle;");
+            W(writer, "public BufferTypeHandle<global::Tl.Unity.KindEntryProvenance> ProvenanceHandle;");
+            W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelinePlaying> PlayingHandle;");
+            W(writer, "[ReadOnly] public ComponentTypeHandle<global::Tl.Unity.TimelineParamRow> ParamRowHandle;");
+            W(writer, "[global::Unity.Collections.LowLevel.Unsafe.NativeDisableUnsafePtrRestriction] public global::Tl.ParamRows Params;");
+            for (var i = 0; i < shape.Columns.Count; i++)
+                if (shape.UsedColumns[i])
+                    W(writer, "[ReadOnly] public ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + "> " + shape.Columns[i].Handle + "Handle;");
+            foreach (var context in model.Contexts)
+                W(writer, "public " + context.TypeName + " " + context.Name + ";");
+            foreach (var kind in kinds)
+            {
+                W(writer, "public BufferTypeHandle<" + kind.Entry + "> " + kind.Name + "EntryHandle;");
+                W(writer, "[ReadOnly] public ComponentTypeHandle<" + kind.Active + "> " + kind.Name + "ActiveHandle;");
+                W(writer, "[ReadOnly] public ComponentTypeHandle<" + kind.Enabled + "> " + kind.Name + "EnabledHandle;");
+                W(writer, "public int " + kind.Name + "Owner;");
+            }
+            W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)");
+            W(writer, "{");
+            W(writer, "var __playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);");
+            for (var i = 0; i < shape.Columns.Count; i++)
+                if (shape.UsedColumns[i])
+                    W(writer, "var __c" + i + " = (" + shape.Columns[i].ElementTypeName + "*)chunk.GetRequiredComponentDataPtrRO(ref " + shape.Columns[i].Handle + "Handle);");
+            for (var k = 0; k < kinds.Count; k++)
+                W(writer, "Feed_" + k + "(chunk, __playbacks" + ColumnArgs(shape, false) + ");");
+            W(writer, "}");
+            for (var k = 0; k < kinds.Count; k++)
+                EmitFeedKind(writer, shape, assignment, assignmentIndex, kinds[k], k);
+            W(writer, "}");
+            EmitFeedEntry(writer, model, shape, kinds, name, key);
+            W(writer, "public struct " + model.SystemTypeName + "_Feeds : global::Tl.Unity.ITlKindJobs");
+            W(writer, "{");
+            W(writer, "TimelineJobs." + name + " _jobs;");
+            W(writer, "public void Create(ref global::Unity.Entities.SystemState state) { _jobs = TimelineJobs." + name + ".Create(ref state); }");
+            W(writer, "public global::Unity.Jobs.JobHandle Schedule(ref global::Unity.Entities.SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, global::Unity.Jobs.JobHandle dependsOn) { return _jobs.Schedule(ref state, view, index, forward, dependsOn); }");
+            W(writer, "}");
+            W(writer, "}");
+            return writer.ToString().Replace("\r\n", "\n");
+        }
+
+        static void EmitFeedEntry(StringBuilder writer, UnitySystemModel model, Shape shape, IReadOnlyList<UnityKindInfo> kinds, string name, int key)
+        {
+            var handles = new List<(string field, string type, string getter, bool readOnly)>();
+            handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
+            handles.Add(("ClockHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineClock>", "GetComponentTypeHandle<global::Tl.Unity.TimelineClock>", true));
+            handles.Add(("ProvenanceHandle", "BufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", "GetBufferTypeHandle<global::Tl.Unity.KindEntryProvenance>", false));
+            handles.Add(("CrossingHandle", "BufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", "GetBufferTypeHandle<global::Tl.Unity.PlaybackCrossing>", true));
+            handles.Add(("PlayingHandle", "ComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", "GetComponentTypeHandle<global::Tl.Unity.TimelinePlaying>", true));
+            handles.Add(("ParamRowHandle", "ComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", "GetComponentTypeHandle<global::Tl.Unity.TimelineParamRow>", true));
+            for (var i = 0; i < shape.Columns.Count; i++)
+                if (shape.UsedColumns[i])
+                    handles.Add((shape.Columns[i].Handle + "Handle", "ComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", "GetComponentTypeHandle<" + ComponentName(model, shape.Columns[i]) + ">", true));
+            foreach (var kind in kinds)
+            {
+                handles.Add((kind.Name + "EntryHandle", "BufferTypeHandle<" + kind.Entry + ">", "GetBufferTypeHandle<" + kind.Entry + ">", false));
+                handles.Add((kind.Name + "ActiveHandle", "ComponentTypeHandle<" + kind.Active + ">", "GetComponentTypeHandle<" + kind.Active + ">", true));
+                handles.Add((kind.Name + "EnabledHandle", "ComponentTypeHandle<" + kind.Enabled + ">", "GetComponentTypeHandle<" + kind.Enabled + ">", true));
+            }
+            W(writer, "internal static partial class TimelineJobs");
+            W(writer, "{");
+            W(writer, "public struct " + name);
+            W(writer, "{");
+            W(writer, "EntityQuery _query;");
+            W(writer, "EntityQuery _params;");
+            foreach (var handle in handles)
+                W(writer, handle.type + " _" + handle.field + ";");
+            W(writer, "public static " + name + " Create(ref SystemState state)");
+            W(writer, "{");
+            W(writer, "var jobs = default(" + name + ");");
+            W(writer, "jobs._params = state.GetEntityQuery(ComponentType.ReadOnly<global::Tl.Unity.TimelineParams>());");
+            W(writer, "var builder = new EntityQueryBuilder(Allocator.Temp).WithAll<global::Tl.Unity.Playback>();");
+            for (var i = 0; i < shape.Columns.Count; i++)
+                if (shape.UsedColumns[i])
+                    W(writer, "builder = builder.WithAll<" + ComponentName(model, shape.Columns[i]) + ">();");
+            W(writer, "jobs._query = builder.Build(ref state);");
+            W(writer, "builder.Dispose();");
+            foreach (var handle in handles)
+                W(writer, "jobs._" + handle.field + " = state." + handle.getter + "(" + (handle.readOnly ? "true" : "false") + ");");
+            W(writer, "return jobs;");
+            W(writer, "}");
+            W(writer, "public JobHandle Schedule(ref SystemState state, global::Tl.LibraryView view, global::Tl.Unity.KindIndex index, bool forward, JobHandle dependsOn)");
+            W(writer, "{");
+            foreach (var handle in handles)
+                W(writer, "_" + handle.field + ".Update(ref state);");
+            W(writer, "var job = new " + name + "Job { View = view, Index = index, Forward = forward, Params = global::Tl.Unity.TimelineParams.Of(_params, index)");
+            foreach (var handle in handles)
+                W(writer, ", " + handle.field + " = _" + handle.field);
+            foreach (var kind in kinds)
+                W(writer, ", " + kind.Name + "Owner = index.OwnerOf(" + kind.Id + ", " + key + ")");
+            W(writer, " };");
+            W(writer, "return global::Tl.Unity.KindStep.Schedule(ref job, _query, in index, dependsOn);");
+            W(writer, "}");
+            W(writer, "}");
+            W(writer, "}");
+        }
+
+        static void EmitFeedKind(StringBuilder writer, Shape shape, SystemAssignment assignment, int assignmentIndex, UnityKindInfo info, int ordinal)
+        {
+            var feeders = FeedersOf(assignment, info.Decl);
+            var value = info.Decl.ValueTypeName;
+            W(writer, "void Feed_" + ordinal + "(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks" + ColumnArgs(shape, true) + ")");
+            W(writer, "{");
+            W(writer, "var __clocks = chunk.Has(ref ClockHandle) ? (ushort*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeReadOnlyPtr(chunk.GetNativeArray(ref ClockHandle)) : null;");
+            W(writer, "if (" + info.Name + "Owner < 0 || !chunk.Has(ref " + info.Name + "EntryHandle)) return;");
+            W(writer, "var __kid = Index.KindOf(" + KindId(info.Decl.Id) + ");");
+            W(writer, "if (__kid < 0) return;");
+            W(writer, "var __owner = (byte)" + info.Name + "Owner;");
+            W(writer, "var __copies = chunk.Has(ref PlayingHandle) ? (global::Tl.Unity.TimelinePlaying*)chunk.GetRequiredComponentDataPtrRO(ref PlayingHandle) : null;");
+            W(writer, "var __epl = chunk.Has(ref PlayingHandle) ? chunk.GetEnableableBits(ref PlayingHandle) : default;");
+            W(writer, "var __acc = chunk.GetBufferAccessor(ref " + info.Name + "EntryHandle);");
+            W(writer, "var __ema = chunk.GetEnableableBits(ref " + info.Name + "ActiveHandle);");
+            W(writer, "var __eme = chunk.GetEnableableBits(ref " + info.Name + "EnabledHandle);");
+            W(writer, "var __stride = sizeof(" + info.Entry + ");");
+            EmitCrossings(writer);
+            W(writer, "var __provenance = chunk.Has(ref ProvenanceHandle) ? chunk.GetBufferAccessor(ref ProvenanceHandle) : default;");
+            W(writer, "var __count = chunk.Count;");
+            W(writer, "for (var __kw = 0; __kw < 2; __kw++)");
+            W(writer, "{");
+            W(writer, "if (__kw == 1 && __count <= 64) break;");
+            W(writer, "var __kb = __kw == 0 ? (__ema.ULong0 | __epl.ULong0) & __eme.ULong0 : (__ema.ULong1 | __epl.ULong1) & __eme.ULong1;");
+            W(writer, "while (__kb != 0)");
+            W(writer, "{");
+            W(writer, "var __row = (__kw << 6) + (int)global::Unity.Mathematics.math.tzcnt(__kb);");
+            W(writer, "__kb &= __kb - 1;");
+            W(writer, "if (__row >= __count) break;");
+            W(writer, "var __buf = __acc[__row];");
+            W(writer, "var __side = new global::Tl.Unity.KindEntrySides(__provenance.Length == 0 ? default : __provenance[__row], __kid);");
+            W(writer, "var __len = __buf.Length;");
+            W(writer, "byte* __data = (byte*)__buf.GetUnsafePtr();");
+            EmitRowHead(writer);
+            W(writer, "if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt)) continue;");
+            W(writer, "var __kept = 0;");
+            W(writer, "for (var __j = 0; __j < __len; __j++)");
+            W(writer, "{");
+            W(writer, "var __q = (global::Tl.KindEntry*)(__data + (long)__j * __stride);");
+            W(writer, "if ((__q->Flags & global::Tl.KindEntryFlags.Span) != 0 && __q->Owner == __owner) { __side.Drop(__j, __q->Flags); continue; }");
+            W(writer, "if (__kept != __j) { __side.Move(__j, __kept, __q->Flags); global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemCpy(__data + (long)__kept * __stride, __q, __stride); }");
+            W(writer, "__kept++;");
+            W(writer, "}");
+            W(writer, "if (__kept != __len) { __buf.ResizeUninitialized(__kept); __len = __kept; }");
+            W(writer, "for (var __j = 0; __j < __len; __j++)");
+            W(writer, "{");
+            W(writer, "var __en = (global::Tl.KindEntry*)(__data + (long)__j * __stride);");
+            W(writer, "if (__en->Timeline == 0 || __en->Timeline > Index.TimelineCount || __en->Owner != __owner || (__en->Flags & (global::Tl.KindEntryFlags.Span | global::Tl.KindEntryFlags.Ready)) != 0) continue;");
+            EmitEntryFrame(writer, "Index.FiringOffset(__kid)");
+            W(writer, value + " __v = default;");
+            W(writer, "var __ok = false;");
+            EmitCases(writer, shape, assignment, assignmentIndex, feeders, "__en->Feeder", false);
+            W(writer, "*(" + value + "*)((byte*)__en + Index.ValueOffset(__kid)) = __v;");
+            W(writer, "__en->Flags |= global::Tl.KindEntryFlags.Ready;");
+            W(writer, "}");
+            EmitSlotWalk(writer, "__kid", false);
+            W(writer, "if (__i < __cnt && __pb->Rate != 0) continue;");
+            EmitSpanHead(writer);
+            W(writer, "if ((__r >> 8) != __owner) continue;");
+            EmitSpanFrame(writer);
+            W(writer, value + " __v = default;");
+            W(writer, "var __ok = false;");
+            EmitCases(writer, shape, assignment, assignmentIndex, feeders, "__r & 0xff", true);
+            W(writer, "var __at = __buf.Length;");
+            W(writer, "__buf.ResizeUninitialized(__at + 1);");
+            W(writer, "var __add = (global::Tl.KindEntry*)((byte*)__buf.GetUnsafePtr() + (long)__at * __stride);");
+            W(writer, "global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.MemClear(__add, __stride);");
+            W(writer, "*__add = new global::Tl.KindEntry { Timeline = __pb->Timeline, Step = __sp->Window, Slot = (byte)(__sample ? __cross[__q].Slot : __i), Feeder = (byte)__r, Owner = __owner, Flags = global::Tl.KindEntryFlags.Span | global::Tl.KindEntryFlags.Pulse | global::Tl.KindEntryFlags.Ready };");
+            W(writer, "if (__sample) global::Tl.Unity.KindEntrySides.SetFiring(__add, Index.FiringOffset(__kid), new global::Tl.KindProvenance(0, 0, __cross[__q].Substep));");
+            W(writer, "*(" + value + "*)((byte*)__add + Index.ValueOffset(__kid)) = __v;");
+            W(writer, "}");
+            W(writer, "}");
+            W(writer, "}");
+            W(writer, "}");
+            W(writer, "}");
+        }
+    }
+}

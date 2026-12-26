@@ -1,0 +1,42 @@
+name: unity engine speed against another commit
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: commit to compare with
+        required: true
+concurrency:
+  group: compare-engines-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 150
+    env:
+      TL_COMPARE_BASE: ${{ inputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - name: in a built player
+        run: bash eng/unity/compare-engines.sh
+        env:
+          TL_COMPARE_PLAYER: 1
+          TL_COMPARE_WORKERS: 1 8
+          TL_COMPARE_RUNS: 8
+          TL_COMPARE_ROWS: 1000,10000,50000
+          TL_COMPARE_ACTIVE: 4,14,40,100
+      - name: in the Editor
+        run: bash eng/unity/compare-engines.sh
+        env:
+          TL_COMPARE_WORKERS: 1
+          TL_COMPARE_RUNS: 6
+          TL_COMPARE_ROWS: 1000,10000
+          TL_COMPARE_ACTIVE: 4,14,40,100
+          TL_COMPARE_MODES: cell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: compare-engines
+          path: artifacts/compare-engines/*.log

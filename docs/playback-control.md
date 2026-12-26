@@ -236,7 +236,7 @@ Ships in `4.0.0-preview.2`. The public API approval lists every change.
 - New `EventRecords.Of(drained, entity)`: one entity's events from `Events<T>.Drain()`.
 - `RequestQueue.Sort(items, count)`, which allocated its own scratch, is removed; pass the scratch: `RequestQueue.Sort(items, count, scratch)` (the source budget pays for this change).
 - The generator writes `<Kind>Kind.Pulses(KindStore)` for every kind that accepts pulses (`TlSystems<id>.Pulses.g.cs`). A type of yours named `<Kind>Kind` in the kind's namespace now collides (CS0101); rename it.
-- com.tl.unity (IAFahim/tl.unity): `TlRequests` takes a `ushort` id for every timeline verb and gains `Reset()`; `TlLibrary.Find(name)`; `TlCheckedStartsSystem` (created only with `TL_CHECKED`); `TimelineJobs.ScheduleAdvance` takes the step direction and `TimelineAdvanceJob` has `Backward`, so kind-free playbacks follow a world rewind.
+- com.tl.unity: `TlRequests` takes a `ushort` id for every timeline verb and gains `Reset()`; `TlLibrary.Find(name)`; `TlCheckedStartsSystem` (created only with `TL_CHECKED`); `TimelineJobs.ScheduleAdvance` takes the step direction and `TimelineAdvanceJob` has `Backward`, so kind-free playbacks follow a world rewind.
 
 ## Migration: spans from the load-time table (#652)
 

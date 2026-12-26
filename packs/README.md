@@ -20,7 +20,7 @@ When two Move clips play at once, the one with the higher `Priority` wins. Step,
 Install the host first, then the packs you want. Package Manager > **+** > **Install package from git URL**:
 
 ```
-https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main
+https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 https://github.com/IAFahim/tl.git?path=/packs/Stats#main
 ```
 

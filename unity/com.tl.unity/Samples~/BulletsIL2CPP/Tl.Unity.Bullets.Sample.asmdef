@@ -1,0 +1,14 @@
+{
+  "name": "Tl.Unity.Bullets.Sample",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Kinds",
+    "Unity.Entities"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "TL_UNITY_TESTS"
+  ]
+}

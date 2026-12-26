@@ -23,3 +23,12 @@ __pycache__/
 
 samples/Runner/game.tlib
 tl.db
+
+**/Library/
+!/unity/com.tl.unity/Runtime/Library/
+!/unity/com.tl.unity/Tests/Library/
+/unity/com.tl.unity/Samples~/*/Scenes/
+/unity/com.tl.unity/Samples~/*/Scenes.meta
+*.gen.csproj
+*.gen.props
+*.gen.csproj.meta

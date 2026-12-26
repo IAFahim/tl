@@ -1,0 +1,85 @@
+name: unity android test apps
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with: {global-json-file: global.json}
+      - name: Bake the fight and copy its rules
+        run: |
+          mkdir -p fight/ProjectSettings && touch fight/ProjectSettings/ProjectVersion.txt
+          bash eng/unity/fight/prepare.sh . fight
+          sed -i "s#file:$PWD/#file:@PACKAGE@/#" fight/Packages/manifest.json
+          grep @PACKAGE@ fight/Packages/manifest.json
+      - name: Bake the on-demand games
+        run: bash eng/unity/ondemand/prepare.sh . ondemand
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ondemand-project
+          path: |
+            ondemand/Assets
+            ondemand/Packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fight-project
+          path: |
+            fight/Assets
+            fight/Packages
+  android:
+    needs: prepare
+    runs-on: [self-hosted, unity]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: fight-project, path: artifacts/fight-files}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: {name: ondemand-project, path: artifacts/ondemand-files}
+      - name: Build the three apps with Burst and IL2CPP for ARM64
+        run: |
+          newest="$(python3 eng/unity/unity_editor.py editor)"
+          unity=""
+          for editor in $(ls -d "$(dirname "$newest")"/../../*/Editor/Unity | sort -V); do
+            [ -d "$(dirname "$editor")/Data/PlaybackEngines/AndroidPlayer" ] && unity="$(realpath "$editor")"
+          done
+          [ -n "$unity" ] || { echo "no Unity 7 editor with the Android module"; exit 1; }
+          echo "editor $unity"
+          failed=0
+          build() {
+            local name="$1" project="$2" method="$3"
+            "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Android -executeMethod "$method" -logFile "artifacts/$name.log" && echo "$name: built" \
+              || { failed=1; echo "$name: failed"; grep -aE 'error CS|error:|Burst error|BuildFailed|Exception' "artifacts/$name.log" | sort -u | head -40; }
+            grep -aE 'KERNEL BUILD|FIGHT BUILD|ONDEMAND (BUILD|CHECK|FAILED)' "artifacts/$name.log" | sort -u
+            ls -l "$project/Builds" || true
+          }
+          rm -rf artifacts/kernels artifacts/fight artifacts/ondemand
+          for project in kernels fight ondemand; do "$unity" -batchmode -nographics -quit -createProject "$PWD/artifacts/$project" -logFile "artifacts/$project.create.log"; done
+          bash eng/unity/kernel-parity/prepare.sh . "$PWD/artifacts/kernels"
+          build kernel-parity "$PWD/artifacts/kernels" BuildKernelParity.Android
+          rm -rf artifacts/fight/Assets artifacts/fight/Packages
+          cp -r artifacts/fight-files/Assets artifacts/fight-files/Packages artifacts/fight/
+          sed -i "s#@PACKAGE@#$PWD#" artifacts/fight/Packages/manifest.json
+          build fight "$PWD/artifacts/fight" BuildFight.Android
+          rm -rf artifacts/ondemand/Assets artifacts/ondemand/Packages
+          cp -r artifacts/ondemand-files/Assets artifacts/ondemand-files/Packages artifacts/ondemand/
+          build ondemand "$PWD/artifacts/ondemand" BuildOnDemand.Android
+          exit $failed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: android-test-apps
+          path: |
+            artifacts/*.log
+            artifacts/kernels/Builds/*.apk
+            artifacts/fight/Builds/*.apk
+            artifacts/ondemand/Builds/*.apk

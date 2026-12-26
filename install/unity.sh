@@ -2,13 +2,13 @@
 set -euo pipefail
 
 PKG_NAME="com.tl.unity"
-PKG_URL="https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main"
+PKG_URL="${TL_UNITY_PACKAGE:-https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main}"
 PACKS="com.tl.pack.force=https://github.com/IAFahim/tl.git?path=/packs/Force#main com.tl.pack.inventory=https://github.com/IAFahim/tl.git?path=/packs/Inventory#main com.tl.pack.motion=https://github.com/IAFahim/tl.git?path=/packs/Motion#main com.tl.pack.stats=https://github.com/IAFahim/tl.git?path=/packs/Stats#main"
-PKG_REPO="https://github.com/IAFahim/tl.unity.git"
+PKG_REPO="https://github.com/IAFahim/tl.git"
 TEST_NAME="com.unity.test-framework"
 TEST_VERSION="1.6.0"
 TL_HOME="${TL_HOME:-$HOME/.tl}"
-GUIDE="https://github.com/IAFahim/tl.unity/blob/main/docs/USING-ECS.md"
+GUIDE="https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md"
 UNITY_TIMEOUT="${TL_UNITY_TIMEOUT:-2700}"
 STEPS=6
 TARGET=""

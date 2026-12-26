@@ -5,12 +5,12 @@ function Install-TlUnity {
 
     $ErrorActionPreference = 'Continue'
     $pkgName = 'com.tl.unity'
-    $pkgUrl = 'https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main'
-    $pkgRepo = 'https://github.com/IAFahim/tl.unity.git'
+    $pkgUrl = if ($env:TL_UNITY_PACKAGE) { $env:TL_UNITY_PACKAGE } else { 'https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main' }
+    $pkgRepo = 'https://github.com/IAFahim/tl.git'
     $packs = [ordered]@{ 'com.tl.pack.force' = 'https://github.com/IAFahim/tl.git?path=/packs/Force#main'; 'com.tl.pack.inventory' = 'https://github.com/IAFahim/tl.git?path=/packs/Inventory#main'; 'com.tl.pack.motion' = 'https://github.com/IAFahim/tl.git?path=/packs/Motion#main'; 'com.tl.pack.stats' = 'https://github.com/IAFahim/tl.git?path=/packs/Stats#main' }
     $testName = 'com.unity.test-framework'
     $testVersion = '1.6.0'
-    $guide = 'https://github.com/IAFahim/tl.unity/blob/main/docs/USING-ECS.md'
+    $guide = 'https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md'
     $tlHome = if ($env:TL_HOME) { $env:TL_HOME } else { Join-Path $HOME '.tl' }
     $timeoutMs = 2700000
     if ($env:TL_UNITY_TIMEOUT) { $timeoutMs = [int]$env:TL_UNITY_TIMEOUT * 1000 }
