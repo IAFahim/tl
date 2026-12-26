@@ -33,9 +33,6 @@ namespace Tl.Pack.Motion
         public float3 Scale;
         public float Yaw;
         public byte Has;
-#if TL_PACK_UNITY
-        internal byte AbsolutePosition;
-#endif
     }
 
     [TlState]
@@ -110,9 +107,6 @@ namespace Tl.Pack.Motion
         public static void Apply(in Placed total, ref Pose pose)
         {
             pose.Position = total.Value;
-#if TL_PACK_UNITY
-            pose.AbsolutePosition = 1;
-#endif
             pose.Has |= 1;
         }
     }

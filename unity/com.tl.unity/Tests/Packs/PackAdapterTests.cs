@@ -226,6 +226,302 @@ namespace TlPacks.Tests
             Assert.AreEqual(turnedByGameplay, entities.GetComponentData<LocalTransform>(spinner).Rotation, "a yaw that does not move leaves other rotations alone");
         }
 
+        [Test]
+        public void PoseContainsOnlyPortableFieldsAndLeavesPaddingZero()
+        {
+            Assert.AreEqual(32, System.Runtime.InteropServices.Marshal.SizeOf<Pose>());
+            var fields = typeof(Pose).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            CollectionAssert.AreEqual(new[] { "Position", "Scale", "Yaw", "Has" }, fields.Select(static f => f.Name).ToArray());
+        }
+
+        static TimelineAsset FixedTimeline(string name, double duration, TlEnd end = TlEnd.Stop)
+        {
+            var asset = ScriptableObject.CreateInstance<TimelineAsset>();
+            asset.name = name;
+            asset.durationMode = TimelineAsset.DurationMode.FixedLength;
+            asset.fixedDuration = duration;
+            if (end != TlEnd.Stop)
+            {
+                asset.CreateMarkerTrack();
+                asset.markerTrack.CreateMarker<TlTimelineSettings>(0).End = end;
+            }
+            return asset;
+        }
+
+        static void AddMove(TimelineAsset asset, double start, double duration, Tl.Mathematics.float3 from, Tl.Mathematics.float3 to)
+        {
+            var track = asset.CreateTrack<TlTrack>(null, "Move");
+            track.Template = new Tl_Pack_Motion_MoveClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = start;
+            clip.duration = duration;
+            var data = (Tl_Pack_Motion_MoveClip_TlData)((TlClip)clip.asset).Data;
+            data.From = from;
+            data.To = to;
+            data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        }
+
+        static void AddStep(TimelineAsset asset, double start, double duration, Tl.Mathematics.float3 by)
+        {
+            var track = asset.CreateTrack<TlTrack>(null, "Step");
+            track.Template = new Tl_Pack_Motion_StepClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = start;
+            clip.duration = duration;
+            var data = (Tl_Pack_Motion_StepClip_TlData)((TlClip)clip.asset).Data;
+            data.By = by;
+            data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+        }
+
+        static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames)
+        {
+            using var baked = new Baked(root);
+            using var world = new World("TlMotionPresentationTest");
+            TlPreview.InstallSystems(world);
+            var entities = world.EntityManager;
+            using (var all = baked.World.EntityManager.UniversalQuery.ToEntityArray(Allocator.Temp))
+                TimelineTicks.CopyEntitiesFrom(entities, baked.World.EntityManager, all);
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<Playback>(), ComponentType.ReadOnly<TlTimelineSet>());
+            var row = query.GetSingletonEntity();
+            entities.SetComponentData(row, LocalTransform.FromPosition(start));
+            var fixedStep = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
+            if (fixedStep != null)
+                fixedStep.Timestep = 1f / 60f;
+            var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
+            var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
+            ushort id = 0;
+            for (var frame = 0; frame < frames; frame++)
+            {
+                world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60));
+                if (frame > 0)
+                    onFrame(world, entities, row, id, frame);
+                init.Update();
+                if (frame == 0)
+                {
+                    var set = entities.GetBuffer<TlTimelineSet>(row, true);
+                    id = set[0].Id;
+                    Assert.AreNotEqual((ushort)0, id);
+                    onFrame(world, entities, row, id, frame);
+                }
+                group.Update();
+                entities.CompleteAllTrackedJobs();
+            }
+        }
+
+        static void AssertNear(float3 expected, float3 actual, float tolerance = 0.001f, string message = null)
+            => Assert.Less(math.distance(expected, actual), tolerance, message);
+
+        [Test]
+        public void StepAnchorsWithoutOriginJumpAndMoveResetsOffsetIncludingToOrigin()
+        {
+            _timeline = FixedTimeline("StepAndMove", 2.0);
+            AddStep(_timeline, 0.0, 0.5, new Tl.Mathematics.float3(0f, 0f, 3f));
+            AddMove(_timeline, 1.0, 0.25, new Tl.Mathematics.float3(10f, 0f, 5f), new Tl.Mathematics.float3(10f, 0f, 5f));
+            AddMove(_timeline, 1.25, 0.25, new Tl.Mathematics.float3(0f, 0f, 0f), new Tl.Mathematics.float3(0f, 0f, 0f));
+            AddStep(_timeline, 1.5, 0.5, new Tl.Mathematics.float3(0f, 0f, 2f));
+            var scale = _timeline.CreateTrack<TlTrack>(null, "Scale");
+            scale.Template = new Tl_Pack_Motion_ScaleClip_TlData();
+            var scaleClip = scale.CreateClip<TlClip>();
+            scaleClip.start = 0;
+            scaleClip.duration = 2.0;
+            var scaleData = (Tl_Pack_Motion_ScaleClip_TlData)((TlClip)scaleClip.asset).Data;
+            scaleData.From = new Tl.Mathematics.float3(2f, 3f, 4f);
+            scaleData.To = new Tl.Mathematics.float3(2f, 3f, 4f);
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(10f, 0f, 3f), (_, entities, row, _, frame) =>
+            {
+                var position = entities.GetComponentData<LocalTransform>(row).Position;
+                if (frame == 1)
+                    Assert.Greater(position.x, 9.9f, "Step stays anchored instead of jumping to origin");
+                if (frame == 40)
+                {
+                    AssertNear(new float3(10f, 0f, 6f), position, message: "Step completes at start + By");
+                    Assert.AreEqual(float4x4.Scale(2f, 3f, 4f), entities.GetComponentData<PostTransformMatrix>(row).Value);
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(16f, 3f, 11f)));
+                }
+                if (frame == 50)
+                    AssertNear(new float3(16f, 3f, 11f), position, message: "External movement in gap is preserved");
+                if (frame == 65)
+                    AssertNear(new float3(10f, 0f, 5f), position, message: "Move overrides external anchor");
+                if (frame == 80)
+                    AssertNear(float3.zero, position, message: "Move to origin resets offset");
+                if (frame == 90)
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(4f, 1f, -2f)));
+                if (frame == 120)
+                    AssertNear(new float3(4f, 1f, 0f), position, message: "Step re-anchors after Move");
+            }, 121);
+        }
+
+        [Test]
+        public void PausedMoveLeavesExternalMovementAndStepAloneUntilResumed()
+        {
+            _timeline = FixedTimeline("PausedMove", 2.0);
+            AddMove(_timeline, 0.0, 2.0, new Tl.Mathematics.float3(10f, 0f, 0f), new Tl.Mathematics.float3(10f, 0f, 0f));
+            var stepAsset = FixedTimeline("ConcurrentStep", 2.0);
+            AddStep(stepAsset, 0.25, 0.5, new Tl.Mathematics.float3(0f, 0f, 4f));
+            try
+            {
+                _made = new GameObject("Actor");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                director.playOnAwake = true;
+                var also = _made.AddComponent<TlAlsoPlays>();
+                also.Timelines.Add(stepAsset);
+                also.PlayOnAwake.Add(stepAsset);
+                RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, id, frame) =>
+                {
+                    var position = entities.GetComponentData<LocalTransform>(row).Position;
+                    if (frame == 5)
+                    {
+                        AssertNear(new float3(10f, 0f, 0f), position);
+                        entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Pause(0, id));
+                    }
+                    if (frame == 10)
+                    {
+                        Assert.IsTrue(entities.IsComponentEnabled<MotionPositionActive>(row));
+                        entities.SetComponentData(row, LocalTransform.FromPosition(new float3(25f, 1f, 2f)));
+                    }
+                    if (frame == 50)
+                    {
+                        Assert.IsTrue(entities.IsComponentEnabled<MotionPositionActive>(row));
+                        AssertNear(new float3(25f, 1f, 6f), position, message: "Paused Move preserves external move and concurrent Step");
+                        entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Resume(0, id));
+                    }
+                    if (frame == 55)
+                        AssertNear(new float3(10f, 0f, 0f), position, message: "Resumed Move applies absolute position again");
+                }, 60);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(stepAsset);
+            }
+        }
+
+        [Test]
+        public void DisabledMotionPositionLeavesTransformAndStepUntouched()
+        {
+            _timeline = FixedTimeline("MutedMove", 1.0);
+            AddMove(_timeline, 0.0, 1.0, new Tl.Mathematics.float3(0f, 0f, 0f), new Tl.Mathematics.float3(0f, 0f, 0f));
+            var stepAsset = FixedTimeline("StepWhileMuted", 1.0);
+            AddStep(stepAsset, 0.0, 0.5, new Tl.Mathematics.float3(0f, 0f, 3f));
+            try
+            {
+                _made = new GameObject("Actor");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                director.playOnAwake = true;
+                var also = _made.AddComponent<TlAlsoPlays>();
+                also.Timelines.Add(stepAsset);
+                also.PlayOnAwake.Add(stepAsset);
+                RunMotionWorld(_made, new float3(7f, 2f, -5f), (_, entities, row, _, frame) =>
+                {
+                    if (frame == 0)
+                        entities.SetComponentEnabled<MotionPositionEnabled>(row, false);
+                    if (frame == 35)
+                        AssertNear(new float3(7f, 2f, -2f), entities.GetComponentData<LocalTransform>(row).Position, message: "Disabled Move does not overwrite anchored Step");
+                }, 40);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(stepAsset);
+            }
+        }
+
+        [Test]
+        public void RestartingMoveAndHoldEndpointBehaveAsAuthored()
+        {
+            _timeline = FixedTimeline("HeldMove", 0.5, TlEnd.Hold);
+            AddMove(_timeline, 0.0, 0.5, new Tl.Mathematics.float3(1f, 0f, 0f), new Tl.Mathematics.float3(5f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, float3.zero, (_, entities, row, id, frame) =>
+            {
+                var position = entities.GetComponentData<LocalTransform>(row).Position;
+                if (frame == 35)
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(20f, 0f, 0f)));
+                if (frame == 45)
+                {
+                    AssertNear(new float3(20f, 0f, 0f), position, message: "Held Move endpoint does not keep overwriting external movement");
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Stop(0, id));
+                }
+                if (frame == 47)
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Start(0, id, 0));
+                if (frame == 50)
+                {
+                    Assert.GreaterOrEqual(position.x, 1f, "Restarted Move starts at or past From");
+                    Assert.Less(position.x, 3f, "Restarted Move snaps back near From");
+                }
+            }, 55);
+        }
+
+        [Test]
+        public void FastPlaybackCrossingWholeMoveAndSlowPlaybackNonCrossingFramesBehaveCorrectly()
+        {
+            _timeline = FixedTimeline("FastMove", 2.0);
+            AddMove(_timeline, 0.1, 0.15, new Tl.Mathematics.float3(12f, 0f, 0f), new Tl.Mathematics.float3(12f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(50f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                if (frame == 1)
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.SetSpeed(0, id, 255));
+                if (frame == 2)
+                {
+                    Assert.IsFalse(entities.IsComponentEnabled<MotionPositionActive>(row));
+                    AssertNear(new float3(12f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position, message: "Fast playback crossing whole Move still applies absolute position");
+                }
+            }, 4);
+            UnityEngine.Object.DestroyImmediate(_made);
+            UnityEngine.Object.DestroyImmediate(_timeline);
+
+            _timeline = FixedTimeline("FastEndingMove", 0.25);
+            AddMove(_timeline, 0.05, 0.15, new Tl.Mathematics.float3(12f, 0f, 0f), new Tl.Mathematics.float3(12f, 0f, 0f));
+            _made = new GameObject("EndingActor");
+            director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(50f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                if (frame == 1)
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.SetSpeed(0, id, 255));
+                if (frame == 2)
+                {
+                    var playbacks = entities.GetBuffer<Playback>(row, true);
+                    Assert.IsTrue(playbacks.Length == 0 || playbacks[0].Timeline == 0);
+                    Assert.IsFalse(entities.IsComponentEnabled<MotionPositionActive>(row));
+                    AssertNear(new float3(12f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position, message: "Fast playback finishing finite timeline after Move still applies absolute position");
+                }
+            }, 3);
+            UnityEngine.Object.DestroyImmediate(_made);
+            UnityEngine.Object.DestroyImmediate(_timeline);
+
+            _timeline = FixedTimeline("SlowMove", 1.0);
+            AddMove(_timeline, 0.0, 1.0, new Tl.Mathematics.float3(12f, 0f, 0f), new Tl.Mathematics.float3(12f, 0f, 0f));
+            _made = new GameObject("SlowActor");
+            director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(50f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                if (frame == 1)
+                {
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.SetSpeed(0, id, 8));
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(30f, 0f, 0f)));
+                }
+                if (frame == 2)
+                    AssertNear(new float3(30f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position, message: "Slow playback non-crossing frame leaves external movement alone");
+                if (frame == 3)
+                    AssertNear(new float3(12f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position, message: "Slow playback crossing frame restores Move");
+            }, 4);
+        }
+
 #if TL_URP
         [Test]
         public void ATintClipAlsoReachesRenderersOnChildObjects()
