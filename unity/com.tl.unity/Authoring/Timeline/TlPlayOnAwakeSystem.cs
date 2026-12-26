@@ -65,10 +65,10 @@ namespace Tl.Unity
             _route = new RouteCommands
             {
                 Entities = state.GetEntityTypeHandle(),
-                Pending = state.GetBufferTypeHandle<TimelineRequest>(true),
+                Storage = state.GetEntityStorageInfoLookup(),
                 Actors = state.GetBufferTypeHandle<TlBoundActor>(true),
                 Originals = state.GetBufferTypeHandle<TlBoundAsset>(true),
-                Commands = state.GetBufferLookup<TimelineRequest>(),
+                Commands = state.GetBufferTypeHandle<TimelineRequest>(false),
                 Sets = state.GetBufferLookup<TlTimelineSet>(true),
                 DisabledActors = state.GetComponentLookup<Disabled>(true)
             };
@@ -105,7 +105,7 @@ namespace Tl.Unity
                 manager.AddComponent<TlBoundLifetime>(_newOwners);
             if (_owners.IsEmpty) return;
             _route.Entities.Update(ref state);
-            _route.Pending.Update(ref state);
+            _route.Storage.Update(ref state);
             _route.Actors.Update(ref state);
             _route.Originals.Update(ref state);
             _route.Commands.Update(ref state);
@@ -173,32 +173,32 @@ namespace Tl.Unity
         struct RouteCommands : IJobChunk
         {
             [ReadOnly] public EntityTypeHandle Entities;
-            [ReadOnly] public BufferTypeHandle<TimelineRequest> Pending;
+            [ReadOnly] public EntityStorageInfoLookup Storage;
             [ReadOnly] public BufferTypeHandle<TlBoundActor> Actors;
             [ReadOnly] public BufferTypeHandle<TlBoundAsset> Originals;
-            public BufferLookup<TimelineRequest> Commands;
+            public BufferTypeHandle<TimelineRequest> Commands;
             [ReadOnly] public BufferLookup<TlTimelineSet> Sets;
             [ReadOnly] public ComponentLookup<Disabled> DisabledActors;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
             {
                 var owners = chunk.GetNativeArray(Entities);
-                var pending = chunk.GetBufferAccessorRO(ref Pending);
+                var buffers = default(BufferAccessor<TimelineRequest>);
+                var pending = chunk.GetBufferAccessorRO(ref Commands);
                 var actors = chunk.GetBufferAccessorRO(ref Actors);
                 var originals = chunk.GetBufferAccessorRO(ref Originals);
                 for (var row = 0; row < chunk.Count; row++)
                 {
                     if (pending[row].Length == 0) continue;
-                    Forward(owners[row], actors[row], originals[row]);
+                    if (buffers.Length == 0) buffers = chunk.GetBufferAccessorRW(ref Commands);
+                    Forward(buffers[row], actors[row], originals[row], owners[row]);
                 }
             }
 
-            void Forward(Entity owner, DynamicBuffer<TlBoundActor> actors, DynamicBuffer<TlBoundAsset> originals)
+            void Forward(DynamicBuffer<TimelineRequest> commands, DynamicBuffer<TlBoundActor> actors, DynamicBuffer<TlBoundAsset> originals, Entity owner)
             {
-                var requests = Commands;
                 var sets = Sets;
                 var disabled = DisabledActors;
-                var commands = requests[owner];
                 var slots = sets[owner];
                 for (var i = 0; i < commands.Length; i++)
                 {
@@ -221,14 +221,17 @@ namespace Tl.Unity
                     for (var j = 0; j < actors.Length; j++)
                     {
                         var target = actors[j].Target;
-                        if (!requests.HasBuffer(target) || !sets.HasBuffer(target) || disabled.HasComponent(target)) continue;
+                        if (!sets.HasBuffer(target) || disabled.HasComponent(target)) continue;
                         if (slot >= 0)
                         {
                             var remote = sets[target];
                             if (slot >= remote.Length || remote[slot].Id == 0) continue;
                             request.Timeline = remote[slot].Id;
                         }
-                        requests[target].Add(request);
+                        var receiver = Storage[target];
+                        if (!receiver.Chunk.Has(ref Commands)) continue;
+                        var queues = receiver.Chunk.GetBufferAccessorRW(ref Commands);
+                        queues[receiver.IndexInChunk].Add(request);
                     }
                 }
             }
