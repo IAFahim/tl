@@ -277,7 +277,7 @@ The preview is Unity's engineer view and cannot be relabelled. The designer read
 ### 2.1 Add the package
 
 1. `Window > Package Management > Package Manager > + > Install package from git URL…`
-2. Paste `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`. Install.
+2. Paste `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. Install.
 3. Package Manager pulls `com.unity.entities`, `com.unity.entities.graphics`, `com.unity.timeline` (declared dependencies).
 4. Compile finishes. Console shows exactly one info line: `Tl is ready. Import the "Hello Tl" sample from Package Manager to see it run.`
    No dialog, no window popping open, no files written into `Assets/`.
@@ -630,7 +630,7 @@ $Unity = (Get-ChildItem 'C:\Program Files\Unity\Hub\Editor' -Directory | Sort-Ob
 $P = "$env:TEMP\TlAccept"; Remove-Item $P -Recurse -Force -ErrorAction SilentlyContinue
 & $Unity -batchmode -quit -createProject $P -logFile "$P-create.log"
 $m = Get-Content "$P\Packages\manifest.json" -Raw | ConvertFrom-Json
-$m.dependencies | Add-Member -NotePropertyName 'com.tl.unity' -NotePropertyValue 'https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main' -Force
+$m.dependencies | Add-Member -NotePropertyName 'com.tl.unity' -NotePropertyValue 'https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main' -Force
 $m | ConvertTo-Json -Depth 10 | Set-Content "$P\Packages\manifest.json" -Encoding utf8
 & $Unity -projectPath $P
 ```
