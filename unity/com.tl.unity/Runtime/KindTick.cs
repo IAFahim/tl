@@ -489,13 +489,21 @@ namespace Tl.Unity
             ctx.ReadEnablement(ctx.Reach & PulseKinds);
             if (requested)
             {
-                var requests = chunk.GetBufferAccessor(ref RequestHandle);
+                var writable = !Sweep;
+                var requests = writable ? chunk.GetBufferAccessorRW(ref RequestHandle) : chunk.GetBufferAccessorRO(ref RequestHandle);
                 for (var row = 0; row < count; row++)
                 {
                     var queue = requests[row];
+                    if (queue.Length == 0 && ((Now & 63) != 0 || queue.Capacity == 0)) continue;
+                    if (!writable)
+                    {
+                        requests = chunk.GetBufferAccessorRW(ref RequestHandle);
+                        writable = true;
+                        queue = requests[row];
+                    }
                     if (queue.Length == 0)
                     {
-                        if ((Now & 63) == 0 && queue.Capacity != 0) queue.TrimExcess();
+                        queue.TrimExcess();
                         continue;
                     }
                     if (horizons != null) horizons[row] = 0;
