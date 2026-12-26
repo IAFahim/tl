@@ -5,6 +5,9 @@ Newest first. Taken from the commit history since the zero-config plan started (
 ## Unreleased
 
 - Play the same Tl tracks on ordinary GameObjects with [Tl Director](README.md#lift-a-gameobject). For ECS projects that received Entities and Entities Graphics transitively, add both packages explicitly before upgrading. The ECS host activates automatically when Entities is installed.
+- Import **Lift Cube** from Package Manager and choose **Tl > Samples > Lift Cube** to scrub and play a GameObject timeline.
+- Tl Director respects Timeline Fixed Length on every loop and preserves the original length of clips crossing the cut.
+- Hello Tl and Force Demo now use `Tl.Demo.HelloTl` and `Tl.Demo.ForceDemo`. Update assembly-qualified editor references to `Tl.Demo.HelloTl.Editor` and `Tl.Demo.ForceDemo.Editor` respectively.
 
 ## 0.4.0-preview.1
 
