@@ -1,5 +1,7 @@
 using UnityEngine;
 
+[assembly: Tl.Unity.TlMenuEntries]
+
 namespace Tl.Unity
 {
     [TlClip("GameObject/Lift")]

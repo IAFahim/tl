@@ -2,7 +2,7 @@
   "name": "com.tl.unity",
   "version": "0.4.0-preview.1",
   "displayName": "Tl Unity Playback",
-  "description": "Tl timelines for Unity ECS with Burst. Designers build timelines in Unity's Timeline window with Tl tracks; a Playable Director in a SubScene bakes them, and Burst ISystems play them. Coders write a clip struct, a kind and a track; no extra files, assets or steps.",
+  "description": "Author Tl clips and markers in Unity Timeline. Add Tl Director to a GameObject, or install Entities for the SubScene and Burst host.",
   "unity": "7000.0",
   "unityRelease": "0a22",
   "license": "MIT",

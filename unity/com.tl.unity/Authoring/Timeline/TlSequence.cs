@@ -10,13 +10,21 @@ namespace Tl.Unity
         readonly struct Window
         {
             public readonly int Start, End;
+            public readonly int GroupStart, GroupEnd;
             public readonly byte[] Bytes;
             public readonly TlBinding Target;
 
+            public Window(in Window original, int start, int end)
+            {
+                this = original;
+                GroupStart = start;
+                GroupEnd = end;
+            }
+
             public Window(TlClipData data, int start, int end, TlBinding[] targets)
             {
-                Start = start;
-                End = end;
+                Start = GroupStart = start;
+                End = GroupEnd = end;
                 if (data == null)
                     throw new InvalidOperationException("Tl: restore the missing clip or marker data.");
                 Target = Array.Find(targets, item => item != null && item.ValueType == data.ClipType);
@@ -59,9 +67,25 @@ namespace Tl.Unity
                     windows.Add(new Window(data, start, end, bindings));
                     duration = Math.Max(duration, end);
                 }
+                for (var first = 0; first < windows.Count;)
+                {
+                    var after = first + 1;
+                    var limit = windows[first].End;
+                    while (after < windows.Count && windows[after].Start < limit)
+                    {
+                        limit = Math.Max(limit, windows[after].End);
+                        after++;
+                    }
+                    var origin = windows[first].Start;
+                    while (first < after)
+                    {
+                        windows[first] = new Window(windows[first], origin, limit);
+                        first++;
+                    }
+                }
                 tracks.Add(windows.ToArray());
             }
-            markers.Sort((a, b) => a.Start.CompareTo(b.Start));
+            markers = markers.OrderBy(item => item.Start).ToList();
             if (duration > ushort.MaxValue)
                 throw new InvalidOperationException("Tl: split the timeline at 65535 ticks.");
             definition.Duration = (uint)duration;
@@ -145,7 +169,7 @@ namespace Tl.Unity
                         factor = span <= 1 ? 0.5f : (tick - other.Start) / (float)(span - 1);
                     }
                 }
-                clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, clip.End - clip.Start);
+                clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.GroupStart, clip.GroupEnd - clip.GroupStart);
                 return;
             }
         }

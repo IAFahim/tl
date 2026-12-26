@@ -481,6 +481,21 @@ namespace Tl.Unity.Tracks.Tests
                 live.Step(1);
                 lamp[tick] = entities.GetComponentData<AutoKinds.Lamp>(lampEntity);
             }
+            var player = Director("Lamp on a GameObject", timeline);
+            player.playOnAwake = false;
+            var blended = player.gameObject.AddComponent<FadeReceiver>();
+            var first = player.gameObject.AddComponent<StayReceiver>();
+            var host = player.gameObject.AddComponent<TlDirector>();
+            host.Bind(blended, first);
+            foreach (var tick in new[] { 0, 29, 30, 44, 45, 46, 52, 58, 59, 60, 74, 45, 29, 74 })
+            {
+                host.Seek(tick / 60.0);
+                Assert.AreEqual(lamp[tick].Brightness, blended.Brightness);
+                Assert.AreEqual(lamp[tick].StayingBrightness, first.Brightness);
+                Assert.AreEqual(lamp[tick].Starts, blended.Starts);
+                Assert.AreEqual(lamp[tick].Ends, blended.Ends);
+            }
+            host.Stop();
             for (var tick = 30; tick < 45; tick++)
             {
                 Assert.AreEqual(10f, lamp[tick].Brightness, "tick " + tick + ": only the first clip plays");

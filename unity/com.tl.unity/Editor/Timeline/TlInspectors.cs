@@ -113,6 +113,11 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.HelpBox(host.BindingError, MessageType.Error);
                 return;
             }
+            if (director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline) && GUILayout.Button("Add Tl Director for GameObject playback"))
+            {
+                Undo.AddComponent<TlDirector>(director.gameObject);
+                return;
+            }
 #if TL_ENTITIES
             var also = director.GetComponent<TlAlsoPlays>();
             var plays = TlInspectorModel.Plays(director, also);
@@ -134,9 +139,6 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.LabelField("Plays", names, EditorStyles.wordWrappedLabel);
                 }
             }
-#else
-            if (director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline) && GUILayout.Button("Add Tl Director"))
-                Undo.AddComponent<TlDirector>(director.gameObject);
 #endif
         }
 

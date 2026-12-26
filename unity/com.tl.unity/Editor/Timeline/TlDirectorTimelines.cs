@@ -17,8 +17,8 @@ namespace Tl.Unity.Editor
             baker.DependsOn(director.playableAsset);
             return Closure(Roots(director, alsoPlays), baker).Where(HasTl).ToList();
         }
-
 #endif
+
         internal static IEnumerable<TimelineAsset> Roots(PlayableDirector director, TlAlsoPlays alsoPlays)
         {
             if (director.playableAsset is TimelineAsset first)
@@ -31,7 +31,7 @@ namespace Tl.Unity.Editor
 
 #if TL_ENTITIES
         internal static IEnumerable<TimelineAsset> Closure(IEnumerable<TimelineAsset> roots, IBaker baker = null)
-            => ClosureWithDependencies(roots, baker == null ? null : baker.DependsOn);
+            => ClosureWithDependencies(roots, baker == null ? null : item => baker.DependsOn(item));
 #else
         internal static IEnumerable<TimelineAsset> Closure(IEnumerable<TimelineAsset> roots)
             => ClosureWithDependencies(roots, null);

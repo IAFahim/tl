@@ -4,13 +4,12 @@
   "references": [
     "Tl.Core",
     "Tl.Unity",
+    "Tl.Unity.Tracks",
     "Unity.Burst",
     "Unity.Collections",
     "Unity.Entities"
   ],
-  "includePlatforms": [
-    "Editor"
-  ],
+  "includePlatforms": [],
   "allowUnsafeCode": false,
   "autoReferenced": false,
   "defineConstraints": [

@@ -12,6 +12,7 @@ namespace Tl.Unity
         [SerializeField] TlBinding[] bindings = Array.Empty<TlBinding>();
         PlayableDirector director;
         Playable root;
+        TimelineAsset asset;
         ulong frame;
         TlSequence sequence;
         int generation;
@@ -29,6 +30,14 @@ namespace Tl.Unity
         }
 
         public void Play() => Director.Play();
+        public void Play(TimelineAsset timeline)
+        {
+            Stop();
+            Director.playableAsset = timeline;
+            Director.time = 0;
+            Play();
+        }
+
         public void Pause() => Director.Pause();
         public void Resume() => Director.Resume();
 
@@ -52,11 +61,18 @@ namespace Tl.Unity
 
         void OnEnable()
         {
+            Director.stopped += Stopped;
             if (Director.playableGraph.IsValid())
                 Director.RebuildGraph();
         }
 
-        void OnDisable() => Release();
+        void Stopped(PlayableDirector source) => Release();
+
+        void OnDisable()
+        {
+            if (director != null) director.stopped -= Stopped;
+            Release();
+        }
 
         internal void Release()
         {
@@ -64,6 +80,7 @@ namespace Tl.Unity
             var old = sequence;
             sequence = null;
             root = default;
+            asset = null;
             BindingError = null;
             old?.Reset();
         }
@@ -78,19 +95,20 @@ namespace Tl.Unity
         {
             if (!isActiveAndEnabled || source.Equals(root) && frame == info.frameId)
                 return;
-            if (!source.Equals(root))
+            if (!source.Equals(root) || asset != Director.playableAsset)
             {
                 Release();
                 root = source;
+                asset = Director.playableAsset as TimelineAsset;
             }
             frame = info.frameId;
-            if (BindingError != null || !(Director.playableAsset is TimelineAsset timeline))
+            if (BindingError != null || asset == null)
                 return;
             if (sequence == null)
             {
                 try
                 {
-                    sequence = new TlSequence(timeline, bindings);
+                    sequence = new TlSequence(asset, bindings);
                 }
                 catch (InvalidOperationException problem)
                 {
@@ -99,7 +117,7 @@ namespace Tl.Unity
                     return;
                 }
             }
-            sequence.Evaluate(Director.time, info.timeLooped, this, generation);
+            sequence.Evaluate(source.GetTime(), info.timeLooped, this, generation);
         }
 
         internal bool Active(int token) => generation == token && isActiveAndEnabled;

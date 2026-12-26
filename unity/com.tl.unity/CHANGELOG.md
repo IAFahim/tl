@@ -4,6 +4,8 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- Play the same Tl tracks on ordinary GameObjects with [Tl Director](README.md#lift-a-gameobject). For ECS projects that received Entities and Entities Graphics transitively, add both packages explicitly before upgrading. The ECS host activates automatically when Entities is installed.
+
 ## 0.4.0-preview.1
 
 Everything since `0.3.0-preview.2`: the packed engine, the rewind buffer, clip values that come from each entity, and tl 5.0.0 with the changes after it (tl main `8399480`).

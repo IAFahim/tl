@@ -2,6 +2,9 @@ using System;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Playables;
+using Tl.Generated;
+using Tl.Unity;
 using Object = UnityEngine.Object;
 
 namespace DirectorExample
@@ -50,6 +53,72 @@ namespace DirectorExample
             scene.Host.Bind(scene.Lift, scene.Bell);
             scene.At(60);
             Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(10, scene.Bell.Rings);
+        }
+
+        [Test]
+        public void RootClockAndNativeStopRestoreTheCapturedPose()
+        {
+            using var scene = new LiftScene();
+            scene.Root.transform.localPosition = Vector3.one;
+            var graph = scene.Player.playableGraph;
+            var root = graph.GetRootPlayable(0);
+            root.SetTime(52 / 60.0);
+            graph.Evaluate(0);
+            Assert.AreEqual(52, scene.Host.Tick);
+            Assert.AreEqual(56, scene.Root.transform.localPosition.y);
+            root.SetTime(45 / 60.0);
+            graph.Evaluate(0);
+            graph.Evaluate(0);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assert.AreEqual(11, scene.Root.transform.localPosition.y);
+            scene.Player.Stop();
+            Assert.AreEqual(-1, scene.Host.Tick);
+            Assert.AreEqual(Vector3.one, scene.Root.transform.localPosition);
+            Assert.AreEqual(0, scene.Bell.Rings);
+        }
+
+        [Test]
+        public void TwoObjectsShareAnAssetAndSwitchIndependentlyWithFreshClipFields()
+        {
+            using var first = new LiftScene();
+            using var second = new LiftScene();
+            foreach (var track in second.Timeline.GetOutputTracks())
+            {
+                foreach (var clip in track.GetClips())
+                    ((Tl_Unity_Lift_TlData)((TlClip)clip.asset).Data).Height = 12;
+            }
+            second.Player.playableAsset = first.Timeline;
+            second.Player.RebuildGraph();
+            first.At(74);
+            second.At(52);
+            Assert.AreEqual(55, second.Root.transform.localPosition.y);
+            Assert.AreEqual(3, second.Bell.Rings);
+            second.Player.playableAsset = second.Timeline;
+            second.Player.RebuildGraph();
+            second.At(30);
+            Assert.AreEqual(12, second.Root.transform.localPosition.y);
+            Assert.AreEqual(0, second.Bell.Rings);
+            second.Host.Stop();
+            Assert.AreEqual(100, first.Root.transform.localPosition.y);
+            Assert.AreEqual(10, first.Bell.Rings);
+        }
+
+        [Test]
+        public void ADisabledBindingMissesMarkersAndAStoppedGraphReplaysFromZero()
+        {
+            using var scene = new LiftScene();
+            scene.Bell.enabled = false;
+            scene.At(52);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            scene.Bell.enabled = true;
+            scene.At(60);
+            Assert.AreEqual(7, scene.Bell.Rings);
+            scene.Host.Stop();
+            scene.At(60);
+            Assert.AreEqual(10, scene.Bell.Rings);
+            scene.Player.RebuildGraph();
+            scene.At(60);
             Assert.AreEqual(10, scene.Bell.Rings);
         }
 
