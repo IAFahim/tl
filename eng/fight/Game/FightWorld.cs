@@ -15,7 +15,7 @@ namespace FightFused
 namespace Fight
 #endif
 {
-    public sealed unsafe class FightWorld : IFight
+    public sealed unsafe partial class FightWorld : IFight
     {
         const int OrdersPerFighter = 32;
 
@@ -222,6 +222,7 @@ namespace Fight
         public void Dispose()
         {
             _entities.CompleteAllTrackedJobs();
+            if (_kept.IsCreated) _kept.Dispose(_entities);
             _world.Dispose();
             _library.Dispose();
             foreach (var block in _blocks) UnsafeUtility.Free((void*)block, Allocator.Persistent);
