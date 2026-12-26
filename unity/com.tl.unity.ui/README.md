@@ -292,7 +292,7 @@ The first play of a timeline pays one-time costs: UI Toolkit focus and blur path
 - Before `0.3.0-preview.6`, a CoreCLR player occasionally hit one-time lazy `TlUiConverters` string allocations (`24 B`) or an `88 B` style/layout pass (`0 B` with IL2CPP). `0.3.0-preview.6` pre-warms common `tl-integer`, `tl-percent`, and `tl-clock` string caches on registration (`0 B` across 3/3 Windows CoreCLR runs).
 - Tl UI Panel reads the pointer before applying clips, so it never forces UI Toolkit's style and layout pass early inside its own update. `Pick` starts with `ValidateLayout()`.
 
-The smoke scene and player build script used for those measurements lived in a separate test project. For this checkout, run `TL_UNITY_UI=1 bash eng/unity/test-com-tl-unity.sh` at the tl root. Include `TL_UNITY_PACKS=1` to test the optional Stats and Inventory views.
+The smoke scene and player build script used for those measurements lived in a separate test project. For this checkout, run `TL_UNITY_UI=1 bash eng/unity/test-com-tl-unity.sh` at the tl root. Include `TL_UNITY_PACKS=ui` to test the optional Stats and Inventory views.
 
 Not checked yet on `0.3.0-preview.6`:
 - Windows IL2CPP player build and re-running Linux players on `0.3.0-preview.6`;

@@ -18,6 +18,20 @@ errors = []
 if manifest(host)["version"] != version or manifest(host)["dependencies"]["com.tl.ui"] != version:
     errors.append(f"Both UI packages and the host's com.tl.ui dependency must match {version}")
 
+guids = {}
+metas = subprocess.check_output(
+    ["git", "ls-files", "-z", "--", "unity/com.*/*.meta", "packs/*/*.meta"], cwd=root.parent
+).decode().split("\0")
+for name in filter(None, metas):
+    match = re.search(r"^guid: ([0-9a-f]{32})$", (root.parent / name).read_text(encoding="utf-8-sig"), re.M)
+    if not match:
+        errors.append(f"{name} has no valid GUID")
+        continue
+    guid = match[1]
+    if guid in guids:
+        errors.append(f"{name} shares GUID {guid} with {guids[guid]}")
+    guids[guid] = name
+
 assemblies = {
     json.loads(path.read_bytes())["name"]
     for directory in (rules, host, root / "com.tl.unity", root.parent / "packs")
@@ -50,4 +64,4 @@ for package in (rules, host):
 
 if errors:
     raise SystemExit("\n".join(errors))
-print(f"UI packages {version} match playback {playback}. Asset metadata and code checks passed.")
+print(f"UI packages {version} match playback {playback}. {len(guids)} unique asset GUIDs. Code checks passed.")

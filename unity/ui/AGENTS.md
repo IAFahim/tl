@@ -45,3 +45,7 @@ Then, in a fresh Unity 7 project:
 3. Run EditMode tests (12: the Timeline menu, the target action, the Id guard for new names, scrub preview, the designer flow in Play mode, and the designer helpers), then PlayMode tests (31 package tests). Run PlayMode twice with the samples imported; the allocation checks must read 0 B both times.
 4. Import a sample, run its **Tl UI > Samples > Build** item, and run its test.
 5. Before a tag, install the exact commit by Git URL and run the PlayMode tests again.
+
+## Studio demo media
+
+The ten image URLs in [studio-demos.json](../com.tl.unity.ui/studio-demos.json) use the [media release in IAFahim/tl.unity.ui](https://github.com/IAFahim/tl.unity.ui/releases/tag/media). Keep that repository, release and its asset URLs publicly accessible. Studio downloads the images from there when it displays the demos.

@@ -35,7 +35,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_performance_page.py
       - run: python3 -m unittest discover -s tests -p test_viewer.py
       - run: python3 -m unittest discover -s tests -p test_links.py
-      - run: python3 -m unittest discover -s tests -p test_unity_metas.py
+      - run: python3 -m unittest discover -s tests -p "test_unity_*.py"
       - run: python3 -m unittest discover -s tests -p test_samples_inventory.py
       - run: python3 -m unittest discover -s tests -p test_dead_code.py
       - run: python3 -m unittest discover -s tests -p test_pack_assemblies.py

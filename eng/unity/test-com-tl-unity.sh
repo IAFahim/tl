@@ -26,9 +26,12 @@ platform=""
 packages=""
 testables='"com.tl.unity"'
 manifests=()
-if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
-  manifests+=("$root"/packs/*/package.json)
-fi
+case "${TL_UNITY_PACKS:-0}" in
+  0) ;;
+  1) manifests+=("$root"/packs/*/package.json) ;;
+  ui) manifests+=("$root"/packs/Stats/package.json "$root"/packs/Inventory/package.json) ;;
+  *) echo "TL_UNITY_PACKS must be 0, 1 or ui" >&2; exit 2 ;;
+esac
 if [ "${TL_UNITY_UI:-0}" = 1 ]; then
   manifests+=("$root"/unity/com.tl.ui/package.json "$root"/unity/com.tl.unity.ui/package.json)
 fi
@@ -66,19 +69,8 @@ for mode in "$@"; do
   attr() { local value; value="$(printf '%s' "$run" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p")"; echo "${value:-0}"; }
   total="$(attr total)"; passed="$(attr passed)"; failed="$(attr failed)"; skipped="$(attr skipped)"
   echo "$mode exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
-  if [ "${TL_UNITY_UI:-0}" = 1 ] && [ "$total" -gt 0 ]; then
-    "$python" - "$xml" "$mode" "${TL_UNITY_PACKS:-0}" <<'PYTHON' || status=1
-import sys
-import xml.etree.ElementTree as tree
-
-xml, mode, packs = sys.argv[1:]
-passed = [case.get("fullname", "") for case in tree.parse(xml).iter("test-case") if case.get("result") == "Passed"]
-prefix = "TlUiPackage.EditorTests." if mode == "EditMode" else "TlUiPackage.Tests."
-if not any(name.startswith(prefix) for name in passed):
-    sys.exit(f"{mode} reported no passing {prefix} tests")
-if mode == "PlayMode" and packs == "1" and not any(name.startswith("TlUiPackage.Tests.Packs.") for name in passed):
-    sys.exit("PlayMode reported no passing UI pack tests")
-PYTHON
+  if [ "$total" -gt 0 ]; then
+    "$python" "$root/eng/unity/check_unity_results.py" "$xml" "$mode" "${TL_UNITY_UI:-0}" "${TL_UNITY_PACKS:-0}" || status=1
   fi
   if [ "$code" -ne 0 ] || [ "${errors:-0}" -ne 0 ] || [ "${burst:-0}" -ne 0 ] || [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
     status=1

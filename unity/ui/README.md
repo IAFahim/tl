@@ -358,7 +358,7 @@ cd tl
 dotnet test unity/com.tl.ui/Tests~/Tl.Ui.Tests
 ```
 
-Use `file:` paths to the three sibling packages in `unity/` for local editing. Run `TL_UNITY_UI=1 bash eng/unity/test-com-tl-unity.sh` from the repository root to include UI in EditMode and PlayMode. Set `TL_UNITY_PACKS=1` as well for the pack view tests.
+Use `file:` paths to the three sibling packages in `unity/` for local editing. Run `TL_UNITY_UI=1 bash eng/unity/test-com-tl-unity.sh` from the repository root to include UI in EditMode and PlayMode. Set `TL_UNITY_PACKS=ui` as well for the pack view tests.
 
 ## License
 
