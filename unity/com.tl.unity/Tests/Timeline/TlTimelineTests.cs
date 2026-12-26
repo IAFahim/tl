@@ -871,7 +871,16 @@ namespace Tl.Unity.Tracks.Tests
             using var copies = new NativeArray<Entity>(players - 1, Allocator.Temp);
             entities.Instantiate(owner, copies);
             var live = new LiveWorld(baked.World, false, GlowSystem());
-            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<AutoKinds.Glow>());
+            var receivers = new HashSet<Entity>();
+            for (var i = 0; i < players; i++)
+            {
+                var directorEntity = i == 0 ? owner : copies[i - 1];
+                var receiver = targeted ? entities.GetBuffer<TlBoundActor>(directorEntity, true)[0].Target : directorEntity;
+                if (targeted) Assert.IsFalse(entities.HasComponent<AutoKinds.Glow>(directorEntity));
+                Assert.IsTrue(receivers.Add(receiver));
+                Assert.IsTrue(entities.HasBuffer<TlTimelineSet>(receiver));
+                Assert.IsFalse(entities.IsComponentEnabled<TimelinePlaying>(receiver));
+            }
             live.Step(warmup);
             Check(warmup);
             var samples = new double[5];
@@ -895,10 +904,12 @@ namespace Tl.Unity.Tracks.Tests
 
             void Check(int ticks)
             {
-                using var values = query.ToComponentDataArray<AutoKinds.Glow>(Allocator.Temp);
-                Assert.AreEqual(players, values.Length);
-                foreach (var value in values)
-                    Assert.AreEqual((float)ticks, value.Value);
+                Assert.AreEqual(players, receivers.Count);
+                foreach (var receiver in receivers)
+                {
+                    Assert.IsTrue(entities.IsComponentEnabled<TimelinePlaying>(receiver));
+                    Assert.AreEqual((float)ticks, entities.GetComponentData<AutoKinds.Glow>(receiver).Value);
+                }
             }
         }
 

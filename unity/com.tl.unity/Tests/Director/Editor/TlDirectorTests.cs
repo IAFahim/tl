@@ -424,7 +424,7 @@ namespace DirectorExample
             var receiver = targeted ? actor : scene;
             const int runs = 40;
             const int ticks = 75;
-            var samples = new (int Tick, float Height, int Rings)[runs * ticks];
+            var samples = new (int Tick, float Height, int DirectorRings, int ActorRings)[runs * ticks];
             var timer = new System.Diagnostics.Stopwatch();
             for (var i = 0; i < 3; i++)
                 Sweep(0);
@@ -436,11 +436,13 @@ namespace DirectorExample
             timer.Stop();
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-            var expected = new (float Height, int Rings)[ticks];
+            var expected = new (float Height, int DirectorRings, int ActorRings)[ticks];
             for (var tick = 0; tick < ticks; tick++)
             {
                 var height = tick < 30 ? 0f : tick < 45 ? 10f : tick < 60 ? 10f + 90f * ((tick - 45) / 14f) : 100f;
-                expected[tick] = (height, tick < 45 ? 0 : tick < 60 ? 3 : 10);
+                var globalRings = tick < 45 ? 0 : 3;
+                var trackRings = tick < 60 ? 0 : 7;
+                expected[tick] = (height, globalRings + (targeted ? 0 : trackRings), targeted ? trackRings : 0);
             }
             var expectedChecksum = 0f;
             for (var run = 0; run < runs; run++)
@@ -453,14 +455,14 @@ namespace DirectorExample
                     var actual = samples[run * ticks + step];
                     Assert.AreEqual(tick, actual.Tick);
                     Assert.AreEqual(reference.Height, actual.Height);
-                    Assert.AreEqual(reference.Rings, actual.Rings);
-                    subtotal += reference.Height + reference.Rings;
+                    Assert.AreEqual(reference.DirectorRings, actual.DirectorRings);
+                    Assert.AreEqual(reference.ActorRings, actual.ActorRings);
+                    subtotal += reference.Height + (reference.DirectorRings + reference.ActorRings);
                 }
                 expectedChecksum += subtotal;
             }
             Assert.AreEqual(expectedChecksum, checksum);
             Assert.AreEqual(0f, (targeted ? scene : actor).Root.transform.localPosition.y);
-            Assert.AreEqual(0, (targeted ? scene : actor).Bell.Rings);
             TestContext.WriteLine($"One director, one track, two clips, two markers, targeted={targeted}, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
             Assert.AreEqual(0, allocated);
 
@@ -471,9 +473,10 @@ namespace DirectorExample
                 {
                     scene.At(backwards ? ticks - 1 - step : step);
                     var height = receiver.Root.transform.localPosition.y;
-                    var rings = receiver.Bell.Rings;
-                    samples[offset + step] = (scene.Host.Tick, height, rings);
-                    total += height + rings;
+                    var directorRings = scene.Bell.Rings;
+                    var actorRings = actor.Bell.Rings;
+                    samples[offset + step] = (scene.Host.Tick, height, directorRings, actorRings);
+                    total += height + (directorRings + actorRings);
                 }
                 return total;
             }
