@@ -792,10 +792,10 @@ namespace Tl.Unity.Tracks.Tests
                     Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(links[0].Target));
                     var first = manager.Instantiate(owner);
                     var second = manager.Instantiate(owner);
-                    var child = manager.GetBuffer<TlBoundActor>(first, true)[0].Target;
+                    var firstReceiver = manager.GetBuffer<TlBoundActor>(first, true)[0].Target;
                     var other = manager.GetBuffer<TlBoundActor>(second, true)[0].Target;
-                    Assert.AreNotEqual(child, other);
-                    Assert.AreEqual(first, manager.GetComponentData<TlBoundOwner>(child).Value);
+                    Assert.AreNotEqual(firstReceiver, other);
+                    Assert.AreEqual(first, manager.GetComponentData<TlBoundOwner>(firstReceiver).Value);
                     Assert.AreEqual(second, manager.GetComponentData<TlBoundOwner>(other).Value);
                 }
             }
