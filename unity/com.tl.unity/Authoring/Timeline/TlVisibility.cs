@@ -5,6 +5,7 @@ using UnityEngine.Timeline;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks.Editor")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Visibility")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Visibility.Tests")]
 
 namespace Tl.Unity
 {
@@ -21,6 +22,8 @@ namespace Tl.Unity
     [TlState]
     public partial struct VisibleSurfaces
     {
+        public const int Root = 1;
+        public const int Descendants = 2;
         public int Mask;
     }
 
@@ -35,7 +38,9 @@ namespace Tl.Unity
     public struct VisibilityTrack : ITlTrack<Visible>
     {
         [Feeds(typeof(VisibilityKind))]
-        public static int Evaluate(in TlFrame<Visible> frame) => frame.Clip.TargetOnly ? 1 : 3;
+        public static int Evaluate(in TlFrame<Visible> frame) => frame.Clip.TargetOnly
+            ? VisibleSurfaces.Root
+            : VisibleSurfaces.Root | VisibleSurfaces.Descendants;
     }
 
     [global::Unity.Entities.BakingType]

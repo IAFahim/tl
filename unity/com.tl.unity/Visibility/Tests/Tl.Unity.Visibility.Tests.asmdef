@@ -8,6 +8,7 @@
     "Tl.Unity.Visibility",
     "Unity.Entities",
     "Unity.Entities.Graphics",
+    "Unity.Entities.Hybrid",
     "Unity.Collections",
     "UnityEngine.TestRunner"
   ],

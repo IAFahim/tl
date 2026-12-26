@@ -31,16 +31,16 @@ namespace Tl.Unity.Visibility
                 using var entries = manager.GetBuffer<TlVisibilitySource>(owner, true).ToNativeArray(Allocator.Temp);
                 foreach (var entry in entries)
                 {
-                    Attach(manager, entry.Mesh, entry);
+                    Attach(manager, owner, entry.Mesh, entry);
                     if (!manager.HasBuffer<AdditionalEntitiesBakingData>(entry.Mesh)) continue;
                     using var extras = manager.GetBuffer<AdditionalEntitiesBakingData>(entry.Mesh, true).ToNativeArray(Allocator.Temp);
                     foreach (var extra in extras)
-                        Attach(manager, extra.Value, entry);
+                        Attach(manager, owner, extra.Value, entry);
                 }
             }
         }
 
-        static void Attach(EntityManager manager, Entity entity, TlVisibilitySource entry)
+        static void Attach(EntityManager manager, Entity owner, Entity entity, TlVisibilitySource entry)
         {
             if (!manager.HasComponent<MaterialMeshInfo>(entity) || !manager.IsComponentEnabled<MaterialMeshInfo>(entity)) return;
             var links = manager.HasBuffer<TlVisibilityLink>(entity)
@@ -48,7 +48,7 @@ namespace Tl.Unity.Visibility
                 : manager.AddBuffer<TlVisibilityLink>(entity);
             for (var i = 0; i < links.Length; i++)
                 if (links[i].Actor == entry.Actor && links[i].Slot == entry.Slot) return;
-            links.Add(new TlVisibilityLink { Actor = entry.Actor, Slot = entry.Slot, Mask = entry.Child ? 2 : 1 });
+            links.Add(new TlVisibilityLink { Owner = owner, Actor = entry.Actor, Slot = entry.Slot, Mask = entry.Child ? VisibleSurfaces.Descendants : VisibleSurfaces.Root });
         }
     }
 }

@@ -2,11 +2,51 @@
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Rendering;
+#if UNITY_EDITOR
+using Unity.Entities.Hybrid.Baking;
+#endif
 
 namespace Tl.Unity.Visibility.Tests
 {
     public class TlVisibilityTests
     {
+#if UNITY_EDITOR
+        [Test]
+        public void VisibleBakingLinksAdditionalRenderEntitiesAndLeavesDisabledMeshesAlone()
+        {
+            using var world = new World("Visible bake");
+            var manager = world.EntityManager;
+            var bake = world.CreateSystem<TlVisibilityBakingSystem>();
+            var owner = manager.CreateEntity();
+            var actor = manager.CreateEntity();
+            var primary = manager.CreateEntity(typeof(MaterialMeshInfo));
+            var split = manager.CreateEntity(typeof(MaterialMeshInfo));
+            var off = manager.CreateEntity(typeof(MaterialMeshInfo));
+            manager.SetComponentEnabled<MaterialMeshInfo>(off, false);
+            var extra = manager.AddBuffer<AdditionalEntitiesBakingData>(primary);
+            extra.Add(new AdditionalEntitiesBakingData { Value = split });
+            extra.Add(new AdditionalEntitiesBakingData { Value = off });
+            var sources = manager.AddBuffer<TlVisibilitySource>(owner);
+            sources.Add(new TlVisibilitySource { Actor = actor, Mesh = primary, Slot = 1, Child = true });
+            sources.Add(new TlVisibilitySource { Actor = actor, Mesh = primary, Slot = 1, Child = true });
+            bake.Update(world.Unmanaged);
+            foreach (var mesh in new[] { primary, split })
+            {
+                var links = manager.GetBuffer<TlVisibilityLink>(mesh);
+                Assert.AreEqual(1, links.Length);
+                Assert.AreEqual(owner, links[0].Owner);
+                Assert.AreEqual(actor, links[0].Actor);
+                Assert.AreEqual(1, links[0].Slot);
+                Assert.AreEqual(2, links[0].Mask);
+            }
+            Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(off));
+            manager.RemoveComponent<TlVisibilitySource>(owner);
+            bake.Update(world.Unmanaged);
+            Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(primary));
+            Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(split));
+        }
+#endif
+
         [Test]
         public void VisibleRemapsTwoMeshesPerInstanceAndRestoresAfterStopDisableAndRemoval()
         {
@@ -28,6 +68,7 @@ namespace Tl.Unity.Visibility.Tests
             var clone = manager.Instantiate(actor);
             var other = manager.GetBuffer<LinkedEntityGroup>(clone)[2].Value;
             manager.SetComponentData(clone, new VisibleSurfaces { Mask = 3 });
+            var order = manager.EntityOrderVersion;
             var changes = 0;
             var previous = true;
             for (var tick = 1; tick <= 180; tick++)
@@ -42,6 +83,7 @@ namespace Tl.Unity.Visibility.Tests
                 previous = visible;
             }
             Assert.AreEqual(6, changes);
+            Assert.AreEqual(order, manager.EntityOrderVersion);
             manager.SetComponentData(actor, new VisibleSurfaces { Mask = 1 });
             Step();
             Assert.IsTrue(Enabled(root));
@@ -67,7 +109,7 @@ namespace Tl.Unity.Visibility.Tests
             Entity Mesh(int mask)
             {
                 var entity = manager.CreateEntity(typeof(MaterialMeshInfo));
-                manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Actor = actor, Mask = mask });
+                manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Owner = actor, Actor = actor, Mask = mask });
                 return entity;
             }
 

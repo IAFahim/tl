@@ -756,9 +756,9 @@ namespace Tl.Unity.Tracks.Tests
             clip.start = 0.5;
             clip.duration = 0.5;
             var director = Director("Preview", timeline);
-            var mesh = new GameObject("Mesh");
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
             mesh.transform.SetParent(director.transform);
-            var surface = mesh.AddComponent<MeshRenderer>();
+            var surface = mesh.GetComponent<MeshRenderer>();
             AnimationMode.StartAnimationMode();
             try
             {
@@ -799,9 +799,8 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual("Object/Visible", first.Template.MenuName);
             Assert.IsTrue(new TlClipTimelineEditor().GetClipOptions(root).tooltip.Contains("Hide"));
             var director = Director("Owner", timeline);
-            var actor = new GameObject("Lamp");
+            var actor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             _made.Add(actor);
-            actor.AddComponent<MeshRenderer>();
             director.SetGenericBinding(first, actor);
             director.SetGenericBinding(second, actor);
             using var baked = new Baked(director.gameObject, actor);
