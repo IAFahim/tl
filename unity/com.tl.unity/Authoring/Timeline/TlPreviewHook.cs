@@ -38,9 +38,9 @@ namespace Tl.Unity
             {
                 var graph = playable.GetGraph();
                 root = graph.GetRootPlayable(0);
-                if (!ReferenceEquals(Binding, playerData) && playerData is UnityEngine.Object target && target != null)
+                if (!ReferenceEquals(Binding, playerData))
                 {
-                    Binding = target;
+                    Binding = playerData as UnityEngine.Object;
                     Host.Release();
                 }
                 Host.Process(root, info);

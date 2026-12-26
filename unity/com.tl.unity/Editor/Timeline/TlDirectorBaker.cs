@@ -77,11 +77,13 @@ namespace Tl.Unity.Editor
             if (timelines.Count == 0)
                 return;
             var owner = GetEntity(TransformUsageFlags.Dynamic);
+            var hasUnresolvedTarget = false;
             foreach (var timeline in timelines)
                 foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
                 {
                     if (track.mutedInHierarchy) continue;
                     var actor = TlTrack.TargetOf(director, track);
+                    hasUnresolvedTarget |= actor == null;
                     var problem = TlTargetTrackEditor.Problem(director, track, out _);
                     if (problem != null)
                         Debug.LogWarning("Tl: " + problem, director);
@@ -89,7 +91,7 @@ namespace Tl.Unity.Editor
                         DependsOn(actor);
                 }
             var actors = TlTrackRoute.Actors(director, timelines).ToArray();
-            if (actors.Length > 1)
+            if (actors.Length > 1 || hasUnresolvedTarget)
             {
                 var assets = AddBuffer<TlBoundAsset>(owner);
                 foreach (var timeline in timelines)

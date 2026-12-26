@@ -45,6 +45,8 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(1, tracks.Count);
             var track = tracks[0] as TlTrack;
             Assert.IsNotNull(track, "the stub was replaced by a TlTrack");
+            Assert.AreEqual(typeof(GameObject), track.outputs.Single().outputTargetType);
+            Assert.AreSame(track, track.outputs.Single().sourceObject);
             Assert.AreEqual("Force", track.name);
             Assert.IsInstanceOf<ForceContract_ForceClip_TlData>(track.Template);
             Undo.PerformUndo();
