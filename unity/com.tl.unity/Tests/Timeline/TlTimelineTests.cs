@@ -487,13 +487,18 @@ namespace Tl.Unity.Tracks.Tests
             var first = player.gameObject.AddComponent<StayReceiver>();
             var host = player.gameObject.AddComponent<TlDirector>();
             host.Bind(blended, first);
-            foreach (var tick in new[] { 0, 29, 30, 44, 45, 46, 52, 58, 59, 60, 74, 45, 29, 74 })
+            foreach (var tick in new[] { 0, 29, 30, 40, 44, 45, 46, 52, 58, 59, 60, 65, 74, 45, 29, 74 })
             {
                 host.Seek(tick / 60.0);
                 Assert.AreEqual(lamp[tick].Brightness, blended.Brightness);
                 Assert.AreEqual(lamp[tick].StayingBrightness, first.Brightness);
                 Assert.AreEqual(lamp[tick].Starts, blended.Starts);
                 Assert.AreEqual(lamp[tick].Ends, blended.Ends);
+                if (tick >= 30)
+                {
+                    Assert.AreEqual(tick - (tick < 60 ? 30 : 45), blended.Within);
+                    Assert.AreEqual(tick >= 45 && tick < 60 ? 45 : 30, blended.Length);
+                }
             }
             host.Stop();
             for (var tick = 30; tick < 45; tick++)

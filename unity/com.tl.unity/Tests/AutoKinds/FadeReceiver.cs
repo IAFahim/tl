@@ -6,8 +6,13 @@ namespace Tl.Unity.Tracks.Tests
         public int Starts { get; private set; }
         public int Ends { get; private set; }
 
+        public int Within { get; private set; }
+        public int Length { get; private set; }
+
         protected override void Apply(in AutoKinds.FadeClip value, int tick, int within, int length)
         {
+            Within = within;
+            Length = length;
             if (within == 0) Starts++;
             if (within == length - 1) Ends++;
             Brightness = value.Brightness;

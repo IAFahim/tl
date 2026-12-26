@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.Playables;
+using UnityEngine.Timeline;
 using Tl.Generated;
 using Tl.Unity;
 using Object = UnityEngine.Object;
@@ -11,6 +12,52 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [Test]
+        public void LoopDeliversTheLastMarkerBeforeResetting()
+        {
+            using var scene = new LiftScene();
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(74 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.At(73);
+            var before = scene.Bell.Delivered;
+            scene.Player.playableGraph.Evaluate(4f / 60f);
+            Assert.AreEqual(11, scene.Bell.Delivered - before);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.That(scene.Host.Tick, Is.InRange(0, 3));
+        }
+
+        [Test]
+        public void LongTrackReplaysEveryBoundaryAndMarkerWithoutWarmAllocations()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Long");
+            track.Template = new Tl_Unity_Lift_TlData();
+            for (var i = 0; i < 300; i++)
+            {
+                var clip = track.CreateClip<TlClip>();
+                clip.start = i;
+                clip.duration = 1;
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = i };
+                track.CreateMarker<TlMarker>(i).Data = new DirectorExample_Bell_TlMarkerData { Rings = 1 };
+            }
+            scene.Player.RebuildGraph();
+            scene.At(17999);
+            Assert.AreEqual(299, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(310, scene.Bell.Rings);
+            scene.At(0);
+            Assert.AreEqual(1, scene.Bell.Rings);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            scene.At(17998);
+            scene.At(17999);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(17999, scene.Host.Tick);
+            Assert.AreEqual(299, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(310, scene.Bell.Rings);
+            Assert.AreEqual(0, allocated);
+        }
+
         [Test]
         public void NativeScrubMatchesTheEcsFadeFixtureAtEveryBoundaryAndAfterRewind()
         {

@@ -10,21 +10,13 @@ namespace Tl.Unity
         readonly struct Window
         {
             public readonly int Start, End;
-            public readonly int GroupStart, GroupEnd;
             public readonly byte[] Bytes;
             public readonly TlBinding Target;
 
-            public Window(in Window original, int start, int end)
-            {
-                this = original;
-                GroupStart = start;
-                GroupEnd = end;
-            }
-
             public Window(TlClipData data, int start, int end, TlBinding[] targets)
             {
-                Start = GroupStart = start;
-                End = GroupEnd = end;
+                Start = start;
+                End = end;
                 if (data == null)
                     throw new InvalidOperationException("Tl: restore the missing clip or marker data.");
                 Target = Array.Find(targets, item => item != null && item.ValueType == data.ClipType);
@@ -35,7 +27,41 @@ namespace Tl.Unity
             }
         }
 
-        readonly List<Window[]> tracks = new List<Window[]>();
+        sealed class Track
+        {
+            public readonly Window[] Clips;
+            public int Cursor;
+            public int First = -1;
+            public int Second = -1;
+
+            public Track(Window[] clips)
+            {
+                Clips = clips;
+                var firstEnd = 0;
+                var secondEnd = 0;
+                var previous = -1;
+                foreach (var clip in clips)
+                {
+                    if (previous == clip.Start || clip.Start < secondEnd)
+                        throw new InvalidOperationException($"Tl: use distinct start ticks and at most two overlapping clips at tick {clip.Start}.");
+                    previous = clip.Start;
+                    secondEnd = Math.Min(firstEnd, clip.End);
+                    firstEnd = Math.Max(firstEnd, clip.End);
+                }
+            }
+
+            public void Reset()
+            {
+                Cursor = 0;
+                First = Second = -1;
+            }
+        }
+
+        readonly List<Track> tracks = new List<Track>();
+        readonly List<(int Tick, int Index)> starts = new List<(int, int)>();
+        readonly List<int> active;
+        int startCursor;
+        int markerCursor;
         readonly List<Window> markers = new List<Window>();
         readonly TlBinding[] targets;
         global::Tl.LibraryTimeline definition;
@@ -67,30 +93,22 @@ namespace Tl.Unity
                     windows.Add(new Window(data, start, end, bindings));
                     duration = Math.Max(duration, end);
                 }
-                for (var first = 0; first < windows.Count;)
+                if (windows.Count != 0)
                 {
-                    var after = first + 1;
-                    var limit = windows[first].End;
-                    while (after < windows.Count && windows[after].Start < limit)
-                    {
-                        limit = Math.Max(limit, windows[after].End);
-                        after++;
-                    }
-                    var origin = windows[first].Start;
-                    while (first < after)
-                    {
-                        windows[first] = new Window(windows[first], origin, limit);
-                        first++;
-                    }
+                    var index = tracks.Count;
+                    tracks.Add(new Track(windows.ToArray()));
+                    foreach (var window in windows)
+                        starts.Add((window.Start, index));
                 }
-                tracks.Add(windows.ToArray());
             }
+            starts.Sort();
+            active = new List<int>(tracks.Count);
             markers = markers.OrderBy(item => item.Start).ToList();
             if (duration > ushort.MaxValue)
                 throw new InvalidOperationException("Tl: split the timeline at 65535 ticks.");
             definition.Duration = (uint)duration;
             definition.Id = 1;
-            targets = tracks.SelectMany(track => track).Concat(markers).Select(item => item.Target).Distinct().ToArray();
+            targets = tracks.SelectMany(track => track.Clips).Concat(markers).Select(item => item.Target).Distinct().ToArray();
 
             void AddMarkers(TrackAsset track)
             {
@@ -114,16 +132,30 @@ namespace Tl.Unity
         public void Reset()
         {
             Tick = -1;
+            markerCursor = startCursor = 0;
+            active.Clear();
+            foreach (var track in tracks)
+                track.Reset();
             foreach (var target in targets)
                 if (target != null && target.isActiveAndEnabled)
                     target.ResetState();
         }
 
-        public unsafe void Evaluate(double seconds, bool wrapped, TlDirector owner, int token)
+        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token)
         {
             var goal = (int)Math.Min(definition.Duration - 1, Ticks(seconds));
+            if (wrapped && Tick >= 0)
+            {
+                AdvanceTo((int)definition.Duration - 1, owner, token);
+                if (!owner.Active(token)) return;
+            }
             if (wrapped || goal < Tick)
                 Reset();
+            AdvanceTo(goal, owner, token);
+        }
+
+        unsafe void AdvanceTo(int goal, TlDirector owner, int token)
+        {
             fixed (global::Tl.LibraryTimeline* timeline = &definition)
             {
                 while (Tick < goal && owner.Active(token))
@@ -133,15 +165,25 @@ namespace Tl.Unity
                     else if (global::Tl.PlaybackRules.Advance(ref playback, timeline, 1, true) != global::Tl.AdvanceResult.Kept)
                         return;
                     Tick = playback.Tick;
-                    foreach (var track in tracks)
+                    while (startCursor < starts.Count && starts[startCursor].Tick == Tick)
                     {
+                        var index = starts[startCursor++].Index;
+                        var position = active.BinarySearch(index);
+                        if (position < 0)
+                            active.Insert(~position, index);
+                    }
+                    for (var i = 0; i < active.Count; i++)
+                    {
+                        var track = tracks[active[i]];
                         Sample(track, Tick);
                         if (!owner.Active(token)) return;
+                        if (track.First < 0)
+                            active.RemoveAt(i--);
                     }
-                    foreach (var marker in markers)
+                    while (markerCursor < markers.Count && markers[markerCursor].Start == Tick)
                     {
-                        if (marker.Start > Tick) break;
-                        if (marker.Start == Tick && marker.Target != null && marker.Target.isActiveAndEnabled)
+                        var marker = markers[markerCursor++];
+                        if (marker.Target != null && marker.Target.isActiveAndEnabled)
                             marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1);
                         if (!owner.Active(token)) return;
                     }
@@ -149,29 +191,38 @@ namespace Tl.Unity
             }
         }
 
-        static void Sample(Window[] track, int tick)
+        static void Sample(Track track, int tick)
         {
-            for (var i = 0; i < track.Length; i++)
+            var clips = track.Clips;
+            if (track.Second >= 0 && clips[track.Second].End <= tick)
+                track.Second = -1;
+            if (track.First >= 0 && clips[track.First].End <= tick)
             {
-                ref readonly var clip = ref track[i];
-                if (clip.Start > tick) break;
-                if (tick >= clip.End) continue;
-                if (clip.Target == null || !clip.Target.isActiveAndEnabled) return;
-                byte[] next = null;
-                var factor = 0f;
-                if (i + 1 < track.Length && track[i + 1].Start <= tick)
-                {
-                    ref readonly var other = ref track[i + 1];
-                    var span = Math.Min(clip.End, other.End) - other.Start;
-                    if (tick < other.End)
-                    {
-                        next = other.Bytes;
-                        factor = span <= 1 ? 0.5f : (tick - other.Start) / (float)(span - 1);
-                    }
-                }
-                clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.GroupStart, clip.GroupEnd - clip.GroupStart);
-                return;
+                track.First = track.Second;
+                track.Second = -1;
             }
+            if (track.Cursor < clips.Length && clips[track.Cursor].Start == tick)
+            {
+                if (track.First < 0)
+                    track.First = track.Cursor++;
+                else
+                    track.Second = track.Cursor++;
+            }
+            if (track.First < 0) return;
+            ref readonly var clip = ref clips[track.First];
+            if (clip.Target == null || !clip.Target.isActiveAndEnabled) return;
+            var end = clip.End;
+            byte[] next = null;
+            var factor = 0f;
+            if (track.Second >= 0)
+            {
+                ref readonly var other = ref clips[track.Second];
+                var span = Math.Min(clip.End, other.End) - other.Start;
+                next = other.Bytes;
+                factor = span <= 1 ? 0.5f : (tick - other.Start) / (float)(span - 1);
+                end = Math.Max(end, other.End);
+            }
+            clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start);
         }
     }
 }

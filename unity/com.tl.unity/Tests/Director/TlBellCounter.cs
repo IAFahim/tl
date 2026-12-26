@@ -15,7 +15,14 @@ namespace DirectorExample
     {
         public int Rings { get; private set; }
 
-        protected override void Apply(in Bell value, int tick, int within, int length) => Rings += value.Rings;
+        public int Delivered { get; private set; }
+
+        protected override void Apply(in Bell value, int tick, int within, int length)
+        {
+            Rings += value.Rings;
+            Delivered += value.Rings;
+        }
+
         public override void ResetState() => Rings = 0;
     }
 }
