@@ -1211,8 +1211,17 @@ namespace Tl.Unity.Tracks.Tests
             Assert.IsFalse(entities.HasComponent<VisibleSurfaces>(owner));
             var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
             entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
-            live.Step(2);
-            Assert.AreEqual(0, entities.GetBuffer<Playback>(target).Length);
+            live.Step(1);
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, target).Flags & global::Tl.PlaybackFlags.Stopping));
+            live.Step(1);
+            AssertStopped(entities, target);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+            live.Step(1);
+            Assert.AreEqual(entities.GetBuffer<TlTimelineSet>(target, true)[0].Id, OnlySlot(entities, target).Timeline);
+            Assert.IsTrue(entities.IsComponentEnabled<TimelinePlaying>(target));
+            Assert.AreEqual(0, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(15);
+            Assert.AreEqual(1, entities.GetComponentData<VisibleSurfaces>(target).Mask);
         }
 
         [Test]

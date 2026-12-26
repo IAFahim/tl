@@ -125,12 +125,16 @@ namespace Tl.Unity.Visibility.Tests
             Step();
             Assert.IsTrue(Enabled(root));
             Assert.IsFalse(Enabled(child));
-            manager.GetBuffer<Playback>(actor).Clear();
+            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 7, Flags = global::Tl.PlaybackFlags.Stopping };
             Step();
             Assert.IsTrue(Enabled(child));
-            manager.GetBuffer<Playback>(actor).Add(new Playback { Timeline = 7 });
+            manager.GetBuffer<Playback>(actor)[0] = default;
+            Step();
+            Assert.IsTrue(Enabled(child));
+            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 7 };
             Step();
             Assert.IsFalse(Enabled(child));
+            Assert.AreEqual(order, manager.EntityOrderVersion);
             manager.AddComponent<Disabled>(actor);
             Step();
             Assert.IsTrue(Enabled(child));
