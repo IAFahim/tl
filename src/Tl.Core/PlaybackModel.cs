@@ -225,9 +225,21 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     void Escape() { Thaw(); _limit = 0; }
 
-    internal void Unview()
+    internal void Unview(bool forward)
     {
-        if (Viewed && Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
+        if (!Viewed) return;
+        for (var entity = 0; entity < _entities; entity++)
+        {
+            if (_counts[entity] == 0 || (_playing[entity >> 6] >> entity & 1) != 0) continue;
+            var slots = SlotsOf(entity);
+            for (var i = 0; i < _counts[entity]; i++)
+                if (slots[i].Timeline != 0 && PlaybackRules.Moves(slots[i].Flags, forward))
+                {
+                    SetPlaying(entity, true);
+                    break;
+                }
+        }
+        if (Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
         Viewed = false;
     }
 

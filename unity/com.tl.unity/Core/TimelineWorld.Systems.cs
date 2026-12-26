@@ -70,6 +70,7 @@ public sealed partial class TimelineWorld
         SyncPlaybacks(players);
         var timelines = _view.Timelines;
         ClosingList.Clear(players.Closing);
+        players.Unview(forward);
         if (!players.Face(forward)) players.Time += forward ? 1 : -1;
         players.Steps++;
         if (timelines == null) return;

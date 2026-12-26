@@ -26,6 +26,17 @@ public sealed unsafe class LoaderTests
     static byte[] Finite10() => new DomainBaker().Track<LdTrack, LdClip>(new LdTrack(1f)).Clip(0, 0u, 10u, new LdClip(2f)).Bake();
 
     [Fact]
+    public void ManifestNamesRequireValidUtf8()
+    {
+        var library = TlibBuilder.Pack([(Looping20(), "a", 0u)]);
+        var manifest = BitConverter.ToInt32(library, 12);
+        library[BitConverter.ToInt32(library, manifest + 8)] = 0xff;
+        System.Security.Cryptography.SHA256.HashData(library.AsSpan(0, library.Length - 32), library.AsSpan(library.Length - 32));
+        var error = Assert.Throws<ArgumentException>(() => new TimelineWorld(library));
+        Assert.Contains("name is not valid UTF-8", error.Message);
+    }
+
+    [Fact]
     public void LibraryLoadsManifestIdsAndAdvances()
     {
         var library = TlibBuilder.Pack([(Looping20(), "a", 0u), (Finite10(), "b", 0u)]);

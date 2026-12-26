@@ -132,6 +132,34 @@ public sealed unsafe class TurnTests
     }
 
     [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    [InlineData(Arm.Bare)]
+    public void ClearingPausedThroughViewMatchesResume(Arm arm)
+    {
+        using var edited = new Game(arm);
+        using var resumed = new Game(arm);
+        foreach (var game in new[] { edited, resumed })
+        {
+            game.Players.Start(0, 1);
+            game.Step(true);
+            game.Step(true);
+            game.Players.Pause(0, 1);
+            game.Step(true);
+            game.Step(true);
+        }
+        edited.Players.View.RunOf(0)->Flags &= ~PlaybackFlags.Paused;
+        resumed.Players.Resume(0, 1);
+        for (var i = 0; i < 10; i++)
+        {
+            edited.Step(true);
+            resumed.Step(true);
+            Assert.Equal(resumed.Players.View.RunOf(0)->Tick, edited.Players.View.RunOf(0)->Tick);
+            Assert.Equal(resumed[0], edited[0]);
+        }
+    }
+
+    [Theory]
     [InlineData(Arm.Packed, 1)]
     [InlineData(Arm.Packed, 2)]
     [InlineData(Arm.Packed, 3)]

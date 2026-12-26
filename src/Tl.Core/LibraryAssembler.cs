@@ -268,6 +268,8 @@ public static class LibraryAssembler
         foreach (var pair in groups)
         {
             overrides.TryGetValue(pair.Key, out var o);
+            if (o.GamePulses.HasValue)
+                throw new InvalidOperationException($"Tl: kind group '{pair.Key}' cannot set gamePulses. Set it on individual kinds.");
             var total = 0;
             var largest = 0;
             var names = new List<string>();
