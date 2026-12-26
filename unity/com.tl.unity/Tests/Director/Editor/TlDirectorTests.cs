@@ -109,9 +109,13 @@ namespace DirectorExample
             scene.Player.extrapolationMode = DirectorWrapMode.Loop;
             scene.Player.RebuildGraph();
             scene.Host.Play();
-            scene.At(73);
+            scene.At(72);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            graph.Evaluate(1f / 60f);
+            Assert.AreEqual(73, scene.Host.Tick);
             var before = scene.Bell.Delivered;
-            scene.Player.playableGraph.Evaluate(4f / 60f);
+            graph.Evaluate(4f / 60f);
             Assert.AreEqual(11, scene.Bell.Delivered - before);
             Assert.AreEqual(0, scene.Bell.Rings);
             Assert.That(scene.Host.Tick, Is.InRange(0, 3));

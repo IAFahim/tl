@@ -14,6 +14,7 @@ namespace Tl.Unity
         Playable root;
         TimelineAsset asset;
         ulong frame;
+        double lastTime;
         TlSequence sequence;
         int generation;
         volatile bool bindingsChanged;
@@ -99,6 +100,7 @@ namespace Tl.Unity
             generation++;
             var old = sequence;
             sequence = null;
+            lastTime = 0;
             root = default;
             asset = null;
             bindingError = null;
@@ -142,7 +144,12 @@ namespace Tl.Unity
                     return;
                 }
             }
-            sequence.Evaluate(source.GetTime(), info.timeLooped, this, generation);
+            var time = source.GetTime();
+            var wrapped = info.timeLooped || time < lastTime && info.deltaTime > 0 && info.effectiveSpeed > 0
+                && Director.extrapolationMode == DirectorWrapMode.Loop
+                && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration();
+            lastTime = time;
+            sequence.Evaluate(time, wrapped, this, generation);
         }
 
         internal bool Active(int token) => generation == token && isActiveAndEnabled;
