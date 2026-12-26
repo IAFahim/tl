@@ -96,7 +96,6 @@ namespace Tl.Unity
                 result.Dispose();
                 throw new ArgumentException(errors.Count > 0 ? errors[0] : "Tl: no library bytes.");
             }
-            result.Bytes = library;
             return result;
         }
 
@@ -273,8 +272,6 @@ namespace Tl.Unity
             _ids.Clear();
             for (var i = 0; i < _entries.Count; i++)
                 _ids[_entries[i].Asset] = (ushort)(i + 1);
-            TickRate = tickRate;
-            Bytes = bytes;
             Swapped.AddRange(swapped);
             return true;
         }
@@ -428,11 +425,15 @@ namespace Tl.Unity
         {
             TlGeneratedBootstrap.InstallDiscoveredModules();
             global::Tl.TimelineWorld world = null;
+            uint tickRate;
             KindIndex kinds = default;
             var built = false;
             try
             {
                 world = new global::Tl.TimelineWorld(bytes);
+                tickRate = global::Tl.LibraryLayout.U32(bytes, 24);
+                if (tickRate == 0)
+                    throw new ArgumentException("The library tick rate must be positive.");
                 kinds = KindIndex.Build(world.View, world);
                 built = true;
                 var registry = KindRegistry.Discover();
@@ -461,6 +462,8 @@ namespace Tl.Unity
             }
             _world = world;
             _kinds = kinds;
+            TickRate = tickRate;
+            Bytes = bytes;
             Generation = kinds.Stamp;
             return true;
         }
