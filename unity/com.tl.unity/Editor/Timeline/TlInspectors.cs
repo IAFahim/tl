@@ -114,7 +114,7 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.HelpBox(host.BindingError, MessageType.Error);
                 return;
             }
-            if (director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline))
+            if (!director.gameObject.scene.isSubScene && director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline))
             {
                 if (!timeline.GetOutputTracks().OfType<TlTrack>().Any(track => !track.mutedInHierarchy && track.hasClips))
                     EditorGUILayout.HelpBox("GameObject markers need a clip on an unmuted Tl Track to drive playback.", MessageType.Warning);

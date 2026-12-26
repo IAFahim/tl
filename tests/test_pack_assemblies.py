@@ -117,7 +117,7 @@ class PackAssemblyTests(unittest.TestCase):
 
     def test_pack_generator_against_both_imported_hosts(self):
         keys = ("TL_PLAIN_ASSEMBLIES", "TL_ENTITIES_ASSEMBLIES", "TL_ENGINE_REFS")
-        if not any(key in os.environ for key in keys):
+        if not all(os.environ.get(key) for key in keys):
             self.skipTest("Provide both Unity ScriptAssemblies folders and an engine/framework reference response file")
         plain, full, references = (Path(os.environ[key]) for key in keys)
         sdk = subprocess.check_output(["dotnet", "--version"], text=True).strip()

@@ -25,7 +25,7 @@ namespace Tl.Unity
         {
             get
             {
-                if (sequence != null || bindingError != null)
+                if (asset == Director.playableAsset && (sequence != null || bindingError != null))
                     return bindingError;
                 if (Director.playableAsset is TimelineAsset timeline)
                 {
@@ -120,14 +120,17 @@ namespace Tl.Unity
                 bindingsChanged = false;
                 Release();
             }
-            if (!isActiveAndEnabled || source.Equals(root) && frame == info.frameId)
+            if (!isActiveAndEnabled)
                 return;
-            if (!source.Equals(root) || asset != Director.playableAsset)
+            var current = Director.playableAsset as TimelineAsset;
+            if (!source.Equals(root) || asset != current)
             {
                 Release();
                 root = source;
-                asset = Director.playableAsset as TimelineAsset;
+                asset = current;
             }
+            else if (frame == info.frameId)
+                return;
             frame = info.frameId;
             if (bindingError != null || asset == null)
                 return;
