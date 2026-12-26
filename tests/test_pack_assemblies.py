@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -109,6 +112,34 @@ class PackAssemblyTests(unittest.TestCase):
         compiled = active(set())
         self.assertEqual(["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"], sorted(data["name"] for data in compiled.values()))
         self.assertEqual([], unresolved(compiled, set()))
+
+    def test_pack_generator_against_both_imported_hosts(self):
+        keys = ("TL_PLAIN_ASSEMBLIES", "TL_ENTITIES_ASSEMBLIES", "TL_ENGINE_REFS")
+        if not any(key in os.environ for key in keys):
+            self.skipTest("Provide both Unity ScriptAssemblies folders and an engine/framework reference response file")
+        plain, full, references = (Path(os.environ[key]) for key in keys)
+        sdk = subprocess.check_output(["dotnet", "--version"], text=True).strip()
+        compiler = Path(os.environ["DOTNET_ROOT"]) / "sdk" / sdk / "Roslyn/bincore/csc.dll"
+        analyzer = ROOT / "unity/com.tl.unity/Runtime/Tl.Gen.Unity.dll"
+        for path, data in active({HOST_PACKAGE}).items():
+            if is_test(path) or not needs_host(data):
+                continue
+            for host in (plain, full):
+                with self.subTest(pack=data["name"], host=host), tempfile.TemporaryDirectory() as temp:
+                    output = Path(temp)
+                    command = [
+                        "dotnet", str(compiler), "-nologo", "-nostdlib", "-target:library", "-unsafe",
+                        "-langversion:latest", "-define:UNITY_7000_0_OR_NEWER,UNITY_5_3_OR_NEWER,TL_PACK_UNITY",
+                        f"-analyzer:{analyzer}", f"@{references}", f"-generatedfilesout:{output}",
+                        f"-out:{output / data['name']}.dll",
+                        *(f"-r:{host / (name + '.dll')}" for name in data["references"]),
+                        *sorted(map(str, path.parent.glob("*.cs"))),
+                    ]
+                    result = subprocess.run(command, capture_output=True, text=True, timeout=90)
+                    self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    generated = {file.name for file in output.rglob("*.cs")}
+                    self.assertIn("TlUnity.Clips.g.cs", generated)
+                    self.assertEqual(host == full, "TlUnity.KindTypes.g.cs" in generated)
 
     def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
