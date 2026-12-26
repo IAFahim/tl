@@ -60,7 +60,8 @@ namespace Tl.Unity
                 .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
             _inactiveRequests.SetChangedVersionFilter(ComponentType.ReadWrite<TimelineRequest>());
             _receivers = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<TlBoundOwner, TimelineRequest>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+                .WithAll<TlBoundOwner, Playback>().WithAllRW<TimelineRequest>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
             _route = new RouteCommands
             {
                 Entities = state.GetEntityTypeHandle(),
@@ -85,6 +86,7 @@ namespace Tl.Unity
                 var stop = new StopReceivers
                 {
                     Owners = state.GetComponentTypeHandle<TlBoundOwner>(true),
+                    Slots = state.GetBufferTypeHandle<Playback>(true),
                     Links = state.GetBufferLookup<TlBoundActor>(true),
                     DisabledOwners = state.GetComponentLookup<Disabled>(true),
                     Commands = state.GetBufferTypeHandle<TimelineRequest>(false)
@@ -135,6 +137,7 @@ namespace Tl.Unity
         struct StopReceivers : IJobChunk
         {
             [ReadOnly] public ComponentTypeHandle<TlBoundOwner> Owners;
+            [ReadOnly] public BufferTypeHandle<Playback> Slots;
             [ReadOnly] public BufferLookup<TlBoundActor> Links;
             [ReadOnly] public ComponentLookup<Disabled> DisabledOwners;
             public BufferTypeHandle<TimelineRequest> Commands;
@@ -142,16 +145,27 @@ namespace Tl.Unity
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
             {
                 var owners = chunk.GetNativeArray(ref Owners);
+                var slots = chunk.GetBufferAccessorRO(ref Slots);
+                var pending = chunk.GetBufferAccessorRO(ref Commands);
                 var buffers = default(BufferAccessor<TimelineRequest>);
                 for (var row = 0; row < chunk.Count; row++)
                 {
                     var owner = owners[row].Value;
                     if (Links.HasBuffer(owner) && !DisabledOwners.HasComponent(owner)) continue;
+                    var playing = HasPlayback(slots[row]);
+                    if (!playing && pending[row].Length == 0) continue;
                     if (buffers.Length == 0) buffers = chunk.GetBufferAccessorRW(ref Commands);
                     var queue = buffers[row];
                     queue.Clear();
-                    queue.Add(TimelineRequest.StopAll(-1));
+                    if (playing) queue.Add(TimelineRequest.StopAll(-1));
                 }
+            }
+
+            static bool HasPlayback(DynamicBuffer<Playback> slots)
+            {
+                for (var i = 0; i < slots.Length; i++)
+                    if (slots[i].Timeline != 0) return true;
+                return false;
             }
         }
 

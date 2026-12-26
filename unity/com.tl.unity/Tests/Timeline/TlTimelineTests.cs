@@ -988,6 +988,9 @@ namespace Tl.Unity.Tracks.Tests
             entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
             live.Step(1);
             Assert.AreEqual(11f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Pause(0, id));
+            live.Step(1);
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, one).Flags & global::Tl.PlaybackFlags.Paused));
             entities.DestroyEntity(owner);
             live.Step(2);
             AssertStopped(entities, one);
@@ -1008,14 +1011,22 @@ namespace Tl.Unity.Tracks.Tests
             var live = new LiveWorld(baked.World, true, GlowSystem());
             live.Step(4);
             Assert.AreEqual(0, entities.GetBuffer<TimelineRequest>(owner, true).Length);
-            var before = Version();
+            var before = VersionOf(owner);
             live.Step(4);
-            Assert.AreEqual(before, Version());
+            Assert.AreEqual(before, VersionOf(owner));
+            var target = entities.GetBuffer<TlBoundActor>(owner, true)[0].Target;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.StopAll(-1));
+            live.Step(4);
+            AssertStopped(entities, target);
+            var idle = VersionOf(target);
+            entities.DestroyEntity(owner);
+            live.Step(2);
+            Assert.AreEqual(idle, VersionOf(target));
 
-            uint Version()
+            uint VersionOf(Entity entity)
             {
                 var handle = entities.GetBufferTypeHandle<TimelineRequest>(true);
-                return entities.GetChunk(owner).GetChangeVersion(ref handle);
+                return entities.GetChunk(entity).GetChangeVersion(ref handle);
             }
         }
 
