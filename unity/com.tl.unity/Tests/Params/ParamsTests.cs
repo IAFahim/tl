@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Tl.Gen.Tlb;
 using Tl.Unity;
 using Tl.Unity.Editor;
 using Unity.Entities;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -211,6 +213,15 @@ namespace ParamsGame
                 for (var row = 0; row < 2; row++) World.Start(row, Weave);
             }
 
+            [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "Job")]
+            static extern ref JobHandle PackJob(ref KindDense dense);
+
+            public unsafe void CompletePackBuild()
+            {
+                var job = PackJob(ref *World.Index.Dense);
+                job.Complete();
+            }
+
             public void GiveRowOneItsParams() => World.Entities.AddComponentData(World.Rows[1], new TimelineParamRow { Value = 1 });
 
             public void Dispose()
@@ -239,6 +250,7 @@ namespace ParamsGame
                     }
                 }
                 dense.World.Step(forward, frame == 30 && betweenTickAndKinds ? dense.GiveRowOneItsParams : null);
+                if (frame == 1) dense.CompletePackBuild();
                 plain.World.Step(forward, frame == 30 && betweenTickAndKinds ? plain.GiveRowOneItsParams : null);
                 if (frame >= (betweenTickAndKinds ? 31 : 30)) Assert.IsFalse(dense.World.IsDense(1), "frame " + frame + ": a row with params went dense");
                 for (var row = 0; row < 2; row++)
