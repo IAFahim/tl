@@ -134,7 +134,8 @@ class PackAssemblyTests(unittest.TestCase):
                         "-langversion:latest", "-define:UNITY_7000_0_OR_NEWER,UNITY_5_3_OR_NEWER,TL_PACK_UNITY",
                         f"-analyzer:{analyzer}", f"@{references}", f"-generatedfilesout:{output}",
                         f"-out:{output / data['name']}.dll",
-                        *(f"-r:{host / (name + '.dll')}" for name in data["references"]),
+                        *(f"-r:{host / (name + '.dll')}" for name in data["references"]
+                          if host == full or name != "Unity.Entities"),
                         *sorted(map(str, path.parent.glob("*.cs"))),
                     ]
                     result = subprocess.run(command, capture_output=True, text=True, timeout=90)
@@ -148,7 +149,15 @@ class PackAssemblyTests(unittest.TestCase):
         expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
         expected.add(PACKS / "Force/Tests/Tl.Pack.Force.Tests.asmdef")
         self.assertEqual(expected, set(compiled))
-        self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES - {"Unity.Entities", "Tl.Unity.Editor"}))
+        for path, data in compiled.items():
+            if needs_host(data):
+                self.assertIn("Unity.Entities", data["references"], label(path))
+                self.assertNotIn("TL_ENTITIES", data["defineConstraints"], label(path))
+        director = {
+            path: dict(data, references=[name for name in data["references"] if name != "Unity.Entities"])
+            for path, data in compiled.items()
+        }
+        self.assertEqual([], unresolved(director, HOST_ASSEMBLIES - {"Unity.Entities", "Tl.Unity.Editor"}))
 
     def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
         compiled = active({HOST_PACKAGE, "com.unity.entities"})

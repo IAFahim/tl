@@ -1,7 +1,7 @@
 {
   "name": "Tl.Pack.Force",
   "rootNamespace": "Tl.Pack.Force",
-  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections"],
+  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections", "Unity.Entities"],
   "allowUnsafeCode": true,
   "autoReferenced": true,
   "defineConstraints": ["TL_PACK_UNITY"],
