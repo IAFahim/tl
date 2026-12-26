@@ -21,8 +21,50 @@ namespace Tl.Unity.Library.Tests
             Assert.IsTrue(library.Add(shuffled, errors), string.Join("\n", errors));
             Assert.IsEmpty(errors);
             Assert.AreEqual(blobs.GameTlib, library.Bytes);
+            using var exported = TlLibrary.FromBytes(blobs.GameTlib);
+            Assert.AreEqual(60u, exported.TickRate);
+            Assert.AreEqual(library.TickRate, exported.TickRate);
             for (var i = 0; i < blobs.Names.Count; i++)
                 Assert.AreEqual(i + 1, library.IdOf(blobs.Assets[i]), blobs.Names[i]);
+        }
+
+        [TestCase(24)]
+        [TestCase(120)]
+        public void ReopeningKeepsTheBakedRateAndReplaysTheSameSteps(int rate)
+        {
+            using var blobs = new KindGameBlobs((uint)rate);
+            using var library = new TlLibrary(blobs.Settings);
+            var errors = new List<string>();
+            Assert.IsTrue(library.Add(blobs.Blobs, errors), string.Join("\n", errors));
+            Assert.AreEqual(blobs.TickRate, library.TickRate);
+            using var reopened = TlLibrary.FromBytes(library.Bytes);
+            Assert.AreEqual(blobs.TickRate, reopened.TickRate);
+            var generation = reopened.Generation;
+            using var other = new KindGameBlobs();
+            Assert.IsFalse(reopened.Add(other.Blobs, errors));
+            Assert.AreEqual(other.Blobs.Count, errors.Count);
+            StringAssert.Contains("library runs at " + rate, errors[0]);
+            Assert.AreEqual(generation, reopened.Generation);
+            Assert.AreSame(library.Bytes, reopened.Bytes);
+            Assert.AreEqual(blobs.TickRate, reopened.TickRate);
+            Assert.AreEqual(library.Find("vault"), reopened.Find("vault"));
+            for (var run = 0; run < 2; run++)
+            {
+                using var game = new KindWorld(KindScript.Rows, reopened.Bytes);
+                Assert.AreEqual(KindScript.Pinned, KindScript.Play(game, KindScript.Steps));
+            }
+        }
+
+        [Test]
+        public void RefusesAZeroRateEvenWithAValidDigest()
+        {
+            using var blobs = new KindGameBlobs();
+            var bytes = blobs.GameTlib;
+            Array.Clear(bytes, 24, 4);
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                sha.ComputeHash(bytes, 0, bytes.Length - 32).CopyTo(bytes, bytes.Length - 32);
+            var refused = Assert.Throws<ArgumentException>(() => TlLibrary.FromBytes(bytes).Dispose());
+            StringAssert.Contains("tick rate", refused.Message);
         }
 
         [TestCase(typeof(HitTrack), 0, "KindGame.HitTrack")]
