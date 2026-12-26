@@ -81,7 +81,7 @@ namespace Tl.Gen.Unity
         {
             var clip = type.ToDisplayString(Full);
             var name = MirrorName(type, suffix);
-            var fields = new List<(string name, string kind, string type)>();
+            var fields = new List<(string name, string kind, string type, bool rising)>();
             var chainable = new List<string>();
             foreach (var member in type.GetMembers().OfType<IFieldSymbol>())
             {
@@ -92,7 +92,10 @@ namespace Tl.Gen.Unity
                     : timelineId is not null && SymbolEqualityComparer.Default.Equals(member.Type, timelineId) ? "id"
                     : text is not null && SymbolEqualityComparer.Default.Equals(member.Type, text) ? "text"
                     : "";
-                fields.Add((member.Name, kind, member.Type.ToDisplayString(Full)));
+                var rising = kind == "curve" && member.GetAttributes().Any(attribute =>
+                    attribute.AttributeClass?.ToDisplayString() == "System.ComponentModel.DefaultValueAttribute"
+                    && attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is 0f);
+                fields.Add((member.Name, kind, member.Type.ToDisplayString(Full), rising));
                 if (kind.Length == 0 && baseClass == ClipBase && Chainable(member.Type))
                     chainable.Add(member.Name);
             }
@@ -102,7 +105,8 @@ namespace Tl.Gen.Unity
             foreach (var field in fields)
             {
                 if (field.kind == "curve")
-                    writer.Append("public global::UnityEngine.AnimationCurve ").Append(field.name).Append(" = global::Tl.Unity.TlCurveAuthoring.Default();\n");
+                    writer.Append("public global::UnityEngine.AnimationCurve ").Append(field.name).Append(" = ")
+                        .Append(field.rising ? "global::UnityEngine.AnimationCurve.Linear(0f, 0f, 1f, 1f)" : "global::Tl.Unity.TlCurveAuthoring.Default()").Append(";\n");
                 else if (field.kind == "ref" || field.kind == "id")
                     writer.Append("public global::UnityEngine.Timeline.TimelineAsset ").Append(field.name).Append(";\n");
                 else if (field.kind == "text")

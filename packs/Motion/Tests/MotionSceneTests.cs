@@ -85,7 +85,6 @@ namespace Tl.Pack.Motion.Tests
                 {
                     var step = Add<Tl_Pack_Motion_StepClip_TlData>(timeline, "Motion/Step", start);
                     step.By = new float3(0, 0, 3);
-                    step.Ease = AnimationCurve.Linear(0, 0, 1, 1);
                 }
             }, director =>
             {
@@ -128,6 +127,63 @@ namespace Tl.Pack.Motion.Tests
                         Assert.Less(Vector3.Distance(transform.Position, new Vector3(16, 3, 11)), 0.0001f);
                 }
                 Assert.Less(Vector3.Distance(entities.GetComponentData<LocalTransform>(row).Position, new Vector3(16, 3, 14)), 0.0001f);
+            });
+        }
+
+        [Test]
+        public void NewMotionClipsRunFromStartToEndWithoutEditingEase()
+        {
+            WithTimeline(timeline =>
+            {
+                var move = Add<Tl_Pack_Motion_MoveClip_TlData>(timeline, "Motion/Move");
+                move.From = new float3(6, 0, 3);
+                move.To = new float3(6, 0, 6);
+                var scale = Add<Tl_Pack_Motion_ScaleClip_TlData>(timeline, "Motion/Scale");
+                scale.From = new float3(1, 1, 1);
+                scale.To = new float3(2, 2, 2);
+                var spin = Add<Tl_Pack_Motion_SpinClip_TlData>(timeline, "Motion/Spin");
+                spin.FromYaw = 0;
+                spin.ToYaw = 90;
+                var tint = Add<Tl_Pack_Motion_TintClip_TlData>(timeline, "Motion/Tint");
+                tint.From = new Rgba(1, 0, 0, 1);
+                tint.To = new Rgba(0, 0, 1, 1);
+            }, director =>
+            {
+                var timeline = (TimelineAsset)director.playableAsset;
+                foreach (var track in timeline.GetOutputTracks())
+                {
+                    var data = ((TlClip)track.GetClips().Single().asset).Data;
+                    var curve = (AnimationCurve)data.GetType().GetField("Ease").GetValue(data);
+                    Assert.AreEqual(0f, curve.Evaluate(0), data.MenuName);
+                    Assert.AreEqual(1f, curve.Evaluate(1), data.MenuName);
+                }
+                At(director, 0, new Vector3(6, 0, 3));
+                At(director, 59, new Vector3(6, 0, 6));
+                At(director, 0, new Vector3(6, 0, 3));
+            });
+        }
+
+        [Test]
+        public void AStoredFallingEaseSurvivesImportAndBakesIdentically()
+        {
+            byte[] bytes = null;
+            WithTimeline(timeline =>
+            {
+                var move = Add<Tl_Pack_Motion_MoveClip_TlData>(timeline, "Motion/Move");
+                move.From = new float3(6, 0, 3);
+                move.To = new float3(6, 0, 6);
+                move.Ease = TlCurveAuthoring.Default();
+                bytes = new byte[move.ClipSize];
+                move.WriteClip(bytes, 0);
+            }, director =>
+            {
+                var timeline = (TimelineAsset)director.playableAsset;
+                var data = ((TlClip)timeline.GetOutputTracks().Single().GetClips().Single().asset).Data;
+                var saved = new byte[data.ClipSize];
+                data.WriteClip(saved, 0);
+                CollectionAssert.AreEqual(bytes, saved);
+                At(director, 0, new Vector3(6, 0, 6));
+                At(director, 59, new Vector3(6, 0, 3));
             });
         }
 
