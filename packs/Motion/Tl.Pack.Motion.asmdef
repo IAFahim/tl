@@ -1,7 +1,7 @@
 {
   "name": "Tl.Pack.Motion",
   "rootNamespace": "Tl.Pack.Motion",
-  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections", "Unity.Entities"],
+  "references": ["Tl.Core", "Tl.Unity", "Unity.Burst", "Unity.Collections"],
   "allowUnsafeCode": true,
   "autoReferenced": true,
   "defineConstraints": ["TL_PACK_UNITY"],

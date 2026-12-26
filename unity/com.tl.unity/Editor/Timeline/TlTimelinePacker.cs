@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -481,3 +482,4 @@ namespace Tl.Unity.Editor
         static string NameOf(UnityEngine.Object context) => context == null ? "no object" : context.name;
     }
 }
+#endif

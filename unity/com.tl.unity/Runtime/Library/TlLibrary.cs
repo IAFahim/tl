@@ -1,3 +1,4 @@
+#if TL_ENTITIES || !UNITY_7000_0_OR_NEWER || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using Unity.Collections;
@@ -512,3 +513,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

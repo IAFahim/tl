@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
@@ -58,3 +59,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

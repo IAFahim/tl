@@ -14,7 +14,10 @@ namespace Tl.Unity
 
         public override Playable CreateTrackMixer(PlayableGraph graph, GameObject go, int inputCount)
         {
-            return ScriptPlayable<TlPreviewMixer>.Create(graph, inputCount);
+            var mixer = ScriptPlayable<TlPreviewMixer>.Create(graph, inputCount);
+            if (graph.GetResolver() is PlayableDirector director && director.TryGetComponent<TlDirector>(out var host))
+                mixer.GetBehaviour().Host = host;
+            return mixer;
         }
 
         public override void GatherProperties(PlayableDirector director, IPropertyCollector driver)

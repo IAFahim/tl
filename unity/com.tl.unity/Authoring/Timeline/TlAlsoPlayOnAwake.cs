@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
 
 namespace Tl.Unity
@@ -7,3 +8,4 @@ namespace Tl.Unity
         public int Slot;
     }
 }
+#endif

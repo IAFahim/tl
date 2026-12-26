@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System.Globalization;
 using System.Text;
 using Tl;
@@ -283,3 +284,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

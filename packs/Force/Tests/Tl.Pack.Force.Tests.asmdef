@@ -22,13 +22,19 @@
   "autoReferenced": false,
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS",
-    "TL_PACK_UNITY"
+    "TL_PACK_UNITY",
+    "TL_ENTITIES"
   ],
   "versionDefines": [
     {
       "name": "com.tl.unity",
       "expression": "",
       "define": "TL_PACK_UNITY"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "noEngineReferences": false

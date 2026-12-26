@@ -15,7 +15,8 @@
   "allowUnsafeCode": false,
   "autoReferenced": true,
   "defineConstraints": [
-    "TL_PACK_MOTION"
+    "TL_PACK_MOTION",
+    "TL_GRAPHICS"
   ],
   "versionDefines": [
     {
@@ -27,6 +28,11 @@
       "name": "com.unity.render-pipelines.universal",
       "expression": "0.0.0",
       "define": "TL_URP"
+    },
+    {
+      "name": "com.unity.entities.graphics",
+      "expression": "",
+      "define": "TL_GRAPHICS"
     }
   ],
   "noEngineReferences": false

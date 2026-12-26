@@ -110,8 +110,14 @@ class PackAssemblyTests(unittest.TestCase):
         self.assertEqual(["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"], sorted(data["name"] for data in compiled.values()))
         self.assertEqual([], unresolved(compiled, set()))
 
-    def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
+    def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
+        expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
+        self.assertEqual(expected, set(compiled))
+        self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES - {"Unity.Entities", "Tl.Unity.Editor"}))
+
+    def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
+        compiled = active({HOST_PACKAGE, "com.unity.entities"})
         self.assertEqual(set(ASSEMBLIES), set(compiled))
         self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES))
 

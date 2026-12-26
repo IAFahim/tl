@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -136,3 +137,4 @@ namespace Tl.Unity
         public static void TlDestroy(this EntityCommandBuffer.ParallelWriter commands, int sortKey, Entity entity) => commands.AddComponent<TlDestroyed>(sortKey, entity);
     }
 }
+#endif

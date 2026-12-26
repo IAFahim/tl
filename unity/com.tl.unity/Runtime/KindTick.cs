@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System.Runtime.CompilerServices;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
@@ -1593,3 +1594,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

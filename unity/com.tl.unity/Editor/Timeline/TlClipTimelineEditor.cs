@@ -20,11 +20,13 @@ namespace Tl.Unity.Editor
             return options;
         }
 
+        static uint Ticks(double seconds, uint rate) => seconds <= 0 ? 0u : (uint)Math.Round(seconds * rate);
+
         static bool OverlapsIn(TimelineClip clip, uint rate) => clip.hasBlendIn &&
-            TlTimelinePacker.Ticks(clip.start, rate) < TlTimelinePacker.Ticks(clip.start + clip.blendInDuration, rate);
+            Ticks(clip.start, rate) < Ticks(clip.start + clip.blendInDuration, rate);
 
         static bool OverlapsOut(TimelineClip clip, uint rate) => clip.hasBlendOut &&
-            TlTimelinePacker.Ticks(clip.end - clip.blendOutDuration, rate) < TlTimelinePacker.Ticks(clip.end, rate);
+            Ticks(clip.end - clip.blendOutDuration, rate) < Ticks(clip.end, rate);
 
         public static string IgnoredByTl(TimelineClip clip) => IgnoredByTl(clip, TlProjectSettings.instance.TicksPerSecond);
 
