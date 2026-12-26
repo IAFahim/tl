@@ -2692,6 +2692,82 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [TestCase("export.ui")]
+        [TestCase("Export.UI")]
+        public void DirectorAndSceneExportsRejectReservedUiNameWithoutWritingFiles(string reservedName)
+        {
+            var shared = Timeline("SharedPush");
+            var left = ForceTrack(shared);
+            var right = ForceTrack(shared);
+            Clip(left, 0, 1, 4f);
+            Clip(right, 0, 1, 8f);
+            var reserved = Timeline(reservedName);
+            Clip(ForceTrack(reserved), 0, 1, 2f);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            var routed = Director("Routed", shared);
+            routed.SetGenericBinding(left, actor);
+            routed.SetGenericBinding(right, routed.gameObject);
+            var plain = Director("Plain", reserved);
+            var directory = Path.Combine(Path.GetTempPath(), "tl-export-reserved-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                var assetError = Assert.Throws<InvalidOperationException>(() => TlExport.ExportJson(new[] { shared, reserved }, directory));
+                StringAssert.Contains("export.ui.json", assetError.Message);
+                Assert.IsEmpty(Directory.GetFileSystemEntries(directory));
+
+                var directorError = Assert.Throws<InvalidOperationException>(() => TlExport.ExportJson(new[] { routed, plain }, directory));
+                StringAssert.Contains("export.ui.json", directorError.Message);
+                Assert.IsEmpty(Directory.GetFileSystemEntries(directory));
+
+                var sceneError = Assert.Throws<InvalidOperationException>(() => TlSceneExport.Export(new[] { routed.gameObject, plain.gameObject }, directory));
+                StringAssert.Contains("export.ui.json", sceneError.Message);
+                Assert.IsEmpty(Directory.GetFileSystemEntries(directory));
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
+        public void RoutedSceneWithoutScreensRejectsPreviousBindingsBeforeWritingAnyFiles()
+        {
+            var shared = Timeline("SharedPush");
+            var left = ForceTrack(shared);
+            var right = ForceTrack(shared);
+            Clip(left, 0, 1, 4f);
+            Clip(right, 0, 1, 8f);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            var routed = Director("Routed", shared);
+            routed.SetGenericBinding(left, actor);
+            routed.SetGenericBinding(right, routed.gameObject);
+            var directory = Path.Combine(Path.GetTempPath(), "tl-export-routed-bindings-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                var sidecar = Path.Combine(directory, "export.ui.json");
+                File.WriteAllText(sidecar, "{\"schema\":1,\"screens\":[{\"name\":\"Menu\"}]}");
+                var before = File.ReadAllBytes(sidecar);
+                var error = Assert.Throws<InvalidOperationException>(() => TlSceneExport.Export(new[] { routed.gameObject }, directory));
+                StringAssert.Contains("export.ui.json", error.Message);
+                StringAssert.Contains("fresh folder", error.Message);
+                CollectionAssert.AreEquivalent(new[] { sidecar }, Directory.GetFileSystemEntries(directory));
+                CollectionAssert.AreEqual(before, File.ReadAllBytes(sidecar));
+                var fresh = Path.Combine(directory, "fresh");
+                Assert.IsTrue(File.Exists(TlSceneExport.Export(new[] { routed.gameObject }, fresh)));
+                Assert.IsTrue(File.Exists(Path.Combine(fresh, "SharedPush__tl_root01.json")));
+                Assert.IsTrue(File.Exists(Path.Combine(fresh, "SharedPush__tl_actor10.json")));
+                Assert.IsFalse(File.Exists(Path.Combine(fresh, "export.ui.json")));
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
         [Test]
         public void ExportedSceneNamesTheDirectorsTimelineAndRunsInTheSceneRunner()
         {
