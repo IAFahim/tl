@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Moved `com.tl.ui` into [tl](https://github.com/IAFahim/tl/tree/main/unity). Install it from `https://github.com/IAFahim/tl.git?path=/unity/com.tl.ui#main` alongside `com.tl.unity` `0.4.0-preview.1`. The .NET UI rules and tests now build against the same checkout. [Three-package installation](../ui/README.md#install).
+- Moved `com.tl.ui` into [tl](https://github.com/IAFahim/tl/tree/main/unity). Install it from `https://github.com/IAFahim/tl.git?path=/unity/com.tl.ui#main` alongside `com.tl.unity` `0.4.0-preview.1`. The .NET UI rules and tests now build against the same checkout. [Three-package installation](https://github.com/IAFahim/tl/blob/main/unity/ui/README.md#install).
 
 ## 0.3.0-preview.6
 

@@ -237,7 +237,7 @@ To let UI Builder list the fields while you design, set `data-source-type` on th
 
 UI Builder uses it only as a hint; at run time the script's data source wins. Do the same on a row template's root with the buffer element type. The Hud sample shows a hand and a backpack this way.
 
-**Ready views for the Tl packs.** When the project has [`com.tl.pack.stats`](../../packs/Stats/) or [`com.tl.pack.inventory`](../../packs/Inventory/), two views show those packs with no code. Add one to the screen (**Add Component > Tl UI**), then drag it into the Tl UI Panel's **Data Source**, or set its **Panel** and **Container Id** to fill one element.
+**Ready views for the Tl packs.** When the project has [`com.tl.pack.stats`](https://github.com/IAFahim/tl/tree/main/packs/Stats) or [`com.tl.pack.inventory`](https://github.com/IAFahim/tl/tree/main/packs/Inventory), two views show those packs with no code. Add one to the screen (**Add Component > Tl UI**), then drag it into the Tl UI Panel's **Data Source**, or set its **Panel** and **Container Id** to fill one element.
 
 | View | Shows | Names to bind |
 |---|---|---|

@@ -24,7 +24,7 @@ Target, Class, Template and Text are one-byte structs, so a host's editor can dr
 
 ## Build and test on .NET
 
-The .NET project compiles the same C# 9 files Unity imports. It references [Tl.Core](../../src/Tl.Core/) and uses [Tl.Gen.CSharp](../../src/Tl.Gen.CSharp/) as its analyzer. Run the plain host tests from the tl repository root.
+The .NET project compiles the same C# 9 files Unity imports. It references [Tl.Core](https://github.com/IAFahim/tl/tree/main/src/Tl.Core) and uses [Tl.Gen.CSharp](https://github.com/IAFahim/tl/tree/main/src/Tl.Gen.CSharp) as its analyzer. Run the plain host tests from the tl repository root.
 
 ```bash
 dotnet test unity/com.tl.ui/Tests~/Tl.Ui.Tests -c Release

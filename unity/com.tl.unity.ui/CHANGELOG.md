@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Moved `com.tl.unity.ui` into [tl](https://github.com/IAFahim/tl/tree/main/unity). Install it from `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity.ui#main` alongside `com.tl.unity` `0.4.0-preview.1`. The .NET UI rules and tests now build against the same checkout. [Three-package installation](../ui/README.md#install).
+- Moved `com.tl.unity.ui` into [tl](https://github.com/IAFahim/tl/tree/main/unity). Install it from `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity.ui#main` alongside `com.tl.unity` `0.4.0-preview.1`. The .NET UI rules and tests now build against the same checkout. [Three-package installation](https://github.com/IAFahim/tl/blob/main/unity/ui/README.md#install).
 
 ### Added
 - **Tl UI Stats View** and **Tl UI Bag View**: ready data sources for the Tl Stats and Inventory packs, so a screen shows health, attack and item counts with no code. They compile only when `com.tl.pack.stats` or `com.tl.pack.inventory` is installed. **Show First Found** picks the first entity with the pack's values when no script sets Target (Studio audit 2026-12-18, gap 24). New tests: `Tl.Unity.UI.Packs.Tests`.
