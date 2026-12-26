@@ -62,6 +62,14 @@ public sealed class ScaleByLift : TlBinding<Lift>
 
 Use **Scale By Lift** in place of **Tl Lift** to scale the cube. Assign one receiver per clip or marker type. `Bind(params TlBinding[])` replaces the Inspector list at runtime and evaluates at the current position. Each director owns its playback cursor and captured state. Give each actor its own receivers.
 
+### Show an object during a clip
+
+Choose **Object > Visible** in Timeline and drag a model or its parent into the track header. An unbound track controls the director's own hierarchy. Add **Tl Director** for GameObject playback. This block needs no receiver. For SubScenes use the Entities host with Entities Graphics. Keep the director and its target active.
+
+The clip shows the original renderers from its first tick up to the end tick, exclusive. Gaps hide them. Overlaps on one actor show the union of the active clips. Check **Target Only** to control renderers on the bound object alone. For a blink, set a one-second loop and cover the first half with **Visible**. Scrubbing back to 0.25 seconds shows the model. Pausing holds the sampled state. Stopping or disabling the player restores rendering.
+
+GameObject playback caches the target's renderers when binding and uses `Renderer.forceRenderingOff`. Call `Bind` again after changing the hierarchy. SubScene baking links mesh entities to their own actor, including additional render entities. Playback changes the enable bit on `MaterialMeshInfo`. Artist-disabled renderers stay disabled. Transforms, colliders, scripts and timelines continue to run.
+
 ### Playback and events
 
 `TlDirector.Play()`, `Pause()`, `Resume()`, `Seek(double seconds)` and `Stop()` use the attached Playable Director. `Play(TimelineAsset)` stops, switches assets and starts at time zero. `Tick` returns the last sampled tick or −1 after release. The graph mixer also responds to Unity Timeline scrubbing and direct evaluation. Set the Playable Director wrap mode to control the graph clock.

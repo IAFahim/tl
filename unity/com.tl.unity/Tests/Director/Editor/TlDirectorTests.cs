@@ -15,6 +15,69 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void VisibleSerializedWindowsScrubReversiblyWithoutWarmAllocations()
+        {
+            using var scene = new LiftScene();
+            var root = scene.Root.AddComponent<MeshRenderer>();
+            var child = new GameObject("Child");
+            child.transform.SetParent(scene.Root.transform);
+            var nested = child.AddComponent<MeshRenderer>();
+            var authored = new GameObject("Hidden");
+            authored.transform.SetParent(scene.Root.transform);
+            var hidden = authored.AddComponent<MeshRenderer>();
+            hidden.forceRenderingOff = true;
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var first = track.CreateClip<TlClip>();
+            first.start = 0.25;
+            first.duration = 0.5;
+            var second = track.CreateClip<TlClip>();
+            second.start = 0.5;
+            second.duration = 0.5;
+            var data = (Tl_Unity_Visible_TlData)((TlClip)first.asset).Data;
+            data.TargetOnly = true;
+            var copy = Object.Instantiate((TlClip)first.asset);
+            try
+            {
+                var duplicate = (Tl_Unity_Visible_TlData)copy.Data;
+                Assert.IsTrue(duplicate.TargetOnly);
+                duplicate.TargetOnly = false;
+                Assert.IsTrue(data.TargetOnly);
+                Assert.IsFalse(((Tl_Unity_Visible_TlData)((TlClip)second.asset).Data).TargetOnly);
+            }
+            finally
+            {
+                Object.DestroyImmediate(copy);
+            }
+            scene.Player.RebuildGraph();
+            scene.At(0);
+            Assert.IsTrue(root.forceRenderingOff);
+            Assert.IsTrue(nested.forceRenderingOff);
+            scene.At(15);
+            Assert.IsFalse(root.forceRenderingOff);
+            Assert.IsTrue(nested.forceRenderingOff);
+            scene.At(30);
+            Assert.IsFalse(nested.forceRenderingOff);
+            scene.At(59);
+            scene.At(29);
+            Assert.IsTrue(nested.forceRenderingOff);
+            Assert.IsTrue(hidden.forceRenderingOff);
+            scene.At(30);
+            scene.At(29);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var tick = 0; tick < 180; tick++)
+                scene.At(tick % 60);
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0, bytes);
+            scene.At(5);
+            Assert.IsTrue(root.forceRenderingOff);
+            scene.Host.Stop();
+            Assert.IsFalse(root.forceRenderingOff);
+            Assert.IsFalse(nested.forceRenderingOff);
+            Assert.IsTrue(hidden.forceRenderingOff);
+        }
+
+        [Test]
         public void ExplicitTargetSkipsDisabledAndDestroyedActorsAndClearRestoresLocalBinding()
         {
             using var scene = new LiftScene();

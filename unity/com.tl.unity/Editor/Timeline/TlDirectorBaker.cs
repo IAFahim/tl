@@ -145,6 +145,9 @@ namespace Tl.Unity.Editor
             var routed = actors.Length > 1 || hasUnresolvedTarget;
             if (!BakeActor(director, alsoPlays, timelines, owner, new TlTrackRoute(director, director.gameObject, true), false, routed))
                 return;
+#if TL_ENTITIES
+            BakeVisibility(director, timelines, owner);
+#endif
             if (routed)
             {
                 var assets = AddBuffer<TlBoundAsset>(owner);
@@ -162,6 +165,32 @@ namespace Tl.Unity.Editor
                     AddComponent(entity, new TlBoundPlayer { Target = target, Owner = owner });
             }
         }
+
+#if TL_ENTITIES
+        void BakeVisibility(PlayableDirector director, List<TimelineAsset> timelines, Entity owner)
+        {
+            DynamicBuffer<TlVisibilitySource> sources = default;
+            for (var slot = 0; slot < timelines.Count; slot++)
+            {
+                foreach (var track in timelines[slot].GetOutputTracks().OfType<TlTrack>())
+                {
+                    if (track.mutedInHierarchy || !track.hasClips || track.Template?.ClipType != typeof(Visible)) continue;
+                    var actor = TlTrackRoute.Target(director, track, true);
+                    if (actor == null) continue;
+                    var target = GetEntity(actor, TransformUsageFlags.Dynamic);
+                    var children = track.GetClips().Any(clip => (clip.asset as TlClip)?.Data is global::Tl.Generated.Tl_Unity_Visible_TlData data && !data.TargetOnly);
+                    foreach (var renderer in GetComponentsInChildren<Renderer>(actor))
+                    {
+                        DependsOn(renderer);
+                        if (!renderer.enabled || renderer.forceRenderingOff || !children && renderer.gameObject != actor) continue;
+                        var mesh = GetEntity(renderer.gameObject, TransformUsageFlags.Renderable);
+                        if (!sources.IsCreated) sources = AddBuffer<TlVisibilitySource>(owner);
+                        sources.Add(new TlVisibilitySource { Actor = target, Mesh = mesh, Slot = slot, Child = actor != renderer.gameObject });
+                    }
+                }
+            }
+        }
+#endif
 
         bool BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external, bool routed)
         {

@@ -24,6 +24,7 @@ namespace Tl.Unity.Editor
     {
         sealed class Session : IDisposable
         {
+            public TlVisibility Visibility;
             public World Baked;
             public BlobAssetStore Blobs;
             public long Version;
@@ -37,6 +38,7 @@ namespace Tl.Unity.Editor
 
             public void Dispose()
             {
+                Visibility?.Restore();
                 if (Baked != null && Baked.IsCreated)
                     Baked.Dispose();
                 if (Blobs.IsCreated)
@@ -138,6 +140,7 @@ namespace Tl.Unity.Editor
             if (!rebaked && tick == session.LastTick)
                 return;
             session.LastTick = tick;
+            session.Visibility?.Sample((int)tick);
             var result = Simulate(session, tick, director, true);
             if (result.Ran && session.DrivesOwner)
                 Write(director.transform, result);
@@ -322,6 +325,7 @@ namespace Tl.Unity.Editor
             var fresh = new Session { Version = version, Position = position, Rotation = rotation, Scale = scale, PlayableHandsOver = settings != null && settings.End == TlEnd.Next && settings.Next != null };
             try
             {
+                fresh.Visibility = TlVisibility.Preview(director, TlProjectSettings.instance.TicksPerSecond);
                 fresh.Blobs = new BlobAssetStore(128);
                 fresh.Baked = new World("Tl Preview Bake", WorldFlags.Editor);
                 var timelines = TlDirectorTimelines.Closure(TlDirectorTimelines.Roots(director, director.GetComponent<TlAlsoPlays>())).ToList();

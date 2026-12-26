@@ -1,0 +1,18 @@
+{
+  "name": "Tl.Unity.Visibility",
+  "rootNamespace": "Tl.Unity.Visibility",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Unity.Entities",
+    "Unity.Entities.Hybrid",
+    "Unity.Entities.Graphics",
+    "Unity.Collections",
+    "Unity.Burst"
+  ],
+  "defineConstraints": ["TL_GRAPHICS"],
+  "versionDefines": [
+    { "name": "com.unity.entities.graphics", "expression": "", "define": "TL_GRAPHICS" }
+  ]
+}
