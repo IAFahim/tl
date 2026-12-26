@@ -132,6 +132,62 @@ public sealed unsafe class TurnTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(63)]
+    [InlineData(64)]
+    [InlineData(Rows - 1)]
+    public void AViewCanWakeAPausedRowAfterRestoringAnImage(int target)
+    {
+        using var game = new Game(Arm.Packed);
+        using var image = new PlaybackImage();
+        for (var row = 0; row < Rows; row++) game.Players.Start(row, 1);
+        game.Step(true);
+        game.Step(true);
+        game.Players.Pause(target, 1);
+        game.Step(true);
+        game.Step(true);
+        game.Players.Save(image);
+        game.Players.Reset(target);
+        game.Step(true);
+        Assert.Equal(0, game.Players.SlotCountOf(target));
+        game.Players.Restore(image);
+        var slot = game.Players.View.RunOf(target);
+        Assert.True((slot->Flags & PlaybackFlags.Paused) != 0);
+        var before = slot->Tick;
+        slot->Flags &= ~PlaybackFlags.Paused;
+        game.Step(true);
+        Assert.Equal(before + 1, game.Players.TickOf(target, 1));
+    }
+
+    [Theory]
+    [InlineData(Arm.Packed)]
+    [InlineData(Arm.Plain)]
+    [InlineData(Arm.Bare)]
+    public void ClearingPausedThroughViewMatchesResume(Arm arm)
+    {
+        using var edited = new Game(arm);
+        using var resumed = new Game(arm);
+        foreach (var game in new[] { edited, resumed })
+        {
+            game.Players.Start(0, 1);
+            game.Step(true);
+            game.Step(true);
+            game.Players.Pause(0, 1);
+            game.Step(true);
+            game.Step(true);
+        }
+        edited.Players.View.RunOf(0)->Flags &= ~PlaybackFlags.Paused;
+        resumed.Players.Resume(0, 1);
+        for (var i = 0; i < 10; i++)
+        {
+            edited.Step(true);
+            resumed.Step(true);
+            Assert.Equal(resumed.Players.View.RunOf(0)->Tick, edited.Players.View.RunOf(0)->Tick);
+            Assert.Equal(resumed[0], edited[0]);
+        }
+    }
+
+    [Theory]
     [InlineData(Arm.Packed, 1)]
     [InlineData(Arm.Packed, 2)]
     [InlineData(Arm.Packed, 3)]
