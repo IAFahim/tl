@@ -135,7 +135,7 @@ namespace Tl.Unity.Editor
                     if (track.mutedInHierarchy) continue;
                     var actor = TlTrackRoute.Target(director, track, true);
                     hasUnresolvedTarget |= actor == null;
-                    var problem = TlTargetTrackEditor.Problem(director, track, actor, out _);
+                    var problem = TlTargetTrackEditor.Problem(director, track, actor, true, out _);
                     if (problem != null)
                         Debug.LogWarning("Tl: " + problem, director);
                     if (actor != null)

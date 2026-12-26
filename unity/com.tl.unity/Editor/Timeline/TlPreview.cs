@@ -31,6 +31,7 @@ namespace Tl.Unity.Editor
             public Quaternion Rotation;
             public Vector3 Scale;
             public readonly Dictionary<GameObject, Result> Actors = new Dictionary<GameObject, Result>();
+            public readonly List<PreviewActor> PreviewActors = new List<PreviewActor>();
             public bool DrivesOwner;
             public uint LastTick = uint.MaxValue;
             public bool PlayableHandsOver;
@@ -58,6 +59,22 @@ namespace Tl.Unity.Editor
         public delegate void TickReader(EntityManager entities, Entity director, uint tick);
 
         public delegate IDisposable ParamsPreview(World world, Entity entity, PlayableDirector director);
+
+        internal readonly struct PreviewActor
+        {
+            public readonly GameObject Actor;
+            public readonly Entity Entity;
+
+            public PreviewActor(GameObject actor, Entity entity)
+            {
+                Actor = actor;
+                Entity = entity;
+            }
+        }
+
+        internal delegate void PreviewedActorsTick(EntityManager entities, PlayableDirector director, long sessionVersion, IReadOnlyList<PreviewActor> actors);
+
+        internal static event PreviewedActorsTick PreviewedActors;
 
         public delegate void PreviewedTick(EntityManager entities, Entity director, PlayableDirector directorObject);
 
@@ -97,6 +114,7 @@ namespace Tl.Unity.Editor
         static readonly HashSet<PlayableDirector> s_Disconnected = new HashSet<PlayableDirector>();
         static readonly Dictionary<PlayableDirector, Session> s_Sessions = new Dictionary<PlayableDirector, Session>();
         static List<Type> s_Systems;
+        static long s_HierarchyVersion;
 
         static TlPreview()
         {
@@ -107,7 +125,11 @@ namespace Tl.Unity.Editor
             AssemblyReloadEvents.beforeAssemblyReload += Release;
             EditorApplication.playModeStateChanged += OnPlayMode;
             EditorApplication.update += ForgetStopped;
+            EditorApplication.hierarchyChanged += OnHierarchyChanged;
+            Undo.undoRedoPerformed += OnHierarchyChanged;
         }
+
+        static void OnHierarchyChanged() => s_HierarchyVersion++;
 
         static void OnPlayMode(PlayModeStateChange change) => Clear();
 
@@ -119,6 +141,8 @@ namespace Tl.Unity.Editor
             AssemblyReloadEvents.beforeAssemblyReload -= Release;
             EditorApplication.playModeStateChanged -= OnPlayMode;
             EditorApplication.update -= ForgetStopped;
+            EditorApplication.hierarchyChanged -= OnHierarchyChanged;
+            Undo.undoRedoPerformed -= OnHierarchyChanged;
         }
 
         public static int TickOf(PlayableDirector director) => (int)TlTimelinePacker.Ticks(director.time, TlProjectSettings.instance.TicksPerSecond);
@@ -347,6 +371,8 @@ namespace Tl.Unity.Editor
             catch (Exception error)
             {
                 fresh.Dispose();
+                if (rest != null)
+                    PreviewEnded?.Invoke(director);
                 Debug.LogWarning("Tl could not preview " + director.name + ": " + (error.InnerException ?? error).Message, director);
                 return null;
             }
@@ -355,9 +381,21 @@ namespace Tl.Unity.Editor
             return fresh;
         }
 
+        static long MixTopology(long version, GameObject actor)
+        {
+            var transform = actor.transform;
+            var parent = transform.parent;
+            version = version * 31 + transform.childCount;
+            version = version * 31 + transform.hierarchyCount;
+            version = version * 31 + (parent == null ? 0 : parent.GetHashCode());
+            return version;
+        }
+
         static long VersionOf(PlayableDirector director)
         {
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
+            version = version * 31 + s_HierarchyVersion;
+            version = MixTopology(version, director.gameObject);
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)
                 version += EditorUtility.GetDirtyCount(also);
@@ -374,6 +412,8 @@ namespace Tl.Unity.Editor
                     version = version * 31 + EditorUtility.GetDirtyCount(track) + (track.mutedInHierarchy ? 1 : 0);
                     var actor = TlTrack.TargetOf(director, (TlTrack)track);
                     version = version * 31 + (actor == null ? 0 : actor.GetHashCode());
+                    if (actor != null)
+                        version = MixTopology(version, actor);
                     foreach (var clip in track.GetClips())
                         version = version * 31 + EditorUtility.GetDirtyCount(clip.asset) + Mathf.RoundToInt((float)(clip.start * 1000.0)) * 7 + Mathf.RoundToInt((float)(clip.duration * 1000.0));
                 }
@@ -431,10 +471,19 @@ namespace Tl.Unity.Editor
             var entities = world.EntityManager;
             using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadWrite<LocalTransform>(), ComponentType.ReadOnly<Playback>());
             if (query.IsEmpty)
+            {
+                if (showOnObject)
+                    PreviewEnded?.Invoke(director);
                 return default;
+            }
             using var players = query.ToEntityArray(Allocator.Temp);
             var entity = PlayerOf(entities, players, director.gameObject);
-            if (entity == Entity.Null) return default;
+            if (entity == Entity.Null)
+            {
+                if (showOnObject)
+                    PreviewEnded?.Invoke(director);
+                return default;
+            }
             StartActors(entities, players, session);
             StartFromRest(entities, entity, session);
             var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
@@ -494,6 +543,8 @@ namespace Tl.Unity.Editor
             result.LocalScale = handedOver ? heldScale : LocalScaleOf(entities, entity);
             if (showOnObject)
             {
+                session.PreviewActors.Clear();
+                session.PreviewActors.Add(new PreviewActor(director.gameObject, entity));
                 foreach (var actor in session.Actors.Keys)
                 {
                     if (actor == null || !actor.activeInHierarchy) continue;
@@ -501,8 +552,10 @@ namespace Tl.Unity.Editor
                     if (player == Entity.Null) continue;
                     var local = entities.GetComponentData<LocalTransform>(player);
                     Write(actor.transform, new Result { Ran = true, Tick = result.Tick, Position = local.Position, Rotation = local.Rotation, Scale = local.Scale, LocalScale = LocalScaleOf(entities, player) });
+                    session.PreviewActors.Add(new PreviewActor(actor, player));
                 }
                 Previewed?.Invoke(entities, entity, director);
+                PreviewedActors?.Invoke(entities, director, session.Version, session.PreviewActors);
             }
             return result;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -17,6 +18,7 @@ using Unity.Mathematics;
 using Unity.Rendering;
 #endif
 using Unity.Transforms;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
@@ -546,7 +548,796 @@ namespace TlPacks.Tests
             Assert.AreEqual(1, children.Length, "the capsule under the hero is tinted with it");
             Assert.IsTrue(entities.HasComponent<URPMaterialPropertyBaseColor>(children[0].Renderer));
         }
+
+        [Test]
+        public void SeparateActorAndPrefabInstanceBakeAndTintChildRenderersAtRuntimeWithoutLeakingToDirector()
+        {
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlTintSep" + Guid.NewGuid().ToString("N")));
+            GameObject actor = null;
+            GameObject prefabSource = null;
+            GameObject prefabInstance = null;
+            try
+            {
+                _timeline = MakeTintTimeline("SeparateTint",
+                    ("ActorTint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(0f, 1f, 0f, 1f)),
+                    ("PrefabTint", 0.0, 1.0, new Rgba(0f, 0f, 1f, 1f), new Rgba(1f, 1f, 0f, 1f)));
+                var tracks = _timeline.GetOutputTracks().OfType<TlTrack>().ToArray();
+                _made = MakeMeshRoot("Stage");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                director.playOnAwake = true;
+                actor = new GameObject("Actor");
+                MakeMeshChild(actor.transform, "Body");
+                MakeMeshChild(actor.transform, "Head");
+                var arm = new GameObject("Arm");
+                arm.transform.SetParent(actor.transform, false);
+                MakeMeshChild(arm.transform, "Hand");
+                prefabSource = new GameObject("PropPrefab");
+                MakeMeshChild(prefabSource.transform, "Hull");
+                MakeMeshChild(prefabSource.transform, "Turret");
+                var prefabPath = folder + "/Prop.prefab";
+                PrefabUtility.SaveAsPrefabAsset(prefabSource, prefabPath);
+                AssetDatabase.ImportAsset(prefabPath, ImportAssetOptions.ForceSynchronousImport);
+                UnityEngine.Object.DestroyImmediate(prefabSource);
+                prefabSource = null;
+                prefabInstance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath));
+                director.SetGenericBinding(tracks[0], actor);
+                director.SetGenericBinding(tracks[1], prefabInstance);
+
+                using var baked = new Baked(_made, actor, prefabInstance);
+                var bakedEntities = baked.World.EntityManager;
+                var stageEntity = EntityNamed(bakedEntities, "Stage");
+                var actorEntity = EntityNamed(bakedEntities, "Actor");
+                var propEntity = EntityNamed(bakedEntities, prefabInstance.name);
+                var bodyEntity = EntityNamed(bakedEntities, "Body");
+                var headEntity = EntityNamed(bakedEntities, "Head");
+                var handEntity = EntityNamed(bakedEntities, "Hand");
+                var hullEntity = EntityNamed(bakedEntities, "Hull");
+                var turretEntity = EntityNamed(bakedEntities, "Turret");
+                Assert.IsFalse(bakedEntities.HasComponent<Tint>(stageEntity));
+                Assert.IsFalse(bakedEntities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(stageEntity));
+                Assert.IsFalse(bakedEntities.HasComponent<URPMaterialPropertyBaseColor>(stageEntity));
+                CollectionAssert.AreEquivalent(new[] { bodyEntity, headEntity, handEntity }, ChildRendererEntities(bakedEntities, actorEntity));
+                CollectionAssert.AreEquivalent(new[] { hullEntity, turretEntity }, ChildRendererEntities(bakedEntities, propEntity));
+                foreach (var mesh in new[] { bodyEntity, headEntity, handEntity, hullEntity, turretEntity })
+                    Assert.IsTrue(bakedEntities.HasComponent<URPMaterialPropertyBaseColor>(mesh));
+
+                using var world = new World("TlSeparateTintRuntime");
+                TlPreview.InstallSystems(world);
+                var entities = world.EntityManager;
+                using (var all = bakedEntities.UniversalQuery.ToEntityArray(Allocator.Temp))
+                    TimelineTicks.CopyEntitiesFrom(entities, bakedEntities, all);
+                var liveActor = EntityNamed(entities, "Actor");
+                var liveProp = EntityNamed(entities, prefabInstance.name);
+                var liveBody = EntityNamed(entities, "Body");
+                var liveHead = EntityNamed(entities, "Head");
+                var liveHand = EntityNamed(entities, "Hand");
+                var liveHull = EntityNamed(entities, "Hull");
+                var liveTurret = EntityNamed(entities, "Turret");
+                var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
+                var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
+                for (var frame = 0; frame < 30; frame++)
+                {
+                    world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60f));
+                    init.Update();
+                    group.Update();
+                    entities.CompleteAllTrackedJobs();
+                }
+                var actorColor = entities.GetComponentData<Tint>(liveActor).Color;
+                var propColor = entities.GetComponentData<Tint>(liveProp).Color;
+                AssertNear(new float4(actorColor.R, actorColor.G, actorColor.B, actorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveBody).Value);
+                AssertNear(new float4(actorColor.R, actorColor.G, actorColor.B, actorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHead).Value);
+                AssertNear(new float4(actorColor.R, actorColor.G, actorColor.B, actorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHand).Value);
+                AssertNear(new float4(propColor.R, propColor.G, propColor.B, propColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value);
+                AssertNear(new float4(propColor.R, propColor.G, propColor.B, propColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveTurret).Value);
+
+                var presentation = world.GetExistingSystem<TlPacks.Motion.MotionPresentationSystem>();
+                presentation.Update(world.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                var beforeBytes = GC.GetAllocatedBytesForCurrentThread();
+                presentation.Update(world.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - beforeBytes);
+
+                var frozenHull = entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value;
+                entities.DestroyEntity(liveBody);
+                entities.AddComponent<Disabled>(liveProp);
+                for (var frame = 30; frame < 45; frame++)
+                {
+                    world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60f));
+                    init.Update();
+                    group.Update();
+                    entities.CompleteAllTrackedJobs();
+                }
+                var updatedActorColor = entities.GetComponentData<Tint>(liveActor).Color;
+                AssertNear(new float4(updatedActorColor.R, updatedActorColor.G, updatedActorColor.B, updatedActorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHead).Value);
+                AssertNear(new float4(updatedActorColor.R, updatedActorColor.G, updatedActorColor.B, updatedActorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHand).Value);
+                AssertNear(frozenHull, entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value);
+            }
+            finally
+            {
+                if (actor != null) UnityEngine.Object.DestroyImmediate(actor);
+                if (prefabSource != null) UnityEngine.Object.DestroyImmediate(prefabSource);
+                if (prefabInstance != null) UnityEngine.Object.DestroyImmediate(prefabInstance);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void DirectorInsideBoundActorAndNestedBoundActorsKeepDisjointTintOwnershipInEcs()
+        {
+            var hero = new GameObject("Hero");
+            TimelineAsset heroTimeline = null;
+            TimelineAsset stageTimeline = null;
+            TimelineAsset externalTimeline = null;
+            GameObject stage = null;
+            try
+            {
+                heroTimeline = MakeTintTimeline("HeroTint", ("Hero", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var heroTrack = heroTimeline.GetOutputTracks().OfType<TlTrack>().Single();
+                MakeMeshChild(hero.transform, "Body");
+                MakeMeshChild(hero.transform, "Head");
+                var actionDirectorGo = MakeMeshChild(hero.transform, "ActionDirector");
+                var actionDirector = actionDirectorGo.AddComponent<PlayableDirector>();
+                actionDirector.playableAsset = heroTimeline;
+                actionDirector.SetGenericBinding(heroTrack, hero);
+                using (var bakedHero = new Baked(hero))
+                {
+                    var entities = bakedHero.World.EntityManager;
+                    var heroEntity = EntityNamed(entities, "Hero");
+                    var bodyEntity = EntityNamed(entities, "Body");
+                    var headEntity = EntityNamed(entities, "Head");
+                    var dirEntity = EntityNamed(entities, "ActionDirector");
+                    CollectionAssert.AreEquivalent(new[] { bodyEntity, headEntity }, ChildRendererEntities(entities, heroEntity));
+                    Assert.IsFalse(entities.HasComponent<Tint>(dirEntity));
+                    Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(dirEntity));
+                }
+
+                stageTimeline = MakeTintTimeline("StageTint",
+                    ("Stage", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)),
+                    ("Child", 0.0, 1.0, new Rgba(0f, 0f, 1f, 1f), new Rgba(0f, 0f, 1f, 1f)));
+                var stageTracks = stageTimeline.GetOutputTracks().OfType<TlTrack>().ToArray();
+                externalTimeline = MakeTintTimeline("ExternalTint", ("External", 0.0, 1.0, new Rgba(0f, 1f, 0f, 1f), new Rgba(0f, 1f, 0f, 1f)));
+                var externalTrack = externalTimeline.GetOutputTracks().OfType<TlTrack>().Single();
+                stage = MakeMeshRoot("Stage");
+                var stageDirector = stage.AddComponent<PlayableDirector>();
+                stageDirector.playableAsset = stageTimeline;
+                stageDirector.playOnAwake = true;
+                var stageChildMesh = MakeMeshChild(stage.transform, "StageMesh");
+                var childActor = new GameObject("ChildActor");
+                childActor.transform.SetParent(stage.transform, false);
+                var childMesh = MakeMeshChild(childActor.transform, "ChildMesh");
+                var externalActor = new GameObject("ExternalActor");
+                externalActor.transform.SetParent(stage.transform, false);
+                var externalMesh = MakeMeshChild(externalActor.transform, "ExtMesh");
+                var director2Go = new GameObject("Director2");
+                var director2 = director2Go.AddComponent<PlayableDirector>();
+                director2.playableAsset = externalTimeline;
+                director2.playOnAwake = true;
+                stageDirector.SetGenericBinding(stageTracks[1], childActor);
+                director2.SetGenericBinding(externalTrack, externalActor);
+                try
+                {
+                    using var baked = new Baked(stage, director2Go);
+                    var entities = baked.World.EntityManager;
+                    var stageEntity = EntityNamed(entities, "Stage");
+                    var stageChildEntity = EntityNamed(entities, stageChildMesh.name);
+                    var childActorEntity = EntityNamed(entities, childActor.name);
+                    var childMeshEntity = EntityNamed(entities, childMesh.name);
+                    var externalActorEntity = EntityNamed(entities, externalActor.name);
+                    var externalMeshEntity = EntityNamed(entities, externalMesh.name);
+                    CollectionAssert.AreEquivalent(new[] { stageChildEntity }, ChildRendererEntities(entities, stageEntity));
+                    CollectionAssert.AreEquivalent(new[] { childMeshEntity }, ChildRendererEntities(entities, childActorEntity));
+                    CollectionAssert.AreEquivalent(new[] { externalMeshEntity }, ChildRendererEntities(entities, externalActorEntity));
+                    using var world = new World("TlDisjointTintRuntime");
+                    TlPreview.InstallSystems(world);
+                    var live = world.EntityManager;
+                    using (var all = entities.UniversalQuery.ToEntityArray(Allocator.Temp))
+                        TimelineTicks.CopyEntitiesFrom(live, entities, all);
+                    var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
+                    var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
+                    for (var frame = 0; frame < 5; frame++)
+                    {
+                        world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60f));
+                        init.Update();
+                        group.Update();
+                        live.CompleteAllTrackedJobs();
+                    }
+                    AssertNear(new float4(1f, 0f, 0f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(EntityNamed(live, stageChildMesh.name)).Value);
+                    AssertNear(new float4(0f, 0f, 1f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(EntityNamed(live, childMesh.name)).Value);
+                    AssertNear(new float4(0f, 1f, 0f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(EntityNamed(live, externalMesh.name)).Value);
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(director2Go);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(hero);
+                if (stage != null) UnityEngine.Object.DestroyImmediate(stage);
+                if (heroTimeline != null) UnityEngine.Object.DestroyImmediate(heroTimeline);
+                if (stageTimeline != null) UnityEngine.Object.DestroyImmediate(stageTimeline);
+                if (externalTimeline != null) UnityEngine.Object.DestroyImmediate(externalTimeline);
+            }
+        }
+
+        [Test]
+        public void IncrementalTintRebindAndRemovalCleansUpOnlyMotionAddedComponents()
+        {
+            GameObject actorA = null;
+            GameObject actorB = null;
+            try
+            {
+                _timeline = MakeTintTimeline("RebindTint", ("Tint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var track = _timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                _made = new GameObject("Owner");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                actorA = new GameObject("ActorA");
+                var meshA1 = MakeMeshChild(actorA.transform, "MeshA1");
+                var meshA2 = MakeMeshChild(actorA.transform, "MeshA2");
+                var authored = meshA2.AddComponent<URPMaterialPropertyBaseColorAuthoring>();
+                authored.color = Color.green;
+                var authoredLinear = new float4(Color.green.linear.r, Color.green.linear.g, Color.green.linear.b, Color.green.linear.a);
+                actorB = new GameObject("ActorB");
+                var meshB1 = MakeMeshChild(actorB.transform, "MeshB1");
+                director.SetGenericBinding(track, actorA);
+
+                using var baked = new Baked(_made, actorA, actorB);
+                var world = baked.World;
+                var entities = world.EntityManager;
+                var owner = EntityNamed(entities, "Owner");
+                var entityA = EntityNamed(entities, "ActorA");
+                var entityA1 = EntityNamed(entities, meshA1.name);
+                var entityA2 = EntityNamed(entities, meshA2.name);
+                var entityB = EntityNamed(entities, "ActorB");
+                var entityB1 = EntityNamed(entities, meshB1.name);
+                var source = baked.Single<TlBoundSlot>();
+                CollectionAssert.AreEquivalent(new[] { entityA1, entityA2 }, ChildRendererEntities(entities, entityA));
+                Assert.IsTrue(entities.HasComponent<TlPacks.Motion.Editor.MotionTintBaseColorAdded>(entityA1));
+                Assert.IsFalse(entities.HasComponent<TlPacks.Motion.Editor.MotionTintBaseColorAdded>(entityA2));
+                AssertNear(authoredLinear, entities.GetComponentData<URPMaterialPropertyBaseColor>(entityA2).Value);
+
+                var motionCleanup = world.CreateSystem<TlPacks.Motion.Editor.MotionTintCleanupSystem>();
+                var boundCleanup = world.CreateSystem<TlBoundCleanupSystem>();
+                var bind = world.CreateSystem<TlBoundPlayerBakingSystem>();
+                var motionBake = world.CreateSystem<TlPacks.Motion.Editor.MotionBakingSystem>();
+
+                motionCleanup.Update(world.Unmanaged);
+                boundCleanup.Update(world.Unmanaged);
+                Assert.IsFalse(entities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(entityA));
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(entityA));
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(entityA1));
+                Assert.IsTrue(entities.HasComponent<URPMaterialPropertyBaseColor>(entityA2));
+                AssertNear(authoredLinear, entities.GetComponentData<URPMaterialPropertyBaseColor>(entityA2).Value);
+
+                entities.SetComponentData(source, new TlBoundPlayer { Target = entityB, Owner = owner });
+                var boundActors = entities.GetBuffer<TlBoundActor>(owner);
+                boundActors[0] = new TlBoundActor { Target = entityB };
+                var bound = entities.GetBuffer<TlPacks.Motion.Editor.BoundRendererToTint>(owner);
+                bound.Clear();
+                bound.Add(new TlPacks.Motion.Editor.BoundRendererToTint { Actor = entityB, Renderer = entityB1, Depth = 1 });
+                bind.Update(world.Unmanaged);
+                motionBake.Update(world.Unmanaged);
+                Assert.IsFalse(entities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(entityA));
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(entityA1));
+                AssertNear(authoredLinear, entities.GetComponentData<URPMaterialPropertyBaseColor>(entityA2).Value);
+                CollectionAssert.AreEquivalent(new[] { entityB1 }, ChildRendererEntities(entities, entityB));
+                Assert.IsTrue(entities.HasComponent<URPMaterialPropertyBaseColor>(entityB1));
+                Assert.IsTrue(entities.HasComponent<TlPacks.Motion.Editor.MotionTintBaseColorAdded>(entityB1));
+
+                motionCleanup.Update(world.Unmanaged);
+                boundCleanup.Update(world.Unmanaged);
+                entities.DestroyEntity(source);
+                entities.RemoveComponent<TlPacks.Motion.Editor.BoundRendererToTint>(owner);
+                bind.Update(world.Unmanaged);
+                motionBake.Update(world.Unmanaged);
+                Assert.IsFalse(entities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(entityB));
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(entityB));
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(entityB1));
+                AssertNear(authoredLinear, entities.GetComponentData<URPMaterialPropertyBaseColor>(entityA2).Value);
+            }
+            finally
+            {
+                if (actorA != null) UnityEngine.Object.DestroyImmediate(actorA);
+                if (actorB != null) UnityEngine.Object.DestroyImmediate(actorB);
+            }
+        }
+
+        [Test]
+        public void PrefabAssetWithBoundTintActorRemapsChildRenderersPerInstantiatedCopy()
+        {
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlTintPrefab" + Guid.NewGuid().ToString("N")));
+            GameObject source = null;
+            GameObject first = null;
+            GameObject second = null;
+            try
+            {
+                var timeline = MakeTintTimeline("PrefabTint", ("Tint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                AssetDatabase.CreateAsset(timeline, folder + "/Tint.playable");
+                var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                source = new GameObject("Owner");
+                var actor = new GameObject("Actor");
+                actor.transform.SetParent(source.transform, false);
+                MakeMeshChild(actor.transform, "BodyMesh");
+                var director = source.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                director.playableAsset = timeline;
+                director.SetGenericBinding(track, actor);
+                EditorUtility.SetDirty(track);
+                EditorUtility.SetDirty(track.GetClips().Single().asset);
+                EditorUtility.SetDirty(timeline);
+                AssetDatabase.SaveAssets();
+                var path = folder + "/Owner.prefab";
+                PrefabUtility.SaveAsPrefabAsset(source, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                first = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                second = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                using var baked = new Baked(first, second);
+                var entities = baked.World.EntityManager;
+                using var actorQuery = entities.CreateEntityQuery(ComponentType.ReadOnly<Tint>());
+                using var actors = actorQuery.ToEntityArray(Allocator.Temp);
+                Assert.AreEqual(2, actors.Length);
+                var firstChildren = ChildRendererEntities(entities, actors[0]);
+                var secondChildren = ChildRendererEntities(entities, actors[1]);
+                Assert.AreEqual(1, firstChildren.Length);
+                Assert.AreEqual(1, secondChildren.Length);
+                Assert.AreNotEqual(firstChildren[0], secondChildren[0]);
+                Assert.AreEqual(actors[0], entities.GetComponentData<Parent>(firstChildren[0]).Value);
+                Assert.AreEqual(actors[1], entities.GetComponentData<Parent>(secondChildren[0]).Value);
+            }
+            finally
+            {
+                if (first != null) UnityEngine.Object.DestroyImmediate(first);
+                if (second != null) UnityEngine.Object.DestroyImmediate(second);
+                if (source != null) UnityEngine.Object.DestroyImmediate(source);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
 #endif
+
+        [Test]
+        public void ScrubbingTintOnSeparateActorTintsChildMeshesAndPrefabInstanceWithoutLeakingToDirector()
+        {
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlTintScrub" + Guid.NewGuid().ToString("N")));
+            GameObject actor = null;
+            GameObject prefabSource = null;
+            GameObject prefabInstance = null;
+            Material sharedActorMaterial = null;
+            Material sharedPropMaterial = null;
+            try
+            {
+                _timeline = MakeTintTimeline("ScrubTint",
+                    ("ActorTint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)),
+                    ("PropTint", 0.0, 1.0, new Rgba(0f, 0f, 1f, 1f), new Rgba(0f, 0f, 1f, 1f)));
+                var tracks = _timeline.GetOutputTracks().OfType<TlTrack>().ToArray();
+                _made = MakeMeshRoot("Stage");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                director.playOnAwake = true;
+                var stageRenderer = _made.GetComponent<Renderer>();
+                var templateMaterial = stageRenderer.sharedMaterial;
+                sharedActorMaterial = new Material(templateMaterial) { name = "SharedActorMat", color = Color.white };
+                sharedPropMaterial = new Material(templateMaterial) { name = "SharedPropMat", color = Color.white };
+                if (sharedActorMaterial.HasProperty("_BaseColor"))
+                    sharedActorMaterial.SetColor("_BaseColor", Color.white);
+                if (sharedPropMaterial.HasProperty("_BaseColor"))
+                    sharedPropMaterial.SetColor("_BaseColor", Color.white);
+                AssetDatabase.CreateAsset(sharedPropMaterial, folder + "/SharedPropMat.mat");
+                var stageColorBefore = templateMaterial.color;
+                actor = new GameObject("Actor");
+                var body = MakeMeshChild(actor.transform, "Body", sharedActorMaterial);
+                var head = MakeMeshChild(actor.transform, "Head", sharedActorMaterial);
+                var arm = new GameObject("Arm");
+                arm.transform.SetParent(actor.transform, false);
+                var hand = MakeMeshChild(arm.transform, "Hand", sharedActorMaterial);
+                var existingBlock = new MaterialPropertyBlock();
+                existingBlock.SetColor("_BaseColor", Color.green);
+                var headRenderer = head.GetComponent<Renderer>();
+                headRenderer.SetPropertyBlock(existingBlock);
+
+                prefabSource = new GameObject("PropPrefab");
+                MakeMeshChild(prefabSource.transform, "Hull", sharedPropMaterial);
+                MakeMeshChild(prefabSource.transform, "Turret", sharedPropMaterial);
+                var prefabPath = folder + "/Prop.prefab";
+                PrefabUtility.SaveAsPrefabAsset(prefabSource, prefabPath);
+                AssetDatabase.ImportAsset(prefabPath, ImportAssetOptions.ForceSynchronousImport);
+                UnityEngine.Object.DestroyImmediate(prefabSource);
+                prefabSource = null;
+                prefabInstance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath));
+                var hullRenderer = prefabInstance.transform.Find("Hull").GetComponent<Renderer>();
+                var turretRenderer = prefabInstance.transform.Find("Turret").GetComponent<Renderer>();
+                director.SetGenericBinding(tracks[0], actor);
+                director.SetGenericBinding(tracks[1], prefabInstance);
+
+                AnimationMode.StartAnimationMode();
+                try
+                {
+                    director.time = 0.5;
+                    director.Evaluate();
+                    var bodyRenderer = body.GetComponent<Renderer>();
+                    var handRenderer = hand.GetComponent<Renderer>();
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyRenderer));
+                    AssertColorNear(Color.red, PropertyBlockColor(headRenderer));
+                    AssertColorNear(Color.red, PropertyBlockColor(handRenderer));
+                    AssertColorNear(Color.blue, PropertyBlockColor(hullRenderer));
+                    AssertColorNear(Color.blue, PropertyBlockColor(turretRenderer));
+                    Assert.IsFalse(stageRenderer.HasPropertyBlock());
+                    Assert.AreSame(sharedActorMaterial, bodyRenderer.sharedMaterial);
+                    Assert.AreSame(sharedPropMaterial, hullRenderer.sharedMaterial);
+                    AssertColorNear(Color.white, sharedActorMaterial.color);
+                    AssertColorNear(Color.white, sharedPropMaterial.color);
+                    AssertColorNear(stageColorBefore, stageRenderer.sharedMaterial.color);
+                    var rebuilds = TlPacks.Motion.Editor.MotionTintPreview.CacheRebuildCount;
+                    director.time = 0.6;
+                    director.Evaluate();
+                    director.time = 0.7;
+                    director.Evaluate();
+                    Assert.AreEqual(rebuilds, TlPacks.Motion.Editor.MotionTintPreview.CacheRebuildCount);
+                }
+                finally
+                {
+                    AnimationMode.StopAnimationMode();
+                    TlPreview.Clear();
+                }
+                Assert.IsFalse(body.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(hand.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(hullRenderer.HasPropertyBlock());
+                Assert.IsFalse(turretRenderer.HasPropertyBlock());
+                Assert.IsTrue(headRenderer.HasPropertyBlock());
+                AssertColorNear(Color.green, PropertyBlockColor(headRenderer));
+            }
+            finally
+            {
+                if (actor != null) UnityEngine.Object.DestroyImmediate(actor);
+                if (prefabSource != null) UnityEngine.Object.DestroyImmediate(prefabSource);
+                if (prefabInstance != null) UnityEngine.Object.DestroyImmediate(prefabInstance);
+                if (sharedActorMaterial != null) UnityEngine.Object.DestroyImmediate(sharedActorMaterial);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void ScrubbingTintHandlesDirectorUnderActorAndNestedBoundActorsWithoutLeak()
+        {
+            var hero = new GameObject("Hero");
+            TimelineAsset heroTimeline = null;
+            TimelineAsset stageTimeline = null;
+            GameObject stage = null;
+            try
+            {
+                heroTimeline = MakeTintTimeline("HeroScrub", ("Hero", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var heroTrack = heroTimeline.GetOutputTracks().OfType<TlTrack>().Single();
+                var body = MakeMeshChild(hero.transform, "Body");
+                var head = MakeMeshChild(hero.transform, "Head");
+                var actionDirGo = MakeMeshChild(hero.transform, "ActionDirector");
+                var actionDirector = actionDirGo.AddComponent<PlayableDirector>();
+                actionDirector.playableAsset = heroTimeline;
+                actionDirector.playOnAwake = true;
+                actionDirector.SetGenericBinding(heroTrack, hero);
+
+                stageTimeline = MakeTintTimeline("StageScrub",
+                    ("Stage", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)),
+                    ("Child", 0.0, 1.0, new Rgba(0f, 0f, 1f, 1f), new Rgba(0f, 0f, 1f, 1f)));
+                var stageTracks = stageTimeline.GetOutputTracks().OfType<TlTrack>().ToArray();
+                stage = MakeMeshRoot("Stage");
+                var stageDirector = stage.AddComponent<PlayableDirector>();
+                stageDirector.playableAsset = stageTimeline;
+                stageDirector.playOnAwake = true;
+                var childActor = new GameObject("ChildActor");
+                childActor.transform.SetParent(stage.transform, false);
+                var childBody = MakeMeshChild(childActor.transform, "ChildBody");
+                var childHead = MakeMeshChild(childActor.transform, "ChildHead");
+                stageDirector.SetGenericBinding(stageTracks[1], childActor);
+
+                AnimationMode.StartAnimationMode();
+                try
+                {
+                    actionDirector.time = 0.5;
+                    actionDirector.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(body.GetComponent<Renderer>()));
+                    AssertColorNear(Color.red, PropertyBlockColor(head.GetComponent<Renderer>()));
+                    Assert.IsFalse(actionDirGo.GetComponent<Renderer>().HasPropertyBlock());
+
+                    stageDirector.time = 0.5;
+                    stageDirector.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(stage.GetComponent<Renderer>()));
+                    AssertColorNear(Color.blue, PropertyBlockColor(childBody.GetComponent<Renderer>()));
+                    AssertColorNear(Color.blue, PropertyBlockColor(childHead.GetComponent<Renderer>()));
+                }
+                finally
+                {
+                    AnimationMode.StopAnimationMode();
+                    TlPreview.Clear();
+                }
+                Assert.IsFalse(body.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(head.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(stage.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(childBody.GetComponent<Renderer>().HasPropertyBlock());
+                Assert.IsFalse(childHead.GetComponent<Renderer>().HasPropertyBlock());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(hero);
+                if (stage != null) UnityEngine.Object.DestroyImmediate(stage);
+                if (heroTimeline != null) UnityEngine.Object.DestroyImmediate(heroTimeline);
+                if (stageTimeline != null) UnityEngine.Object.DestroyImmediate(stageTimeline);
+            }
+        }
+
+        [Test]
+        public void ScrubbingTintRestoresOwnershipAcrossRebindUndoDisableDeleteAndBeforeClip()
+        {
+            GameObject actorA = null;
+            GameObject actorB = null;
+            try
+            {
+                _timeline = MakeTintTimeline("LifecycleTint", ("Tint", 0.25, 0.75, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var track = _timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                _made = MakeMeshRoot("Stage");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+                director.playOnAwake = true;
+                var stageRenderer = _made.GetComponent<Renderer>();
+                actorA = new GameObject("ActorA");
+                var bodyA = MakeMeshChild(actorA.transform, "BodyA");
+                var headA = MakeMeshChild(actorA.transform, "HeadA");
+                actorB = new GameObject("ActorB");
+                var bodyB = MakeMeshChild(actorB.transform, "BodyB");
+                var bodyARenderer = bodyA.GetComponent<Renderer>();
+                var headARenderer = headA.GetComponent<Renderer>();
+                var bodyBRenderer = bodyB.GetComponent<Renderer>();
+                director.SetGenericBinding(track, actorA);
+
+                AnimationMode.StartAnimationMode();
+                try
+                {
+                    director.time = 0.5;
+                    director.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyARenderer));
+                    AssertColorNear(Color.red, PropertyBlockColor(headARenderer));
+                    Assert.IsFalse(stageRenderer.HasPropertyBlock());
+
+                    Undo.IncrementCurrentGroup();
+                    Undo.RecordObject(director, "Rebind Tint");
+                    director.SetGenericBinding(track, actorB);
+                    director.RebuildGraph();
+                    director.time = 0.5;
+                    director.Evaluate();
+                    Assert.IsFalse(bodyARenderer.HasPropertyBlock());
+                    Assert.IsFalse(headARenderer.HasPropertyBlock());
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyBRenderer));
+
+                    Undo.PerformUndo();
+                    director.RebuildGraph();
+                    director.time = 0.5;
+                    director.Evaluate();
+                    Assert.IsFalse(bodyBRenderer.HasPropertyBlock());
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyARenderer));
+                    AssertColorNear(Color.red, PropertyBlockColor(headARenderer));
+
+                    headA.SetActive(false);
+                    director.time = 0.55;
+                    director.Evaluate();
+                    Assert.IsFalse(headARenderer.HasPropertyBlock());
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyARenderer));
+
+                    actorA.SetActive(false);
+                    director.time = 0.6;
+                    director.Evaluate();
+                    Assert.IsFalse(bodyARenderer.HasPropertyBlock());
+                    Assert.IsFalse(stageRenderer.HasPropertyBlock());
+
+                    actorA.SetActive(true);
+                    headA.SetActive(true);
+                    director.time = 0.65;
+                    director.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyARenderer));
+                    AssertColorNear(Color.red, PropertyBlockColor(headARenderer));
+
+                    UnityEngine.Object.DestroyImmediate(headA);
+                    headA = null;
+                    director.time = 0.7;
+                    director.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(bodyARenderer));
+
+                    UnityEngine.Object.DestroyImmediate(actorA);
+                    actorA = null;
+                    director.time = 0.75;
+                    director.Evaluate();
+                    Assert.IsFalse(stageRenderer.HasPropertyBlock());
+
+                    director.ClearGenericBinding(track);
+                    director.RebuildGraph();
+                    director.time = 0.5;
+                    director.Evaluate();
+                    AssertColorNear(Color.red, PropertyBlockColor(stageRenderer));
+                    director.time = 0.0;
+                    director.Evaluate();
+                    Assert.IsFalse(stageRenderer.HasPropertyBlock());
+                }
+                finally
+                {
+                    AnimationMode.StopAnimationMode();
+                    TlPreview.Clear();
+                }
+            }
+            finally
+            {
+                if (actorA != null) UnityEngine.Object.DestroyImmediate(actorA);
+                if (actorB != null) UnityEngine.Object.DestroyImmediate(actorB);
+            }
+        }
+
+        [Test]
+        public void TintTrackValidationReportsHelpfulMessagesForUnsupportedTargetsAndMaterials()
+        {
+            var created = new List<GameObject>();
+            Material noBaseColor = null;
+            Material defaultMat = null;
+            try
+            {
+                _timeline = MakeTintTimeline("ValidateTint", ("Tint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var track = _timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                _made = new GameObject("Director");
+                var director = _made.AddComponent<PlayableDirector>();
+                director.playableAsset = _timeline;
+
+                var empty = Tracked("Empty");
+                director.SetGenericBinding(track, empty);
+                var message = TlTargetTrackEditor.Problem(director, track, out var missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("Tint").And.Contain("Empty").And.Contain("Renderer"));
+
+                var nestedOwner = Tracked("NestedOwner");
+                var nestedDir = MakeMeshChild(nestedOwner.transform, "NestedDirector");
+                nestedDir.AddComponent<PlayableDirector>();
+                director.SetGenericBinding(track, nestedOwner);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("no owned Renderer"));
+
+                var ownDirector = MakeMeshRoot("OwnDirector");
+                created.Add(ownDirector);
+                ownDirector.AddComponent<PlayableDirector>();
+                director.SetGenericBinding(track, ownDirector);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("PlayableDirector").And.Contain("OwnDirector"));
+
+                var disabled = MakeMeshRoot("DisabledMesh");
+                created.Add(disabled);
+                disabled.GetComponent<MeshRenderer>().enabled = false;
+                director.SetGenericBinding(track, disabled);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("no active enabled Renderer"));
+
+                var sprite = Tracked("SpriteActor");
+                sprite.AddComponent<SpriteRenderer>();
+                director.SetGenericBinding(track, sprite);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("SpriteRenderer").And.Contain("MeshRenderer"));
+
+                var multi = MakeMeshRoot("MultiMat");
+                created.Add(multi);
+                defaultMat = multi.GetComponent<MeshRenderer>().sharedMaterial;
+                multi.GetComponent<MeshRenderer>().sharedMaterials = new[] { defaultMat, defaultMat };
+                director.SetGenericBinding(track, multi);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+                Assert.That(message, Does.Contain("multi-material").And.Contain("MeshRenderer"));
+
+                var shader = Shader.Find("Unlit/Texture") ?? Shader.Find("Legacy Shaders/Diffuse") ?? Shader.Find("Sprites/Default");
+                Assert.IsNotNull(shader);
+                noBaseColor = new Material(shader) { name = "NoBaseColorMat" };
+                Assert.IsFalse(noBaseColor.HasProperty("_BaseColor"));
+                var wrongMat = MakeMeshRoot("WrongMat");
+                created.Add(wrongMat);
+                wrongMat.GetComponent<MeshRenderer>().sharedMaterial = noBaseColor;
+                director.SetGenericBinding(track, wrongMat);
+                message = TlTargetTrackEditor.Problem(director, track, out missing);
+                Assert.IsNull(missing);
+#if !TL_URP
+                Assert.That(message, Does.Contain("Universal RP"));
+#else
+                var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                if (pipeline == null)
+                    Assert.That(message, Does.Contain("Built-in Render Pipeline"));
+                else if (!pipeline.GetType().Name.Contains("Universal"))
+                    Assert.That(message, Does.Contain("Universal RP"));
+                else
+                    Assert.That(message, Does.Contain("_BaseColor").And.Contain("NoBaseColorMat"));
+#endif
+            }
+            finally
+            {
+                foreach (var go in created)
+                    if (go != null)
+                        UnityEngine.Object.DestroyImmediate(go);
+                if (noBaseColor != null) UnityEngine.Object.DestroyImmediate(noBaseColor);
+            }
+
+            GameObject Tracked(string name)
+            {
+                var go = new GameObject(name);
+                created.Add(go);
+                return go;
+            }
+        }
+
+        static TimelineAsset MakeTintTimeline(string name, params (string trackName, double start, double duration, Rgba from, Rgba to)[] tracks)
+        {
+            var asset = ScriptableObject.CreateInstance<TimelineAsset>();
+            asset.name = name;
+            foreach (var entry in tracks)
+            {
+                var track = asset.CreateTrack<TlTrack>(null, entry.trackName);
+                track.Template = new Tl_Pack_Motion_TintClip_TlData();
+                var clip = track.CreateClip<TlClip>();
+                clip.start = entry.start;
+                clip.duration = entry.duration;
+                var data = (Tl_Pack_Motion_TintClip_TlData)((TlClip)clip.asset).Data;
+                data.From = entry.from;
+                data.To = entry.to;
+                data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
+            }
+            return asset;
+        }
+
+        static GameObject MakeMeshRoot(string name)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
+        }
+
+        static GameObject MakeMeshChild(Transform parent, string name, Material material = null)
+        {
+            var go = MakeMeshRoot(name);
+            go.transform.SetParent(parent, false);
+            if (material != null)
+                go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            return go;
+        }
+
+        static Entity EntityNamed(EntityManager entities, string name)
+        {
+            using var all = entities.UniversalQuery.ToEntityArray(Allocator.Temp);
+            foreach (var entity in all)
+                if (entities.GetName(entity) == name)
+                    return entity;
+            Assert.Fail("Entity not found: " + name);
+            return Entity.Null;
+        }
+
+        static Entity[] ChildRendererEntities(EntityManager entities, Entity actor)
+        {
+            if (!entities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(actor))
+                return Array.Empty<Entity>();
+            var buffer = entities.GetBuffer<TlPacks.Motion.TintedChildRenderer>(actor, true);
+            var result = new Entity[buffer.Length];
+            for (var i = 0; i < buffer.Length; i++)
+                result[i] = buffer[i].Renderer;
+            return result;
+        }
+
+        static Color PropertyBlockColor(Renderer renderer)
+        {
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            return block.GetColor("_BaseColor");
+        }
+
+        static void AssertColorNear(Color expected, Color actual, float tolerance = 0.01f)
+            => Assert.Less(math.distance(new float4(expected.r, expected.g, expected.b, expected.a), new float4(actual.r, actual.g, actual.b, actual.a)), tolerance);
+
+        static void AssertNear(float4 expected, float4 actual, float tolerance = 0.01f)
+            => Assert.Less(math.distance(expected, actual), tolerance);
 
         [Test]
         public void TlStatsKeepsTheDesignersStartingValues()
