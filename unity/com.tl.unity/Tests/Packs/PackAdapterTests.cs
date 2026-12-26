@@ -83,6 +83,19 @@ namespace TlPacks.Tests
         }
 
         [Test]
+        public void NewInventoryActionsGiveOneItemOrTurnOneWoodIntoOnePlank()
+        {
+            _timeline = TlTimelines.CreateAsset();
+            var give = FromMenu<Tl_Pack_Inventory_GiveClip_TlData>("Inventory/Give").ToClip();
+            Assert.AreEqual(1, give.Count);
+            var craft = FromMenu<Tl_Pack_Inventory_CraftClip_TlData>("Inventory/Craft").ToClip();
+            Assert.AreEqual(Tl.Pack.Inventory.Item.Wood, craft.Input);
+            Assert.AreEqual(Tl.Pack.Inventory.Item.Plank, craft.Output);
+            Assert.AreEqual(1, craft.InputCount);
+            Assert.AreEqual(1, craft.OutputCount);
+        }
+
+        [Test]
         public void FreshForcePushesAtTheStartAndFallsToZero()
         {
             _timeline = TlTimelines.CreateAsset();

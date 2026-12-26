@@ -503,7 +503,14 @@ namespace Game
 {
     [TlClip("Stats/Hit")]    public struct HitClip    { public int Amount; }
     [TlClip("Stats/Heal")]   public struct HealClip   { public int Amount; }
-    [TlClip("Stats/Poison")] public struct PoisonClip { public int Amount; public int Every; }
+    [TlClip("Stats/Poison")]
+    public struct PoisonClip
+    {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Damage per hit, starting on the first tick.")]
+        public int Amount;
+        [System.ComponentModel.DefaultValue(30), System.ComponentModel.Description("Ticks between hits. Zero disables damage.")]
+        public int Every;
+    }
 
     public struct HitTrack : ITlTrack<HitClip>
     {
@@ -535,6 +542,8 @@ namespace Game
     public partial struct Health { public int Value; }
 }
 ```
+
+**First values in the Inspector.** Use `System.ComponentModel.DefaultValue` with a matching literal on a public clip field (`30` for an int, `1f` for a float). The Unity generator initializes the field when it creates a new clip. Serialized values, including zero, take precedence on reload. `default(PoisonClip)` in code still contains zeros. A float on a Tl `float3` sets all three axes. On a `TlCurve`, `0f` selects a rising linear curve. Use `System.ComponentModel.Description` or `UnityEngine.Tooltip` for the field's units. At 60 Hz, **Every** 30 means half a second.
 
 Run with health 100; Hit 10 at tick 30; Poison 2 every 10 ticks from tick 60 to 120; Heal 15 at tick 100. Measured:
 
