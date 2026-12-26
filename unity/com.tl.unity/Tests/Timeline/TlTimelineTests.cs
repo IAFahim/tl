@@ -675,6 +675,41 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
+        {
+            var timeline = GlowTimeline("Split", 1f);
+            var first = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var second = timeline.CreateTrack<TlTrack>(null, "Second glow");
+            second.Template = new AutoKinds_GlowClip_TlData();
+            var clip = second.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((AutoKinds_GlowClip_TlData)((TlClip)clip.asset).Data).Amount = 4f;
+            var director = Director("Owner", timeline);
+            var left = new GameObject("Left");
+            var right = new GameObject("Right");
+            _made.Add(left);
+            _made.Add(right);
+            director.SetGenericBinding(first, left);
+            director.SetGenericBinding(second, right);
+            using var baked = new Baked(director.gameObject, left, right);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var one = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var two = entities.GetBuffer<TlBoundActor>(owner)[1].Target;
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            live.Step(10);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            Assert.AreEqual(40f, entities.GetComponentData<AutoKinds.Glow>(two).Value);
+            Assert.IsFalse(entities.HasComponent<AutoKinds.Glow>(owner));
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+            live.Step(2);
+            Assert.AreEqual(0, entities.GetBuffer<Playback>(one).Length);
+            Assert.AreEqual(0, entities.GetBuffer<Playback>(two).Length);
+        }
+
+        [Test]
         public void TimelinesTickedPlayOnAwakeInAlsoPlaysStartWithThePlayableAndTheOthersWaitForCode()
         {
             var director = Director("Sky", GlowTimeline("Sky", 1f));
@@ -1435,6 +1470,7 @@ namespace Tl.Unity.Tracks.Tests
                     world.CreateSystem<TlLibrarySystem>(),
                     world.CreateSystem<TlTimelineRegisterSystem>(),
                     world.CreateSystem<TlPlayOnAwakeSystem>(),
+                    world.CreateSystem<TlBoundRequestSystem>(),
                 };
                 if (control)
                 {

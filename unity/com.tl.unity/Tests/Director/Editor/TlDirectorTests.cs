@@ -44,6 +44,51 @@ namespace DirectorExample
         }
 
         [Test]
+        public void AReopenedPrefabResolvesItsOwnTargetOnEachInstance()
+        {
+            var directory = AssetDatabase.CreateFolder("Assets", "TlTarget" + Guid.NewGuid().ToString("N"));
+            var folder = AssetDatabase.GUIDToAssetPath(directory);
+            var root = new GameObject("Owner");
+            GameObject first = null;
+            GameObject second = null;
+            try
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/Shared.playable");
+                var track = timeline.CreateTrack<TlTrack>(null, "Lift");
+                track.Template = new Tl_Unity_Lift_TlData();
+                track.CreateClip<TlClip>().duration = 1;
+                EditorUtility.SetDirty(track);
+                var target = new GameObject("Target");
+                target.transform.SetParent(root.transform, false);
+                var player = root.AddComponent<PlayableDirector>();
+                player.playOnAwake = false;
+                player.playableAsset = timeline;
+                player.SetGenericBinding(track, target);
+                AssetDatabase.SaveAssets();
+                var path = folder + "/Director.prefab";
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                first = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                second = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                foreach (var instance in new[] { first, second })
+                {
+                    var director = instance.GetComponent<PlayableDirector>();
+                    var saved = ((TimelineAsset)director.playableAsset).GetOutputTracks().OfType<TlTrack>().Single();
+                    Assert.AreSame(instance.transform.GetChild(0).gameObject, TlTrack.TargetOf(director, saved));
+                }
+            }
+            finally
+            {
+                if (first != null) Object.DestroyImmediate(first);
+                if (second != null) Object.DestroyImmediate(second);
+                Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
         public void NativeBindingsSeparateTwoHeightTracksAndRestoreOnRebuildAndStop()
         {
             using var scene = new LiftScene();
