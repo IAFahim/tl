@@ -179,6 +179,9 @@ namespace Tl.Unity.Editor
         public static long Version(PlayableDirector director) => director == null ? 0 : VersionOf(director);
 
         public static bool Record(PlayableDirector director, TickReader readTick)
+            => Record(director, null, readTick);
+
+        public static bool Record(PlayableDirector director, TlTrack track, TickReader readTick)
         {
             if (director == null || readTick == null)
                 return false;
@@ -195,6 +198,10 @@ namespace Tl.Unity.Editor
             if (query.IsEmpty)
                 return false;
             using var players = query.ToEntityArray(Allocator.Temp);
+            var actor = track == null ? director.gameObject : TlTrack.TargetOf(director, track);
+            if (actor == null) return false;
+            var sampled = PlayerOf(entities, players, actor);
+            if (sampled == Entity.Null) return false;
             var entity = PlayerOf(entities, players, director.gameObject);
             if (entity == Entity.Null) return false;
             StartActors(entities, players, session);
@@ -235,7 +242,7 @@ namespace Tl.Unity.Editor
                 {
                     if (!started)
                         continue;
-                    readTick(entities, entity, read ? lastTick + 1 : 0);
+                    readTick(entities, sampled, read ? lastTick + 1 : 0);
                     return true;
                 }
                 started = true;
@@ -245,7 +252,7 @@ namespace Tl.Unity.Editor
                     continue;
                 lastTick = now;
                 read = true;
-                readTick(entities, entity, lastTick);
+                readTick(entities, sampled, lastTick);
             }
             return started;
         }

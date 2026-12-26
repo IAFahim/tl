@@ -94,7 +94,14 @@ namespace Tl.Unity
                     UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
                     continue;
                 }
-                var receivers = output is TlTrack && director.GetGenericBinding(output) != null ? actor.GetComponents<TlBinding>() : bindings;
+                var explicitTarget = output is TlTrack && director.GetGenericBinding(output) != null;
+                var receivers = explicitTarget ? actor.GetComponents<TlBinding>() : bindings;
+                if (explicitTarget && output is TlTrack authored && authored.Template != null && authored.hasClips &&
+                    !Array.Exists(receivers, receiver => receiver != null && receiver.ValueType == authored.Template.ClipType))
+                {
+                    UnityEngine.Debug.LogWarning($"Tl: {output.name} needs a TlBinding<{authored.Template.ClipType.Name}> on {actor.name}. This track is skipped.", director);
+                    continue;
+                }
                 AddMarkers(output, receivers);
                 if (!(output is TlTrack track))
                     continue;

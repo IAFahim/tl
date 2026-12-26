@@ -38,13 +38,45 @@ namespace Tl.Unity
         public void OnUpdate(ref SystemState state)
         {
             if (_owners.IsEmpty) return;
-            var requests = SystemAPI.GetBufferLookup<TimelineRequest>();
-            var sets = SystemAPI.GetBufferLookup<TlTimelineSet>(true);
-            var disabled = SystemAPI.GetComponentLookup<Disabled>(true);
-            foreach (var (actors, originals, owner) in SystemAPI.Query<DynamicBuffer<TlBoundActor>, DynamicBuffer<TlBoundAsset>>().WithEntityAccess())
+            var route = new RouteCommands
             {
+                Entities = state.GetEntityTypeHandle(),
+                Actors = state.GetBufferTypeHandle<TlBoundActor>(true),
+                Originals = state.GetBufferTypeHandle<TlBoundAsset>(true),
+                Commands = state.GetBufferLookup<TimelineRequest>(),
+                Sets = state.GetBufferLookup<TlTimelineSet>(true),
+                DisabledActors = state.GetComponentLookup<Disabled>(true)
+            };
+            state.CompleteDependency();
+            route.Run(_owners);
+        }
+
+        [BurstCompile]
+        struct RouteCommands : IJobChunk
+        {
+            [ReadOnly] public EntityTypeHandle Entities;
+            [ReadOnly] public BufferTypeHandle<TlBoundActor> Actors;
+            [ReadOnly] public BufferTypeHandle<TlBoundAsset> Originals;
+            public BufferLookup<TimelineRequest> Commands;
+            [ReadOnly] public BufferLookup<TlTimelineSet> Sets;
+            [ReadOnly] public ComponentLookup<Disabled> DisabledActors;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+            {
+                var owners = chunk.GetNativeArray(Entities);
+                var actors = chunk.GetBufferAccessorRO(ref Actors);
+                var originals = chunk.GetBufferAccessorRO(ref Originals);
+                for (var row = 0; row < chunk.Count; row++)
+                    Forward(owners[row], actors[row], originals[row]);
+            }
+
+            void Forward(Entity owner, DynamicBuffer<TlBoundActor> actors, DynamicBuffer<TlBoundAsset> originals)
+            {
+                var requests = Commands;
+                var sets = Sets;
+                var disabled = DisabledActors;
                 var commands = requests[owner];
-                if (commands.Length == 0) continue;
+                if (commands.Length == 0) return;
                 var slots = sets[owner];
                 for (var i = 0; i < commands.Length; i++)
                 {
@@ -78,13 +110,13 @@ namespace Tl.Unity
                     }
                 }
             }
-        }
 
-        static bool UsesTimeline(global::Tl.RequestOp op)
-        {
-            return op == global::Tl.RequestOp.Start || op == global::Tl.RequestOp.Stop || op == global::Tl.RequestOp.Pause ||
-                op == global::Tl.RequestOp.Resume || op == global::Tl.RequestOp.Seek || op == global::Tl.RequestOp.Reverse ||
-                op == global::Tl.RequestOp.Speed;
+            static bool UsesTimeline(global::Tl.RequestOp op)
+            {
+                return op == global::Tl.RequestOp.Start || op == global::Tl.RequestOp.Stop || op == global::Tl.RequestOp.Pause ||
+                    op == global::Tl.RequestOp.Resume || op == global::Tl.RequestOp.Seek || op == global::Tl.RequestOp.Reverse ||
+                    op == global::Tl.RequestOp.Speed;
+            }
         }
     }
 #endif
