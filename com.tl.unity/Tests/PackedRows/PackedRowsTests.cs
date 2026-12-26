@@ -582,7 +582,7 @@ namespace PackedRows
                 foreach (var s in Entities.GetBuffer<TimelineEvent<Running>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
                 var slots = stackalloc global::Tl.Playback[64];
                 var count = TimelineTicks.Read(Entities, Rows[e], slots, 64);
-                if (applied) text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(On<HitKindActive>(e)).Append(On<TiredKindActive>(e));
+                text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(applied ? On<HitKindActive>(e) : '-').Append(On<TiredKindActive>(e));
                 text.Append(' ').Append(b.Tired);
                 text.Append(" slots");
                 for (var i = 0; i < count; i++) text.Append(' ').Append(slots[i].Timeline).Append('@').Append(slots[i].Tick).Append(':').Append(slots[i].Flags).Append('x').Append(slots[i].Rate).Append('+').Append(slots[i].Phase);
