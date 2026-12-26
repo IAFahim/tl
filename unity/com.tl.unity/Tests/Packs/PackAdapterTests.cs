@@ -148,6 +148,35 @@ namespace TlPacks.Tests
         }
 
         [Test]
+        public void AScaleAndTintTrackOnAnotherObjectBakesItsScaleAndColor()
+        {
+            _timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            _timeline.name = "Breathe";
+            var scale = _timeline.CreateTrack<TlTrack>(null, "Scale");
+            scale.Template = new Tl_Pack_Motion_ScaleClip_TlData();
+            scale.CreateClip<TlClip>().duration = 1;
+            var tint = _timeline.CreateTrack<TlTrack>(null, "Tint");
+            tint.Template = new Tl_Pack_Motion_TintClip_TlData();
+            tint.CreateClip<TlClip>().duration = 1;
+            _made = new GameObject("Stage");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            var actor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            actor.transform.SetParent(_made.transform);
+            director.SetGenericBinding(scale, actor);
+            director.SetGenericBinding(tint, actor);
+            using var baked = new Baked(_made);
+            var entities = baked.World.EntityManager;
+            var target = entities.GetBuffer<TlBoundActor>(baked.Single<TlBoundActor>())[0].Target;
+            Assert.IsTrue(entities.HasComponent<Pose>(target));
+            Assert.IsTrue(entities.HasComponent<Tint>(target));
+            Assert.AreEqual(float4x4.identity, entities.GetComponentData<PostTransformMatrix>(target).Value);
+#if TL_URP
+            Assert.AreEqual(new float4(1f, 1f, 1f, 1f), entities.GetComponentData<URPMaterialPropertyBaseColor>(target).Value);
+#endif
+        }
+
+        [Test]
         public void ScrubbingAScaleClipPreviewsItsStretch()
         {
             _timeline = ScriptableObject.CreateInstance<TimelineAsset>();
