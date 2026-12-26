@@ -38,7 +38,7 @@ namespace Tl.Unity
         public static int Evaluate(in TlFrame<Visible> frame) => frame.Clip.TargetOnly ? 1 : 3;
     }
 
-    [global::Unity.Entities.TemporaryBakingType]
+    [global::Unity.Entities.BakingType]
     internal struct TlVisibilitySource : global::Unity.Entities.IBufferElementData
     {
         public global::Unity.Entities.Entity Actor;

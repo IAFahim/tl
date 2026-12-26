@@ -5,6 +5,8 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Rendering;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Visibility.Tests")]
+
 namespace Tl.Unity.Visibility
 {
     [InternalBufferCapacity(1)]
@@ -73,6 +75,14 @@ namespace Tl.Unity.Visibility
                 }
             }
 
+            static bool Playing(DynamicBuffer<Playback> slots, ushort id)
+            {
+                for (var i = 0; i < slots.Length; i++)
+                    if (slots[i].Timeline == id && (slots[i].Flags & global::Tl.PlaybackFlags.Stopping) == 0)
+                        return true;
+                return false;
+            }
+
             bool Show(DynamicBuffer<TlVisibilityLink> links)
             {
                 var controlled = false;
@@ -84,7 +94,7 @@ namespace Tl.Unity.Visibility
                         !Sets.TryGetBuffer(actor, out var set) || link.Slot >= set.Length ||
                         !Slots.TryGetBuffer(actor, out var slots)) continue;
                     var id = set[link.Slot].Id;
-                    if (id == 0 || default(TimelineDense).TickOf(slots, id) < 0) continue;
+                    if (id == 0 || !Playing(slots, id)) continue;
                     controlled = true;
                     if ((Actors[actor].Mask & link.Mask) != 0) return true;
                 }

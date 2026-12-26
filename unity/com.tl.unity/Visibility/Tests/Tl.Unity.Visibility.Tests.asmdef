@@ -1,0 +1,21 @@
+{
+  "name": "Tl.Unity.Visibility.Tests",
+  "rootNamespace": "Tl.Unity.Visibility.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Unity.Visibility",
+    "Unity.Entities",
+    "Unity.Entities.Graphics",
+    "Unity.Collections",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS", "TL_GRAPHICS"],
+  "versionDefines": [
+    { "name": "com.unity.entities.graphics", "expression": "", "define": "TL_GRAPHICS" }
+  ]
+}

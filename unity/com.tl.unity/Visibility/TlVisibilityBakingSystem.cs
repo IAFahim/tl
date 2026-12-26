@@ -23,7 +23,8 @@ namespace Tl.Unity.Visibility
         public void OnUpdate(ref SystemState state)
         {
             var manager = state.EntityManager;
-            manager.RemoveComponent<TlVisibilityLink>(previous);
+            if (!previous.IsEmptyIgnoreFilter)
+                manager.RemoveComponent<TlVisibilityLink>(previous);
             using var owners = sources.ToEntityArray(Allocator.Temp);
             foreach (var owner in owners)
             {

@@ -128,6 +128,7 @@ namespace Tl.Unity.Editor
                     var children = track.GetClips().Any(clip => (clip.asset as TlClip)?.Data is global::Tl.Generated.Tl_Unity_Visible_TlData data && !data.TargetOnly);
                     foreach (var renderer in GetComponentsInChildren<Renderer>(actor))
                     {
+                        DependsOn(renderer);
                         if (!renderer.enabled || renderer.forceRenderingOff || !children && renderer.gameObject != actor) continue;
                         var mesh = GetEntity(renderer.gameObject, TransformUsageFlags.Renderable);
                         if (!sources.IsCreated) sources = AddBuffer<TlVisibilitySource>(owner);
