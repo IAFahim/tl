@@ -102,6 +102,29 @@ namespace DirectorExample
         }
 
         [Test]
+        public void FixedLengthWrapStopsBeforeTheCutEvenWhenAClipContinues()
+        {
+            using var scene = new LiftScene();
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 1;
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(59 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(61 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 17 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.At(57);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            graph.Evaluate(1f / 60f);
+            Assert.AreEqual(58, scene.Host.Tick);
+            var before = scene.Bell.Delivered;
+            graph.Evaluate(4f / 60f);
+            Assert.AreEqual(11, scene.Bell.Delivered - before);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.That(scene.Host.Tick, Is.InRange(0, 3));
+        }
+
+        [Test]
         public void LoopDeliversTheLastMarkerBeforeResetting()
         {
             using var scene = new LiftScene();

@@ -80,6 +80,7 @@ namespace Tl.Unity
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings)
         {
             var duration = Math.Max(1, Ticks(timeline.duration));
+            var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
             if (timeline.markerTrack != null)
                 AddMarkers(timeline.markerTrack);
             foreach (var output in timeline.GetOutputTracks())
@@ -93,12 +94,15 @@ namespace Tl.Unity
                 foreach (var clip in track.GetClips().OrderBy(item => item.start))
                 {
                     var start = Ticks(clip.start);
+                    if (fixedLength && start >= duration)
+                        continue;
                     var end = Math.Max(start + 1, Ticks(clip.end));
                     var data = (clip.asset as TlClip)?.Data;
                     if (track.Template == null || data == null || data.ClipType != track.Template.ClipType)
                         throw new InvalidOperationException($"Tl: restore the clip type on {track.name} at tick {start}.");
                     windows.Add(new Window(data, start, end, bindings));
-                    duration = Math.Max(duration, end);
+                    if (!fixedLength)
+                        duration = Math.Max(duration, end);
                 }
                 if (windows.Count != 0)
                 {
@@ -129,6 +133,8 @@ namespace Tl.Unity
                     if (item is TlMarker marker)
                     {
                         var tick = Ticks(marker.time);
+                        if (fixedLength && tick >= duration)
+                            continue;
                         markers.Add(new Window(marker.Data, tick, tick + 1, bindings));
                         duration = Math.Max(duration, tick + 1);
                     }
