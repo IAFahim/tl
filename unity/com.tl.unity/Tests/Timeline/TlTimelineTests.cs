@@ -1024,51 +1024,61 @@ namespace Tl.Unity.Tracks.Tests
             var two = entities.GetBuffer<TlBoundActor>(b, true)[0].Target;
             var live = new LiveWorld(baked.World, false, GlowSystem());
             live.Step(2);
+            AssertGlow(one, 2);
+            AssertGlow(two, 2);
             if (destroyFirst) entities.DestroyEntity(a);
             else entities.AddComponent<Disabled>(a);
-            live.Step(1);
-            AssertStopped(entities, one);
-            AssertGlow(two, 3);
-            Restart(one);
-            live.Step(2);
-            AssertGlow(one, 4);
+            CheckLossAndRestart(one, 2, two, 2);
             if (destroyFirst) entities.AddComponent<Disabled>(b);
             else entities.DestroyEntity(b);
-            live.Step(1);
-            AssertStopped(entities, two);
-            AssertGlow(one, 5);
-            Restart(two);
-            live.Step(2);
-            AssertGlow(one, 7);
-            AssertGlow(two, 7);
+            CheckLossAndRestart(two, 6, one, 4);
             var disabled = destroyFirst ? b : a;
             if (dieWhileDisabled)
             {
                 entities.DestroyEntity(disabled);
                 live.Step(1);
-                AssertGlow(one, 8);
-                AssertGlow(two, 8);
+                AssertGlow(one, 9);
+                AssertGlow(two, 9);
+                live.Step(1);
+                AssertGlow(one, 10);
+                AssertGlow(two, 10);
                 return;
             }
             entities.RemoveComponent<Disabled>(disabled);
             live.Step(1);
-            AssertGlow(one, 8);
-            AssertGlow(two, 8);
+            AssertGlow(one, 9);
+            AssertGlow(two, 9);
             entities.DestroyEntity(disabled);
-            live.Step(1);
-            AssertStopped(entities, destroyFirst ? two : one);
-            AssertGlow(destroyFirst ? one : two, 9);
+            CheckLossAndRestart(destroyFirst ? two : one, 9, destroyFirst ? one : two, 9);
 
-            void Restart(Entity actor)
+            void CheckLossAndRestart(Entity actor, int glow, Entity neighbor, int neighborGlow)
             {
+                live.Step(1);
+                Assert.AreNotEqual(0, (int)(OnlySlot(entities, actor).Flags & global::Tl.PlaybackFlags.Stopping));
+                Assert.AreEqual(glow, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                AssertGlow(neighbor, neighborGlow + 1);
+                live.Step(1);
+                AssertStopped(entities, actor);
+                Assert.AreEqual(glow, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                AssertGlow(neighbor, neighborGlow + 2);
+
                 var id = entities.GetBuffer<TlTimelineSet>(actor, true)[0].Id;
                 entities.GetBuffer<TimelineRequest>(actor).Add(TimelineRequest.Start(0, id));
+                live.Step(1);
+                AssertGlow(actor, glow + 1);
+                AssertGlow(neighbor, neighborGlow + 3);
+                live.Step(1);
+                AssertGlow(actor, glow + 2);
+                AssertGlow(neighbor, neighborGlow + 4);
             }
 
             void AssertGlow(Entity actor, int expected)
             {
                 Assert.AreEqual(expected, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
-                Assert.AreNotEqual(0, OnlySlot(entities, actor).Timeline);
+                var slot = OnlySlot(entities, actor);
+                Assert.AreNotEqual(0, slot.Timeline);
+                Assert.AreEqual(0, (int)(slot.Flags & global::Tl.PlaybackFlags.Stopping));
+                Assert.IsTrue(entities.IsComponentEnabled<TimelinePlaying>(actor));
             }
         }
 
