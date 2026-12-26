@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Xunit;
 
@@ -6,10 +5,16 @@ namespace Tl.Unity.Package.Tests;
 
 public class SyncTests
 {
-    static readonly string Root = Path.GetFullPath(Path.Combine(Here(), "..", ".."));
+    static readonly string Root = FindRoot();
     static readonly string Package = Path.Combine(Root, "unity", "com.tl.unity");
 
-    static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
+    static string FindRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "tl.slnx")))
+                return dir.FullName;
+        throw new DirectoryNotFoundException($"Cannot locate tl.slnx above {AppContext.BaseDirectory}");
+    }
 
     [Theory]
     [InlineData("src/Tl.Core", "Core")]
