@@ -174,6 +174,10 @@ public static class TlJson
 
     static void Array(JsonElement element, string context) { if (element.ValueKind != JsonValueKind.Array) Fail(context + " must be an array."); }
     static void Text(JsonElement element, string context) { if (element.ValueKind != JsonValueKind.String || element.GetString()!.Length == 0) Fail(context + " must be a non-empty string."); }
-    static void Number(JsonElement element, string context, int maximum) { if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var value) || value < 0 || value > maximum) Fail(context + " is outside its integer range."); }
+    static void Number(JsonElement element, string context, int maximum)
+    {
+        if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var value) || value < 0 || value > maximum)
+            Fail($"{context} {element.GetRawText()} is outside its integer range.");
+    }
     static void Fail(string message) => throw new BakeDiagnosticException(message);
 }

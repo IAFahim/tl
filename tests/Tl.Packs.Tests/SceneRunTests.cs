@@ -24,6 +24,39 @@ public sealed class SceneRunTests
         return (hash, output.ToString().Replace("\r\n", "\n"));
     }
 
+    [Theory]
+    [InlineData("play")]
+    [InlineData("Start")]
+    [InlineData("Seek")]
+    [InlineData("SeekChannel")]
+    public void SceneTicksMustFitThePlaybackPosition(string op)
+    {
+        var manifest = LibraryBake.Manifest(["Gift"], ["action"], 60);
+        var resolver = BakerAssemblyResolver.FromAssemblies([typeof(Bag).Assembly]);
+        ushort Read(long? tick)
+        {
+            var entry = new Dictionary<string, object>();
+            if (tick.HasValue) entry["tick"] = tick.Value;
+            entry[op == "SeekChannel" ? "channel" : "timeline"] = op == "SeekChannel" ? "action" : "Gift";
+            if (op != "play")
+            {
+                entry["step"] = 1;
+                entry["entity"] = 0;
+                entry["op"] = op;
+            }
+            var json = op == "play"
+                ? System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { schema = 1, entities = new[] { new { play = new[] { entry } } } })
+                : System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { schema = 1, entities = new[] { new { } }, requests = new[] { entry } });
+            var scene = TlScene.Read(json, resolver, manifest);
+            return op == "play" ? scene.Entities[0].Play[0].Tick : scene.Requests[0].Value;
+        }
+        if (op is "play" or "Start") Assert.Equal(0, Read(null));
+        Assert.Equal(0, Read(0));
+        Assert.Equal(65535, Read(65535));
+        foreach (var value in new[] { -1L, 65536, 4294967296 })
+            Assert.Contains("tick " + value, Assert.Throws<BakeDiagnosticException>(() => Read(value)).Message);
+    }
+
     [Fact]
     public void EditorGiftOnlyAddsWoodWhenTheClipStarts()
     {
