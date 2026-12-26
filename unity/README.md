@@ -1025,6 +1025,8 @@ The first four pieces of `Teleport.cs` use only `using Tl;`, so they are plain C
 
 **Runnable version in the tl repository:** [`demos/hello`](https://github.com/IAFahim/tl/tree/main/demos/hello) is Hello Tl as a console program (`dotnet run --project demos/hello -c Release`), with the same `Teleport.cs`.
 
+For a whole open scene, clear the selection and choose **Tl > Export Scene JSON**. Select hierarchy roots to limit the export. Open the screen SubScenes for editing to include their authored UI target names, panel bindings and slots. The [JSON guide and runnable Inventory example](../docs/json-format.md#export-from-the-unity-editor) show how to play those files in .NET. Studio's optional Editor action uses the same writers. A stand-alone project can use the Tl menus directly.
+
 **The recipe** (this is how the Hello Tl example was run outside Unity):
 
 1. **Export from Unity:** select the Timeline assets in the Project window, then menu **Tl > Export** writes one JSON per timeline plus `tl.project.json`. **Tl > Export Library** writes the baked `game.tlib` directly. **Tl > Export Scene JSON**, with the objects selected in the Hierarchy, also writes a scene (entities, starting columns, what plays). **Tl > Import** goes the other way: pick a `tl.project.json` and a folder under `Assets`, and it builds one Timeline asset per timeline listed there. A curve comes back as a 16-point curve through the baked samples; what a Unity timeline has no place for, such as track settings or a timeline asset outside the import, is skipped with a warning.

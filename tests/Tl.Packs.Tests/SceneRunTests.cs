@@ -1,4 +1,5 @@
 using Tl.Bake;
+using Tl.Gen.Tlb;
 using Tl.Pack.Inventory;
 using Tl.Pack.Stats;
 using Xunit;
@@ -21,6 +22,39 @@ public sealed class SceneRunTests
         var output = new StringWriter();
         var hash = RunCommand.Scene(Demo(demo, scene), null, [pack.Assembly.Location], steps, every, every > 0, output, out _);
         return (hash, output.ToString().Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public void EditorGiftOnlyAddsWoodWhenTheClipStarts()
+    {
+        var scene = Path.Combine(ForceTests.Root(), "tests", "Tl.Packs.Tests", "EditorExport", "export.scene.json");
+        var json = File.ReadAllText(Path.Combine(Path.GetDirectoryName(scene)!, "Gift.json")).Replace("\r\n", "\n");
+        var resolver = BakerAssemblyResolver.FromAssemblies([typeof(Bag).Assembly, typeof(TlNoSettings<>).Assembly]);
+        Assert.Equal(json, TimelineJson.Decode(TimelineBaker.BakeJson(json, resolver), resolver));
+        var assembly = new List<string> { typeof(Bag).Assembly.Location };
+        var sceneBytes = File.ReadAllBytes(scene);
+        var manifest = Tl.Gen.Tlb.TlScene.ManifestOf(RunCommand.BakeProject(scene, sceneBytes, assembly), out _);
+        var exported = Tl.Gen.Tlb.TlScene.Read(sceneBytes, resolver, manifest).ToJson(manifest);
+        Assert.Equal(File.ReadAllText(scene).Replace("\r\n", "\n").TrimEnd('\n'), exported);
+        var output = new StringWriter();
+        RunCommand.Scene(scene, null, assembly, 120, 30, true, output, out var entities);
+        Assert.Equal(1, entities);
+        var rows = output.ToString().Split('\n').Where(line => line.Contains("Backpack Bag:")).ToArray();
+        Assert.Equal(4, rows.Length);
+        Assert.Contains("Wood 0, Stone 2,", rows[0]);
+        Assert.Contains("Wood 0, Stone 2,", rows[1]);
+        Assert.Contains("Wood 7, Stone 2,", rows[2]);
+        Assert.Contains("Wood 7, Stone 2,", rows[3]);
+    }
+
+    [Fact]
+    public void AnUnknownItemInTheEditorGiftIsRejectedBeforePlayback()
+    {
+        var source = Path.Combine(ForceTests.Root(), "tests", "Tl.Packs.Tests", "EditorExport", "Gift.json");
+        var json = File.ReadAllText(source).Replace("\"Wood\"", "\"UnknownItem\"");
+        var resolver = BakerAssemblyResolver.FromAssemblies([typeof(Bag).Assembly, typeof(TlNoSettings<>).Assembly]);
+        var error = Assert.Throws<Tl.Gen.Tlb.BakeDiagnosticException>(() => TimelineBaker.BakeJson(json, resolver));
+        Assert.Contains("UnknownItem", error.Message);
     }
 
     [Fact]

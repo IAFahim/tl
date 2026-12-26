@@ -10,11 +10,17 @@ How a Timeline asset made in Unity's Timeline window becomes data that Burst sys
 |---|---|---|
 | `TlTrack` | sub-asset of the `.playable` | the clip type (`Template`, a generated `<Clip>_TlData` mirror; a clip in a namespace gets the namespace in front, `Tl.Pack.Force.ForceClip` -> `Tl_Pack_Force_ForceClip_TlData`, so same-named clips never clash). One package class for every clip type. |
 | `TlClip` | sub-asset | the clip's values as the same mirror (`[SerializeReference]`), so Unity's Inspector, Undo, prefab and copy logic apply |
-| `<Clip>_TlMenu` | `Assets/Tl Generated/Editor/<Clip>_TlMenu.cs`, written by Tl, never saved in a timeline | the **+** menu entry; picking it creates a real `TlTrack` in one Undo step. Timeline wants every track class in a file named after the class, so Tl writes one tiny file per clip (rewritten or deleted when the clip changes; commit or ignore it). Clips get one when compiled from `Assets/`, from a `com.tl.pack.*` package, or from any assembly marked `[assembly: Tl.Unity.TlMenuEntries]` (a UPM package of clips opts in this way, IAFahim/tl.unity#50) |
+| `<Clip>_TlMenu` | `Assets/Tl Generated/Editor/TlMenus/<Clip>_TlMenu.cs`, written by Tl, never saved in a timeline | the **+** menu entry; picking it creates a real `TlTrack` in one Undo step. Timeline wants every track class in a file named after the class, so Tl writes one tiny file per clip (rewritten or deleted when the clip changes; commit or ignore it). Clips get one when compiled from `Assets/`, from a `com.tl.pack.*` package, or from any assembly marked `[assembly: Tl.Unity.TlMenuEntries]` (a UPM package of clips opts in this way, IAFahim/tl.unity#50) |
 | `TlTimelineSettings` | marker at time 0, made by the Tl section on the first change | When it ends (Stop, Loop, Hold, Next), Play next, Channel. Duplicating or renaming the `.playable` keeps it. |
 | `TlMarker` | marker sub-asset, on the marker row at the top or on any track | one Tl marker (`IMarker<T>`): the values of `T` as a generated `<T>_TlMarkerData` mirror. Right-click the marker row > the marker type name adds one (a `<T>_TlMarkerMenu` stub file, swapped for a real `TlMarker` in one Undo step); its tick is its time. It bakes into the timeline like `tl` markers, so the `[Pulse(..., On = ClipEvent.Marker)]` methods run at that tick. |
 | `PlayableDirector` | the object, in a SubScene | Playable, Play On Awake, Initial Time. Unity's Wrap Mode is not used. |
 | `TlAlsoPlays` | hidden component, edited in the Tl foldout | more timelines the object can play |
+
+### Updating or removing Tl
+
+If you have menu files from an older release, open the project once with the updated `com.tl.unity` installed. Wait for script compilation and the next reload to finish before removing Tl. The Editor moves recognized entries into `Assets/Tl Generated/Editor/TlMenus` and preserves their asset GUIDs. Keep that folder for generated files only. Commit or ignore its assembly definition and menu scripts together. Unity compiles them only while Tl is installed. Reinstalling Tl restores the menus for the available clips and markers.
+
+If you removed Tl before this upgrade and old menu files report CS0234, restore Tl first and let the migration finish. Move any custom script reported as a name collision to a different path and reload.
 
 Mirror field rules: numbers, `bool`, enums and `float2/3/4` copy as they are; `TlCurve` is an `AnimationCurve` (sampled to 16 points);
 `TlTimeline` and `TimelineId` are Timeline object fields. If the clip type's code is missing (compile error, rename), the values are kept and

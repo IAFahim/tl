@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "project": "tl.project.json",
+  "entities": [
+    {
+      "name": "Backpack",
+      "states": [
+        {
+          "namespace": "Tl.Pack.Inventory",
+          "type": "Bag",
+          "data": {
+            "Coin": 0,
+            "Gem": 0,
+            "Key": 0,
+            "Plank": 0,
+            "Potion": 0,
+            "Stone": 2,
+            "Sword": 0,
+            "Wood": 0
+          }
+        }
+      ],
+      "play": [
+        {
+          "timeline": "Gift"
+        }
+      ]
+    }
+  ]
+}
