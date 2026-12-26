@@ -9,6 +9,61 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
+#if TL_ENTITIES
+    internal readonly struct TlTrackRoute
+    {
+        readonly PlayableDirector director;
+        internal readonly global::UnityEngine.GameObject Actor;
+
+        internal TlTrackRoute(PlayableDirector owner, global::UnityEngine.GameObject actor)
+        {
+            director = owner;
+            Actor = actor;
+        }
+
+        internal static global::UnityEngine.GameObject Target(PlayableDirector owner, TrackAsset track)
+        {
+            return track is TlTrack tl ? TlTrack.TargetOf(owner, tl) : owner.gameObject;
+        }
+
+        internal static IEnumerable<global::UnityEngine.GameObject> Actors(PlayableDirector owner, IEnumerable<TimelineAsset> timelines)
+        {
+            yield return owner.gameObject;
+            var seen = new HashSet<global::UnityEngine.GameObject> { owner.gameObject };
+            foreach (var timeline in timelines)
+                foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
+                    if (!track.mutedInHierarchy && (track.hasClips || track.GetMarkers().Any()))
+                    {
+                        var actor = Target(owner, track);
+                        if (actor != null && seen.Add(actor))
+                            yield return actor;
+                    }
+        }
+
+        internal bool Includes(TrackAsset track) => director == null || Target(director, track) == Actor;
+
+        string Suffix(TimelineAsset timeline)
+        {
+            if (director == null) return "";
+            var tracks = timeline.GetOutputTracks().OfType<TlTrack>().Where(t => !t.mutedInHierarchy).ToArray();
+            var owner = director;
+            var actor = Actor;
+            var selected = tracks.Select(t => Target(owner, t) == actor).ToArray();
+            if (Actor == director.gameObject && selected.All(value => value)) return "";
+            return "__tl_" + (Actor == director.gameObject ? "root" : "actor") + string.Concat(selected.Select(value => value ? "1" : "0"));
+        }
+
+        internal string Name(TimelineAsset timeline) => timeline.name + Suffix(timeline);
+
+        internal global::Unity.Entities.Hash128 Asset(TimelineAsset timeline)
+        {
+            var suffix = Suffix(timeline);
+            var asset = TlTimelinePacker.AssetOf(timeline);
+            return suffix.Length == 0 ? asset : new global::Unity.Entities.Hash128(UnityEngine.Hash128.Compute(asset.ToString() + suffix).ToString());
+        }
+    }
+#endif
+
     public static class TlDirectorTimelines
     {
 #if TL_ENTITIES

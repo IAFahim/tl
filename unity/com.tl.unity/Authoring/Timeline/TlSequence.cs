@@ -88,9 +88,13 @@ namespace Tl.Unity
             {
                 if (output.mutedInHierarchy || output == timeline.markerTrack)
                     continue;
-                var receivers = output is TlTrack && director.GetGenericBinding(output) is UnityEngine.GameObject actor && actor != null
-                    ? actor.GetComponents<TlBinding>()
-                    : bindings;
+                var actor = output is TlTrack bound ? TlTrack.TargetOf(director, bound) : director.gameObject;
+                if (actor == null)
+                {
+                    UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
+                    continue;
+                }
+                var receivers = actor == director.gameObject ? bindings : actor.GetComponents<TlBinding>();
                 AddMarkers(output, receivers);
                 if (!(output is TlTrack track))
                     continue;

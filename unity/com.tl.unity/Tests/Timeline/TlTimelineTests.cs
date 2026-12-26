@@ -84,6 +84,36 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void SeparateBindingsBakeTheSameKindOnEachSelectedActor()
+        {
+            var timeline = Timeline("TwoPushes");
+            var left = ForceTrack(timeline);
+            var right = ForceTrack(timeline);
+            Clip(left, 0, 2, 4f);
+            Clip(right, 0, 2, 8f);
+            var director = Director("Owner", timeline);
+            var first = new GameObject("First");
+            var second = new GameObject("Second");
+            _made.Add(first);
+            _made.Add(second);
+            director.SetGenericBinding(left, first);
+            director.SetGenericBinding(right, second);
+            using var baked = new Baked(director.gameObject, first, second);
+            var manager = baked.World.EntityManager;
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>());
+            using var actors = query.ToEntityArray(Allocator.Temp);
+            Assert.AreEqual(3, actors.Length);
+            var names = new List<string>();
+            foreach (var actor in actors)
+            {
+                var blob = manager.GetBuffer<TlTimelineSet>(actor)[0].Blob;
+                names.Add(TlTimelineBlobs.NameOf(ref blob.Value));
+                Assert.AreEqual(manager.GetName(actor) != "Owner", manager.HasComponent<Force>(actor));
+            }
+            CollectionAssert.AreEquivalent(new[] { "TwoPushes__tl_root00", "TwoPushes__tl_actor10", "TwoPushes__tl_actor01" }, names);
+        }
+
+        [Test]
         public void TheDirectorBakerAddsEverythingTheForceTrackNeeds()
         {
             var timeline = Timeline("Push");
