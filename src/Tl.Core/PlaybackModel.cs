@@ -140,7 +140,7 @@ public sealed unsafe class PlaybackTable : IDisposable
         _freeHeads = new int[9];
         for (var i = 0; i < _freeHeads.Length; i++) _freeHeads[i] = -1;
         _playingWords = (entityCapacity + 63) >> 6;
-        _playing = Zeroed<ulong>(_playingWords);
+        _playing = Zeroed<ulong>(2 * _playingWords);
         _consumer = RequestQueue.Create();
         _pending = RequestQueue.Create();
         _closing = ClosingList.Create();
@@ -166,7 +166,13 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal ulong* PlayingBits => _playing;
     public int PlayingWords => _playingWords;
 
-    internal void SetPlaying(int entity, bool value) => SetBit(_playing, entity, value);
+    ulong* Occupied => _playing + _playingWords;
+
+    internal void SetPlaying(int entity, bool value)
+    {
+        SetBit(_playing, entity, value);
+        SetBit(Occupied, entity, _counts[entity] != 0);
+    }
 
     internal void AttachKinds(KindStore? kinds)
     {
@@ -228,17 +234,23 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal void Unview(bool forward)
     {
         if (!Viewed) return;
-        for (var entity = 0; entity < _entities; entity++)
-        {
-            if (_counts[entity] == 0 || (_playing[entity >> 6] >> entity & 1) != 0) continue;
-            var slots = SlotsOf(entity);
-            for (var i = 0; i < _counts[entity]; i++)
-                if (slots[i].Timeline != 0 && PlaybackRules.Moves(slots[i].Flags, forward))
+        for (var w = 0; w < _playingWords; w++)
+            for (var rows = Occupied[w] & ~_playing[w]; rows != 0; rows &= rows - 1)
+            {
+                var entity = (w << 6) + Tz(rows);
+                if (_counts[entity] == 0)
                 {
-                    SetPlaying(entity, true);
-                    break;
+                    SetBit(Occupied, entity, false);
+                    continue;
                 }
-        }
+                var slots = SlotsOf(entity);
+                for (var i = 0; i < _counts[entity]; i++)
+                    if (slots[i].Timeline != 0 && PlaybackRules.Moves(slots[i].Flags, forward))
+                    {
+                        SetPlaying(entity, true);
+                        break;
+                    }
+            }
         if (Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
         Viewed = false;
     }
@@ -367,6 +379,7 @@ public sealed unsafe class PlaybackTable : IDisposable
     internal long NativeBytes =>
         (long)_entities * _slotsPerEntity * Playback.Bytes
         + (long)_entities * 4
+        + (long)_playingWords * 8
         + (long)_spilledWords * 8
         + (long)_blocksCapacity * Playback.Bytes
         + (Next == null ? 0 : ((long)_entities * (_slotsPerEntity + 1) + _blocksCapacity) * 2);
@@ -665,6 +678,8 @@ public sealed unsafe class PlaybackTable : IDisposable
         if (m.Installing) Back = back;
         m.Io(_slots, (long)_entities * _slotsPerEntity * Playback.Bytes);
         m.Io(_counts, _entities * 4L);
+        if (m.Installing)
+            for (var entity = 0; entity < _entities; entity++) SetBit(Occupied, entity, _counts[entity] != 0);
         m.Io(_spilled, _spilledWords * 8L);
         m.Io(_playing, _playingWords * 8L);
         var used = m.Of(_blocksUsed);

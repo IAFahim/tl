@@ -131,6 +131,31 @@ public sealed unsafe class TurnTests
         }
     }
 
+    [Fact]
+    public void AViewCanWakeTheLastRowAfterRestoringAnImage()
+    {
+        using var game = new Game(Arm.Packed);
+        using var image = new PlaybackImage();
+        const int last = Rows - 1;
+        for (var row = 0; row < Rows; row++) game.Players.Start(row, 1);
+        game.Step(true);
+        game.Step(true);
+        game.Players.Pause(last, 1);
+        game.Step(true);
+        game.Step(true);
+        game.Players.Save(image);
+        game.Players.Reset(last);
+        game.Step(true);
+        Assert.Equal(0, game.Players.SlotCountOf(last));
+        game.Players.Restore(image);
+        var slot = game.Players.View.RunOf(last);
+        Assert.True((slot->Flags & PlaybackFlags.Paused) != 0);
+        var before = slot->Tick;
+        slot->Flags &= ~PlaybackFlags.Paused;
+        game.Step(true);
+        Assert.Equal(before + 1, game.Players.TickOf(last, 1));
+    }
+
     [Theory]
     [InlineData(Arm.Packed)]
     [InlineData(Arm.Plain)]
