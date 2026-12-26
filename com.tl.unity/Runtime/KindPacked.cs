@@ -10,7 +10,7 @@ namespace Tl.Unity
 {
     internal unsafe struct PackTables
     {
-        internal ulong Kinds, Pulses, Walked, Spans;
+        internal ulong Kinds, Pulses, Walked, Marked, Spans;
         [NativeDisableUnsafePtrRestriction] internal global::Tl.KindPack* Source;
     }
 
@@ -350,6 +350,11 @@ namespace Tl.Unity
 
         public bool Settles => World == null && Space != null;
 
+        public bool Reads => Space != null;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ushort TickOf(global::Tl.Playback* slot) => DenseSlots.TickOf(Space, slot, Clock);
+
         public static KindPackView Of(in EntityQuery dense, in KindIndex index, bool forward, ulong pulses)
         {
             if (dense.IsEmptyIgnoreFilter) return default;
@@ -551,6 +556,8 @@ namespace Tl.Unity
 
         public bool Packs(int kind) => (uint)kind < 64u && ((Walks ? Tables->Pulses : Tables->Kinds) >> kind & 1) != 0;
 
+        public bool Marks(int kind) => (uint)kind < 64u && (Tables->Marked >> kind & 1) != 0;
+
         public v128 Hits(int kind, v128 rows)
         {
             if ((uint)kind >= 64u) return default;
@@ -581,7 +588,7 @@ namespace Tl.Unity
             var record = Record(ref line, kind);
             ref var pack = ref World->Pack;
             if ((pack.Listed >> kind & 1) == 0) return pack.Has(kind, record, rows);
-            var side = pack.Kind[kind].Side[1];
+            var side = pack.Kind[kind].Side[(pack.Pulses >> kind & 1) != 0 ? 1 : 0];
             return side == 0 ? 0 : global::Tl.PackKernels.Marks(record, side, global::Tl.PackKernels.Used(rows)) & rows;
         }
 

@@ -147,29 +147,38 @@ var __c3 = __l1 || __l2 ? (global::KindGame.Target*)chunk.GetComponentDataPtrRO(
 var __c4 = __l2 ? (global::KindGame.Stamina*)chunk.GetComponentDataPtrRW(ref StaminaHandle) : null;
 if (__packed)
 {
-if (__has0) Packed_0(in chunk, ref __pk, __playbacks, __copy, __kid0, new global::Unity.Burst.Intrinsics.v128(__e0.ULong0 & __p0, __e0.ULong1 & __p1), __a0, __epl);
+if (__has0) Packed_0(in chunk, ref __pk, __playbacks, __kid0, new global::Unity.Burst.Intrinsics.v128(__e0.ULong0 & __p0, __e0.ULong1 & __p1), __a0, __epl);
 }
-if (__l0 && __c0 != null && __c2 != null) Kind_0(chunk, __playbacks, __copy, __c0, __c1, __c2, __c3, __c4);
+if (__l0 && __c0 != null && __c2 != null) Kind_0(chunk, __playbacks, __c0, __c1, __c2, __c3, __c4);
 if (__packed)
 {
-if (__has1) Packed_1(in chunk, ref __pk, __playbacks, __copy, __kid1, new global::Unity.Burst.Intrinsics.v128(__e1.ULong0 & __p0, __e1.ULong1 & __p1), __a1, __epl);
+if (__has1) Packed_1(in chunk, ref __pk, __playbacks, __kid1, new global::Unity.Burst.Intrinsics.v128(__e1.ULong0 & __p0, __e1.ULong1 & __p1), __a1, __epl);
 }
-if (__l1 && __c0 != null && __c1 != null && __c3 != null) Kind_1(chunk, __playbacks, __copy, __c0, __c1, __c2, __c3, __c4);
+if (__l1 && __c0 != null && __c1 != null && __c3 != null) Kind_1(chunk, __playbacks, __c0, __c1, __c2, __c3, __c4);
 if (__l2 && __c3 != null && __c4 != null) Kind_2(chunk, __c0, __c1, __c2, __c3, __c4);
 }
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-void Packed_0(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, global::Unity.Burst.Intrinsics.v128 __epl)
+void Packed_0(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, global::Unity.Burst.Intrinsics.v128 __epl)
 {
 ulong __r0 = __rows.ULong0, __r1 = __rows.ULong1;
 if ((__r0 | __r1) == 0 || !(chunk.Has(ref MotionHandle) && chunk.Has(ref JumpPowerHandle))) return;
+if (__pk.Marks(__kid))
+{
+var __on = __pk.Hits(__kid, __rows);
+var __on0 = __on.ULong0 | __active.ULong0;
+var __on1 = __on.ULong1 | __active.ULong1;
+__r0 &= __on0;
+__r1 &= __on1;
+if ((__r0 | __r1) == 0) return;
+}
 var __c0 = (global::KindGame.Motion*)chunk.GetComponentDataPtrRW(ref MotionHandle);
 var __c2 = (global::KindGame.JumpPower*)chunk.GetComponentDataPtrRO(ref JumpPowerHandle);
 var __skip = Skip;
 Skip = new global::Unity.Burst.Intrinsics.v128(~__r0, ~__r1);
-Kind_0(chunk, __playbacks, __copy, __c0, null, __c2, null, null);
+Kind_0(chunk, __playbacks, __c0, null, __c2, null, null);
 Skip = __skip;
 }
-void Kind_0(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
+void Kind_0(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
 if (!chunk.Has(ref LiftEntryHandle)) return;
@@ -205,13 +214,8 @@ var __smp = __copies == null ? 0 : (int)__copies[__row].Copies;
 var __cross = __smp == 0 || __crossings.Length == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();
 if (__cross == null) __smp = 0;
 var __clock = __clocks == null ? (ushort)0 : __clocks[__row];
-if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt))
-{
-__cnt = Pack.Settle(__run, __cnt, __copy);
-if (__cnt < 0) continue;
-__run = __copy;
-__clock = 0;
-}
+var __dense = global::Tl.Unity.DenseSlots.IsDense(__run, __cnt);
+if (__dense && !Pack.Reads) continue;
 var __listed = false;
 var __sampled = __smp != 0;
 var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;
@@ -230,7 +234,7 @@ var __i = __q < __smp ? __cnt + __q : __q - __smp;
 var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i < __cnt ? global::Tl.Unity.TimelineTicks.Real(__pb, __clock) : __pb->Tick;
+ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
 if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }
@@ -366,19 +370,28 @@ if (__buf.Capacity > global::KindGame.KindCapacity.Lift && __buf.Length <= globa
 }
 }
 [global::Unity.Burst.CompilerServices.SkipLocalsInit]
-void Packed_1(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, global::Unity.Burst.Intrinsics.v128 __epl)
+void Packed_1(in ArchetypeChunk chunk, ref global::Tl.Unity.KindPackRows __pk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, int __kid, global::Unity.Burst.Intrinsics.v128 __rows, global::Unity.Burst.Intrinsics.v128 __active, global::Unity.Burst.Intrinsics.v128 __epl)
 {
 ulong __r0 = __rows.ULong0, __r1 = __rows.ULong1;
 if ((__r0 | __r1) == 0 || !(chunk.Has(ref MotionHandle) && chunk.Has(ref WalkStatHandle) && chunk.Has(ref TargetHandle))) return;
+if (__pk.Marks(__kid))
+{
+var __on = __pk.Hits(__kid, __rows);
+var __on0 = __on.ULong0 | __active.ULong0;
+var __on1 = __on.ULong1 | __active.ULong1;
+__r0 &= __on0;
+__r1 &= __on1;
+if ((__r0 | __r1) == 0) return;
+}
 var __c0 = (global::KindGame.Motion*)chunk.GetComponentDataPtrRW(ref MotionHandle);
 var __c1 = (global::KindGame.WalkStat*)chunk.GetComponentDataPtrRO(ref WalkStatHandle);
 var __c3 = (global::KindGame.Target*)chunk.GetComponentDataPtrRO(ref TargetHandle);
 var __skip = Skip;
 Skip = new global::Unity.Burst.Intrinsics.v128(~__r0, ~__r1);
-Kind_1(chunk, __playbacks, __copy, __c0, __c1, null, __c3, null);
+Kind_1(chunk, __playbacks, __c0, __c1, null, __c3, null);
 Skip = __skip;
 }
-void Kind_1(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::Tl.Playback* __copy, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
+void Kind_1(in ArchetypeChunk chunk, BufferAccessor<global::Tl.Unity.Playback> __playbacks, global::KindGame.Motion* __c0, global::KindGame.WalkStat* __c1, global::KindGame.JumpPower* __c2, global::KindGame.Target* __c3, global::KindGame.Stamina* __c4)
 {
 var __clocks = (ushort*)chunk.GetComponentDataPtrRO(ref ClockHandle);
 if (!chunk.Has(ref LocomotionEntryHandle)) return;
@@ -414,13 +427,8 @@ var __smp = __copies == null ? 0 : (int)__copies[__row].Copies;
 var __cross = __smp == 0 || __crossings.Length == 0 ? null : (global::Tl.KindCrossing*)__crossings[__row].GetUnsafeReadOnlyPtr();
 if (__cross == null) __smp = 0;
 var __clock = __clocks == null ? (ushort)0 : __clocks[__row];
-if (global::Tl.Unity.DenseSlots.IsDense(__run, __cnt))
-{
-__cnt = Pack.Settle(__run, __cnt, __copy);
-if (__cnt < 0) continue;
-__run = __copy;
-__clock = 0;
-}
+var __dense = global::Tl.Unity.DenseSlots.IsDense(__run, __cnt);
+if (__dense && !Pack.Reads) continue;
 var __listed = false;
 var __sampled = __smp != 0;
 var __sk = __sampled ? global::Tl.KindRules.Depth(__cross, __smp) : 1;
@@ -439,7 +447,7 @@ var __i = __q < __smp ? __cnt + __q : __q - __smp;
 var __sample = __q < __smp; var __play = __sample ? __cross[__q].AsPlayback() : __run[__i]; var __pb = &__play;
 if (__pb->Timeline == 0 || !global::Tl.KindScore.Listed(__pb->Flags)) continue;
 if ((uint)(__pb->Timeline - 1) >= (uint)Index.Score.TimelineCount || (Index.Score.Masks[__pb->Timeline - 1].KindMask >> __kid & 1) == 0) continue;
-ushort __tick = __i < __cnt ? global::Tl.Unity.TimelineTicks.Real(__pb, __clock) : __pb->Tick;
+ushort __tick = __i >= __cnt ? __pb->Tick : __dense ? Pack.TickOf(__pb) : global::Tl.Unity.TimelineTicks.Real(__pb, __clock);
 var __cell = Index.Score.CellOf(__pb->Timeline, __tick, __kid);
 if (__cell < 0 || Index.Score.Start[__cell] == Index.Score.Start[__cell + 1]) continue;
 if (__i < __cnt) { __listed = true; if (__sj != 0 || __pb->Rate != 0) continue; }

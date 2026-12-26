@@ -30,7 +30,7 @@ namespace Tl.Unity
             var slots = (global::Tl.Playback*)playbacks.GetUnsafeReadOnlyPtr();
             if ((uint)slot >= (uint)playbacks.Length || slots[slot].Timeline == 0) return 0;
             if (!DenseSlots.IsDense(slots, playbacks.Length)) return TimelineTicks.Real(slots + slot, clock);
-            return Space != null && global::Tl.KindBlocks.Shows(slots + slot) ? Space->TickAt(slots + slot, Clock) : slots[slot].Tick;
+            return Space != null ? DenseSlots.TickOf(Space, slots + slot, Clock) : slots[slot].Tick;
         }
     }
 
@@ -70,6 +70,7 @@ namespace Tl.Unity
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static int Wrap(long clock, int duration)
         {
+            if ((ulong)clock <= uint.MaxValue) return (int)((uint)clock % (uint)duration);
             var now = (int)(clock % duration);
             return now < 0 ? now + duration : now;
         }
@@ -80,7 +81,8 @@ namespace Tl.Unity
             var duration = Duration[slot->Timeline - 1];
             if (duration == 0) return 0;
             var at = slot->Tick + Wrap(clock, duration);
-            at %= duration;
+            at -= duration & ~(at - duration >> 31);
+            if (at >= duration) at %= duration;
             return (ushort)((slot->Flags & global::Tl.PlaybackFlags.Reverse) != 0 ? duration - 1 - at : at);
         }
     }
@@ -96,10 +98,12 @@ namespace Tl.Unity
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static bool HasExactPulses(global::Tl.Playback* slots) => (slots->Phase & ExactPulses) != 0;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static ushort TickOf(DenseSpace* space, global::Tl.Playback* slot, long clock) => global::Tl.KindBlocks.Shows(slot) ? space->TickAt(slot, clock) : slot->Tick;
+
         internal static void Settle(DenseSpace* space, global::Tl.Playback* slots, int count, long clock)
         {
-            for (var i = 0; i < count; i++)
-                if (global::Tl.KindBlocks.Shows(slots + i)) slots[i].Tick = space->TickAt(slots + i, clock);
+            for (var i = 0; i < count; i++) slots[i].Tick = TickOf(space, slots + i, clock);
             slots->Phase = 0;
         }
 
