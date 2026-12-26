@@ -59,18 +59,20 @@ JSON
 [ "$#" -gt 0 ] || set -- EditMode PlayMode
 rm -rf "$probe/Library/BurstCache"
 status=0
-for mode in "$@"; do
-  xml="$out/$mode.xml"; log="$out/$mode.log"; rm -f "$xml"
-  "$unity" -batchmode -nographics -projectPath "$(native "$probe")" -runTests -testPlatform "$mode" -testResults "$(native "$xml")" -logFile "$(native "$log")"
+run_tests() {
+  local mode="$1" report="$2" ui="$3"
+  shift 3
+  xml="$out/$report.xml"; log="$out/$report.log"; rm -f "$xml"
+  "$unity" -batchmode -nographics -projectPath "$(native "$probe")" -runTests -testPlatform "$mode" "$@" -testResults "$(native "$xml")" -logFile "$(native "$log")"
   code=$?
   errors="$(grep -c 'error CS' "$log" 2>/dev/null || true)"
   burst="$(grep -icE 'error BC[0-9]+' "$log" 2>/dev/null || true)"
   run="$(grep -m1 -o '<test-run [^>]*>' "$xml" 2>/dev/null || true)"
   attr() { local value; value="$(printf '%s' "$run" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p")"; echo "${value:-0}"; }
   total="$(attr total)"; passed="$(attr passed)"; failed="$(attr failed)"; skipped="$(attr skipped)"
-  echo "$mode exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
+  echo "$report exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
   if [ "$total" -gt 0 ]; then
-    "$python" "$root/eng/unity/check_unity_results.py" "$xml" "$mode" "${TL_UNITY_UI:-0}" "${TL_UNITY_PACKS:-0}" || status=1
+    "$python" "$root/eng/unity/check_unity_results.py" "$xml" "$mode" "$ui" "${TL_UNITY_PACKS:-0}" || status=1
   fi
   if [ "$code" -ne 0 ] || [ "${errors:-0}" -ne 0 ] || [ "${burst:-0}" -ne 0 ] || [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
     status=1
@@ -85,6 +87,15 @@ for case in failed[40:]:
 ' "$xml" >&2
     grep -E 'error CS|error BC[0-9]+|Failed|Exception' "$log" | sort -u | head -20 >&2
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
+  fi
+}
+for mode in "$@"; do
+  if [ "$mode" = PlayMode ] && [ "${TL_UNITY_UI:-0}" = 1 ]; then
+    ui_assemblies='Tl.Unity.UI.Tests;Tl.Unity.UI.Packs.Tests'
+    run_tests PlayMode PlayMode 0 -assemblyNames "!${ui_assemblies//;/;!}"
+    run_tests PlayMode PlayModeUI 1 -assemblyNames "$ui_assemblies"
+  else
+    run_tests "$mode" "$mode" "${TL_UNITY_UI:-0}"
   fi
 done
 metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta' 'unity/com.tl.ui/*.meta' 'unity/com.tl.unity.ui/*.meta')"
