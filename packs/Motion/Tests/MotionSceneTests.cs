@@ -1,12 +1,135 @@
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using System.Linq;
+using System.Reflection;
+using Tl.Generated;
+using Tl.Unity;
+using Tl.Unity.Editor;
+using Unity.Core;
+using Unity.Entities;
+using Unity.Transforms;
+using UnityEditor;
+using UnityEditor.Timeline;
+using UnityEngine;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
+using float3 = Tl.Mathematics.float3;
 
 namespace Tl.Pack.Motion.Tests
 {
     public class MotionSceneTests
     {
         const ulong CliHash = 8135196821926729955UL;
+
+        static T Add<T>(TimelineAsset timeline, string menu, double start = 0) where T : TlClipData
+        {
+            var stub = TypeCache.GetTypesDerivedFrom<TlMenuTrack>().Single(type =>
+                type.GetCustomAttribute<System.ComponentModel.DisplayNameAttribute>()?.DisplayName == menu);
+            var helpers = typeof(TimelineEditor).Assembly.GetType("UnityEditor.Timeline.TimelineHelpers", true);
+            var create = helpers.GetMethod("CreateTrack", BindingFlags.Public | BindingFlags.Static, null,
+                new[] { typeof(TimelineAsset), typeof(System.Type), typeof(TrackAsset), typeof(string) }, null);
+            create.Invoke(null, new object[] { timeline, stub, null, null });
+            var track = (TlTrack)timeline.GetRootTracks().Last();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = start;
+            clip.duration = 1;
+            EditorUtility.SetDirty(clip.asset);
+            return (T)((TlClip)clip.asset).Data;
+        }
+
+        static void WithTimeline(System.Action<TimelineAsset> author, System.Action<PlayableDirector> check)
+        {
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/MotionTest.playable");
+            var root = new GameObject("Parent");
+            try
+            {
+                var timeline = TlTimelines.CreateAsset();
+                AssetDatabase.CreateAsset(timeline, path);
+                author(timeline);
+                EditorUtility.SetDirty(timeline);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                var director = new GameObject("Player").AddComponent<PlayableDirector>();
+                director.transform.SetParent(root.transform, false);
+                director.transform.localPosition = new Vector3(10, 0, 3);
+                root.transform.position = new Vector3(5, 2, -4);
+                root.transform.rotation = Quaternion.Euler(0, 90, 0);
+                root.transform.localScale = Vector3.one * 2;
+                director.playableAsset = AssetDatabase.LoadAssetAtPath<TimelineAsset>(path);
+                director.playOnAwake = true;
+                check(director);
+            }
+            finally
+            {
+                TlPreview.Clear();
+                Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(path);
+            }
+        }
+
+        static void At(PlayableDirector director, int tick, Vector3 local)
+        {
+            var sample = TlPreview.Evaluate(director, tick / 60.0);
+            Assert.IsTrue(sample.Ran);
+            Assert.AreEqual(tick, sample.Tick);
+            Assert.Less(Vector3.Distance(local, sample.Position), 0.0001f);
+        }
+
+        [Test]
+        public void StepReplaysFromEachLocalRestAndReanchorsAfterGameMovement()
+        {
+            WithTimeline(timeline =>
+            {
+                foreach (var start in new[] { 0, 2 })
+                {
+                    var step = Add<Tl_Pack_Motion_StepClip_TlData>(timeline, "Motion/Step", start);
+                    step.By = new float3(0, 0, 3);
+                    step.Ease = AnimationCurve.Linear(0, 0, 1, 1);
+                }
+            }, director =>
+            {
+                var rest = director.transform.localPosition;
+                At(director, 0, rest);
+                At(director, 59, rest + Vector3.forward * 3);
+                At(director, 0, rest);
+                At(director, 59, rest + Vector3.forward * 3);
+                TlPreview.Clear();
+                director.transform.SetParent(null, false);
+                director.transform.position = new Vector3(-7, 4, 2);
+                At(director, 59, new Vector3(-7, 4, 5));
+                TlPreview.Clear();
+                using var blobs = new BlobAssetStore(128);
+                using var baked = new World("Motion bake", WorldFlags.Editor);
+                TlPreview.Bake(baked, director.gameObject, blobs);
+                using var world = new World("Motion runtime");
+                TlPreview.InstallSystems(world);
+                var entities = world.EntityManager;
+                using (var all = baked.EntityManager.UniversalQuery.ToEntityArray(global::Unity.Collections.Allocator.Temp))
+                    TimelineTicks.CopyEntitiesFrom(entities, baked.EntityManager, all);
+                using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<global::Tl.Unity.Playback>());
+                var row = query.GetSingletonEntity();
+                var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
+                var group = world.GetExistingSystemManaged<TlSimulationGroup>();
+                for (var frame = 0; frame < 200; frame++)
+                {
+                    world.SetTime(new TimeData(frame / 60.0, 1f / 60));
+                    init.Update();
+                    group.Update();
+                    entities.CompleteAllTrackedJobs();
+                    var transform = entities.GetComponentData<LocalTransform>(row);
+                    if (frame == 85)
+                    {
+                        Assert.Less(Vector3.Distance(transform.Position, new Vector3(-7, 4, 5)), 0.0001f);
+                        transform.Position = new Vector3(16, 3, 11);
+                        entities.SetComponentData(row, transform);
+                    }
+                    if (frame == 100)
+                        Assert.Less(Vector3.Distance(transform.Position, new Vector3(16, 3, 11)), 0.0001f);
+                }
+                Assert.Less(Vector3.Distance(entities.GetComponentData<LocalTransform>(row).Position, new Vector3(16, 3, 14)), 0.0001f);
+            });
+        }
 
         [Test]
         public void TheCrowdSceneGivesTheCliHashAndCheckpointsInUnity()

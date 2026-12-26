@@ -1,9 +1,5 @@
 using Tl.Mathematics;
 
-#if TL_PACK_UNITY
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion")]
-#endif
-
 namespace Tl.Pack.Motion
 {
     [System.Serializable]
