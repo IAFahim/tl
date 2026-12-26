@@ -8,6 +8,7 @@
     "Unity.Entities",
     "Unity.Entities.Hybrid",
     "Unity.Mathematics",
+    "Unity.Timeline",
     "Unity.Transforms"
   ],
   "allowUnsafeCode": true,

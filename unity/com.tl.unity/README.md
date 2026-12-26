@@ -16,7 +16,7 @@ https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 
 For GameObject playback, import **Lift Cube** from Package Manager > Tl Unity Playback > Samples. Choose **Tl > Samples > Lift Cube**, open Timeline with the cube selected, scrub to one second and press Play. [Sample guide](Samples~/LiftCube/README.md)
 
-For the ECS samples including Hello Tl, install Entities and Entities Graphics first.
+For the ECS samples including Hello Tl, install Entities and Entities Graphics first. The Crowd demo also requires Universal RP (URP).
 
 To build your own timeline manually, follow these steps.
 

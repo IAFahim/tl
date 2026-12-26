@@ -55,7 +55,7 @@ https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 
 For GameObject playback, import **Lift Cube** from Package Manager > Tl Unity Playback > Samples. Choose **Tl > Samples > Lift Cube**, open Timeline with the cube selected, scrub to one second and press Play. [Sample guide](com.tl.unity/Samples~/LiftCube/README.md)
 
-For the ECS course and samples below, install **Entities** (`com.unity.entities` 6.7.0) and **Entities Graphics** (`com.unity.entities.graphics` 7.0.0) in the project. Keep both in the manifest when upgrading a project that previously inherited them from Tl. Entities activates the existing SubScene host automatically.
+For the Crowd demo, use Universal RP (URP) for the dancer color component. For the ECS course and samples below, install **Entities** (`com.unity.entities` 6.7.0) and **Entities Graphics** (`com.unity.entities.graphics` 7.0.0) in the project. Keep both in the manifest when upgrading a project that previously inherited them from Tl. Entities activates the existing SubScene host automatically.
 
 Then Package Manager > **Tl Unity Playback** > **Samples** > **Hello Tl** > **Import**. Menu **Tl Hello > Build Scene**, then press **Play**.
 

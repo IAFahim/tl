@@ -43,7 +43,7 @@
     },
     {
       "displayName": "Crowd demo",
-      "description": "Needs Entities and Entities Graphics. 10,000 to 100,000 dancers play one Dance timeline from their own start ticks (hop, spin, glow). Builder, README and a PlayMode bench that prints ns per entity per Tl step and the warm allocation (0 B).",
+      "description": "Needs Entities, Entities Graphics and Universal RP (URP). 10,000 to 100,000 dancers play one Dance timeline from their own start ticks (hop, spin, glow). Builder, README and a PlayMode bench that prints ns per entity per Tl step and the warm allocation (0 B).",
       "path": "Samples~/CrowdDemo"
     },
     {
