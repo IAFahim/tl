@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Gift",
+  "duration": 120,
+  "tracks": [
+    {
+      "name": "Supplies",
+      "namespace": "Tl",
+      "type": "TlNoSettings<Tl.Pack.Inventory.GiveClip>",
+      "data": {},
+      "clips": [
+        {
+          "name": "Reward",
+          "namespace": "Tl.Pack.Inventory",
+          "type": "GiveClip",
+          "start": 60,
+          "end": 120,
+          "data": {
+            "Count": 7,
+            "Item": "Wood"
+          }
+        }
+      ]
+    }
+  ]
+}

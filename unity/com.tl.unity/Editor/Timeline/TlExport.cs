@@ -32,6 +32,33 @@ namespace Tl.Unity.Editor
             Debug.Log("Tl exported " + names.Count + " timelines to " + path + ": " + string.Join(", ", names));
         }
 
+        public static bool CanExport
+        {
+            get
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode)
+                    return false;
+                var selected = Selection.objects;
+                if (selected.Length != 0 && selected.All(item => item is TimelineAsset))
+                    return selected.Cast<TimelineAsset>().All(TlDirectorTimelines.HasTl);
+                return TlSceneExport.HasTimelines(TlSceneExport.SelectedRoots());
+            }
+        }
+
+        public static void Write(string directory)
+        {
+            if (!CanExport)
+                throw new InvalidOperationException("Tl: leave Play mode and select Tl Timeline assets or scene roots with Tl Playable Directors. Clear the selection to export open scenes.");
+            if (string.IsNullOrWhiteSpace(directory) || !Path.IsPathFullyQualified(directory) || File.Exists(directory) ||
+                Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any())
+                throw new InvalidOperationException("Tl: provide an empty, absolute output folder.");
+            var timelines = Selection.objects.OfType<TimelineAsset>().ToArray();
+            if (timelines.Length != 0)
+                ExportJson(timelines, directory);
+            else
+                TlSceneExport.Export(TlSceneExport.SelectedRoots(), directory);
+        }
+
         [MenuItem("Tl/Export")]
         static void ExportJsonSelected()
         {
@@ -74,7 +101,11 @@ namespace Tl.Unity.Editor
             foreach (var timeline in TlDirectorTimelines.Closure(timelines))
             {
                 if (!TlDirectorTimelines.HasTl(timeline))
+                {
+                    if (TlDirectorTimelines.AllMarkers(timeline).Any())
+                        throw new InvalidOperationException("Tl: restore the missing marker values in " + timeline.name + " before exporting.");
                     continue;
+                }
                 if (names.Contains(timeline.name))
                     throw new InvalidOperationException("Tl: two timelines are named " + timeline.name + "; rename one before exporting.");
                 files.Add((FileName(timeline.name, ".json"), TlTimelinePacker.Json(timeline, rate, ref baker, out var count, chained)));

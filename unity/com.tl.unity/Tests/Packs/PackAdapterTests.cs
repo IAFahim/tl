@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using Tl.Generated;
@@ -183,6 +184,64 @@ namespace TlPacks.Tests
             Assert.AreEqual(80, health.Value);
             Assert.AreEqual(120, health.Max);
             Assert.AreEqual(7, entities.GetComponentData<Attack>(entity).Base);
+        }
+
+        static string PortableJson(string folder, string file)
+            => File.ReadAllText(Path.Combine(folder, file)).Replace("\r\n", "\n").TrimEnd('\n');
+
+        [Test]
+        public void ExportedGiftMatchesTheDotNetInventoryInput()
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Tl.Pack.Inventory.Bag).Assembly);
+            var fixture = package == null ? null : Path.Combine(package.resolvedPath, "..", "..", "tests", "Tl.Packs.Tests", "EditorExport");
+            _timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            _timeline.name = "Gift";
+            _timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            _timeline.fixedDuration = 2;
+            var track = _timeline.CreateTrack<TlTrack>(null, "Supplies");
+            track.Template = new Tl_Pack_Inventory_GiveClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.displayName = "Reward";
+            clip.start = 1;
+            clip.duration = 1;
+            var asset = (TlClip)clip.asset;
+            asset.Data = new Tl_Pack_Inventory_GiveClip_TlData { Item = Tl.Pack.Inventory.Item.Wood, Count = 7 };
+            _made = new GameObject("Backpack");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            _made.AddComponent<TlPacks.Inventory.TlBagAuthoring>().Stone = 2;
+            var selection = UnityEditor.Selection.objects;
+            var directory = Path.Combine(Path.GetTempPath(), "tl-gift-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                UnityEditor.Selection.activeObject = _made;
+                Assert.IsTrue(TlExport.CanExport);
+                TlExport.Write(directory);
+                var gift = File.ReadAllText(Path.Combine(directory, "Gift.json"));
+                StringAssert.Contains("\"Count\": 7", gift);
+                var scene = File.ReadAllText(Path.Combine(directory, TlSceneExport.SceneFile));
+                StringAssert.Contains("\"Stone\": 2", scene);
+                StringAssert.Contains("\"timeline\": \"Gift\"", scene);
+                StringAssert.Contains("\"name\": \"Backpack\"", scene);
+                StringAssert.Contains("\"start\": 60", gift);
+                StringAssert.Contains("\"end\": 120", gift);
+                StringAssert.Contains("\"Item\": \"Wood\"", gift);
+                if (Directory.Exists(fixture))
+                    foreach (var file in new[] { "Gift.json", "tl.project.json", TlSceneExport.SceneFile })
+                        Assert.AreEqual(PortableJson(fixture, file), PortableJson(directory, file), file);
+                Assert.Throws<InvalidOperationException>(() => TlExport.Write(directory));
+                asset.Data = null;
+                var error = Assert.Throws<InvalidOperationException>(() => TlExport.ExportJson(new[] { _timeline }, directory));
+                StringAssert.Contains("Gift", error.Message);
+                Assert.AreEqual(gift, File.ReadAllText(Path.Combine(directory, "Gift.json")));
+            }
+            finally
+            {
+                UnityEditor.Selection.objects = selection;
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
         }
 
         [Test]

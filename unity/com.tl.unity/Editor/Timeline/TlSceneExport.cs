@@ -9,6 +9,7 @@ using Unity.Entities;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
+using UnityEngine.SceneManagement;
 using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
@@ -17,13 +18,37 @@ namespace Tl.Unity.Editor
     {
         public const string SceneFile = "export.scene.json";
 
+        internal static GameObject[] SelectedRoots()
+        {
+            if (Selection.objects.Length != 0)
+            {
+                if (Selection.objects.Any(item => !(item is GameObject go) || !go.scene.isLoaded || EditorUtility.IsPersistent(go)))
+                    return Array.Empty<GameObject>();
+                return Selection.GetFiltered<GameObject>(SelectionMode.Editable | SelectionMode.TopLevel);
+            }
+            var roots = new List<GameObject>();
+            for (var i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded && !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(scene))
+                    roots.AddRange(scene.GetRootGameObjects());
+            }
+            return roots.ToArray();
+        }
+
+        static IEnumerable<TimelineAsset> Timelines(IEnumerable<GameObject> roots)
+            => roots.SelectMany(root => root.GetComponentsInChildren<PlayableDirector>(true))
+                .SelectMany(d => TlDirectorTimelines.Roots(d, d.GetComponent<TlAlsoPlays>()));
+
+        internal static bool HasTimelines(IEnumerable<GameObject> roots) => Timelines(roots).Any(TlDirectorTimelines.HasTl);
+
         [MenuItem("Tl/Export Scene JSON")]
         static void ExportSelected()
         {
-            var objects = Selection.GetFiltered<GameObject>(SelectionMode.Editable | SelectionMode.TopLevel);
-            if (objects.Length == 0)
+            var objects = SelectedRoots();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !HasTimelines(objects))
             {
-                EditorUtility.DisplayDialog("Export Scene JSON", "Select one or more objects with a Playable Director that plays Tl timelines in the Hierarchy first.", "OK");
+                EditorUtility.DisplayDialog("Export Scene JSON", "In Edit mode select hierarchy roots with Tl timelines, or clear the selection to export open scenes.", "OK");
                 return;
             }
             var directory = EditorUtility.SaveFolderPanel("Export Scene JSON", "", "");
@@ -46,8 +71,7 @@ namespace Tl.Unity.Editor
 
         static string Export(IReadOnlyList<GameObject> objects, string directory, string dialogTitle)
         {
-            var roots = objects.SelectMany(o => o.GetComponentsInChildren<PlayableDirector>(true))
-                .SelectMany(d => TlDirectorTimelines.Roots(d, d.GetComponent<TlAlsoPlays>())).ToList();
+            var roots = Timelines(objects).ToList();
             if (roots.Count == 0)
                 throw new InvalidOperationException("Tl: none of the objects has a Playable Director with a Timeline.");
             var files = TlExport.PrepareJson(roots, out var names, out var channels, out var rate);
@@ -86,7 +110,19 @@ namespace Tl.Unity.Editor
                         item.Play.Add((AwakeId(item.Name, alsoOnAwake.Slot, set, sorted), (ushort)0));
                 scene.Entities.Add(item);
             }
+            if (scene.Entities.Count == 0)
+                throw new InvalidOperationException("Tl: baking produced no timeline entities. Check the directors and the Console for baking errors.");
             files.Add((SceneFile, scene.ToJson(manifest)));
+            var screens = Type.GetType("TlUi.Editor.TlUiScreens, Tl.Unity.UI.Editor");
+            if (screens != null)
+            {
+                var method = screens.GetMethod("ScreenJson", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                    ?? throw new InvalidOperationException("Tl: install matching Tl UI and playback packages to export screen bindings.");
+                var bindings = method.CreateDelegate<Func<IReadOnlyList<GameObject>, IReadOnlyList<string>, string>>();
+                var json = bindings(objects, names);
+                if (json != null)
+                    files.Add(("export.ui.json", json));
+            }
             return TlExport.WriteJson(directory, files, dialogTitle) ? Path.Combine(directory, SceneFile) : null;
         }
 

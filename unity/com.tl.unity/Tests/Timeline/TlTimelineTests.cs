@@ -1774,6 +1774,41 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void JsonSelectionWritesOnlyTheSelectedAssetsAndRejectsInvalidContext()
+        {
+            var selected = Timeline("Selected");
+            Clip(ForceTrack(selected), 0, 1, 7f);
+            var other = Timeline("Other");
+            Clip(ForceTrack(other), 0, 1, 2f);
+            var host = Director("Other host", other).gameObject;
+            var previous = Selection.objects;
+            var directory = Path.Combine(Path.GetTempPath(), "tl-json-selection-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Selection.activeObject = selected;
+                Assert.IsTrue(TlExport.CanExport);
+                TlExport.Write(directory);
+                CollectionAssert.AreEquivalent(new[] { "Selected.json", "tl.project.json" }, Directory.GetFiles(directory).Select(path => Path.GetFileName(path)));
+                Selection.objects = new UnityEngine.Object[] { host, selected };
+                Assert.IsFalse(TlExport.CanExport);
+                Assert.Throws<InvalidOperationException>(() => TlExport.Write(directory + "-invalid"));
+                Assert.IsFalse(Directory.Exists(directory + "-invalid"));
+                Selection.objects = Array.Empty<UnityEngine.Object>();
+                Assert.IsTrue(TlExport.CanExport, "the scene contains the unselected Other director");
+                TlExport.Write(directory + "-scene");
+                Assert.IsTrue(File.Exists(Path.Combine(directory + "-scene", TlSceneExport.SceneFile)));
+                Assert.IsTrue(File.Exists(Path.Combine(directory + "-scene", "Other.json")));
+            }
+            finally
+            {
+                Selection.objects = previous;
+                foreach (var folder in new[] { directory, directory + "-scene" })
+                    if (Directory.Exists(folder))
+                        Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
         public void ExportedSceneNamesTheDirectorsTimelineAndRunsInTheSceneRunner()
         {
             var push = Timeline("Push");

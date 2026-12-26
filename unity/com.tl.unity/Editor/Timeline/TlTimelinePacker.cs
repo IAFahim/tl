@@ -166,16 +166,19 @@ namespace Tl.Unity.Editor
 
         public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained)
         {
-            var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written);
+            var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true);
             channelCount = channels.Length;
+            foreach (var target in refs)
+                if (!TlDirectorTimelines.HasTl(target))
+                    throw new InvalidOperationException("Tl: " + timeline.name + " links to " + target.name + ", which has no Tl tracks or markers.");
             var manifest = LibraryBake.Manifest(refs.Select(r => r.name).ToArray(), channels, tickRate);
             Fill(written, refs, 0, typed.Texts);
-            return WithChains(TimelineJson.Export(typed, manifest), typed, written, timeline, chained);
+            return WithChains(TimelineJson.Export(typed, manifest), typed, written, chained);
         }
 
         public static readonly System.Text.Json.JsonSerializerOptions JsonLayout = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-        static string WithChains(string json, TypedTimeline typed, List<(object item, TlClipData data)> written, UnityEngine.Object context, ICollection<string> chained)
+        static string WithChains(string json, TypedTimeline typed, List<(object item, TlClipData data)> written, ICollection<string> chained)
         {
             System.Text.Json.Nodes.JsonObject root = null;
             var chains = new List<TlClipChain>();
@@ -192,10 +195,7 @@ namespace Tl.Unity.Editor
                     {
                         var problem = ChainProblem(data.ClipType, chain, track, out _);
                         if (problem != null)
-                        {
-                            Debug.LogWarning(TlMenu.ShortName(data.MenuName) + "." + chain.Field + " on the clip at tick " + item.Start + " in " + typed.Name + " (" + NameOf(context) + ") " + problem + " It exports its baked value.", context);
-                            continue;
-                        }
+                            throw new InvalidOperationException("Tl: " + typed.Name + " at tick " + item.Start + ", " + TlMenu.ShortName(data.MenuName) + "." + chain.Field + " " + problem);
                         root ??= (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(json);
                         var fields = (System.Text.Json.Nodes.JsonObject)root["tracks"][track]["clips"][clip]["data"];
                         var link = new System.Text.Json.Nodes.JsonObject { ["param"] = chain.Param };
@@ -208,7 +208,7 @@ namespace Tl.Unity.Editor
             return root == null ? json : root.ToJsonString(JsonLayout);
         }
 
-        static TypedTimeline Typed(TimelineAsset timeline, uint tickRate, ref TlBaker baker, UnityEngine.Object context, out List<TimelineAsset> refs, out string[] channels, out List<(object item, TlClipData data)> written)
+        static TypedTimeline Typed(TimelineAsset timeline, uint tickRate, ref TlBaker baker, UnityEngine.Object context, out List<TimelineAsset> refs, out string[] channels, out List<(object item, TlClipData data)> written, bool exporting = false)
         {
             var name = timeline.name;
             var typed = new TypedTimeline { Name = name, Duration = Ticks(timeline.duration, tickRate) };
@@ -219,7 +219,11 @@ namespace Tl.Unity.Editor
             {
                 var problem = TlInspectorModel.EndProblem(settings);
                 if (problem != null)
+                {
+                    if (exporting)
+                        throw new InvalidOperationException("Tl: " + name + ": " + problem);
                     Debug.LogWarning(name + ": " + problem, timeline);
+                }
                 typed.Loops = settings.End == TlEnd.Loop;
                 typed.Hold = settings.End == TlEnd.Hold;
                 if (settings.End == TlEnd.Next && settings.Next != null)
@@ -237,8 +241,14 @@ namespace Tl.Unity.Editor
             TlClipData.AssetResolver = AssetResolver;
             foreach (var track in timeline.GetOutputTracks())
             {
-                if (!(track is TlTrack tl) || tl.mutedInHierarchy || tl.Template == null)
+                if (!(track is TlTrack tl) || tl.mutedInHierarchy)
                     continue;
+                if (tl.Template == null)
+                {
+                    if (exporting && tl.GetClips().Any())
+                        throw new InvalidOperationException("Tl: restore the missing clip template on " + name + " / " + tl.name + " before exporting.");
+                    continue;
+                }
                 var clipType = tl.Template.ClipType;
                 var typedTrack = new TypedTrack { Name = tl.name, Type = typeof(TlNoSettings<>).MakeGenericType(clipType) };
                 foreach (var clip in tl.GetClips().OrderBy(c => c.start))
@@ -246,12 +256,18 @@ namespace Tl.Unity.Editor
                     var data = (clip.asset as TlClip)?.Data;
                     if (data == null || data.ClipType != clipType)
                     {
+                        if (exporting)
+                            throw new InvalidOperationException("Tl: restore the " + clipType.Name + " values at " + Seconds(clip.start) + " in " + name + " / " + tl.name + " before exporting.");
                         Debug.LogWarning("The clip at " + Seconds(clip.start) + " in " + name + " (" + NameOf(context) + ") has no " + TlMenu.ShortName(tl.Template.MenuName) + " values. The clip is skipped.", clip.asset);
                         continue;
                     }
                     var ignored = TlClipTimelineEditor.IgnoredByTl(clip, tickRate);
                     if (ignored != null)
+                    {
+                        if (exporting)
+                            throw new InvalidOperationException("Tl: " + name + " / " + tl.name + " at " + Seconds(clip.start) + ": " + ignored);
                         Debug.LogWarning("The clip at " + Seconds(clip.start) + " in " + name + " (" + NameOf(context) + "): " + ignored, clip.asset);
+                    }
                     var start = Ticks(clip.start, tickRate);
                     var end = Math.Max(start + 1, Ticks(clip.end, tickRate));
                     try
@@ -280,6 +296,8 @@ namespace Tl.Unity.Editor
                 var data = marker.Data;
                 if (data == null)
                 {
+                    if (exporting)
+                        throw new InvalidOperationException("Tl: restore the marker values at " + Seconds(marker.time) + " in " + name + " before exporting.");
                     Debug.LogWarning("The marker at " + Seconds(marker.time) + " in " + name + " (" + NameOf(context) + ") has no values. The marker is skipped.", marker);
                     continue;
                 }

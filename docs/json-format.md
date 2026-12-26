@@ -4,6 +4,33 @@ Tl data lives in three JSON documents. `tl bake` turns them into binary (`.tlb` 
 
 Every document starts with `"schema": 1`. Any other value fails. An unknown key or a duplicate key fails with a message that names it, and a missing required key fails too.
 
+## Export from the Unity Editor
+
+Select Timeline assets in the Project window and choose **Tl > Export**. Tl writes `tl.project.json` and a file named after each Timeline, following Play Next, clip and marker links. Keep the files together. A timeline name is a key within this project. Tracks carry their settings and clips carry the actual typed payload, tick interval and parameter links. Muted tracks and Unity-only tracks do not play in Tl.
+
+For initial state, select Hierarchy roots and choose **Tl > Export Scene JSON**. This includes child directors, timelines from Also Plays and the additional `export.scene.json`. Clear the selection to export open authoring scenes together. Open any needed SubScenes for editing first. Tl bakes the selected objects in a temporary world and exports the playback entities, their named state columns and ordered starting timelines, including a director’s initial tick. Scene requests use the zero-based entity order in that file. Keep empty or duplicate director names out of authoring when the host identifies entities by name.
+
+Use a fresh output folder. The menu asks before replacing changed files. Cancelling leaves them alone. Missing clip or marker data, invalid chains and conflicting file names stop the JSON export. Restore the indicated fields or rename the conflicting timelines and export again.
+
+An optional Studio Editor installation exposes the same writers as `com.tl.unity.timeline`. Its `Tl.Unity.Editor.TlExport.CanExport` and `Write(directory)` use the current selection in Edit mode. Choose Timeline assets or scene objects together by category. An unrelated or mixed selection is rejected. The tool supplies an empty absolute directory. Writing rechecks the selection and throws on error without opening a dialog. Both Tl menus also work in a standalone checkout.
+
+### Read the Inventory example
+
+The [Editor fixture](../tests/Tl.Packs.Tests/EditorExport/) has a Play On Awake director called `Backpack`, with an Inventory Bag that starts with two Stone. The `Gift` timeline runs at 60 ticks per second. Its `Supplies` track carries a `Reward` clip with `Item` set to `Wood` and `Count` set to 7, starting at tick 60 and ending before tick 120. From the repository root:
+
+```bash
+dotnet build packs/Inventory/Tl.Pack.Inventory.csproj -c Release
+dotnet run --project tools/Tl.Bake -c Release -- run tests/Tl.Packs.Tests/EditorExport/export.scene.json --assembly packs/Inventory/bin~/Release/net10.0/Tl.Pack.Inventory.dll --steps 120 --checkpoints 30 --show
+```
+
+At the checkpoints after 30 and 60 steps the bag contains 0 Wood. After 90 and 120 it contains 7 Wood. All four keep the two Stone. The .NET host supplies the same pack or game assembly for the types and systems named by the export. The baker rebuilds the kind tables from it. The host supplies external parameters and game logic.
+
+### Optional screen bindings
+
+With both UI packages installed, include the Tl UI Timelines directors and their panels in **Export Scene JSON**. Open each referenced Screen Timelines SubScene for editing first. `export.ui.json` accompanies that scene when it contains UI authoring. It has `schema: 1` and a `screens` array keyed by unique director name. Each screen’s `slots` uses timeline names, with the main Timeline at 0 and Also Plays in order. Empty slots stay null. `targets` maps numeric target IDs to element names by array position. Preserve blank entries.
+
+Each screen’s `panels` holds the panel name, layout and data source names, target selectors, indexed classes, templates and texts, commands, signals and list bindings. Command and signal actions resolve explicit timeline references to slots. Invalid timeline assignments fail before publication. External asset names are logical keys. The host supplies matching layouts, textures, rows, templates, input actions and event handlers. The callback counts identify authored hooks. Unity event listeners, scene objects, UXML contents and live game state remain in the authoring project. The .NET scene runner consumes the project and scene directly. A UI host can separately map the screen tables to its own controls.
+
 ## Timeline (`<name>.json`)
 
 ```json
