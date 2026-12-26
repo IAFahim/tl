@@ -790,6 +790,13 @@ namespace Tl.Unity.Tracks.Tests
                 {
                     Assert.IsTrue(manager.HasComponent<Prefab>(links[0].Target));
                     Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(links[0].Target));
+                    var first = manager.Instantiate(owner);
+                    var second = manager.Instantiate(owner);
+                    var child = manager.GetBuffer<TlBoundActor>(first, true)[0].Target;
+                    var other = manager.GetBuffer<TlBoundActor>(second, true)[0].Target;
+                    Assert.AreNotEqual(child, other);
+                    Assert.AreEqual(first, manager.GetComponentData<TlBoundOwner>(child).Value);
+                    Assert.AreEqual(second, manager.GetComponentData<TlBoundOwner>(other).Value);
                 }
             }
             finally
@@ -883,6 +890,8 @@ namespace Tl.Unity.Tracks.Tests
             bind.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(first));
             Assert.IsFalse(manager.HasBuffer<TimelineRequest>(first));
+            Assert.IsFalse(manager.HasComponent<TlBoundOwner>(first));
+            Assert.AreEqual(owner, manager.GetComponentData<TlBoundOwner>(second).Value);
             Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(first));
             Assert.AreEqual(manager.GetBuffer<TlTimelineSet>(owner)[0].Blob, manager.GetBuffer<TlTimelineSet>(second)[0].Blob);
             Assert.AreEqual(17f, manager.GetComponentData<AutoKinds.Glow>(second).Value);
@@ -899,6 +908,7 @@ namespace Tl.Unity.Tracks.Tests
             bind.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(replacement));
             Assert.IsFalse(manager.HasBuffer<Playback>(replacement));
+            Assert.IsFalse(manager.HasComponent<TlBoundOwner>(replacement));
             Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(replacement));
             Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(owner));
         }
@@ -956,11 +966,57 @@ namespace Tl.Unity.Tracks.Tests
             var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
             live.Step(10);
             Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            var id = entities.GetBuffer<TlTimelineSet>(owner, true)[0].Id;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+            entities.GetBuffer<TimelineRequest>(one).Add(TimelineRequest.Start(0, id));
             if (disableInsteadOfDestroy) entities.AddComponent<Disabled>(owner);
             else entities.DestroyEntity(owner);
             live.Step(2);
             AssertStopped(entities, one);
             Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            if (!disableInsteadOfDestroy)
+            {
+                Assert.IsFalse(entities.Exists(owner));
+                return;
+            }
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+            live.Step(1);
+            Assert.AreEqual(0, entities.GetBuffer<TimelineRequest>(owner, true).Length);
+            entities.RemoveComponent<Disabled>(owner);
+            live.Step(2);
+            AssertStopped(entities, one);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+            live.Step(1);
+            Assert.AreEqual(11f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            entities.DestroyEntity(owner);
+            live.Step(2);
+            AssertStopped(entities, one);
+            Assert.IsFalse(entities.Exists(owner));
+        }
+
+        [Test]
+        public void DrainedOwnerCommandsStayCleanAcrossResolveAndRouting()
+        {
+            var timeline = GlowTimeline("Idle", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var live = new LiveWorld(baked.World, true, GlowSystem());
+            live.Step(4);
+            Assert.AreEqual(0, entities.GetBuffer<TimelineRequest>(owner, true).Length);
+            var before = Version();
+            live.Step(4);
+            Assert.AreEqual(before, Version());
+
+            uint Version()
+            {
+                var handle = entities.GetBufferTypeHandle<TimelineRequest>(true);
+                return entities.GetChunk(owner).GetChangeVersion(ref handle);
+            }
         }
 
         [Test]
@@ -1054,9 +1110,16 @@ namespace Tl.Unity.Tracks.Tests
                 Assert.AreEqual(4 + 3 * pass, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
             }
             entities.DestroyEntity(actor);
+            var replacement = entities.CreateEntity();
+            entities.AddBuffer<TimelineRequest>(replacement);
             entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.StopAll(0));
             live.Step(1);
             Assert.AreEqual(11f, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
+            entities.DestroyEntity(owner);
+            live.Step(2);
+            Assert.IsFalse(entities.Exists(owner));
+            Assert.AreEqual(0, entities.GetBuffer<TimelineRequest>(replacement, true).Length);
+            Assert.AreEqual(13f, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
         }
 
         static Type GlowSystem() => typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));

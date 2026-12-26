@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Entities;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks.Editor")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks.Tests")]
 
 namespace Tl.Unity
 {
@@ -38,6 +39,7 @@ namespace Tl.Unity
         EntityQuery _newOwners;
         EntityQuery _destroyed;
         EntityQuery _disabled;
+        EntityQuery _inactiveRequests;
         EntityQuery _receivers;
         RouteCommands _route;
 
@@ -52,7 +54,11 @@ namespace Tl.Unity
             _destroyed = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<TlBoundLifetime>().WithAbsent<TlBoundActor>().Build(ref state);
             _disabled = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<TlBoundLifetime, Disabled, TimelineRequest>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+                .WithAll<TlBoundLifetime, Disabled>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+            _inactiveRequests = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<TlBoundActor, Disabled>().WithAllRW<TimelineRequest>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+            _inactiveRequests.SetChangedVersionFilter(ComponentType.ReadWrite<TimelineRequest>());
             _receivers = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<TlBoundOwner, TimelineRequest>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
             _route = new RouteCommands
@@ -84,13 +90,14 @@ namespace Tl.Unity
                     Commands = state.GetBufferTypeHandle<TimelineRequest>(false)
                 };
                 stop.Run(_receivers);
-                if (!_disabled.IsEmptyIgnoreFilter)
-                {
-                    var discard = new DiscardRequests { Commands = stop.Commands };
-                    discard.Run(_disabled);
-                }
                 manager.RemoveComponent<TlBoundLifetime>(_destroyed);
                 manager.RemoveComponent<TlBoundLifetime>(_disabled);
+            }
+            if (!_inactiveRequests.IsEmptyIgnoreFilter && !_inactiveRequests.IsEmpty)
+            {
+                state.CompleteDependency();
+                var discard = new DiscardRequests { Commands = state.GetBufferTypeHandle<TimelineRequest>(false) };
+                discard.Run(_inactiveRequests);
             }
             if (!_newOwners.IsEmptyIgnoreFilter)
                 manager.AddComponent<TlBoundLifetime>(_newOwners);
