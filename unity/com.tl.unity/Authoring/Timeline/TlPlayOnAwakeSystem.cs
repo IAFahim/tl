@@ -86,6 +86,7 @@ namespace Tl.Unity
                 var stop = new StopReceivers
                 {
                     Owners = state.GetComponentTypeHandle<TlBoundOwner>(true),
+                    Lifetimes = state.GetComponentLookup<TlBoundLifetime>(true),
                     Slots = state.GetBufferTypeHandle<Playback>(true),
                     Links = state.GetBufferLookup<TlBoundActor>(true),
                     DisabledOwners = state.GetComponentLookup<Disabled>(true),
@@ -137,6 +138,7 @@ namespace Tl.Unity
         struct StopReceivers : IJobChunk
         {
             [ReadOnly] public ComponentTypeHandle<TlBoundOwner> Owners;
+            [ReadOnly] public ComponentLookup<TlBoundLifetime> Lifetimes;
             [ReadOnly] public BufferTypeHandle<Playback> Slots;
             [ReadOnly] public BufferLookup<TlBoundActor> Links;
             [ReadOnly] public ComponentLookup<Disabled> DisabledOwners;
@@ -151,6 +153,7 @@ namespace Tl.Unity
                 for (var row = 0; row < chunk.Count; row++)
                 {
                     var owner = owners[row].Value;
+                    if (!Lifetimes.HasComponent(owner)) continue;
                     if (Links.HasBuffer(owner) && !DisabledOwners.HasComponent(owner)) continue;
                     var playing = HasPlayback(slots[row]);
                     if (!playing && pending[row].Length == 0) continue;
