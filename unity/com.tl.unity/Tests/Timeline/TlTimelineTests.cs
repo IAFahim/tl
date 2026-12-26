@@ -997,6 +997,81 @@ namespace Tl.Unity.Tracks.Tests
             Assert.IsFalse(entities.Exists(owner));
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void IndependentRestartsSurviveOtherOwnerLosses(bool destroyFirst, bool dieWhileDisabled)
+        {
+            var timeline = GlowTimeline("Independent", 1f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var first = Director("First", timeline);
+            var second = Director("Second", timeline);
+            var left = new GameObject("Left");
+            var right = new GameObject("Right");
+            _made.Add(left);
+            _made.Add(right);
+            first.SetGenericBinding(track, left);
+            second.SetGenericBinding(track, right);
+            using var baked = new Baked(first.gameObject, second.gameObject, left, right);
+            var entities = baked.World.EntityManager;
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>());
+            using var owners = query.ToEntityArray(Allocator.Temp);
+            Assert.AreEqual(2, owners.Length);
+            var a = owners.Single(entity => entities.GetName(entity) == first.name);
+            var b = owners.Single(entity => entities.GetName(entity) == second.name);
+            var one = entities.GetBuffer<TlBoundActor>(a, true)[0].Target;
+            var two = entities.GetBuffer<TlBoundActor>(b, true)[0].Target;
+            var live = new LiveWorld(baked.World, false, GlowSystem());
+            live.Step(2);
+            if (destroyFirst) entities.DestroyEntity(a);
+            else entities.AddComponent<Disabled>(a);
+            live.Step(1);
+            AssertStopped(entities, one);
+            AssertGlow(two, 3);
+            Restart(one);
+            live.Step(2);
+            AssertGlow(one, 4);
+            if (destroyFirst) entities.AddComponent<Disabled>(b);
+            else entities.DestroyEntity(b);
+            live.Step(1);
+            AssertStopped(entities, two);
+            AssertGlow(one, 5);
+            Restart(two);
+            live.Step(2);
+            AssertGlow(one, 7);
+            AssertGlow(two, 7);
+            var disabled = destroyFirst ? b : a;
+            if (dieWhileDisabled)
+            {
+                entities.DestroyEntity(disabled);
+                live.Step(1);
+                AssertGlow(one, 8);
+                AssertGlow(two, 8);
+                return;
+            }
+            entities.RemoveComponent<Disabled>(disabled);
+            live.Step(1);
+            AssertGlow(one, 8);
+            AssertGlow(two, 8);
+            entities.DestroyEntity(disabled);
+            live.Step(1);
+            AssertStopped(entities, destroyFirst ? two : one);
+            AssertGlow(destroyFirst ? one : two, 9);
+
+            void Restart(Entity actor)
+            {
+                var id = entities.GetBuffer<TlTimelineSet>(actor, true)[0].Id;
+                entities.GetBuffer<TimelineRequest>(actor).Add(TimelineRequest.Start(0, id));
+            }
+
+            void AssertGlow(Entity actor, int expected)
+            {
+                Assert.AreEqual(expected, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                Assert.AreNotEqual(0, OnlySlot(entities, actor).Timeline);
+            }
+        }
+
         [Test]
         public void DrainedOwnerCommandsStayCleanAcrossResolveAndRouting()
         {
