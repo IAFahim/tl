@@ -776,9 +776,27 @@ namespace Tl.Unity.Tracks.Tests
             Assert.IsFalse(entities.HasComponent<AutoKinds.Glow>(owner));
             var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
             entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
-            live.Step(2);
-            Assert.AreEqual(0, entities.GetBuffer<Playback>(one).Length);
-            Assert.AreEqual(0, entities.GetBuffer<Playback>(two).Length);
+            live.Step(1);
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, one).Flags & global::Tl.PlaybackFlags.Stopping));
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, two).Flags & global::Tl.PlaybackFlags.Stopping));
+            live.Step(1);
+            AssertStopped(entities, one);
+            AssertStopped(entities, two);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            Assert.AreEqual(40f, entities.GetComponentData<AutoKinds.Glow>(two).Value);
+        }
+
+        static Playback OnlySlot(EntityManager entities, Entity actor)
+        {
+            var slots = entities.GetBuffer<Playback>(actor, true);
+            Assert.AreEqual(1, slots.Length);
+            return slots[0];
+        }
+
+        static void AssertStopped(EntityManager entities, Entity actor)
+        {
+            Assert.AreEqual(default(Playback), OnlySlot(entities, actor));
+            Assert.IsFalse(entities.IsComponentEnabled<TimelinePlaying>(actor));
         }
 
         [Test]
@@ -811,7 +829,7 @@ namespace Tl.Unity.Tracks.Tests
             {
                 entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
                 live.Step(2);
-                Assert.AreEqual(0, entities.GetBuffer<Playback>(actor).Length);
+                AssertStopped(entities, actor);
                 Assert.AreEqual(1 + pass, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
                 entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
                 live.Step(1);
