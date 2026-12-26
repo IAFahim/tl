@@ -15,6 +15,40 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void NativeBindingsSeparateTwoHeightTracksAndRestoreOnRebuildAndStop()
+        {
+            using var scene = new LiftScene();
+            using var left = new LiftScene();
+            using var right = new LiftScene();
+            var first = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var second = scene.Timeline.CreateTrack<TlTrack>(null, "Height");
+            second.Template = new Tl_Unity_Lift_TlData();
+            var clip = second.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 2;
+            ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = 12 };
+            scene.Player.SetGenericBinding(first, left.Root);
+            scene.Player.SetGenericBinding(second, right.Root);
+            scene.Player.RebuildGraph();
+            scene.At(60);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(100f, left.Root.transform.localPosition.y);
+            Assert.AreEqual(12f, right.Root.transform.localPosition.y);
+            Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(7, left.Bell.Rings);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            scene.Player.SetGenericBinding(first, scene.Root);
+            scene.Player.RebuildGraph();
+            scene.At(60);
+            Assert.AreEqual(0f, left.Root.transform.localPosition.y);
+            Assert.AreEqual(100f, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(12f, right.Root.transform.localPosition.y);
+            scene.Host.Stop();
+            Assert.AreEqual(0f, right.Root.transform.localPosition.y);
+            Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+        }
+
+        [Test]
         public void InspectorEditRepairsMissingBindingAndRestoresReplacedTarget()
         {
             using var scene = new LiftScene();

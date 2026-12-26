@@ -7,6 +7,7 @@ namespace Tl.Unity
 {
     [HideInMenu]
     [DisplayName("Tl Track")]
+    [TrackBindingType(typeof(GameObject))]
     [TrackClipType(typeof(TlClip))]
     public sealed class TlTrack : TrackAsset
     {
@@ -24,7 +25,7 @@ namespace Tl.Unity
         {
             if (director != null)
                 foreach (var property in TlPreviewProperties.Transform)
-                    driver.AddFromName<Transform>(director.gameObject, property);
+                    driver.AddFromName<Transform>(director.GetGenericBinding(this) as GameObject ?? director.gameObject, property);
             base.GatherProperties(director, driver);
         }
 

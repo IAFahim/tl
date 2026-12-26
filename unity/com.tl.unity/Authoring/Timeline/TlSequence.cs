@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
 namespace Tl.Unity
@@ -77,17 +78,20 @@ namespace Tl.Unity
 
         static int Ticks(double seconds) => (int)Math.Round(Math.Max(0, seconds) * 60);
 
-        public TlSequence(TimelineAsset timeline, TlBinding[] bindings)
+        public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
             if (timeline.markerTrack != null)
-                AddMarkers(timeline.markerTrack);
+                AddMarkers(timeline.markerTrack, bindings);
             foreach (var output in timeline.GetOutputTracks())
             {
                 if (output.mutedInHierarchy || output == timeline.markerTrack)
                     continue;
-                AddMarkers(output);
+                var receivers = output is TlTrack && director.GetGenericBinding(output) is UnityEngine.GameObject actor && actor != null
+                    ? actor.GetComponents<TlBinding>()
+                    : bindings;
+                AddMarkers(output, receivers);
                 if (!(output is TlTrack track))
                     continue;
                 var windows = new List<Window>();
@@ -100,7 +104,7 @@ namespace Tl.Unity
                     var data = (clip.asset as TlClip)?.Data;
                     if (track.Template == null || data == null || data.ClipType != track.Template.ClipType)
                         throw new InvalidOperationException($"Tl: restore the clip type on {track.name} at tick {start}.");
-                    windows.Add(new Window(data, start, end, bindings));
+                    windows.Add(new Window(data, start, end, receivers));
                     if (!fixedLength)
                         duration = Math.Max(duration, end);
                 }
@@ -121,7 +125,7 @@ namespace Tl.Unity
             definition.Id = 1;
             targets = tracks.SelectMany(track => track.Clips).Concat(markers).Select(item => item.Target).Distinct().ToArray();
 
-            void AddMarkers(TrackAsset track)
+            void AddMarkers(TrackAsset track, TlBinding[] receivers)
             {
                 foreach (var item in track.GetMarkers())
                 {
@@ -135,7 +139,7 @@ namespace Tl.Unity
                         var tick = Ticks(marker.time);
                         if (fixedLength && tick >= duration)
                             continue;
-                        markers.Add(new Window(marker.Data, tick, tick + 1, bindings));
+                        markers.Add(new Window(marker.Data, tick, tick + 1, receivers));
                         duration = Math.Max(duration, tick + 1);
                     }
                 }
