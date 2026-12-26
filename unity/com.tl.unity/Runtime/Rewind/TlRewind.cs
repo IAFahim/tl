@@ -82,7 +82,7 @@ namespace Tl.Unity
 
         public bool Back(EntityManager manager, long ticks = 1) => GoTo(manager, Now - ticks);
 
-        public bool Forward(EntityManager manager, long ticks = 1) => Looking && GoTo(manager, Math.Min(Now + ticks, Latest));
+        public bool Forward(EntityManager manager, long ticks = 1) => Looking && GoTo(manager, Now + Math.Min(ticks, Latest - Now));
 
         public void Return(EntityManager manager) => GoTo(manager, Latest);
 

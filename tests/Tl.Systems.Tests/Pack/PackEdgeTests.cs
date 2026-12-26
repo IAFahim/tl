@@ -280,6 +280,19 @@ public sealed class PackEdgeTests
     static void Same<T>(byte[] library, Action<PlaybackTable> start, Func<T[], Systems> run) where T : unmanaged
         => Assert.Equal(Play(library, false, start, run), Play(library, true, start, run));
 
+    [Theory]
+    [InlineData(65534)]
+    [InlineData(65535)]
+    public void MaximumLoopPacksAcrossTheSeam(int duration)
+    {
+        var loop = Loop(Track((0, 4, new RiseClip { Height = 2 }), (duration - 4, duration, new RiseClip { Height = 7 })));
+        loop.Duration = (uint)duration;
+        Same<Rises>(Bake(loop), players =>
+        {
+            for (var row = 0; row < Rows; row++) players.Start(row, 1, (ushort)(duration - 8));
+        }, static rises => (world, players) => new RiseSystem { Rises = rises }.Run(world, players));
+    }
+
     [Fact]
     public void PartsOfAFloatSumThatCancelAreStillAddedOneByOne()
     {

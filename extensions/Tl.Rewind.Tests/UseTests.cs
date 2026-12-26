@@ -134,6 +134,11 @@ public sealed unsafe partial class UseTests
         buffer.Return();
         Same(seen[60], game.Look());
         Assert.False(buffer.Forward());
+        Assert.True(buffer.GoTo(1));
+        Assert.True(buffer.Forward(long.MaxValue));
+        Assert.Equal(60L, buffer.Now);
+        Same(seen[60], game.Look());
+        Assert.False(buffer.Forward(long.MaxValue));
     }
 
     [Fact]

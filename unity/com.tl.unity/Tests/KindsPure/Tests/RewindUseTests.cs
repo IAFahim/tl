@@ -79,6 +79,34 @@ namespace KindPure
             return hashes;
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ForwardSaturatesAtThePresent(bool queued)
+        {
+            const int rows = 40;
+            var right = Straight(rows, 5);
+            using var host = new Host(rows);
+            var entity = host.Entities.CreateEntity(typeof(TlRewind), typeof(TlRewindRequest));
+            host.Entities.SetComponentData(entity, new TlRewind { Ticks = 50 });
+            for (var t = 1; t <= 3; t++) Assert.AreEqual(right[t], host.Tick());
+            host.Ask(TlRewindRequest.GoTo(1));
+            Assert.AreEqual(right[1], host.Tick());
+            if (queued)
+            {
+                host.Ask(TlRewindRequest.Forward(long.MaxValue));
+                Assert.AreEqual(right[4], host.Tick());
+                host.Ask(TlRewindRequest.Forward(long.MaxValue));
+                Assert.AreEqual(right[5], host.Tick());
+            }
+            else
+            {
+                Assert.IsTrue(host.Buffer.Forward(host.Entities, long.MaxValue));
+                Assert.AreEqual(3, host.Buffer.Now);
+                Assert.AreEqual(right[3], host.Game.Hash());
+                Assert.IsFalse(host.Buffer.Forward(host.Entities, long.MaxValue));
+            }
+        }
+
         [Test]
         public void AGameThatNeverAsksForABufferGetsNone()
         {

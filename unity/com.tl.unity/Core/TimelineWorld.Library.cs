@@ -280,6 +280,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
         if (count == 0) return (None, -1, "");
         var durations = new LibraryTimeline[count];
         Dictionary<ulong, string>? texts = null;
+        var utf8Names = new UTF8Encoding(false, true);
         string? prev = null;
         for (uint i = 0; i < count; i++)
         {
@@ -293,7 +294,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
             if (id != i + 1) return (ManifestIdNotDense, at, $"game.tlib manifest entry {i} id {id} is not dense manifest order (expected {i + 1}).");
             if (nameOff + nameLen > total - 32u) return (ManifestNameOutOfBounds, at, $"game.tlib manifest entry {i} name out of bounds.");
             string name;
-            try { name = Encoding.UTF8.GetString(library.Slice((int)nameOff, (int)nameLen)); }
+            try { name = utf8Names.GetString(library.Slice((int)nameOff, (int)nameLen)); }
             catch { return (ManifestNameNotUtf8, at, $"game.tlib manifest entry {i} name is not valid UTF-8."); }
             if (prev != null && string.CompareOrdinal(prev, name) >= 0) return (ManifestNameOrder, at, $"game.tlib manifest names must sort ordinally (entry {i} '{name}' breaks order).");
             prev = name;
@@ -317,7 +318,7 @@ public sealed unsafe partial class TimelineWorld : IDisposable
                 var key = BinaryPrimitives.ReadUInt64LittleEndian(blob.Slice(row));
                 var utf8 = blob.Slice((int)U32(blob, row + 8), (int)U32(blob, row + 12));
                 string text;
-                try { text = new UTF8Encoding(false, true).GetString(utf8.ToArray()); }
+                try { text = utf8Names.GetString(utf8); }
                 catch { return (LibraryError.Text, (int)tlbOff + row, $"game.tlib timeline '{name}' text is not valid UTF-8."); }
                 if (Keying.Of(text) != key) return (LibraryError.Text, (int)tlbOff + row, $"game.tlib timeline '{name}' text '{text}' does not match its key; rebake it.");
                 texts ??= new Dictionary<ulong, string>();

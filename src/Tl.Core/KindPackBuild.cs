@@ -167,7 +167,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
         _half = 0;
         for (var t = 0; t < tables.TimelineCount; t++)
         {
-            var fits = _fits[t] = meta[t] != 0 && tables.Timelines[t].Duration is > 0 and < ushort.MaxValue;
+            var fits = _fits[t] = meta[t] != 0 && tables.Timelines[t].Duration is > 0 and <= ushort.MaxValue;
             _at[t] = _half;
             if (fits) _half = checked(_half + (int)tables.Timelines[t].Duration);
         }
@@ -780,7 +780,7 @@ internal unsafe partial struct KindPackBuild(KindTables tables, KindScore score,
                 var next = i + 1 == duration ? 0 : i + 1;
                 if (next == 0 && !loops || Hard(timeline, d == 0 ? next : duration - 1 - next, d)) calm[i] = 1;
                 else if (next == 0 && pass == 0) calm[i] = ushort.MaxValue;
-                else calm[i] = (ushort)Min(ushort.MaxValue, calm[next] == ushort.MaxValue ? ushort.MaxValue : calm[next] + 1);
+                else calm[i] = calm[next] == ushort.MaxValue ? ushort.MaxValue : (ushort)Min(ushort.MaxValue - 1, calm[next] + 1);
             }
     }
 

@@ -81,6 +81,17 @@ public sealed unsafe class LibraryAssemblerTests
     }
 
     [Fact]
+    public void OnlyIndividualKindsCanReserveGamePulses()
+    {
+        var input = Inputs();
+        var settings = input.Settings;
+        settings.Kinds = new Dictionary<string, KindOverride> { ["Effects"] = new(gamePulses: 1) };
+        var error = Assert.Throws<InvalidOperationException>(() => LibraryAssembler.Assemble(input.Parts, input.TickRate, settings));
+        Assert.Contains("Effects", error.Message);
+        Assert.Contains("gamePulses", error.Message);
+    }
+
+    [Fact]
     public void OverridesSetCapacityAndUnknownNamesFail()
     {
         var input = Inputs();

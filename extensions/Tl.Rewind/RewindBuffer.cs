@@ -362,7 +362,7 @@ public sealed unsafe class RewindBuffer : IDisposable
 
     public bool Back(long ticks = 1) => GoTo(Now - ticks);
 
-    public bool Forward(long ticks = 1) => Looking && GoTo(Math.Min(Now + ticks, Latest));
+    public bool Forward(long ticks = 1) => Looking && GoTo(Now + Math.Min(ticks, Latest - Now));
 
     public void Return()
     {

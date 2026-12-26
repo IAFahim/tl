@@ -1,3 +1,6 @@
+#if NET
+using System.Runtime.Intrinsics;
+#endif
 using Op = Tl.RequestOp;
 using static Tl.PlaybackFlags;
 
@@ -225,9 +228,45 @@ public sealed unsafe class PlaybackTable : IDisposable
 
     void Escape() { Thaw(); _limit = 0; }
 
-    internal void Unview()
+    ulong Occupied(int first)
     {
-        if (Viewed && Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
+        var n = Math.Min(64, _entities - first);
+#if NET
+        if (Vector256.IsHardwareAccelerated && n == 64)
+        {
+            var counts = _counts + first;
+            uint Bits(int at) => Vector256.GreaterThan(Vector256.Load(counts + at), Vector256<int>.Zero).ExtractMostSignificantBits();
+            var low = Bits(0) | Bits(8) << 8 | Bits(16) << 16 | Bits(24) << 24;
+            var high = Bits(32) | Bits(40) << 8 | Bits(48) << 16 | Bits(56) << 24;
+            return low | (ulong)high << 32;
+        }
+#endif
+        ulong rows = 0;
+        for (var i = 0; i < n; i++) if (_counts[first + i] != 0) rows |= 1ul << i;
+        return rows;
+    }
+
+    internal void Unview(bool forward)
+    {
+        if (!Viewed) return;
+        for (var w = 0; w < _playingWords; w++)
+        {
+            var sleeping = ~_playing[w];
+            if (sleeping == 0) continue;
+            var first = w << 6;
+            for (var rows = sleeping & Occupied(first); rows != 0; rows &= rows - 1)
+            {
+                var entity = first + Tz(rows);
+                var slots = SlotsOf(entity);
+                for (var i = 0; i < _counts[entity]; i++)
+                    if (slots[i].Timeline != 0 && PlaybackRules.Moves(slots[i].Flags, forward))
+                    {
+                        SetPlaying(entity, true);
+                        break;
+                    }
+            }
+        }
+        if (Stirred != null) Flood(Stirred, ulong.MaxValue, PlayingWords);
         Viewed = false;
     }
 

@@ -253,7 +253,7 @@ Violations fail the bake with the type and method named and the repair stated.
 
 `default` takes `maxInlineBytes` and `stackDepth`; a kind (by full type name) or group name takes
 `inline` (fixed capacity), `gamePulses` and `maxInlineBytes`; `gamePulses` on a
-group name changes nothing, so set it on the members. Unknown names
+group name fails the bake, so set it on the members. Unknown names
 and keys fail the bake. A kind's `[TlKind(Inline = n, GamePulses = n)]` values
 apply when `tl.project.json` does not set them.
 
