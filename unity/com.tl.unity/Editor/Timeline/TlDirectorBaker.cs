@@ -36,7 +36,9 @@ namespace Tl.Unity.Editor
     }
 
     [WorldSystemFilter(WorldSystemFilterFlags.BakingSystem)]
+#if TL_ENTITIES
     [UpdateInGroup(typeof(PreBakingSystemGroup))]
+#endif
     public partial struct TlBoundCleanupSystem : ISystem
     {
         public void OnUpdate(ref SystemState state)
