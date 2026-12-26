@@ -407,11 +407,21 @@ namespace DirectorExample
             Assert.AreEqual(10, scene.Bell.Rings);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void WarmForwardAndBackwardDirectorSweeps(bool backwards)
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void WarmForwardAndBackwardDirectorSweeps(bool backwards, bool targeted)
         {
             using var scene = new LiftScene();
+            using var actor = new LiftScene();
+            if (targeted)
+            {
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                scene.Player.SetGenericBinding(track, actor.Root);
+                scene.Player.RebuildGraph();
+            }
+            var receiver = targeted ? actor : scene;
             const int runs = 40;
             const int ticks = 75;
             var samples = new (int Tick, float Height, int Rings)[runs * ticks];
@@ -449,7 +459,9 @@ namespace DirectorExample
                 expectedChecksum += subtotal;
             }
             Assert.AreEqual(expectedChecksum, checksum);
-            TestContext.WriteLine($"One director, one track, two clips, two markers, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0f, (targeted ? scene : actor).Root.transform.localPosition.y);
+            Assert.AreEqual(0, (targeted ? scene : actor).Bell.Rings);
+            TestContext.WriteLine($"One director, one track, two clips, two markers, targeted={targeted}, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
             Assert.AreEqual(0, allocated);
 
             float Sweep(int offset)
@@ -458,8 +470,8 @@ namespace DirectorExample
                 for (var step = 0; step < ticks; step++)
                 {
                     scene.At(backwards ? ticks - 1 - step : step);
-                    var height = scene.Root.transform.localPosition.y;
-                    var rings = scene.Bell.Rings;
+                    var height = receiver.Root.transform.localPosition.y;
+                    var rings = receiver.Bell.Rings;
                     samples[offset + step] = (scene.Host.Tick, height, rings);
                     total += height + rings;
                 }
