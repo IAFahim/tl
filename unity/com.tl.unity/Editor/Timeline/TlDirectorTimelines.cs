@@ -13,20 +13,32 @@ namespace Tl.Unity.Editor
     internal readonly struct TlTrackRoute
     {
         readonly PlayableDirector director;
+        readonly bool baking;
         internal readonly global::UnityEngine.GameObject Actor;
 
-        internal TlTrackRoute(PlayableDirector owner, global::UnityEngine.GameObject actor)
+        internal TlTrackRoute(PlayableDirector owner, global::UnityEngine.GameObject actor, bool baking = false)
         {
             director = owner;
+            this.baking = baking;
             Actor = actor;
         }
 
-        internal static global::UnityEngine.GameObject Target(PlayableDirector owner, TrackAsset track)
+        internal static global::UnityEngine.GameObject Target(PlayableDirector owner, TrackAsset track, bool baking = false)
         {
-            return track is TlTrack tl ? TlTrack.TargetOf(owner, tl) : owner.gameObject;
+            if (!(track is TlTrack tl)) return owner.gameObject;
+            if (!baking || !UnityEditor.PrefabUtility.IsPartOfPrefabAsset(owner))
+                return TlTrack.TargetOf(owner, tl);
+            var binding = owner.GetGenericBinding(tl);
+            if (binding == null) return TlTrack.TargetOf(owner, tl);
+            if (binding is UnityEngine.Behaviour behaviour && !behaviour.enabled) return null;
+            var actor = binding is UnityEngine.Component component ? component.gameObject : binding as UnityEngine.GameObject;
+            if (actor == null || !UnityEditor.PrefabUtility.IsPartOfPrefabAsset(actor)) return null;
+            for (var parent = actor.transform; parent != null; parent = parent.parent)
+                if (!parent.gameObject.activeSelf) return null;
+            return actor;
         }
 
-        internal static IEnumerable<global::UnityEngine.GameObject> Actors(PlayableDirector owner, IEnumerable<TimelineAsset> timelines)
+        internal static IEnumerable<global::UnityEngine.GameObject> Actors(PlayableDirector owner, IEnumerable<TimelineAsset> timelines, bool baking = false)
         {
             yield return owner.gameObject;
             var seen = new HashSet<global::UnityEngine.GameObject> { owner.gameObject };
@@ -34,13 +46,13 @@ namespace Tl.Unity.Editor
                 foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
                     if (!track.mutedInHierarchy && (track.hasClips || track.GetMarkers().Any()))
                     {
-                        var actor = Target(owner, track);
+                        var actor = Target(owner, track, baking);
                         if (actor != null && seen.Add(actor))
                             yield return actor;
                     }
         }
 
-        internal bool Includes(TrackAsset track) => director == null || Target(director, track) == Actor;
+        internal bool Includes(TrackAsset track) => director == null || Target(director, track, baking) == Actor;
 
         string Suffix(TimelineAsset timeline)
         {
@@ -48,7 +60,8 @@ namespace Tl.Unity.Editor
             var tracks = timeline.GetOutputTracks().OfType<TlTrack>().Where(t => !t.mutedInHierarchy).ToArray();
             var owner = director;
             var actor = Actor;
-            var selected = tracks.Select(t => Target(owner, t) == actor).ToArray();
+            var forBake = baking;
+            var selected = tracks.Select(t => Target(owner, t, forBake) == actor).ToArray();
             if (Actor == director.gameObject && selected.All(value => value)) return "";
             return "__tl_" + (Actor == director.gameObject ? "root" : "actor") + string.Concat(selected.Select(value => value ? "1" : "0"));
         }

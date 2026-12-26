@@ -122,15 +122,15 @@ namespace Tl.Unity.Editor
                 foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
                 {
                     if (track.mutedInHierarchy) continue;
-                    var actor = TlTrack.TargetOf(director, track);
+                    var actor = TlTrackRoute.Target(director, track, true);
                     hasUnresolvedTarget |= actor == null;
-                    var problem = TlTargetTrackEditor.Problem(director, track, out _);
+                    var problem = TlTargetTrackEditor.Problem(director, track, actor, out _);
                     if (problem != null)
                         Debug.LogWarning("Tl: " + problem, director);
                     if (actor != null)
                         DependsOn(actor);
                 }
-            var actors = TlTrackRoute.Actors(director, timelines).ToArray();
+            var actors = TlTrackRoute.Actors(director, timelines, true).ToArray();
             if (actors.Length > 1 || hasUnresolvedTarget)
             {
                 var assets = AddBuffer<TlBoundAsset>(owner);
@@ -146,7 +146,7 @@ namespace Tl.Unity.Editor
                 var entity = target == owner ? owner : CreateAdditionalEntity(TransformUsageFlags.None, true);
                 if (entity != owner)
                     AddComponent(entity, new TlBoundPlayer { Target = target });
-                BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor), entity != owner);
+                BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor, true), entity != owner);
             }
         }
 
