@@ -10,17 +10,52 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
-    [TemporaryBakingType]
+    [BakingType]
     internal struct TlBoundPlayer : IComponentData
     {
         public Entity Target;
     }
 
-    [TemporaryBakingType]
+    [BakingType]
+    internal struct TlBoundSlot : IBufferElementData
+    {
+        public TlTimelineSet Slot;
+    }
+
+    [BakingType]
     internal struct TlBoundValue : IBufferElementData
     {
         public TypeIndex Type;
         public bool Copy;
+    }
+
+    [BakingType]
+    internal struct TlBoundAddition : IBufferElementData
+    {
+        public TypeIndex Type;
+    }
+
+    [WorldSystemFilter(WorldSystemFilterFlags.BakingSystem)]
+    [UpdateInGroup(typeof(PreBakingSystemGroup))]
+    public partial struct TlBoundCleanupSystem : ISystem
+    {
+        public void OnUpdate(ref SystemState state)
+        {
+            var manager = state.EntityManager;
+            using var query = manager.CreateEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<TlBoundAddition>() },
+                Options = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab
+            });
+            using var targets = query.ToEntityArray(global::Unity.Collections.Allocator.Temp);
+            foreach (var target in targets)
+            {
+                using var additions = manager.GetBuffer<TlBoundAddition>(target).ToNativeArray(global::Unity.Collections.Allocator.Temp);
+                foreach (var addition in additions)
+                    manager.RemoveComponent(target, ComponentType.FromTypeIndex(addition.Type));
+                manager.RemoveComponent<TlBoundAddition>(target);
+            }
+        }
     }
 
     [WorldSystemFilter(WorldSystemFilterFlags.BakingSystem)]
@@ -39,27 +74,32 @@ namespace Tl.Unity.Editor
             foreach (var source in sources)
             {
                 var target = manager.GetComponentData<TlBoundPlayer>(source).Target;
-                if (!manager.HasBuffer<TlTimelineSet>(source)) continue;
+                if (!manager.HasBuffer<TlBoundSlot>(source) || !manager.Exists(target)) continue;
                 if (manager.HasBuffer<TlTimelineSet>(target))
                     throw new InvalidOperationException("Tl: a bound actor already has a timeline player. Give the actor one director.");
                 using var values = manager.GetBuffer<TlBoundValue>(source).ToNativeArray(global::Unity.Collections.Allocator.Temp);
+                manager.AddBuffer<TlBoundAddition>(target);
                 foreach (var value in values)
                 {
                     var type = ComponentType.FromTypeIndex(value.Type);
                     if (!manager.HasComponent(target, type))
+                    {
                         manager.AddComponent(target, type);
+                        manager.GetBuffer<TlBoundAddition>(target).Add(new TlBoundAddition { Type = value.Type });
+                    }
                     if (type.IsEnableable)
                         manager.SetComponentEnabled(target, type, manager.IsComponentEnabled(source, type));
                     if (value.Copy)
                         typeof(TlBoundPlayerBakingSystem).GetMethod(nameof(CopyValue), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
                             .MakeGenericMethod(TypeManager.GetType(value.Type)).Invoke(null, new object[] { manager, source, target });
                 }
-                manager.GetBuffer<TlTimelineSet>(target).CopyFrom(manager.GetBuffer<TlTimelineSet>(source));
+                var set = manager.GetBuffer<TlTimelineSet>(target);
+                foreach (var slot in manager.GetBuffer<TlBoundSlot>(source, true))
+                    set.Add(slot.Slot);
                 if (manager.HasComponent<TlPlayOnAwake>(source))
                     manager.SetComponentData(target, manager.GetComponentData<TlPlayOnAwake>(source));
                 if (manager.HasBuffer<TlAlsoPlayOnAwake>(source))
                     manager.GetBuffer<TlAlsoPlayOnAwake>(target).CopyFrom(manager.GetBuffer<TlAlsoPlayOnAwake>(source));
-                manager.RemoveComponent<TlTimelineSet>(source);
             }
         }
 
@@ -160,9 +200,18 @@ namespace Tl.Unity.Editor
             if (blobs.Count == 0)
                 return;
             var settings = external ? new HashSet<ComponentType>(added.Where(type => !reserved.Contains(type) && !type.IsBuffer && !type.IsZeroSized)) : null;
-            var set = AddBuffer<TlTimelineSet>(entity);
-            foreach (var blob in blobs)
-                set.Add(new TlTimelineSet { Blob = blob });
+            if (external)
+            {
+                var slots = AddBuffer<TlBoundSlot>(entity);
+                foreach (var blob in blobs)
+                    slots.Add(new TlBoundSlot { Slot = new TlTimelineSet { Blob = blob } });
+            }
+            else
+            {
+                var set = AddBuffer<TlTimelineSet>(entity);
+                foreach (var blob in blobs)
+                    set.Add(new TlTimelineSet { Blob = blob });
+            }
             AddBuffer<Playback>(entity);
             AddBuffer<PlaybackSideState>(entity);
             AddBuffer<PlaybackCrossing>(entity);
