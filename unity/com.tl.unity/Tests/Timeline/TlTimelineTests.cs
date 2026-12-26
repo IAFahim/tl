@@ -873,8 +873,10 @@ namespace Tl.Unity.Tracks.Tests
             manager.AddComponentData(second, new AutoKinds.Glow { Value = 17 });
             cleanup.Update(world.Unmanaged);
             manager.SetComponentData(source, new TlBoundPlayer { Target = second });
-            manager.GetBuffer<TlBoundActor>(owner)[0] = new TlBoundActor { Target = second };
-            manager.GetBuffer<TlBoundSlot>(source)[0] = new TlBoundSlot { Slot = manager.GetBuffer<TlTimelineSet>(owner)[0] };
+            var actors = manager.GetBuffer<TlBoundActor>(owner);
+            actors[0] = new TlBoundActor { Target = second };
+            var slots = manager.GetBuffer<TlBoundSlot>(source);
+            slots[0] = new TlBoundSlot { Slot = manager.GetBuffer<TlTimelineSet>(owner)[0] };
             bind.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(first));
             Assert.IsFalse(manager.HasBuffer<TimelineRequest>(first));
