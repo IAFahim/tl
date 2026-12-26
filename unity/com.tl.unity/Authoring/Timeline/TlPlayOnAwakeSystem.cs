@@ -24,6 +24,7 @@ namespace Tl.Unity
     public partial struct TlBoundRequestSystem : ISystem
     {
         EntityQuery _owners;
+        RouteCommands _route;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
@@ -31,14 +32,7 @@ namespace Tl.Unity
             _owners = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<TlBoundActor, TlBoundAsset, TimelineRequest>().Build(ref state);
             _owners.SetChangedVersionFilter(ComponentType.ReadOnly<TimelineRequest>());
-            state.RequireForUpdate(_owners);
-        }
-
-        [BurstCompile]
-        public void OnUpdate(ref SystemState state)
-        {
-            if (_owners.IsEmpty) return;
-            var route = new RouteCommands
+            _route = new RouteCommands
             {
                 Entities = state.GetEntityTypeHandle(),
                 Actors = state.GetBufferTypeHandle<TlBoundActor>(true),
@@ -47,8 +41,21 @@ namespace Tl.Unity
                 Sets = state.GetBufferLookup<TlTimelineSet>(true),
                 DisabledActors = state.GetComponentLookup<Disabled>(true)
             };
+            state.RequireForUpdate(_owners);
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            if (_owners.IsEmpty) return;
+            _route.Entities.Update(ref state);
+            _route.Actors.Update(ref state);
+            _route.Originals.Update(ref state);
+            _route.Commands.Update(ref state);
+            _route.Sets.Update(ref state);
+            _route.DisabledActors.Update(ref state);
             state.CompleteDependency();
-            route.Run(_owners);
+            _route.Run(_owners);
         }
 
         [BurstCompile]
