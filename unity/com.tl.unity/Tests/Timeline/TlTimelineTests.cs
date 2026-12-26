@@ -746,6 +746,56 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PrefabAssetBindsOnlyActiveChildrenThroughSpawner(bool active)
+        {
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlBinding" + Guid.NewGuid().ToString("N")));
+            var root = new GameObject("Prefab owner");
+            try
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/Glow.playable");
+                var track = timeline.CreateTrack<TlTrack>(null, "Glow");
+                track.Template = new AutoKinds_GlowClip_TlData();
+                track.CreateClip<TlClip>().duration = 1;
+                EditorUtility.SetDirty(track);
+                var child = new GameObject("Receiver");
+                child.transform.SetParent(root.transform, false);
+                child.SetActive(active);
+                var director = root.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                director.playableAsset = timeline;
+                director.SetGenericBinding(track, child);
+                AssetDatabase.SaveAssets();
+                var path = folder + "/Owner.prefab";
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var spawner = new GameObject("Spawner");
+                _made.Add(spawner);
+                spawner.AddComponent<StartByCode.TlStartByCodeAuthoring>().Prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!active) LogAssert.Expect(LogType.Warning, new Regex("Enable Receiver"));
+                using var baked = new Baked(spawner);
+                var manager = baked.World.EntityManager;
+                using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Prefab>(), ComponentType.ReadOnly<TlBoundActor>());
+                var owner = query.GetSingletonEntity();
+                Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(owner));
+                Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(owner));
+                var links = manager.GetBuffer<TlBoundActor>(owner);
+                Assert.AreEqual(active ? 1 : 0, links.Length);
+                if (active)
+                {
+                    Assert.IsTrue(manager.HasComponent<Prefab>(links[0].Target));
+                    Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(links[0].Target));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         [Test]
         public void IncrementalBindingKeepsUnchangedReceiverInTheSameWorld()
         {
