@@ -14,6 +14,7 @@ namespace Tl.Unity.Editor
     internal struct TlBoundPlayer : IComponentData
     {
         public Entity Target;
+        public Entity Owner;
     }
 
     [BakingType]
@@ -80,7 +81,14 @@ namespace Tl.Unity.Editor
                 if (manager.HasBuffer<TlTimelineSet>(target))
                     throw new InvalidOperationException("Tl: a bound actor already has a timeline player. Give the actor one director.");
                 using var values = manager.GetBuffer<TlBoundValue>(source).ToNativeArray(global::Unity.Collections.Allocator.Temp);
+#if TL_ENTITIES
+                var owner = manager.GetComponentData<TlBoundPlayer>(source).Owner;
+                manager.AddComponentData(target, new TlBoundOwner { Value = owner });
+#endif
                 manager.AddBuffer<TlBoundAddition>(target);
+#if TL_ENTITIES
+                manager.GetBuffer<TlBoundAddition>(target).Add(new TlBoundAddition { Type = TypeManager.GetTypeIndex<TlBoundOwner>() });
+#endif
                 foreach (var value in values)
                 {
                     var type = ComponentType.FromTypeIndex(value.Type);
@@ -150,7 +158,7 @@ namespace Tl.Unity.Editor
                 var target = GetEntity(actor, TransformUsageFlags.Dynamic);
                 var entity = CreateAdditionalEntity(TransformUsageFlags.None, true);
                 if (BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor, true), true, true))
-                    AddComponent(entity, new TlBoundPlayer { Target = target });
+                    AddComponent(entity, new TlBoundPlayer { Target = target, Owner = owner });
             }
         }
 

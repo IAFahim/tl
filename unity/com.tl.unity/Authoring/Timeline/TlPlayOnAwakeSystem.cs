@@ -3,6 +3,8 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Tracks.Editor")]
+
 namespace Tl.Unity
 {
 #if TL_ENTITIES
@@ -18,12 +20,25 @@ namespace Tl.Unity
         public global::Unity.Entities.Hash128 Original;
     }
 
+    internal struct TlBoundOwner : IComponentData
+    {
+        public Entity Value;
+    }
+
+    internal struct TlBoundLifetime : ICleanupComponentData
+    {
+    }
+
     [BurstCompile]
     [UpdateInGroup(typeof(TimelineSimulationGroup), OrderFirst = true)]
     [UpdateBefore(typeof(TlRequestResolveSystem))]
     public partial struct TlBoundRequestSystem : ISystem
     {
         EntityQuery _owners;
+        EntityQuery _newOwners;
+        EntityQuery _destroyed;
+        EntityQuery _disabled;
+        EntityQuery _receivers;
         RouteCommands _route;
 
         [BurstCompile]
@@ -32,23 +47,56 @@ namespace Tl.Unity
             _owners = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<TlBoundActor, TlBoundAsset, TimelineRequest>().Build(ref state);
             _owners.SetChangedVersionFilter(ComponentType.ReadOnly<TimelineRequest>());
+            _newOwners = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<TlBoundActor>().WithAbsent<TlBoundLifetime>().Build(ref state);
+            _destroyed = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<TlBoundLifetime>().WithAbsent<TlBoundActor>().Build(ref state);
+            _disabled = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<TlBoundLifetime, Disabled, TimelineRequest>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+            _receivers = new EntityQueryBuilder(Allocator.Temp)
+                .WithAll<TlBoundOwner, TimelineRequest>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
             _route = new RouteCommands
             {
                 Entities = state.GetEntityTypeHandle(),
+                Pending = state.GetBufferTypeHandle<TimelineRequest>(true),
                 Actors = state.GetBufferTypeHandle<TlBoundActor>(true),
                 Originals = state.GetBufferTypeHandle<TlBoundAsset>(true),
                 Commands = state.GetBufferLookup<TimelineRequest>(),
                 Sets = state.GetBufferLookup<TlTimelineSet>(true),
                 DisabledActors = state.GetComponentLookup<Disabled>(true)
             };
-            state.RequireForUpdate(_owners);
+            state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp)
+                .WithAny<TlBoundActor, TlBoundLifetime>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            var manager = state.EntityManager;
+            if (!_destroyed.IsEmptyIgnoreFilter || !_disabled.IsEmptyIgnoreFilter)
+            {
+                state.CompleteDependency();
+                var stop = new StopReceivers
+                {
+                    Owners = state.GetComponentTypeHandle<TlBoundOwner>(true),
+                    Links = state.GetBufferLookup<TlBoundActor>(true),
+                    DisabledOwners = state.GetComponentLookup<Disabled>(true),
+                    Commands = state.GetBufferTypeHandle<TimelineRequest>(false)
+                };
+                stop.Run(_receivers);
+                if (!_disabled.IsEmptyIgnoreFilter)
+                {
+                    var discard = new DiscardRequests { Commands = stop.Commands };
+                    discard.Run(_disabled);
+                }
+                manager.RemoveComponent<TlBoundLifetime>(_destroyed);
+                manager.RemoveComponent<TlBoundLifetime>(_disabled);
+            }
+            if (!_newOwners.IsEmptyIgnoreFilter)
+                manager.AddComponent<TlBoundLifetime>(_newOwners);
             if (_owners.IsEmpty) return;
             _route.Entities.Update(ref state);
+            _route.Pending.Update(ref state);
             _route.Actors.Update(ref state);
             _route.Originals.Update(ref state);
             _route.Commands.Update(ref state);
@@ -59,9 +107,52 @@ namespace Tl.Unity
         }
 
         [BurstCompile]
+        struct DiscardRequests : IJobChunk
+        {
+            public BufferTypeHandle<TimelineRequest> Commands;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+            {
+                var pending = chunk.GetBufferAccessorRO(ref Commands);
+                var buffers = default(BufferAccessor<TimelineRequest>);
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    if (pending[row].Length == 0) continue;
+                    if (buffers.Length == 0) buffers = chunk.GetBufferAccessorRW(ref Commands);
+                    buffers[row].Clear();
+                }
+            }
+        }
+
+        [BurstCompile]
+        struct StopReceivers : IJobChunk
+        {
+            [ReadOnly] public ComponentTypeHandle<TlBoundOwner> Owners;
+            [ReadOnly] public BufferLookup<TlBoundActor> Links;
+            [ReadOnly] public ComponentLookup<Disabled> DisabledOwners;
+            public BufferTypeHandle<TimelineRequest> Commands;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+            {
+                var owners = chunk.GetNativeArray(ref Owners);
+                var buffers = default(BufferAccessor<TimelineRequest>);
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    var owner = owners[row].Value;
+                    if (Links.HasBuffer(owner) && !DisabledOwners.HasComponent(owner)) continue;
+                    if (buffers.Length == 0) buffers = chunk.GetBufferAccessorRW(ref Commands);
+                    var queue = buffers[row];
+                    queue.Clear();
+                    queue.Add(TimelineRequest.StopAll(-1));
+                }
+            }
+        }
+
+        [BurstCompile]
         struct RouteCommands : IJobChunk
         {
             [ReadOnly] public EntityTypeHandle Entities;
+            [ReadOnly] public BufferTypeHandle<TimelineRequest> Pending;
             [ReadOnly] public BufferTypeHandle<TlBoundActor> Actors;
             [ReadOnly] public BufferTypeHandle<TlBoundAsset> Originals;
             public BufferLookup<TimelineRequest> Commands;
@@ -71,10 +162,14 @@ namespace Tl.Unity
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
             {
                 var owners = chunk.GetNativeArray(Entities);
+                var pending = chunk.GetBufferAccessorRO(ref Pending);
                 var actors = chunk.GetBufferAccessorRO(ref Actors);
                 var originals = chunk.GetBufferAccessorRO(ref Originals);
                 for (var row = 0; row < chunk.Count; row++)
+                {
+                    if (pending[row].Length == 0) continue;
                     Forward(owners[row], actors[row], originals[row]);
+                }
             }
 
             void Forward(Entity owner, DynamicBuffer<TlBoundActor> actors, DynamicBuffer<TlBoundAsset> originals)
@@ -83,7 +178,6 @@ namespace Tl.Unity
                 var sets = Sets;
                 var disabled = DisabledActors;
                 var commands = requests[owner];
-                if (commands.Length == 0) return;
                 var slots = sets[owner];
                 for (var i = 0; i < commands.Length; i++)
                 {

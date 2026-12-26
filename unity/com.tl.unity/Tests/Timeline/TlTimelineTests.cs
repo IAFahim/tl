@@ -875,7 +875,7 @@ namespace Tl.Unity.Tracks.Tests
             var second = manager.CreateEntity();
             manager.AddComponentData(second, new AutoKinds.Glow { Value = 17 });
             cleanup.Update(world.Unmanaged);
-            manager.SetComponentData(source, new TlBoundPlayer { Target = second });
+            manager.SetComponentData(source, new TlBoundPlayer { Target = second, Owner = owner });
             var actors = manager.GetBuffer<TlBoundActor>(owner);
             actors[0] = new TlBoundActor { Target = second };
             var slots = manager.GetBuffer<TlBoundSlot>(source);
@@ -891,7 +891,7 @@ namespace Tl.Unity.Tracks.Tests
             var replacement = manager.CreateEntity();
             bind.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(replacement));
-            manager.SetComponentData(source, new TlBoundPlayer { Target = replacement });
+            manager.SetComponentData(source, new TlBoundPlayer { Target = replacement, Owner = owner });
             bind.Update(world.Unmanaged);
             Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(replacement));
             cleanup.Update(world.Unmanaged);
@@ -938,6 +938,29 @@ namespace Tl.Unity.Tracks.Tests
             manager.DestroyEntity(duplicate);
             bind.Update(world.Unmanaged);
             Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(original.Target));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void LosingTheOwnerMidPlaybackStopsItsBoundActors(bool disableInsteadOfDestroy)
+        {
+            var timeline = GlowTimeline("Orphan", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var one = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            live.Step(10);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            if (disableInsteadOfDestroy) entities.AddComponent<Disabled>(owner);
+            else entities.DestroyEntity(owner);
+            live.Step(2);
+            AssertStopped(entities, one);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
         }
 
         [Test]

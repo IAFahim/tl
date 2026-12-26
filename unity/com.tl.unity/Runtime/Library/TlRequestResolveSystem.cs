@@ -70,10 +70,11 @@ namespace Tl.Unity
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
         {
-            var buffers = chunk.GetBufferAccessor(ref Requests);
+            var pending = chunk.GetBufferAccessorRO(ref Requests);
+            var buffers = default(BufferAccessor<TimelineRequest>);
             for (var row = 0; row < chunk.Count; row++)
             {
-                var requests = buffers[row];
+                var requests = pending[row];
                 for (var i = 0; i < requests.Length; i++)
                 {
                     var request = requests[i];
@@ -84,7 +85,9 @@ namespace Tl.Unity
                     else
                         Missing();
                     request.Asset = default;
-                    requests[i] = request;
+                    if (buffers.Length == 0) buffers = chunk.GetBufferAccessor(ref Requests);
+                    var resolved = buffers[row];
+                    resolved[i] = request;
                 }
             }
         }
