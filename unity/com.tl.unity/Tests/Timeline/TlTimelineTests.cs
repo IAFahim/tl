@@ -747,6 +747,40 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void VisibleScrubbingRestoresAfterThePreviewSessionEnds()
+        {
+            var timeline = Timeline("Visibility preview");
+            var track = timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0.5;
+            clip.duration = 0.5;
+            var director = Director("Preview", timeline);
+            var mesh = new GameObject("Mesh");
+            mesh.transform.SetParent(director.transform);
+            var surface = mesh.AddComponent<MeshRenderer>();
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                director.time = 0.25;
+                director.Evaluate();
+                Assert.IsTrue(surface.forceRenderingOff);
+                director.time = 0.5;
+                director.Evaluate();
+                Assert.IsFalse(surface.forceRenderingOff);
+                director.time = 0.1;
+                director.Evaluate();
+                Assert.IsTrue(surface.forceRenderingOff);
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+            }
+            Assert.IsFalse(surface.forceRenderingOff);
+        }
+
+        [Test]
         public void VisibleBakesIndependentWindowsAndCombinesOverlappingTracksOnTheBoundActor()
         {
             var timeline = Timeline("Visible");
