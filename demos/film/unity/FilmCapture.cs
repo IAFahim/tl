@@ -15,9 +15,9 @@ using UnityEngine.TestTools;
 public class FilmCapture
 {
     const int Width = 1280, Height = 720;
-    const string Force = "ForceDemoBuilder, Assembly-CSharp-Editor";
+    const string Force = "ForceDemoBuilder, Tl.Demo.ForceDemo.Editor";
 
-    [UnityTest] public IEnumerator Hello() => Record("hello", "HelloTlBuilder, Assembly-CSharp-Editor", "Build", 150);
+    [UnityTest] public IEnumerator Hello() => Record("hello", "HelloTlBuilder, Tl.Demo.HelloTl.Editor", "Build", 150);
     [UnityTest] public IEnumerator ForceLap() => Record("force", Force, "Build", 360);
     [UnityTest] public IEnumerator Control() => Record("control", Force, "BuildControl", 240);
     [UnityTest] public IEnumerator Events() => Record("events", "EventsDemoBuilder, Tl.Demo.Events.Editor", "Build", 300);

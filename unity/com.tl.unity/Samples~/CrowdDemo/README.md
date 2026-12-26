@@ -1,5 +1,7 @@
 # Crowd demo (H): many entities, one timeline, a bench row
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 A field of 10,000 small capsules dances: two hops, a spin and a glow every 2 s. Each dancer starts the same Dance timeline at a different
 tick (from its grid position), so the field ripples. Top left: the dancer count and the Tl step time; buttons switch to 1k, 10k or 100k.
 

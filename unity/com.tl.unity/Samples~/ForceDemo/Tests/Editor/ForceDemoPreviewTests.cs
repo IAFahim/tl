@@ -217,8 +217,8 @@ namespace ForceDemo.Tests
 
         static string Build()
         {
-            var builder = Type.GetType("ForceDemoBuilder, Assembly-CSharp-Editor");
-            Assert.IsNotNull(builder, "ForceDemoBuilder is compiled into Assembly-CSharp-Editor");
+            var builder = Type.GetType("ForceDemoBuilder, Tl.Demo.ForceDemo.Editor");
+            Assert.IsNotNull(builder, "ForceDemoBuilder is compiled into Tl.Demo.ForceDemo.Editor");
             return (string)builder.GetMethod("Build").Invoke(null, null);
         }
     }

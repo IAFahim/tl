@@ -1,5 +1,7 @@
 # Hello Tl
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 The smallest complete Tl program: a player that teleports along X on a timeline. Start here, then read the main README (chapter 1).
 
 1. Menu **Tl Hello > Build Scene**. It opens `Hello.unity` and creates the scene, Timeline, and material on the first build.

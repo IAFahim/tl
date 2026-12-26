@@ -1,5 +1,7 @@
 # Force demo (A)
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 A blue cube on a grid floor (1 m lines, numbered in metres). One Force clip pushes it right, fast at first, slowing, and it stops at
 x 4.03 m. After a 1 s pause the Return timeline pushes it back to 0, then Push starts again, forever. The camera follows the cube. Top left:
 `Push  1.2 s   force +1.6 X   x 3.41 m`.

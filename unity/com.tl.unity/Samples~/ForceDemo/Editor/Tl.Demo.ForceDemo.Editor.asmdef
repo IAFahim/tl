@@ -1,0 +1,31 @@
+{
+  "name": "Tl.Demo.ForceDemo.Editor",
+  "references": [
+    "Tl.Demo.ForceDemo",
+    "Tl.Unity.Tracks",
+    "Tl.Unity.Tracks.Editor",
+    "Unity.Scenes",
+    "Unity.Timeline",
+    "Tl.Core",
+    "Tl.Unity",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Entities.Hybrid",
+    "Unity.Mathematics",
+    "Unity.Transforms"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "TL_ENTITIES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ]
+}

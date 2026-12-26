@@ -1,5 +1,7 @@
 # Demo hub
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 One scene, **Tl Demos**, with a button per demo scene. A **Tl Demos** button in the top-right corner of every demo brings you back.
 
 1. Import the samples you want (Hello Tl, Many At Once, Force, Events, Crowd and the others) and build each one's scene from its menu.
