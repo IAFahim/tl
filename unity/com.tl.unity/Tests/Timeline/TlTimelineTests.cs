@@ -410,7 +410,7 @@ namespace Tl.Unity.Tracks.Tests
             using var baked = new Baked(Director("Baked lamp", timeline).gameObject);
             var entities = baked.World.EntityManager;
             var entity = baked.Single<TlTimelineSet>();
-            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            var live = new LiveWorld(baked.World, false, GlowSystem());
             live.Step(60);
             Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
             live.Step(30);
@@ -779,6 +779,109 @@ namespace Tl.Unity.Tracks.Tests
             live.Step(2);
             Assert.AreEqual(0, entities.GetBuffer<Playback>(one).Length);
             Assert.AreEqual(0, entities.GetBuffer<Playback>(two).Length);
+        }
+
+        [Test]
+        public void SharedGlowDirectorsRouteRepeatedCommandsOnlyToTheirOwnActor()
+        {
+            var timeline = GlowTimeline("Shared", 1f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var first = Director("First", timeline);
+            var second = Director("Second", timeline);
+            var left = new GameObject("Left");
+            var right = new GameObject("Right");
+            _made.Add(left);
+            _made.Add(right);
+            first.SetGenericBinding(track, left);
+            second.SetGenericBinding(track, right);
+            using var baked = new Baked(first.gameObject, second.gameObject, left, right);
+            var entities = baked.World.EntityManager;
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>());
+            using var owners = query.ToEntityArray(Allocator.Temp);
+            Assert.AreEqual(2, owners.Length);
+            var owner = owners.Single(entity => entities.GetName(entity) == first.name);
+            var actor = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var neighbour = entities.GetBuffer<TlBoundActor>(owners.Single(entity => entity != owner))[0].Target;
+            Assert.AreEqual(left.name, entities.GetName(actor));
+            Assert.AreEqual(right.name, entities.GetName(neighbour));
+            var live = new LiveWorld(baked.World, false, GlowSystem());
+            live.Step(1);
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+                live.Step(2);
+                Assert.AreEqual(0, entities.GetBuffer<Playback>(actor).Length);
+                Assert.AreEqual(1 + pass, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+                live.Step(1);
+                Assert.AreEqual(2 + pass, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                Assert.AreEqual(4 + 3 * pass, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
+            }
+            entities.DestroyEntity(actor);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.StopAll(0));
+            live.Step(1);
+            Assert.AreEqual(11f, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
+        }
+
+        static Type GlowSystem() => typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WarmGlowStepAtScale(bool targeted)
+        {
+            const int players = 1024;
+            const int warmup = 16;
+            const int steps = 8;
+            var timeline = GlowTimeline("Crowd", 1f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            track.GetClips().Single().duration = 10;
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            if (targeted) director.SetGenericBinding(track, actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = targeted ? baked.Single<TlBoundActor>() : baked.Single<TlTimelineSet>();
+            if (targeted)
+            {
+                var target = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+                var group = entities.AddBuffer<LinkedEntityGroup>(owner);
+                group.Add(new LinkedEntityGroup { Value = owner });
+                group.Add(new LinkedEntityGroup { Value = target });
+            }
+            using var copies = new NativeArray<Entity>(players - 1, Allocator.Temp);
+            entities.Instantiate(owner, copies);
+            var live = new LiveWorld(baked.World, false, GlowSystem());
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<AutoKinds.Glow>());
+            live.Step(warmup);
+            Check(warmup);
+            var samples = new double[5];
+            var timer = new System.Diagnostics.Stopwatch();
+            long allocated = 0;
+            for (var run = 0; run < samples.Length; run++)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                timer.Restart();
+                live.Step(steps);
+                timer.Stop();
+                allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                samples[run] = timer.Elapsed.TotalMilliseconds / steps;
+                Check(warmup + (run + 1) * steps);
+            }
+            var workers = global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+            TestContext.WriteLine($"Glow targeted={targeted} directors={players} workers={workers} Burst={BurstCompiler.IsEnabled} warmup={warmup} steps/run={steps} ms/step=[{string.Join(", ", samples)}] main-thread managed bytes={allocated}");
+            Array.Sort(samples);
+            TestContext.WriteLine($"Median {samples[2]} ms/step");
+            Assert.AreEqual(0L, allocated);
+
+            void Check(int ticks)
+            {
+                using var values = query.ToComponentDataArray<AutoKinds.Glow>(Allocator.Temp);
+                Assert.AreEqual(players, values.Length);
+                foreach (var value in values)
+                    Assert.AreEqual((float)ticks, value.Value);
+            }
         }
 
         [Test]
