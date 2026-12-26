@@ -84,6 +84,36 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void DirectorExportKeepsIndependentSlotsForASharedTimeline()
+        {
+            var timeline = Timeline("SharedPush");
+            var left = ForceTrack(timeline);
+            var right = ForceTrack(timeline);
+            Clip(left, 0, 2, 4f);
+            Clip(right, 0, 2, 8f);
+            var one = Director("One", timeline);
+            var two = Director("Two", timeline);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            one.SetGenericBinding(left, actor);
+            two.SetGenericBinding(right, actor);
+            one.SetGenericBinding(right, one.gameObject);
+            two.SetGenericBinding(left, two.gameObject);
+            var folder = Directory.CreateTempSubdirectory("TlRoutes").FullName;
+            try
+            {
+                var names = TlExport.ExportJson(new[] { one, two }, folder);
+                CollectionAssert.AreEquivalent(new[] { "SharedPush__tl_root01", "SharedPush__tl_root10", "SharedPush__tl_actor01", "SharedPush__tl_actor10" }, names);
+                foreach (var name in names)
+                    Assert.IsTrue(File.Exists(Path.Combine(folder, name + ".json")));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
         public void SeparateBindingsBakeTheSameKindOnEachSelectedActor()
         {
             var timeline = Timeline("TwoPushes");

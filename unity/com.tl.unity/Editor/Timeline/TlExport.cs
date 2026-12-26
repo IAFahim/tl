@@ -6,6 +6,7 @@ using System.Linq;
 using Unity.Entities;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
@@ -91,7 +92,48 @@ namespace Tl.Unity.Editor
             return names;
         }
 
+        public static List<string> ExportJson(IReadOnlyList<PlayableDirector> directors, string directory)
+        {
+            var files = PrepareDirectors(directors, out var names, out _, out _);
+            WriteJson(directory, files);
+            return names;
+        }
+
+        internal static List<(string name, string json)> PrepareDirectors(IEnumerable<PlayableDirector> directors, out List<string> names, out string[] channelNames, out uint rate)
+        {
+            var variants = new List<(TimelineAsset timeline, TlTrackRoute route)>();
+            var owners = new Dictionary<string, TimelineAsset>(StringComparer.Ordinal);
+            foreach (var director in directors.Distinct())
+            {
+                if (director == null) continue;
+                var roots = TlDirectorTimelines.Roots(director, director.GetComponent<TlAlsoPlays>());
+                var timelines = TlDirectorTimelines.Closure(roots).ToList();
+                foreach (var actor in TlTrackRoute.Actors(director, timelines))
+                {
+                    var route = new TlTrackRoute(director, actor);
+                    foreach (var timeline in timelines)
+                    {
+                        var name = route.Name(timeline);
+                        if (owners.TryGetValue(name, out var previous))
+                        {
+                            if (previous != timeline)
+                                throw new InvalidOperationException("Tl: two timelines are named " + name + "; rename one before exporting.");
+                            continue;
+                        }
+                        owners.Add(name, timeline);
+                        variants.Add((timeline, route));
+                    }
+                }
+            }
+            return PrepareVariants(variants, out names, out channelNames, out rate);
+        }
+
         internal static List<(string name, string json)> PrepareJson(IEnumerable<TimelineAsset> timelines, out List<string> names, out string[] channelNames, out uint rate)
+        {
+            return PrepareVariants(TlDirectorTimelines.Closure(timelines).Select(asset => (asset, default(TlTrackRoute))), out names, out channelNames, out rate);
+        }
+
+        static List<(string name, string json)> PrepareVariants(IEnumerable<(TimelineAsset timeline, TlTrackRoute route)> variants, out List<string> names, out string[] channelNames, out uint rate)
         {
             rate = TlProjectSettings.instance.TicksPerSecond;
             var baker = new TlBaker(null, Entity.Null, new HashSet<ComponentType>(), null);
@@ -99,7 +141,7 @@ namespace Tl.Unity.Editor
             var files = new List<(string name, string json)>();
             var chained = new SortedSet<string>(StringComparer.Ordinal);
             var channels = 0;
-            foreach (var timeline in TlDirectorTimelines.Closure(timelines))
+            foreach (var (timeline, route) in variants)
             {
                 if (!TlDirectorTimelines.HasTl(timeline))
                 {
@@ -107,11 +149,12 @@ namespace Tl.Unity.Editor
                         throw new InvalidOperationException("Tl: restore the missing marker values in " + timeline.name + " before exporting.");
                     continue;
                 }
-                if (names.Contains(timeline.name))
+                var name = route.Name(timeline);
+                if (names.Contains(name))
                     throw new InvalidOperationException("Tl: two timelines are named " + timeline.name + "; rename one before exporting.");
-                files.Add((FileName(timeline.name, ".json"), TlTimelinePacker.Json(timeline, rate, ref baker, out var count, chained)));
+                files.Add((FileName(name, ".json"), TlTimelinePacker.JsonFor(timeline, rate, ref baker, out var count, chained, route)));
                 channels = Math.Max(channels, count);
-                names.Add(timeline.name);
+                names.Add(name);
             }
             if (names.Count == 0)
                 throw new InvalidOperationException("Tl: nothing to export.");

@@ -108,6 +108,26 @@ namespace Tl.Unity.Editor
             if (targets.Length != 1)
                 return;
             var director = (PlayableDirector)target;
+            if (director.playableAsset is TimelineAsset current)
+                foreach (var track in current.GetOutputTracks().OfType<TlTrack>())
+                {
+                    if (track.mutedInHierarchy) continue;
+                    var actor = TlTrack.TargetOf(director, track);
+                    EditorGUI.BeginChangeCheck();
+                    var selected = (GameObject)EditorGUILayout.ObjectField(track.name + " Target", actor, typeof(GameObject), true);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        Undo.RecordObject(director, "Change Tl Target");
+                        track.RequireTarget();
+                        director.SetGenericBinding(track, selected);
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(director);
+                        EditorUtility.SetDirty(director);
+                        director.RebuildGraph();
+                        actor = TlTrack.TargetOf(director, track);
+                    }
+                    if (actor == null)
+                        EditorGUILayout.HelpBox("Assign an active Target for " + track.name + ". This track is skipped.", MessageType.Warning);
+                }
             if (director.TryGetComponent<TlDirector>(out var host))
             {
                 if (host.BindingError != null)

@@ -13,16 +13,27 @@ namespace Tl.Unity
     {
         [SerializeReference, HideInInspector] public TlClipData Template;
 
-        static readonly System.Func<PlayableDirector, Object, bool> HasBinding =
-            typeof(PlayableDirector).GetMethod("HasGenericBinding", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
-                ?.CreateDelegate(typeof(System.Func<PlayableDirector, Object, bool>)) as System.Func<PlayableDirector, Object, bool>;
+        [SerializeField, HideInInspector] bool requiresTarget;
+
+#if UNITY_EDITOR
+        public void RequireTarget()
+        {
+            if (requiresTarget) return;
+            requiresTarget = true;
+            if (!Application.isPlaying) UnityEditor.EditorUtility.SetDirty(this);
+        }
+#endif
 
         public static GameObject TargetOf(PlayableDirector director, TlTrack track)
         {
             if (director == null || track == null) return null;
             var value = director.GetGenericBinding(track);
-            if (ReferenceEquals(value, null) && (HasBinding == null || !HasBinding(director, track)))
-                return director.gameObject;
+            if (ReferenceEquals(value, null))
+                return track.requiresTarget ? null : director.gameObject;
+#if UNITY_EDITOR
+            if (!track.requiresTarget && !Application.isPlaying && !UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+                track.RequireTarget();
+#endif
             if (value == null || value is Behaviour behaviour && !behaviour.isActiveAndEnabled)
                 return null;
             var actor = value is Component component ? component.gameObject : value as GameObject;
@@ -33,7 +44,10 @@ namespace Tl.Unity
         {
             var mixer = ScriptPlayable<TlPreviewMixer>.Create(graph, inputCount);
             if (graph.GetResolver() is PlayableDirector director && director.TryGetComponent<TlDirector>(out var host))
+            {
                 mixer.GetBehaviour().Host = host;
+                mixer.GetBehaviour().Binding = director.GetGenericBinding(this);
+            }
             return mixer;
         }
 

@@ -72,10 +72,10 @@ namespace Tl.Unity.Editor
 
         static string Export(IReadOnlyList<GameObject> objects, string directory, string dialogTitle)
         {
-            var roots = Timelines(objects).ToList();
+            var roots = objects.SelectMany(root => root.GetComponentsInChildren<PlayableDirector>(true)).Distinct().ToList();
             if (roots.Count == 0)
                 throw new InvalidOperationException("Tl: none of the objects has a Playable Director with a Timeline.");
-            var files = TlExport.PrepareJson(roots, out var names, out var channels, out var rate);
+            var files = TlExport.PrepareDirectors(roots, out var names, out var channels, out var rate);
             var sorted = names.OrderBy(n => n, StringComparer.Ordinal).ToList();
             var manifest = LibraryBake.Manifest(sorted, channels, rate);
             var scene = new TlScene { Project = TlExport.ProjectFile };

@@ -180,11 +180,12 @@ namespace Tl.Unity.Editor
             }
             TlKindBaking.AddReached(this, entity, mask, catalog.Names, added, director.name);
             if (!external) return;
-            for (var k = 0; k < catalog.Names.Count() && k < 64; k++)
+            var names = catalog.Names;
+            for (var k = 0; k < names.Count && k < 64; k++)
             {
                 if ((mask & (1UL << k)) == 0) continue;
                 var registry = TimelineKindSets.Registry;
-                var kind = registry.IndexOf(catalog.Names[k]);
+                var kind = registry.IndexOf(names[k]);
                 if (kind < 0) continue;
                 foreach (var column in registry[kind].Columns)
                     added.Add(ComponentType.ReadWrite(column));

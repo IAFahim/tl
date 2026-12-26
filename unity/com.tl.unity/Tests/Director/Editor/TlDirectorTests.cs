@@ -15,6 +15,35 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void ExplicitTargetNeverFallsBackToOwnerAfterDisableRemovalOrAssetReuse()
+        {
+            using var scene = new LiftScene();
+            using var other = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var target = new GameObject("Actor");
+            try
+            {
+                Assert.AreSame(scene.Root, TlTrack.TargetOf(scene.Player, track));
+                scene.Player.SetGenericBinding(track, target);
+                Assert.AreSame(target, TlTrack.TargetOf(scene.Player, track));
+                other.Player.playableAsset = scene.Timeline;
+                Assert.IsNull(TlTrack.TargetOf(other.Player, track));
+                target.SetActive(false);
+                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+                target.SetActive(true);
+                Assert.AreSame(target, TlTrack.TargetOf(scene.Player, track));
+                Object.DestroyImmediate(target);
+                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+                scene.Player.ClearGenericBinding(track);
+                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
         public void NativeBindingsSeparateTwoHeightTracksAndRestoreOnRebuildAndStop()
         {
             using var scene = new LiftScene();

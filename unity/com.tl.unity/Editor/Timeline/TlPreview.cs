@@ -196,7 +196,7 @@ namespace Tl.Unity.Editor
                 return false;
             using var players = query.ToEntityArray(Allocator.Temp);
             var entity = PlayerOf(entities, players, director.gameObject);
-            if (entity == Entity.Null) return default;
+            if (entity == Entity.Null) return false;
             StartActors(entities, players, session);
             if (entities.HasComponent<LocalTransform>(entity))
                 StartFromRest(entities, entity, session);
