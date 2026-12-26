@@ -675,6 +675,71 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void TargetRequirementNamesTheActorAndComponentAndSupportsUndo()
+        {
+            var timeline = Timeline("Requirement");
+            var track = ForceTrack(timeline);
+            Clip(track, 0, 1, 5f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Runner");
+            _made.Add(actor);
+            director.SetGenericBinding(track, actor);
+            Type Required(TlTrack current, GameObject target)
+                => current == track && !target.TryGetComponent<BoxCollider>(out _) ? typeof(BoxCollider) : null;
+            TlTargetTrackEditor.MissingComponent += Required;
+            try
+            {
+                var message = TlTargetTrackEditor.Problem(director, track, out var type);
+                Assert.That(message, Does.Contain(track.name).And.Contain(actor.name).And.Contain(nameof(BoxCollider)));
+                Assert.AreEqual(typeof(BoxCollider), type);
+                Undo.IncrementCurrentGroup();
+                Undo.AddComponent(actor, type);
+                Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+                Undo.PerformUndo();
+                Assert.IsNull(actor.GetComponent<BoxCollider>());
+            }
+            finally
+            {
+                TlTargetTrackEditor.MissingComponent -= Required;
+            }
+        }
+
+        [Test]
+        public void RecordingAForeignTrackSamplesItsActorAndInvalidatesOnRebind()
+        {
+            FixtureKinds.Require();
+            var timeline = GlowTimeline("Remote", 2f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var director = Director("Clock", timeline);
+            var actor = new GameObject("Selected");
+            var neighbour = new GameObject("Neighbour");
+            _made.Add(actor);
+            _made.Add(neighbour);
+            try
+            {
+                var before = TlPreview.Version(director);
+                director.SetGenericBinding(track, actor);
+                var assigned = TlPreview.Version(director);
+                Assert.AreNotEqual(before, assigned);
+                var samples = new List<float>();
+                Assert.IsTrue(TlPreview.Record(director, track, (entities, entity, tick) =>
+                    samples.Add(entities.GetComponentData<AutoKinds.Glow>(entity).Value)));
+                Assert.AreEqual(61, samples.Count);
+                Assert.AreEqual(2f, samples[0]);
+                Assert.AreEqual(120f, samples[59]);
+                director.SetGenericBinding(track, neighbour);
+                Assert.AreNotEqual(assigned, TlPreview.Version(director));
+                Assert.AreSame(neighbour, TlTrack.TargetOf(director, track));
+                Assert.AreEqual(Vector3.zero, director.transform.localPosition);
+                Assert.AreEqual(Vector3.zero, actor.transform.localPosition);
+            }
+            finally
+            {
+                TlPreview.Clear();
+            }
+        }
+
+        [Test]
         public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
         {
             var timeline = GlowTimeline("Split", 1f);

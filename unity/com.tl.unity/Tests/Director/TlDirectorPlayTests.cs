@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using Tl.Generated;
 using Tl.Unity;
@@ -71,6 +72,51 @@ namespace DirectorExample
 
     public class TlDirectorPlayTests
     {
+        [UnityTest]
+        public IEnumerator IndependentDirectorsDriveSharedTracksAcrossSeekRebindAndStop()
+        {
+            using var first = new LiftScene();
+            using var second = new LiftScene();
+            using var actor = new LiftScene();
+            using var other = new LiftScene();
+            var track = first.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            second.Player.playableAsset = first.Timeline;
+            first.Player.SetGenericBinding(track, actor.Root);
+            second.Player.SetGenericBinding(track, other.Root);
+            first.Player.RebuildGraph();
+            second.Player.RebuildGraph();
+            first.Host.Play();
+            second.Host.Play();
+            first.At(60);
+            second.At(52);
+            Assert.AreEqual(100f, actor.Root.transform.localPosition.y);
+            Assert.AreEqual(55f, other.Root.transform.localPosition.y);
+            first.At(45);
+            Assert.AreEqual(10f, actor.Root.transform.localPosition.y);
+            first.Host.Pause();
+            yield return null;
+            Assert.AreEqual(10f, actor.Root.transform.localPosition.y);
+            first.Host.Stop();
+            Assert.AreEqual(0f, actor.Root.transform.localPosition.y);
+            Assert.AreEqual(55f, other.Root.transform.localPosition.y);
+            first.Host.Play();
+            first.At(60);
+            Assert.AreEqual(100f, actor.Root.transform.localPosition.y);
+            actor.Root.SetActive(false);
+            first.At(61);
+            Assert.AreEqual(0f, first.Root.transform.localPosition.y);
+            Assert.AreEqual(55f, other.Root.transform.localPosition.y);
+            first.Player.SetGenericBinding(track, first.Root);
+            first.Player.RebuildGraph();
+            first.At(60);
+            Assert.AreEqual(100f, first.Root.transform.localPosition.y);
+            Assert.AreEqual(55f, other.Root.transform.localPosition.y);
+            first.Host.Stop();
+            second.Host.Stop();
+            Assert.AreEqual(0f, first.Root.transform.localPosition.y);
+            Assert.AreEqual(0f, other.Root.transform.localPosition.y);
+        }
+
         [UnityTest]
         public IEnumerator UnloadingTheOwnerReleasesAnExternalTargetAndReloadUsesFreshState()
         {
