@@ -829,6 +829,31 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(0, baked.Count<TimelineRequest>());
         }
 
+        [Test]
+        public void VisibleFollowsItsOwnSlotWhenAnEarlierTimelineFailsToBake()
+        {
+            var broken = GlowTimeline("Broken", 1f);
+            ((TlClip)broken.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().asset).Data = new BrokenClip();
+            var shown = Timeline("Shown");
+            var track = shown.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _made.Add(cube);
+            cube.AddComponent<PlayableDirector>().playableAsset = broken;
+            cube.AddComponent<TlAlsoPlays>().Timelines.Add(shown);
+            LogAssert.Expect(LogType.Error, new Regex("Tl could not prepare Broken on "));
+            using var baked = new Baked(cube);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlTimelineSet>();
+            Assert.AreEqual(1, entities.GetBuffer<TlTimelineSet>(owner).Length);
+            var sources = entities.GetBuffer<TlVisibilitySource>(owner);
+            Assert.AreEqual(1, sources.Length);
+            Assert.AreEqual(0, sources[0].Slot);
+        }
+
         [Serializable]
         sealed class BrokenClip : TlClipData
         {

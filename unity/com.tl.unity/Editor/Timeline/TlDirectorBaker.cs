@@ -143,10 +143,11 @@ namespace Tl.Unity.Editor
                 }
             var actors = TlTrackRoute.Actors(director, timelines, true).ToArray();
             var routed = actors.Length > 1 || hasUnresolvedTarget;
-            if (!BakeActor(director, alsoPlays, timelines, owner, new TlTrackRoute(director, director.gameObject, true), false, routed))
+            var packed = BakeActor(director, alsoPlays, timelines, owner, new TlTrackRoute(director, director.gameObject, true), false, routed);
+            if (packed == null)
                 return;
 #if TL_ENTITIES
-            BakeVisibility(director, timelines, owner);
+            BakeVisibility(director, packed, owner);
 #endif
             if (routed)
             {
@@ -161,7 +162,7 @@ namespace Tl.Unity.Editor
             {
                 var target = GetEntity(actor, TransformUsageFlags.Dynamic);
                 var entity = CreateAdditionalEntity(TransformUsageFlags.None, true);
-                if (BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor, true), true, true))
+                if (BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor, true), true, true) != null)
                     AddComponent(entity, new TlBoundPlayer { Target = target, Owner = owner });
             }
         }
@@ -192,7 +193,7 @@ namespace Tl.Unity.Editor
         }
 #endif
 
-        bool BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external, bool routed)
+        List<TimelineAsset> BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external, bool routed)
         {
             var added = new HashSet<ComponentType>
             {
@@ -219,7 +220,7 @@ namespace Tl.Unity.Editor
             catch (Exception error)
             {
                 Debug.LogError("Tl could not prepare the timelines on " + director.name + ": " + error.Message, director);
-                return false;
+                return null;
             }
             var blobs = new List<BlobAssetReference<TlTimelineBlob>>();
             var packed = new List<TimelineAsset>();
@@ -238,11 +239,11 @@ namespace Tl.Unity.Editor
                 {
                     var reason = routed ? " Playback on " + route.Actor.name + " was skipped to keep bound timeline slots aligned." : "";
                     Debug.LogError("Tl could not prepare " + timeline.name + " on " + director.name + ": " + error.Message + reason, director);
-                    if (routed) return false;
+                    if (routed) return null;
                 }
             }
             if (blobs.Count == 0)
-                return false;
+                return null;
             var settings = external ? new HashSet<ComponentType>(added.Where(type => !reserved.Contains(type) && !type.IsBuffer && !type.IsZeroSized)) : null;
             if (external)
             {
@@ -285,7 +286,7 @@ namespace Tl.Unity.Editor
                     alsoOnAwakeSlots.Add(new TlAlsoPlayOnAwake { Slot = slot });
             }
             TlKindBaking.AddReached(this, entity, mask, catalog.Names, added, director.name);
-            if (!external) return true;
+            if (!external) return packed;
             var names = catalog.Names;
             for (var k = 0; k < names.Count && k < 64; k++)
             {
@@ -303,7 +304,7 @@ namespace Tl.Unity.Editor
                 added.Remove(ComponentType.ReadWrite<TlAlsoPlayOnAwake>());
             foreach (var type in added)
                 values.Add(new TlBoundValue { Type = type.TypeIndex, Copy = settings.Contains(type) });
-            return true;
+            return packed;
         }
     }
 }
