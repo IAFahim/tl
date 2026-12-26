@@ -14,6 +14,7 @@ using UnityEditor.Timeline;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
+using UnityEngine.TestTools;
 using float3 = Tl.Mathematics.float3;
 
 namespace Tl.Pack.Motion.Tests
@@ -76,17 +77,19 @@ namespace Tl.Pack.Motion.Tests
             Assert.Less(Vector3.Distance(local, sample.Position), 0.0001f);
         }
 
-        [Test]
-        public void StepReplaysFromEachLocalRestAndReanchorsAfterGameMovement()
+        static void Steps(TimelineAsset timeline)
         {
-            WithTimeline(timeline =>
+            foreach (var start in new[] { 0, 2 })
             {
-                foreach (var start in new[] { 0, 2 })
-                {
-                    var step = Add<Tl_Pack_Motion_StepClip_TlData>(timeline, "Motion/Step", start);
-                    step.By = new float3(0, 0, 3);
-                }
-            }, director =>
+                var step = Add<Tl_Pack_Motion_StepClip_TlData>(timeline, "Motion/Step", start);
+                step.By = new float3(0, 0, 3);
+            }
+        }
+
+        [Test]
+        public void StepReplaysFromEachLocalRest()
+        {
+            WithTimeline(Steps, director =>
             {
                 var rest = director.transform.localPosition;
                 At(director, 0, rest);
@@ -94,13 +97,27 @@ namespace Tl.Pack.Motion.Tests
                 At(director, 0, rest);
                 At(director, 59, rest + Vector3.forward * 3);
                 TlPreview.Clear();
-                director.transform.SetParent(null, false);
-                director.transform.position = new Vector3(-7, 4, 2);
+                director.transform.localPosition = new Vector3(-7, 4, 2);
                 At(director, 59, new Vector3(-7, 4, 5));
-                TlPreview.Clear();
+            });
+        }
+
+        [UnityTearDown]
+        public System.Collections.IEnumerator LeavePlayMode()
+        {
+            if (EditorApplication.isPlaying)
+                yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public System.Collections.IEnumerator StepReanchorsInPlayMode()
+        {
+            yield return new EnterPlayMode();
+            WithTimeline(Steps, director =>
+            {
                 using var blobs = new BlobAssetStore(128);
                 using var baked = new World("Motion bake", WorldFlags.Editor);
-                TlPreview.Bake(baked, director.gameObject, blobs);
+                TlPreview.Bake(baked, director.transform.parent.gameObject, blobs);
                 using var world = new World("Motion runtime");
                 TlPreview.InstallSystems(world);
                 var entities = world.EntityManager;
@@ -108,6 +125,10 @@ namespace Tl.Pack.Motion.Tests
                     TimelineTicks.CopyEntitiesFrom(entities, baked.EntityManager, all);
                 using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<global::Tl.Unity.Playback>());
                 var row = query.GetSingletonEntity();
+                var parent = entities.CreateEntity(typeof(LocalTransform), typeof(LocalToWorld));
+                entities.SetComponentData(parent, LocalTransform.FromPositionRotationScale(new Vector3(5, 2, -4), Quaternion.Euler(0, 90, 0), 2));
+                entities.SetComponentData(row, LocalTransform.FromPosition(new Vector3(10, 0, 3)));
+                entities.AddComponentData(row, new Parent { Value = parent });
                 var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
                 var group = world.GetExistingSystemManaged<TlSimulationGroup>();
                 for (var frame = 0; frame < 200; frame++)
@@ -119,7 +140,7 @@ namespace Tl.Pack.Motion.Tests
                     var transform = entities.GetComponentData<LocalTransform>(row);
                     if (frame == 85)
                     {
-                        Assert.Less(Vector3.Distance(transform.Position, new Vector3(-7, 4, 5)), 0.0001f);
+                        Assert.Less(Vector3.Distance(transform.Position, new Vector3(10, 0, 6)), 0.0001f);
                         transform.Position = new Vector3(16, 3, 11);
                         entities.SetComponentData(row, transform);
                     }
@@ -150,15 +171,19 @@ namespace Tl.Pack.Motion.Tests
             }, director =>
             {
                 var timeline = (TimelineAsset)director.playableAsset;
-                foreach (var track in timeline.GetOutputTracks())
+                Assert.AreEqual(4, timeline.GetRootTracks().Count());
+                foreach (var track in timeline.GetRootTracks())
                 {
                     var data = ((TlClip)track.GetClips().Single().asset).Data;
                     var curve = (AnimationCurve)data.GetType().GetField("Ease").GetValue(data);
                     Assert.AreEqual(0f, curve.Evaluate(0), data.MenuName);
                     Assert.AreEqual(1f, curve.Evaluate(1), data.MenuName);
+                    var sampled = TlCurveAuthoring.Sample(curve);
+                    Assert.AreEqual(0f, sampled.Evaluate(0), data.MenuName);
+                    Assert.AreEqual(1f, sampled.Evaluate(1), data.MenuName);
                 }
                 At(director, 0, new Vector3(6, 0, 3));
-                At(director, 59, new Vector3(6, 0, 6));
+                At(director, 59, new Vector3(6, 0, 3 + 3 * (59f / 60)));
                 At(director, 0, new Vector3(6, 0, 3));
             });
         }
@@ -178,12 +203,12 @@ namespace Tl.Pack.Motion.Tests
             }, director =>
             {
                 var timeline = (TimelineAsset)director.playableAsset;
-                var data = ((TlClip)timeline.GetOutputTracks().Single().GetClips().Single().asset).Data;
+                var data = ((TlClip)timeline.GetRootTracks().Single().GetClips().Single().asset).Data;
                 var saved = new byte[data.ClipSize];
                 data.WriteClip(saved, 0);
                 CollectionAssert.AreEqual(bytes, saved);
                 At(director, 0, new Vector3(6, 0, 6));
-                At(director, 59, new Vector3(6, 0, 3));
+                At(director, 59, new Vector3(6, 0, 6 - 3 * (59f / 60)));
             });
         }
 
