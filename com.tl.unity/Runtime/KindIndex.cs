@@ -164,6 +164,7 @@ namespace Tl.Unity
         internal global::Tl.KindPulseValues* DispatchPulseValues => PulseValuesTable + KindCount;
         internal global::Tl.KindPulseValues* CarriedPulseValues => DispatchPulseValues + KindCount;
         ulong* PreparedPulseTables => TablePulses + 1;
+        ulong* TurnPulses => TablePulses + 2;
         public int ThreadCount;
         internal uint Publication;
         public KindPulseLane* PulseLanes;
@@ -235,6 +236,13 @@ namespace Tl.Unity
         public bool NeedsPulseValues(int kind) => (uint)kind < (uint)KindCount && PulseValuesTable != null &&
             (TablePulses == null || (*PreparedPulseTables >> kind & 1) == 0) &&
             NativePulseValues[kind].Data == null && NativePulseValues[kind].Cells >= 0;
+
+        internal ulong LatePulses => TickFastPulses != null ? *TickFastPulses & ~*TurnPulses : 0ul;
+
+        public void KeepsTurn(int kind)
+        {
+            if ((uint)kind < (uint)KindCount) *TurnPulses |= 1ul << kind;
+        }
 
         internal void SkipPulseTable(int kind)
         {
@@ -572,7 +580,7 @@ namespace Tl.Unity
             PulseBase = PulseBase,
             PulseBits = PulseBits,
             PulseMasks = PulseMasks,
-            FastPulseMask = TickFastPulses != null ? *TickFastPulses : 0ul,
+            FastPulseMask = LatePulses,
         };
 
         public global::Tl.LibraryStep* StepOf(ushort timeline, int window, ushort tick)
@@ -889,7 +897,7 @@ namespace Tl.Unity
                 index.Score = global::Tl.KindScore.Build(in tables, ref steps);
                 index.Values = Zeroed<global::Tl.KindValues>(2 * Math.Max(1, index.KindCount));
                 index.PulseValuesTable = Zeroed<global::Tl.KindPulseValues>(3 * Math.Max(1, index.KindCount));
-                index.TablePulses = Zeroed<ulong>(2);
+                index.TablePulses = Zeroed<ulong>(3);
                 index.ThreadCount = Math.Max(1, global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.ThreadIndexCount);
                 var laneCount = (long)index.KindCount * index.ThreadCount;
                 if (laneCount > int.MaxValue || laneCount * UnsafeUtility.SizeOf<KindPulseLane>() > int.MaxValue)

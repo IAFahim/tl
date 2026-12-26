@@ -432,7 +432,7 @@ namespace Tl.Unity
             var buffers = Index.WorkerBuffers != null && (uint)ThreadIndex < (uint)Index.ThreadCount && Index.KindCount > 0 ? Index.WorkerBuffers + ThreadIndex * Index.KindCount : null;
             var masks = Index.WorkerMasks != null && (uint)ThreadIndex < (uint)Index.ThreadCount && Index.KindCount > 0 ? Index.WorkerMasks + ThreadIndex * Index.KindCount : null;
             var tables = Tables.Timelines != null || Tables.Closure != null ? Tables : Index.Tables;
-            tables.FastPulseMask = Index.TickFastPulses != null ? *Index.TickFastPulses : 0ul;
+            tables.FastPulseMask = Index.LatePulses;
             tables.Handovers = Handovers;
             var paramChunk = Params.Header != null && Index.ChainedKinds != 0 && chunk.Has(ref ParamRowHandle);
             var playbacks = chunk.GetBufferAccessor(ref PlaybackHandle);
@@ -448,6 +448,7 @@ namespace Tl.Unity
                 Buffers = buffers,
                 Masks = masks,
                 Counters = Counters,
+                FastPulses = Index.TickFastPulses != null ? *Index.TickFastPulses : 0ul,
                 PlayingHandlePtr = (ComponentTypeHandle<TimelinePlaying>*)UnsafeUtility.AddressOf(ref PlayingHandle),
                 Playbacks = playbacks,
                 Sides = chunk.GetBufferAccessor(ref SideHandle),
@@ -469,7 +470,7 @@ namespace Tl.Unity
                 }
             }
             ctx.Defer();
-            if (paramChunk) tables.FastPulseMask = 0;
+            if (paramChunk) tables.FastPulseMask = ctx.FastPulses = 0;
             ctx.HadSampled = HadSampled(in chunk);
             if (ctx.HadSampled) ctx.CopiesRO = (TimelinePlaying*)chunk.GetRequiredComponentDataPtrRO(ref PlayingHandle);
             for (var row = 0; ctx.CopiesRO != null && row < count; row++)
@@ -765,7 +766,7 @@ namespace Tl.Unity
             {
                 ctx.EnsureReach();
                 pulses = Dense->Pulses;
-                holds = pulses & ctx.Reach & ~tables.FastPulseMask;
+                holds = pulses & ctx.Reach & ~ctx.FastPulses;
                 if (holds != 0) held = new v128(~0ul, ~0ul);
                 for (var kinds = pulses & ctx.DisabledKinds; kinds != 0; kinds &= kinds - 1)
                 {
@@ -1182,7 +1183,7 @@ namespace Tl.Unity
         public ArchetypeChunk Chunk;
         public KindHandleSet* Handles;
         internal v128* EnableMasks;
-        internal ulong DisabledKinds;
+        internal ulong DisabledKinds, FastPulses;
         public UnsafeUntypedBufferAccessor* Buffers;
         public int* Counters;
         public int StepDir;
@@ -1508,8 +1509,9 @@ namespace Tl.Unity
                 var active = Chunk.GetEnableableBits(ref *KindHandleSet.Active(Handles, kind));
                 if ((active.ULong0 | active.ULong1) == 0) continue;
                 var bit = 1ul << kind;
-                if ((Tables->FastPulseMask & bit) != 0)
+                if ((FastPulses & bit) != 0)
                 {
+                    FastPulses &= ~bit;
                     Tables->FastPulseMask &= ~bit;
                     MarkSlow(kind);
                 }

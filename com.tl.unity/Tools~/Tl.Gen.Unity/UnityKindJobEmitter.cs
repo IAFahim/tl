@@ -383,7 +383,7 @@ namespace Tl.Gen.Unity
             var pulseGroups = PulseGroups(new[] { new PulseSystem { Model = model, Shape = shape, Kinds = kinds } });
             for (var g = 0; g < pulseGroups.Count; g++)
                 EmitPulsesJob(writer, model.SystemTypeName + "PulsesJob_" + g, pulseGroups[g], _ => model.SystemTypeName);
-            EmitEntry(writer, model, shape, events, eventConsumers, kinds, values, fusedKinds, pulseFast, pulseGroups);
+            EmitEntry(writer, model, shape, assignment, events, eventConsumers, kinds, values, fusedKinds, pulseFast, pulseGroups);
             W(writer, "}");
             return writer.ToString().Replace("\r\n", "\n");
         }
@@ -874,7 +874,7 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, List<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
+        static void EmitEntry(StringBuilder writer, UnitySystemModel model, Shape shape, SystemAssignment assignment, List<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, IReadOnlyList<UnityKindInfo> kinds, List<int> values, HashSet<int> fusedKinds, List<int> pulseFast, List<PulseGroup> pulseGroups)
         {
             var handles = new List<(string field, string type, string getter, bool readOnly)>();
             handles.Add(("PlaybackHandle", "BufferTypeHandle<global::Tl.Unity.Playback>", "GetBufferTypeHandle<global::Tl.Unity.Playback>", true));
@@ -968,7 +968,7 @@ namespace Tl.Gen.Unity
             W(writer, "{");
             for (var k = 0; k < kinds.Count; k++)
                 W(writer, "var __id" + k + " = index.KindOf(" + KindId(kinds[k].Key) + ");");
-            EmitTables(writer, name, kinds, values);
+            EmitTables(writer, name, kinds, values, assignment);
             EmitRegister(writer, kinds);
             W(writer, "}");
             EmitLanes(writer, kinds);
@@ -1036,13 +1036,21 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitTables(StringBuilder writer, string name, IReadOnlyList<UnityKindInfo> kinds, List<int> values)
+        static bool SharesData(SystemAssignment assignment, KindDecl pulses, KindDecl later)
+        {
+            var theirs = KindParams(assignment, later).Where(Shared).ToList();
+            return pulses.ApplyParams.Where(Shared).Any(p => theirs.Any(q => q.TypeName == p.TypeName && (p.Kind != ConsumerParamKind.ColumnReadOnly || q.Kind != ConsumerParamKind.ColumnReadOnly)));
+        }
+
+        static bool Shared(ConsumerParam parameter) => parameter.Kind is ConsumerParamKind.Column or ConsumerParamKind.ColumnReadOnly or ConsumerParamKind.Context;
+
+        static void EmitTables(StringBuilder writer, string name, IReadOnlyList<UnityKindInfo> kinds, List<int> values, SystemAssignment assignment)
         {
             foreach (var k in values)
                 W(writer, "if (index.NeedsSpanValues(__id" + k + ")) { dependsOn.Complete(); var __kfill = new " + name + "ChunkJob.KindFill { Index = index }; index.SpanValues(__id" + k + ", ref __kfill); }");
             for (var k = 0; k < kinds.Count; k++)
                 if (kinds[k].Decl.PrecombinedPulses)
-                    W(writer, "if (index.NeedsPulseValues(__id" + k + ")) { dependsOn.Complete(); var __kp" + k + " = default(" + name + "ChunkJob.KindPulses_" + k + "); index.PulseValues<" + kinds[k].Decl.ValueTypeName + ", " + name + "ChunkJob.KindPulses_" + k + ">(__id" + k + ", ref __kp" + k + "); }");
+                    W(writer, "if (index.NeedsPulseValues(__id" + k + ")) { dependsOn.Complete(); var __kp" + k + " = default(" + name + "ChunkJob.KindPulses_" + k + "); index.PulseValues<" + kinds[k].Decl.ValueTypeName + ", " + name + "ChunkJob.KindPulses_" + k + ">(__id" + k + ", ref __kp" + k + ");" + (kinds.Skip(k + 1).Any(later => SharesData(assignment, kinds[k].Decl, later.Decl)) ? " index.KeepsTurn(__id" + k + ");" : "") + " }");
         }
 
         static int KindId(string name)

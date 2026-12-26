@@ -693,6 +693,20 @@ public sealed class PlainGeneratorTests
         Assert.Contains(made, s => s.Text.Contains("__pk.Hits(__kid, __live)", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("BeatKind", true)]
+    [InlineData("ZapKind", false)]
+    public void APulseKindKeepsItsTurnWhenALaterKindSharesItsData(string name, bool keeps)
+    {
+        var game = PackedGame.Replace("(COMBINE)", "", StringComparison.Ordinal)
+            .Replace("public struct GlowTrack", "[TlKind(Accepts = KindEntries.Pulses)] public struct " + name + " { public static void Combine(ref int total, in int next) => total += next; public static void Apply(in int total, ref Lamp lamp) => lamp.Light *= total; }\npublic struct GlowTrack", StringComparison.Ordinal)
+            .Replace("[Feeds(typeof(GlowKind))]", "[Pulse(typeof(" + name + "), On = ClipEvent.Start)] public static int Beat(in TlFrame<GlowClip> frame) => 2;\n[Feeds(typeof(GlowKind))]", StringComparison.Ordinal);
+        var made = RunUnity(game);
+        Assert.Contains(made, s => s.Text.Contains("index.NeedsPulseValues(__id" + (keeps ? 0 : 1) + ")", StringComparison.Ordinal));
+        Assert.Equal(keeps, made.Any(s => s.Text.Contains("index.KeepsTurn(__id0)", StringComparison.Ordinal)));
+        Assert.DoesNotContain(made, s => s.Text.Contains("index.KeepsTurn(__id1)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void AKindWithoutPackedValuesIsWalkedInsideThePackedJob()
     {
