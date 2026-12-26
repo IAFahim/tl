@@ -39,10 +39,27 @@ namespace TlPacks.Motion
     [BurstCompile]
     public partial struct PoseToTransform : IJobEntity
     {
-        void Execute(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose)
+        void Execute(ref LocalTransform transform, ref SpinOnTopOfRest spin, ref Pose pose)
         {
             if ((pose.Has & 1) != 0)
-                transform.Position = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
+            {
+                var position = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
+                if (pose.AbsolutePosition != 0)
+                {
+                    spin.PositionOffset = default;
+                    pose.AbsolutePosition = 0;
+                    transform.Position = position;
+                }
+                else
+                {
+                    if (math.any(transform.Position != spin.LastShownPosition))
+                        spin.PositionOffset = transform.Position - spin.PreviousPosition;
+                    if (math.any(position != spin.PreviousPosition))
+                        transform.Position = spin.PositionOffset + position;
+                }
+                spin.PreviousPosition = position;
+                spin.LastShownPosition = transform.Position;
+            }
             var yawMoved = spin.RestTaken == 0 || pose.Yaw != spin.LastShownYaw;
             if (spin.RestTaken == 0)
             {
