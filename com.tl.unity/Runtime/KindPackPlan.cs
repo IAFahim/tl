@@ -111,7 +111,8 @@ namespace Tl.Unity
                 Drop(ref p->Lists[i].Data);
             }
             var tables = Zeroed<PackTables>(1);
-            *tables = new PackTables { Source = p, Kinds = p->Kinds & ~p->Listed & ~marked, Pulses = p->Pulses, Walked = p->Listed & p->Pulses | p->Kinds & ~p->Listed & marked, Marked = p->Kinds & ~p->Listed & marked, Spans = spans };
+            marked = p->Kinds & marked | p->Listed & ~p->Pulses;
+            *tables = new PackTables { Source = p, Kinds = p->Kinds & ~p->Listed & ~marked, Pulses = p->Pulses, Walked = p->Listed | marked, Marked = marked, Spans = spans };
             return tables;
         }
 

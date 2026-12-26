@@ -588,7 +588,7 @@ namespace Tl.Unity
             var record = Record(ref line, kind);
             ref var pack = ref World->Pack;
             if ((pack.Listed >> kind & 1) == 0) return pack.Has(kind, record, rows);
-            var side = pack.Kind[kind].Side[1];
+            var side = pack.Kind[kind].Side[(pack.Pulses >> kind & 1) != 0 ? 1 : 0];
             return side == 0 ? 0 : global::Tl.PackKernels.Marks(record, side, global::Tl.PackKernels.Used(rows)) & rows;
         }
 

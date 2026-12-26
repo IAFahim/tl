@@ -708,6 +708,7 @@ public sealed class PlainGeneratorTests
         Assert.DoesNotContain(made.Values, text => text.Contains("Lanes_0", StringComparison.Ordinal));
         Assert.Contains(made.Values, text => text.Contains("void Packed_0(", StringComparison.Ordinal));
         Assert.Contains(made.Values, text => text.Contains("if (__pk.Marks(__kid))\n{\nvar __on = __pk.Hits(__kid, __rows);", StringComparison.Ordinal));
+        Assert.All(made.Values, text => Assert.Equal(text.Split("if (__pk.Marks(__kid))").Length, text.Split("__pk.Hits(").Length));
         Assert.DoesNotContain(made.Values, text => text.Contains("__pk.Read(", StringComparison.Ordinal));
     }
 
