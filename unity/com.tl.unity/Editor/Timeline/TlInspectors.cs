@@ -112,7 +112,7 @@ namespace Tl.Unity.Editor
                 foreach (var track in current.GetOutputTracks().OfType<TlTrack>())
                 {
                     if (track.mutedInHierarchy) continue;
-                    var actor = TlTrack.TargetOf(director, track);
+                    var actor = director.GetGenericBinding(track) as GameObject;
                     EditorGUI.BeginChangeCheck();
                     var selected = (GameObject)EditorGUILayout.ObjectField(track.name + " Target", actor, typeof(GameObject), true);
                     if (EditorGUI.EndChangeCheck())

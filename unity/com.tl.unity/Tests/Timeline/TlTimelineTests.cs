@@ -694,6 +694,11 @@ namespace Tl.Unity.Tracks.Tests
                 var message = TlTargetTrackEditor.Problem(director, track, out var type);
                 Assert.That(message, Does.Contain(track.name).And.Contain(actor.name).And.Contain(nameof(BoxCollider)));
                 Assert.AreEqual(typeof(BoxCollider), type);
+                actor.SetActive(false);
+                var disabled = TlTargetTrackEditor.Problem(director, track, out var unavailable);
+                Assert.That(disabled, Does.Contain(actor.name).And.Contain(track.name).And.Contain(track.Template.ClipType.Name));
+                Assert.IsNull(unavailable);
+                actor.SetActive(true);
                 Undo.IncrementCurrentGroup();
                 Undo.AddComponent(actor, type);
                 Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));

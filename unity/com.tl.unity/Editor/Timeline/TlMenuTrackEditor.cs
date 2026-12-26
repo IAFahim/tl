@@ -18,11 +18,16 @@ namespace Tl.Unity.Editor
         public static string Problem(PlayableDirector director, TlTrack track, out Type missing)
         {
             missing = null;
+            if (track == null || track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
             var actor = TlTrack.TargetOf(director, track);
-            if (actor == null)
-                return "Assign an active Target for " + track.name + ". This track is skipped.";
-            if (track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
             var clip = track.Template.ClipType;
+            if (actor == null)
+            {
+                var assigned = director != null ? director.GetGenericBinding(track) : null;
+                return assigned != null
+                    ? "Enable " + assigned.name + " for " + track.name + " (" + clip.Name + "). This track is skipped."
+                    : "Assign an active Target for " + track.name + " (" + clip.Name + "). This track is skipped.";
+            }
             if (director.TryGetComponent<TlDirector>(out _))
             {
                 if (director.GetGenericBinding(track) == null) return null;
