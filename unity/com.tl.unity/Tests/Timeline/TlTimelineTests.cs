@@ -797,6 +797,39 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void BrokenMiddleTimelineCannotRouteTheLastSlotToAnotherAsset()
+        {
+            var first = GlowTimeline("First", 1f);
+            var broken = GlowTimeline("Broken", 2f);
+            var last = GlowTimeline("Last", 4f);
+            var director = Director("Owner", first);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(first.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            var also = director.gameObject.AddComponent<TlAlsoPlays>();
+            also.Timelines.Add(broken);
+            also.Timelines.Add(last);
+            also.PlayOnAwake.Add(last);
+            broken.GetOutputTracks().OfType<TlTrack>().Single().Template = new BrokenTemplate();
+            LogAssert.Expect(LogType.Error, new Regex("Tl could not prepare Broken on Owner: .*bound timeline slots aligned"));
+            using var baked = new Baked(director.gameObject, actor);
+            Assert.AreEqual(0, baked.Count<TlTimelineSet>());
+            Assert.AreEqual(0, baked.Count<TlBoundAsset>());
+            Assert.AreEqual(0, baked.Count<TimelineRequest>());
+        }
+
+        [Serializable]
+        sealed class BrokenTemplate : TlClipData
+        {
+            public override string MenuName => "Broken";
+            public override Type ClipType => throw new InvalidOperationException("Invalid clip type");
+            public override int ClipSize => 0;
+            public override TlClipData CreateDefault() => new BrokenTemplate();
+            public override void WriteClip(byte[] destination, int offset) { }
+            public override void Bake(ref TlBaker baker) { }
+        }
+
+        [Test]
         public void IncrementalBindingKeepsUnchangedReceiverInTheSameWorld()
         {
             var timeline = GlowTimeline("Shared", 1f);

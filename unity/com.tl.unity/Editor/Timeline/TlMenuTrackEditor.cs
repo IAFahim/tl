@@ -78,7 +78,13 @@ namespace Tl.Unity.Editor
             var director = TimelineEditor.inspectedDirector;
             if (director != null && director.playableAsset == track.timelineAsset)
             {
-                var message = Problem(director, (TlTrack)track, out _);
+                var message = Problem(director, (TlTrack)track, out var missing);
+                if (missing != null && typeof(Component).IsAssignableFrom(missing) && !missing.IsAbstract)
+                {
+                    var actor = TlTrack.TargetOf(director, (TlTrack)track);
+                    if (actor != null && actor.GetComponent(missing) == null)
+                        message += " Select " + director.name + " and click 'Add " + missing.Name + " to " + actor.name + "' in the Playable Director Inspector. Use Edit > Undo to remove it.";
+                }
                 if (message != null) options.errorText = message;
             }
             return options;
