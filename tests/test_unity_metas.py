@@ -11,12 +11,12 @@ class UnityMetaTests(unittest.TestCase):
         source = Path(__file__).resolve().parents[1]
         script = Path("eng/unity/standin/metas.py")
         prefix = "2026-12-26T00:00:00.0000000Z "
-        for package, separator in (("com.tl.unity", "\n"), ("com.tl.ui", ""), ("com.tl.unity.ui", "")):
-            with self.subTest(package=package), tempfile.TemporaryDirectory() as directory:
+        for separator in ("\n", ""):
+            with self.subTest(separator=separator), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / script.parent).mkdir(parents=True)
                 shutil.copyfile(source / script, root / script)
-                folder = Path("unity") / package
+                folder = Path("unity") / "com.tl.unity"
                 (root / folder).mkdir(parents=True)
                 first = folder / "First.cs.meta"
                 second = folder / "Second.cs.meta"

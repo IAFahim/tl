@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
-asset = r"  (unity/com\.tl\.(?:unity|ui|unity\.ui)/.+\.meta)"
+asset = r"  (unity/com\.tl\.unity/.+\.meta)"
 header = re.compile(asset)
 joined = re.compile(r"    (guid: [0-9a-f]{32})" + asset)
 
