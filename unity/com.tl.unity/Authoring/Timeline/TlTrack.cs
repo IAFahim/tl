@@ -13,27 +13,16 @@ namespace Tl.Unity
     {
         [SerializeReference, HideInInspector] public TlClipData Template;
 
-        [SerializeField, HideInInspector] bool requiresTarget;
-
-#if UNITY_EDITOR
-        public void RequireTarget()
-        {
-            if (requiresTarget) return;
-            requiresTarget = true;
-            if (!Application.isPlaying) UnityEditor.EditorUtility.SetDirty(this);
-        }
-#endif
+        static readonly System.Func<PlayableDirector, UnityEngine.Object, bool> HasBinding =
+            typeof(PlayableDirector).GetMethod("HasGenericBinding", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+                ?.CreateDelegate(typeof(System.Func<PlayableDirector, UnityEngine.Object, bool>)) as System.Func<PlayableDirector, UnityEngine.Object, bool>;
 
         public static GameObject TargetOf(PlayableDirector director, TlTrack track)
         {
             if (director == null || track == null) return null;
             var value = director.GetGenericBinding(track);
             if (ReferenceEquals(value, null))
-                return track.requiresTarget ? null : director.gameObject;
-#if UNITY_EDITOR
-            if (!track.requiresTarget && !Application.isPlaying && !UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
-                track.RequireTarget();
-#endif
+                return HasBinding != null && HasBinding(director, track) ? null : director.gameObject;
             if (value == null || value is Behaviour behaviour && !behaviour.isActiveAndEnabled)
                 return null;
             var actor = value is UnityEngine.Component component ? component.gameObject : value as GameObject;

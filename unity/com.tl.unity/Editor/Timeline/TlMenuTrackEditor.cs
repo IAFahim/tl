@@ -15,7 +15,7 @@ namespace Tl.Unity.Editor
     {
         public static event Func<TlTrack, GameObject, Type> MissingComponent;
 
-        internal static string Problem(PlayableDirector director, TlTrack track, out Type missing)
+        public static string Problem(PlayableDirector director, TlTrack track, out Type missing)
         {
             missing = null;
             var actor = TlTrack.TargetOf(director, track);

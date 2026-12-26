@@ -88,7 +88,17 @@ namespace Tl.Unity.Editor
                     if (actor != null)
                         DependsOn(actor);
                 }
-            foreach (var actor in TlTrackRoute.Actors(director, timelines))
+            var actors = TlTrackRoute.Actors(director, timelines).ToArray();
+            if (actors.Length > 1)
+            {
+                var assets = AddBuffer<TlBoundAsset>(owner);
+                foreach (var timeline in timelines)
+                    assets.Add(new TlBoundAsset { Original = TlTimelinePacker.AssetOf(timeline) });
+                var links = AddBuffer<TlBoundActor>(owner);
+                for (var i = 1; i < actors.Length; i++)
+                    links.Add(new TlBoundActor { Target = GetEntity(actors[i], TransformUsageFlags.Dynamic) });
+            }
+            foreach (var actor in actors)
             {
                 var target = GetEntity(actor, TransformUsageFlags.Dynamic);
                 var entity = target == owner ? owner : CreateAdditionalEntity(TransformUsageFlags.None, true);
@@ -161,10 +171,10 @@ namespace Tl.Unity.Editor
             AddComponent<TimelineHorizon>(entity);
             AddComponent<TlUnregistered>(entity);
             var playable = director.playableAsset as TimelineAsset;
-            var playableOnAwake = director.playOnAwake || alsoPlays != null && playable != null && alsoPlays.PlayOnAwake.Contains(playable);
+            var playableOnAwake = !external && (director.playOnAwake || alsoPlays != null && playable != null && alsoPlays.PlayOnAwake.Contains(playable));
             var playableSlot = playableOnAwake ? packed.IndexOf(playable) : -1;
             var alsoSlots = new List<int>();
-            if (alsoPlays != null)
+            if (!external && alsoPlays != null)
                 foreach (var alsoTimeline in alsoPlays.Timelines.Concat(alsoPlays.PlayOnAwake))
                 {
                     var slot = alsoTimeline == null || !alsoPlays.PlayOnAwake.Contains(alsoTimeline) ? -1 : packed.IndexOf(alsoTimeline);

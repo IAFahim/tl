@@ -15,7 +15,7 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
-        public void ExplicitTargetNeverFallsBackToOwnerAfterDisableRemovalOrAssetReuse()
+        public void ExplicitTargetSkipsDisabledAndDestroyedActorsAndClearRestoresLocalBinding()
         {
             using var scene = new LiftScene();
             using var other = new LiftScene();
@@ -27,7 +27,7 @@ namespace DirectorExample
                 scene.Player.SetGenericBinding(track, target);
                 Assert.AreSame(target, TlTrack.TargetOf(scene.Player, track));
                 other.Player.playableAsset = scene.Timeline;
-                Assert.IsNull(TlTrack.TargetOf(other.Player, track));
+                Assert.AreSame(other.Root, TlTrack.TargetOf(other.Player, track));
                 target.SetActive(false);
                 Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
                 target.SetActive(true);
@@ -35,7 +35,7 @@ namespace DirectorExample
                 Object.DestroyImmediate(target);
                 Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
                 scene.Player.ClearGenericBinding(track);
-                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+                Assert.AreSame(scene.Root, TlTrack.TargetOf(scene.Player, track));
             }
             finally
             {

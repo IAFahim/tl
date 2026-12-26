@@ -99,7 +99,7 @@ namespace Tl.Unity.Tracks.Tests
             two.SetGenericBinding(right, actor);
             one.SetGenericBinding(right, one.gameObject);
             two.SetGenericBinding(left, two.gameObject);
-            var folder = Directory.CreateTempSubdirectory("TlRoutes").FullName;
+            var folder = Path.Combine(Path.GetTempPath(), "tl-routes-" + Guid.NewGuid().ToString("N"));
             try
             {
                 var names = TlExport.ExportJson(new[] { one, two }, folder);
@@ -109,7 +109,7 @@ namespace Tl.Unity.Tracks.Tests
             }
             finally
             {
-                Directory.Delete(folder, true);
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
         }
 

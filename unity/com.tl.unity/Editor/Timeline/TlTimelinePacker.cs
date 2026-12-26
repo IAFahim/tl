@@ -267,8 +267,14 @@ namespace Tl.Unity.Editor
             TlClipData.AssetResolver = asset => asset is TimelineAsset target ? route.Asset(target) : default;
             foreach (var track in timeline.GetOutputTracks())
             {
-                if (!(track is TlTrack tl) || tl.mutedInHierarchy || !route.Includes(tl))
+                if (!(track is TlTrack tl) || tl.mutedInHierarchy)
                     continue;
+                if (!route.Includes(tl))
+                {
+                    foreach (var skipped in tl.GetClips())
+                        typed.Duration = Math.Max(typed.Duration, Math.Max(Ticks(skipped.start, tickRate) + 1, Ticks(skipped.end, tickRate)));
+                    continue;
+                }
                 if (tl.Template == null)
                 {
                     if (exporting && tl.GetClips().Any())
@@ -320,7 +326,10 @@ namespace Tl.Unity.Editor
             foreach (var marker in TlDirectorTimelines.AllMarkers(timeline).OrderBy(m => m.time))
             {
                 if (!route.Includes(marker.parent))
+                {
+                    typed.Duration = Math.Max(typed.Duration, Ticks(marker.time, tickRate) + 1);
                     continue;
+                }
                 var data = marker.Data;
                 if (data == null)
                 {

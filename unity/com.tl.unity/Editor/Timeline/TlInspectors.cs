@@ -118,8 +118,8 @@ namespace Tl.Unity.Editor
                     if (EditorGUI.EndChangeCheck())
                     {
                         Undo.RecordObject(director, "Change Tl Target");
-                        track.RequireTarget();
-                        director.SetGenericBinding(track, selected);
+                        if (selected == null) director.ClearGenericBinding(track);
+                        else director.SetGenericBinding(track, selected);
                         PrefabUtility.RecordPrefabInstancePropertyModifications(director);
                         EditorUtility.SetDirty(director);
                         director.RebuildGraph();
