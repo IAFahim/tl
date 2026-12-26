@@ -9,6 +9,7 @@
     "Unity.Collections",
     "Unity.Entities",
     "Tl.Unity.Tracks",
+    "Tl.Pack.Force.Preview",
     "Unity.Timeline",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"

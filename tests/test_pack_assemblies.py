@@ -42,7 +42,7 @@ def label(path):
 
 
 def is_test(path):
-    return path.parent.name == "Tests"
+    return "Tests" in path.relative_to(PACKS).parts
 
 
 def needs_host(data):
@@ -81,13 +81,13 @@ class PackAssemblyTests(unittest.TestCase):
         for pack in pack_folders():
             names = {label(path): data["name"] for path, data in assemblies(pack).items()}
             name = f"Tl.Pack.{pack.name}"
-            self.assertEqual(
-                {
-                    f"packs/{pack.name}/{name}.asmdef": name,
-                    f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
-                },
-                names,
-            )
+            expected = {
+                f"packs/{pack.name}/{name}.asmdef": name,
+                f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
+            }
+            if pack.name == "Force":
+                expected["packs/Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"] = "Tl.Pack.Force.Preview"
+            self.assertEqual(expected, names)
 
     def test_an_assembly_that_needs_the_host_compiles_only_with_the_host(self):
         for path, data in ASSEMBLIES.items():
@@ -143,14 +143,21 @@ class PackAssemblyTests(unittest.TestCase):
                     generated = {file.name for file in output.rglob("*.cs")}
                     self.assertIn("TlUnity.Clips.g.cs", generated)
                     self.assertEqual(host == full, "TlUnity.KindTypes.g.cs" in generated)
+                    self.assertEqual(host == full, "TlUnity.AutoSystem.g.cs" in generated)
+                    if host == full:
+                        system = next(output.rglob("TlUnity.AutoSystem.g.cs")).read_text(encoding="utf-8")
+                        self.assertIn("Unity.Entities.RegisterGenericSystemType", system)
 
     def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
         expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
         expected.add(PACKS / "Force/Tests/Tl.Pack.Force.Tests.asmdef")
+        preview = PACKS / "Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"
+        expected.add(preview)
         self.assertEqual(expected, set(compiled))
+        self.assertNotIn("Unity.Entities", compiled[preview]["references"])
         for path, data in compiled.items():
-            if needs_host(data):
+            if needs_host(data) and path != preview:
                 self.assertIn("Unity.Entities", data["references"], label(path))
                 self.assertNotIn("TL_ENTITIES", data["defineConstraints"], label(path))
         director = {
