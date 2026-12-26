@@ -160,11 +160,11 @@ namespace Tl.Pack.Motion.Tests
                 move.From = new float3(6, 0, 3);
                 move.To = new float3(6, 0, 6);
                 var scale = Add<Tl_Pack_Motion_ScaleClip_TlData>(timeline, "Motion/Scale");
-                scale.From = new float3(1, 1, 1);
-                scale.To = new float3(2, 2, 2);
+                Assert.AreEqual(new float3(1), scale.ToClip().From);
+                Assert.AreEqual(new float3(2), scale.ToClip().To);
                 var spin = Add<Tl_Pack_Motion_SpinClip_TlData>(timeline, "Motion/Spin");
-                spin.FromYaw = 0;
-                spin.ToYaw = 90;
+                Assert.AreEqual(0f, spin.ToClip().FromYaw);
+                Assert.AreEqual(90f, spin.ToClip().ToYaw);
                 var tint = Add<Tl_Pack_Motion_TintClip_TlData>(timeline, "Motion/Tint");
                 tint.From = new Rgba(1, 0, 0, 1);
                 tint.To = new Rgba(0, 0, 1, 1);

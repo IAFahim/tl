@@ -72,7 +72,9 @@ namespace Tl.Pack.Motion
     [TlClip("Motion/Scale")]
     public struct ScaleClip
     {
+        [System.ComponentModel.DefaultValue(1f)]
         public float3 From;
+        [System.ComponentModel.DefaultValue(2f)]
         public float3 To;
         [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
@@ -82,6 +84,7 @@ namespace Tl.Pack.Motion
     public struct SpinClip
     {
         public float FromYaw;
+        [System.ComponentModel.DefaultValue(90f)]
         public float ToYaw;
         [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;

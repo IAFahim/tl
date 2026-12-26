@@ -521,7 +521,7 @@ namespace Game
     {
         [Feeds(typeof(Damage))]
         public static int PoisonEveryNTicks(in TlFrame<PoisonClip> frame)
-            => frame.WithinClip % frame.Clip.Every == 0 ? frame.Direction * frame.Clip.Amount : 0;
+            => frame.Clip.Every > 0 && frame.WithinClip % frame.Clip.Every == 0 ? frame.Direction * frame.Clip.Amount : 0;
     }
 
     [TlKind(Accepts = KindEntries.Both)]
