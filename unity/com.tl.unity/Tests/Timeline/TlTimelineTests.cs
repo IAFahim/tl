@@ -810,7 +810,8 @@ namespace Tl.Unity.Tracks.Tests
             also.Timelines.Add(broken);
             also.Timelines.Add(last);
             also.PlayOnAwake.Add(last);
-            broken.GetOutputTracks().OfType<TlTrack>().Single().Template = new BrokenTemplate();
+            var clip = broken.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single();
+            ((TlClip)clip.asset).Data = new BrokenClip();
             LogAssert.Expect(LogType.Error, new Regex("Tl could not prepare Broken on Owner: .*bound timeline slots aligned"));
             using var baked = new Baked(director.gameObject, actor);
             Assert.AreEqual(0, baked.Count<TlTimelineSet>());
@@ -819,13 +820,13 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Serializable]
-        sealed class BrokenTemplate : TlClipData
+        sealed class BrokenClip : TlClipData
         {
             public override string MenuName => "Broken";
-            public override Type ClipType => throw new InvalidOperationException("Invalid clip type");
-            public override int ClipSize => 0;
-            public override TlClipData CreateDefault() => new BrokenTemplate();
-            public override void WriteClip(byte[] destination, int offset) { }
+            public override Type ClipType => typeof(AutoKinds.GlowClip);
+            public override int ClipSize => 4;
+            public override TlClipData CreateDefault() => new BrokenClip();
+            public override void WriteClip(byte[] destination, int offset) => throw new InvalidOperationException("Invalid clip payload");
             public override void Bake(ref TlBaker baker) { }
         }
 
