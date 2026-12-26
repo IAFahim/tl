@@ -14,13 +14,19 @@
   "allowUnsafeCode": false,
   "autoReferenced": true,
   "defineConstraints": [
-    "TL_PACK_FORCE"
+    "TL_PACK_FORCE",
+    "TL_ENTITIES"
   ],
   "versionDefines": [
     {
       "name": "com.tl.pack.force",
       "expression": "0.0.0",
       "define": "TL_PACK_FORCE"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "noEngineReferences": false

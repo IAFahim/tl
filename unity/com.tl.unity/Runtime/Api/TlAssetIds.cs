@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 namespace Tl
 {
     public static class TlAssetIds
@@ -13,3 +14,4 @@ namespace Tl
         }
     }
 }
+#endif

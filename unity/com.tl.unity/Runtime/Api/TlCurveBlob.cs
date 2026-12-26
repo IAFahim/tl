@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using Tl;
 using Unity.Collections;
 using Unity.Entities;
@@ -29,3 +30,4 @@ public struct TlCurveBlob
         return blob;
     }
 }
+#endif

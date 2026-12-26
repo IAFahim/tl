@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
+#endif
 
 namespace Tl
 {
     public ref struct TlBaker
     {
+#if TL_ENTITIES || TL_STANDIN
+        public bool IsActive => _baker != null;
         readonly IBaker _baker;
         readonly Entity _entity;
         readonly HashSet<ComponentType> _added;
@@ -23,8 +27,6 @@ namespace Tl
         }
 
         public Entity Entity => _entity;
-
-        public bool IsActive => _baker != null;
 
         public void AddComponent<T>() where T : unmanaged, IComponentData
         {
@@ -62,5 +64,8 @@ namespace Tl
             _baker.AddBlobAsset(ref blob, out _);
             return blob;
         }
+#else
+        public bool IsActive => false;
+#endif
     }
 }

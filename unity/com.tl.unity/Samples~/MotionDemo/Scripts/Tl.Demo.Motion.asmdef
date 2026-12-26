@@ -8,13 +8,19 @@
     "Unity.Entities"
   ],
   "defineConstraints": [
-    "TL_PACK_MOTION"
+    "TL_PACK_MOTION",
+    "TL_ENTITIES"
   ],
   "versionDefines": [
     {
       "name": "com.tl.pack.motion",
       "expression": "0.0.0",
       "define": "TL_PACK_MOTION"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "autoReferenced": true

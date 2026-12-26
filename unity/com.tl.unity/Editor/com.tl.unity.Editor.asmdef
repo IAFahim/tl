@@ -15,5 +15,15 @@
     "Editor"
   ],
   "allowUnsafeCode": true,
-  "noEngineReferences": false
+  "noEngineReferences": false,
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ],
+  "defineConstraints": [
+    "TL_ENTITIES"
+  ]
 }

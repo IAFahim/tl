@@ -9,5 +9,13 @@
     "Unity.Entities",
     "Unity.Timeline"
   ],
-  "noEngineReferences": false
+  "noEngineReferences": false,
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ],
+  "allowUnsafeCode": true
 }

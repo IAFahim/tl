@@ -1,0 +1,14 @@
+{
+  "name": "Tl.Unity.Director.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

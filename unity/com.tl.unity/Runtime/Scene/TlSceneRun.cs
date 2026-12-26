@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -168,3 +169,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

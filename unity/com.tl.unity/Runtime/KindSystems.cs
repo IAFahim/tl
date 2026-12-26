@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -547,3 +548,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

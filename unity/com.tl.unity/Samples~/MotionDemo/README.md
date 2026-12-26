@@ -1,5 +1,7 @@
 # Motion demo (C): values over time on transforms and colours, through the Motion pack
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 Three objects, no game code. The blue **Cube** glides left to right and back. The **Sphere** breathes (scale 1 to 1.5 and back) and
 turns red to yellow and back. The green **Capsule** spins while it hops; between 0.67 s and 1.33 s a second Move clip with
 **Priority 5** pulls it to the right, then lets go.

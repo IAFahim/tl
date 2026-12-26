@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System.Runtime.InteropServices;
 using Unity.Collections;
 using Unity.Entities;
@@ -21,3 +22,4 @@ namespace Tl.Unity
         public ushort IdOf(in FixedString64Bytes timelineName) => Names.IsCreated && Names.TryGetValue(timelineName, out var id) ? id : (ushort)0;
     }
 }
+#endif

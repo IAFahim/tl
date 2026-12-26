@@ -20,7 +20,9 @@ namespace Tl.Unity
 #endif
     public abstract class TlClipData
     {
+#if TL_ENTITIES || TL_STANDIN
         public static Func<UnityEngine.Object, global::Unity.Entities.Hash128> AssetResolver;
+#endif
         public static Func<UnityEngine.Object, ushort> LocalIdResolver;
         public static Action<string> TextCollector;
 
@@ -37,7 +39,11 @@ namespace Tl.Unity
 
         public static TlTimeline TimelineOf(UnityEngine.Object timeline)
         {
+#if TL_ENTITIES || TL_STANDIN
             return timeline == null || AssetResolver == null ? default : new TlTimeline { Asset = AssetResolver(timeline).ToAssetId() };
+#else
+            return default;
+#endif
         }
 
         public static global::Tl.TimelineId IdOf(UnityEngine.Object timeline)

@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 #if NET
 using PackMemory = System.Runtime.InteropServices.NativeMemory;
 #else
@@ -125,3 +126,4 @@ namespace Tl.Unity
         static T* Zeroed<T>(int count) where T : unmanaged => (T*)KindDense.Zeroed((long)count * sizeof(T));
     }
 }
+#endif

@@ -381,8 +381,8 @@ has_urp() {
   grep -q '"com.unity.render-pipelines.universal"' "$1/Packages/manifest.json" 2>/dev/null
 }
 
-add_test_framework() {
-  local manifest="$1" tool file
+ensure_dependency() {
+  local manifest="$1" name="$2" version="$3" tool file
   tool="$(pick_json_tool)"
   file="$(native "$manifest")"
   case "$tool" in
@@ -396,7 +396,7 @@ add_test_framework() {
         json.dependencies[name] = version;
         fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");
         console.log("added");
-      ' "$file" "$TEST_NAME" "$TEST_VERSION"
+      ' "$file" "$name" "$version"
       ;;
     *)
       "$tool" -I -c '
@@ -413,7 +413,7 @@ with open(file, "w", encoding="utf-8", newline="\n") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
 print("added")
-' "$file" "$TEST_NAME" "$TEST_VERSION"
+' "$file" "$name" "$version"
       ;;
   esac
 }
@@ -561,7 +561,9 @@ MANIFEST="$PROJECT/Packages/manifest.json"
 [ -f "$MANIFEST" ] || die "missing $MANIFEST"
 say "manifest $PKG_NAME: $(add_dependency "$MANIFEST")"
 for pack in $PACKS; do say "manifest ${pack%%=*}: $(add_dependency "$MANIFEST" "${pack%%=*}" "${pack#*=}")"; done
-say "manifest $TEST_NAME: $(add_test_framework "$MANIFEST")"
+say "manifest com.unity.entities: $(ensure_dependency "$MANIFEST" com.unity.entities 6.7.0)"
+say "manifest com.unity.entities.graphics: $(ensure_dependency "$MANIFEST" com.unity.entities.graphics 7.0.0)"
+say "manifest $TEST_NAME: $(ensure_dependency "$MANIFEST" "$TEST_NAME" "$TEST_VERSION")"
 if [ "$(drop_testable "$MANIFEST")" = dropped ]; then
   say "removed $PKG_NAME from testables (its own test kinds would run next to the demo)"
 fi

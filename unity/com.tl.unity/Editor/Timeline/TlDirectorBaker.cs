@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +14,7 @@ namespace Tl.Unity.Editor
     {
         public override void Bake(PlayableDirector director)
         {
+            if (GetComponent<TlDirector>() != null) return;
             var alsoPlays = GetComponent<TlAlsoPlays>();
             var timelines = TlDirectorTimelines.Collect(this, director, alsoPlays);
             if (timelines.Count == 0)
@@ -99,3 +101,4 @@ namespace Tl.Unity.Editor
         }
     }
 }
+#endif

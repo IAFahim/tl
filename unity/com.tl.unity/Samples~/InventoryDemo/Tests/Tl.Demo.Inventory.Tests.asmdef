@@ -16,13 +16,19 @@
   ],
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS",
-    "TL_PACK_INVENTORY"
+    "TL_PACK_INVENTORY",
+    "TL_ENTITIES"
   ],
   "versionDefines": [
     {
       "name": "com.tl.pack.inventory",
       "expression": "0.0.0",
       "define": "TL_PACK_INVENTORY"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "autoReferenced": false

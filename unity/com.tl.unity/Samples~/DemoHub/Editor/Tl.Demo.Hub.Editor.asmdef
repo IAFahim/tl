@@ -6,5 +6,15 @@
   "includePlatforms": [
     "Editor"
   ],
-  "autoReferenced": false
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TL_ENTITIES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
+  ]
 }

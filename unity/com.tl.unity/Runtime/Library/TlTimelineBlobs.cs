@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Security.Cryptography;
 using System.Text;
@@ -110,3 +111,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

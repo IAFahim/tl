@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+#if TL_ENTITIES
 using Unity.Entities;
+#endif
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
@@ -9,11 +11,13 @@ namespace Tl.Unity.Editor
 {
     public static class TlDirectorTimelines
     {
+#if TL_ENTITIES
         public static List<TimelineAsset> Collect(IBaker baker, PlayableDirector director, TlAlsoPlays alsoPlays = null)
         {
             baker.DependsOn(director.playableAsset);
             return Closure(Roots(director, alsoPlays), baker).Where(HasTl).ToList();
         }
+#endif
 
         internal static IEnumerable<TimelineAsset> Roots(PlayableDirector director, TlAlsoPlays alsoPlays)
         {
@@ -25,7 +29,15 @@ namespace Tl.Unity.Editor
                         yield return other;
         }
 
+#if TL_ENTITIES
         internal static IEnumerable<TimelineAsset> Closure(IEnumerable<TimelineAsset> roots, IBaker baker = null)
+            => ClosureWithDependencies(roots, baker == null ? null : item => baker.DependsOn(item));
+#else
+        internal static IEnumerable<TimelineAsset> Closure(IEnumerable<TimelineAsset> roots)
+            => ClosureWithDependencies(roots, null);
+#endif
+
+        static IEnumerable<TimelineAsset> ClosureWithDependencies(IEnumerable<TimelineAsset> roots, System.Action<UnityEngine.Object> dependsOn)
         {
             var visited = new HashSet<TimelineAsset>();
             var queue = new Queue<TimelineAsset>(roots);
@@ -34,41 +46,41 @@ namespace Tl.Unity.Editor
                 var timeline = queue.Dequeue();
                 if (timeline == null || !visited.Add(timeline))
                     continue;
-                baker?.DependsOn(timeline);
+                dependsOn?.Invoke(timeline);
                 if (timeline.markerTrack != null)
-                    baker?.DependsOn(timeline.markerTrack);
+                    dependsOn?.Invoke(timeline.markerTrack);
                 var settings = Settings(timeline);
                 if (settings != null)
                 {
-                    baker?.DependsOn(settings);
+                    dependsOn?.Invoke(settings);
                     if (settings.Next != null)
-                        baker?.DependsOn(settings.Next);
+                        dependsOn?.Invoke(settings.Next);
                     if (settings.End == TlEnd.Next && settings.Next != null)
                         queue.Enqueue(settings.Next);
                 }
                 foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
                 {
-                    baker?.DependsOn(track);
+                    dependsOn?.Invoke(track);
                     for (var parent = track.parent as TrackAsset; parent != null; parent = parent.parent as TrackAsset)
-                        baker?.DependsOn(parent);
+                        dependsOn?.Invoke(parent);
                     foreach (var clip in track.GetClips())
                     {
-                        baker?.DependsOn(clip.asset);
+                        dependsOn?.Invoke(clip.asset);
                         foreach (var target in Targets((clip.asset as TlClip)?.Data))
                         {
-                            baker?.DependsOn(target);
+                            dependsOn?.Invoke(target);
                             queue.Enqueue(target);
                         }
                     }
                 }
                 foreach (var marker in Markers(timeline))
                 {
-                    baker?.DependsOn(marker);
+                    dependsOn?.Invoke(marker);
                     if (marker.parent != null)
-                        baker?.DependsOn(marker.parent);
+                        dependsOn?.Invoke(marker.parent);
                     foreach (var target in Targets(marker.Data))
                     {
-                        baker?.DependsOn(target);
+                        dependsOn?.Invoke(target);
                         queue.Enqueue(target);
                     }
                 }

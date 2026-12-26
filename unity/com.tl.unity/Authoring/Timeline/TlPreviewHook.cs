@@ -28,9 +28,18 @@ namespace Tl.Unity
     public sealed class TlPreviewMixer : PlayableBehaviour
     {
         PlayableDirector owner;
+        internal TlDirector Host;
+        Playable root;
 
         public override void ProcessFrame(Playable playable, FrameData info, object playerData)
         {
+            if (Host != null)
+            {
+                var graph = playable.GetGraph();
+                root = graph.GetRootPlayable(0);
+                Host.Process(root, info);
+                return;
+            }
             if (UnityEngine.Application.isPlaying || TlPreviewHook.Evaluate == null)
                 return;
             TlPreviewHook.Dispatch(playable.GetGraph(), info.frameId, ref owner);
@@ -38,6 +47,8 @@ namespace Tl.Unity
 
         public override void OnPlayableDestroy(Playable playable)
         {
+            if (Host != null) Host.Drop(root);
+            Host = null;
             if (!ReferenceEquals(owner, null)) TlPreviewHook.MixerDestroyed?.Invoke(owner);
             owner = null;
         }

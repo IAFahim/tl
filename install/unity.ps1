@@ -345,6 +345,8 @@ public static class TlInstaller
     if (-not $json.PSObject.Properties['dependencies']) { $json | Add-Member -NotePropertyName dependencies -NotePropertyValue ([pscustomobject]@{}) }
     Say "manifest ${pkgName}: $(Set-Dependency $json $pkgName $pkgUrl $true)"
     foreach ($pack in $packs.Keys) { Say "manifest ${pack}: $(Set-Dependency $json $pack $packs[$pack] $true)" }
+    Say "manifest com.unity.entities: $(Set-Dependency $json 'com.unity.entities' '6.7.0' $false)"
+    Say "manifest com.unity.entities.graphics: $(Set-Dependency $json 'com.unity.entities.graphics' '7.0.0' $false)"
     Say "manifest ${testName}: $(Set-Dependency $json $testName $testVersion $false)"
     Write-Json $manifest $json
     if ((Remove-Testable) -eq 'dropped') { Say "removed $pkgName from testables (its own test kinds would run next to the demo)" }

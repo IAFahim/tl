@@ -17,9 +17,10 @@ Other guides:
 
 1. Unity Hub > New project > **Universal 3D** (URP). Entities Graphics draws SubScene objects only under URP or HDRP; a Built-in project
    runs Tl but shows nothing.
-2. `Window > Package Management > Package Manager` > **+** > **Install package from git URL** >
+2. Add `com.unity.entities` 6.7.0 and `com.unity.entities.graphics` 7.0.0 to the project manifest. Keep existing compatible pins when upgrading. The package enables the ECS assemblies automatically when Entities is present. In a project using [Tl Director](../com.tl.unity/README.md#lift-a-gameobject), leave that component off directors destined for baking.
+3. `Window > Package Management > Package Manager` > **+** > **Install package from git URL** >
    `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`.
-3. Optional: Package Manager > **Tl Unity Playback** > **Samples** > **Force demo** > **Import**. The scene opens by itself; press Play.
+4. Optional: Package Manager > **Tl Unity Playback** > **Samples** > **Force demo** > **Import**. The scene opens by itself; press Play.
 
 Or from a terminal: the installers in IAFahim/tl (`install/unity.sh`, `install/unity.ps1`) create a URP project with the package and all
 demos ready in one hub scene (section 8).

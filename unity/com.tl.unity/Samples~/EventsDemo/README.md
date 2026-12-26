@@ -1,5 +1,7 @@
 # Events demo (G): clip events drive gameplay
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 A red knight plays an attack combo on a loop. Each Strike clip makes the knight lunge, and at the moment the clip starts it raises a
 `Strike` event. Gameplay code reads the strike and: sends 6 damage to the training dummy, starts the dummy's own **Hurt** timeline (it
 squashes), spawns a spark, and counts the strike. Top left: `Strikes 7   Dummy health 58 / 100   Sparks 7`.

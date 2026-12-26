@@ -2,7 +2,7 @@
   "name": "com.tl.unity",
   "version": "0.4.0-preview.1",
   "displayName": "Tl Unity Playback",
-  "description": "Tl timelines for Unity ECS with Burst. Designers build timelines in Unity's Timeline window with Tl tracks; a Playable Director in a SubScene bakes them, and Burst ISystems play them. Coders write a clip struct, a kind and a track; no extra files, assets or steps.",
+  "description": "Author Tl clips and markers in Unity Timeline. Add Tl Director to a GameObject, or install Entities for the SubScene and Burst host.",
   "unity": "7000.0",
   "unityRelease": "0a22",
   "license": "MIT",
@@ -11,70 +11,74 @@
     "url": "https://github.com/IAFahim"
   },
   "dependencies": {
-    "com.unity.entities": "6.7.0",
-    "com.unity.entities.graphics": "7.0.0",
+    "com.unity.collections": "6.7.0",
     "com.unity.nuget.mono-cecil": "1.11.6",
     "com.unity.timeline": "6.7.0"
   },
   "samples": [
     {
+      "displayName": "Lift Cube",
+      "description": "GameObject playback with Timeline alone. Choose Tl > Samples > Lift Cube, scrub the selected cube in Timeline, then press Play. No Entities required.",
+      "path": "Samples~/LiftCube"
+    },
+    {
       "displayName": "Hello Tl",
-      "description": "The smallest complete program: a clip, a track, a kind and a column that teleport a player along X on a timeline, plus the system that moves it. Menu Tl Hello > Build Scene, then Play. Start here.",
+      "description": "Needs Entities and Entities Graphics. The smallest complete program: a clip, a track, a kind and a column that teleport a player along X on a timeline, plus the system that moves it. Menu Tl Hello > Build Scene, then Play. Start here for ECS.",
       "path": "Samples~/HelloTl"
     },
     {
       "displayName": "Many At Once",
-      "description": "Chapter 7 of the course: a platform plays two timelines at once (Ride, and Shake from Also Plays with Play On Awake), two tracks add their heights, and two overlapping clips on one track crossfade because the clip implements IBlend. Menu Tl Many At Once > Build Scene, then Play. Builder and a PlayMode test.",
+      "description": "Needs Entities and Entities Graphics. Chapter 7 of the course: a platform plays two timelines at once (Ride, and Shake from Also Plays with Play On Awake), two tracks add their heights, and two overlapping clips on one track crossfade because the clip implements IBlend. Menu Tl Many At Once > Build Scene, then Play. Builder and a PlayMode test.",
       "path": "Samples~/ManyAtOnce"
     },
     {
       "displayName": "Force demo",
-      "description": "The Force track from five small files: a cube on a grid floor is pushed 4.03 m along X, pauses, and a Return timeline (Play next) pushes it back, forever, with a follow camera and a readout. Tl > Samples > Build Control Demo adds a cube whose Burst job starts a Dash timeline from a clip field. Includes the scene builders and Play and Edit mode tests.",
+      "description": "Needs Entities and Entities Graphics. The Force track from five small files: a cube on a grid floor is pushed 4.03 m along X, pauses, and a Return timeline (Play next) pushes it back, forever, with a follow camera and a readout. Tl > Samples > Build Control Demo adds a cube whose Burst job starts a Dash timeline from a clip field. Includes the scene builders and Play and Edit mode tests.",
       "path": "Samples~/ForceDemo"
     },
     {
       "displayName": "Events demo",
-      "description": "Strike clips raise events that gameplay code turns into sparks, damage on a training dummy (a kind fed by game pulses), a Hurt timeline started on the dummy and a score. Builder, README and a PlayMode test (15 strikes, dummy health 10).",
+      "description": "Needs Entities and Entities Graphics. Strike clips raise events that gameplay code turns into sparks, damage on a training dummy (a kind fed by game pulses), a Hurt timeline started on the dummy and a score. Builder, README and a PlayMode test (15 strikes, dummy health 10).",
       "path": "Samples~/EventsDemo"
     },
     {
       "displayName": "Crowd demo",
-      "description": "10,000 to 100,000 dancers play one Dance timeline from their own start ticks (hop, spin, glow). Builder, README and a PlayMode bench that prints ns per entity per Tl step and the warm allocation (0 B).",
+      "description": "Needs Entities, Entities Graphics and Universal RP (URP). 10,000 to 100,000 dancers play one Dance timeline from their own start ticks (hop, spin, glow). Builder, README and a PlayMode bench that prints ns per entity per Tl step and the warm allocation (0 B).",
       "path": "Samples~/CrowdDemo"
     },
     {
       "displayName": "Motion demo",
-      "description": "Needs the Motion pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Motion). A cube glides, a sphere breathes and turns red to yellow, a capsule spins and hops while a Priority 5 Move pulls it aside; no game code. Builder, README and a PlayMode test that checks the positions against the .NET pack reference bit for bit.",
+      "description": "Needs Entities and Entities Graphics. Needs the Motion pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Motion). A cube glides, a sphere breathes and turns red to yellow, a capsule spins and hops while a Priority 5 Move pulls it aside; no game code. Builder, README and a PlayMode test that checks the positions against the .NET pack reference bit for bit.",
       "path": "Samples~/MotionDemo"
     },
     {
       "displayName": "Stats demo",
-      "description": "Needs the Stats pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Stats). A hero's duel timeline (hits, poison, heal) and a Haste buff change Health and Attack; read-out top left. Builder, README and a PlayMode test (Health 64, 53, 72 at steps 200, 450, 600).",
+      "description": "Needs Entities and Entities Graphics. Needs the Stats pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Stats). A hero's duel timeline (hits, poison, heal) and a Haste buff change Health and Attack; read-out top left. Builder, README and a PlayMode test (Health 64, 53, 72 at steps 200, 450, 600).",
       "path": "Samples~/StatsDemo"
     },
     {
       "displayName": "Inventory demo",
-      "description": "Needs the Inventory pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Inventory). A backpack's Loot Run timeline gives, takes and crafts items and two Pickup markers drop Coins and a Gem; read-out top left, no game code. Builder, README and a PlayMode test (final bag Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1).",
+      "description": "Needs Entities and Entities Graphics. Needs the Inventory pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Inventory). A backpack's Loot Run timeline gives, takes and crafts items and two Pickup markers drop Coins and a Gem; read-out top left, no game code. Builder, README and a PlayMode test (final bag Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1).",
       "path": "Samples~/InventoryDemo"
     },
     {
       "displayName": "Demo hub",
-      "description": "Builds a Tl Demos scene with a button per imported demo scene and puts them all in the build list. Import the other demos first, then Tl > Samples > Build Demo Hub.",
+      "description": "Needs Entities and Entities Graphics. Builds a Tl Demos scene with a button per imported demo scene and puts them all in the build list. Import the other demos first, then Tl > Samples > Build Demo Hub.",
       "path": "Samples~/DemoHub"
     },
     {
       "displayName": "Scene player IL2CPP and CoreCLR",
-      "description": "Runs the Inventory and Stats demo scenes from the portable scene format (no JSON, no Editor code) in an IL2CPP or CoreCLR player and prints whether each state hash equals the tl run hash. Needs the Inventory and Stats packs and the package tests (testables).",
+      "description": "Needs Entities and Entities Graphics. Runs the Inventory and Stats demo scenes from the portable scene format (no JSON, no Editor code) in an IL2CPP or CoreCLR player and prints whether each state hash equals the tl run hash. Needs the Inventory and Stats packs and the package tests (testables).",
       "path": "Samples~/ScenePlayer"
     },
     {
       "displayName": "Kinds IL2CPP player",
-      "description": "Runs the 600-step kind script and the events script in an IL2CPP or CoreCLR player and prints whether both hashes equal the .NET hashes. Needs the package tests (testables).",
+      "description": "Needs Entities and Entities Graphics. Runs the 600-step kind script and the events script in an IL2CPP or CoreCLR player and prints whether both hashes equal the .NET hashes. Needs the package tests (testables).",
       "path": "Samples~/KindsIL2CPP"
     },
     {
       "displayName": "Bullets IL2CPP player",
-      "description": "Sums game-code Damage pulses with timeline hit pulses into one Health write in a player and prints whether its hash equals the .NET hash. Needs the package tests (testables).",
+      "description": "Needs Entities and Entities Graphics. Sums game-code Damage pulses with timeline hit pulses into one Health write in a player and prints whether its hash equals the .NET hash. Needs the package tests (testables).",
       "path": "Samples~/BulletsIL2CPP"
     }
   ]

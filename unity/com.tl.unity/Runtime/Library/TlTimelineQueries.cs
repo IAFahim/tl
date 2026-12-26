@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Collections;
 using Unity.Entities;
 
@@ -11,3 +12,4 @@ namespace Tl.Unity
         }
     }
 }
+#endif

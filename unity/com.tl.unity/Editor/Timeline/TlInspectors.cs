@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -107,6 +108,23 @@ namespace Tl.Unity.Editor
             if (targets.Length != 1)
                 return;
             var director = (PlayableDirector)target;
+            if (director.TryGetComponent<TlDirector>(out var host))
+            {
+                if (host.BindingError != null)
+                    EditorGUILayout.HelpBox(host.BindingError, MessageType.Error);
+                return;
+            }
+            if (!director.gameObject.scene.isSubScene && director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline))
+            {
+                if (!timeline.GetOutputTracks().OfType<TlTrack>().Any(track => !track.mutedInHierarchy && track.hasClips))
+                    EditorGUILayout.HelpBox("GameObject markers need a clip on an unmuted Tl Track to drive playback.", MessageType.Warning);
+                else if (GUILayout.Button("Add Tl Director for GameObject playback"))
+                {
+                    Undo.AddComponent<TlDirector>(director.gameObject);
+                    return;
+                }
+            }
+#if TL_ENTITIES
             var also = director.GetComponent<TlAlsoPlays>();
             var plays = TlInspectorModel.Plays(director, also);
             var hasTl = plays.Exists(TlDirectorTimelines.HasTl);
@@ -127,8 +145,10 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.LabelField("Plays", names, EditorStyles.wordWrappedLabel);
                 }
             }
+#endif
         }
 
+#if TL_ENTITIES
         void DrawAlsoPlays(PlayableDirector director, TlAlsoPlays also)
         {
             EditorGUILayout.LabelField(new GUIContent("Also Plays", "Timelines this object can play besides its Playable, for example when code or another timeline starts them."));
@@ -200,5 +220,6 @@ namespace Tl.Unity.Editor
                 }
             }
         }
+#endif
     }
 }

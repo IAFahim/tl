@@ -15,8 +15,8 @@ A timeline never lives on an entity. All timelines live once in the shared libra
 
 ## Install for Unity
 
-In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project, Package Manager > **+** > **Install package from git URL** >
-`https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. No .NET, no tool, no JSON: designers use Unity's Timeline window. Guide:
+For [GameObject playback](https://github.com/IAFahim/tl/blob/main/unity/com.tl.unity/README.md#lift-a-gameobject) install the package alone using the newest Unity 7, a **Universal 3D** (URP) project, Package Manager > **+** > **Install package from git URL** >
+`https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. For the ECS demos add Entities and Entities Graphics in Package Manager. Guide:
 [USING-ECS](https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md).
 
 For optional [UI Toolkit screens](https://github.com/IAFahim/tl/blob/main/unity/ui/README.md), add `com.tl.ui` and `com.tl.unity.ui` alongside playback. The .NET solution builds and tests the same [UI rules](https://github.com/IAFahim/tl/blob/main/unity/com.tl.ui/README.md) without Unity.

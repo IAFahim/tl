@@ -222,8 +222,8 @@ namespace ForceDemo.Tests
 
         static Type Game(string name)
         {
-            var type = Type.GetType(name + ", Assembly-CSharp");
-            Assert.IsNotNull(type, name + " is compiled into Assembly-CSharp");
+            var type = Type.GetType(name + ", Tl.Demo.ForceDemo");
+            Assert.IsNotNull(type, name + " is compiled into Tl.Demo.ForceDemo");
             return type;
         }
 

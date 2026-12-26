@@ -181,6 +181,8 @@ namespace Tl.Gen.Unity
             var id = Sanitize(compilation.AssemblyName ?? "Game");
             var key = NewStyle.FeedKey(compilation.AssemblyName ?? "");
             UnityMirrorEmitter.Emit(context, csharp);
+            if (csharp.GetTypeByMetadataName("Tl.Unity.TlClipData") is not null && csharp.GetTypeByMetadataName("Tl.Unity.ITlKindJobs") is null)
+                return;
             var rawStates = new List<INamedTypeSymbol>();
             var inline = new Dictionary<string, int>(StringComparer.Ordinal);
             CollectStatesAndInline(csharp, rawStates, inline);

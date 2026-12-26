@@ -11,13 +11,19 @@
   "allowUnsafeCode": false,
   "autoReferenced": true,
   "defineConstraints": [
-    "TL_PACK_STATS"
+    "TL_PACK_STATS",
+    "TL_ENTITIES"
   ],
   "versionDefines": [
     {
       "name": "com.tl.pack.stats",
       "expression": "0.0.0",
       "define": "TL_PACK_STATS"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "noEngineReferences": false

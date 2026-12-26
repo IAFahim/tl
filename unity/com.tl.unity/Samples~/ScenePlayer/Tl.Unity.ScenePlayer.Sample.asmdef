@@ -10,6 +10,14 @@
   "autoReferenced": true,
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS",
-    "TL_UNITY_TESTS"
+    "TL_UNITY_TESTS",
+    "TL_ENTITIES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    }
   ]
 }

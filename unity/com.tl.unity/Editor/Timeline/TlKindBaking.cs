@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Entities;
@@ -47,3 +48,4 @@ namespace Tl.Unity.Editor
         }
     }
 }
+#endif
