@@ -6,6 +6,7 @@ using Tl.Unity;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
 using UnityEngine.Timeline;
 using Object = UnityEngine.Object;
 
@@ -70,6 +71,50 @@ namespace DirectorExample
 
     public class TlDirectorPlayTests
     {
+        [UnityTest]
+        public IEnumerator UnloadingTheOwnerReleasesAnExternalTargetAndReloadUsesFreshState()
+        {
+            using var live = new LiftScene();
+            using var actor = new LiftScene();
+            using var replacement = new LiftScene();
+            var level = SceneManager.CreateScene("LiftDirectorTest");
+            SceneManager.MoveGameObjectToScene(actor.Root, level);
+            actor.Player.playableAsset = live.Timeline;
+            actor.Player.RebuildGraph();
+            actor.Host.Bind(replacement.Lift, replacement.Bell);
+            actor.Host.Play();
+            actor.At(60);
+            live.At(52);
+            Assert.AreEqual(10, replacement.Bell.Rings);
+            Assert.AreEqual(100f, replacement.Root.transform.localPosition.y);
+            yield return SceneManager.UnloadSceneAsync(level);
+            Assert.IsTrue(actor.Host == null);
+            Assert.AreEqual(0, replacement.Bell.Rings);
+            Assert.AreEqual(0f, replacement.Root.transform.localPosition.y);
+            Assert.AreEqual(3, live.Bell.Rings);
+            Assert.AreEqual(55f, live.Root.transform.localPosition.y);
+            var reloaded = SceneManager.CreateScene("LiftDirectorTest");
+            try
+            {
+                SceneManager.MoveGameObjectToScene(replacement.Root, reloaded);
+                replacement.Player.playableAsset = live.Timeline;
+                replacement.Player.RebuildGraph();
+                replacement.Host.Play();
+                replacement.At(45);
+                Assert.AreEqual(3, replacement.Bell.Rings);
+                Assert.AreEqual(10, replacement.Root.transform.localPosition.y);
+                replacement.Host.Pause();
+                live.At(60);
+                Assert.AreEqual(10, live.Bell.Rings);
+                Assert.AreEqual(3, replacement.Bell.Rings);
+            }
+            finally
+            {
+                SceneManager.UnloadSceneAsync(reloaded);
+            }
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator PauseSeekResumeDisableDestroyAndReplayBesideALiveDirector()
         {

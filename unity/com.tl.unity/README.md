@@ -86,3 +86,9 @@ Use `TlPreview.Bake` to bake the common hierarchy into an isolated Editor world.
 - Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Motion, Stats, Inventory, Demo hub, and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
 
 MIT. See [LICENSE.md](LICENSE.md).
+
+### Storage and preview lifetime
+
+The director captures the generated unmanaged values once for each graph or `Bind` call. Each window owns its exact-size byte buffer. A receiver reads a value copy through `MemoryMarshal.Read<T>`, which accepts unaligned input. Blending writes a separate local result. Keep each `in` value inside its callback. Sequences belong to one director on the Unity main thread. The fixed pointer into the single library descriptor is valid only for the call to the core playback rules inside evaluation. The descriptor has no external rows, the cursor starts at id 1, and the host rejects an asset whose duration exceeds the cursor width. Graph replacement and disable invalidate the generation before resetting receivers. Callbacks that stop or replace the director cancel the old evaluation.
+
+The warmed host test measures allocations around native director evaluations separately from graph construction. `TlDirectorTests.WarmForwardAndBackwardDirectorSweeps` covers consecutive ticks and repeated backward reconstruction. A reverse seek costs the number of ticks from zero to the destination. Use one active **Tl Track** to drive clip and marker callbacks. The Director controls pause, wrap and end timing. Per-entity chains, channel arbitration, baked timeline references and **Play next** use the SubScene host.

@@ -122,6 +122,38 @@ namespace DirectorExample
             Assert.AreEqual(10, scene.Bell.Rings);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WarmForwardAndBackwardDirectorSweeps(bool backwards)
+        {
+            using var scene = new LiftScene();
+            const int runs = 40;
+            var timer = new System.Diagnostics.Stopwatch();
+            for (var i = 0; i < 3; i++)
+                Sweep();
+            var checksum = 0f;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            timer.Start();
+            for (var i = 0; i < runs; i++)
+                checksum += Sweep();
+            timer.Stop();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(2670f * runs, checksum);
+            TestContext.WriteLine($"One director, one track, two clips, two markers, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0, allocated);
+
+            float Sweep()
+            {
+                var total = 0f;
+                for (var step = 0; step < 75; step++)
+                {
+                    scene.At(backwards ? 74 - step : step);
+                    total += scene.Root.transform.localPosition.y + scene.Bell.Rings;
+                }
+                return total;
+            }
+        }
+
         [Test]
         public void WarmDirector()
         {
