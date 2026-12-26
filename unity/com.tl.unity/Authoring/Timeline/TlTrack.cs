@@ -36,7 +36,7 @@ namespace Tl.Unity
 #endif
             if (value == null || value is Behaviour behaviour && !behaviour.isActiveAndEnabled)
                 return null;
-            var actor = value is Component component ? component.gameObject : value as GameObject;
+            var actor = value is UnityEngine.Component component ? component.gameObject : value as GameObject;
             return actor != null && actor.activeInHierarchy ? actor : null;
         }
 

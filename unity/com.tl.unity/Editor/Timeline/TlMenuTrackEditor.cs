@@ -1,17 +1,79 @@
+using System;
+using UnityEditor;
 using UnityEditor.Timeline;
+using UnityEngine;
+using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
     [CustomTimelineEditor(typeof(TlTrack))]
+#if UNITY_7000_0_OR_NEWER
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
     public sealed class TlTargetTrackEditor : TrackEditor
     {
+        public static event Func<TlTrack, GameObject, Type> MissingComponent;
+
+        internal static string Problem(PlayableDirector director, TlTrack track, out Type missing)
+        {
+            missing = null;
+            var actor = TlTrack.TargetOf(director, track);
+            if (actor == null)
+                return "Assign an active Target for " + track.name + ". This track is skipped.";
+            if (track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
+            var clip = track.Template.ClipType;
+            if (director.TryGetComponent<TlDirector>(out _))
+            {
+                if (director.GetGenericBinding(track) == null) return null;
+                foreach (var receiver in actor.GetComponents<TlBinding>())
+                    if (receiver != null && receiver.ValueType == clip)
+                        return receiver.enabled ? null : "Enable " + receiver.GetType().Name + " on " + actor.name + " for " + track.name + ".";
+                foreach (var candidate in TypeCache.GetTypesDerivedFrom<TlBinding>())
+                    if (!candidate.IsAbstract && !candidate.ContainsGenericParameters && typeof(TlBinding<>).MakeGenericType(clip).IsAssignableFrom(candidate))
+                    {
+                        missing = candidate;
+                        break;
+                    }
+                if (missing == null)
+                    return track.name + " (" + clip.Name + ") needs a TlBinding<" + clip.Name + "> on " + actor.name + ".";
+            }
+            else if (MissingComponent != null)
+            {
+                foreach (Func<TlTrack, GameObject, Type> check in MissingComponent.GetInvocationList())
+                {
+                    missing = check(track, actor);
+                    if (missing != null) break;
+                }
+            }
+            return missing == null ? null : track.name + " (" + clip.Name + ") needs " + missing.Name + " on " + actor.name + ".";
+        }
+
+        internal static void DrawProblem(PlayableDirector director, TlTrack track)
+        {
+            var message = Problem(director, track, out var missing);
+            if (message == null) return;
+            EditorGUILayout.HelpBox(message, MessageType.Warning);
+            if (missing == null || !typeof(Component).IsAssignableFrom(missing) || missing.IsAbstract) return;
+            var actor = TlTrack.TargetOf(director, track);
+            if (actor == null || actor.GetComponent(missing) != null) return;
+            if (GUILayout.Button("Add " + missing.Name + " to " + actor.name))
+            {
+                Undo.AddComponent(actor, missing);
+                director.RebuildGraph();
+                TimelineEditor.Refresh(RefreshReason.ContentsModified);
+            }
+        }
+
         public override TrackDrawOptions GetTrackOptions(TrackAsset track, UnityEngine.Object binding)
         {
             var options = base.GetTrackOptions(track, binding);
             var director = TimelineEditor.inspectedDirector;
-            if (director != null && director.playableAsset == track.timelineAsset && TlTrack.TargetOf(director, (TlTrack)track) == null)
-                options.errorText = "Assign an active Target. This track is skipped.";
+            if (director != null && director.playableAsset == track.timelineAsset)
+            {
+                var message = Problem(director, (TlTrack)track, out _);
+                if (message != null) options.errorText = message;
+            }
             return options;
         }
     }

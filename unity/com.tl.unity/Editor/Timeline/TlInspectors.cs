@@ -123,10 +123,8 @@ namespace Tl.Unity.Editor
                         PrefabUtility.RecordPrefabInstancePropertyModifications(director);
                         EditorUtility.SetDirty(director);
                         director.RebuildGraph();
-                        actor = TlTrack.TargetOf(director, track);
                     }
-                    if (actor == null)
-                        EditorGUILayout.HelpBox("Assign an active Target for " + track.name + ". This track is skipped.", MessageType.Warning);
+                    TlTargetTrackEditor.DrawProblem(director, track);
                 }
             if (director.TryGetComponent<TlDirector>(out var host))
             {

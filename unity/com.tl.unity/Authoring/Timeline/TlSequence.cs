@@ -94,7 +94,7 @@ namespace Tl.Unity
                     UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
                     continue;
                 }
-                var receivers = actor == director.gameObject ? bindings : actor.GetComponents<TlBinding>();
+                var receivers = output is TlTrack && director.GetGenericBinding(output) != null ? actor.GetComponents<TlBinding>() : bindings;
                 AddMarkers(output, receivers);
                 if (!(output is TlTrack track))
                     continue;

@@ -82,9 +82,10 @@ namespace Tl.Unity.Editor
                 {
                     if (track.mutedInHierarchy) continue;
                     var actor = TlTrack.TargetOf(director, track);
-                    if (actor == null)
-                        Debug.LogWarning($"Tl: assign an active Target on {track.name} of {director.name}. Its clips and markers are skipped.", director);
-                    else
+                    var problem = TlTargetTrackEditor.Problem(director, track, out _);
+                    if (problem != null)
+                        Debug.LogWarning("Tl: " + problem, director);
+                    if (actor != null)
                         DependsOn(actor);
                 }
             foreach (var actor in TlTrackRoute.Actors(director, timelines))
