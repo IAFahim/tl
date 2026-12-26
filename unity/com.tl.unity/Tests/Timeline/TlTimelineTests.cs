@@ -1104,6 +1104,39 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void ATrackTlCannotPlayWarnsOncePerTimelineWhenItBakes()
+        {
+            var strike = Timeline("Strike");
+            Clip(ForceTrack(strike), 0, 1, 2f);
+            var hide = strike.CreateTrack<ActivationTrack>(null, "Hide Door");
+            hide.CreateDefaultClip();
+            strike.CreateTrack<AudioTrack>(null, "Clang").CreateDefaultClip();
+            LogAssert.Expect(LogType.Warning, new Regex("^Tl: timeline 'Strike' on Cube has tracks that don't run in a SubScene: 'Hide Door' \\(Activation Track\\), 'Clang' \\(Audio Track\\)\\."));
+            using (var baked = new Baked(Director("Cube", strike).gameObject))
+                Assert.AreEqual(1, baked.Count<TlTimelineSet>());
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void MutedEmptyAndTlsOwnTracksBakeWithoutAWarning()
+        {
+            var strike = Timeline("Strike");
+            Clip(ForceTrack(strike), 0, 1, 2f);
+            strike.CreateMarkerTrack();
+            strike.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            strike.CreateTrack<ActivationTrack>(null, "Empty");
+            var muted = strike.CreateTrack<ActivationTrack>(null, "Muted");
+            muted.CreateDefaultClip();
+            muted.muted = true;
+            var group = strike.CreateTrack<GroupTrack>(null, "Later");
+            group.muted = true;
+            strike.CreateTrack<ActivationTrack>(group, "Muted by its group").CreateDefaultClip();
+            using (var baked = new Baked(Director("Cube", strike).gameObject))
+                Assert.AreEqual(1, baked.Count<TlTimelineSet>());
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
         public void TheSettingsMarkerAddsTheNextTimelineToTheSet()
         {
             var run = Timeline("Run");

@@ -17,6 +17,7 @@ namespace Tl.Unity.Editor
             if (GetComponent<TlDirector>() != null) return;
             var alsoPlays = GetComponent<TlAlsoPlays>();
             var timelines = TlDirectorTimelines.Collect(this, director, alsoPlays);
+            TlUnplayableTracks.Warn(this, director, timelines);
             if (timelines.Count == 0)
                 return;
             var entity = GetEntity(TransformUsageFlags.Dynamic);
