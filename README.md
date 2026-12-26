@@ -17,7 +17,7 @@ A timeline never lives on an entity. All timelines live once in the shared libra
 
 In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project, Package Manager > **+** > **Install package from git URL** >
 `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. No .NET, no tool, no JSON: designers use Unity's Timeline window. Guide:
-[USING-ECS](unity/docs/USING-ECS.md).
+[USING-ECS](https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md).
 
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
@@ -240,7 +240,7 @@ Replace column-writing `ExecuteActive` with a span `[Feeds]` method and the kind
 
 ## Control, events and pulses on both hosts
 
-Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`OnClipStart`/`OnClipEnd` taking only the frame and `ref Events<T>`) run the same on .NET and in Unity ([com.tl.unity](unity/README.md)). The kind step on .NET is `world.Tick(players)`, then the generated `Tl.Generated.TlAuto_<Assembly>` system's `Run`; Unity runs the same order in `TlSimulationGroup`. Every control verb takes the entity, then the timeline or channel, then the rest:
+Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`OnClipStart`/`OnClipEnd` taking only the frame and `ref Events<T>`) run the same on .NET and in Unity ([com.tl.unity](https://github.com/IAFahim/tl/blob/main/unity/README.md)). The kind step on .NET is `world.Tick(players)`, then the generated `Tl.Generated.TlAuto_<Assembly>` system's `Run`; Unity runs the same order in `TlSimulationGroup`. Every control verb takes the entity, then the timeline or channel, then the rest:
 
 | Verb | .NET (`PlaybackTable`) | Unity (`DynamicBuffer<TimelineRequest>`, `TlRequests`) |
 |---|---|---|
