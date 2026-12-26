@@ -2665,6 +2665,34 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void SceneWithoutScreensRejectsPreviousBindingsBeforeWritingAnyFiles()
+        {
+            var push = Timeline("Push");
+            Clip(ForceTrack(push), 0, 2, 4f);
+            var cube = Director("Cube", push).gameObject;
+            var directory = Path.Combine(Path.GetTempPath(), "tl-export-bindings-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                var sidecar = Path.Combine(directory, "export.ui.json");
+                File.WriteAllText(sidecar, "{\"schema\":1,\"screens\":[{\"name\":\"Menu\"}]}");
+                var before = File.ReadAllBytes(sidecar);
+                var error = Assert.Throws<InvalidOperationException>(() => TlSceneExport.Export(new[] { cube }, directory));
+                StringAssert.Contains("export.ui.json", error.Message);
+                StringAssert.Contains("fresh folder", error.Message);
+                CollectionAssert.AreEquivalent(new[] { sidecar }, Directory.GetFileSystemEntries(directory));
+                CollectionAssert.AreEqual(before, File.ReadAllBytes(sidecar));
+                var fresh = Path.Combine(directory, "fresh");
+                Assert.IsTrue(File.Exists(TlSceneExport.Export(new[] { cube }, fresh)));
+                Assert.IsFalse(File.Exists(Path.Combine(fresh, "export.ui.json")));
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
         public void ExportedSceneNamesTheDirectorsTimelineAndRunsInTheSceneRunner()
         {
             var push = Timeline("Push");
@@ -2754,6 +2782,8 @@ namespace Tl.Unity.Tracks.Tests
 
         [TestCase("Push", "edited Push")]
         [TestCase("tl.project", null)]
+        [TestCase("export.ui", null)]
+        [TestCase("export.ui", "previous screen bindings")]
         public void JsonExportLeavesTheFolderUntouchedWhenFilesCollide(string name, string existing)
         {
             var first = Timeline("Dash");

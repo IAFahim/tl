@@ -152,7 +152,10 @@ namespace Tl.Unity.Editor
                 var name = route.Name(timeline);
                 if (names.Contains(name))
                     throw new InvalidOperationException("Tl: two timelines are named " + timeline.name + "; rename one before exporting.");
-                files.Add((FileName(name, ".json"), TlTimelinePacker.JsonFor(timeline, rate, ref baker, out var count, chained, route)));
+                var file = FileName(name, ".json");
+                if (string.Equals(file, TlSceneExport.UiFile, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Tl: " + TlSceneExport.UiFile + " is reserved for screen bindings. Rename the Timeline before exporting.");
+                files.Add((file, TlTimelinePacker.JsonFor(timeline, rate, ref baker, out var count, chained, route)));
                 channels = Math.Max(channels, count);
                 names.Add(name);
             }
@@ -269,7 +272,7 @@ namespace Tl.Unity.Editor
             }
         }
 
-        static FileAttributes? ExistingAttributes(string path)
+        internal static FileAttributes? ExistingAttributes(string path)
         {
             try { return File.GetAttributes(path); }
             catch (FileNotFoundException) { return null; }

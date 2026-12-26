@@ -12,6 +12,8 @@ For initial state, select Hierarchy roots and choose **Tl > Export Scene JSON**.
 
 Use a fresh output folder. The menu asks before replacing changed files. Cancelling leaves them alone. Missing clip or marker data, invalid chains and conflicting file names stop the JSON export. Restore the indicated fields or rename the conflicting timelines and export again.
 
+Tl reserves `export.ui.json` for optional screen bindings. Rename any Timeline called `export.ui` before exporting JSON. If the folder contains previous bindings and the scene supplies none, scene export stops before writing any files. Choose a fresh folder for that scene.
+
 An optional Studio Editor installation exposes the same writers as `com.tl.unity.timeline`. Its `Tl.Unity.Editor.TlExport.CanExport` and `Write(directory)` use the current selection in Edit mode. Choose Timeline assets or scene objects together by category. An unrelated or mixed selection is rejected. The tool supplies an empty absolute directory. Writing rechecks the selection and throws on error without opening a dialog. Both Tl menus also work in a standalone checkout.
 
 ### Read the Inventory example

@@ -18,6 +18,7 @@ namespace Tl.Unity.Editor
     public static class TlSceneExport
     {
         public const string SceneFile = "export.scene.json";
+        internal const string UiFile = "export.ui.json";
 
         internal static GameObject[] SelectedRoots()
         {
@@ -128,16 +129,19 @@ namespace Tl.Unity.Editor
             if (scene.Entities.Count == 0)
                 throw new InvalidOperationException("Tl: baking produced no timeline entities. Check the directors and the Console for baking errors.");
             files.Add((SceneFile, scene.ToJson(manifest)));
+            string screenJson = null;
             var screens = Type.GetType("TlUi.Editor.TlUiScreens, Tl.Unity.UI.Editor");
             if (screens != null)
             {
                 var method = screens.GetMethod("ScreenJson", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                     ?? throw new InvalidOperationException("Tl: install matching Tl UI and playback packages to export screen bindings.");
                 var bindings = method.CreateDelegate<Func<IReadOnlyList<GameObject>, IReadOnlyList<string>, string>>();
-                var json = bindings(objects, names);
-                if (json != null)
-                    files.Add(("export.ui.json", json));
+                screenJson = bindings(objects, names);
             }
+            if (screenJson != null)
+                files.Add((UiFile, screenJson));
+            else if (TlExport.ExistingAttributes(Path.Combine(Path.GetFullPath(directory), UiFile)).HasValue)
+                throw new InvalidOperationException("Tl: this scene has no screen bindings but the folder contains " + UiFile + ". Choose a fresh folder.");
             return TlExport.WriteJson(directory, files, dialogTitle) ? Path.Combine(directory, SceneFile) : null;
         }
 
