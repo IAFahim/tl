@@ -13,16 +13,21 @@ namespace Tl.Unity
     {
         [SerializeReference, HideInInspector] public TlClipData Template;
 
-        static readonly System.Func<PlayableDirector, UnityEngine.Object, bool> HasBinding =
-            typeof(PlayableDirector).GetMethod("HasGenericBinding", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+        [System.NonSerialized] System.Func<PlayableDirector, UnityEngine.Object, bool> hasBinding;
+
+        bool HasBinding(PlayableDirector director)
+        {
+            hasBinding ??= typeof(PlayableDirector).GetMethod("HasGenericBinding", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
                 ?.CreateDelegate(typeof(System.Func<PlayableDirector, UnityEngine.Object, bool>)) as System.Func<PlayableDirector, UnityEngine.Object, bool>;
+            return hasBinding != null && hasBinding(director, this);
+        }
 
         public static GameObject TargetOf(PlayableDirector director, TlTrack track)
         {
             if (director == null || track == null) return null;
             var value = director.GetGenericBinding(track);
             if (ReferenceEquals(value, null))
-                return HasBinding != null && HasBinding(director, track) ? null : director.gameObject;
+                return track.HasBinding(director) ? null : director.gameObject;
             if (value == null || value is Behaviour behaviour && !behaviour.isActiveAndEnabled)
                 return null;
             var actor = value is UnityEngine.Component component ? component.gameObject : value as GameObject;

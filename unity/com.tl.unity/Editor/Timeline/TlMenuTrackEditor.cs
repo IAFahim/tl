@@ -16,10 +16,12 @@ namespace Tl.Unity.Editor
         public static event Func<TlTrack, GameObject, Type> MissingComponent;
 
         public static string Problem(PlayableDirector director, TlTrack track, out Type missing)
+            => Problem(director, track, TlTrack.TargetOf(director, track), out missing);
+
+        internal static string Problem(PlayableDirector director, TlTrack track, GameObject actor, out Type missing)
         {
             missing = null;
             if (track == null || track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
-            var actor = TlTrack.TargetOf(director, track);
             var clip = track.Template.ClipType;
             if (actor == null)
             {
@@ -76,7 +78,13 @@ namespace Tl.Unity.Editor
             var director = TimelineEditor.inspectedDirector;
             if (director != null && director.playableAsset == track.timelineAsset)
             {
-                var message = Problem(director, (TlTrack)track, out _);
+                var message = Problem(director, (TlTrack)track, out var missing);
+                if (missing != null && typeof(Component).IsAssignableFrom(missing) && !missing.IsAbstract)
+                {
+                    var actor = TlTrack.TargetOf(director, (TlTrack)track);
+                    if (actor != null && actor.GetComponent(missing) == null)
+                        message += " Select " + director.name + " and click 'Add " + missing.Name + " to " + actor.name + "' in the Playable Director Inspector. Use Edit > Undo to remove it.";
+                }
                 if (message != null) options.errorText = message;
             }
             return options;

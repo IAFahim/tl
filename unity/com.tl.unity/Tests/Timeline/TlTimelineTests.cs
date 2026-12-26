@@ -749,6 +749,197 @@ namespace Tl.Unity.Tracks.Tests
             }
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void PrefabAssetBindsOnlyActiveChildrenThroughSpawner(bool active)
+        {
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlBinding" + Guid.NewGuid().ToString("N")));
+            var root = new GameObject("Prefab owner");
+            try
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/Glow.playable");
+                var track = timeline.CreateTrack<TlTrack>(null, "Glow");
+                track.Template = new AutoKinds_GlowClip_TlData();
+                track.CreateClip<TlClip>().duration = 1;
+                EditorUtility.SetDirty(track);
+                var child = new GameObject("Receiver");
+                child.transform.SetParent(root.transform, false);
+                child.SetActive(active);
+                var director = root.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                director.playableAsset = timeline;
+                director.SetGenericBinding(track, child);
+                AssetDatabase.SaveAssets();
+                var path = folder + "/Owner.prefab";
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var spawner = new GameObject("Spawner");
+                _made.Add(spawner);
+                spawner.AddComponent<StartByCode.TlStartByCodeAuthoring>().Prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!active) LogAssert.Expect(LogType.Warning, new Regex("Enable Receiver"));
+                using var baked = new Baked(spawner);
+                var manager = baked.World.EntityManager;
+                using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Prefab>(), ComponentType.ReadOnly<TlBoundActor>());
+                var owner = query.GetSingletonEntity();
+                Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(owner));
+                Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(owner));
+                var links = manager.GetBuffer<TlBoundActor>(owner);
+                Assert.AreEqual(active ? 1 : 0, links.Length);
+                if (active)
+                {
+                    Assert.IsTrue(manager.HasComponent<Prefab>(links[0].Target));
+                    Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(links[0].Target));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void BrokenMiddleTimelineCannotRouteTheLastSlotToAnotherAsset()
+        {
+            var first = GlowTimeline("First", 1f);
+            var broken = GlowTimeline("Broken", 2f);
+            var last = GlowTimeline("Last", 4f);
+            var director = Director("Owner", first);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(first.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            var also = director.gameObject.AddComponent<TlAlsoPlays>();
+            also.Timelines.Add(broken);
+            also.Timelines.Add(last);
+            also.PlayOnAwake.Add(last);
+            var clip = broken.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single();
+            ((TlClip)clip.asset).Data = new BrokenClip();
+            LogAssert.Expect(LogType.Error, new Regex("Tl could not prepare Broken on Owner: .*bound timeline slots aligned"));
+            using var baked = new Baked(director.gameObject, actor);
+            Assert.AreEqual(0, baked.Count<TlTimelineSet>());
+            Assert.AreEqual(0, baked.Count<TlBoundAsset>());
+            Assert.AreEqual(0, baked.Count<TimelineRequest>());
+        }
+
+        [Serializable]
+        sealed class BrokenClip : TlClipData
+        {
+            public override string MenuName => "Broken";
+            public override Type ClipType => typeof(AutoKinds.GlowClip);
+            public override int ClipSize => 4;
+            public override TlClipData CreateDefault() => new BrokenClip();
+            public override void WriteClip(byte[] destination, int offset) => throw new InvalidOperationException("Invalid clip payload");
+            public override void Bake(ref TlBaker baker) { }
+        }
+
+        [Test]
+        public void IncrementalBindingKeepsUnchangedReceiverInTheSameWorld()
+        {
+            var timeline = GlowTimeline("Shared", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var world = baked.World;
+            var manager = world.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var target = manager.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var blob = manager.GetBuffer<TlTimelineSet>(target)[0].Blob;
+            world.GetOrCreateSystemManaged<PreBakingSystemGroup>().Update();
+            world.CreateSystem<TlBoundPlayerBakingSystem>().Update(world.Unmanaged);
+            Assert.AreEqual(blob, manager.GetBuffer<TlTimelineSet>(target)[0].Blob);
+            Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(target));
+            Assert.AreEqual(2, baked.Count<TlTimelineSet>());
+            using var inputs = manager.CreateEntityQuery(ComponentType.ReadOnly<TlBoundPlayer>());
+            Assert.AreEqual(1, inputs.CalculateEntityCount());
+        }
+
+        [Test]
+        public void IncrementalBindingRevertsOnlyItsOwnComponentsAcrossRetargetAndRemoval()
+        {
+            var timeline = GlowTimeline("Move", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var world = baked.World;
+            var manager = world.EntityManager;
+            var source = baked.Single<TlBoundSlot>();
+            var first = manager.GetComponentData<TlBoundPlayer>(source).Target;
+            var owner = baked.Single<TlBoundActor>();
+            var cleanup = world.CreateSystem<TlBoundCleanupSystem>();
+            var bind = world.CreateSystem<TlBoundPlayerBakingSystem>();
+            var second = manager.CreateEntity();
+            manager.AddComponentData(second, new AutoKinds.Glow { Value = 17 });
+            cleanup.Update(world.Unmanaged);
+            manager.SetComponentData(source, new TlBoundPlayer { Target = second });
+            var actors = manager.GetBuffer<TlBoundActor>(owner);
+            actors[0] = new TlBoundActor { Target = second };
+            var slots = manager.GetBuffer<TlBoundSlot>(source);
+            slots[0] = new TlBoundSlot { Slot = manager.GetBuffer<TlTimelineSet>(owner)[0] };
+            bind.Update(world.Unmanaged);
+            Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(first));
+            Assert.IsFalse(manager.HasBuffer<TimelineRequest>(first));
+            Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(first));
+            Assert.AreEqual(manager.GetBuffer<TlTimelineSet>(owner)[0].Blob, manager.GetBuffer<TlTimelineSet>(second)[0].Blob);
+            Assert.AreEqual(17f, manager.GetComponentData<AutoKinds.Glow>(second).Value);
+            cleanup.Update(world.Unmanaged);
+            manager.DestroyEntity(second);
+            var replacement = manager.CreateEntity();
+            bind.Update(world.Unmanaged);
+            Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(replacement));
+            manager.SetComponentData(source, new TlBoundPlayer { Target = replacement });
+            bind.Update(world.Unmanaged);
+            Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(replacement));
+            cleanup.Update(world.Unmanaged);
+            manager.DestroyEntity(source);
+            bind.Update(world.Unmanaged);
+            Assert.IsFalse(manager.HasBuffer<TlTimelineSet>(replacement));
+            Assert.IsFalse(manager.HasBuffer<Playback>(replacement));
+            Assert.IsFalse(manager.HasComponent<AutoKinds.Glow>(replacement));
+            Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(owner));
+        }
+
+        [Test]
+        public void IncrementalBindingRejectsAnOriginalPlayerAndDuplicateDirectors()
+        {
+            var timeline = GlowTimeline("Conflict", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var world = baked.World;
+            var manager = world.EntityManager;
+            var source = baked.Single<TlBoundSlot>();
+            var original = manager.GetComponentData<TlBoundPlayer>(source);
+            var owner = baked.Single<TlBoundActor>();
+            var cleanup = world.CreateSystem<TlBoundCleanupSystem>();
+            var bind = world.CreateSystem<TlBoundPlayerBakingSystem>();
+            var oneDirector = new Regex("^InvalidOperationException: Tl: a bound actor already has a timeline player\\. Give the actor one director\\.");
+            cleanup.Update(world.Unmanaged);
+            var ownerSlots = manager.GetBuffer<TlTimelineSet>(owner).Length;
+            manager.SetComponentData(source, new TlBoundPlayer { Target = owner });
+            LogAssert.Expect(LogType.Exception, oneDirector);
+            bind.Update(world.Unmanaged);
+            LogAssert.NoUnexpectedReceived();
+            Assert.AreEqual(ownerSlots, manager.GetBuffer<TlTimelineSet>(owner).Length);
+            Assert.IsFalse(manager.HasBuffer<TlBoundAddition>(owner));
+            manager.SetComponentData(source, original);
+            var duplicate = manager.Instantiate(source);
+            LogAssert.Expect(LogType.Exception, oneDirector);
+            bind.Update(world.Unmanaged);
+            LogAssert.NoUnexpectedReceived();
+            Assert.AreEqual(manager.GetBuffer<TlBoundSlot>(source).Length, manager.GetBuffer<TlTimelineSet>(original.Target).Length);
+            cleanup.Update(world.Unmanaged);
+            manager.DestroyEntity(duplicate);
+            bind.Update(world.Unmanaged);
+            Assert.IsTrue(manager.HasBuffer<TlTimelineSet>(original.Target));
+        }
+
         [Test]
         public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
         {
