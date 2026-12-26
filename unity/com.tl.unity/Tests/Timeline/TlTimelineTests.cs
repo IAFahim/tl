@@ -747,6 +747,29 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void IncrementalBindingKeepsUnchangedReceiverInTheSameWorld()
+        {
+            var timeline = GlowTimeline("Shared", 1f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Receiver");
+            _made.Add(actor);
+            director.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var world = baked.World;
+            var manager = world.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var target = manager.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var blob = manager.GetBuffer<TlTimelineSet>(target)[0].Blob;
+            world.GetOrCreateSystemManaged<PreBakingSystemGroup>().Update();
+            world.CreateSystem<TlBoundPlayerBakingSystem>().Update(world.Unmanaged);
+            Assert.AreEqual(blob, manager.GetBuffer<TlTimelineSet>(target)[0].Blob);
+            Assert.IsTrue(manager.HasComponent<AutoKinds.Glow>(target));
+            Assert.AreEqual(2, baked.Count<TlTimelineSet>());
+            using var inputs = manager.CreateEntityQuery(ComponentType.ReadOnly<TlBoundPlayer>());
+            Assert.AreEqual(1, inputs.CalculateEntityCount());
+        }
+
+        [Test]
         public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
         {
             var timeline = GlowTimeline("Split", 1f);
