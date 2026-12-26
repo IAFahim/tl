@@ -6,6 +6,7 @@
 [assembly: InternalsVisibleTo("Tl.Gen.Tlb")]
 [assembly: InternalsVisibleTo("Tl.Unity.Bake")]
 [assembly: InternalsVisibleTo("Tl.Unity")]
+[assembly: InternalsVisibleTo("Tl.Ui")]
 [assembly: InternalsVisibleTo("Tl.Tlb.Tests")]
 [assembly: InternalsVisibleTo("Tl.Bake.Oracle")]
 [assembly: InternalsVisibleTo("Tl.Bake.Bench")]

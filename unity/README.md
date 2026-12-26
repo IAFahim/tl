@@ -1275,6 +1275,7 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 
 **Repository**
 
+- [Optional UI Toolkit screens](ui/README.md): `com.tl.ui/` holds the shared rules and `com.tl.unity.ui/` applies them in Unity.
 - `com.tl.unity/`: the package (runtime, Timeline authoring, editor baker and preview, tests, samples).
 - `../tools/sync-unity.sh`: copies `src/Tl.Core` and the baker into the package, builds its two generators and writes the shared test fixtures. Run it after a change under `src`; `--check` and the tests in `tests/Tl.Unity.Package.Tests` fail when a copy differs.
 - `../eng/unity/test-com-tl-unity.sh`: runs the package's EditMode and PlayMode tests in a scratch project with the newest Unity 7 editor.

@@ -36,7 +36,7 @@ prepare "$out/probe-head" "$root/unity/com.tl.unity" || exit 1
 if [ -n "${TL_SCALING_BASE:-}" ]; then
   base="$out/base-src"
   rm -rf "$base"; git -C "$root" worktree prune
-  git -C "$root" worktree add --detach "$base" "$TL_SCALING_BASE" >/dev/null && git -C "$base" submodule update --init --recursive >/dev/null || exit 1
+  git -C "$root" worktree add --detach "$base" "$TL_SCALING_BASE" >/dev/null || exit 1
   if prepare "$out/probe-base" "$(package "$base")"; then arms="base head"; else echo "base $TL_SCALING_BASE did not compile; head only" >&2; fi
 fi
 shapes="${TL_SCALING_SHAPES:-20000x200}"

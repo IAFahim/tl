@@ -73,17 +73,39 @@ jobs:
           command -v unity >/dev/null || [ -x ~/.local/bin/unity ] || curl -fsSL https://unity.com/install.sh | bash
           editor="$(python3 eng/unity/unity_editor.py latest)"
           echo "UNITY=$editor" >> "$GITHUB_ENV"
-          echo "testing on Unity $(basename "$(dirname "$(dirname "$editor")")")"
+          version="$(basename "$(dirname "$(dirname "$editor")")")"
+          echo "TL_PROBE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "TL_PROBE_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}" >> "$GITHUB_ENV"
+          echo "testing on Unity $version"
       - run: bash eng/unity/test-com-tl-unity.sh
-      - name: Pack adapters and pack tests, every pack installed
+      - name: Optional UI Toolkit adapter and UI tests
         if: ${{ !cancelled() }}
-        run: |
-          version="$(basename "$(dirname "$(dirname "$UNITY")")")"
-          TL_UNITY_PACKS=1 TL_UNITY_PROBE="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-packs-$version" TL_UNITY_REPORTS="$PWD/artifacts/com-tl-unity-packs" bash eng/unity/test-com-tl-unity.sh EditMode
+        env:
+          TL_UNITY_UI: 1
+          TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-ui-${{ env.TL_PROBE_VERSION }}
+          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-ui
+        run: bash eng/unity/test-com-tl-unity.sh
+      - name: UI views with Stats and Inventory
+        if: ${{ !cancelled() }}
+        env:
+          TL_UNITY_UI: 1
+          TL_UNITY_PACKS: ui
+          TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-ui-packs-${{ env.TL_PROBE_VERSION }}
+          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-ui-packs
+        run: bash eng/unity/test-com-tl-unity.sh PlayMode
+      - name: Pack adapters and pack tests with every pack installed
+        if: ${{ !cancelled() }}
+        env:
+          TL_UNITY_PACKS: 1
+          TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-packs-${{ env.TL_PROBE_VERSION }}
+          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-packs
+        run: bash eng/unity/test-com-tl-unity.sh EditMode
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: unity-reports
           path: |
             artifacts/com-tl-unity
+            artifacts/com-tl-unity-ui
+            artifacts/com-tl-unity-ui-packs
             artifacts/com-tl-unity-packs

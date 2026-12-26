@@ -23,15 +23,23 @@ if [ ! -f "$probe/ProjectSettings/ProjectVersion.txt" ]; then
   "$unity" -batchmode -nographics -quit -createProject "$(native "$probe")" -logFile "$(native "$out")/create.log" || { echo "project creation failed: $out/create.log" >&2; exit 1; }
 fi
 platform=""
-packs=""
+packages=""
 testables='"com.tl.unity"'
-if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
-  for pack in "$root"/packs/*/package.json; do
-    name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$pack" | head -1)"
-    packs="$packs    \"$name\": \"file:$(native "$(dirname "$pack")")\","$'\n'
-    testables="$testables, \"$name\""
-  done
+manifests=()
+case "${TL_UNITY_PACKS:-0}" in
+  0) ;;
+  1) manifests+=("$root"/packs/*/package.json) ;;
+  ui) manifests+=("$root"/packs/Stats/package.json "$root"/packs/Inventory/package.json) ;;
+  *) echo "TL_UNITY_PACKS must be 0, 1 or ui" >&2; exit 2 ;;
+esac
+if [ "${TL_UNITY_UI:-0}" = 1 ]; then
+  manifests+=("$root"/unity/com.tl.ui/package.json "$root"/unity/com.tl.unity.ui/package.json)
 fi
+for manifest in "${manifests[@]}"; do
+  name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$manifest" | head -1)"
+  packages="$packages    \"$name\": \"file:$(native "$(dirname "$manifest")")\","$'\n'
+  testables="$testables, \"$name\""
+done
 if [ "$(uname -s)" = Linux ]; then
   platform=$',\n    "com.unity.sdk.linux-x86_64": "1.1.1",\n    "com.unity.toolchain.linux-x86_64-linux": "1.1.1"'
 fi
@@ -39,7 +47,7 @@ cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
     "com.tl.unity": "file:$(native "$root")/unity/com.tl.unity",
-${packs}    "com.unity.burst": "1.8.25",
+${packages}    "com.unity.burst": "1.8.25",
     "com.unity.collections": "6.7.0",
     "com.unity.entities": "6.7.0",
     "com.unity.test-framework": "1.6.0",
@@ -51,16 +59,21 @@ JSON
 [ "$#" -gt 0 ] || set -- EditMode PlayMode
 rm -rf "$probe/Library/BurstCache"
 status=0
-for mode in "$@"; do
-  xml="$out/$mode.xml"; log="$out/$mode.log"; rm -f "$xml"
-  "$unity" -batchmode -nographics -projectPath "$(native "$probe")" -runTests -testPlatform "$mode" -testResults "$(native "$xml")" -logFile "$(native "$log")"
+run_tests() {
+  local mode="$1" report="$2" ui="$3"
+  shift 3
+  xml="$out/$report.xml"; log="$out/$report.log"; rm -f "$xml"
+  "$unity" -batchmode -nographics -projectPath "$(native "$probe")" -runTests -testPlatform "$mode" "$@" -testResults "$(native "$xml")" -logFile "$(native "$log")"
   code=$?
   errors="$(grep -c 'error CS' "$log" 2>/dev/null || true)"
   burst="$(grep -icE 'error BC[0-9]+' "$log" 2>/dev/null || true)"
   run="$(grep -m1 -o '<test-run [^>]*>' "$xml" 2>/dev/null || true)"
   attr() { local value; value="$(printf '%s' "$run" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p")"; echo "${value:-0}"; }
   total="$(attr total)"; passed="$(attr passed)"; failed="$(attr failed)"; skipped="$(attr skipped)"
-  echo "$mode exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
+  echo "$report exit=$code errorCS=${errors:-0} errorBC=${burst:-0} total=$total passed=$passed failed=$failed skipped=$skipped"
+  if [ "$total" -gt 0 ]; then
+    "$python" "$root/eng/unity/check_unity_results.py" "$xml" "$mode" "$ui" "${TL_UNITY_PACKS:-0}" || status=1
+  fi
   if [ "$code" -ne 0 ] || [ "${errors:-0}" -ne 0 ] || [ "${burst:-0}" -ne 0 ] || [ "$total" -eq 0 ] || [ "$failed" -ne 0 ]; then
     status=1
     [ "$failed" -eq 0 ] || "$python" -c '
@@ -75,8 +88,17 @@ for case in failed[40:]:
     grep -E 'error CS|error BC[0-9]+|Failed|Exception' "$log" | sort -u | head -20 >&2
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
   fi
+}
+for mode in "$@"; do
+  if [ "$mode" = PlayMode ] && [ "${TL_UNITY_UI:-0}" = 1 ]; then
+    ui_assemblies='Tl.Unity.UI.Tests;Tl.Unity.UI.Packs.Tests'
+    run_tests PlayMode PlayMode 0 -assemblyNames "!${ui_assemblies//;/;!}"
+    run_tests PlayMode PlayModeUI 1 -assemblyNames "$ui_assemblies"
+  else
+    run_tests "$mode" "$mode" "${TL_UNITY_UI:-0}"
+  fi
 done
-metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta')"
+metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta' 'unity/com.tl.ui/*.meta' 'unity/com.tl.unity.ui/*.meta')"
 if [ -n "$metas" ]; then
   echo "Unity wrote .meta files that the repository lacks or has in another form; commit them (copies under $out/metas):"
   (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; echo; done)
