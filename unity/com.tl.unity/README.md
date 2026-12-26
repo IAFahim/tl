@@ -66,6 +66,41 @@ Missing bindings name the required type in `BindingError` and the Console. The o
 
 Use an unmuted Tl Track containing a clip even for marker-driven playback. Without a mixer, check the Playable Director Inspector or `BindingError`. Keep Tl Settings at **Stop**, clear **Next**, set channel to zero and use literal field values. Choose Loop or Hold on the Playable Director. The host reports unsupported transitions, channels, parameter chains and assigned timeline references when binding. Use Entities for generated systems and kind jobs. The plain import generates clip and marker mirrors for typed receivers.
 
+### Preview a Force pack clip
+
+Install the optional **Tl Force Pack** from the same repository with `?path=/packs/Force`. In the scene from the Lift example add a script named **ForcePreview.cs** to the cube. If you use an asmdef, include `Tl.Pack.Force` with the four references above.
+
+```csharp
+using Tl.Pack.Force;
+using Tl.Unity;
+using UnityEngine;
+
+public sealed class ForcePreview : TlBinding<ForceClip>
+{
+    Vector3 home;
+    bool captured;
+
+    protected override void Apply(in ForceClip value, int tick, int within, int length)
+    {
+        if (!captured)
+        {
+            home = transform.localPosition;
+            captured = true;
+        }
+        transform.localPosition = home + Vector3.right * value.Strength;
+    }
+
+    public override void ResetState()
+    {
+        if (captured)
+            transform.localPosition = home;
+        captured = false;
+    }
+}
+```
+
+Drag **Force Preview** into **Bindings**. Choose **Force > Force** from the track menu, add a one-second clip starting at 0.5 seconds and set **Strength** to 12. Scrub to 0.75 seconds to move the cube 12 local units right. Scrub to zero to restore it. This receiver previews the strength field. Direction and falloff are available to your own binding. The ECS pack applies its force through generated jobs.
+
 ## ECS projects and upgrades
 
 Keep `com.unity.entities` (6.7.0) and `com.unity.entities.graphics` (7.0.0) in the project manifest when updating an existing ECS project that inherited them through Tl. Unity enables the ECS host automatically when Entities is installed. Graphics supplies the Motion pack and Crowd demo. For a SubScene leave Tl Director off the object. Adding it opts that object into GameObject playback and skips its ECS bake and ECS preview. The demo installers keep the two dependencies explicit.

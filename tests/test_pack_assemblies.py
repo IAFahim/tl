@@ -15,6 +15,8 @@ HOST_ASSEMBLIES = {
     "Tl.Core",
     "Tl.Unity",
     "Tl.Unity.Bake",
+    "Tl.Unity.Tracks",
+    "Unity.Timeline",
     "Tl.Unity.Editor",
     "Unity.Burst",
     "Unity.Collections",
@@ -144,6 +146,7 @@ class PackAssemblyTests(unittest.TestCase):
     def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
         expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
+        expected.add(PACKS / "Force/Tests/Tl.Pack.Force.Tests.asmdef")
         self.assertEqual(expected, set(compiled))
         self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES - {"Unity.Entities", "Tl.Unity.Editor"}))
 

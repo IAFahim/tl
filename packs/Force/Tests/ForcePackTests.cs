@@ -2,13 +2,63 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Tl.Unity;
+using Tl.Generated;
+using UnityEngine;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
+using Object = UnityEngine.Object;
+#if TL_ENTITIES
 using Unity.Entities;
 using ForceState = Tl.Pack.Force.Force;
+#endif
 
 namespace Tl.Pack.Force.Tests
 {
     public class ForcePackTests
     {
+        [Test]
+        public void DirectorDeliversAuthoredForceAndRestoresTheObjectOnRewind()
+        {
+            var root = new GameObject("Force preview");
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            var track = timeline.CreateTrack<TlTrack>(null, "Force");
+            track.Template = new Tl_Pack_Force_ForceClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            try
+            {
+                clip.start = 0.5;
+                clip.duration = 1;
+                ((Tl_Pack_Force_ForceClip_TlData)((TlClip)clip.asset).Data).Strength = 12;
+                var player = root.AddComponent<PlayableDirector>();
+                player.playOnAwake = false;
+                player.timeUpdateMode = DirectorUpdateMode.Manual;
+                player.playableAsset = timeline;
+                var receiver = root.AddComponent<ForcePreview>();
+                var host = root.AddComponent<TlDirector>();
+                host.Bind(receiver);
+                player.time = 0.75;
+                player.Evaluate();
+                Assert.IsNull(host.BindingError);
+                Assert.AreEqual(45, host.Tick);
+                Assert.AreEqual(12f, root.transform.localPosition.x);
+                player.time = 0.25;
+                player.Evaluate();
+                Assert.AreEqual(Vector3.zero, root.transform.localPosition);
+                host.Seek(0.5);
+                Assert.AreEqual(12f, root.transform.localPosition.x);
+                host.Stop();
+                Assert.AreEqual(Vector3.zero, root.transform.localPosition);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(clip.asset);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate(timeline);
+            }
+        }
+
+#if TL_ENTITIES
         const ulong Pinned = 6511429235814959277UL;
         const int Rows = 8;
         const int Steps = 600;
@@ -99,5 +149,6 @@ namespace Tl.Pack.Force.Tests
             Assert.AreEqual(0L, warm);
             Assert.AreEqual(Pinned, h);
         }
+#endif
     }
 }
