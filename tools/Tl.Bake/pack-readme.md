@@ -39,5 +39,5 @@ tl --report boss.tlb
 - `--cache <dir>`: content-keyed cache; hits preserve timestamps, failures are
   never cached.
 - Install the matching `Tl.CSharp` package for the runtime and the build-time
-  consumer binding. Unity uses the `com.tl.unity` package from the
-  [tl.unity](https://github.com/IAFahim/tl.unity) repository.
+  consumer binding. Unity uses the `com.tl.unity` package from this
+  repository ([its course](https://github.com/IAFahim/tl/tree/main/unity)).

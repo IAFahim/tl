@@ -7,7 +7,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <TlKinds>$(MSBuildThisFileDirectory)../../external/tl-kinds/</TlKinds>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,15 +17,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../../com.tl.unity/Runtime/TimelineTicks.cs" Link="TimelineTicks.cs" />
-    <EmbeddedResource Include="../../com.tl.unity/Runtime/Library/TlLibrary.cs" LogicalName="TlLibrary.cs" />
-    <EmbeddedResource Include="../../com.tl.unity/Tests/AutoKinds/AutoKinds.cs" LogicalName="AutoKinds.cs" />
-    <EmbeddedResource Include="../../com.tl.unity/Tests/Kinds/Timelines~/game.tlib" LogicalName="KindGame.tlib" />
-    <ProjectReference Include="../../com.tl.unity/Tools~/Tl.Gen.Plain/Tl.Gen.Plain.csproj" />
-    <ProjectReference Include="../../com.tl.unity/Tools~/Tl.Gen.Unity/Tl.Gen.Unity.csproj" />
-    <ProjectReference Include="$(TlKinds)src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" SetTargetFramework="TargetFramework=netstandard2.0" Aliases="dotnetgen" />
-    <ProjectReference Include="$(TlKinds)src/Tl.Core/Tl.Core.csproj" />
-    <ProjectReference Include="$(TlKinds)tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+    <Compile Include="../../unity/com.tl.unity/Runtime/TimelineTicks.cs" Link="TimelineTicks.cs" />
+    <EmbeddedResource Include="../../unity/com.tl.unity/Runtime/Library/TlLibrary.cs" LogicalName="TlLibrary.cs" />
+    <EmbeddedResource Include="../../unity/com.tl.unity/Tests/AutoKinds/AutoKinds.cs" LogicalName="AutoKinds.cs" />
+    <EmbeddedResource Include="../../unity/com.tl.unity/Tests/Kinds/Timelines~/game.tlib" LogicalName="KindGame.tlib" />
+    <ProjectReference Include="../../unity/com.tl.unity/Tools~/Tl.Gen.Plain/Tl.Gen.Plain.csproj" />
+    <ProjectReference Include="../../unity/com.tl.unity/Tools~/Tl.Gen.Unity/Tl.Gen.Unity.csproj" />
+    <ProjectReference Include="../../src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" SetTargetFramework="TargetFramework=netstandard2.0" Aliases="dotnetgen" />
+    <ProjectReference Include="../../src/Tl.Core/Tl.Core.csproj" />
+    <ProjectReference Include="../../tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
   </ItemGroup>
 
 </Project>

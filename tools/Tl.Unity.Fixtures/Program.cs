@@ -70,7 +70,7 @@ foreach (var file in Directory.EnumerateFiles(Path.Combine(repository, "com.tl.u
     if (!check) File.Delete(file);
     else
     {
-        Console.Error.WriteLine($"{Path.GetRelativePath(repository, file)} is stale. Run bash eng/sync-unity-fixtures.sh.");
+        Console.Error.WriteLine($"{Path.GetRelativePath(repository, file)} is stale. Run tools/sync-unity.sh.");
         ok = false;
     }
 }
@@ -83,7 +83,7 @@ foreach (var (file, source) in generated.OrderBy(entry => entry.Key, StringCompa
         File.WriteAllText(path, source);
     else
     {
-        Console.Error.WriteLine($"{Path.GetRelativePath(repository, path)} is stale. Run bash eng/sync-unity-fixtures.sh.");
+        Console.Error.WriteLine($"{Path.GetRelativePath(repository, path)} is stale. Run tools/sync-unity.sh.");
         ok = false;
     }
 }

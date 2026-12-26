@@ -9,7 +9,7 @@
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <TlGenSource Condition="'$(TlGenSource)' == ''">$(MSBuildThisFileDirectory)../../../external/tl-kinds/src/Tl.Gen.CSharp</TlGenSource>
+    <TlGenSource Condition="'$(TlGenSource)' == ''">$(MSBuildThisFileDirectory)../../../../src/Tl.Gen.CSharp</TlGenSource>
   </PropertyGroup>
 
   <ItemGroup>

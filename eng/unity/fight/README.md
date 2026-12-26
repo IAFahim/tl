@@ -2,7 +2,7 @@
 
 Plays the fight of tl's [`benchmarks/Fight`](https://github.com/IAFahim/tl/tree/main/benchmarks/Fight) in a Unity player, on a PC or an Android phone. The fighters attack, chain combos, dodge, block, steal life, freeze on a hit, speed up, die and come back. A fighter plays 2 to 13 timelines at once on average, depending on the shape. The rules, the clips and the baked library are the same files as in .NET, so a player first checks its state against the .NET states and only then measures.
 
-`prepare.sh` fills an empty Unity project. It copies the rules from the clone of tl, and it bakes the libraries and the expected states with the engine commit that the chosen `com.tl.unity` was synced from.
+`prepare.sh` fills an empty Unity project. It copies the rules from `benchmarks/Fight`, and it bakes the libraries and the expected states with the engine that the chosen `com.tl.unity` holds.
 
 ## Routes
 
@@ -16,13 +16,13 @@ The version of the fight that `fused` plays has the same moves without `Idle`, w
 
 ## PC
 
-From a clone of tl.unity, with a clone of tl next to it. `prepare.sh` needs a .NET 10 SDK.
+From the root of this repository. `prepare.sh` needs a .NET 10 SDK.
 
 ```bash
 unity=<path to the Unity 7 editor binary>
 project=$HOME/tl-fight
 "$unity" -batchmode -nographics -quit -createProject "$project"
-bash eng/fight/prepare.sh ../tl "$project"
+bash eng/unity/fight/prepare.sh . "$project"
 "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Win64 -executeMethod BuildFight.Windows -logFile build.log
 "$project/Builds/Windows/Fight.exe" -batchmode -nographics -logFile fight-pc.txt
 grep FIGHT fight-pc.txt
@@ -33,7 +33,7 @@ grep FIGHT fight-pc.txt
 ## Android phone
 
 ```bash
-bash eng/fight/prepare.sh ../tl "$project" --package <clone of tl.unity at the commit to measure>
+bash eng/unity/fight/prepare.sh . "$project" --package <folder that holds the com.tl.unity to measure>
 "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Android -executeMethod BuildFight.Android -logFile build.log
 adb install -r "$project/Builds/Fight.apk"
 adb logcat -c
@@ -95,12 +95,12 @@ On a PC pass `-fight "name=value name=value"`, on a phone `-e fight "'name=value
 - `REWIND`: `stepMs` is a whole step of the game without a `TlRewind` buffer, `stepKeptMs` one with it, and `recordMs` what the buffer itself takes after each step. `bytes` is the full buffer. `back40Ms`, `return40Ms` and `replay40Ms` go back 40 steps, return, and go back and play them again; 1, 500 and 1,000 steps in the same way. `eachBackMs` is one of 100 steps back in a row. It plays like tl's `benchmarks/Memory -- rollback`, with these differences: `recordMs` includes starting the jobs, which may run on workers, `openedBytes` includes the first record, and playing steps again also copies the game's `Fighter` in and out. Only the route `automatic` has the kinds of the .NET fight. `fused-exact` is not measured. `exact=1` says that the fight ended in the same state as one without a buffer, else the run fails.
 - `FRAMES` and `NONSTOP`: one line for every 10 seconds. `tickScheduleMs` is only the time to hand the tick to the job system, and `systemsAndWaitMs` includes the wait for all jobs. Each line ends with Android's thermal status (0 is cool, -1 is unknown).
 
-## The report in tl
+## The report
 
-tl's `benchmarks/report/player.py` turns a finished log into the receipt behind the tables of tl's performance page. The log must hold `check` and `measure`. It writes `benchmarks/report/results/unity-pc.json` in the clone of tl:
+`benchmarks/report/player.py` turns a finished log into the receipt behind the tables of tl's performance page. The log must hold `check` and `measure`. It writes `benchmarks/report/results/unity-pc.json`:
 
 ```bash
-python3 ../tl/benchmarks/report/player.py pc fight-pc.txt <full tl commit of com.tl.unity> <yyyy-mm-dd>
+python3 benchmarks/report/player.py pc fight-pc.txt <full tl commit of com.tl.unity> <yyyy-mm-dd>
 ```
 
 Use `phone` in place of `pc` for a phone log, and `tracks` with all the logs of `modes=tracks` for `unity-tracks.json`. `--net` adds the same fight in .NET on the same machine, from the files that `measure --json` of `benchmarks/Fight` wrote.
@@ -110,18 +110,18 @@ Use `phone` in place of `pc` for a phone log, and `tracks` with all the logs of 
 `arms.sh` measures two commits of `com.tl.unity` and .NET, one after the other on the same machine:
 
 ```bash
-bash eng/fight/arms.sh prepare artifacts/fight-files <commit to compare with>
-bash eng/fight/arms.sh measure artifacts/fight-files <commit to compare with>
+bash eng/unity/fight/arms.sh prepare artifacts/fight-files <commit to compare with>
+bash eng/unity/fight/arms.sh measure artifacts/fight-files <commit to compare with>
 ```
 
 The oldest commit on `main` that it can compare with is `635e115`: the fight's sources need its engine.
 
-`prepare` needs a .NET 10 SDK, and `measure` needs the newest Unity 7 and builds a Linux player for each commit. The workflow "fight in a built player" does both: `prepare` on GitHub's machine, `measure` on the project's.
+`prepare` needs a .NET 10 SDK, and `measure` needs the newest Unity 7 and builds a Linux player for each commit. The workflow "unity fight in a built player" does both: `prepare` on GitHub's machine, `measure` on the project's.
 
 ## Without Unity
 
-`check.sh` plays the fight in [`eng/standin`](../standin) and compares every state with .NET. It also goes back 1, 40 and 60 steps in the smaller fights, and plays them again. It has no Burst and measures nothing, but it is done in under a minute:
+`check.sh` plays the fight in [`eng/unity/standin`](../standin) and compares every state with .NET. It also goes back 1, 40 and 60 steps in the smaller fights, and plays them again. It has no Burst and measures nothing, but it is done in under a minute:
 
 ```bash
-bash eng/fight/check.sh
+bash eng/unity/fight/check.sh
 ```

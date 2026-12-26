@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) windows=1 ;; *) windows=0 ;; esac
 native() { if [ "$windows" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 python="${TL_UNITY_PYTHON:-python3}"
-unity="${UNITY:-$("$python" "$root/eng/unity_editor.py" editor)}"
+unity="${UNITY:-$("$python" "$root/eng/unity/unity_editor.py" editor)}"
 [ -x "$unity" ] || { echo "no Unity editor at $unity; set UNITY" >&2; exit 1; }
 version="$(basename "$(dirname "$(dirname "$unity")")")"
 probe="${TL_UNITY_PROBE:-${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-$version}"
 out="${TL_UNITY_REPORTS:-$root/artifacts/com-tl-unity}"
-bash "$root/eng/sync-tl-core.sh" --check || exit 1
-bash "$root/eng/build-generators.sh" --check || exit 1
-bash "$root/eng/sync-tl-bake.sh" --check || exit 1
-bash "$root/eng/check-two-assembly.sh" >/dev/null || exit 1
-bash "$root/eng/sync-parity.sh" --check >/dev/null || exit 1
-"$python" "$root/eng/check-force-demo-sample.py" >/dev/null || { "$python" "$root/eng/check-force-demo-sample.py"; exit 1; }
+bash "$root/tools/sync-unity.sh" --check || exit 1
+"$python" "$root/eng/unity/check-force-demo-sample.py" >/dev/null || { "$python" "$root/eng/unity/check-force-demo-sample.py"; exit 1; }
 if [ "$windows" = 1 ]; then
   open="$(powershell.exe -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='Unity.exe'\" | ForEach-Object { \$_.CommandLine }" | tr -d '\r' | grep -F -i -- "$(native "$probe")" || true)"
 else
@@ -30,7 +26,7 @@ platform=""
 packs=""
 testables='"com.tl.unity"'
 if [ "${TL_UNITY_PACKS:-0}" = 1 ]; then
-  for pack in "$root"/external/tl-kinds/packs/*/package.json; do
+  for pack in "$root"/packs/*/package.json; do
     name="$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$pack" | head -1)"
     packs="$packs    \"$name\": \"file:$(native "$(dirname "$pack")")\","$'\n'
     testables="$testables, \"$name\""
@@ -42,7 +38,7 @@ fi
 cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
-    "com.tl.unity": "file:$(native "$root")/com.tl.unity",
+    "com.tl.unity": "file:$(native "$root")/unity/com.tl.unity",
 ${packs}    "com.unity.burst": "1.8.25",
     "com.unity.collections": "6.7.0",
     "com.unity.entities": "6.7.0",
@@ -80,7 +76,7 @@ for case in failed[40:]:
     if [ "$total" -eq 0 ]; then echo "last lines of $log:" >&2; sed '/^[[:space:]]*$/d' "$log" 2>/dev/null | tail -n 25 >&2; fi
   fi
 done
-metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'com.tl.unity/*.meta' 'com.tl.unity/**/*.meta')"
+metas="$(cd "$root" && git ls-files --others --modified --exclude-standard -- 'unity/com.tl.unity/*.meta')"
 if [ -n "$metas" ]; then
   echo "Unity wrote .meta files that the repository lacks or has in another form; commit them (copies under $out/metas):"
   (cd "$root" && printf '%s\n' "$metas" | while read -r meta; do mkdir -p "$out/metas/$(dirname "$meta")"; cp "$meta" "$out/metas/$meta"; echo "  $meta"; sed 's/^/    /' "$meta"; echo; done)

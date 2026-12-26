@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) windows=1 ;; *) windows=0 ;; esac
 native() { if [ "$windows" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
-assemblies="${1:?usage: eng/pack-kinds-fixture.sh <ScriptAssemblies folder> [--check]}"
+assemblies="${1:?usage: eng/unity/pack-kinds-fixture.sh <ScriptAssemblies folder> [--check]}"
 [ -f "$assemblies/Tl.Unity.Kinds.dll" ] || { echo "no Tl.Unity.Kinds.dll in $assemblies" >&2; exit 1; }
 tlb="${TL_TLB:?set TL_TLB to tl or Tl.Bake.dll}"
 run() { case "$tlb" in *.dll) dotnet "$tlb" "$@" ;; *) "$tlb" "$@" ;; esac; }
-kinds="$root/com.tl.unity/Tests/Kinds"
+kinds="$root/unity/com.tl.unity/Tests/Kinds"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-unity="${UNITY:-$(python3 "$root/eng/unity_editor.py" editor)}"
+unity="${UNITY:-$(python3 "$root/eng/unity/unity_editor.py" editor)}"
 case "$(uname -s)" in Darwin) engine="$(dirname "$(dirname "$unity")")/Managed/UnityEngine" ;; *) engine="$(dirname "$unity")/Data/Managed/UnityEngine" ;; esac
 [ -d "$engine" ] || { echo "no engine assemblies at $engine; set UNITY" >&2; exit 1; }
 cp "$assemblies"/*.dll "$stage"/
@@ -25,7 +25,7 @@ status=0
 for pair in "game.tlib:Timelines~/game.tlib" "Timelines.g.cs:Game/Timelines.g.cs" "Kinds.g.cs:Game/Kinds.g.cs" "KindLibraryBytes.g.cs:Game/KindLibraryBytes.g.cs"; do
   built="$stage/${pair%%:*}"; shipped="$kinds/${pair##*:}"
   if [ "${2:-}" = "--check" ]; then
-    if cmp -s <(tr -d '\r' < "$built") <(tr -d '\r' < "$shipped"); then echo "${pair##*:} is current"; else echo "${pair##*:} is stale: run eng/pack-kinds-fixture.sh" >&2; status=1; fi
+    if cmp -s <(tr -d '\r' < "$built") <(tr -d '\r' < "$shipped"); then echo "${pair##*:} is current"; else echo "${pair##*:} is stale: run eng/unity/pack-kinds-fixture.sh" >&2; status=1; fi
   else
     cp "$built" "$shipped"; echo "wrote ${pair##*:}"
   fi

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-usage() { echo "usage: prepare.sh <clone of tl> <Unity project> [--package <clone of tl.unity>] [--lean] [--tracks]" >&2; exit 2; }
+usage() { echo "usage: prepare.sh <clone of tl> <Unity project> [--package <folder that holds com.tl.unity>] [--lean] [--tracks]" >&2; exit 2; }
 [ "$#" -ge 2 ] || usage
 tl="$(cd "$1" && pwd)"
 project="$2"
 shift 2
-unity="$here/../.."
+unity="$here/../../../unity"
 lean=0
 tracks=0
 while [ "$#" -gt 0 ]; do
@@ -22,7 +22,6 @@ case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) native() { cygpath -m "$1"; } ;;
 [ -f "$project/ProjectSettings/ProjectVersion.txt" ] || { echo "no Unity project at $project" >&2; exit 1; }
 [ -f "$tl/benchmarks/Fight/Fight.csproj" ] || { echo "no benchmarks/Fight in $tl" >&2; exit 1; }
 commit="$(sed -n 's#.*github.com/IAFahim/tl/tree/\([0-9a-f]\{40\}\)/.*#\1#p' "$package/Core/README.md")"
-[ -n "$commit" ] || { echo "$package/Core/README.md does not name its tl commit" >&2; exit 1; }
 project="$(cd "$project" && pwd)"
 assets="$project/Assets"
 rm -rf "$assets/Fight" "$assets/Editor" "$assets/Resources"
@@ -50,8 +49,14 @@ for version in Written Fused; do cp "$tl/benchmarks/Fight/Domain.cs" "$tl/benchm
 
 engine="$(mktemp -d)"
 trap 'rm -rf "$engine" || true' EXIT
-git -C "$tl" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$tl" fetch -q origin "$commit"
-git -C "$tl" archive "$commit" | tar -x -C "$engine"
+if [ -n "$commit" ]; then
+  git -C "$tl" cat-file -e "$commit^{commit}" 2>/dev/null || git -C "$tl" fetch -q origin "$commit"
+  git -C "$tl" archive "$commit" | tar -x -C "$engine"
+else
+  source="$(git -C "$package" rev-parse --show-toplevel)"
+  commit="$(git -C "$source" rev-parse HEAD)"
+  git -C "$source" archive HEAD src benchmarks/Fight tools Directory.Build.props Directory.Build.targets NuGet.Config global.json | tar -x -C "$engine"
+fi
 rm -rf "$engine/benchmarks/Fight"
 mkdir -p "$engine/benchmarks/Fight/Fused"
 cp "$tl"/benchmarks/Fight/*.cs "$tl"/benchmarks/Fight/*.csproj "$engine/benchmarks/Fight/"

@@ -48,7 +48,7 @@ With Tl the programmer writes **one small file once** (chapter 1). After that th
 **Setup:** the newest Unity 7 editor (CI installs and runs the newest one, 7000.0.0b2 on 23 December 2026), project from the **Universal 3D (URP)** template. Package Manager > **+** > **Install package from git URL**:
 
 ```
-https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main
+https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 ```
 
 > **Use the newest Unity 7 editor.** Unity 7 is a beta, so the Unity Hub does not offer it in its normal list; install it with the
@@ -1247,7 +1247,7 @@ If you can do 1 to 10 without looking back, you can build with Tl.
 
 ## 16. Install, demos, repository
 
-**Install:** chapter 1. Or let the installer (IAFahim/tl) build a whole project with every demo and run each demo's test:
+**Install:** chapter 1. Or let the installer build a whole project with every demo and run each demo's test:
 
 ```powershell
 $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.ps1 | iex
@@ -1276,11 +1276,10 @@ curl -sSL https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.sh | b
 **Repository**
 
 - `com.tl.unity/`: the package (runtime, Timeline authoring, editor baker and preview, tests, samples).
-- `external/tl-kinds`: the pinned IAFahim/tl commit the package's `Core/` and in-process packer are synced from (`eng/sync-tl-core.sh`, `eng/sync-tl-bake.sh`, `eng/build-generators.sh`, each with `--check`).
-- `eng/sync-unity-fixtures.sh` regenerates the checked-in KindGame consumer sources. Its `--check` mode runs in the generator CI job. Unity registers the fixture components from the checked-in declarations.
-- `eng/test-com-tl-unity.sh`: runs the package's EditMode and PlayMode tests in a scratch project with the newest Unity 7 editor.
-- `TL_COMPARE_PLAYER=1 TL_COMPARE_BASE=<commit> bash eng/compare-engines.sh`: builds a Linux player of that commit and one of your checkout, and measures the packed engine in both in turn. Without `TL_COMPARE_PLAYER` it measures in the Editor. Trust the player: in the Editor a step takes longer, because the Editor adds its own checks.
-- `eng/standin/run.sh . --all`: runs the EditMode tests with only the .NET SDK, for a computer without Unity. It doesn't replace a Unity run; see [its README](eng/standin/README.md).
-- Agents: read [AGENTS.md](AGENTS.md) first.
+- `../tools/sync-unity.sh`: copies `src/Tl.Core` and the baker into the package, builds its two generators and writes the shared test fixtures. Run it after a change under `src`; `--check` and the tests in `tests/Tl.Unity.Package.Tests` fail when a copy differs.
+- `../eng/unity/test-com-tl-unity.sh`: runs the package's EditMode and PlayMode tests in a scratch project with the newest Unity 7 editor.
+- `TL_COMPARE_PLAYER=1 TL_COMPARE_BASE=<commit> bash eng/unity/compare-engines.sh`: builds a Linux player of that commit and one of your checkout, and measures the packed engine in both in turn. Without `TL_COMPARE_PLAYER` it measures in the Editor. Trust the player: in the Editor a step takes longer, because the Editor adds its own checks.
+- `eng/unity/standin/run.sh unity --all`: runs the EditMode tests with only the .NET SDK, for a computer without Unity. It doesn't replace a Unity run; see [its README](../eng/unity/standin/README.md).
+- Agents: read [AGENTS.md](../AGENTS.md) first.
 
-**Licence:** MIT. See [LICENSE](LICENSE).
+**Licence:** MIT. See [LICENSE](../LICENSE).

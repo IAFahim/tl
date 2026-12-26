@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) windows=1 ;; *) windows=0 ;; esac
 native() { if [ "$windows" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
-project="$(cd "${1:?usage: eng/check-samples-together.sh <project>}" && pwd)"
-unity="${UNITY:-$(python3 "$root/eng/unity_editor.py" editor)}"
+project="$(cd "${1:?usage: eng/unity/check-samples-together.sh <project>}" && pwd)"
+unity="${UNITY:-$(python3 "$root/eng/unity/unity_editor.py" editor)}"
 packs="${TL_UNITY_PACKS:-0}"
 out="$root/artifacts/samples-together"
 mkdir -p "$out" "$project/Assets/TlCheck/Editor"
 if [ "$packs" = 1 ]; then
-  for pack in "$root"/external/tl-kinds/packs/*/package.json; do
+  for pack in "$root"/packs/*/package.json; do
     python3 - "$project/Packages/manifest.json" "$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$pack" | head -1)" "file:$(native "$(dirname "$pack")")" <<'PY'
 import json, sys
 path, name, source = sys.argv[1:]

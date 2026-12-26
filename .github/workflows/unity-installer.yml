@@ -1,10 +1,10 @@
-name: installer
+name: unity installer
+permissions:
+  contents: read
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
-    branches: ['**']
-    paths: ['.github/workflows/installer.yml', 'com.tl.unity/Samples~/**']
+  pull_request:
+    paths: ['.github/workflows/unity-installer.yml', 'install/**', 'unity/com.tl.unity/Samples~/**']
   schedule:
     - cron: '0 7 * * 3'
 concurrency:
@@ -12,37 +12,34 @@ concurrency:
   cancel-in-progress: true
 jobs:
   linux:
-    name: tl's Linux installer, every demo
+    name: Linux installer, every demo
     runs-on: [self-hosted, unity]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
       - name: Newest Unity 7 editor, installed by name when missing
         run: |
           command -v unity >/dev/null || [ -x ~/.local/bin/unity ] || curl -fsSL https://unity.com/install.sh | bash
-          editor="$(python3 eng/unity_editor.py editor)"
+          editor="$(python3 eng/unity/unity_editor.py editor)"
           echo "UNITY=$editor" >> "$GITHUB_ENV"
           ls "$(dirname "$editor")/Data/Resources/PackageManager/ProjectTemplates" || true
-      - name: Run tl's install/unity.sh on a new project
+      - name: Run install/unity.sh on a new project with this checkout's package
         env:
           TL_HOME: ${{ runner.temp }}/tl-home
-          BRANCH: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          export TL_UNITY_PACKAGE="file:$PWD/unity/com.tl.unity"
           project="$RUNNER_TEMP/TlInstallerCheck"
           rm -rf "$project" "$TL_HOME"
-          ref=main
-          if [ "$GITHUB_REF_TYPE" = branch ] && git ls-remote --exit-code --heads https://github.com/IAFahim/tl.git "$BRANCH" >/dev/null 2>&1; then ref="$BRANCH"; fi
-          echo "installer from tl $ref"
-          curl -fsSL "https://raw.githubusercontent.com/IAFahim/tl/$ref/install/unity.sh" -o "$RUNNER_TEMP/unity.sh"
-          bash "$RUNNER_TEMP/unity.sh" "$project" 2>&1 | tee "$RUNNER_TEMP/installer.out"
+          bash install/unity.sh "$project" 2>&1 | tee "$RUNNER_TEMP/installer.out"
           for demo in Force Control Events Motion Stats Inventory Crowd; do
             grep -Eq "^ +ok +$demo " "$RUNNER_TEMP/installer.out" || { echo "no ok line for $demo" >&2; exit 1; }
           done
-          bash "$RUNNER_TEMP/unity.sh" "$project" --no-tests 2>&1 | tee "$RUNNER_TEMP/installer-again.out"
+          bash install/unity.sh "$project" --no-tests 2>&1 | tee "$RUNNER_TEMP/installer-again.out"
           grep -q 'Unity project exists, adding to it' "$RUNNER_TEMP/installer-again.out"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: installer-logs

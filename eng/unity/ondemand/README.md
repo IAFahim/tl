@@ -11,13 +11,13 @@ Reads the values of tl's [`Tl.OnDemand`](https://github.com/IAFahim/tl/blob/main
 | `crowd` | 90 timelines for each entity, more than one page of the reader's memory |
 | `chains` | 400 timelines that follow each other, and 5,000 steps that nobody reads |
 
-From a clone of tl.unity, with a clone of tl next to it. `prepare.sh` needs a .NET 10 SDK.
+From the root of this repository. `prepare.sh` needs a .NET 10 SDK.
 
 ```bash
 unity=<path to the Unity 7 editor binary>
 project=$HOME/tl-ondemand
 "$unity" -batchmode -nographics -quit -createProject "$project"
-bash eng/ondemand/prepare.sh ../tl "$project"
+bash eng/unity/ondemand/prepare.sh . "$project"
 "$unity" -batchmode -nographics -quit -projectPath "$project" -buildTarget Linux64 -executeMethod BuildOnDemand.Linux -logFile build.log
 "$project/Builds/Linux/OnDemand.x86_64" -batchmode -nographics -logFile ondemand.txt
 grep ONDEMAND ondemand.txt
@@ -25,7 +25,7 @@ grep ONDEMAND ondemand.txt
 
 The build first plays the games in the editor, where Unity checks what a job may hold. `BuildOnDemand.Windows`, `.WindowsCoreClr` and `.Android` build the other players. The last line must be `ONDEMAND RESULT PASS`. The player also fails when Burst did not compile the jobs.
 
-On an Android phone, with `OnDemand.apk` from the workflow "Android test apps" or from `BuildOnDemand.Android`:
+On an Android phone, with `OnDemand.apk` from the workflow "unity android test apps" or from `BuildOnDemand.Android`:
 
 ```bash
 adb install -r OnDemand.apk
@@ -39,7 +39,7 @@ Stop `adb logcat` when the `ONDEMAND RESULT` line is there. A phone measures onl
 After the check it measures how long a tick and a read take, for `10000x40`, `100000x4` and `1000000x2` entities and timelines. `-shapes 10000x40` picks one, and `-shapes ""` only checks. The same measurement in .NET:
 
 ```bash
-dotnet run -c Release --project eng/ondemand/Net/OnDemand.csproj -p:Tl=$(realpath ../tl) -p:Kinds="$project/Assets/OnDemand/Kinds" -- measure
+dotnet run -c Release --project eng/unity/ondemand/Net/OnDemand.csproj -p:Tl=$PWD -p:Kinds="$project/Assets/OnDemand/Kinds" -- measure
 ```
 
 ## Results

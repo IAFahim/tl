@@ -28,9 +28,11 @@
     <Project Path="tests/Tl.Core.Tests/Tl.Core.Tests.csproj" />
     <Project Path="tests/Tl.Fuzz/Tl.Fuzz.csproj" />
     <Project Path="tests/Tl.Gen.CSharp.Tests/Tl.Gen.CSharp.Tests.csproj" />
+    <Project Path="tests/Tl.Gen.Plain.Tests/Tl.Gen.Plain.Tests.csproj" />
     <Project Path="tests/Tl.Packs.Tests/Tl.Packs.Tests.csproj" />
     <Project Path="tests/Tl.Params.Tests/Tl.Params.Tests.csproj" />
     <Project Path="tests/Tl.Systems.Tests/Tl.Systems.Tests.csproj" />
+    <Project Path="tests/Tl.Unity.Package.Tests/Tl.Unity.Package.Tests.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Fight/Fight.csproj" />
@@ -46,5 +48,10 @@
     <Project Path="tools/Tl.Bake.Bench/Tl.Bake.Bench.csproj" />
     <Project Path="tools/Tl.Bake.Oracle/Tl.Bake.Oracle.csproj" />
     <Project Path="tools/Tl.Params/Tl.Params.csproj" />
+    <Project Path="tools/Tl.Unity.Fixtures/Tl.Unity.Fixtures.csproj" />
+  </Folder>
+  <Folder Name="/unity/">
+    <Project Path="unity/com.tl.unity/Tools~/Tl.Gen.Plain/Tl.Gen.Plain.csproj" />
+    <Project Path="unity/com.tl.unity/Tools~/Tl.Gen.Unity/Tl.Gen.Unity.csproj" />
   </Folder>
 </Solution>

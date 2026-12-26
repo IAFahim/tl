@@ -2,7 +2,7 @@
 set -euo pipefail
 usage() { echo "usage: arms.sh prepare|measure <folder> [commit to compare with]" >&2; exit 2; }
 [ "$#" -ge 2 ] || usage
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
 files="$2"
 base="${3:-}"
 arms="head"
@@ -14,17 +14,18 @@ if [ -n "$base" ]; then
   rm -rf "$work/base-src"; git -C "$root" worktree prune
   git -C "$root" worktree add --detach "$work/base-src" "$base" >/dev/null
 fi
-package() { [ "$1" = base ] && echo "$work/base-src" || echo "$root"; }
+host() { if [ -d "$1/unity/com.tl.unity" ]; then echo "$1/unity"; else echo "$1"; fi; }
+package() { if [ "$1" = base ]; then host "$work/base-src"; else host "$root"; fi; }
 
 prepare() {
   for arm in $arms; do
     mkdir -p "$files/$arm/ProjectSettings" && touch "$files/$arm/ProjectSettings/ProjectVersion.txt"
-    bash "$root/eng/fight/prepare.sh" "$root/external/tl-kinds" "$files/$arm" --package "$(package "$arm")"
+    bash "$root/eng/unity/fight/prepare.sh" "$root" "$files/$arm" --package "$(package "$arm")"
     sed -i "s#file:$(package "$arm")/#file:@PACKAGE@/#" "$files/$arm/Packages/manifest.json"
     grep -q @PACKAGE@ "$files/$arm/Packages/manifest.json"
   done
-  dotnet publish "$root/external/tl-kinds/benchmarks/Fight/Fight.csproj" -c Release -r linux-x64 --self-contained -o "$files/net/automatic"
-  dotnet publish "$root/external/tl-kinds/benchmarks/Fight/Fused/Fight.Fused.csproj" -c Release -r linux-x64 --self-contained -o "$files/net/fused"
+  dotnet publish "$root/benchmarks/Fight/Fight.csproj" -c Release -r linux-x64 --self-contained -o "$files/net/automatic"
+  dotnet publish "$root/benchmarks/Fight/Fused/Fight.Fused.csproj" -c Release -r linux-x64 --self-contained -o "$files/net/fused"
 }
 
 build() {
@@ -42,7 +43,7 @@ build() {
 }
 
 measure() {
-  unity="${UNITY:-$(python3 "$root/eng/unity_editor.py" editor)}"
+  unity="${UNITY:-$(python3 "$root/eng/unity/unity_editor.py" editor)}"
   echo "editor $unity"
   for arm in $arms; do build "$arm"; done
   for run in $(seq 1 "${RUNS:-2}"); do

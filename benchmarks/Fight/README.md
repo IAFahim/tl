@@ -16,7 +16,7 @@ Every fighter plays an idle or run loop, its action, its passive buffs, and what
 ## Two versions of the same fight
 
 - `Fight.csproj` writes its kinds the way game libraries do today: `Idle` for values that end with their clip, clip events for cues and input windows, a marker kind for footsteps, one automatic system. In Unity this version runs through `TlKindSystem`.
-- `Fused/Fight.Fused.csproj` compiles the same files with `FIGHT_FUSED`. It has four `[TimelineSystem]` structs and uses only what `TimelineJobs.Fused` in tl.unity accepts: no `Idle`, no events, no markers, and a `Combine` on every span kind. The game clears those columns before the step instead.
+- `Fused/Fight.Fused.csproj` compiles the same files with `FIGHT_FUSED`. It has four `[TimelineSystem]` structs and uses only what `TimelineJobs.Fused` in com.tl.unity accepts: no `Idle`, no events, no markers, and a `Combine` on every span kind. The game clears those columns before the step instead.
 
 Both give the same bytes, except for a fighter whose action plays faster than 1x. Such a step can cross two ticks. `Idle` then runs on the last one and clears a blow that was active on the first; a column that is cleared before the step keeps it. With `--without speed` the two versions match on every shape.
 
@@ -39,4 +39,4 @@ dotnet run -c Release --project benchmarks/Fight -- tracks --shapes battle --run
 - `tracks` measures each kind that way, taking turns with the unchanged fight in one process. `twice` runs for every kind, `without` only for the kinds that no fighter looks at. It stops if a fighter does anything else than in the unchanged fight. The time is the average step, because a track that acts once per attack costs nothing in most steps. The row `none` compares the fight with itself and shows the noise. `--kinds glow,cue` picks kinds.
 - `verify` runs the packed and the per-slot path in lockstep and compares every byte of every column after every step.
 - `trace` prints a hash per column and step, and with `--show <step>` the requests and columns around it.
-- `export --out <folder>` writes the library, the rules and the state hashes at a few steps. tl.unity's `eng/fight` plays the same fight from them in a Unity player, on a PC or a phone, and checks its states against them.
+- `export --out <folder>` writes the library, the rules and the state hashes at a few steps. [`eng/unity/fight`](../../eng/unity/fight/README.md) plays the same fight from them in a Unity player, on a PC or a phone, and checks its states against them.

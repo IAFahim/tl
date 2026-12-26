@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
-unity="${UNITY:-$(python3 "$root/eng/unity_editor.py" editor)}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+unity="${UNITY:-$(python3 "$root/eng/unity/unity_editor.py" editor)}"
 [ -x "$unity" ] || { echo "no Unity editor at $unity; set UNITY" >&2; exit 1; }
 version="$(basename "$(dirname "$(dirname "$unity")")")"
 probe="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-rewind-bench-$version"
@@ -16,7 +16,7 @@ fi
 cat > "$probe/Packages/manifest.json" <<JSON
 {
   "dependencies": {
-    "com.tl.unity": "file:$root/com.tl.unity",
+    "com.tl.unity": "file:$root/unity/com.tl.unity",
     "com.unity.burst": "1.8.25",
     "com.unity.collections": "6.7.0",
     "com.unity.entities": "6.7.0",
@@ -29,7 +29,7 @@ cat > "$probe/Packages/manifest.json" <<JSON
 }
 JSON
 mkdir -p "$probe/Assets/RewindBench"
-cp "$root"/eng/rewind-bench/*.cs "$root"/eng/rewind-bench/*.asmdef "$probe/Assets/RewindBench/"
+cp "$root"/eng/unity/rewind-bench/*.cs "$root"/eng/unity/rewind-bench/*.asmdef "$probe/Assets/RewindBench/"
 "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$out/import.log"
 code=$?
 if [ "$code" -ne 0 ] || grep -qE 'error CS' "$out/import.log"; then grep -E 'error CS|rror:' "$out/import.log" | sort -u | head -40 >&2; tail -20 "$out/import.log" >&2; exit 1; fi

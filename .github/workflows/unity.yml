@@ -1,57 +1,89 @@
-name: com.tl.unity
+name: unity
+
 on:
-  push:
   pull_request:
+    paths: &paths
+      - 'src/**'
+      - 'packs/**'
+      - 'tools/Tl.Gen.Tlb/**'
+      - 'tools/Tl.Unity.Fixtures/**'
+      - 'tools/sync-unity.sh'
+      - 'tests/Tl.Systems.Tests/**'
+      - 'unity/**'
+      - '!unity/docs/design/**'
+      - 'eng/unity/**'
+      - '.github/workflows/unity.yml'
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
   schedule:
     - cron: '0 6 * * 3'
+
+permissions:
+  contents: read
+
 concurrency:
-  group: com-tl-unity-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
 jobs:
-  core-pin:
-    name: Tl.Core matches the tl pin
+  copies:
+    name: The package holds the same code as src
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
-      - run: bash eng/sync-tl-core.sh --check
-  plain-generator:
-    name: Plain generator matches tl's .NET generator
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - run: tools/sync-unity.sh --check
+      - run: dotnet run --project tools/Tl.Unity.Fixtures -c Release -- unity --check
+
+  standin:
+    name: EditMode tests without Unity
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
-      - uses: actions/setup-dotnet@v6
-        with: {global-json-file: external/tl-kinds/global.json}
-      - run: bash eng/build-generators.sh --check
-      - run: bash eng/sync-unity-fixtures.sh --check
-      - run: dotnet test tests/Tl.Gen.Plain.Tests -c Release
-  unity:
-    name: com.tl.unity EditMode + PlayMode
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
+      - run: bash eng/unity/standin/src/publish.sh
+      - run: bash eng/unity/standin/run.sh unity --all
+
+  editor:
+    name: EditMode and PlayMode in Unity
     runs-on: [self-hosted, unity]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    needs: core-pin
+    needs: copies
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Newest Unity 7 release, alphas included, installed when Unity has a newer one
         run: |
           command -v unity >/dev/null || [ -x ~/.local/bin/unity ] || curl -fsSL https://unity.com/install.sh | bash
-          editor="$(python3 eng/unity_editor.py latest)"
+          editor="$(python3 eng/unity/unity_editor.py latest)"
           echo "UNITY=$editor" >> "$GITHUB_ENV"
           echo "testing on Unity $(basename "$(dirname "$(dirname "$editor")")")"
-      - run: bash eng/test-com-tl-unity.sh
-      - name: Pack adapters and pack tests, every tl pack installed
+      - run: bash eng/unity/test-com-tl-unity.sh
+      - name: Pack adapters and pack tests, every pack installed
         if: ${{ !cancelled() }}
         run: |
           version="$(basename "$(dirname "$(dirname "$UNITY")")")"
-          TL_UNITY_PACKS=1 TL_UNITY_PROBE="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-packs-$version" TL_UNITY_REPORTS="$PWD/artifacts/com-tl-unity-packs" bash eng/test-com-tl-unity.sh EditMode
-      - uses: actions/upload-artifact@v7
+          TL_UNITY_PACKS=1 TL_UNITY_PROBE="${XDG_CACHE_HOME:-$HOME/.cache}/tl-unity-probe-packs-$version" TL_UNITY_REPORTS="$PWD/artifacts/com-tl-unity-packs" bash eng/unity/test-com-tl-unity.sh EditMode
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: com-tl-unity-reports
+          name: unity-reports
           path: |
             artifacts/com-tl-unity
             artifacts/com-tl-unity-packs

@@ -184,4 +184,4 @@ The runnable, tested version is `demos/hello-ability` (`dotnet run --project dem
 
 `tests/Tl.Packs.Tests/HelloAbilityTests.cs`: the flag in `demos/hello-ability` turns true at tick 30 and false at tick 60, and stays false for a player who never plays the timeline.
 
-Full course: https://github.com/IAFahim/tl.unity#readme
+Full course: https://github.com/IAFahim/tl/tree/main/unity#readme

@@ -7,7 +7,7 @@ Editor cannot show: the real Timeline window, Undo/Redo, duplicating and draggin
 
 1. Unity Hub > **New project** > **Universal 3D**, the newest Unity 7 editor. Open it.
 2. `Window > Package Management > Package Manager` > **+** > **Install package from git URL** > paste
-   `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main` > **Install**.
+   `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main` > **Install**.
 3. In Package Manager select **Tl Unity Playback** > **Samples** > **Force demo** > **Import**.
    A few seconds later Tl writes `Assets/Tl Generated/Editor/ForceClip_TlMenu.cs` and `DashWhenFarClip_TlMenu.cs` (the entries of the Timeline **+**
    menu) and Unity compiles once more; wait for that before step 7. A headless Editor runs `Tl.Unity.Editor.TlMenuStubFiles.Sync` for the same step.

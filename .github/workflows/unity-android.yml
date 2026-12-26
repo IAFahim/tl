@@ -1,4 +1,6 @@
-name: Android test apps
+name: unity android test apps
+permissions:
+  contents: read
 on:
   workflow_dispatch:
 concurrency:
@@ -8,27 +10,25 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
-      - uses: actions/setup-dotnet@v6
-        with: {global-json-file: external/tl-kinds/global.json}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with: {global-json-file: global.json}
       - name: Bake the fight and copy its rules
         run: |
           mkdir -p fight/ProjectSettings && touch fight/ProjectSettings/ProjectVersion.txt
-          bash eng/fight/prepare.sh external/tl-kinds fight --package .
+          bash eng/unity/fight/prepare.sh . fight
           sed -i "s#file:$PWD/#file:@PACKAGE@/#" fight/Packages/manifest.json
           grep @PACKAGE@ fight/Packages/manifest.json
-      - uses: actions/checkout@v7
-        with: {repository: IAFahim/tl, path: tl-main}
-      - name: Bake the on-demand games of tl's main
-        run: bash eng/ondemand/prepare.sh tl-main ondemand
-      - uses: actions/upload-artifact@v7
+      - name: Bake the on-demand games
+        run: bash eng/unity/ondemand/prepare.sh . ondemand
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: ondemand-project
           path: |
             ondemand/Assets
             ondemand/Packages
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: fight-project
           path: |
@@ -39,15 +39,15 @@ jobs:
     runs-on: [self-hosted, unity]
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
-        with: {submodules: recursive}
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with: {name: fight-project, path: artifacts/fight-files}
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with: {name: ondemand-project, path: artifacts/ondemand-files}
       - name: Build the three apps with Burst and IL2CPP for ARM64
         run: |
-          newest="$(python3 eng/unity_editor.py editor)"
+          newest="$(python3 eng/unity/unity_editor.py editor)"
           unity=""
           for editor in $(ls -d "$(dirname "$newest")"/../../*/Editor/Unity | sort -V); do
             [ -d "$(dirname "$editor")/Data/PlaybackEngines/AndroidPlayer" ] && unity="$(realpath "$editor")"
@@ -64,7 +64,7 @@ jobs:
           }
           rm -rf artifacts/kernels artifacts/fight artifacts/ondemand
           for project in kernels fight ondemand; do "$unity" -batchmode -nographics -quit -createProject "$PWD/artifacts/$project" -logFile "artifacts/$project.create.log"; done
-          bash eng/kernel-parity/prepare.sh external/tl-kinds "$PWD/artifacts/kernels"
+          bash eng/unity/kernel-parity/prepare.sh . "$PWD/artifacts/kernels"
           build kernel-parity "$PWD/artifacts/kernels" BuildKernelParity.Android
           rm -rf artifacts/fight/Assets artifacts/fight/Packages
           cp -r artifacts/fight-files/Assets artifacts/fight-files/Packages artifacts/fight/
@@ -74,7 +74,7 @@ jobs:
           cp -r artifacts/ondemand-files/Assets artifacts/ondemand-files/Packages artifacts/ondemand/
           build ondemand "$PWD/artifacts/ondemand" BuildOnDemand.Android
           exit $failed
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: android-test-apps

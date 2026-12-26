@@ -16,15 +16,15 @@ A timeline never lives on an entity. All timelines live once in the shared libra
 ## Install for Unity
 
 In Unity the package is enough: newest Unity 7, a **Universal 3D** (URP) project, Package Manager > **+** > **Install package from git URL** >
-`https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`. No .NET, no tool, no JSON: designers use Unity's Timeline window. Guide:
-[USING-ECS](https://github.com/IAFahim/tl.unity/blob/main/docs/USING-ECS.md).
+`https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. No .NET, no tool, no JSON: designers use Unity's Timeline window. Guide:
+[USING-ECS](unity/docs/USING-ECS.md).
 
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
 expected numbers (Force x 4.0333 and back to 0, Events 15 strikes and dummy health 10, Crowd ns/entity at 10k and 100k with 0 B), then
 leaves Tl Demos open. `TL_DEMOS=force,events` picks demos, `--no-tests` (PowerShell: `$env:TL_NO_TESTS='1'`) skips the test run. Needs
-git; `tl.unity` is public, so no sign-in is needed. Safe to rerun on the same project.
+git; this repository is public, so no sign-in is needed. Safe to rerun on the same project.
 
 ```powershell
 $env:TL_PROJECT='C:\path\MyGame'; irm https://raw.githubusercontent.com/IAFahim/tl/main/install/unity.ps1 | iex
@@ -240,7 +240,7 @@ Replace column-writing `ExecuteActive` with a span `[Feeds]` method and the kind
 
 ## Control, events and pulses on both hosts
 
-Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`OnClipStart`/`OnClipEnd` taking only the frame and `ref Events<T>`) run the same on .NET and in Unity ([com.tl.unity](https://github.com/IAFahim/tl.unity)). The kind step on .NET is `world.Tick(players)`, then the generated `Tl.Generated.TlAuto_<Assembly>` system's `Run`; Unity runs the same order in `TlSimulationGroup`. Every control verb takes the entity, then the timeline or channel, then the rest:
+Kinds (`[TlKind]`, `[Feeds]`, `[Pulse]`, `[TlState]`) and event-only methods (`OnClipStart`/`OnClipEnd` taking only the frame and `ref Events<T>`) run the same on .NET and in Unity ([com.tl.unity](unity/README.md)). The kind step on .NET is `world.Tick(players)`, then the generated `Tl.Generated.TlAuto_<Assembly>` system's `Run`; Unity runs the same order in `TlSimulationGroup`. Every control verb takes the entity, then the timeline or channel, then the rest:
 
 | Verb | .NET (`PlaybackTable`) | Unity (`DynamicBuffer<TimelineRequest>`, `TlRequests`) |
 |---|---|---|

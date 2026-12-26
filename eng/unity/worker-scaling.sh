@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
-unity="${UNITY:-$(python3 -c "import sys; sys.path.insert(0, '$root/eng'); import unity_editor as u; f = u.installed(); print(f[max(f, key=u.order)].as_posix() if f else '')")}"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+unity="${UNITY:-$(python3 -c "import sys; sys.path.insert(0, '$root/eng/unity'); import unity_editor as u; f = u.installed(); print(f[max(f, key=u.order)].as_posix() if f else '')")}"
 [ -x "$unity" ] || { echo "no installed Unity editor; set UNITY" >&2; exit 1; }
 out="$root/artifacts/worker-scaling"
 mkdir -p "$out"
@@ -30,13 +30,14 @@ prepare() {
 JSON
   "$unity" -batchmode -nographics -quit -projectPath "$probe" -logFile "$probe.import.log" || { grep -E 'error CS' "$probe.import.log" | sort -u | head -20 >&2; return 1; }
 }
+package() { if [ -d "$1/unity/com.tl.unity" ]; then echo "$1/unity/com.tl.unity"; else echo "$1/com.tl.unity"; fi; }
 arms="head"
-prepare "$out/probe-head" "$root/com.tl.unity" || exit 1
+prepare "$out/probe-head" "$root/unity/com.tl.unity" || exit 1
 if [ -n "${TL_SCALING_BASE:-}" ]; then
   base="$out/base-src"
   rm -rf "$base"; git -C "$root" worktree prune
   git -C "$root" worktree add --detach "$base" "$TL_SCALING_BASE" >/dev/null && git -C "$base" submodule update --init --recursive >/dev/null || exit 1
-  if prepare "$out/probe-base" "$base/com.tl.unity"; then arms="base head"; else echo "base $TL_SCALING_BASE did not compile; head only" >&2; fi
+  if prepare "$out/probe-base" "$(package "$base")"; then arms="base head"; else echo "base $TL_SCALING_BASE did not compile; head only" >&2; fi
 fi
 shapes="${TL_SCALING_SHAPES:-20000x200}"
 durations="${TL_SCALING_DURATIONS:-120,3000}"

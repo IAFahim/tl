@@ -13,6 +13,7 @@ CORPUS_SUFFIXES = {
     ".targets", ".props", ".csproj", ".slnx", ".txt", ".html",
 }
 SKIPPED_DIRECTORIES = {".git", "bin", "obj", "node_modules"}
+GENERATED_COPIES = ("unity/com.tl.unity/Core/", "unity/com.tl.unity/Editor/Bake/Tlb/")
 OWNING_PROJECTS = ("src", "tools")
 CLASSIFIED = {
     "G0Track": "blend-law companion named by the assembled strings in tools/Tl.Bake.Bench/Corpus.cs",
@@ -39,6 +40,7 @@ CLASSIFIED = {
     "SkipLocalsInitAttribute": "compiler polyfill, permanently classified",
     "TimelineSlotKeysAttribute": "applied as [TimelineSlotKeys] short name in samples/Runner; text scanner cannot see the use",
     "BurstDiscardAttribute": "applied as [Unity.Burst.BurstDiscard] in src/Tl.Core/Events.cs; the scanner only sees the short attribute name",
+    "Tock": "consumer source that tools/Tl.Unity.Fixtures hands to the Unity generator as text",
 }
 
 
@@ -48,6 +50,8 @@ def corpus():
         if not path.is_file() or path.suffix not in CORPUS_SUFFIXES:
             continue
         if any(part in SKIPPED_DIRECTORIES for part in path.relative_to(ROOT).parts):
+            continue
+        if path.relative_to(ROOT).as_posix().startswith(GENERATED_COPIES):
             continue
         files[path] = path.read_text(encoding="utf-8")
     return files

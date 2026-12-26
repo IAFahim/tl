@@ -18,7 +18,7 @@ Other guides:
 1. Unity Hub > New project > **Universal 3D** (URP). Entities Graphics draws SubScene objects only under URP or HDRP; a Built-in project
    runs Tl but shows nothing.
 2. `Window > Package Management > Package Manager` > **+** > **Install package from git URL** >
-   `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`.
+   `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`.
 3. Optional: Package Manager > **Tl Unity Playback** > **Samples** > **Force demo** > **Import**. The scene opens by itself; press Play.
 
 Or from a terminal: the installers in IAFahim/tl (`install/unity.sh`, `install/unity.ps1`) create a URP project with the package and all
@@ -251,7 +251,7 @@ The tick path allocates nothing (0 B per warm frame) and holds no managed refere
 
 ## 7. Tests and players
 
-- `eng/test-com-tl-unity.sh` runs the package's EditMode and PlayMode tests (both pinned hashes, Burst, live edit, preview, control).
+- `eng/unity/test-com-tl-unity.sh` runs the package's EditMode and PlayMode tests (both pinned hashes, Burst, live edit, preview, control).
 - The Force demo sample carries its own PlayMode and Edit mode tests (push 4.0333 m, live edit, scrub preview, Control demo).
 - IL2CPP and CoreCLR players: the **Kinds IL2CPP player** sample prints both pinned hashes and needs the package tests (`testables`) and the scripting define `TL_UNITY_TESTS`; the Force demo runs in a player as is.
 - **Deterministic frame recorder** (`Tl.Unity.Editor.TlFrameRecorder`): sets `Time.captureFramerate` to the tick rate (`TlBaking.TicksPerSecond`, 60) so every frame advances one Tl tick, writing `ticks.csv` (`frame,tick,x,y,z`, invariant 4 decimals) and `tick_XXXX.png` images (clearing old files first).

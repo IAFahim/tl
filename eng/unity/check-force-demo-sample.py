@@ -2,7 +2,7 @@ import os
 import re
 import sys
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unity")
 guide = open(os.path.join(root, "docs", "USING-ECS.md"), encoding="utf-8").read()
 sample = os.path.join(root, "com.tl.unity", "Samples~", "ForceDemo")
 squash = lambda text: re.sub(r"\s+", "", text)

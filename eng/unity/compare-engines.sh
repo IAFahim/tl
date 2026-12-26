@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 base="${TL_COMPARE_BASE:?set TL_COMPARE_BASE to the commit to compare with}"
-unity="${UNITY:-$(python3 -c "import sys; sys.path.insert(0, '$root/eng'); import unity_editor as u; f = u.installed(); print(f[max(f, key=u.order)].as_posix() if f else '')")}"
+unity="${UNITY:-$(python3 -c "import sys; sys.path.insert(0, '$root/eng/unity'); import unity_editor as u; f = u.installed(); print(f[max(f, key=u.order)].as_posix() if f else '')")}"
 [ -x "$unity" ] || { echo "no installed Unity editor; set UNITY" >&2; exit 1; }
 out="$root/artifacts/compare-engines"
 mkdir -p "$out"
@@ -134,15 +134,16 @@ CS
   grep -h '^PURE' "$probe.build.log" | sort -u
 }
 player="${TL_COMPARE_PLAYER:-0}"
+package() { if [ -d "$1/unity/com.tl.unity" ]; then echo "$1/unity/com.tl.unity"; else echo "$1/com.tl.unity"; fi; }
 for arm in base head; do
   from="$root"
   if [ "$arm" = base ]; then
     from="$out/base-src"
     rm -rf "$from"; git -C "$root" worktree prune
     git -C "$root" worktree add --detach "$from" "$base" >/dev/null || exit 1
-    cp "$root/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$from/com.tl.unity/Tests/KindsPure/Bench/" || exit 1
+    cp "$root/unity/com.tl.unity/Tests/KindsPure/Bench/PureShapeBench.cs" "$(package "$from")/Tests/KindsPure/Bench/" || exit 1
   fi
-  if [ "$player" = 1 ]; then player "$out/player-$arm" "$from/com.tl.unity" || exit 1; else prepare "$out/probe-$arm" "$from/com.tl.unity" || exit 1; fi
+  if [ "$player" = 1 ]; then player "$out/player-$arm" "$(package "$from")" || exit 1; else prepare "$out/probe-$arm" "$(package "$from")" || exit 1; fi
   echo "ready: $arm after $SECONDS s"
 done
 bench="$out/bench.log"

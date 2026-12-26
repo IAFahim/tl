@@ -6,30 +6,30 @@ Everything needed to continue is on GitHub. Only the Unity CI needs a particular
 
 | What | Where |
 |---|---|
-| Unity package, samples, the main README (the full course) | `IAFahim/tl.unity` `main` |
-| Core library, generators, packs, CLI, plain .NET demos | `IAFahim/tl` `main` |
+| Unity package, samples, the Unity README (the full course) | `unity` |
+| Core library, generators, packs, CLI, plain .NET demos | `src`, `packs`, `tools`, `demos` |
 | Field notes for agents (verified Unity facts, owner rules) | `IAFahim/unity-cli-skill` `main` |
-| The tl commit this package is built from | submodule `external/tl-kinds`; `com.tl.unity/Core`, `com.tl.unity/Editor/Bake/Tlb` and the two generator DLLs are made from it |
+| The shared code in the package | `com.tl.unity/Core`, `com.tl.unity/Editor/Bake/Tlb` and the two generator DLLs are made from `src` and `tools` by `tools/sync-unity.sh` |
 | Design papers, and what became of each | [design/README.md](design/README.md) |
 | Hello Tl, Unity | `com.tl.unity/Samples~/HelloTl` |
-| Hello Tl, plain .NET | `tl/demos/hello` |
-| Crowd demo with a 55-line second host | `tl/demos/crowd` (+ `Server`) |
-| Release demo and tutorial films as Tl timelines | `tl/demos/film` (its README says how to render them; the narration needs `HEYGEN_API_KEY` only when a text changes) |
+| Hello Tl, plain .NET | `demos/hello` |
+| Crowd demo with a 55-line second host | `demos/crowd` (+ `Server`) |
+| Release demo and tutorial films as Tl timelines | `demos/film` (its README says how to render them; the narration needs `HEYGEN_API_KEY` only when a text changes) |
 | Old work kept as branches (never merged) | tl: `chore/backup-dispatch-benchmark`, `feat/150-handle-interning`, `feat/155-ushort-value-pools`; tl.unity: `chore/backup-verbs-old` |
 
-Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.unity.git?path=/com.tl.unity#main`, newest Unity 7 (CI installs and tests the newest one, on every push and once a week; 7000.0.0b2 on 23 December 2026), **Universal 3D (URP)** project. The installers in `tl/install` (`unity.ps1`, `unity.sh`) build a whole project, import every demo and run each demo's test (7 `ok` lines, `PlayMode tests: passed 10`).
+Install for users: Package Manager > Install package from git URL `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`, newest Unity 7 (CI installs and tests the newest one, on every push and once a week; 7000.0.0b2 on 23 December 2026), **Universal 3D (URP)** project. The installers in `install` (`unity.ps1`, `unity.sh`) build a whole project, import every demo and run each demo's test (7 `ok` lines, `PlayMode tests: passed 10`).
 
 ## State of the work
 
-- **Packed engine:** merged in both repositories (tl#752, #107 and pull request #108). Every generated job runs on it. `DenseEnabled = false` on a job set keeps its kinds on the exact path, which the tests use to compare. [KINDS.md](KINDS.md) has the rules.
-- **Going back in time:** merged in both repositories (tl#763). The guide for both is [rewind.md](https://github.com/IAFahim/tl/blob/main/docs/rewind.md) in tl. `eng/rewind-bench.sh` measures the buffer in Unity.
+- **Packed engine:** merged (tl#752, tl.unity#107 and tl.unity#108). Every generated job runs on it. `DenseEnabled = false` on a job set keeps its kinds on the exact path, which the tests use to compare. [KINDS.md](KINDS.md) has the rules.
+- **Going back in time:** merged (tl#763). The guide for .NET and Unity is [rewind.md](../../docs/rewind.md). `eng/unity/rewind-bench.sh` measures the buffer in Unity.
 - **One engine for .NET and Unity:** tl#759. The packed tables, the vector loops and every rule about which row is packed when are tl's `KindBlocks`, `KindPack` and `PackKernels`, compiled from `com.tl.unity/Core`. Here `KindPacked.cs` and `KindTick.cs` give that engine the rows of a chunk in blocks of 64. The generated packed read and the pulse order still exist on both sides; the issue lists the steps left.
-- **Values on demand (`Tl.OnDemand`):** in tl `main`. Burst jobs read the same values as .NET through `OnDemandTable.Reader`; [`eng/ondemand`](../eng/ondemand/README.md) checks and measures it in a player. The package does not contain it yet (tl#755).
+- **Values on demand (`Tl.OnDemand`):** in `extensions`. Burst jobs read the same values as .NET through `OnDemandTable.Reader`; [`eng/unity/ondemand`](../../eng/unity/ondemand/README.md) checks and measures it in a player. The package does not contain it yet (tl#755).
 
 ## How to check that main is healthy
 
-- **tl:** `dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false`, `dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false`, `python3 benchmarks/source_budget.py`; `.github/workflows/ci.yml` lists the Python suites. CI at `701227f9`: Bake 873, Systems 595, Core 324, OnDemand 180, Packs 91, Fuzz 76, Gen.CSharp 64, Params 21, Tlb 17, Analyzers 11, all passed, budget exit 0.
-- **tl.unity:** `bash eng/test-com-tl-unity.sh` and `TL_UNITY_PACKS=1 bash eng/test-com-tl-unity.sh EditMode`. CI at `8087f33c` on Unity 7000.0.0b2: EditMode 425 of 426 passed and 1 skipped, PlayMode 250 of 250, EditMode with packs 448 of 449 and 1 skipped, 0 `error CS`, 0 `error BC`. The script first checks the copies of tl: `eng/sync-tl-core.sh --check`, `eng/sync-tl-bake.sh --check`, `eng/build-generators.sh --check`, `eng/check-two-assembly.sh`, `eng/sync-parity.sh --check` and `python3 eng/check-force-demo-sample.py` (six `same`). Without Unity, `dotnet test tests/Tl.Gen.Plain.Tests -c Release` passes 44.
+- **.NET:** `dotnet build tl.slnx -c Release -m:1 -p:NuGetAudit=false`, `dotnet test tl.slnx -c Release --no-build -p:NuGetAudit=false`, `python3 benchmarks/source_budget.py`; `.github/workflows/ci.yml` lists the Python suites. CI at `701227f9`: Bake 873, Systems 595, Core 324, OnDemand 180, Packs 91, Fuzz 76, Gen.CSharp 64, Params 21, Tlb 17, Analyzers 11, all passed, budget exit 0.
+- **Unity:** `bash eng/unity/test-com-tl-unity.sh` and `TL_UNITY_PACKS=1 bash eng/unity/test-com-tl-unity.sh EditMode`. CI at `8087f33c` on Unity 7000.0.0b2: EditMode 425 of 426 passed and 1 skipped, PlayMode 250 of 250, EditMode with packs 448 of 449 and 1 skipped, 0 `error CS`, 0 `error BC`. The script first runs `tools/sync-unity.sh --check` and `python3 eng/unity/check-force-demo-sample.py` (six `same`). Without Unity, `dotnet test tests/Tl.Gen.Plain.Tests -c Release` passes 44.
 - **Bench:** the `KindGame.KindBench.RunBatch` editor method (`-kindsBench <file>`), two runs, nothing else running. Compare with a run of the commit before yours on the same machine. The current figures are in tl, in [performance.md](https://github.com/IAFahim/tl/blob/main/docs/performance.md): `benchmarks/report/unity.py` there turns a bench log into its tables.
 
 ## Pinned numbers (must not move without a decision)
@@ -59,7 +59,6 @@ Install for users: Package Manager > Install package from git URL `https://githu
 ## Things that cost hours (details in `unity-cli-skill`)
 
 - One Unity process at a time per machine; take a lock directory with `&&`.
-- `git -C external/tl-kinds checkout <sha>` of a just-pushed commit needs a `fetch` first, or it fails quietly.
 - A rename is done only when every place using the word changes together; decide the full list first.
 - Code shown to people reads top to bottom, names carry the story, one complete tested file (owner rule 14 in the skill).
 - Unity Recorder 5.1.7 compiled on 7000.0.0a16 but stalled the DOTS world in batch mode, so `Tools > Tl > Record Frames` saves the frames itself.

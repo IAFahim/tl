@@ -248,7 +248,7 @@ struct: structs that share no written data then run in one pass over the chunks.
   then; they pack their rows too.
 - **How fast it is.** At a million rows most of what remains of a step is reading and writing the game's own components. [Performance and memory](https://github.com/IAFahim/tl/blob/main/docs/performance.md#unity) in tl has the figures, with the commit, machine and command of each.
 - **When it doesn't pay.** In a fight where rows play 2 or 3 timelines and start new ones all the time, making the packed values ready costs
-  as much as reading them saves. In `eng/fight` on a PC, December 2026, packing is 2 to 9 % slower than the exact path from 120 to 500
+  as much as reading them saves. In `eng/unity/fight` on a PC, December 2026, packing is 2 to 9 % slower than the exact path from 120 to 500
   fighters, at most 3.7 µs a step. It is about 10 % faster for 60 fighters with 14 timelines each, and 8 to 21 % faster from 2,000 fighters
   up. A library in which hardly any kind fits the words gains nothing either: with IAFahim/py's physics kinds, where one of six span kinds
   does, packing is 3 to 7 % slower.
@@ -256,7 +256,7 @@ struct: structs that share no written data then run in one pass over the chunks.
 - **Two Burst faults to know** when you write `System.Runtime.Intrinsics` code that Burst compiles, seen with Burst 1.8.25 in Unity 7000.0.0a23 and
   7000.0.0b2. `~` on a `Vector256` returns all bits set, without a warning: compare, or use `Avx2.AndNot`. A C# operator on the direct result of
   an `Avx2` call stops an ARM64 build with "Both operands to a binary operator are not of the same type!", also behind `Avx2.IsSupported`: write
-  `Avx2.Or`, `Avx2.Subtract` and the like for the whole expression. tl's `BurstTests` finds both in `Tl.Core`, and `eng/kernel-parity` compares
+  `Avx2.Or`, `Avx2.Subtract` and the like for the whole expression. tl's `BurstTests` finds both in `Tl.Core`, and `eng/unity/kernel-parity` compares
   the packed loops in a player with .NET.
 - `KindPure.DenseOracleTests` compares packed and explicit worlds through controls, rewinds, library swaps, wide rows, skipped schedules
   and moved, copied and disabled entities, and checks the control digests against the .NET host.
@@ -273,7 +273,7 @@ Measured on the exact path in November 2026, on 20,000 rows with 200 playbacks e
 
 What did help there: one lookup of a clip's step per clip instead of per frame, `EnabledMask` instead of `SetComponentEnabled` on each row, and an AVX2 or SSE2 scan for the slots that are due. A tick that visits every row is held back by memory, not by cores: 11 workers made it about 2.4 times faster than one.
 
-`eng/worker-scaling.sh` compares two builds on 1, 5 and 11 workers. One build can differ up to 3 times from itself between runs on the project's runner, so only large differences count.
+`eng/unity/worker-scaling.sh` compares two builds on 1, 5 and 11 workers. One build can differ up to 3 times from itself between runs on the project's runner, so only large differences count.
 
 What Unity itself costs a packed step, measured in December 2026 in a Linux player (IL2CPP, release, Unity 7000.0.0b2, Ryzen 5 8500G, one worker). A step of 10,000 rows with 14 playbacks each takes 46 µs there.
 
@@ -281,7 +281,7 @@ What Unity itself costs a packed step, measured in December 2026 in a Linux play
 - One more job in a chain costs 0.05 µs to schedule and 0.2 µs to run. An `IJobChunk` visit of an empty job takes 2.4 ns per chunk, and a kept list of chunks in place of the query saves nothing worth having.
 - A call on a chunk takes 1 to 5 ns: `Has` 1, `GetComponentDataPtrRO`, `GetChangeVersion` and `GetEnableableBits` 3, `GetBufferAccessor` 5. `HasChunkComponent` with `GetChunkComponentData` takes 7.
 - With 50,000 rows a step waits for memory. Fetching the totals of a chunk just before they are read makes the step 16 to 21% shorter, and fetching the playbacks of the row 8 places ahead up to 12%. With 10,000 rows each changes 2% or less.
-- The Editor makes the scheduling code two to three times slower, also with Burst's safety checks and the job debugger off. Compare engines in a player: `TL_COMPARE_PLAYER=1 bash eng/compare-engines.sh`.
+- The Editor makes the scheduling code two to three times slower, also with Burst's safety checks and the job debugger off. Compare engines in a player: `TL_COMPARE_PLAYER=1 bash eng/unity/compare-engines.sh`.
 
 ## Kind Report
 
