@@ -28,6 +28,8 @@ namespace Tl.Unity.Editor
                     ? "Enable " + assigned.name + " for " + track.name + " (" + clip.Name + "). This track is skipped."
                     : "Assign an active Target for " + track.name + " (" + clip.Name + "). This track is skipped.";
             }
+            if (clip == typeof(Visible))
+                return actor.GetComponentInChildren<Renderer>(true) == null ? track.name + " needs a Renderer on " + actor.name + " or its children." : null;
             if (director.TryGetComponent<TlDirector>(out _))
             {
                 if (director.GetGenericBinding(track) == null) return null;

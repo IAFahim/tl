@@ -747,6 +747,48 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void VisibleBakesIndependentWindowsAndCombinesOverlappingTracksOnTheBoundActor()
+        {
+            var timeline = Timeline("Visible");
+            var first = timeline.CreateTrack<TlTrack>(null, "Root");
+            var second = timeline.CreateTrack<TlTrack>(null, "Tree");
+            first.Template = new Tl_Unity_Visible_TlData();
+            second.Template = new Tl_Unity_Visible_TlData();
+            var root = first.CreateClip<TlClip>();
+            root.start = 0.25;
+            root.duration = 0.5;
+            var tree = second.CreateClip<TlClip>();
+            tree.start = 0.5;
+            tree.duration = 0.5;
+            ((Tl_Unity_Visible_TlData)((TlClip)root.asset).Data).TargetOnly = true;
+            Assert.IsFalse(((Tl_Unity_Visible_TlData)((TlClip)tree.asset).Data).TargetOnly);
+            Assert.AreEqual("Object/Visible", first.Template.MenuName);
+            Assert.IsTrue(new TlClipTimelineEditor().GetClipOptions(root).tooltip.Contains("Hide"));
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Lamp");
+            _made.Add(actor);
+            actor.AddComponent<MeshRenderer>();
+            director.SetGenericBinding(first, actor);
+            director.SetGenericBinding(second, actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var target = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_Tracks_Jobs, Tl.Unity.Tracks", true)));
+            live.Step(15);
+            Assert.AreEqual(0, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(15);
+            Assert.AreEqual(1, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(10);
+            Assert.AreEqual(3, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            Assert.IsFalse(entities.HasComponent<VisibleSurfaces>(owner));
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+            live.Step(2);
+            Assert.AreEqual(0, entities.GetBuffer<Playback>(target).Length);
+        }
+
+        [Test]
         public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
         {
             var timeline = GlowTimeline("Split", 1f);

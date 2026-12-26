@@ -68,6 +68,7 @@ namespace Tl.Unity
         readonly List<Track> tracks = new List<Track>();
         readonly List<(int Tick, int Index)> starts = new List<(int, int)>();
         readonly List<int> active;
+        readonly TlVisibility visibility;
         int startCursor;
         int markerCursor;
         readonly List<Window> markers = new List<Window>();
@@ -94,9 +95,10 @@ namespace Tl.Unity
                     UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
                     continue;
                 }
+                var visible = output is TlTrack visibilityTrack && visibilityTrack.Template?.ClipType == typeof(Visible);
                 var explicitTarget = output is TlTrack && director.GetGenericBinding(output) != null;
                 var receivers = explicitTarget ? actor.GetComponents<TlBinding>() : bindings;
-                if (explicitTarget && output is TlTrack authored && authored.Template != null && authored.hasClips &&
+                if (!visible && explicitTarget && output is TlTrack authored && authored.Template != null && authored.hasClips &&
                     !Array.Exists(receivers, receiver => receiver != null && receiver.ValueType == authored.Template.ClipType))
                 {
                     UnityEngine.Debug.LogWarning($"Tl: {output.name} needs a TlBinding<{authored.Template.ClipType.Name}> on {actor.name}. This track is skipped.", director);
@@ -115,7 +117,13 @@ namespace Tl.Unity
                     var data = (clip.asset as TlClip)?.Data;
                     if (track.Template == null || data == null || data.ClipType != track.Template.ClipType)
                         throw new InvalidOperationException($"Tl: restore the clip type on {track.name} at tick {start}.");
-                    windows.Add(new Window(data, start, end, receivers));
+                    if (data is global::Tl.Generated.Tl_Unity_Visible_TlData show)
+                    {
+                        visibility ??= new TlVisibility();
+                        visibility.Add(actor, show.TargetOnly, start, end);
+                    }
+                    else
+                        windows.Add(new Window(data, start, end, receivers));
                     if (!fixedLength)
                         duration = Math.Max(duration, end);
                 }
@@ -159,6 +167,12 @@ namespace Tl.Unity
 
         public void Reset()
         {
+            visibility?.Restore();
+            Rewind();
+        }
+
+        void Rewind()
+        {
             Tick = -1;
             markerCursor = startCursor = 0;
             active.Clear();
@@ -178,8 +192,10 @@ namespace Tl.Unity
                 if (!owner.Active(token)) return;
             }
             if (wrapped || goal < Tick)
-                Reset();
+                Rewind();
             AdvanceTo(goal, owner, token);
+            if (owner.Active(token))
+                visibility?.Sample(Tick);
         }
 
         unsafe void AdvanceTo(int goal, TlDirector owner, int token)
