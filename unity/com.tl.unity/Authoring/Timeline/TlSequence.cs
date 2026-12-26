@@ -150,7 +150,7 @@ namespace Tl.Unity
             foreach (var track in tracks)
                 track.Reset();
             foreach (var target in targets)
-                if (target != null && target.isActiveAndEnabled)
+                if (target != null)
                     target.ResetState();
         }
 

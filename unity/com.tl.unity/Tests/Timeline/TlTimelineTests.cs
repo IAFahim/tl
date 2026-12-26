@@ -322,6 +322,71 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void FixedLengthKeepsTheSameFadeLengthButOnlyEcsReachesItsEnd()
+        {
+            var timeline = Timeline("Fade");
+            timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            timeline.fixedDuration = 1;
+            var track = timeline.CreateTrack<TlTrack>(null, "Fade");
+            track.Template = new AutoKinds_FadeClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0.5;
+            clip.duration = 1;
+            var player = Director("Lamp", timeline);
+            player.playOnAwake = false;
+            var receiver = player.gameObject.AddComponent<FadeReceiver>();
+            var host = player.gameObject.AddComponent<TlDirector>();
+            host.Bind(receiver);
+            host.Seek(59 / 60.0);
+            Assert.AreEqual(59, host.Tick);
+            Assert.AreEqual(29, receiver.Within);
+            Assert.AreEqual(60, receiver.Length);
+            Assert.AreEqual(0, receiver.Ends);
+            host.Stop();
+
+            LogAssert.Expect(LogType.Warning, new Regex("^Fade: Fixed Length cuts Tl Director at tick 60.*90 ticks"));
+            using var baked = new Baked(Director("Baked lamp", timeline).gameObject);
+            var entities = baked.World.EntityManager;
+            var entity = baked.Single<TlTimelineSet>();
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            live.Step(60);
+            Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
+            live.Step(30);
+            Assert.AreEqual(89, entities.GetBuffer<Playback>(entity)[0].Tick);
+            Assert.AreEqual(1, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
+        }
+
+        [TestCase(1.0, 90)]
+        [TestCase(0.5, 62)]
+        public void FixedLengthWarnsWhenEcsLoopsPastTheDirectorCut(double seconds, int duration)
+        {
+            var timeline = Timeline("Overrun");
+            timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            timeline.fixedDuration = 1;
+            TlInspectorModel.SetSettings(timeline, TlEnd.Loop, null, 0);
+            var track = timeline.CreateTrack<TlTrack>(null, "Chime");
+            track.Template = new AutoKinds_ChimeClip_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0.5;
+            clip.duration = seconds;
+            timeline.markerTrack.CreateMarker<TlMarker>(59 / 60.0).Data = new AutoKinds_Bell_TlMarkerData { Rings = 11 };
+            timeline.markerTrack.CreateMarker<TlMarker>(61 / 60.0).Data = new AutoKinds_Bell_TlMarkerData { Rings = 17 };
+            Assert.AreEqual(60, TlTimelinePacker.Ticks(timeline.duration, 60));
+            LogAssert.Expect(LogType.Warning, new Regex($"^Overrun: Fixed Length cuts Tl Director at tick 60.*{duration} ticks.*Extend Fixed Length"));
+            using var baked = new Baked(Director("Bell", timeline).gameObject);
+            var entities = baked.World.EntityManager;
+            var entity = baked.Single<TlTimelineSet>();
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            live.Step(60);
+            Assert.AreEqual(11, entities.GetComponentData<AutoKinds.Chime>(entity).Count);
+            live.Step(2);
+            Assert.AreEqual(61, entities.GetBuffer<Playback>(entity)[0].Tick);
+            Assert.AreEqual(28, entities.GetComponentData<AutoKinds.Chime>(entity).Count);
+            live.Step(duration - 61);
+            Assert.AreEqual(0, entities.GetBuffer<Playback>(entity)[0].Tick);
+        }
+
+        [Test]
         public void TheMarkerMenuStubBecomesATlMarkerInOneUndoStep()
         {
             var timeline = Timeline("Bells");

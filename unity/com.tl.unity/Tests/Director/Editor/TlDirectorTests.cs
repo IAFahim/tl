@@ -268,6 +268,20 @@ namespace DirectorExample
         }
 
         [Test]
+        public void StoppingWithADisabledReceiverClearsItsPreviousPass()
+        {
+            using var scene = new LiftScene();
+            scene.At(52);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            scene.Bell.enabled = false;
+            scene.Host.Stop();
+            Assert.AreEqual(0, scene.Bell.Rings);
+            scene.Bell.enabled = true;
+            scene.At(60);
+            Assert.AreEqual(10, scene.Bell.Rings);
+        }
+
+        [Test]
         public void ADisabledBindingMissesMarkersAndAStoppedGraphReplaysFromZero()
         {
             using var scene = new LiftScene();
