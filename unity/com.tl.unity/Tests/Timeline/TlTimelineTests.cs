@@ -352,9 +352,12 @@ namespace Tl.Unity.Tracks.Tests
             live.Step(60);
             Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
             live.Step(30);
-            Assert.AreEqual(89, entities.GetBuffer<Playback>(entity)[0].Tick);
+            Assert.AreEqual(89, TickOf(entities, entity));
             Assert.AreEqual(1, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
         }
+
+        static int TickOf(EntityManager entities, Entity entity)
+            => TimelineTicks.Dense(entities).TickOf(entities.GetBuffer<Playback>(entity, true), entities.GetBuffer<TlTimelineSet>(entity, true)[0].Id);
 
         [TestCase(1.0, 90)]
         [TestCase(0.5, 62)]
@@ -380,10 +383,10 @@ namespace Tl.Unity.Tracks.Tests
             live.Step(60);
             Assert.AreEqual(11, entities.GetComponentData<AutoKinds.Chime>(entity).Count);
             live.Step(2);
-            Assert.AreEqual(61, entities.GetBuffer<Playback>(entity)[0].Tick);
+            Assert.AreEqual(61, TickOf(entities, entity));
             Assert.AreEqual(28, entities.GetComponentData<AutoKinds.Chime>(entity).Count);
             live.Step(duration - 61);
-            Assert.AreEqual(0, entities.GetBuffer<Playback>(entity)[0].Tick);
+            Assert.AreEqual(0, TickOf(entities, entity));
         }
 
         [Test]
