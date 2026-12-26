@@ -1,0 +1,25 @@
+{
+  "name": "Tl.Unity.Kinds.Bench",
+  "rootNamespace": "KindGame",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Bake",
+    "Tl.Unity.Kinds",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": true,
+  "overrideReferences": false,
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Tl.Unity",
+  "rootNamespace": "Tl.Unity",
+  "references": [
+    "Tl.Core",
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Entities",
+    "Unity.Entities.Hybrid",
+    "Unity.Mathematics"
+  ],
+  "allowUnsafeCode": true,
+  "noEngineReferences": false
+}

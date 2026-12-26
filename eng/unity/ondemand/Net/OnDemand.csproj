@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);TLGEN114</NoWarn>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>$(MSBuildProjectDirectory)/generated</CompilerGeneratedFilesOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Tl)/extensions/Tl.OnDemand/Tl.OnDemand.csproj" />
+    <ProjectReference Include="$(Tl)/extensions/Tl.OnDemand.Gen/Tl.OnDemand.Gen.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" />
+    <ProjectReference Include="$(Tl)/src/Tl.Gen.CSharp/Tl.Gen.CSharp.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" PrivateAssets="all" AdditionalProperties="TargetFramework=netstandard2.0" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishAot;PublishTrimmed" />
+    <ProjectReference Include="$(Tl)/tools/Tl.Gen.Tlb/Tl.Gen.Tlb.csproj" />
+    <Compile Include="Program.cs;Library.cs;../Game/*.cs" />
+    <Compile Include="$(Kinds)/*.cs" />
+    <Compile Include="$(Tl)/extensions/Tl.OnDemand.Bench/Shape.cs" />
+  </ItemGroup>
+  <Import Project="$(Tl)/src/Tl.Gen.CSharp/build/Tl.Gen.CSharp.targets" />
+</Project>

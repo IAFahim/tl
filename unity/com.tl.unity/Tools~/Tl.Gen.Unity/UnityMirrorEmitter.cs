@@ -1,0 +1,173 @@
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Tl.Gen.Unity
+{
+    internal static class UnityMirrorEmitter
+    {
+        internal const string FileName = "TlUnity.Clips.g.cs";
+        static readonly SymbolDisplayFormat Full = SymbolDisplayFormat.FullyQualifiedFormat;
+
+        internal static void Emit(SourceProductionContext context, CSharpCompilation compilation)
+        {
+            var clipAttribute = compilation.GetTypeByMetadataName("Tl.TlClipAttribute");
+            var data = compilation.GetTypeByMetadataName("Tl.Unity.TlClipData");
+            var baker = compilation.GetTypeByMetadataName("Tl.ITlBaker`1");
+            var curve = compilation.GetTypeByMetadataName("Tl.TlCurve");
+            var timelineRef = compilation.GetTypeByMetadataName("Tl.TlTimeline");
+            var timelineId = compilation.GetTypeByMetadataName("Tl.TimelineId");
+            var textType = compilation.GetTypeByMetadataName("Tl.TlText");
+            var timelineAsset = compilation.GetTypeByMetadataName("UnityEngine.Timeline.TimelineAsset");
+            if (timelineAsset is null)
+            {
+                timelineRef = null;
+                timelineId = null;
+            }
+            if (clipAttribute is null || data is null || compilation.GetTypeByMetadataName("UnityEngine.AnimationCurve") is null)
+                return;
+            var markerFace = compilation.GetTypeByMetadataName("Tl.IMarker`1");
+            var clips = new List<(INamedTypeSymbol type, string menu)>();
+            var markers = new List<INamedTypeSymbol>();
+            var bakers = new List<INamedTypeSymbol>();
+            foreach (var tree in compilation.SyntaxTrees)
+            {
+                var model = compilation.GetSemanticModel(tree);
+                foreach (var node in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+                {
+                    if (model.GetDeclaredSymbol(node) is not INamedTypeSymbol type || type.TypeKind != TypeKind.Struct)
+                        continue;
+                    foreach (var attribute in type.GetAttributes())
+                        if (SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, clipAttribute))
+                        {
+                            var menu = attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is string text ? text : type.Name;
+                            if (!clips.Any(c => SymbolEqualityComparer.Default.Equals(c.type, type)))
+                                clips.Add((type, menu));
+                        }
+                    if (markerFace is not null)
+                        foreach (var face in type.AllInterfaces)
+                            if (SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, markerFace) && face.TypeArguments[0] is INamedTypeSymbol marker && marker.TypeKind == TypeKind.Struct
+                                && SymbolEqualityComparer.Default.Equals(marker.ContainingAssembly, compilation.Assembly) && !markers.Contains(marker, SymbolEqualityComparer.Default))
+                                markers.Add(marker);
+                    if (baker is not null && !bakers.Contains(type, SymbolEqualityComparer.Default))
+                        foreach (var face in type.AllInterfaces)
+                            if (SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, baker))
+                                bakers.Add(type);
+                }
+            }
+            if (clips.Count == 0 && markers.Count == 0)
+                return;
+            clips.Sort((a, b) => string.CompareOrdinal(a.type.ToDisplayString(Full), b.type.ToDisplayString(Full)));
+            markers.Sort((a, b) => string.CompareOrdinal(a.ToDisplayString(Full), b.ToDisplayString(Full)));
+            bakers.Sort((a, b) => string.CompareOrdinal(a.ToDisplayString(Full), b.ToDisplayString(Full)));
+            var writer = new StringBuilder();
+            writer.Append("namespace Tl.Generated\n{\n");
+            foreach (var (type, menu) in clips)
+                EmitClip(writer, type, menu, bakers, baker, curve, timelineRef, timelineId, textType, ClipBase, ClipSuffix);
+            foreach (var marker in markers)
+                EmitClip(writer, marker, marker.Name, bakers, baker, curve, timelineRef, timelineId, textType, MarkerBase, MarkerSuffix);
+            writer.Append("}\n");
+            context.AddSource(FileName, SourceText.From(writer.ToString(), Encoding.UTF8));
+        }
+
+        const string ClipBase = "global::Tl.Unity.TlClipData";
+        const string ClipSuffix = "_TlData";
+        const string MarkerBase = "global::Tl.Unity.TlMarkerData";
+        const string MarkerSuffix = "_TlMarkerData";
+
+        static void EmitClip(StringBuilder writer, INamedTypeSymbol type, string menu, List<INamedTypeSymbol> bakers, INamedTypeSymbol? baker, INamedTypeSymbol? curve, INamedTypeSymbol? timelineRef, INamedTypeSymbol? timelineId, INamedTypeSymbol? text, string baseClass, string suffix)
+        {
+            var clip = type.ToDisplayString(Full);
+            var name = MirrorName(type, suffix);
+            var fields = new List<(string name, string kind, string type)>();
+            var chainable = new List<string>();
+            foreach (var member in type.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (member.IsStatic || member.IsConst || member.IsReadOnly || member.IsImplicitlyDeclared || member.DeclaredAccessibility != Accessibility.Public)
+                    continue;
+                var kind = curve is not null && SymbolEqualityComparer.Default.Equals(member.Type, curve) ? "curve"
+                    : timelineRef is not null && SymbolEqualityComparer.Default.Equals(member.Type, timelineRef) ? "ref"
+                    : timelineId is not null && SymbolEqualityComparer.Default.Equals(member.Type, timelineId) ? "id"
+                    : text is not null && SymbolEqualityComparer.Default.Equals(member.Type, text) ? "text"
+                    : "";
+                fields.Add((member.Name, kind, member.Type.ToDisplayString(Full)));
+                if (kind.Length == 0 && baseClass == ClipBase && Chainable(member.Type))
+                    chainable.Add(member.Name);
+            }
+            chainable.RemoveAll(f => fields.Any(other => other.name == f + "_Param"));
+            writer.Append("[global::System.Serializable]\n");
+            writer.Append("public sealed class ").Append(name).Append(" : ").Append(baseClass).Append("\n{\n");
+            foreach (var field in fields)
+            {
+                if (field.kind == "curve")
+                    writer.Append("public global::UnityEngine.AnimationCurve ").Append(field.name).Append(" = global::Tl.Unity.TlCurveAuthoring.Default();\n");
+                else if (field.kind == "ref" || field.kind == "id")
+                    writer.Append("public global::UnityEngine.Timeline.TimelineAsset ").Append(field.name).Append(";\n");
+                else if (field.kind == "text")
+                    writer.Append("[global::UnityEngine.TextArea] public string ").Append(field.name).Append(" = \"\";\n");
+                else
+                    writer.Append("public ").Append(field.type).Append(' ').Append(field.name).Append(";\n");
+            }
+            foreach (var field in chainable)
+                writer.Append("[global::UnityEngine.HideInInspector] public string ").Append(field).Append("_Param = \"\";\n");
+            if (chainable.Count != 0)
+            {
+                writer.Append("public override void Chains(global::System.Collections.Generic.List<global::Tl.Unity.TlClipChain> chains)\n{\n");
+                foreach (var field in chainable)
+                    writer.Append("if (!string.IsNullOrEmpty(").Append(field).Append("_Param)) chains.Add(new global::Tl.Unity.TlClipChain(\"").Append(field).Append("\", ").Append(field).Append("_Param));\n");
+                writer.Append("}\n");
+            }
+            writer.Append("public override string MenuName => ").Append(SymbolDisplay.FormatLiteral(menu, true)).Append(";\n");
+            writer.Append("public override global::System.Type ClipType => typeof(").Append(clip).Append(");\n");
+            writer.Append("public override int ClipSize => global::Tl.Unity.TlClipBytes.SizeOf<").Append(clip).Append(">();\n");
+            writer.Append("public override global::Tl.Unity.TlClipData CreateDefault() => new ").Append(name).Append("();\n");
+            writer.Append("public ").Append(clip).Append(" ToClip()\n{\n");
+            writer.Append("var clip = default(").Append(clip).Append(");\n");
+            foreach (var field in fields)
+            {
+                writer.Append("clip.").Append(field.name).Append(" = ");
+                writer.Append(field.kind == "curve" ? "global::Tl.Unity.TlCurveAuthoring.Sample(" + field.name + ")"
+                    : field.kind == "ref" ? "global::Tl.Unity.TlClipData.TimelineOf(" + field.name + ")"
+                    : field.kind == "id" ? "global::Tl.Unity.TlClipData.IdOf(" + field.name + ")"
+                    : field.kind == "text" ? "global::Tl.Unity.TlClipData.TextOf(" + field.name + ")"
+                    : field.name).Append(";\n");
+            }
+            writer.Append("return clip;\n}\n");
+            writer.Append("public override void WriteClip(byte[] destination, int offset)\n{\n");
+            writer.Append("var clip = ToClip();\n");
+            writer.Append("global::Tl.Unity.TlClipBytes.Write(in clip, destination, offset);\n}\n");
+            writer.Append("public override void Bake(ref global::Tl.TlBaker baker)\n{\n");
+            var any = false;
+            foreach (var candidate in bakers)
+                foreach (var face in candidate.AllInterfaces)
+                    if (baker is not null && SymbolEqualityComparer.Default.Equals(face.OriginalDefinition, baker) && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], type))
+                    {
+                        if (!any)
+                            writer.Append("var clip = ToClip();\n");
+                        any = true;
+                        writer.Append("default(").Append(candidate.ToDisplayString(Full)).Append(").Bake(ref baker, in clip);\n");
+                    }
+            writer.Append("}\n}\n");
+        }
+
+        static bool Chainable(ITypeSymbol type) => type.TypeKind == TypeKind.Enum || type.SpecialType is SpecialType.System_Single or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Boolean;
+
+        internal static string MirrorName(INamedTypeSymbol type, string suffix = ClipSuffix)
+        {
+            var builder = new StringBuilder();
+            var current = type;
+            var parts = new Stack<string>();
+            while (current is not null)
+            {
+                parts.Push(current.Name);
+                current = current.ContainingType;
+            }
+            if (!type.ContainingNamespace.IsGlobalNamespace)
+                builder.Append(type.ContainingNamespace.ToDisplayString().Replace('.', '_')).Append('_');
+            builder.Append(string.Join("_", parts));
+            return builder.Append(suffix).ToString();
+        }
+    }
+}

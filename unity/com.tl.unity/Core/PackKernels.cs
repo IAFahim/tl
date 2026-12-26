@@ -1,0 +1,523 @@
+#if NET
+using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
+#endif
+using static Tl.KindStore;
+
+namespace Tl;
+
+internal static unsafe class PackKernels
+{
+    const int Lanes = 64, Ticks = KindPack.Ahead;
+
+    [MethodImpl(Inline)]
+    internal static int Used(ulong rows) => rows >> 32 != 0 ? rows >> 48 != 0 ? 64 : 48 : rows >> 16 != 0 ? 32 : 16;
+
+    [MethodImpl(Optimized)]
+    internal static int Starts(KindPack* p, Playback* slots, int count, int* to)
+    {
+        int n = 0, i = 0;
+#if TL_SIMD
+        if (Avx2.IsSupported)
+        {
+            var ids = stackalloc int[8];
+            var hides = Vector256.Create(0xFF0000 | (int)(PlaybackFlags.Paused | PlaybackFlags.StartPending | PlaybackFlags.Ended | PlaybackFlags.Stopping) << 8);
+            var enters = Vector256.Create((int)PlaybackFlags.ReenterPending << 8);
+            var again = Vector256.Create((int)(PlaybackFlags.ReenterPending | PlaybackFlags.Began) << 8);
+            var flip = Vector256.Create(p->Backward ? -1 : 0);
+            for (; i < count; i += 8)
+            {
+                var from = (long*)(slots + i);
+                var whole = i + 8 <= count;
+                var left = Vector256.Create((long)(count - i));
+                var x = (whole ? Vector256.Load(from) : Avx2.MaskLoad(from, Avx2.CompareGreaterThan(left, Vector256.Create(0L, 1, 2, 3)))).AsSingle();
+                var y = (whole ? Vector256.Load(from + 4) : Avx2.MaskLoad(from + 4, Avx2.CompareGreaterThan(left, Vector256.Create(4L, 5, 6, 7)))).AsSingle();
+                Vector256<int> at = Avx.Shuffle(x, y, 0x88).AsInt32(), flags = Avx.Shuffle(x, y, 0xDD).AsInt32();
+                var id = at & Vector256.Create(0xFFFF);
+                var hidden = Avx2.Or(Avx2.CompareGreaterThan(flags & hides, default), Vector256.Equals(id, default) | Vector256.Equals(flags & again, enters));
+                id += flags << 23 >> 31 & Vector256.Create(p->Timelines);
+                Avx2.AndNot(hidden, id).Store(ids);
+                Vector256<long> times, ends;
+                while (true)
+                {
+                    Vector256<int> a = Two(p->Laps, ids), b = Two(p->Laps, ids + 1), c = Two(p->Laps, ids + 2), d = Two(p->Laps, ids + 3);
+                    Vector256<long> ab = Avx2.UnpackLow(a, b).AsInt64(), cd = Avx2.UnpackLow(c, d).AsInt64();
+                    (times, ends) = (Avx2.UnpackLow(ab, cd), Avx2.UnpackLow(Avx2.UnpackHigh(a, b).AsInt64(), Avx2.UnpackHigh(c, d).AsInt64()));
+                    if (Vector256.EqualsAll(Avx2.UnpackHigh(ab, cd).AsInt32(), Vector256.Create((int)p->Clock)))
+                    {
+                        id = Avx2.UnpackHigh(Avx2.UnpackHigh(a, b).AsInt64(), Avx2.UnpackHigh(c, d).AsInt64()).AsInt32();
+                        break;
+                    }
+                    for (var j = 0; j < 8; j++) p->NowOf(ids[j]);
+                }
+                at = Vector256.ShiftRightLogical(at, 16) + times.AsInt32();
+                at = Avx2.Subtract(at, Avx2.AndNot(Avx2.CompareGreaterThan(ends.AsInt32(), at), ends.AsInt32()));
+                Avx2.Permute4x64(Avx2.Add(Avx2.Xor(at, flip), id).AsInt64(), 0xD8).AsInt32().Store(to + n);
+                var shown = ~(ulong)Avx2.Permute4x64(hidden.AsInt64(), 0xD8).AsInt32().ExtractMostSignificantBits() & 255;
+                if ((shown & shown + 1) == 0) n += Pop(shown);
+                else for (var kept = to + n; shown != 0; shown &= shown - 1) to[n++] = kept[Tz(shown)];
+            }
+        }
+#endif
+        for (; i < count; i++)
+            if (KindBlocks.Shows(slots + i)) to[n++] = p->PlaceOf(p->LineOf(slots + i), slots[i].Tick);
+        return n;
+    }
+
+#if TL_SIMD
+    [MethodImpl(Inline)]
+    static Vector256<int> Two(PackLap* laps, int* ids) => Vector256.Create(Vector128.Load((int*)(laps + ids[0])), Vector128.Load((int*)(laps + ids[4])));
+#endif
+
+    internal static void Ahead(int* starts, int count, in PackWord word, ushort* spans, ushort* row)
+    {
+        if (word.Top == PackTop.Most) Ahead<byte>(starts, count, in word, spans, row);
+        else if (word.Top == PackTop.Any) Ahead<int>(starts, count, in word, spans, row);
+        else Ahead<long>(starts, count, in word, spans, row);
+    }
+
+#if TL_SIMD
+    [MethodImpl(Inline)]
+    static Vector256<ushort> Top<T>(Vector256<ushort> best, Vector256<ushort> next, Vector256<ushort> rank) where T : unmanaged
+    {
+        if (sizeof(T) == 1) return Vector256.Max(best, next);
+        if (sizeof(T) == 4) return best | next;
+        return Vector256.ConditionalSelect(Vector256.Equals(Vector256.Max(next & rank, best & rank), next & rank), next, best);
+    }
+
+    [MethodImpl(Inline)]
+    static void Close(Vector256<ushort> a, Vector256<ushort> b, Vector256<ushort> c, Vector256<ushort> best, int second, int third, int key, ushort* to, int run)
+    {
+        (a - (b << second)).Store(to);
+        (b - (c << third - second)).Store(to + run);
+        c.Store(to + 2 * run);
+        (best >> key).Store(to + 3 * run);
+    }
+#endif
+
+    [MethodImpl(Inline)]
+    static ushort Top<T>(ushort best, ushort next, ushort rank) where T : unmanaged
+    {
+        if (sizeof(T) == 1) return Math.Max(best, next);
+        if (sizeof(T) == 4) return (ushort)(best | next);
+        return (next & rank) >= (best & rank) ? next : best;
+    }
+
+    [MethodImpl(Optimized)]
+    static void Ahead<T>(int* starts, int count, in PackWord word, ushort* spans, ushort* row) where T : unmanaged
+    {
+        int second = word.Second, third = word.Third, key = word.Key;
+        var many = word.Slots > 1;
+#if TL_JIT
+        if (Avx512BW.IsSupported)
+        {
+            Vector512<ushort> sums = Vector512.Create(word.Sums), rank = Vector512.Create(word.Rank), a = default, b = a, c = a, best = a;
+            for (var k = 0; k < count; k++)
+            {
+                var x = Vector512.Load(spans + starts[k]);
+                best = sizeof(T) == 1 ? Vector512.Max(best, x) : sizeof(T) == 4 ? best | x : Vector512.ConditionalSelect(Vector512.GreaterThanOrEqual(x & rank, best & rank), x, best);
+                x &= sums;
+                a += x;
+                if (!many) continue;
+                b += x >> second;
+                c += x >> third;
+            }
+            (a - (b << second)).Store(row);
+            (b - (c << third - second)).Store(row + Ticks);
+            c.Store(row + 2 * Ticks);
+            (best >> key).Store(row + 3 * Ticks);
+            return;
+        }
+#endif
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
+        {
+            Vector256<ushort> sums = Vector256.Create(word.Sums), rank = Vector256.Create(word.Rank), a = default, b = a, c = a, best = a, d = a, e = a, f = a, rest = a;
+            for (var k = 0; k < count; k++)
+            {
+                Vector256<ushort> x = Vector256.Load(spans + starts[k]), y = Vector256.Load(spans + starts[k] + 16);
+                best = Top<T>(best, x, rank);
+                rest = Top<T>(rest, y, rank);
+                x &= sums;
+                y &= sums;
+                a += x;
+                d += y;
+                if (!many) continue;
+                b += x >> second;
+                e += y >> second;
+                c += x >> third;
+                f += y >> third;
+            }
+            Close(a, b, c, best, second, third, key, row, Ticks);
+            Close(d, e, f, rest, second, third, key, row + 16, Ticks);
+            return;
+        }
+#endif
+        for (var i = 0; i < Ticks; i++) One<T, int>(starts, count, 1, in word, spans + i, row + i, Ticks);
+    }
+
+    [MethodImpl(Optimized)]
+    internal static void Ahead(int* starts, int count, float* spans, float* row)
+    {
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
+        {
+            for (var i = 0; i < Ticks; i += 16)
+            {
+                Vector256<float> a = Vector256.Create(-0f), b = a;
+                for (var k = 0; k < count; k++)
+                {
+                    var at = spans + starts[k] + i;
+                    a += Vector256.Load(at);
+                    b += Vector256.Load(at + 8);
+                }
+                a.Store(row + i);
+                b.Store(row + i + 8);
+            }
+            return;
+        }
+#endif
+        for (var i = 0; i < Ticks; i++) One(starts, count, 1, spans + i, row + i);
+    }
+
+    [MethodImpl(Optimized)]
+    internal static void Turn(ushort* from, byte* to, int record, int count, int mask)
+    {
+#if TL_SIMD
+        if (Avx2.IsSupported && mask == 255)
+        {
+            for (var j = 0; j < count; j += 8) Block(from + j, to + (nint)j * record, record, Math.Min(8, count - j));
+            return;
+        }
+#endif
+        for (; mask != 0; mask &= mask - 1)
+        {
+            var e = Tz((ulong)mask);
+            for (var j = 0; j < count; j++) *(ushort*)(to + (nint)j * record + 2 * e) = from[e * 4 * Ticks + j];
+        }
+    }
+
+#if TL_SIMD
+    [MethodImpl(Inline)]
+    static void Block(ushort* from, byte* to, nint stride, int count)
+    {
+        const int Lane = 4 * Ticks;
+        var a = Vector256.Create(Vector128.Load(from), Vector128.Load(from + 4 * Lane));
+        var b = Vector256.Create(Vector128.Load(from + Lane), Vector128.Load(from + 5 * Lane));
+        var c = Vector256.Create(Vector128.Load(from + 2 * Lane), Vector128.Load(from + 6 * Lane));
+        var d = Vector256.Create(Vector128.Load(from + 3 * Lane), Vector128.Load(from + 7 * Lane));
+        var ab = Avx2.UnpackLow(a, b).AsUInt32();
+        var ba = Avx2.UnpackHigh(a, b).AsUInt32();
+        var cd = Avx2.UnpackLow(c, d).AsUInt32();
+        var dc = Avx2.UnpackHigh(c, d).AsUInt32();
+        Pair(Avx2.UnpackLow(ab, cd), to, stride, count);
+        Pair(Avx2.UnpackHigh(ab, cd), to + 2 * stride, stride, count - 2);
+        Pair(Avx2.UnpackLow(ba, dc), to + 4 * stride, stride, count - 4);
+        Pair(Avx2.UnpackHigh(ba, dc), to + 6 * stride, stride, count - 6);
+    }
+
+    [MethodImpl(Inline)]
+    static void Pair(Vector256<uint> x, byte* to, nint stride, int count)
+    {
+        var y = Avx2.Permute4x64(x.AsUInt64(), 0xD8).AsUInt16();
+        if (count > 0) y.GetLower().Store((ushort*)to);
+        if (count > 1) y.GetUpper().Store((ushort*)(to + stride));
+    }
+#endif
+
+    [MethodImpl(Inline)]
+    internal static void Gather<TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where TStart : unmanaged
+    {
+        if (word.Top == PackTop.Most) Gather<byte, TStart>(starts, columns, stride, in word, values, record, lanes);
+        else if (word.Top == PackTop.Any) Gather<int, TStart>(starts, columns, stride, in word, values, record, lanes);
+        else Gather<long, TStart>(starts, columns, stride, in word, values, record, lanes);
+    }
+
+    [MethodImpl(Inline)]
+    static int At<TStart>(TStart* starts, int at) where TStart : unmanaged => sizeof(TStart) == 2 ? ((ushort*)starts)[at] : ((int*)starts)[at];
+
+    [MethodImpl(Optimized)]
+    static void Gather<T, TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int lanes) where T : unmanaged where TStart : unmanaged
+    {
+        int second = word.Second, third = word.Third, key = word.Key;
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var sums = Vector256.Create(word.Sums);
+            var rank = Vector256.Create(word.Rank);
+            for (var i = 0; i < lanes; i += 16)
+            {
+                Vector256<ushort> a = default, b = default, c = default, best = default;
+                var p = starts + i;
+                for (var k = 0; k < columns; k++, p += stride)
+                {
+                    var x = Vector256.Create(Four(p, values), Four(p + 4, values), Four(p + 8, values), Four(p + 12, values)).AsUInt16();
+                    best = Top<T>(best, x, rank);
+                    x &= sums;
+                    a += x;
+                    b += x >> second;
+                    c += x >> third;
+                }
+                Close(a, b, c, best, second, third, key, record + i, 64);
+            }
+            return;
+        }
+#endif
+        for (var i = 0; i < lanes; i++) One<T, TStart>(starts + i, columns, stride, in word, values, record + i, 64);
+    }
+
+    internal static void One(int* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record)
+    {
+        if (word.Top == PackTop.Most) One<byte, int>(starts, columns, stride, in word, values, record, 64);
+        else if (word.Top == PackTop.Any) One<int, int>(starts, columns, stride, in word, values, record, 64);
+        else One<long, int>(starts, columns, stride, in word, values, record, 64);
+    }
+
+    [MethodImpl(Optimized)]
+    static void One<T, TStart>(TStart* starts, int columns, int stride, in PackWord word, ushort* values, ushort* record, int run) where T : unmanaged where TStart : unmanaged
+    {
+        int a = 0, b = 0, c = 0;
+        ushort best = 0;
+        for (var k = 0; k < columns; k++)
+        {
+            var x = values[At(starts, k * stride)];
+            best = Top<T>(best, x, word.Rank);
+            var sum = x & word.Sums;
+            a += sum;
+            b += sum >> word.Second;
+            c += sum >> word.Third;
+        }
+        record[0] = (ushort)(a - (b << word.Second));
+        record[run] = (ushort)(b - (c << word.Third - word.Second));
+        record[2 * run] = (ushort)c;
+        record[3 * run] = (ushort)(best >> word.Key);
+    }
+
+    [MethodImpl(Inline)]
+    static ulong Four<TStart>(TStart* starts, ushort* values) where TStart : unmanaged => values[At(starts, 0)] | (ulong)values[At(starts, 1)] << 16 | (ulong)values[At(starts, 2)] << 32 | (ulong)values[At(starts, 3)] << 48;
+
+    [MethodImpl(Optimized)]
+    internal static void Gather<TStart>(TStart* starts, int columns, int stride, float* values, float* record, int lanes) where TStart : unmanaged
+    {
+        for (var i = 0; i < lanes; i++) One(starts + i, columns, stride, values, record + i);
+    }
+
+    [MethodImpl(Inline)]
+    internal static void One<TStart>(TStart* starts, int columns, int stride, float* values, float* record) where TStart : unmanaged
+    {
+        var a = -0f;
+        for (var k = 0; k < columns; k++) a += values[At(starts, k * stride)];
+        *record = a;
+    }
+
+    internal struct Row
+    {
+        internal fixed ulong Lanes[16];
+    }
+
+    [MethodImpl(Inline)]
+    internal static void Line(void* from, void* to) => *(Row*)to = *(Row*)from;
+
+#if TL_SIMD
+    [MethodImpl(Inline)]
+    static ulong Bits(Vector256<ushort> low, Vector256<ushort> high)
+    {
+        if (Avx2.IsSupported) return (uint)Avx2.MoveMask(Avx2.Permute4x64(Avx2.PackSignedSaturate(low.AsInt16(), high.AsInt16()).AsInt64(), 0xD8).AsByte());
+        return low.ExtractMostSignificantBits() | (ulong)high.ExtractMostSignificantBits() << 16;
+    }
+
+#endif
+    [MethodImpl(Inline)]
+    internal static ulong Marks(byte* record, uint mark, int lanes)
+    {
+        var lane = (ushort*)record + (ushort)mark;
+        var has = 0ul;
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var bits = Vector256.Create((ushort)(mark >> 16));
+            for (var i = 0; i < lanes; i += 32) has |= Bits(Vector256.Equals(Vector256.Load(lane + i) & bits, default), Vector256.Equals(Vector256.Load(lane + i + 16) & bits, default)) << i;
+            return ~has;
+        }
+#endif
+        for (var i = 0; i < lanes; i++) has |= (lane[i] & mark >> 16) != 0 ? 1ul << i : 0;
+        return has;
+    }
+
+    [MethodImpl(Inline)]
+    internal static ulong Equal(ushort* lane, ushort value)
+    {
+        var mask = 0ul;
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated)
+        {
+            var wanted = Vector256.Create(value);
+            for (var i = 0; i < Lanes; i += 32) mask |= Bits(Vector256.Equals(Vector256.Load(lane + i), wanted), Vector256.Equals(Vector256.Load(lane + i + 16), wanted)) << i;
+            return mask;
+        }
+#endif
+        for (var i = 0; i < Lanes; i++) mask |= lane[i] == value ? 1ul << i : 0;
+        return mask;
+    }
+
+    [MethodImpl(Inline)]
+    internal static void Sum(ushort* words, PackField* f, uint minus, ulong rows, int* to)
+    {
+        var scale = f->Scale;
+        var mask = f->Mask;
+#if TL_SIMD
+        if (Vector256.IsHardwareAccelerated && Pop(rows) > Used(rows) / 8)
+        {
+            var first = words + f->Ref[0];
+            var lanes = Used(rows);
+            int up = f->Up[0], count = f->Count;
+            var low = Vector256.Create((int)mask);
+            var sign = Vector256.Create(-(int)(minus & 1));
+            var plain = count == 1 && (minus & 1) == 0 && up == 0;
+            for (var i = 0; i < lanes; i += 8)
+            {
+                var sum = Vector256.WidenLower(Vector128.Load(first + i).ToVector256Unsafe()).AsInt32() & low;
+                if (!plain) sum = (sum << up ^ sign) - sign;
+                for (var r = 1; r < count; r++)
+                {
+                    var x = Vector256.WidenLower(Vector128.Load(words + f->Ref[r] + i).ToVector256Unsafe()).AsInt32() << f->Up[r];
+                    sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
+                }
+                if (scale != 0) sum = (Vector256.ConvertToSingle(sum) * scale).AsInt32();
+                sum.Store(to + i);
+            }
+            return;
+        }
+#endif
+        for (; rows != 0; rows &= rows - 1)
+        {
+            int i = Tz(rows), sum = 0;
+            for (var r = 0; r < f->Count; r++)
+            {
+                var x = (int)(words[f->Ref[r] + i] & mask) << f->Up[r];
+                sum = (minus >> r & 1) == 0 ? sum + x : sum - x;
+            }
+            if (scale != 0) *(float*)(to + i) = sum * scale;
+            else to[i] = sum;
+        }
+    }
+
+    [MethodImpl(Optimized)]
+    internal static void Put(byte* from, int size, ulong rows, byte* to, int stride)
+    {
+        if (stride == 4 && size == 4)
+        {
+            Copy((int*)from, (int*)to, Lanes);
+            return;
+        }
+        for (; rows != 0; rows &= rows - 1)
+        {
+            var i = Tz(rows);
+            var at = to + (nint)i * stride;
+            if (size == 4) *(int*)at = ((int*)from)[i];
+            else if (size == 2) *(short*)at = (short)((int*)from)[i];
+            else *at = (byte)((int*)from)[i];
+        }
+    }
+
+    [MethodImpl(Optimized)]
+    internal static void Look(ushort* lane, byte* table, int size, int* to)
+    {
+        for (var i = 0; i < Lanes; i += 2) *(ulong*)(to + i) = *(uint*)(table + (nint)lane[i] * size) | (ulong)*(uint*)(table + (nint)lane[i + 1] * size) << 32;
+    }
+
+    [MethodImpl(Inline)]
+    static void Four(ulong at, byte* table, int size, byte* to)
+    {
+        if (size == 4)
+        {
+            var from = (int*)table;
+            ((int*)to)[0] = from[(ushort)at];
+            ((int*)to)[1] = from[(ushort)(at >> 16)];
+            ((int*)to)[2] = from[(ushort)(at >> 32)];
+            ((int*)to)[3] = from[at >> 48];
+            return;
+        }
+        var wide = (long*)table;
+        ((long*)to)[0] = wide[(ushort)at];
+        ((long*)to)[1] = wide[(ushort)(at >> 16)];
+        ((long*)to)[2] = wide[(ushort)(at >> 32)];
+        ((long*)to)[3] = wide[at >> 48];
+    }
+
+    [MethodImpl(Optimized)]
+    internal static void Look(ushort* lane, byte* table, int size, ulong rows, byte* to, int stride)
+    {
+        if (rows == ~0ul && stride == size && size is 4 or 8)
+        {
+            for (var i = 0; i < Lanes; i += 4) Four(*(ulong*)(lane + i), table, size, to + i * size);
+            return;
+        }
+#if TL_SIMD
+        if (Vector128.IsHardwareAccelerated && stride == size && size is 4 or 8 && Pop(rows) > Used(rows) / 4)
+        {
+            var bits = Vector128.Create((ushort)1, 2, 4, 8, 16, 32, 64, 128);
+            for (var i = 0; i < Used(rows); i += 8)
+            {
+                var at = (Vector128.Load(lane + i) & Vector128.Equals(Vector128.Create((ushort)(rows >> i)) & bits, bits)).AsUInt64();
+                Four(at.GetElement(0), table, size, to + i * size);
+                Four(at.GetElement(1), table, size, to + (i + 4) * size);
+            }
+            return;
+        }
+#endif
+        for (; rows != 0; rows &= rows - 1)
+        {
+            var i = Tz(rows);
+            CopyValue(to + (nint)i * stride, table + (nint)lane[i] * size, size);
+        }
+    }
+}
+
+#if NET
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+public static unsafe class KindSimd
+{
+    [MethodImpl(Inline)]
+    public static Vector256<T> Mask<T>(ulong rows, int from)
+    {
+        var bits = Vector256.Create(1, 2, 4, 8, 16, 32, 64, 128);
+        return Vector256.Equals(Vector256.Create((int)(rows >> from)) & bits, bits).As<int, T>();
+    }
+
+    [MethodImpl(Inline)]
+    public static Vector256<T> Load<T>(void* rows, int at, int stride) where T : unmanaged
+    {
+        var p = (float*)rows;
+        if (stride == 4) return Vector256.Load((T*)p);
+        if (stride == 8 && Avx2.IsSupported)
+        {
+            Vector256<float> low = Vector256.Load(p), high = Vector256.Load(p + 8);
+            return Avx2.Permute4x64((at == 0 ? Avx.Shuffle(low, high, 0x88) : Avx.Shuffle(low, high, 0xDD)).AsUInt64(), 0xD8).As<ulong, T>();
+        }
+        p += at / 4;
+        var s = stride / 4;
+        return Vector256.Create(p[0], p[s], p[2 * s], p[3 * s], p[4 * s], p[5 * s], p[6 * s], p[7 * s]).As<float, T>();
+    }
+
+    [MethodImpl(Inline)]
+    public static void Store<T>(void* rows, int at, int stride, Vector256<T> value) where T : unmanaged
+    {
+        var p = (float*)rows;
+        if (stride == 4)
+        {
+            value.Store((T*)p);
+            return;
+        }
+        if (stride == 8 && Avx2.IsSupported)
+        {
+            var x = Avx2.Permute4x64(value.AsUInt64(), 0xD8).AsSingle();
+            Vector256<float> low = Vector256.Load(p), high = Vector256.Load(p + 8);
+            (at == 0 ? Avx.Blend(low, Avx.UnpackLow(x, x), 0x55) : Avx.Blend(low, Avx.UnpackLow(x, x), 0xAA)).Store(p);
+            (at == 0 ? Avx.Blend(high, Avx.UnpackHigh(x, x), 0x55) : Avx.Blend(high, Avx.UnpackHigh(x, x), 0xAA)).Store(p + 8);
+            return;
+        }
+        for (var i = 0; i < 8; i++) p[i * (stride / 4) + at / 4] = value.As<T, float>()[i];
+    }
+}
+#endif

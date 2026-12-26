@@ -1,0 +1,14 @@
+namespace PlainGame
+{
+    public static class Timelines
+    {
+        public const ushort Jump = 1;
+        public const ushort PotionHop = 2;
+        public const ushort Run = 3;
+        public const ushort SpeedBoost = 4;
+        public const ushort Stomp = 5;
+        public const ushort Whistle = 6;
+        public const string LibraryDigest = "5380755178870b9d207719be8495b7a6f6397bb3550df40aa37581a336db7444";
+        public const uint TickRate = 60;
+    }
+}

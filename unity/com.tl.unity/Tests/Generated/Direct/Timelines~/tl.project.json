@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "tickRate": 60,
+  "channels": [
+    "locomotion"
+  ],
+  "timelines": [
+    "stroll.json"
+  ]
+}

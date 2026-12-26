@@ -1,0 +1,591 @@
+using System;
+using System.Collections.Generic;
+using Tl.Unity;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Entities;
+
+namespace KindPure
+{
+    [BurstCompile]
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(TimelineSimulationGroup))]
+    [UpdateAfter(typeof(TimelineKindTickSystem))]
+    public partial struct PureMovementSystem : ISystem
+    {
+        TimelineJobs.Movement _jobs;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<TimelineLibrary>();
+            state.RequireForUpdate<TimelineStep>();
+            _jobs = TimelineJobs.Movement.Create(ref state);
+            _jobs.DenseEnabled = false;
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var library = SystemAPI.GetSingleton<TimelineLibrary>();
+            var step = SystemAPI.GetSingleton<TimelineStep>();
+            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
+        }
+    }
+
+    [BurstCompile]
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(TimelineSimulationGroup))]
+    [UpdateAfter(typeof(TimelineKindTickSystem))]
+    public partial struct PureFusedSystem : ISystem
+    {
+        public TimelineJobs.Fused Jobs;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<TimelineLibrary>();
+            state.RequireForUpdate<TimelineStep>();
+            Jobs.Create(ref state);
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var library = SystemAPI.GetSingleton<TimelineLibrary>();
+            var step = SystemAPI.GetSingleton<TimelineStep>();
+            state.Dependency = Jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
+        }
+    }
+
+    [BurstCompile]
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(TimelineSimulationGroup))]
+    [UpdateAfter(typeof(TimelineKindTickSystem))]
+    public unsafe partial struct PureSpanWalkMovementSystem : ISystem
+    {
+        EntityQuery _query;
+        BufferTypeHandle<Playback> _playback;
+        BufferTypeHandle<PlaybackCrossing> _crossings;
+        BufferTypeHandle<KindEntryProvenance> _provenance;
+        ComponentTypeHandle<TimelineClock> _clock;
+        ComponentTypeHandle<TimelinePlaying> _playing;
+        ComponentTypeHandle<TimelineParamRow> _paramRow;
+        ComponentTypeHandle<Movement_MotionData> _motion;
+        ComponentTypeHandle<Movement_WalkStatData> _walkStat;
+        ComponentTypeHandle<Movement_JumpPowerData> _jumpPower;
+        ComponentTypeHandle<Movement_StaminaData> _stamina;
+        BufferTypeHandle<LocomotionEntry> _locomotionEntry;
+        ComponentTypeHandle<LocomotionActive> _locomotionActive;
+        ComponentTypeHandle<LocomotionEnabled> _locomotionEnabled;
+        BufferTypeHandle<LiftEntry> _liftEntry;
+        ComponentTypeHandle<LiftActive> _liftActive;
+        ComponentTypeHandle<LiftEnabled> _liftEnabled;
+        BufferTypeHandle<StatChangeEntry> _statChangeEntry;
+        ComponentTypeHandle<StatChangeActive> _statChangeActive;
+        ComponentTypeHandle<StatChangeEnabled> _statChangeEnabled;
+        global::Tl.KindValues* _noTables;
+        int _noTableCount;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<TimelineLibrary>();
+            state.RequireForUpdate<TimelineStep>();
+            _query = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithAny<LocomotionEntry, LiftEntry, StatChangeEntry>().Build(ref state);
+            _playback = state.GetBufferTypeHandle<Playback>(true);
+            _crossings = state.GetBufferTypeHandle<PlaybackCrossing>(true);
+            _provenance = state.GetBufferTypeHandle<KindEntryProvenance>(false);
+            _clock = state.GetComponentTypeHandle<TimelineClock>(true);
+            _playing = state.GetComponentTypeHandle<TimelinePlaying>(true);
+            _paramRow = state.GetComponentTypeHandle<TimelineParamRow>(true);
+            _motion = state.GetComponentTypeHandle<Movement_MotionData>(false);
+            _walkStat = state.GetComponentTypeHandle<Movement_WalkStatData>(true);
+            _jumpPower = state.GetComponentTypeHandle<Movement_JumpPowerData>(true);
+            _stamina = state.GetComponentTypeHandle<Movement_StaminaData>(false);
+            _locomotionEntry = state.GetBufferTypeHandle<LocomotionEntry>(false);
+            _locomotionActive = state.GetComponentTypeHandle<LocomotionActive>(false);
+            _locomotionEnabled = state.GetComponentTypeHandle<LocomotionEnabled>(true);
+            _liftEntry = state.GetBufferTypeHandle<LiftEntry>(false);
+            _liftActive = state.GetComponentTypeHandle<LiftActive>(false);
+            _liftEnabled = state.GetComponentTypeHandle<LiftEnabled>(true);
+            _statChangeEntry = state.GetBufferTypeHandle<StatChangeEntry>(false);
+            _statChangeActive = state.GetComponentTypeHandle<StatChangeActive>(false);
+            _statChangeEnabled = state.GetComponentTypeHandle<StatChangeEnabled>(true);
+        }
+
+        public void OnDestroy(ref SystemState state)
+        {
+            state.CompleteDependency();
+            if (_noTables != null) UnsafeUtility.Free(_noTables, Allocator.Persistent);
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var library = SystemAPI.GetSingleton<TimelineLibrary>();
+            var step = SystemAPI.GetSingleton<TimelineStep>();
+            if (_noTables == null || library.Kinds.KindCount > _noTableCount)
+            {
+                state.CompleteDependency();
+                if (_noTables != null) UnsafeUtility.Free(_noTables, Allocator.Persistent);
+                _noTableCount = library.Kinds.KindCount;
+                var bytes = System.Math.Max(1, _noTableCount) * sizeof(global::Tl.KindValues);
+                _noTables = (global::Tl.KindValues*)UnsafeUtility.Malloc(bytes, 16, Allocator.Persistent);
+                UnsafeUtility.MemClear(_noTables, bytes);
+            }
+            _playback.Update(ref state);
+            _crossings.Update(ref state);
+            _provenance.Update(ref state);
+            _clock.Update(ref state);
+            _playing.Update(ref state);
+            _paramRow.Update(ref state);
+            _motion.Update(ref state);
+            _walkStat.Update(ref state);
+            _jumpPower.Update(ref state);
+            _stamina.Update(ref state);
+            _locomotionEntry.Update(ref state);
+            _locomotionActive.Update(ref state);
+            _locomotionEnabled.Update(ref state);
+            _liftEntry.Update(ref state);
+            _liftActive.Update(ref state);
+            _liftEnabled.Update(ref state);
+            _statChangeEntry.Update(ref state);
+            _statChangeActive.Update(ref state);
+            _statChangeEnabled.Update(ref state);
+            var indexWithoutTables = library.Kinds;
+            indexWithoutTables.Values = _noTables;
+            var job = new MovementChunkJob
+            {
+                View = library.View,
+                Index = indexWithoutTables,
+                Forward = step.Forward,
+                PlaybackHandle = _playback,
+                CrossingHandle = _crossings,
+                ProvenanceHandle = _provenance,
+                ClockHandle = _clock,
+                PlayingHandle = _playing,
+                ParamRowHandle = _paramRow,
+                MotionHandle = _motion,
+                WalkStatHandle = _walkStat,
+                JumpPowerHandle = _jumpPower,
+                StaminaHandle = _stamina,
+                LocomotionEntryHandle = _locomotionEntry,
+                LocomotionActiveHandle = _locomotionActive,
+                LocomotionEnabledHandle = _locomotionEnabled,
+                LiftEntryHandle = _liftEntry,
+                LiftActiveHandle = _liftActive,
+                LiftEnabledHandle = _liftEnabled,
+                StatChangeEntryHandle = _statChangeEntry,
+                StatChangeActiveHandle = _statChangeActive,
+                StatChangeEnabledHandle = _statChangeEnabled,
+            };
+            state.Dependency = job.ScheduleParallel(_query, state.Dependency);
+        }
+    }
+
+    [BurstCompile]
+    [DisableAutoCreation]
+    [UpdateInGroup(typeof(TimelineSimulationGroup))]
+    [UpdateAfter(typeof(TimelineKindTickSystem))]
+    public partial struct PureVitalsSystem : ISystem
+    {
+        TimelineJobs.Vitals _jobs;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<TimelineLibrary>();
+            state.RequireForUpdate<TimelineStep>();
+            _jobs = TimelineJobs.Vitals.Create(ref state);
+            _jobs.DenseEnabled = false;
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var library = SystemAPI.GetSingleton<TimelineLibrary>();
+            var step = SystemAPI.GetSingleton<TimelineStep>();
+            state.Dependency = _jobs.Schedule(ref state, library.View, library.Kinds, step.Forward, state.Dependency);
+        }
+    }
+
+    [BurstCompile]
+    public struct PureResumeEveryRowJob : IJobChunk
+    {
+        public BufferTypeHandle<TimelineRequest> RequestHandle;
+        public int Every;
+        public int Step;
+
+        public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in global::Unity.Burst.Intrinsics.v128 chunkEnabledMask)
+        {
+            var requests = chunk.GetBufferAccessor(ref RequestHandle);
+            for (var row = 0; row < chunk.Count; row++)
+                if ((unfilteredChunkIndex + row + Step) % Every == 0)
+                    requests[row].Add(TimelineRequest.Resume(0, 1));
+        }
+    }
+
+    [BurstCompile]
+    [DisableAutoCreation]
+    public partial struct PureRequestSystem : ISystem
+    {
+        public int Every;
+        int _step;
+        EntityQuery _rows;
+        BufferTypeHandle<TimelineRequest> _requests;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            _rows = new EntityQueryBuilder(Allocator.Temp).WithAllRW<TimelineRequest>().WithOptions(EntityQueryOptions.IgnoreComponentEnabledState).Build(ref state);
+            _requests = state.GetBufferTypeHandle<TimelineRequest>(false);
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            if (Every <= 0) return;
+            _requests.Update(ref state);
+            state.Dependency = new PureResumeEveryRowJob { RequestHandle = _requests, Every = Every, Step = _step++ }.ScheduleParallel(_rows, state.Dependency);
+        }
+    }
+
+    public enum PureRows
+    {
+        Eager,
+        Glide,
+        Lazy,
+    }
+
+    public sealed unsafe class PureWorld : IDisposable
+    {
+        public readonly World World;
+        public readonly EntityManager Entities;
+        public SystemHandle TickHandle { get; private set; }
+        public readonly SystemHandle MovementHandle;
+        public readonly SystemHandle VitalsHandle;
+        public readonly SystemHandle RequestHandle;
+        public readonly Entity[] Rows;
+        readonly TlLibrary _library;
+        readonly TlLibrary _second;
+        readonly EntityQuery _step;
+        readonly EntityQuery _published;
+        bool _forward = true;
+
+        public PureWorld(int count, byte[] library) : this(count, library, null, false, PureRows.Eager, true)
+        {
+        }
+
+        public PureWorld(int count, byte[] library, bool dense) : this(count, library, null, false, PureRows.Eager, dense)
+        {
+        }
+
+        public PureWorld(int count, byte[] library, byte[] second, bool spanWalk, PureRows rows) : this(count, library, second, spanWalk, rows, false)
+        {
+        }
+
+        public PureWorld(int count, byte[] library, byte[] second, bool spanWalk, PureRows rows, bool dense, World world = null, TlLibrary published = null)
+        {
+            World = world ?? new World("TlKindsPure");
+            Entities = World.EntityManager;
+            Entities.CreateEntity(typeof(TlKeepHandovers));
+            _library = published ?? TlLibrary.FromBytes(library);
+            if (published == null) _library.Publish(Entities);
+            if (second != null)
+                _second = TlLibrary.FromBytes(second);
+            if (spanWalk)
+            {
+                WithoutPulseTables(_library);
+                if (_second != null) WithoutPulseTables(_second);
+            }
+            _step = Entities.CreateEntityQuery(typeof(TimelineStep));
+            _published = Entities.CreateEntityQuery(typeof(TimelineLibrary));
+            if (Environment.GetEnvironmentVariable("TL_KINDS_ALWAYS_ON_WORKERS") == "1") AlwaysOnWorkers();
+            TickHandle = World.CreateSystem<TimelineKindTickSystem>();
+            if (spanWalk)
+            {
+                MovementHandle = World.CreateSystem<PureSpanWalkMovementSystem>();
+                VitalsHandle = World.CreateSystem<PureVitalsSystem>();
+            }
+            else
+            {
+                MovementHandle = World.CreateSystem<PureFusedSystem>();
+                World.Unmanaged.GetUnsafeSystemRef<PureFusedSystem>(MovementHandle).Jobs.DenseEnabled = dense;
+            }
+            RequestHandle = World.CreateSystem<PureRequestSystem>();
+            Rows = new Entity[count];
+            for (var i = 0; i < count; i++)
+                Rows[i] = Spawn(rows);
+        }
+
+        public Entity Spawn(PureRows rows)
+        {
+            var types = new List<ComponentType>
+            {
+                typeof(Playback),
+                typeof(TimelineRequest),
+                typeof(TimelinePlaying),
+                typeof(Movement_MotionData),
+                typeof(Movement_WalkStatData),
+                typeof(Movement_JumpPowerData),
+                typeof(Movement_StaminaData),
+                typeof(Vitals_HealthData),
+            };
+            types.AddRange(LocomotionKind.Types);
+            types.AddRange(LiftKind.Types);
+            types.AddRange(StatChangeKind.Types);
+            types.AddRange(DamageKind.Types);
+            if (rows != PureRows.Eager)
+                types.Add(typeof(TimelineHorizon));
+            if (rows == PureRows.Lazy)
+            {
+                types.Add(typeof(TimelineClock));
+                types.Add(typeof(PlaybackDue));
+            }
+            var entity = Entities.CreateEntity(types.ToArray());
+            Entities.SetComponentEnabled<TimelinePlaying>(entity, false);
+            LocomotionKind.Init(Entities, entity);
+            LiftKind.Init(Entities, entity);
+            StatChangeKind.Init(Entities, entity);
+            DamageKind.Init(Entities, entity);
+            Entities.SetComponentData(entity, new Movement_WalkStatData { Value = new WalkStat { Value = 1f } });
+            Entities.SetComponentData(entity, new Movement_JumpPowerData { Value = new JumpPower { Value = 1f } });
+            Entities.SetComponentData(entity, new Vitals_HealthData { Value = new Health { Value = 1_000_000 } });
+            return entity;
+        }
+
+        KindWork* Work => _published.GetSingleton<TimelineLibrary>().Kinds.Work;
+
+        public bool StepsOnThisThread => Work->Here;
+
+        public void AlwaysOnWorkers() => Work->AlwaysOnWorkers = true;
+
+#if ENABLE_UNITY_COLLECTIONS_CHECKS && !TL_STANDIN
+        public int MostSafetyRecords()
+        {
+            var field = typeof(DynamicComponentTypeHandle).GetField("m_Safety0", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            using var types = Entities.GetComponentTypes(Rows[0]);
+            var most = 0;
+            foreach (var type in types)
+                if (!type.IsZeroSized)
+                    most = Math.Max(most, AtomicSafetyHandle.GetReaderArray((AtomicSafetyHandle)field.GetValue(Entities.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(type.TypeIndex))), 0, IntPtr.Zero));
+            return most;
+        }
+
+        public void LetWorkersFinish()
+        {
+            global::Unity.Jobs.JobHandle.ScheduleBatchedJobs();
+            foreach (var system in new[] { RequestHandle, TickHandle, MovementHandle })
+                while (!World.Unmanaged.ResolveSystemStateRef(system).Dependency.IsCompleted) System.Threading.Thread.Yield();
+        }
+#endif
+
+        public void WaitFor(global::Unity.Jobs.JobHandle job) => Entities.GetComponentData<TimelineKindTick>(TickHandle).AddPulseWriter(job);
+
+        public void Start(int row, ushort timeline, ushort at)
+        {
+            Entities.GetBuffer<TimelineRequest>(Rows[row]).Add(TimelineRequest.Start(0, timeline, at));
+        }
+
+        public void Request(int row, global::Tl.RequestOp op, ushort timeline, ushort at)
+        {
+            Entities.GetBuffer<TimelineRequest>(Rows[row]).Add(new TimelineRequest { Slot = 0, Timeline = timeline, At = at, Op = op });
+        }
+
+        public void Damage(int row, int amount)
+        {
+            var sender = Entities.GetComponentData<TimelineKindTick>(TickHandle).BeginPulses(1);
+            var writer = sender.Writer;
+            writer.Begin(0);
+            new KindPulses<int>(writer, DamageKind.Id).To(Rows[row], amount);
+            writer.End();
+        }
+
+        public void Stat(int row, int delta)
+        {
+            var sender = Entities.GetComponentData<TimelineKindTick>(TickHandle).BeginPulses(1);
+            var writer = sender.Writer;
+            writer.Begin(0);
+            new KindPulses<int>(writer, StatChangeKind.Id).To(Rows[row], delta);
+            writer.End();
+        }
+
+        public void HotSwapLibrary(bool second)
+        {
+            var next = second ? _second : _library;
+            next.Publish(Entities, _published.GetSingletonEntity());
+        }
+
+        public void DisposeFirstLibrary() => _library.Dispose();
+
+        public void RequestEvery(int every)
+        {
+            World.Unmanaged.GetUnsafeSystemRef<PureRequestSystem>(RequestHandle).Every = every;
+        }
+
+        public int RequestHeapBytes(int sample)
+        {
+            Entities.CompleteAllTrackedJobs();
+            var inline = TypeManager.GetTypeInfo(TypeManager.GetTypeIndex<TimelineRequest>()).BufferCapacity;
+            var bytes = 0L;
+            var take = Math.Min(sample, Rows.Length);
+            for (var i = 0; i < take; i++)
+            {
+                var capacity = Entities.GetBuffer<TimelineRequest>(Rows[(long)i * Rows.Length / take], true).Capacity;
+                if (capacity > inline) bytes += (long)capacity * UnsafeUtility.SizeOf<TimelineRequest>();
+            }
+            return (int)(bytes / Math.Max(1, take));
+        }
+
+        bool Fused => VitalsHandle == default;
+
+        void Kinds(bool vitals)
+        {
+            if (Fused)
+            {
+                World.Unmanaged.GetUnsafeSystemRef<PureFusedSystem>(MovementHandle).Jobs.Skip = vitals ? 0ul : 2ul;
+                MovementHandle.Update(World.Unmanaged);
+                return;
+            }
+            MovementHandle.Update(World.Unmanaged);
+            if (vitals) VitalsHandle.Update(World.Unmanaged);
+        }
+
+        public void Step()
+        {
+            RequestHandle.Update(World.Unmanaged);
+            TickHandle.Update(World.Unmanaged);
+            Kinds(true);
+        }
+
+        public void Step(bool forward)
+        {
+            Step(forward, true);
+        }
+
+        public void Step(bool forward, bool vitals, bool runKinds = true)
+        {
+            if (forward != _forward)
+            {
+                _step.SetSingleton(new TimelineStep { Forward = forward });
+                _forward = forward;
+            }
+            TickHandle.Update(World.Unmanaged);
+            if (runKinds) Kinds(vitals);
+        }
+
+        public void RecreateTickSystem()
+        {
+            Entities.CompleteAllTrackedJobs();
+            World.DestroySystem(TickHandle);
+            TickHandle = World.CreateSystem<TimelineKindTickSystem>();
+        }
+
+        public int DenseRowsWiderThan(int slots)
+        {
+            Entities.CompleteAllTrackedJobs();
+            var wide = 0;
+            foreach (var row in Rows)
+                if (IsDense(row) && Entities.GetBuffer<Playback>(row, true).Length > slots)
+                    wide++;
+            return wide;
+        }
+
+        public int SpilledRows()
+        {
+            Entities.CompleteAllTrackedJobs();
+            var spilled = 0;
+            foreach (var row in Rows)
+                if (Entities.GetBuffer<Playback>(row, true).Length > 4)
+                    spilled++;
+            return spilled;
+        }
+
+        public void StepEachSystemCompleted(double[] ticksPerSystem)
+        {
+            var start = System.Diagnostics.Stopwatch.GetTimestamp();
+            TickHandle.Update(World.Unmanaged);
+            Entities.CompleteAllTrackedJobs();
+            var afterTick = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (Fused) Kinds(true);
+            else MovementHandle.Update(World.Unmanaged);
+            Entities.CompleteAllTrackedJobs();
+            var afterMovement = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (!Fused) VitalsHandle.Update(World.Unmanaged);
+            Entities.CompleteAllTrackedJobs();
+            var afterVitals = System.Diagnostics.Stopwatch.GetTimestamp();
+            ticksPerSystem[0] = afterTick - start;
+            ticksPerSystem[1] = afterMovement - afterTick;
+            ticksPerSystem[2] = afterVitals - afterMovement;
+        }
+
+        static void WithoutPulseTables(TlLibrary library)
+        {
+            var index = library.Component.Kinds;
+            for (var k = 0; k < index.KindCount; k++)
+                index.SkipPulseTable(k);
+        }
+
+        public bool PulsesPrecombined(string kind)
+        {
+            Entities.CompleteAllTrackedJobs();
+            var index = _published.GetSingleton<TimelineLibrary>().Kinds;
+            var id = index.KindOf(KindIndex.IdOf(kind));
+            return id >= 0 && index.PulseValuesTable[id].Data != null;
+        }
+
+        public bool Precombined(string kind)
+        {
+            Entities.CompleteAllTrackedJobs();
+            var index = _published.GetSingleton<TimelineLibrary>().Kinds;
+            var id = index.KindOf(KindIndex.IdOf(kind));
+            return id >= 0 && index.Values[id].Data != null;
+        }
+
+        public ulong Hash()
+        {
+            Entities.CompleteAllTrackedJobs();
+            var h = global::Tl.TlStateHash.Begin();
+            var real = stackalloc global::Tl.Playback[KindSlots.MaxSlots];
+            foreach (var row in Rows)
+            {
+                var motion = Entities.GetComponentData<Movement_MotionData>(row).Value;
+                h.Float(motion.X);
+                h.Float(motion.Y);
+                h.Int(Entities.GetComponentData<Movement_StaminaData>(row).Value.Value);
+                h.Int(Entities.GetComponentData<Vitals_HealthData>(row).Value.Value);
+                TimelineSlots.Hash(ref h, Entities, row, real, TimelineTicks.Read(Entities, row, real, KindSlots.MaxSlots));
+            }
+            return h.Value;
+        }
+
+        public int DenseRows()
+        {
+            Entities.CompleteAllTrackedJobs();
+            var dense = 0;
+            foreach (var row in Rows)
+                if (IsDense(row))
+                    dense++;
+            return dense;
+        }
+
+        bool IsDense(Entity row)
+        {
+            var slots = Entities.GetBuffer<Playback>(row, true);
+            return DenseSlots.IsDense((global::Tl.Playback*)slots.GetUnsafeReadOnlyPtr(), slots.Length);
+        }
+
+        public void Dispose()
+        {
+            if (World.IsCreated)
+            {
+                Entities.CompleteAllTrackedJobs();
+                World.Dispose();
+            }
+            _library?.Dispose();
+            _second?.Dispose();
+        }
+    }
+}

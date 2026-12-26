@@ -1,0 +1,103 @@
+using System.ComponentModel;
+using static Tl.KindStore;
+
+namespace Tl;
+
+public sealed unsafe partial class KindStore
+{
+    internal const int Ears = 16, EarKeys = 32;
+    const int EarSize = 2 * EarKeys + 1;
+    ulong* _ears;
+    int _earCount;
+
+    [EditorBrowsable(Hide)]
+    public int EarRoom => _b.Pack == null ? 64 : 2 * _b.Pack->Record + 64;
+
+    [EditorBrowsable(Hide)]
+    public int Listen(ulong* keys, int count, bool forward)
+    {
+        if (count > EarKeys || !DenseEnabled) return -1;
+        var ear = Find(keys, count, Volatile.Read(ref _earCount));
+        if (ear < 0)
+            lock (_joinGate)
+            {
+                if (_earCount == Ears || Find(keys, count, _earCount) >= 0) return -1;
+                if (_ears == null) _ears = Zeroed<ulong>(Ears * EarSize);
+                var to = _ears + _earCount * EarSize;
+                to[0] = (ulong)count;
+                for (var i = 0; i < 2 * count; i++) to[i + 1] = keys[i];
+                Volatile.Write(ref _earCount, _earCount + 1);
+                _valuesEpoch++;
+                return -1;
+            }
+        return !_packs || _b.Packed == null || _b.Pack->Backward == forward || ear >= _b.Pack->Hears || _b.Pack->Ear[ear] == 0 ? -1 : ear;
+    }
+
+    int Find(ulong* keys, int count, int known)
+    {
+        for (var e = 0; e < known; e++)
+        {
+            var at = _ears + e * EarSize;
+            var same = at[0] == (ulong)count;
+            for (var i = 0; same && i < 2 * count; i++) same = at[i + 1] == keys[i];
+            if (same) return e;
+        }
+        return -1;
+    }
+
+    [EditorBrowsable(Hide)]
+    public ulong Heard(int ear, int word, ulong playing, byte* scratch, out ulong own)
+    {
+        var packed = _b.Packed[word];
+        own = 0;
+        if (packed == 0) return playing;
+        var mark = _b.Pack->Ear[ear];
+        own = packed & ~_b.Sides[word].Fixed;
+        return playing & (~own | PackKernels.Marks(_b.Totals(word, _b.Share(1ul << (ushort)mark / 64, ~ear), scratch), mark, 64));
+    }
+
+    [EditorBrowsable(Hide)]
+    public bool Hears(int ear, int entity, int slot)
+    {
+        return (_b.Pack->Spans[(nint)((ushort)_b.Pack->Ear[ear] >> 8) * _b.Pack->SpanCells + _b.Pack->PlaceOf(_b.CellOf(entity, slot))] & _b.Pack->EarBit[ear]) != 0;
+    }
+}
+
+internal unsafe partial struct KindPackBuild
+{
+    void Ear(int ear)
+    {
+        var keys = Ears + ear * (2 * EarKeys + 1);
+        var mark = Zeroed<int>(Rows);
+        ref var plan = ref Add(-1, mark, 1);
+        (plan.Side, plan.Marks) = (ear, true);
+        for (var t = 0; t < tables.TimelineCount; t++)
+        {
+            if (!_fits[t]) continue;
+            var tl = tables.Timelines + t;
+            var duration = (int)tl->Duration;
+            for (var tick = 0; tick < duration; tick++)
+            {
+                var stage = LibraryViewReader.StageAt(tl, (ushort)tick);
+                var heard = false;
+                for (var i = 0; stage != null && !heard && i < stage->StepCount; i++)
+                {
+                    var step = stage->Steps + i;
+                    if (tick < step->WindowStart || tick >= step->WindowEnd) continue;
+                    var when = 4 | (tick == step->WindowStart ? 1 : 0) | (tick == step->WindowEnd - 1 ? 2 : 0);
+                    for (var k = 0; !heard && k < (int)keys[0]; k++) heard = step->PairKey == keys[2 * k + 1] && ((int)keys[2 * k + 2] & when) != 0;
+                }
+                if (heard) for (var d = 0; d < 2; d++) mark[Row(_half, _at[t], duration, tick, d)] = 1;
+            }
+        }
+    }
+
+    void BindEars(KindPack* p)
+    {
+        p->Ear = Zeroed<uint>(Ears == null ? 1 : KindStore.Ears);
+        p->EarBit = Zeroed<ushort>(Ears == null ? 1 : KindStore.Ears);
+        p->Hears = EarCount;
+        for (var i = 0; i < _plans.Count; i++)
+            if (_plans[i].Kind < 0) (p->Ear[_plans[i].Side], p->EarBit[_plans[i].Side], p->Held) = (Sign(_plans[i]), (ushort)(1 << _plans[i].At), p->Held | 1ul << _plans[i].Ref / 64);
+    }
+}
