@@ -25,12 +25,6 @@ dotnet run --project tools/Tl.Bake -c Release -- run tests/Tl.Packs.Tests/Editor
 
 At the checkpoints after 30 and 60 steps the bag contains 0 Wood. After 90 and 120 it contains 7 Wood. All four keep the two Stone. The .NET host supplies the same pack or game assembly for the types and systems named by the export. The baker rebuilds the kind tables from it. The host supplies external parameters and game logic.
 
-### Optional screen bindings
-
-With both UI packages installed, include the Tl UI Timelines directors and their panels in **Export Scene JSON**. Open each referenced Screen Timelines SubScene for editing first. `export.ui.json` accompanies that scene when it contains UI authoring. It has `schema: 1` and a `screens` array keyed by unique director name. Each screen’s `slots` uses timeline names, with the main Timeline at 0 and Also Plays in order. Empty slots stay null. `targets` maps numeric target IDs to element names by array position. Preserve blank entries.
-
-Each screen’s `panels` holds the panel name, layout and data source names, target selectors, indexed classes, templates and texts, commands, signals and list bindings. Command and signal actions resolve explicit timeline references to slots. Invalid timeline assignments fail before publication. External asset names are logical keys. The host supplies matching layouts, textures, rows, templates, input actions and event handlers. The callback counts identify authored hooks. Unity event listeners, scene objects, UXML contents and live game state remain in the authoring project. The .NET scene runner consumes the project and scene directly. A UI host can separately map the screen tables to its own controls.
-
 ## Timeline (`<name>.json`)
 
 ```json

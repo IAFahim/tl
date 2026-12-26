@@ -78,21 +78,6 @@ jobs:
           echo "TL_PROBE_CACHE=${XDG_CACHE_HOME:-$HOME/.cache}" >> "$GITHUB_ENV"
           echo "testing on Unity $version"
       - run: bash eng/unity/test-com-tl-unity.sh
-      - name: Optional UI Toolkit adapter and UI tests
-        if: ${{ !cancelled() }}
-        env:
-          TL_UNITY_UI: 1
-          TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-ui-${{ env.TL_PROBE_VERSION }}
-          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-ui
-        run: bash eng/unity/test-com-tl-unity.sh
-      - name: UI views with Stats and Inventory
-        if: ${{ !cancelled() }}
-        env:
-          TL_UNITY_UI: 1
-          TL_UNITY_PACKS: ui
-          TL_UNITY_PROBE: ${{ env.TL_PROBE_CACHE }}/tl-unity-probe-ui-packs-${{ env.TL_PROBE_VERSION }}
-          TL_UNITY_REPORTS: ${{ github.workspace }}/artifacts/com-tl-unity-ui-packs
-        run: bash eng/unity/test-com-tl-unity.sh PlayMode
       - name: Pack adapters and pack tests with every pack installed
         if: ${{ !cancelled() }}
         env:
@@ -106,6 +91,4 @@ jobs:
           name: unity-reports
           path: |
             artifacts/com-tl-unity
-            artifacts/com-tl-unity-ui
-            artifacts/com-tl-unity-ui-packs
             artifacts/com-tl-unity-packs

@@ -72,8 +72,6 @@ For other packages that preview more than the Transform (IAFahim/tl.unity#49):
   `TlPreview.PreviewEnded` when that preview stops. The Motion pack shows its tint this way.
 - `TlPreview.ScenePreview` lets a package simulate several objects together instead of the one the director is on.
 
-`com.tl.unity.ui` records its UI columns this way once per edit, then shows the playhead tick.
-
 ## Plain .NET and other hosts
 
 `Tl > Export Library` writes the selected timelines (and the ones they name) as one `game.tlib`, the format the plain host loads. See
