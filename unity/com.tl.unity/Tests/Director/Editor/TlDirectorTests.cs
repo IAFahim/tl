@@ -128,27 +128,55 @@ namespace DirectorExample
         {
             using var scene = new LiftScene();
             const int runs = 40;
+            const int ticks = 75;
+            var samples = new (int Tick, float Height, int Rings)[runs * ticks];
             var timer = new System.Diagnostics.Stopwatch();
             for (var i = 0; i < 3; i++)
-                Sweep();
+                Sweep(0);
             var checksum = 0f;
             var before = GC.GetAllocatedBytesForCurrentThread();
             timer.Start();
             for (var i = 0; i < runs; i++)
-                checksum += Sweep();
+                checksum += Sweep(i * ticks);
             timer.Stop();
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(2670f * runs, checksum);
+
+            var expected = new (float Height, int Rings)[ticks];
+            for (var tick = 0; tick < ticks; tick++)
+            {
+                var height = tick < 30 ? 0f : tick < 45 ? 10f : tick < 60 ? 10f + 90f * ((tick - 45) / 14f) : 100f;
+                expected[tick] = (height, tick < 45 ? 0 : tick < 60 ? 3 : 10);
+            }
+            var expectedChecksum = 0f;
+            for (var run = 0; run < runs; run++)
+            {
+                var subtotal = 0f;
+                for (var step = 0; step < ticks; step++)
+                {
+                    var tick = backwards ? ticks - 1 - step : step;
+                    var reference = expected[tick];
+                    var actual = samples[run * ticks + step];
+                    Assert.AreEqual(tick, actual.Tick);
+                    Assert.AreEqual(reference.Height, actual.Height);
+                    Assert.AreEqual(reference.Rings, actual.Rings);
+                    subtotal += reference.Height + reference.Rings;
+                }
+                expectedChecksum += subtotal;
+            }
+            Assert.AreEqual(expectedChecksum, checksum);
             TestContext.WriteLine($"One director, one track, two clips, two markers, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
             Assert.AreEqual(0, allocated);
 
-            float Sweep()
+            float Sweep(int offset)
             {
                 var total = 0f;
-                for (var step = 0; step < 75; step++)
+                for (var step = 0; step < ticks; step++)
                 {
-                    scene.At(backwards ? 74 - step : step);
-                    total += scene.Root.transform.localPosition.y + scene.Bell.Rings;
+                    scene.At(backwards ? ticks - 1 - step : step);
+                    var height = scene.Root.transform.localPosition.y;
+                    var rings = scene.Bell.Rings;
+                    samples[offset + step] = (scene.Host.Tick, height, rings);
+                    total += height + rings;
                 }
                 return total;
             }
