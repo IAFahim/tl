@@ -12,7 +12,6 @@ namespace Tl.Unity.Visibility
     [InternalBufferCapacity(1)]
     internal struct TlVisibilityLink : IBufferElementData
     {
-        public Entity Owner;
         public Entity Actor;
         public int Slot;
         public int Mask;
@@ -91,8 +90,7 @@ namespace Tl.Unity.Visibility
                 {
                     var link = links[i];
                     var actor = link.Actor;
-                    if (!Sets.HasBuffer(link.Owner) || DisabledActors.HasComponent(link.Owner) ||
-                        !Actors.HasComponent(actor) || DisabledActors.HasComponent(actor) ||
+                    if (!Actors.HasComponent(actor) || DisabledActors.HasComponent(actor) ||
                         !Sets.TryGetBuffer(actor, out var set) || link.Slot >= set.Length ||
                         !Slots.TryGetBuffer(actor, out var slots)) continue;
                     var id = set[link.Slot].Id;

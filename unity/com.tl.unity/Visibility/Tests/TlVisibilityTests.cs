@@ -34,7 +34,6 @@ namespace Tl.Unity.Visibility.Tests
             {
                 var links = manager.GetBuffer<TlVisibilityLink>(mesh);
                 Assert.AreEqual(1, links.Length);
-                Assert.AreEqual(owner, links[0].Owner);
                 Assert.AreEqual(actor, links[0].Actor);
                 Assert.AreEqual(1, links[0].Slot);
                 Assert.AreEqual(2, links[0].Mask);
@@ -44,6 +43,44 @@ namespace Tl.Unity.Visibility.Tests
             bake.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(primary));
             Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(split));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void VisibleStillHidesAnActorThatRestartsWithoutItsDirector(bool destroy)
+        {
+            using var world = new World("Visible restart");
+            var manager = world.EntityManager;
+            var render = world.CreateSystem<TlVisibilitySystem>();
+            var director = manager.CreateEntity(typeof(TlTimelineSet));
+            var actor = manager.CreateEntity(typeof(VisibleSurfaces));
+            manager.AddBuffer<TlTimelineSet>(actor).Add(new TlTimelineSet { Id = 7 });
+            manager.AddBuffer<Playback>(actor).Add(new Playback { Timeline = 7 });
+            var mesh = manager.CreateEntity(typeof(MaterialMeshInfo));
+            manager.AddBuffer<TlVisibilitySource>(director).Add(new TlVisibilitySource { Actor = actor, Mesh = mesh });
+            world.CreateSystem<TlVisibilityBakingSystem>().Update(world.Unmanaged);
+            Assert.IsFalse(Shown());
+            if (destroy) manager.DestroyEntity(director);
+            else manager.AddComponent<Disabled>(director);
+            Play(global::Tl.PlaybackFlags.Stopping);
+            Assert.IsTrue(Shown());
+            Play(default);
+            Assert.IsFalse(Shown());
+            manager.SetComponentData(actor, new VisibleSurfaces { Mask = VisibleSurfaces.Root });
+            Assert.IsTrue(Shown());
+
+            void Play(global::Tl.PlaybackFlags flags)
+            {
+                var slots = manager.GetBuffer<Playback>(actor);
+                slots[0] = new Playback { Timeline = 7, Flags = flags };
+            }
+
+            bool Shown()
+            {
+                render.Update(world.Unmanaged);
+                manager.CompleteAllTrackedJobs();
+                return manager.IsComponentEnabled<MaterialMeshInfo>(mesh);
+            }
         }
 #endif
 
@@ -109,7 +146,7 @@ namespace Tl.Unity.Visibility.Tests
             Entity Mesh(int mask)
             {
                 var entity = manager.CreateEntity(typeof(MaterialMeshInfo));
-                manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Owner = actor, Actor = actor, Mask = mask });
+                manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Actor = actor, Mask = mask });
                 return entity;
             }
 
