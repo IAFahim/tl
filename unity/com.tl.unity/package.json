@@ -17,8 +17,13 @@
   },
   "samples": [
     {
+      "displayName": "Lift Cube",
+      "description": "GameObject playback with Timeline alone. Choose Tl > Samples > Lift Cube, scrub the selected cube in Timeline, then press Play. No Entities required.",
+      "path": "Samples~/LiftCube"
+    },
+    {
       "displayName": "Hello Tl",
-      "description": "Needs Entities and Entities Graphics. The smallest complete program: a clip, a track, a kind and a column that teleport a player along X on a timeline, plus the system that moves it. Menu Tl Hello > Build Scene, then Play. Start here.",
+      "description": "Needs Entities and Entities Graphics. The smallest complete program: a clip, a track, a kind and a column that teleport a player along X on a timeline, plus the system that moves it. Menu Tl Hello > Build Scene, then Play. Start here for ECS.",
       "path": "Samples~/HelloTl"
     },
     {

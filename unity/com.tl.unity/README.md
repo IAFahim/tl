@@ -14,6 +14,12 @@ https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 
 ## Lift a GameObject
 
+For GameObject playback, import **Lift Cube** from Package Manager > Tl Unity Playback > Samples. Choose **Tl > Samples > Lift Cube**, open Timeline with the cube selected, scrub to one second and press Play. [Sample guide](Samples~/LiftCube/README.md)
+
+For the ECS samples including Hello Tl, install Entities and Entities Graphics first.
+
+To build your own timeline manually, follow these steps.
+
 1. In a normal scene add **Tl > Tl Director** and **Tl > Lift** to a cube. The director adds Unity’s Playable Director. Drag **Tl Lift** into the first entry of **Bindings** on **Tl Director**.
 2. Choose **Assets > Create > Tl > Timeline**, assign the asset to the Playable Director and open the Timeline window. Wait for Unity to finish compiling the menu entries.
 3. Add **GameObject > Lift** from the Timeline track menu. Place a clip at 0.5 seconds with duration 0.5 and Height 10. Add a second at 0.75 seconds with duration 0.5 and Height 100.
