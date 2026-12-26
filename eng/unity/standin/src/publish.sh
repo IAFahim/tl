@@ -6,6 +6,7 @@ for project in Unity Driver Runner; do
   [ -f "$here/$project/$project.csproj" ] || continue
   dotnet build "$here/$project" -c Release -v q -nologo > /tmp/standin-publish.log 2>&1 || { grep -E "error" /tmp/standin-publish.log | sort -u | head -40; exit 1; }
 done
+dotnet restore "$here/../../../../unity/com.tl.unity/Tools~/Tl.Gen.Unity" -v q -nologo || exit 1
 next="$top/bin.$$"
 rm -rf "$next"
 mkdir -p "$next"
