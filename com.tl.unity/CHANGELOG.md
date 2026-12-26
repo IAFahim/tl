@@ -51,6 +51,7 @@ When you update from `0.3.0-preview.2`:
 - Scrubbing evaluates the preview once for each Timeline evaluation. Before, a director with four Tl tracks did it four times. Muting its last Tl track now ends the preview. IAFahim/tl.unity#104.
 - `TimelineKindTick.DroppedStarts` also counts a start that an object with 256 playing timelines refuses, one that would replace a channel included. IAFahim/tl.unity#105, IAFahim/tl#743.
 - Restoring a snapshot is exact when entities changed since the capture. One that got a `TimelineClock` came back ahead of its tick, and one made after the capture lost the pulse that still waited for its kinds. IAFahim/tl.unity#107.
+- Kinds of one system run in their order on every row. Before, a kind that accepts only pulses ran after all other kinds on rows that aren't packed. When a later kind read or wrote the same component, such a row could end in another state than a packed row and than in .NET. IAFahim/tl.unity#136.
 
 ### Changed
 - A hit for a kind that is switched off is dropped when it arrives. Before, some landed after the kind was switched on again. IAFahim/tl#708.

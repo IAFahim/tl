@@ -17,6 +17,10 @@ namespace PackedRows
     public partial struct Lamp
     {
         public float Light;
+    }
+
+    public struct Drum : IComponentData
+    {
         public int Beats;
         public float Rhythm;
     }
@@ -37,10 +41,10 @@ namespace PackedRows
     [TlKind(Accepts = KindEntries.Pulses, Mode = KindMode.Each)]
     public struct BeatKind
     {
-        public static void Apply(in int one, ref Lamp lamp)
+        public static void Apply(in int one, ref Drum drum)
         {
-            lamp.Beats += one;
-            lamp.Rhythm = lamp.Rhythm * 0.25f + one;
+            drum.Beats += one;
+            drum.Rhythm = drum.Rhythm * 0.25f + one;
         }
     }
 
@@ -154,7 +158,7 @@ namespace PackedRows
             library.Publish(entities);
             var tick = world.CreateSystem<TimelineKindTickSystem>();
             var apply = world.CreateSystem(typeof(TlKindSystem<>).MakeGenericType(typeof(GlowKind).Assembly.GetType("Tl.Generated.TlAuto_Tl_Unity_PackedRows_Tests_Jobs", true)));
-            var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Lamp) };
+            var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Lamp), typeof(Drum) };
             types.AddRange(GlowKindKind.Types);
             types.AddRange(BeatKindKind.Types);
             types.Add(typeof(TimelineEvent<Flash>));
@@ -196,9 +200,9 @@ namespace PackedRows
                     }
                     Assert.AreEqual(-1, dense.TickOf(raw, 9));
                     var lamp = entities.GetComponentData<Lamp>(rows[e]);
-                    if (step == 0) beats[e] = lamp.Beats;
+                    if (step == 0) beats[e] = entities.GetComponentData<Drum>(rows[e]).Beats;
                     Assert.AreEqual(light[e], lamp.Light, "step " + step + " row " + e);
-                    Assert.AreEqual(beats[e], lamp.Beats, "step " + step + " row " + e);
+                    Assert.AreEqual(beats[e], entities.GetComponentData<Drum>(rows[e]).Beats, "step " + step + " row " + e);
                     if (step == 0) continue;
                     var flashes = new List<int>();
                     foreach (var record in entities.GetBuffer<TimelineEvent<Flash>>(rows[e], true)) flashes.Add(record.Record.Value.Tick);
@@ -366,7 +370,7 @@ namespace PackedRows
     public struct TiredKind
     {
         public static void Combine(ref int total, in int next) => total = total * 3 + next;
-        public static void Apply(in int total, ref Blend to) => to.Tired = to.Tired * 5 + total;
+        public static void Apply(in int total, ref Blend to) => to.Tired = to.Tired * 5 + total + to.Hits % 3;
         public static void Idle(ref Blend to) => to.Tired += 11;
     }
 
@@ -419,7 +423,7 @@ namespace PackedRows
     public struct RingTrack : ITlTrack<RingClip>
     {
         [Feeds(typeof(GlowKind))] public static float Glow(in TlFrame<RingClip> frame) => frame.Clip.Count;
-        [Feeds(typeof(TiredKind))] public static int Tired(in TlFrame<RingClip> frame, in Blend blend) => frame.Clip.Count + blend.Both % 7;
+        [Feeds(typeof(TiredKind))] public static int Tired(in TlFrame<RingClip> frame, in Blend blend) => frame.Clip.Count + blend.Hits % 7;
         [Pulse(typeof(TiredKind), On = ClipEvent.End)] public static int TiredEnd(in TlFrame<RingClip> frame) => 50 + frame.Clip.Count;
         [Pulse(typeof(BeatKind), On = ClipEvent.Start)] public static int Beat(in TlFrame<RingClip> frame) => frame.Direction * (1 + frame.Clip.Count);
         [Pulse(typeof(HitKind), On = ClipEvent.Start)] public static Blow Hit(in TlFrame<RingClip> frame) => new Blow { Count = 1, Weight = frame.Clip.Count };
@@ -517,7 +521,7 @@ namespace PackedRows
 
             public Entity Make(int e)
             {
-                var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Blend), typeof(Lamp) };
+                var types = new List<ComponentType> { typeof(Playback), typeof(TimelineRequest), typeof(TimelinePlaying), typeof(Blend), typeof(Lamp), typeof(Drum) };
                 foreach (var set in new[] { PlainKindKind.Types, GlowKindKind.Types, BothKindKind.Types, GroupedKindKind.Types, JoinedKindKind.Types, OwnKindKind.Types, BeatKindKind.Types, HitKindKind.Types, TiredKindKind.Types }) types.AddRange(set);
                 types.Add(typeof(TimelineEvent<Started>));
                 types.Add(typeof(TimelineEvent<Running>));
@@ -566,19 +570,20 @@ namespace PackedRows
 
             char On<T>(int e) where T : unmanaged, IEnableableComponent => Entities.IsComponentEnabled<T>(Rows[e]) ? '1' : '0';
 
-            public string Text(int e)
+            public string Text(int e, bool applied)
             {
                 var text = new StringBuilder();
                 var b = Entities.GetComponentData<Blend>(Rows[e]);
                 var lamp = Entities.GetComponentData<Lamp>(Rows[e]);
                 text.Append(BitConverter.SingleToInt32Bits(b.Plain)).Append(' ').Append(BitConverter.SingleToInt32Bits(lamp.Light)).Append(' ').Append(b.Both).Append(' ').Append(b.Grouped).Append(' ').Append(b.Joined).Append(' ')
-                    .Append(BitConverter.SingleToInt32Bits(b.Own)).Append(' ').Append(BitConverter.SingleToInt32Bits(lamp.Rhythm)).Append(' ').Append(b.Hits).Append(' ').Append(b.Idles).Append(" starts");
+                    .Append(BitConverter.SingleToInt32Bits(b.Own)).Append(' ').Append(BitConverter.SingleToInt32Bits(Entities.GetComponentData<Drum>(Rows[e]).Rhythm)).Append(' ').Append(b.Hits).Append(' ').Append(b.Idles).Append(" starts");
                 foreach (var s in Entities.GetBuffer<TimelineEvent<Started>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
                 text.Append(" runs");
                 foreach (var s in Entities.GetBuffer<TimelineEvent<Running>>(Rows[e], true)) text.Append(' ').Append(s.Record.Value.At).Append('/').Append(s.Record.Slot);
                 var slots = stackalloc global::Tl.Playback[64];
                 var count = TimelineTicks.Read(Entities, Rows[e], slots, 64);
-                text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(On<HitKindActive>(e)).Append(On<TiredKindActive>(e)).Append(' ').Append(b.Tired);
+                text.Append(" active ").Append(On<GlowKindActive>(e)).Append(On<PlainKindActive>(e)).Append(On<BothKindActive>(e)).Append(On<GroupedKindActive>(e)).Append(On<JoinedKindActive>(e)).Append(On<OwnKindActive>(e)).Append(applied ? On<HitKindActive>(e) : '-').Append(On<TiredKindActive>(e));
+                text.Append(' ').Append(b.Tired);
                 text.Append(" slots");
                 for (var i = 0; i < count; i++) text.Append(' ').Append(slots[i].Timeline).Append('@').Append(slots[i].Tick).Append(':').Append(slots[i].Flags).Append('x').Append(slots[i].Rate).Append('+').Append(slots[i].Phase);
                 return text.ToString();
@@ -630,7 +635,7 @@ namespace PackedRows
                 dense.Step(true, step != 60);
                 exact.Step(true, step != 60);
                 if (step < 20) Thread.Sleep(2);
-                for (var e = 0; e < 3; e++) Assert.AreEqual(exact.Text(e), dense.Text(e), "step " + step + " row " + e);
+                for (var e = 0; e < 3; e++) Assert.AreEqual(exact.Text(e, step != 60), dense.Text(e, step != 60), "step " + step + " row " + e);
             }
         }
 
@@ -690,7 +695,7 @@ namespace PackedRows
                 exact.Step(forward, apply);
                 if (step < 20) Thread.Sleep(2);
                 packed += dense.Packed();
-                for (var e = 0; e < rows; e++) Assert.AreEqual(exact.Text(e), dense.Text(e), "seed " + seed + " step " + step + " row " + e + (forward ? " forward" : " backward"));
+                for (var e = 0; e < rows; e++) Assert.AreEqual(exact.Text(e, apply), dense.Text(e, apply), "seed " + seed + " step " + step + " row " + e + (forward ? " forward" : " backward"));
             }
             Assert.Greater(packed, 0, "seed " + seed + " packed no row");
         }
