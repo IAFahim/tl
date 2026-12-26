@@ -1104,6 +1104,7 @@ Things to know:
 | .NET: wrong timeline plays | ids follow name order and a timeline was added | keep ids in one place |
 | Two playbacks of the same timeline after a world rewind | rewind can step back into the previous timeline in a **Next** chain | Stop all, then replay |
 | Authoring component ignored | class name differs from its file name, or it is in an Editor assembly | one class per file, runtime assembly (chapter 9.2) |
+| Everything plays too slowly or too fast, and the Console warns about the fixed step | your game changed `FixedStepSimulationSystemGroup.Timestep`; Tl plays one tick per step and bakes 60 ticks per second | set it back to `1f / 60f` |
 | Edits do not show up | the bake is stale | Reimport the SubScene (chapter 9.7) |
 | Tests fail only on the first cold run | Burst has not compiled yet | run the tests again and judge the second run |
 

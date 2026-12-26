@@ -47,7 +47,7 @@ namespace Tl.Unity.Editor
             var rate = timeline.editorSettings.frameRate;
             if (System.Math.Abs(rate - ticksPerSecond) < 1e-6)
                 return null;
-            return "This timeline snaps to " + rate.ToString("0.##", CultureInfo.InvariantCulture) + " frames per second, but the game runs " + ticksPerSecond + " ticks per second. Clips are rounded to ticks when they bake.";
+            return "This timeline snaps to " + rate.ToString("0.##", CultureInfo.InvariantCulture) + " frames per second, but Tl bakes " + ticksPerSecond + " ticks per second. Clips are rounded to ticks when they bake.";
         }
 
         public static List<string> DirectorMessages(PlayableDirector director, TlAlsoPlays alsoPlays)
