@@ -125,14 +125,11 @@ namespace Tl.Unity.Visibility.Tests
             Step();
             Assert.IsTrue(Enabled(root));
             Assert.IsFalse(Enabled(child));
-            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 7, Flags = global::Tl.PlaybackFlags.Stopping };
-            Step();
+            StepWithPlayback(new Playback { Timeline = 7, Flags = global::Tl.PlaybackFlags.Stopping });
             Assert.IsTrue(Enabled(child));
-            manager.GetBuffer<Playback>(actor)[0] = default;
-            Step();
+            StepWithPlayback(default);
             Assert.IsTrue(Enabled(child));
-            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 7 };
-            Step();
+            StepWithPlayback(new Playback { Timeline = 7 });
             Assert.IsFalse(Enabled(child));
             Assert.AreEqual(order, manager.EntityOrderVersion);
             manager.AddComponent<Disabled>(actor);
@@ -152,6 +149,13 @@ namespace Tl.Unity.Visibility.Tests
                 var entity = manager.CreateEntity(typeof(MaterialMeshInfo));
                 manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Actor = actor, Mask = mask });
                 return entity;
+            }
+
+            void StepWithPlayback(Playback playback)
+            {
+                var slots = manager.GetBuffer<Playback>(actor);
+                slots[0] = playback;
+                Step();
             }
 
             void Step()
