@@ -1,0 +1,391 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
+using UnityEditor;
+using Tl.Generated;
+using Tl.Unity;
+using Object = UnityEngine.Object;
+
+namespace DirectorExample
+{
+    public class TlDirectorTests
+    {
+        [Test]
+        public void InspectorEditRepairsMissingBindingAndRestoresReplacedTarget()
+        {
+            using var scene = new LiftScene();
+            scene.At(52);
+            var replacement = scene.Root.AddComponent<TlBellCounter>();
+            var serialized = new SerializedObject(scene.Host);
+            var receiver = serialized.FindProperty("bindings").GetArrayElementAtIndex(1);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("TlBinding<Bell>.*Entities"));
+            Assign(null);
+            Assert.That(scene.Host.BindingError, Does.Contain("Bell"));
+            Assign(scene.Bell);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assign(replacement);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.AreEqual(3, replacement.Rings);
+            scene.At(60);
+            Assert.AreEqual(10, replacement.Rings);
+
+            void Assign(TlBinding target)
+            {
+                receiver.objectReferenceValue = target;
+                Assert.IsTrue(serialized.ApplyModifiedProperties());
+                scene.At(52);
+            }
+        }
+
+        [Test]
+        public void MarkersWithoutAMixerExplainHowToActivatePlayback()
+        {
+            using var scene = new LiftScene();
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            try
+            {
+                timeline.CreateMarkerTrack();
+                timeline.markerTrack.CreateMarker<TlMarker>(0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 1 };
+                scene.Host.Stop();
+                scene.Player.playableAsset = timeline;
+                Assert.That(scene.Host.BindingError, Does.Contain("unmuted Tl Track"));
+                var track = timeline.CreateTrack<TlTrack>(null, "Muted");
+                track.Template = new Tl_Unity_Lift_TlData();
+                var clip = track.CreateClip<TlClip>();
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData();
+                track.muted = true;
+                Assert.That(scene.Host.BindingError, Does.Contain("unmuted Tl Track"));
+                track.muted = false;
+                Assert.IsNull(scene.Host.BindingError);
+                Object.DestroyImmediate(clip.asset);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate((Object)timeline.markerTrack.GetMarker(0));
+                Object.DestroyImmediate(timeline.markerTrack);
+            }
+            finally
+            {
+                Object.DestroyImmediate(timeline);
+            }
+        }
+
+        [TestCase(TlEnd.Loop, 0)]
+        [TestCase(TlEnd.Hold, 0)]
+        [TestCase(TlEnd.Next, 0)]
+        [TestCase(TlEnd.Stop, 2)]
+        public void SettingsThatNeedTheEntityHostExplainTheDirectorClock(TlEnd end, int channel)
+        {
+            using var scene = new LiftScene();
+            var settings = scene.Timeline.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            settings.End = end;
+            settings.Channel = channel;
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("End=.*Channel=.*wrap mode"));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.That(scene.Host.BindingError, Does.Contain($"End={end}, Channel={channel}"));
+            Assert.AreEqual(-1, scene.Host.Tick);
+        }
+
+        [Test]
+        public void ParameterChainCannotSilentlySampleTheLiteral()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var clip = (TlClip)track.GetClips().First().asset;
+            ((Tl_Unity_Lift_TlData)clip.Data).Height_Param = "Altitude";
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Altitude.*Entities"));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.That(scene.Host.BindingError, Does.Contain("Altitude"));
+        }
+
+        [Test]
+        public void FixedLengthWrapStopsBeforeTheCutEvenWhenAClipContinues()
+        {
+            using var scene = new LiftScene();
+            scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+            scene.Timeline.fixedDuration = 1;
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(59 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(61 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 17 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.At(57);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            graph.Evaluate(1f / 60f);
+            Assert.AreEqual(58, scene.Host.Tick);
+            var before = scene.Bell.Delivered;
+            graph.Evaluate(4f / 60f);
+            Assert.AreEqual(11, scene.Bell.Delivered - before);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.That(scene.Host.Tick, Is.InRange(0, 3));
+        }
+
+        [Test]
+        public void LoopDeliversTheLastMarkerBeforeResetting()
+        {
+            using var scene = new LiftScene();
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(74 / 60.0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 11 };
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.At(72);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            graph.Evaluate(1f / 60f);
+            Assert.AreEqual(73, scene.Host.Tick);
+            var before = scene.Bell.Delivered;
+            graph.Evaluate(4f / 60f);
+            Assert.AreEqual(11, scene.Bell.Delivered - before);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.That(scene.Host.Tick, Is.InRange(0, 3));
+        }
+
+        [Test]
+        public void LongTrackReplaysEveryBoundaryAndMarkerWithoutWarmAllocations()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Long");
+            track.Template = new Tl_Unity_Lift_TlData();
+            for (var i = 0; i < 300; i++)
+            {
+                var clip = track.CreateClip<TlClip>();
+                clip.start = i;
+                clip.duration = 1;
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = i };
+                track.CreateMarker<TlMarker>(i).Data = new DirectorExample_Bell_TlMarkerData { Rings = 1 };
+            }
+            scene.Player.RebuildGraph();
+            scene.At(17999);
+            Assert.AreEqual(299, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(310, scene.Bell.Rings);
+            scene.At(0);
+            Assert.AreEqual(1, scene.Bell.Rings);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            scene.At(17998);
+            scene.At(17999);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(17999, scene.Host.Tick);
+            Assert.AreEqual(299, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(310, scene.Bell.Rings);
+            Assert.AreEqual(0, allocated);
+        }
+
+        [Test]
+        public void NativeScrubMatchesTheEcsFadeFixtureAtEveryBoundaryAndAfterRewind()
+        {
+            using var scene = new LiftScene();
+            foreach (var tick in new[] { 0, 29, 30, 44, 45, 46, 52, 58, 59, 60, 74, 45, 29, 74 })
+            {
+                scene.At(tick);
+                var expected = tick < 30 ? 0f : tick < 45 ? 10f : tick < 60 ? 10f + 90f * ((tick - 45) / 14f) : 100f;
+                Assert.AreEqual(tick, scene.Host.Tick);
+                Assert.AreEqual(expected, scene.Root.transform.localPosition.y);
+                Assert.AreEqual(tick < 45 ? 0 : tick < 60 ? 3 : 10, scene.Bell.Rings);
+            }
+        }
+
+        [Test]
+        public void RebindingAndDestroyingTheOldTargetLeavesOneReceiver()
+        {
+            using var scene = new LiftScene();
+            scene.At(52);
+            var replacement = scene.Root.AddComponent<TlBellCounter>();
+            scene.Host.Bind(scene.Lift, replacement);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.AreEqual(3, replacement.Rings);
+            Object.DestroyImmediate(scene.Bell);
+            scene.At(60);
+            scene.At(60);
+            Assert.AreEqual(10, replacement.Rings);
+            Object.DestroyImmediate(replacement);
+            scene.At(62);
+            Assert.AreEqual(62, scene.Host.Tick);
+        }
+
+        [Test]
+        public void MissingBindingNamesTheTypeAndHostAndCanBeRepaired()
+        {
+            using var scene = new LiftScene();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("TlBinding<Bell>.*Entities"));
+            scene.Host.Bind(scene.Lift);
+            Assert.That(scene.Host.BindingError, Does.Contain("Bell"));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            scene.At(60);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(10, scene.Bell.Rings);
+        }
+
+        [Test]
+        public void RootClockAndNativeStopRestoreTheCapturedPose()
+        {
+            using var scene = new LiftScene();
+            scene.Root.transform.localPosition = Vector3.one;
+            var graph = scene.Player.playableGraph;
+            var root = graph.GetRootPlayable(0);
+            root.SetTime(52 / 60.0);
+            graph.Evaluate(0);
+            Assert.AreEqual(52, scene.Host.Tick);
+            Assert.AreEqual(56, scene.Root.transform.localPosition.y);
+            root.SetTime(45 / 60.0);
+            graph.Evaluate(0);
+            graph.Evaluate(0);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assert.AreEqual(11, scene.Root.transform.localPosition.y);
+            scene.Player.Stop();
+            Assert.AreEqual(-1, scene.Host.Tick);
+            Assert.AreEqual(Vector3.one, scene.Root.transform.localPosition);
+            Assert.AreEqual(0, scene.Bell.Rings);
+        }
+
+        [Test]
+        public void TwoObjectsShareAnAssetAndSwitchIndependentlyWithFreshClipFields()
+        {
+            using var first = new LiftScene();
+            using var second = new LiftScene();
+            foreach (var track in second.Timeline.GetOutputTracks())
+            {
+                foreach (var clip in track.GetClips())
+                    ((Tl_Unity_Lift_TlData)((TlClip)clip.asset).Data).Height = 12;
+            }
+            second.Player.playableAsset = first.Timeline;
+            second.Player.RebuildGraph();
+            first.At(74);
+            second.At(52);
+            Assert.AreEqual(55, second.Root.transform.localPosition.y);
+            Assert.AreEqual(3, second.Bell.Rings);
+            second.Player.playableAsset = second.Timeline;
+            second.Player.RebuildGraph();
+            second.At(30);
+            Assert.AreEqual(12, second.Root.transform.localPosition.y);
+            Assert.AreEqual(0, second.Bell.Rings);
+            second.Host.Stop();
+            Assert.AreEqual(100, first.Root.transform.localPosition.y);
+            Assert.AreEqual(10, first.Bell.Rings);
+        }
+
+        [Test]
+        public void StoppingWithADisabledReceiverClearsItsPreviousPass()
+        {
+            using var scene = new LiftScene();
+            scene.At(52);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            scene.Bell.enabled = false;
+            scene.Host.Stop();
+            Assert.AreEqual(0, scene.Bell.Rings);
+            scene.Bell.enabled = true;
+            scene.At(60);
+            Assert.AreEqual(10, scene.Bell.Rings);
+        }
+
+        [Test]
+        public void ADisabledBindingMissesMarkersAndAStoppedGraphReplaysFromZero()
+        {
+            using var scene = new LiftScene();
+            scene.Bell.enabled = false;
+            scene.At(52);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            scene.Bell.enabled = true;
+            scene.At(60);
+            Assert.AreEqual(7, scene.Bell.Rings);
+            scene.Host.Stop();
+            scene.At(60);
+            Assert.AreEqual(10, scene.Bell.Rings);
+            scene.Player.RebuildGraph();
+            scene.At(60);
+            Assert.AreEqual(10, scene.Bell.Rings);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WarmForwardAndBackwardDirectorSweeps(bool backwards)
+        {
+            using var scene = new LiftScene();
+            const int runs = 40;
+            const int ticks = 75;
+            var samples = new (int Tick, float Height, int Rings)[runs * ticks];
+            var timer = new System.Diagnostics.Stopwatch();
+            for (var i = 0; i < 3; i++)
+                Sweep(0);
+            var checksum = 0f;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            timer.Start();
+            for (var i = 0; i < runs; i++)
+                checksum += Sweep(i * ticks);
+            timer.Stop();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            var expected = new (float Height, int Rings)[ticks];
+            for (var tick = 0; tick < ticks; tick++)
+            {
+                var height = tick < 30 ? 0f : tick < 45 ? 10f : tick < 60 ? 10f + 90f * ((tick - 45) / 14f) : 100f;
+                expected[tick] = (height, tick < 45 ? 0 : tick < 60 ? 3 : 10);
+            }
+            var expectedChecksum = 0f;
+            for (var run = 0; run < runs; run++)
+            {
+                var subtotal = 0f;
+                for (var step = 0; step < ticks; step++)
+                {
+                    var tick = backwards ? ticks - 1 - step : step;
+                    var reference = expected[tick];
+                    var actual = samples[run * ticks + step];
+                    Assert.AreEqual(tick, actual.Tick);
+                    Assert.AreEqual(reference.Height, actual.Height);
+                    Assert.AreEqual(reference.Rings, actual.Rings);
+                    subtotal += reference.Height + reference.Rings;
+                }
+                expectedChecksum += subtotal;
+            }
+            Assert.AreEqual(expectedChecksum, checksum);
+            TestContext.WriteLine($"One director, one track, two clips, two markers, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0, allocated);
+
+            float Sweep(int offset)
+            {
+                var total = 0f;
+                for (var step = 0; step < ticks; step++)
+                {
+                    scene.At(backwards ? ticks - 1 - step : step);
+                    var height = scene.Root.transform.localPosition.y;
+                    var rings = scene.Bell.Rings;
+                    samples[offset + step] = (scene.Host.Tick, height, rings);
+                    total += height + rings;
+                }
+                return total;
+            }
+        }
+
+        [Test]
+        public void WarmDirector()
+        {
+            using var scene = new LiftScene();
+            const int runs = 200;
+            var timer = new System.Diagnostics.Stopwatch();
+            for (var i = 0; i < 20; i++)
+                Run(scene);
+            var checksum = 0f;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            timer.Start();
+            for (var i = 0; i < runs; i++)
+                checksum += Run(scene);
+            timer.Stop();
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(165f * runs, checksum);
+            TestContext.WriteLine($"One director, one track, two clips, two markers, {runs} runs: {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0, allocated);
+        }
+
+        static float Run(LiftScene scene)
+        {
+            scene.At(0);
+            scene.At(52);
+            var middle = scene.Root.transform.localPosition.y;
+            scene.At(74);
+            return middle + scene.Root.transform.localPosition.y + scene.Bell.Rings;
+        }
+    }
+}

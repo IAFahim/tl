@@ -51,11 +51,11 @@ With Tl the programmer writes **one small file once** (chapter 1). After that th
 https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 ```
 
-> **Use the newest Unity 7 editor.** Unity 7 is a beta, so the Unity Hub does not offer it in its normal list; install it with the
-> Unity CLI (`unity install 7`), then check **Help > About Unity** says `7000.0.0b2` or newer.
-> Entities 7 and Entities Graphics 7 are built into that editor. Unity 6 (6000.x, what the Hub recommends) has no such packages
-> (the registry stops at Entities Graphics 1.x), and installing Tl there fails with
-> `com.unity.entities.graphics: Dependency was not resolved`. If you see that line, you are on the wrong editor.
+[Play a Timeline on a GameObject](com.tl.unity/README.md#lift-a-gameobject) with **Tl Director** and the included **Lift** binding. This route uses a Playable Director in a normal scene.
+
+For GameObject playback, import **Lift Cube** from Package Manager > Tl Unity Playback > Samples. Choose **Tl > Samples > Lift Cube**, open Timeline with the cube selected, scrub to one second and press Play. [Sample guide](com.tl.unity/Samples~/LiftCube/README.md)
+
+For the Crowd demo, use Universal RP (URP) for the dancer color component. For the ECS course and samples below, install **Entities** (`com.unity.entities` 6.7.0) and **Entities Graphics** (`com.unity.entities.graphics` 7.0.0) in the project. Keep both in the manifest when upgrading a project that previously inherited them from Tl. Entities activates the existing SubScene host automatically.
 
 Then Package Manager > **Tl Unity Playback** > **Samples** > **Hello Tl** > **Import**. Menu **Tl Hello > Build Scene**, then press **Play**.
 

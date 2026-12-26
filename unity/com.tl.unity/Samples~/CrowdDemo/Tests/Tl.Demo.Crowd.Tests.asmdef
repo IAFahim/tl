@@ -15,7 +15,27 @@
     "nunit.framework.dll"
   ],
   "defineConstraints": [
-    "UNITY_INCLUDE_TESTS"
+    "UNITY_INCLUDE_TESTS",
+    "TL_ENTITIES",
+    "TL_GRAPHICS",
+    "TL_URP"
   ],
-  "autoReferenced": false
+  "autoReferenced": false,
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    },
+    {
+      "name": "com.unity.entities.graphics",
+      "expression": "",
+      "define": "TL_GRAPHICS"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "",
+      "define": "TL_URP"
+    }
+  ]
 }

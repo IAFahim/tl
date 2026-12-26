@@ -8,6 +8,9 @@
     "Unity.Burst",
     "Unity.Collections",
     "Unity.Entities",
+    "Tl.Unity.Tracks",
+    "Tl.Pack.Force.Preview",
+    "Unity.Timeline",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],
@@ -29,6 +32,11 @@
       "name": "com.tl.unity",
       "expression": "",
       "define": "TL_PACK_UNITY"
+    },
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
     }
   ],
   "noEngineReferences": false

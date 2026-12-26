@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -266,6 +267,7 @@ namespace Tl.Unity.Editor
         static bool CanPreview(PlayableDirector director)
         {
             if (director == null || !director.isActiveAndEnabled || !(director.playableAsset is TimelineAsset timeline)) return false;
+            if (director.GetComponent<TlDirector>() != null) return false;
             foreach (var track in timeline.GetOutputTracks())
                 if (track is TlTrack && track.hasClips && !track.mutedInHierarchy) return true;
             return false;
@@ -520,3 +522,4 @@ namespace Tl.Unity.Editor
         }
     }
 }
+#endif

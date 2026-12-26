@@ -1,5 +1,7 @@
 # Inventory demo (D): a bag over time, through the Inventory pack
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 A backpack plays a 10 s **Loot Run** timeline: items are given, one is taken, four Wood are crafted into two Planks, and two
 **Pickup markers** drop 10 Coins and a Gem. Top left: the tick and the bag. At the end (step 600) the bag holds
 `Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1`, the same as the .NET pack test.

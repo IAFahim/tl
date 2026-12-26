@@ -1,5 +1,7 @@
 # Stats demo (E): health and attack over time, through the Stats pack
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 A hero fights a 10 s duel written as a timeline: three hits of 12, poison (1 every 20 ticks for 4 s) and a heal of 20. A Haste buff
 timeline (+10 attack for 5 s) starts at 1.67 s and again at 4.17 s; the second start restarts it, the bonus never stacks. Top left:
 `Health 64 / 100   Attack 20 (haste +10)`.

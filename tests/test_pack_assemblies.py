@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,6 +15,8 @@ HOST_ASSEMBLIES = {
     "Tl.Core",
     "Tl.Unity",
     "Tl.Unity.Bake",
+    "Tl.Unity.Tracks",
+    "Unity.Timeline",
     "Tl.Unity.Editor",
     "Unity.Burst",
     "Unity.Collections",
@@ -37,7 +42,7 @@ def label(path):
 
 
 def is_test(path):
-    return path.parent.name == "Tests"
+    return "Tests" in path.relative_to(PACKS).parts
 
 
 def needs_host(data):
@@ -76,13 +81,13 @@ class PackAssemblyTests(unittest.TestCase):
         for pack in pack_folders():
             names = {label(path): data["name"] for path, data in assemblies(pack).items()}
             name = f"Tl.Pack.{pack.name}"
-            self.assertEqual(
-                {
-                    f"packs/{pack.name}/{name}.asmdef": name,
-                    f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
-                },
-                names,
-            )
+            expected = {
+                f"packs/{pack.name}/{name}.asmdef": name,
+                f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
+            }
+            if pack.name == "Force":
+                expected["packs/Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"] = "Tl.Pack.Force.Preview"
+            self.assertEqual(expected, names)
 
     def test_an_assembly_that_needs_the_host_compiles_only_with_the_host(self):
         for path, data in ASSEMBLIES.items():
@@ -110,8 +115,59 @@ class PackAssemblyTests(unittest.TestCase):
         self.assertEqual(["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"], sorted(data["name"] for data in compiled.values()))
         self.assertEqual([], unresolved(compiled, set()))
 
-    def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
+    def test_pack_generator_against_both_imported_hosts(self):
+        keys = ("TL_PLAIN_ASSEMBLIES", "TL_ENTITIES_ASSEMBLIES", "TL_ENGINE_REFS")
+        if not all(os.environ.get(key) for key in keys):
+            self.skipTest("Provide both Unity ScriptAssemblies folders and an engine/framework reference response file")
+        plain, full, references = (Path(os.environ[key]) for key in keys)
+        sdk = subprocess.check_output(["dotnet", "--version"], text=True).strip()
+        compiler = Path(os.environ["DOTNET_ROOT"]) / "sdk" / sdk / "Roslyn/bincore/csc.dll"
+        analyzer = ROOT / "unity/com.tl.unity/Runtime/Tl.Gen.Unity.dll"
+        for path, data in active({HOST_PACKAGE}).items():
+            if is_test(path) or not needs_host(data):
+                continue
+            for host in (plain, full):
+                with self.subTest(pack=data["name"], host=host), tempfile.TemporaryDirectory() as temp:
+                    output = Path(temp)
+                    command = [
+                        "dotnet", str(compiler), "-nologo", "-nostdlib", "-target:library", "-unsafe",
+                        "-langversion:latest", "-define:UNITY_7000_0_OR_NEWER,UNITY_5_3_OR_NEWER,TL_PACK_UNITY",
+                        f"-analyzer:{analyzer}", f"@{references}", f"-generatedfilesout:{output}",
+                        f"-out:{output / data['name']}.dll",
+                        *(f"-r:{host / (name + '.dll')}" for name in data["references"]
+                          if host == full or name != "Unity.Entities"),
+                        *sorted(map(str, path.parent.glob("*.cs"))),
+                    ]
+                    result = subprocess.run(command, capture_output=True, text=True, timeout=90)
+                    self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    generated = {file.name for file in output.rglob("*.cs")}
+                    self.assertIn("TlUnity.Clips.g.cs", generated)
+                    self.assertEqual(host == full, "TlUnity.KindTypes.g.cs" in generated)
+                    self.assertEqual(host == full, "TlUnity.AutoSystem.g.cs" in generated)
+                    if host == full:
+                        system = next(output.rglob("TlUnity.AutoSystem.g.cs")).read_text(encoding="utf-8")
+                        self.assertIn("Unity.Entities.RegisterGenericSystemType", system)
+
+    def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
+        expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
+        expected.add(PACKS / "Force/Tests/Tl.Pack.Force.Tests.asmdef")
+        preview = PACKS / "Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"
+        expected.add(preview)
+        self.assertEqual(expected, set(compiled))
+        self.assertNotIn("Unity.Entities", compiled[preview]["references"])
+        for path, data in compiled.items():
+            if needs_host(data) and path != preview:
+                self.assertIn("Unity.Entities", data["references"], label(path))
+                self.assertNotIn("TL_ENTITIES", data["defineConstraints"], label(path))
+        director = {
+            path: dict(data, references=[name for name in data["references"] if name != "Unity.Entities"])
+            for path, data in compiled.items()
+        }
+        self.assertEqual([], unresolved(director, HOST_ASSEMBLIES - {"Unity.Entities", "Tl.Unity.Editor"}))
+
+    def test_with_the_host_every_assembly_compiles_and_every_reference_resolves(self):
+        compiled = active({HOST_PACKAGE, "com.unity.entities"})
         self.assertEqual(set(ASSEMBLIES), set(compiled))
         self.assertEqual([], unresolved(compiled, HOST_ASSEMBLIES))
 

@@ -1,6 +1,6 @@
 # Tl for Unity (`com.tl.unity`)
 
-Timelines that run your game code: a designer places clips on a Unity Timeline, you write a few small structs and functions, and Tl plays them every tick (Burst, deterministic, with direction and speed controls). One step back undoes exactly what the last step played, tick zero included.
+Build a timeline once with typed clips and markers. Drive a GameObject with a Playable Director, or bake the same Timeline asset into a SubScene and run ECS jobs with Burst.
 
 **The full course, from first timeline to mastery, is the main README:** https://github.com/IAFahim/tl/tree/main/unity#readme
 
@@ -11,6 +11,111 @@ Newest Unity 7 editor, project from the **Universal 3D (URP)** template. Package
 ```
 https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 ```
+
+## Lift a GameObject
+
+For GameObject playback, import **Lift Cube** from Package Manager > Tl Unity Playback > Samples. Choose **Tl > Samples > Lift Cube**, open Timeline with the cube selected, scrub to one second and press Play. [Sample guide](Samples~/LiftCube/README.md)
+
+For the ECS samples including Hello Tl, install Entities and Entities Graphics first. The Crowd demo also requires Universal RP (URP).
+
+To build your own timeline manually, follow these steps.
+
+1. In a normal scene add **Tl > Tl Director** and **Tl > Lift** to a cube. The director adds Unity’s Playable Director. Drag **Tl Lift** into the first entry of **Bindings** on **Tl Director**.
+2. Choose **Assets > Create > Tl > Timeline**, assign the asset to the Playable Director and open the Timeline window. Wait for Unity to finish compiling the menu entries.
+3. Add **GameObject > Lift** from the Timeline track menu. Place a clip at 0.5 seconds with duration 0.5 and Height 10. Add a second at 0.75 seconds with duration 0.5 and Height 100.
+4. Scrub to tick 52 (52/60 seconds). The cube sits 55 units above its starting position. Scrub back before tick 30 to restore its position. Play from the Timeline window or press Play with **Play On Awake** enabled.
+
+### Bind your own data
+
+Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Authoring/Timeline/TlLift.cs) includes the clip and a complete binding.
+
+```cs
+using Tl.Unity;
+using UnityEngine;
+
+[ExecuteAlways]
+public sealed class ScaleByLift : TlBinding<Lift>
+{
+    Vector3 original;
+    bool sampled;
+
+    protected override void Apply(in Lift value, int tick, int within, int length)
+    {
+        if (!sampled)
+        {
+            original = transform.localScale;
+            sampled = true;
+        }
+        transform.localScale = original * (1 + value.Height / 100f);
+    }
+
+    public override void ResetState()
+    {
+        if (sampled)
+            transform.localScale = original;
+        sampled = false;
+    }
+
+    void OnDisable() => ResetState();
+}
+```
+
+Use **Scale By Lift** in place of **Tl Lift** to scale the cube. Assign one receiver per clip or marker type. `Bind(params TlBinding[])` replaces the Inspector list at runtime and evaluates at the current position. Each director owns its playback cursor and captured state. Give each actor its own receivers.
+
+### Playback and events
+
+`TlDirector.Play()`, `Pause()`, `Resume()`, `Seek(double seconds)` and `Stop()` use the attached Playable Director. `Play(TimelineAsset)` stops, switches assets and starts at time zero. `Tick` returns the last sampled tick or −1 after release. The graph mixer also responds to Unity Timeline scrubbing and direct evaluation. Set the Playable Director wrap mode to control the graph clock.
+
+At 60 ticks per second the host rounds start and end times to the nearest tick, includes start and excludes end. A clip lasts at least one tick. The first clip wins an overlap unless the clip implements `IBlend<T>`. The callback gets the absolute tick, offset from the earliest currently playing clip start and length through the latest currently playing clip end. For clips [30,60) and [45,75), ticks 40, 50 and 65 report 10/30, 20/45 and 20/30 respectively. Start is `within == 0`. End is `within == length - 1`. Marker data uses the same typed bindings and a length of one tick. Repeated evaluation of the same tick emits nothing. A forward jump processes each crossed tick including markers. Rewind calls `ResetState()` and reconstructs state from zero through the requested tick. Keep preview effects reversible. Stop, graph destruction and host disable release captured state. Disabled targets skip clip and marker delivery. They still receive `ResetState()` on rewind, loop and release so a later pass starts clean. Editing Bindings in the Inspector resets the previous targets and replays to the graph clock on the next evaluation. Call `Bind` for immediate replacement or to refresh a changed mirror. A reported loop completes the previous pass through its final tick before restarting.
+
+On Tl Director, Fixed Length cuts off playback before the end tick, including on a loop. A clip crossing the cut keeps its authored blend and length. Markers at or beyond the cut never fire.
+
+ECS baking and export keep the full clip and marker range. At 60 Hz, a one-second cut loops Tl Director after tick 59. A clip ending at 1.5 seconds makes the ECS loop 90 ticks long, so markers at 59 and 61 both fire. The baker warns when the durations differ. For matching playback, extend Fixed Length to cover every clip end and one tick beyond the last marker, or move the content inside the cut. For GameObject loops, keep Tl Settings at **Stop** and set Playable Director to **Loop**. For ECS loops, select **Loop** in Tl Settings.
+
+A `TlText` field delivers the key from `TlText.Of(text)`. The GameObject host has no baked string table. Map known keys in your receiver or use the ECS library for text lookup. Without Entities, the generator emits serialized clip and marker mirrors. Kind, state and `[TimelineSystem]` declarations need Entities to generate jobs and systems.
+
+Missing bindings name the required type in `BindingError` and the Console. The ordinary host reads serialized values through `TlClipData.WriteClip`. Supply the GameObject behavior in the receiver. Entity component writes, baker services, generated kind jobs, entity parameters, cross-timeline starts and ECS channels require the Entities host. Build at least one active Tl track for the mixer and split long timelines before 65,535 ticks.
+
+Use an unmuted Tl Track containing a clip even for marker-driven playback. Without a mixer, check the Playable Director Inspector or `BindingError`. Keep Tl Settings at **Stop**, clear **Next**, set channel to zero and use literal field values. Choose Loop or Hold on the Playable Director. The host reports unsupported transitions, channels, parameter chains and assigned timeline references when binding. Use Entities for generated systems and kind jobs. The plain import generates clip and marker mirrors for typed receivers.
+
+### Preview a Force pack clip
+
+Install the optional **Tl Force Pack** from the same repository with `?path=/packs/Force`. In the scene from the Lift example add a script named **ForcePreview.cs** to the cube. If you use an asmdef, include `Tl.Pack.Force` with the four references above.
+
+```csharp
+using Tl.Pack.Force;
+using Tl.Unity;
+using UnityEngine;
+
+public sealed class ForcePreview : TlBinding<ForceClip>
+{
+    Vector3 home;
+    bool captured;
+
+    protected override void Apply(in ForceClip value, int tick, int within, int length)
+    {
+        if (!captured)
+        {
+            home = transform.localPosition;
+            captured = true;
+        }
+        transform.localPosition = home + Vector3.right * value.Strength;
+    }
+
+    public override void ResetState()
+    {
+        if (captured)
+            transform.localPosition = home;
+        captured = false;
+    }
+}
+```
+
+Drag **Force Preview** into **Bindings**. Choose **Force > Force** from the track menu, add a one-second clip starting at 0.5 seconds and set **Strength** to 12. Scrub to 0.75 seconds to move the cube 12 local units right. Scrub to zero to restore it. This receiver previews the strength field. Direction and falloff are available to your own binding. The ECS pack applies its force through generated jobs.
+
+## ECS projects and upgrades
+
+Keep `com.unity.entities` (6.7.0) and `com.unity.entities.graphics` (7.0.0) in the project manifest when updating an existing ECS project that inherited them through Tl. Unity enables the ECS host automatically when Entities is installed. Graphics supplies the Motion pack and Crowd demo. For a SubScene leave Tl Director off the object. Adding it opts that object into GameObject playback and skips its ECS bake and ECS preview. The demo installers keep the two dependencies explicit.
 
 Then Package Manager > **Tl Unity Playback** > **Samples** > **Hello Tl** > **Import**, menu **Tl Hello > Build Scene**, press **Play**.
 
@@ -30,3 +135,9 @@ Use `TlPreview.Bake` to bake the common hierarchy into an isolated Editor world.
 - Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Motion, Stats, Inventory, Demo hub, and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
 
 MIT. See [LICENSE.md](LICENSE.md).
+
+### Storage and preview lifetime
+
+The director captures the generated unmanaged values once for each graph or `Bind` call. Each window owns its exact-size byte buffer. A receiver reads a value copy through `MemoryMarshal.Read<T>`, which accepts unaligned input. Blending writes a separate local result. Keep each `in` value inside its callback. Sequences belong to one director on the Unity main thread. The fixed pointer into the single library descriptor is valid only for the call to the core playback rules inside evaluation. The descriptor has no external rows, the cursor starts at id 1, and the host rejects an asset whose duration exceeds the cursor width. Graph replacement and disable invalidate the generation before resetting receivers. Callbacks that stop or replace the director cancel the old evaluation.
+
+The warmed host test measures allocations around native director evaluations separately from graph construction. `TlDirectorTests.WarmForwardAndBackwardDirectorSweeps` covers consecutive ticks and repeated backward reconstruction. A reverse seek costs the number of ticks from zero to the destination. Use one active **Tl Track** to drive clip and marker callbacks. The Director controls pause, wrap and end timing. Per-entity chains, channel arbitration, baked timeline references and **Play next** use the SubScene host.

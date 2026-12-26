@@ -1,3 +1,4 @@
+#if TL_ENTITIES || TL_STANDIN
 using System;
 using Tl.Unity;
 using Unity.Entities;
@@ -30,3 +31,4 @@ namespace Tl
         }
     }
 }
+#endif

@@ -13,5 +13,27 @@
     "Unity.Timeline"
   ],
   "allowUnsafeCode": true,
-  "autoReferenced": false
+  "autoReferenced": false,
+  "defineConstraints": [
+    "TL_ENTITIES",
+    "TL_GRAPHICS",
+    "TL_URP"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.entities",
+      "expression": "",
+      "define": "TL_ENTITIES"
+    },
+    {
+      "name": "com.unity.entities.graphics",
+      "expression": "",
+      "define": "TL_GRAPHICS"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "",
+      "define": "TL_URP"
+    }
+  ]
 }

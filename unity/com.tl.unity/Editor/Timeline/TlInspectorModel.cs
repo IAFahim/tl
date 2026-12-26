@@ -59,8 +59,10 @@ namespace Tl.Unity.Editor
                 messages.Add(NoTimeline);
                 return messages;
             }
-            if (timelines.Any(TlDirectorTimelines.HasTl) && !director.gameObject.scene.isSubScene)
+#if TL_ENTITIES
+            if (timelines.Any(TlDirectorTimelines.HasTl) && !director.gameObject.scene.isSubScene && director.GetComponent<TlDirector>() == null)
                 messages.Add(NotInSubScene);
+#endif
             if (director.playableAsset is TimelineAsset first && !TlDirectorTimelines.HasTl(first))
                 messages.Add(first.name + ": " + NoTlTracks);
             return messages;

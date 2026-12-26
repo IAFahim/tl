@@ -1,5 +1,7 @@
 # Many At Once
 
+Install Entities and Entities Graphics before importing this ECS sample.
+
 Chapter 7 of the main README as a scene: a platform that plays two timelines at once, two tracks that add, and two clips on one track that crossfade.
 
 1. Menu **Tl Many At Once > Build Scene**. It builds `Scenes/Ride.playable`, `Scenes/Shake.playable`, a Platform in a SubScene and a camera, and opens `Many At Once.unity`. It never overwrites a timeline you edited; delete one to get the original back.
