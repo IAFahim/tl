@@ -19,6 +19,13 @@ namespace Tl.Unity
                 End = end;
                 if (data == null)
                     throw new InvalidOperationException("Tl: restore the missing clip or marker data.");
+                var chains = new List<TlClipChain>();
+                data.Chains(chains);
+                if (chains.Count != 0)
+                    throw new InvalidOperationException($"Tl: parameter {chains[0].Param} on {data.ClipType.Name} requires Entities. Use a literal value for GameObject playback.");
+                foreach (var field in data.GetType().GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public))
+                    if (field.FieldType == typeof(TimelineAsset) && field.GetValue(data) is TimelineAsset timeline && timeline != null)
+                        throw new InvalidOperationException($"Tl: {data.ClipType.Name}.{field.Name} references a baked timeline. Clear the reference or use Entities.");
                 Target = Array.Find(targets, item => item != null && item.ValueType == data.ClipType);
                 if (Target == null)
                     throw new InvalidOperationException($"Tl: bind a TlBinding<{data.ClipType.Name}> on Tl Director. ECS components and bakers require the Entities host.");
@@ -116,8 +123,8 @@ namespace Tl.Unity
                 {
                     if (item is TlTimelineSettings settings)
                     {
-                        definition.Loop = (byte)(settings.End == TlEnd.Loop ? 1 : 0);
-                        definition.Hold = (byte)(settings.End == TlEnd.Hold ? 1 : 0);
+                        if (settings.Channel != 0 || settings.End != TlEnd.Stop || settings.Next != null)
+                            throw new InvalidOperationException($"Tl: End={settings.End}, Channel={settings.Channel}. Use Stop and channel 0, clear Next and set Playable Director wrap mode. Tl transitions and channels require Entities.");
                     }
                     if (item is TlMarker marker)
                     {

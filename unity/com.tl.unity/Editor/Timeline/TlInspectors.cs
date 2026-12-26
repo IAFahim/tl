@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -113,10 +114,15 @@ namespace Tl.Unity.Editor
                     EditorGUILayout.HelpBox(host.BindingError, MessageType.Error);
                 return;
             }
-            if (director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline) && GUILayout.Button("Add Tl Director for GameObject playback"))
+            if (director.playableAsset is TimelineAsset timeline && TlDirectorTimelines.HasTl(timeline))
             {
-                Undo.AddComponent<TlDirector>(director.gameObject);
-                return;
+                if (!timeline.GetOutputTracks().OfType<TlTrack>().Any(track => !track.mutedInHierarchy && track.hasClips))
+                    EditorGUILayout.HelpBox("GameObject markers need a clip on an unmuted Tl Track to drive playback.", MessageType.Warning);
+                else if (GUILayout.Button("Add Tl Director for GameObject playback"))
+                {
+                    Undo.AddComponent<TlDirector>(director.gameObject);
+                    return;
+                }
             }
 #if TL_ENTITIES
             var also = director.GetComponent<TlAlsoPlays>();

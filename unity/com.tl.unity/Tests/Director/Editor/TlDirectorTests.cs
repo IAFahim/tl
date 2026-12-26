@@ -1,9 +1,11 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
+using UnityEditor;
 using Tl.Generated;
 using Tl.Unity;
 using Object = UnityEngine.Object;
@@ -12,6 +14,93 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [Test]
+        public void InspectorEditRepairsMissingBindingAndRestoresReplacedTarget()
+        {
+            using var scene = new LiftScene();
+            scene.At(52);
+            var replacement = scene.Root.AddComponent<TlBellCounter>();
+            var serialized = new SerializedObject(scene.Host);
+            var receiver = serialized.FindProperty("bindings").GetArrayElementAtIndex(1);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("TlBinding<Bell>.*Entities"));
+            Assign(null);
+            Assert.That(scene.Host.BindingError, Does.Contain("Bell"));
+            Assign(scene.Bell);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            Assign(replacement);
+            Assert.AreEqual(0, scene.Bell.Rings);
+            Assert.AreEqual(3, replacement.Rings);
+            scene.At(60);
+            Assert.AreEqual(10, replacement.Rings);
+
+            void Assign(TlBinding target)
+            {
+                receiver.objectReferenceValue = target;
+                Assert.IsTrue(serialized.ApplyModifiedProperties());
+                scene.At(52);
+            }
+        }
+
+        [Test]
+        public void MarkersWithoutAMixerExplainHowToActivatePlayback()
+        {
+            using var scene = new LiftScene();
+            var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            try
+            {
+                timeline.CreateMarkerTrack();
+                timeline.markerTrack.CreateMarker<TlMarker>(0).Data = new DirectorExample_Bell_TlMarkerData { Rings = 1 };
+                scene.Host.Stop();
+                scene.Player.playableAsset = timeline;
+                Assert.That(scene.Host.BindingError, Does.Contain("unmuted Tl Track"));
+                var track = timeline.CreateTrack<TlTrack>(null, "Muted");
+                track.Template = new Tl_Unity_Lift_TlData();
+                var clip = track.CreateClip<TlClip>();
+                ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData();
+                track.muted = true;
+                Assert.That(scene.Host.BindingError, Does.Contain("unmuted Tl Track"));
+                track.muted = false;
+                Assert.IsNull(scene.Host.BindingError);
+                Object.DestroyImmediate(clip.asset);
+                Object.DestroyImmediate(track);
+                Object.DestroyImmediate((Object)timeline.markerTrack.GetMarker(0));
+                Object.DestroyImmediate(timeline.markerTrack);
+            }
+            finally
+            {
+                Object.DestroyImmediate(timeline);
+            }
+        }
+
+        [TestCase(TlEnd.Loop, 0)]
+        [TestCase(TlEnd.Hold, 0)]
+        [TestCase(TlEnd.Next, 0)]
+        [TestCase(TlEnd.Stop, 2)]
+        public void SettingsThatNeedTheEntityHostExplainTheDirectorClock(TlEnd end, int channel)
+        {
+            using var scene = new LiftScene();
+            var settings = scene.Timeline.markerTrack.CreateMarker<TlTimelineSettings>(0);
+            settings.End = end;
+            settings.Channel = channel;
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("End=.*Channel=.*wrap mode"));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.That(scene.Host.BindingError, Does.Contain($"End={end}, Channel={channel}"));
+            Assert.AreEqual(-1, scene.Host.Tick);
+        }
+
+        [Test]
+        public void ParameterChainCannotSilentlySampleTheLiteral()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var clip = (TlClip)track.GetClips().First().asset;
+            ((Tl_Unity_Lift_TlData)clip.Data).Height_Param = "Altitude";
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Altitude.*Entities"));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.That(scene.Host.BindingError, Does.Contain("Altitude"));
+        }
+
         [Test]
         public void LoopDeliversTheLastMarkerBeforeResetting()
         {

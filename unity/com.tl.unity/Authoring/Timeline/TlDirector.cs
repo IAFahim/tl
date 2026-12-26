@@ -16,14 +16,32 @@ namespace Tl.Unity
         ulong frame;
         TlSequence sequence;
         int generation;
+        volatile bool bindingsChanged;
+        string bindingError;
 
         public int Tick => sequence?.Tick ?? -1;
-        public string BindingError { get; private set; }
+        public string BindingError
+        {
+            get
+            {
+                if (sequence != null || bindingError != null)
+                    return bindingError;
+                if (Director.playableAsset is TimelineAsset timeline)
+                {
+                    foreach (var output in timeline.GetOutputTracks())
+                        if (output is TlTrack && !output.mutedInHierarchy && output.hasClips)
+                            return null;
+                    return "Tl: add a clip on an unmuted Tl Track to drive GameObject markers.";
+                }
+                return null;
+            }
+        }
 
         PlayableDirector Director => director != null ? director : director = GetComponent<PlayableDirector>();
 
         public void Bind(params TlBinding[] targets)
         {
+            bindingsChanged = false;
             Release();
             bindings = targets ?? Array.Empty<TlBinding>();
             Evaluate();
@@ -59,6 +77,8 @@ namespace Tl.Unity
                 Director.Evaluate();
         }
 
+        void OnValidate() => bindingsChanged = true;
+
         void OnEnable()
         {
             Director.stopped += Stopped;
@@ -81,7 +101,7 @@ namespace Tl.Unity
             sequence = null;
             root = default;
             asset = null;
-            BindingError = null;
+            bindingError = null;
             old?.Reset();
         }
 
@@ -93,6 +113,11 @@ namespace Tl.Unity
 
         internal void Process(Playable source, FrameData info)
         {
+            if (bindingsChanged)
+            {
+                bindingsChanged = false;
+                Release();
+            }
             if (!isActiveAndEnabled || source.Equals(root) && frame == info.frameId)
                 return;
             if (!source.Equals(root) || asset != Director.playableAsset)
@@ -102,7 +127,7 @@ namespace Tl.Unity
                 asset = Director.playableAsset as TimelineAsset;
             }
             frame = info.frameId;
-            if (BindingError != null || asset == null)
+            if (bindingError != null || asset == null)
                 return;
             if (sequence == null)
             {
@@ -112,8 +137,8 @@ namespace Tl.Unity
                 }
                 catch (InvalidOperationException problem)
                 {
-                    BindingError = problem.Message;
-                    Debug.LogError(BindingError, this);
+                    bindingError = problem.Message;
+                    Debug.LogError(bindingError, this);
                     return;
                 }
             }
