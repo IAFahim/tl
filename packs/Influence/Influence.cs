@@ -14,6 +14,7 @@ namespace Tl.Pack.Influence
     [TlClip("Influence/Aura")]
     public struct AuraClip
     {
+        [System.ComponentModel.DefaultValue(1)]
         public int Gain;
         public TlCurve Envelope;
     }
@@ -21,7 +22,9 @@ namespace Tl.Pack.Influence
     [TlClip("Influence/Mark")]
     public struct MarkClip
     {
+        [System.ComponentModel.DefaultValue(1)]
         public int Gain;
+        [System.ComponentModel.DefaultValue(60), System.ComponentModel.Description("Duration in ticks (60 ticks = 1 second at 60 Hz).")]
         public int Ticks;
     }
 

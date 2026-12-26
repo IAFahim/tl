@@ -33,6 +33,9 @@ namespace Tl.Pack.Motion
         public float3 Scale;
         public float Yaw;
         public byte Has;
+#if TL_PACK_UNITY
+        internal byte AbsolutePosition;
+#endif
     }
 
     [TlState]
@@ -53,6 +56,7 @@ namespace Tl.Pack.Motion
     {
         public float3 From;
         public float3 To;
+        [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
         public int Priority;
     }
@@ -61,14 +65,18 @@ namespace Tl.Pack.Motion
     public struct StepClip
     {
         public float3 By;
+        [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
     }
 
     [TlClip("Motion/Scale")]
     public struct ScaleClip
     {
+        [System.ComponentModel.DefaultValue(1f)]
         public float3 From;
+        [System.ComponentModel.DefaultValue(2f)]
         public float3 To;
+        [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
     }
 
@@ -76,7 +84,9 @@ namespace Tl.Pack.Motion
     public struct SpinClip
     {
         public float FromYaw;
+        [System.ComponentModel.DefaultValue(90f)]
         public float ToYaw;
+        [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
     }
 
@@ -85,6 +95,7 @@ namespace Tl.Pack.Motion
     {
         public Rgba From;
         public Rgba To;
+        [System.ComponentModel.DefaultValue(0f)]
         public TlCurve Ease;
     }
 
@@ -99,6 +110,9 @@ namespace Tl.Pack.Motion
         public static void Apply(in Placed total, ref Pose pose)
         {
             pose.Position = total.Value;
+#if TL_PACK_UNITY
+            pose.AbsolutePosition = 1;
+#endif
             pose.Has |= 1;
         }
     }

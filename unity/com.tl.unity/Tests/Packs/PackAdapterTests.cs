@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using Tl.Generated;
@@ -44,6 +45,68 @@ namespace TlPacks.Tests
                 Assert.IsTrue(wanted.ContainsKey(stub), stub);
             StringAssert.Contains("\"Motion/Tint\"", wanted["Tl_Pack_Motion_TintClip_TlMenu.cs"]);
             StringAssert.Contains("TlMenuMarker", wanted["Tl_Pack_Inventory_PickupMarker_TlMarkerMenu.cs"]);
+        }
+
+        T FromMenu<T>(string menu) where T : TlClipData
+        {
+            var type = UnityEditor.TypeCache.GetTypesDerivedFrom<TlMenuTrack>().Single(candidate =>
+                candidate.GetCustomAttribute<System.ComponentModel.DisplayNameAttribute>()?.DisplayName == menu);
+            var stub = (TlMenuTrack)_timeline.CreateTrack(type, null, menu);
+            var track = TlTrackSwap.Replace(stub);
+            return (T)((TlClip)track.CreateClip<TlClip>().asset).Data;
+        }
+
+        [Test]
+        public void FreshStatsClipsApplyOnePointAndPoisonRepeatsEveryThirtyTicks()
+        {
+            _timeline = TlTimelines.CreateAsset();
+            Assert.AreEqual(1, FromMenu<Tl_Pack_Stats_HitClip_TlData>("Stats/Hit").ToClip().Amount);
+            Assert.AreEqual(1, FromMenu<Tl_Pack_Stats_HealClip_TlData>("Stats/Heal").ToClip().Amount);
+            Assert.AreEqual(1, FromMenu<Tl_Pack_Stats_BuffClip_TlData>("Stats/Buff").ToClip().AttackBonus);
+            var data = FromMenu<Tl_Pack_Stats_PoisonClip_TlData>("Stats/Poison");
+            Assert.AreEqual(30, data.Every);
+            Assert.AreEqual(1, data.Amount);
+            var health = new Health { Value = 100, Max = 100 };
+            for (ushort tick = 0; tick <= 30; tick++)
+            {
+                var frame = new Tl.Frame<Tl.TlNoSettings<PoisonClip>, PoisonClip>(default, data.ToClip(), tick, 60, tick, 0, default);
+                StatsDamage.Apply(PoisonTrack.Tick(new Tl.TlFrame<PoisonClip>(frame)), ref health);
+                Assert.AreEqual(tick < 30 ? 99 : 98, health.Value);
+            }
+            data.Amount = data.Every = 0;
+            var saved = JsonUtility.ToJson(data);
+            var restored = (Tl_Pack_Stats_PoisonClip_TlData)data.CreateDefault();
+            JsonUtility.FromJsonOverwrite(saved, restored);
+            Assert.AreEqual(0, restored.ToClip().Every);
+            Assert.AreEqual(0, restored.ToClip().Amount);
+            Assert.AreEqual(30, ((Tl_Pack_Stats_PoisonClip_TlData)data.CreateDefault()).Every);
+        }
+
+        [Test]
+        public void NewInventoryActionsGiveOneItemOrTurnOneWoodIntoOnePlank()
+        {
+            _timeline = TlTimelines.CreateAsset();
+            var give = FromMenu<Tl_Pack_Inventory_GiveClip_TlData>("Inventory/Give").ToClip();
+            Assert.AreEqual(1, give.Count);
+            var craft = FromMenu<Tl_Pack_Inventory_CraftClip_TlData>("Inventory/Craft").ToClip();
+            Assert.AreEqual(Tl.Pack.Inventory.Item.Wood, craft.Input);
+            Assert.AreEqual(Tl.Pack.Inventory.Item.Plank, craft.Output);
+            Assert.AreEqual(1, craft.InputCount);
+            Assert.AreEqual(1, craft.OutputCount);
+        }
+
+        [Test]
+        public void FreshForcePushesAtTheStartAndFallsToZero()
+        {
+            _timeline = TlTimelines.CreateAsset();
+            var data = FromMenu<Tl_Pack_Force_ForceClip_TlData>("Force/Force");
+            var clip = data.ToClip();
+            var frame = new Tl.Frame<Tl.TlNoSettings<Tl.Pack.Force.ForceClip>, Tl.Pack.Force.ForceClip>(default, clip, 0, 60, 0, 0, default);
+            var push = Tl.Pack.Force.ForceTrack.Evaluate(new Tl.TlFrame<Tl.Pack.Force.ForceClip>(frame));
+            Assert.AreEqual(new Tl.Mathematics.float3(1), push);
+            Assert.AreEqual(0f, clip.Falloff.Evaluate(1f));
+            data.Strength = 0f;
+            Assert.AreEqual(0f, data.ToClip().Strength);
         }
 
         [Test]

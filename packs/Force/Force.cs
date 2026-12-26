@@ -11,7 +11,9 @@ namespace Tl.Pack.Force
     [TlClip("Force/Force")]
     public struct ForceClip
     {
+        [System.ComponentModel.DefaultValue(1f), System.ComponentModel.Description("Force vector multiplied by Strength and Falloff. Set unwanted axes to zero.")]
         public float3 Direction;
+        [System.ComponentModel.DefaultValue(1f), System.ComponentModel.Description("Force multiplier before falloff. Zero disables force.")]
         public float Strength;
         public TlCurve Falloff;
     }

@@ -81,7 +81,7 @@ namespace Tl.Gen.Unity
         {
             var clip = type.ToDisplayString(Full);
             var name = MirrorName(type, suffix);
-            var fields = new List<(string name, string kind, string type)>();
+            var fields = new List<(string name, string kind, string type, string initializer, string? tooltip)>();
             var chainable = new List<string>();
             foreach (var member in type.GetMembers().OfType<IFieldSymbol>())
             {
@@ -92,7 +92,24 @@ namespace Tl.Gen.Unity
                     : timelineId is not null && SymbolEqualityComparer.Default.Equals(member.Type, timelineId) ? "id"
                     : text is not null && SymbolEqualityComparer.Default.Equals(member.Type, text) ? "text"
                     : "";
-                fields.Add((member.Name, kind, member.Type.ToDisplayString(Full)));
+                var attributes = member.GetAttributes();
+                var tooltip = attributes.FirstOrDefault(attribute => attribute.AttributeClass?.ToDisplayString() is
+                    "UnityEngine.TooltipAttribute" or "System.ComponentModel.DescriptionAttribute");
+                var initial = attributes.FirstOrDefault(attribute =>
+                    attribute.AttributeClass?.ToDisplayString() == "System.ComponentModel.DefaultValueAttribute"
+                    && attribute.ConstructorArguments.Length == 1);
+                var value = initial?.ConstructorArguments[0] ?? default;
+                var initializer = "";
+                if (kind == "curve")
+                    initializer = value.Value is 0f ? " = global::UnityEngine.AnimationCurve.Linear(0f, 0f, 1f, 1f)" : " = global::Tl.Unity.TlCurveAuthoring.Default()";
+                else if (kind == "" && value.Value != null)
+                {
+                    if (SymbolEqualityComparer.Default.Equals(value.Type, member.Type))
+                        initializer = " = " + value.ToCSharpString();
+                    else if (value.Value is float && member.Type.ToDisplayString() == "Tl.Mathematics.float3")
+                        initializer = " = new global::Tl.Mathematics.float3(" + value.ToCSharpString() + ")";
+                }
+                fields.Add((member.Name, kind, member.Type.ToDisplayString(Full), initializer, tooltip?.ConstructorArguments.FirstOrDefault().Value as string));
                 if (kind.Length == 0 && baseClass == ClipBase && Chainable(member.Type))
                     chainable.Add(member.Name);
             }
@@ -101,14 +118,16 @@ namespace Tl.Gen.Unity
             writer.Append("public sealed class ").Append(name).Append(" : ").Append(baseClass).Append("\n{\n");
             foreach (var field in fields)
             {
+                if (field.tooltip != null)
+                    writer.Append("[global::UnityEngine.Tooltip(").Append(SymbolDisplay.FormatLiteral(field.tooltip, true)).Append(")] ");
                 if (field.kind == "curve")
-                    writer.Append("public global::UnityEngine.AnimationCurve ").Append(field.name).Append(" = global::Tl.Unity.TlCurveAuthoring.Default();\n");
+                    writer.Append("public global::UnityEngine.AnimationCurve ").Append(field.name).Append(field.initializer).Append(";\n");
                 else if (field.kind == "ref" || field.kind == "id")
                     writer.Append("public global::UnityEngine.Timeline.TimelineAsset ").Append(field.name).Append(";\n");
                 else if (field.kind == "text")
                     writer.Append("[global::UnityEngine.TextArea] public string ").Append(field.name).Append(" = \"\";\n");
                 else
-                    writer.Append("public ").Append(field.type).Append(' ').Append(field.name).Append(";\n");
+                    writer.Append("public ").Append(field.type).Append(' ').Append(field.name).Append(field.initializer).Append(";\n");
             }
             foreach (var field in chainable)
                 writer.Append("[global::UnityEngine.HideInInspector] public string ").Append(field).Append("_Param = \"\";\n");
