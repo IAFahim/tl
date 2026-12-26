@@ -797,6 +797,38 @@ Select the Timeline **asset**: the Inspector has a **Tl** section with **Channel
 
 Only **one timeline plays per channel** on an entity: starting another on the same channel replaces it. **None** (channel 0) means no channel: any number can play at once, and starting the same timeline twice gives two playbacks. Name channels in Project Settings > **Tl**; the names are what exported JSON uses.
 
+A replacement starts again at tick 0. If you restart a timeline on a channel every tick and its first hit comes later, that hit never lands while you keep restarting it.
+
+#### An effect that lasts as long as it keeps being applied
+
+For a poison cloud at 60 ticks per second, set **Channel** to **None** and **When it ends** to **Loop**. Make the whole timeline 15 ticks (0.25 s) long. Fill it with one **Stats/Poison** clip, **Amount** 1, **Every** 15. Poison hits on the first tick of each loop.
+
+Add a zeroed `CloudTimer` to each target. Call this method once per simulation tick before Tl processes requests, including ticks outside the cloud. Pass the target's timer by reference, its contact flag, the cloud's library ID and the target's request buffer. Use `Tl`, `Tl.Unity` and `Unity.Entities` in the system.
+
+```csharp
+public struct CloudTimer : IComponentData
+{
+    public int Remaining;
+}
+
+static void UpdateCloud(ref CloudTimer timer, bool touching, ushort timeline,
+    DynamicBuffer<TimelineRequest> requests)
+{
+    const uint key = 42;
+    if (touching)
+    {
+        requests.Start(timeline, 0, key);
+        timer.Remaining = 120;
+    }
+    else if (timer.Remaining > 0 && --timer.Remaining == 0)
+    {
+        requests.StopInstance(key);
+    }
+}
+```
+
+Reserve a nonzero key per independent effect on the target. Tl ignores another start with the same live key, so contact refreshes only the timer. Two seconds of contact give eight hits on ticks 0, 15, ?, 105. Two more seconds give eight more on ticks 120 through 225. The stop runs 120 ticks after the last contact. The Stats pack test `ReapplyingPoisonKeepsItsPhaseUntilExpiry` checks every hit.
+
 ### 8.4 Starting and controlling from code
 
 Get the object's `DynamicBuffer<TimelineRequest>` and use `TlRequests`:
@@ -1091,6 +1123,7 @@ Things to know:
 | Rewind keeps adding / drifts | the track's value is not signed | multiply by `frame.Direction` (chapter 10) |
 | Value starts at 0 though you wanted 100 | a `[TlState]` is added with `default` | add your own baker that sets it |
 | Unity's Wrap Mode does nothing | Tl ignores it | use **When it ends** on the Timeline asset (8.1) |
+| A repeating effect does no damage while it keeps being applied | channel restarts reset the timer before the first hit | use a keyed loop and refresh the expiry timer (8.3) |
 | Pressing Play twice gives two copies | no channel set: playbacks stack | set a **Channel**, or Stop first |
 | `TLUNITY9107` | `[TlState]` struct not `partial`, or nested in another type | make it a `partial struct` that is not inside another type |
 | `TLUNITY9111` | `[TlKind(Inline = ...)]` is below 1, which Unity ignores | use `Inline = 1` for the smallest buffer, or remove `Inline` |
