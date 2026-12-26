@@ -138,7 +138,7 @@ namespace Tl.Unity
             {
                 try
                 {
-                    sequence = new TlSequence(asset, bindings);
+                    sequence = new TlSequence(asset, bindings, Director);
                 }
                 catch (InvalidOperationException problem)
                 {

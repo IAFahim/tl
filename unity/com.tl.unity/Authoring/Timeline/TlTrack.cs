@@ -7,24 +7,45 @@ namespace Tl.Unity
 {
     [HideInMenu]
     [DisplayName("Tl Track")]
+    [TrackBindingType(typeof(GameObject))]
     [TrackClipType(typeof(TlClip))]
     public sealed class TlTrack : TrackAsset
     {
         [SerializeReference, HideInInspector] public TlClipData Template;
 
+        static readonly System.Func<PlayableDirector, UnityEngine.Object, bool> HasBinding =
+            typeof(PlayableDirector).GetMethod("HasGenericBinding", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+                ?.CreateDelegate(typeof(System.Func<PlayableDirector, UnityEngine.Object, bool>)) as System.Func<PlayableDirector, UnityEngine.Object, bool>;
+
+        public static GameObject TargetOf(PlayableDirector director, TlTrack track)
+        {
+            if (director == null || track == null) return null;
+            var value = director.GetGenericBinding(track);
+            if (ReferenceEquals(value, null))
+                return HasBinding != null && HasBinding(director, track) ? null : director.gameObject;
+            if (value == null || value is Behaviour behaviour && !behaviour.isActiveAndEnabled)
+                return null;
+            var actor = value is UnityEngine.Component component ? component.gameObject : value as GameObject;
+            return actor != null && actor.activeInHierarchy ? actor : null;
+        }
+
         public override Playable CreateTrackMixer(PlayableGraph graph, GameObject go, int inputCount)
         {
             var mixer = ScriptPlayable<TlPreviewMixer>.Create(graph, inputCount);
             if (graph.GetResolver() is PlayableDirector director && director.TryGetComponent<TlDirector>(out var host))
+            {
                 mixer.GetBehaviour().Host = host;
+                mixer.GetBehaviour().Binding = director.GetGenericBinding(this);
+            }
             return mixer;
         }
 
         public override void GatherProperties(PlayableDirector director, IPropertyCollector driver)
         {
-            if (director != null)
+            var actor = TargetOf(director, this);
+            if (actor != null)
                 foreach (var property in TlPreviewProperties.Transform)
-                    driver.AddFromName<Transform>(director.gameObject, property);
+                    driver.AddFromName<Transform>(actor, property);
             base.GatherProperties(director, driver);
         }
 

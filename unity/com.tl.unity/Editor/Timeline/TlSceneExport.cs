@@ -72,10 +72,18 @@ namespace Tl.Unity.Editor
 
         static string Export(IReadOnlyList<GameObject> objects, string directory, string dialogTitle)
         {
-            var roots = Timelines(objects).ToList();
+            var roots = objects.SelectMany(root => root.GetComponentsInChildren<PlayableDirector>(true)).Distinct().ToList();
             if (roots.Count == 0)
                 throw new InvalidOperationException("Tl: none of the objects has a Playable Director with a Timeline.");
-            var files = TlExport.PrepareJson(roots, out var names, out var channels, out var rate);
+            var selection = new HashSet<GameObject>(objects);
+            foreach (var director in roots)
+            {
+                var timelines = TlDirectorTimelines.Closure(TlDirectorTimelines.Roots(director, director.GetComponent<TlAlsoPlays>()));
+                foreach (var actor in TlTrackRoute.Actors(director, timelines))
+                    selection.Add(actor);
+            }
+            var bakeRoots = selection.Where(item => !selection.Any(other => item != other && item.transform.IsChildOf(other.transform))).ToArray();
+            var files = TlExport.PrepareDirectors(roots, out var names, out var channels, out var rate);
             var sorted = names.OrderBy(n => n, StringComparer.Ordinal).ToList();
             var manifest = LibraryBake.Manifest(sorted, channels, rate);
             var scene = new TlScene { Project = TlExport.ProjectFile };
@@ -86,10 +94,15 @@ namespace Tl.Unity.Editor
             using var world = new World("TlSceneExport");
             using var blobs = new BlobAssetStore(128);
             var settings = Activator.CreateInstance(hybrid.GetType("Unity.Entities.BakingSettings", true), flags, blobs);
-            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, objects.ToArray(), settings });
+            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, bakeRoots, settings });
             var manager = world.EntityManager;
             using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>());
             using var entities = query.ToEntityArray(Allocator.Temp);
+            var owners = new Dictionary<Entity, Entity>();
+            foreach (var owner in entities)
+                if (manager.HasBuffer<TlBoundActor>(owner))
+                    foreach (var link in manager.GetBuffer<TlBoundActor>(owner, true))
+                        owners.Add(link.Target, owner);
             foreach (var entity in entities)
             {
                 var item = new TlScene.Entity { Name = manager.GetName(entity) };
@@ -100,14 +113,15 @@ namespace Tl.Unity.Editor
                         item.States.Add((type, bytes));
                 }
                 var set = manager.GetBuffer<TlTimelineSet>(entity, true);
-                if (manager.HasComponent<TlPlayOnAwake>(entity))
+                var clock = owners.TryGetValue(entity, out var owner) ? owner : entity;
+                if (manager.HasComponent<TlPlayOnAwake>(clock))
                 {
-                    var start = manager.GetComponentData<TlPlayOnAwake>(entity);
+                    var start = manager.GetComponentData<TlPlayOnAwake>(clock);
                     if (start.Slot != -1)
                         item.Play.Add((AwakeId(item.Name, start.Slot, set, sorted), start.At));
                 }
-                if (manager.HasBuffer<TlAlsoPlayOnAwake>(entity))
-                    foreach (var alsoOnAwake in manager.GetBuffer<TlAlsoPlayOnAwake>(entity, true))
+                if (manager.HasBuffer<TlAlsoPlayOnAwake>(clock))
+                    foreach (var alsoOnAwake in manager.GetBuffer<TlAlsoPlayOnAwake>(clock, true))
                         item.Play.Add((AwakeId(item.Name, alsoOnAwake.Slot, set, sorted), (ushort)0));
                 scene.Entities.Add(item);
             }

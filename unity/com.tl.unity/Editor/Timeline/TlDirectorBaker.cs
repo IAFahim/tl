@@ -10,6 +10,63 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
+    [TemporaryBakingType]
+    internal struct TlBoundPlayer : IComponentData
+    {
+        public Entity Target;
+    }
+
+    [TemporaryBakingType]
+    internal struct TlBoundValue : IBufferElementData
+    {
+        public TypeIndex Type;
+        public bool Copy;
+    }
+
+    [WorldSystemFilter(WorldSystemFilterFlags.BakingSystem)]
+    [UpdateAfter(typeof(TimelineKindBakingSystem))]
+    public partial struct TlBoundPlayerBakingSystem : ISystem
+    {
+        public void OnUpdate(ref SystemState state)
+        {
+            var manager = state.EntityManager;
+            using var query = manager.CreateEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<TlBoundPlayer>() },
+                Options = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab
+            });
+            using var sources = query.ToEntityArray(global::Unity.Collections.Allocator.Temp);
+            foreach (var source in sources)
+            {
+                var target = manager.GetComponentData<TlBoundPlayer>(source).Target;
+                if (!manager.HasBuffer<TlTimelineSet>(source)) continue;
+                if (manager.HasBuffer<TlTimelineSet>(target))
+                    throw new InvalidOperationException("Tl: a bound actor already has a timeline player. Give the actor one director.");
+                using var values = manager.GetBuffer<TlBoundValue>(source).ToNativeArray(global::Unity.Collections.Allocator.Temp);
+                foreach (var value in values)
+                {
+                    var type = ComponentType.FromTypeIndex(value.Type);
+                    if (!manager.HasComponent(target, type))
+                        manager.AddComponent(target, type);
+                    if (type.IsEnableable)
+                        manager.SetComponentEnabled(target, type, manager.IsComponentEnabled(source, type));
+                    if (value.Copy)
+                        typeof(TlBoundPlayerBakingSystem).GetMethod(nameof(CopyValue), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                            .MakeGenericMethod(TypeManager.GetType(value.Type)).Invoke(null, new object[] { manager, source, target });
+                }
+                manager.GetBuffer<TlTimelineSet>(target).CopyFrom(manager.GetBuffer<TlTimelineSet>(source));
+                if (manager.HasComponent<TlPlayOnAwake>(source))
+                    manager.SetComponentData(target, manager.GetComponentData<TlPlayOnAwake>(source));
+                if (manager.HasBuffer<TlAlsoPlayOnAwake>(source))
+                    manager.GetBuffer<TlAlsoPlayOnAwake>(target).CopyFrom(manager.GetBuffer<TlAlsoPlayOnAwake>(source));
+                manager.RemoveComponent<TlTimelineSet>(source);
+            }
+        }
+
+        static void CopyValue<T>(EntityManager manager, Entity source, Entity target) where T : unmanaged, IComponentData
+            => manager.SetComponentData(target, manager.GetComponentData<T>(source));
+    }
+
     public sealed class TlDirectorBaker : Baker<PlayableDirector>
     {
         public override void Bake(PlayableDirector director)
@@ -19,7 +76,42 @@ namespace Tl.Unity.Editor
             var timelines = TlDirectorTimelines.Collect(this, director, alsoPlays);
             if (timelines.Count == 0)
                 return;
-            var entity = GetEntity(TransformUsageFlags.Dynamic);
+            var owner = GetEntity(TransformUsageFlags.Dynamic);
+            var hasUnresolvedTarget = false;
+            foreach (var timeline in timelines)
+                foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
+                {
+                    if (track.mutedInHierarchy) continue;
+                    var actor = TlTrack.TargetOf(director, track);
+                    hasUnresolvedTarget |= actor == null;
+                    var problem = TlTargetTrackEditor.Problem(director, track, out _);
+                    if (problem != null)
+                        Debug.LogWarning("Tl: " + problem, director);
+                    if (actor != null)
+                        DependsOn(actor);
+                }
+            var actors = TlTrackRoute.Actors(director, timelines).ToArray();
+            if (actors.Length > 1 || hasUnresolvedTarget)
+            {
+                var assets = AddBuffer<TlBoundAsset>(owner);
+                foreach (var timeline in timelines)
+                    assets.Add(new TlBoundAsset { Original = TlTimelinePacker.AssetOf(timeline) });
+                var links = AddBuffer<TlBoundActor>(owner);
+                for (var i = 1; i < actors.Length; i++)
+                    links.Add(new TlBoundActor { Target = GetEntity(actors[i], TransformUsageFlags.Dynamic) });
+            }
+            foreach (var actor in actors)
+            {
+                var target = GetEntity(actor, TransformUsageFlags.Dynamic);
+                var entity = target == owner ? owner : CreateAdditionalEntity(TransformUsageFlags.None, true);
+                if (entity != owner)
+                    AddComponent(entity, new TlBoundPlayer { Target = target });
+                BakeActor(director, alsoPlays, timelines, entity, new TlTrackRoute(director, actor), entity != owner);
+            }
+        }
+
+        void BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external)
+        {
             var added = new HashSet<ComponentType>
             {
                 ComponentType.ReadWrite<TlTimelineSet>(),
@@ -34,6 +126,7 @@ namespace Tl.Unity.Editor
                 ComponentType.ReadWrite<TlPlayOnAwake>(),
                 ComponentType.ReadWrite<TlAlsoPlayOnAwake>(),
             };
+            var reserved = external ? new HashSet<ComponentType>(added) : null;
             var baker = new TlBaker(this, entity, added, director);
             var rate = TlProjectSettings.instance.TicksPerSecond;
             BakeKinds catalog;
@@ -53,7 +146,7 @@ namespace Tl.Unity.Editor
             {
                 try
                 {
-                    var blob = TlTimelinePacker.Pack(timeline, rate, catalog, ref baker, director, out var reached);
+                    var blob = TlTimelinePacker.PackFor(timeline, rate, catalog, ref baker, director, out var reached, route);
                     AddBlobAsset(ref blob, out _);
                     blobs.Add(blob);
                     packed.Add(timeline);
@@ -66,6 +159,7 @@ namespace Tl.Unity.Editor
             }
             if (blobs.Count == 0)
                 return;
+            var settings = external ? new HashSet<ComponentType>(added.Where(type => !reserved.Contains(type) && !type.IsBuffer && !type.IsZeroSized)) : null;
             var set = AddBuffer<TlTimelineSet>(entity);
             foreach (var blob in blobs)
                 set.Add(new TlTimelineSet { Blob = blob });
@@ -79,10 +173,10 @@ namespace Tl.Unity.Editor
             AddComponent<TimelineHorizon>(entity);
             AddComponent<TlUnregistered>(entity);
             var playable = director.playableAsset as TimelineAsset;
-            var playableOnAwake = director.playOnAwake || alsoPlays != null && playable != null && alsoPlays.PlayOnAwake.Contains(playable);
+            var playableOnAwake = !external && (director.playOnAwake || alsoPlays != null && playable != null && alsoPlays.PlayOnAwake.Contains(playable));
             var playableSlot = playableOnAwake ? packed.IndexOf(playable) : -1;
             var alsoSlots = new List<int>();
-            if (alsoPlays != null)
+            if (!external && alsoPlays != null)
                 foreach (var alsoTimeline in alsoPlays.Timelines.Concat(alsoPlays.PlayOnAwake))
                 {
                     var slot = alsoTimeline == null || !alsoPlays.PlayOnAwake.Contains(alsoTimeline) ? -1 : packed.IndexOf(alsoTimeline);
@@ -98,6 +192,24 @@ namespace Tl.Unity.Editor
                     alsoOnAwakeSlots.Add(new TlAlsoPlayOnAwake { Slot = slot });
             }
             TlKindBaking.AddReached(this, entity, mask, catalog.Names, added, director.name);
+            if (!external) return;
+            var names = catalog.Names;
+            for (var k = 0; k < names.Count && k < 64; k++)
+            {
+                if ((mask & (1UL << k)) == 0) continue;
+                var registry = TimelineKindSets.Registry;
+                var kind = registry.IndexOf(names[k]);
+                if (kind < 0) continue;
+                foreach (var column in registry[kind].Columns)
+                    added.Add(ComponentType.ReadWrite(column));
+            }
+            var values = AddBuffer<TlBoundValue>(entity);
+            if (playableSlot < 0 && alsoSlots.Count == 0)
+                added.Remove(ComponentType.ReadWrite<TlPlayOnAwake>());
+            if (alsoSlots.Count == 0)
+                added.Remove(ComponentType.ReadWrite<TlAlsoPlayOnAwake>());
+            foreach (var type in added)
+                values.Add(new TlBoundValue { Type = type.TypeIndex, Copy = settings.Contains(type) });
         }
     }
 }

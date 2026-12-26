@@ -45,6 +45,8 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(1, tracks.Count);
             var track = tracks[0] as TlTrack;
             Assert.IsNotNull(track, "the stub was replaced by a TlTrack");
+            Assert.AreEqual(typeof(GameObject), track.outputs.Single().outputTargetType);
+            Assert.AreSame(track, track.outputs.Single().sourceObject);
             Assert.AreEqual("Force", track.name);
             Assert.IsInstanceOf<ForceContract_ForceClip_TlData>(track.Template);
             Undo.PerformUndo();
@@ -81,6 +83,66 @@ namespace Tl.Unity.Tracks.Tests
             }
             CollectionAssert.AreEqual(new[] { "Direction", "Strength", "Falloff" }, names);
             Assert.AreEqual(typeof(TlClipEditor), EditorTypeFor(clip.asset));
+        }
+
+        [Test]
+        public void DirectorExportKeepsIndependentSlotsForASharedTimeline()
+        {
+            var timeline = Timeline("SharedPush");
+            var left = ForceTrack(timeline);
+            var right = ForceTrack(timeline);
+            Clip(left, 0, 2, 4f);
+            Clip(right, 0, 2, 8f);
+            var one = Director("One", timeline);
+            var two = Director("Two", timeline);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            one.SetGenericBinding(left, actor);
+            two.SetGenericBinding(right, actor);
+            one.SetGenericBinding(right, one.gameObject);
+            two.SetGenericBinding(left, two.gameObject);
+            var folder = Path.Combine(Path.GetTempPath(), "tl-routes-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var names = TlExport.ExportJson(new[] { one, two }, folder);
+                CollectionAssert.AreEquivalent(new[] { "SharedPush__tl_root01", "SharedPush__tl_root10", "SharedPush__tl_actor01", "SharedPush__tl_actor10" }, names);
+                foreach (var name in names)
+                    Assert.IsTrue(File.Exists(Path.Combine(folder, name + ".json")));
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
+        public void SeparateBindingsBakeTheSameKindOnEachSelectedActor()
+        {
+            var timeline = Timeline("TwoPushes");
+            var left = ForceTrack(timeline);
+            var right = ForceTrack(timeline);
+            Clip(left, 0, 2, 4f);
+            Clip(right, 0, 2, 8f);
+            var director = Director("Owner", timeline);
+            var first = new GameObject("First");
+            var second = new GameObject("Second");
+            _made.Add(first);
+            _made.Add(second);
+            director.SetGenericBinding(left, first);
+            director.SetGenericBinding(right, second);
+            using var baked = new Baked(director.gameObject, first, second);
+            var manager = baked.World.EntityManager;
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>());
+            using var actors = query.ToEntityArray(Allocator.Temp);
+            Assert.AreEqual(3, actors.Length);
+            var names = new List<string>();
+            foreach (var actor in actors)
+            {
+                var blob = manager.GetBuffer<TlTimelineSet>(actor)[0].Blob;
+                names.Add(TlTimelineBlobs.NameOf(ref blob.Value));
+                Assert.AreEqual(manager.GetName(actor) != "Owner", manager.HasComponent<Force>(actor));
+            }
+            CollectionAssert.AreEquivalent(new[] { "TwoPushes__tl_root00", "TwoPushes__tl_actor10", "TwoPushes__tl_actor01" }, names);
         }
 
         [Test]
@@ -348,7 +410,7 @@ namespace Tl.Unity.Tracks.Tests
             using var baked = new Baked(Director("Baked lamp", timeline).gameObject);
             var entities = baked.World.EntityManager;
             var entity = baked.Single<TlTimelineSet>();
-            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            var live = new LiveWorld(baked.World, false, GlowSystem());
             live.Step(60);
             Assert.AreEqual(0, entities.GetComponentData<AutoKinds.Lamp>(entity).Ends);
             live.Step(30);
@@ -615,6 +677,243 @@ namespace Tl.Unity.Tracks.Tests
                 if (playback.Timeline != 0)
                     playing++;
             return (entities.GetComponentData<AutoKinds.Glow>(entity).Value, playing);
+        }
+
+        [Test]
+        public void TargetRequirementNamesTheActorAndComponentAndSupportsUndo()
+        {
+            var timeline = Timeline("Requirement");
+            var track = ForceTrack(timeline);
+            Clip(track, 0, 1, 5f);
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Runner");
+            _made.Add(actor);
+            director.SetGenericBinding(track, actor);
+            Type Required(TlTrack current, GameObject target)
+                => current == track && !target.TryGetComponent<BoxCollider>(out _) ? typeof(BoxCollider) : null;
+            TlTargetTrackEditor.MissingComponent += Required;
+            try
+            {
+                var message = TlTargetTrackEditor.Problem(director, track, out var type);
+                Assert.That(message, Does.Contain(track.name).And.Contain(actor.name).And.Contain(nameof(BoxCollider)));
+                Assert.AreEqual(typeof(BoxCollider), type);
+                actor.SetActive(false);
+                var disabled = TlTargetTrackEditor.Problem(director, track, out var unavailable);
+                Assert.That(disabled, Does.Contain(actor.name).And.Contain(track.name).And.Contain(track.Template.ClipType.Name));
+                Assert.IsNull(unavailable);
+                actor.SetActive(true);
+                Undo.IncrementCurrentGroup();
+                Undo.AddComponent(actor, type);
+                Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+                Undo.PerformUndo();
+                Assert.IsNull(actor.GetComponent<BoxCollider>());
+            }
+            finally
+            {
+                TlTargetTrackEditor.MissingComponent -= Required;
+            }
+        }
+
+        [Test]
+        public void RecordingAForeignTrackSamplesItsActorAndInvalidatesOnRebind()
+        {
+            FixtureKinds.Require();
+            var timeline = GlowTimeline("Remote", 2f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var director = Director("Clock", timeline);
+            var actor = new GameObject("Selected");
+            var neighbour = new GameObject("Neighbour");
+            _made.Add(actor);
+            _made.Add(neighbour);
+            try
+            {
+                var before = TlPreview.Version(director);
+                director.SetGenericBinding(track, actor);
+                var assigned = TlPreview.Version(director);
+                Assert.AreNotEqual(before, assigned);
+                var samples = new List<float>();
+                Assert.IsTrue(TlPreview.Record(director, track, (entities, entity, tick) =>
+                    samples.Add(entities.GetComponentData<AutoKinds.Glow>(entity).Value)));
+                Assert.AreEqual(61, samples.Count);
+                Assert.AreEqual(2f, samples[0]);
+                Assert.AreEqual(120f, samples[59]);
+                director.SetGenericBinding(track, neighbour);
+                Assert.AreNotEqual(assigned, TlPreview.Version(director));
+                Assert.AreSame(neighbour, TlTrack.TargetOf(director, track));
+                Assert.AreEqual(Vector3.zero, director.transform.localPosition);
+                Assert.AreEqual(Vector3.zero, actor.transform.localPosition);
+            }
+            finally
+            {
+                TlPreview.Clear();
+            }
+        }
+
+        [Test]
+        public void OwnerRequestsDriveBothGlowActorsAndStopThemTogether()
+        {
+            var timeline = GlowTimeline("Split", 1f);
+            var first = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var second = timeline.CreateTrack<TlTrack>(null, "Second glow");
+            second.Template = new AutoKinds_GlowClip_TlData();
+            var clip = second.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            ((AutoKinds_GlowClip_TlData)((TlClip)clip.asset).Data).Amount = 4f;
+            var director = Director("Owner", timeline);
+            var left = new GameObject("Left");
+            var right = new GameObject("Right");
+            _made.Add(left);
+            _made.Add(right);
+            director.SetGenericBinding(first, left);
+            director.SetGenericBinding(second, right);
+            using var baked = new Baked(director.gameObject, left, right);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var one = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var two = entities.GetBuffer<TlBoundActor>(owner)[1].Target;
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true)));
+            live.Step(10);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            Assert.AreEqual(40f, entities.GetComponentData<AutoKinds.Glow>(two).Value);
+            Assert.IsFalse(entities.HasComponent<AutoKinds.Glow>(owner));
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+            live.Step(1);
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, one).Flags & global::Tl.PlaybackFlags.Stopping));
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, two).Flags & global::Tl.PlaybackFlags.Stopping));
+            live.Step(1);
+            AssertStopped(entities, one);
+            AssertStopped(entities, two);
+            Assert.AreEqual(10f, entities.GetComponentData<AutoKinds.Glow>(one).Value);
+            Assert.AreEqual(40f, entities.GetComponentData<AutoKinds.Glow>(two).Value);
+        }
+
+        static Playback OnlySlot(EntityManager entities, Entity actor)
+        {
+            var slots = entities.GetBuffer<Playback>(actor, true);
+            Assert.AreEqual(1, slots.Length);
+            return slots[0];
+        }
+
+        static void AssertStopped(EntityManager entities, Entity actor)
+        {
+            Assert.AreEqual(default(Playback), OnlySlot(entities, actor));
+            Assert.IsFalse(entities.IsComponentEnabled<TimelinePlaying>(actor));
+        }
+
+        [Test]
+        public void SharedGlowDirectorsRouteRepeatedCommandsOnlyToTheirOwnActor()
+        {
+            var timeline = GlowTimeline("Shared", 1f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var first = Director("First", timeline);
+            var second = Director("Second", timeline);
+            var left = new GameObject("Left");
+            var right = new GameObject("Right");
+            _made.Add(left);
+            _made.Add(right);
+            first.SetGenericBinding(track, left);
+            second.SetGenericBinding(track, right);
+            using var baked = new Baked(first.gameObject, second.gameObject, left, right);
+            var entities = baked.World.EntityManager;
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>());
+            using var owners = query.ToEntityArray(Allocator.Temp);
+            Assert.AreEqual(2, owners.Length);
+            var owner = owners.Single(entity => entities.GetName(entity) == first.name);
+            var actor = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var neighbour = entities.GetBuffer<TlBoundActor>(owners.Single(entity => entity != owner))[0].Target;
+            Assert.AreEqual(left.name, entities.GetName(actor));
+            Assert.AreEqual(right.name, entities.GetName(neighbour));
+            var live = new LiveWorld(baked.World, false, GlowSystem());
+            live.Step(1);
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+                live.Step(2);
+                AssertStopped(entities, actor);
+                Assert.AreEqual(1 + pass, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+                live.Step(1);
+                Assert.AreEqual(2 + pass, entities.GetComponentData<AutoKinds.Glow>(actor).Value);
+                Assert.AreEqual(4 + 3 * pass, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
+            }
+            entities.DestroyEntity(actor);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.StopAll(0));
+            live.Step(1);
+            Assert.AreEqual(11f, entities.GetComponentData<AutoKinds.Glow>(neighbour).Value);
+        }
+
+        static Type GlowSystem() => typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_AutoKinds_Jobs, Tl.Unity.AutoKinds", true));
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WarmGlowStepAtScale(bool targeted)
+        {
+            const int players = 1024;
+            const int warmup = 16;
+            const int steps = 8;
+            var timeline = GlowTimeline("Crowd", 1f);
+            var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            track.GetClips().Single().duration = 10;
+            var director = Director("Owner", timeline);
+            var actor = new GameObject("Actor");
+            _made.Add(actor);
+            if (targeted) director.SetGenericBinding(track, actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = targeted ? baked.Single<TlBoundActor>() : baked.Single<TlTimelineSet>();
+            if (targeted)
+            {
+                var target = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+                var group = entities.AddBuffer<LinkedEntityGroup>(owner);
+                group.Add(new LinkedEntityGroup { Value = owner });
+                group.Add(new LinkedEntityGroup { Value = target });
+            }
+            using var copies = new NativeArray<Entity>(players - 1, Allocator.Temp);
+            entities.Instantiate(owner, copies);
+            var live = new LiveWorld(baked.World, false, GlowSystem());
+            var receivers = new HashSet<Entity>();
+            for (var i = 0; i < players; i++)
+            {
+                var directorEntity = i == 0 ? owner : copies[i - 1];
+                var receiver = targeted ? entities.GetBuffer<TlBoundActor>(directorEntity, true)[0].Target : directorEntity;
+                if (targeted) Assert.IsFalse(entities.HasComponent<AutoKinds.Glow>(directorEntity));
+                Assert.IsTrue(receivers.Add(receiver));
+                Assert.IsTrue(entities.HasBuffer<TlTimelineSet>(receiver));
+                Assert.IsFalse(entities.IsComponentEnabled<TimelinePlaying>(receiver));
+            }
+            live.Step(warmup);
+            Check(warmup);
+            var samples = new double[5];
+            var timer = new System.Diagnostics.Stopwatch();
+            long allocated = 0;
+            for (var run = 0; run < samples.Length; run++)
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                timer.Restart();
+                live.Step(steps);
+                timer.Stop();
+                allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+                samples[run] = timer.Elapsed.TotalMilliseconds / steps;
+                Check(warmup + (run + 1) * steps);
+            }
+            var workers = global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+            TestContext.WriteLine($"Glow targeted={targeted} directors={players} workers={workers} Burst={BurstCompiler.IsEnabled} warmup={warmup} steps/run={steps} ms/step=[{string.Join(", ", samples)}] main-thread managed bytes={allocated}");
+            Array.Sort(samples);
+            TestContext.WriteLine($"Median {samples[2]} ms/step");
+            Assert.AreEqual(0L, allocated);
+
+            void Check(int ticks)
+            {
+                Assert.AreEqual(players, receivers.Count);
+                foreach (var receiver in receivers)
+                {
+                    Assert.IsTrue(entities.IsComponentEnabled<TimelinePlaying>(receiver));
+                    Assert.AreEqual((float)ticks, entities.GetComponentData<AutoKinds.Glow>(receiver).Value);
+                }
+            }
         }
 
         [Test]
@@ -1378,6 +1677,7 @@ namespace Tl.Unity.Tracks.Tests
                     world.CreateSystem<TlLibrarySystem>(),
                     world.CreateSystem<TlTimelineRegisterSystem>(),
                     world.CreateSystem<TlPlayOnAwakeSystem>(),
+                    world.CreateSystem<TlBoundRequestSystem>(),
                 };
                 if (control)
                 {

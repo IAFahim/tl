@@ -29,6 +29,7 @@ namespace Tl.Unity
     {
         PlayableDirector owner;
         internal TlDirector Host;
+        internal UnityEngine.Object Binding;
         Playable root;
 
         public override void ProcessFrame(Playable playable, FrameData info, object playerData)
@@ -37,6 +38,11 @@ namespace Tl.Unity
             {
                 var graph = playable.GetGraph();
                 root = graph.GetRootPlayable(0);
+                if (!ReferenceEquals(Binding, playerData))
+                {
+                    Binding = playerData as UnityEngine.Object;
+                    Host.Release();
+                }
                 Host.Process(root, info);
                 return;
             }
