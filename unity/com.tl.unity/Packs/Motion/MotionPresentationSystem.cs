@@ -124,41 +124,46 @@ namespace TlPacks.Motion
             var unchanged = LastSystemVersion != 0 && !chunk.DidChange(ref Poses, LastSystemVersion)
                 && !chunk.DidChange(ref Transforms, LastSystemVersion) && !chunk.DidChange(ref Spins, LastSystemVersion)
                 && !chunk.DidOrderChange(LastSystemVersion);
-            var transforms = chunk.GetNativeArray(ref Transforms).AsSpan();
-            var spins = chunk.GetNativeArray(ref Spins).AsSpan();
-            var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
-            var first = 0;
-            v128 active = default;
-            v128 sampled = default;
+            v128 listed = default;
+            v128 playingBits = default;
             if (MoveKind >= 0 && chunk.Has(ref MoveActive))
             {
-                var listed = chunk.GetEnableableBits(ref MoveActive);
-                var playingBits = Kinds.AnySampled && chunk.Has(ref Playing) ? chunk.GetEnableableBits(ref Playing) : default;
-                if ((listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0)
+                listed = chunk.GetEnableableBits(ref MoveActive);
+                if (Kinds.AnySampled && chunk.Has(ref Playing))
+                    playingBits = chunk.GetEnableableBits(ref Playing);
+            }
+            var mayApplyMove = (listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0;
+            if (unchanged && !mayApplyMove) return;
+            var transforms = chunk.GetNativeArray(ref Transforms).AsSpan();
+            var spins = chunk.GetNativeArray(ref Spins).AsSpan();
+            var first = 0;
+            if (unchanged)
+            {
+                for (; first < chunk.Count; first++)
                 {
-                    if (unchanged)
-                    {
-                        for (; first < chunk.Count; first++)
-                        {
-                            ref readonly var spin = ref spins[first];
-                            if (spin.OffsetTaken != 0 || !math.all(math.asint(transforms[first].Position) == math.asint(spin.PreviousPosition)))
-                                break;
-                        }
-                        if (first == chunk.Count) return;
-                    }
-                    for (; first < chunk.Count; first++)
-                    {
-                        if (!PoseToTransform.SamePositionEitherWay(in transforms[first], in spins[first], in poses[first]))
-                            break;
-                        PoseToTransform.Present(ref transforms[first], ref spins[first], in poses[first], true);
-                    }
-                    if (first == chunk.Count) return;
-                    if (chunk.Has(ref MoveEnabled) && chunk.Has(ref Playbacks))
-                    {
-                        var enabled = chunk.GetEnableableBits(ref MoveEnabled);
-                        active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
-                        sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
-                    }
+                    ref readonly var spin = ref spins[first];
+                    if (spin.OffsetTaken != 0 || !math.all(math.asint(transforms[first].Position) == math.asint(spin.PreviousPosition)))
+                        break;
+                }
+                if (first == chunk.Count) return;
+            }
+            var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
+            v128 active = default;
+            v128 sampled = default;
+            if (mayApplyMove)
+            {
+                for (; first < chunk.Count; first++)
+                {
+                    if (!PoseToTransform.SamePositionEitherWay(in transforms[first], in spins[first], in poses[first]))
+                        break;
+                    PoseToTransform.Present(ref transforms[first], ref spins[first], in poses[first], true);
+                }
+                if (first == chunk.Count) return;
+                if (chunk.Has(ref MoveEnabled) && chunk.Has(ref Playbacks))
+                {
+                    var enabled = chunk.GetEnableableBits(ref MoveEnabled);
+                    active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
+                    sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
                 }
             }
             if ((active.ULong0 | active.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
