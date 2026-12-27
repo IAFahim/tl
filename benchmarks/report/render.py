@@ -311,19 +311,58 @@ def unity_rollback(results):
     return table(head, rows, left=0) + source(receipt)
 
 
+def fight_costs(receipt):
+    def cell(row, key):
+        value = row.get(key)
+        if value is None or value == -1:
+            return "—"
+        if key.endswith("Ms"):
+            return ms(value)
+        return number(value, 1 if key == "bytesPerStep" else 0)
+
+    text = []
+    if "memory" in receipt:
+        head = ["Fight", "Route", "Fighters", "Steps", "tl B per fighter", "Game B per fighter", "Managed B", "Process B before", "Process B after"]
+        text.append(table(head, [[row["shape"], row["route"], number(row["fighters"]), number(row["steps"]),
+            *[cell(row, key) for key in ("tlBytesPerFighter", "gameBytesPerFighter", "managedBytes", "processBytesBefore", "processBytes")]] for row in receipt["memory"]], 2))
+    if "rewind" in receipt:
+        costs, jumps = [], []
+        for row in receipt["rewind"]:
+            name = [row["shape"], row["route"], number(row["fighters"]), number(row["workers"])]
+            costs.append(name + [number(row["keptSteps"]), cell(row, "bytes"), cell(row, "bytesPerStep"),
+                *[cell(row, key) for key in ("stepMs", "stepKeptMs", "recordMs", "recordP99Ms", "eachBackMs")], "yes" if row["exact"] else "no"])
+            distances = {int(match[1]) for key in row if (match := re.fullmatch(r"(?:back|return|replay)([0-9]+)Ms", key))}
+            for distance in sorted(distances):
+                jumps.append(name + [number(distance)] + [cell(row, f"{action}{distance}Ms") for action in ("back", "return", "replay")])
+        text.append(table(["Fight", "Route", "Fighters", "Workers", "Steps kept", "Buffer B", "B per step", "Step off, ms", "Step on, ms", "Record, ms", "Record p99, ms", "Single step back, ms", "Exact"], costs, 2))
+        if jumps:
+            text.append(table(["Fight", "Route", "Fighters", "Workers", "Steps back", "Back, ms", "Return, ms", "Replay, ms"], jumps, 2))
+    if not text:
+        return ""
+    return "\n".join(text) + stamp(receipt, receipt["command"] + ", — means unavailable")
+
+
 def fight_player(results, name, mode):
     receipt = results[f"unity-{name}"]
+    extra = fight_costs(receipt) if mode == BACK_TO_BACK else ""
     found = {(row["shape"], row["route"], row["workers"]): row for row in receipt["rows"] if row["mode"] == mode}
+    if not found:
+        return extra
     shapes = list(dict.fromkeys(shape for shape, _, _ in found))
-    columns = [(route, workers) for route in ("automatic", "fused", "fused-exact") for workers in sorted({workers for _, _, workers in found})]
+    columns = sorted({(route, workers) for _, route, workers in found})
     rows = []
     for shape in shapes:
         fighters = next(row["fighters"] for key, row in found.items() if key[0] == shape)
-        rows.append([shape, number(fighters)] + [f"{ms(found[(shape, *column)]['medianMs'])} ({ms(found[(shape, *column)]['p99Ms'])})" for column in columns])
+        cells = [found.get((shape, *column)) for column in columns]
+        rows.append([shape, number(fighters)] + [f"{ms(row['medianMs'])} ({ms(row['p99Ms'])})" if row else "—" for row in cells])
     names = {"automatic": "`automatic`", "fused": "`fused`", "fused-exact": "`fused`, nothing packed"}
     head = ["Fight", "Fighters"] + [f"{names[route]}, {'no' if workers == 0 else workers} workers" for route, workers in columns]
-    how = "the middle of three stretches of 10 seconds" if mode == PACED else f"{receipt['runs']} runs of {receipt['steps']:,} steps"
-    return table(head, rows) + stamp(receipt, f"{receipt['command']}, {how}")
+    if mode == PACED:
+        windows = sorted({row.get("windows", 3) for row in found.values()})
+        how = "the middle of three stretches of 10 seconds" if windows == [3] else "10-second stretches, count " + ", ".join(map(str, windows))
+    else:
+        how = f"{receipt['runs']} runs of {receipt['steps']:,} steps"
+    return table(head, rows) + stamp(receipt, f"{receipt['command']}, {how}") + extra
 
 
 def stamp(receipt, how):
@@ -356,11 +395,15 @@ def unity_pc(results):
 
 def against_net(results, mode):
     receipt = results["unity-pc"]
+    if "net" not in receipt:
+        return ""
     net = receipt["net"]
     columns = ((".NET", net["rows"], "automatic", 1), ("Unity `automatic`", receipt["rows"], "automatic", 0), (".NET, no `Idle` or events", net["rows"], "fused", 1), ("Unity `fused`", receipt["rows"], "fused", 0))
     found = [{row["shape"]: row for row in rows if (row["mode"], row["route"], row["workers"]) == (mode, route, workers)} for _, rows, route, workers in columns]
     head = [f"{mode.capitalize() if mode == BACK_TO_BACK else 'At ' + mode}, ms"] + [name for name, *_ in columns]
-    rows = [[shape] + [ms(column[shape]["medianMs"]) for column in found] for shape in found[1]]
+    rows = [[shape] + [ms(column[shape]["medianMs"]) for column in found] for shape in found[1] if all(shape in column for column in found)]
+    if not rows:
+        return ""
     return table(head, rows) + stamp(receipt, f"{receipt['command']}. .NET is `benchmarks/Fight` on the same PC with {net['host']}")
 
 

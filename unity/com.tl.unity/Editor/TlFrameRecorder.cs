@@ -73,6 +73,7 @@ namespace Tl.Unity.Editor
 
         static bool s_Active;
         static bool s_CaptureRateActive;
+        static global::Unity.IntegerTime.RationalTime s_PreviousCaptureDelta;
         static int s_PendingExitCode = -1;
         static Camera s_LiveCamera;
         static GameObject s_HostObject;
@@ -541,9 +542,9 @@ namespace Tl.Unity.Editor
 
         static void ResetCaptureFramerate()
         {
-            if (!s_CaptureRateActive && Time.captureFramerate == 0)
+            if (!s_CaptureRateActive)
                 return;
-            Time.captureFramerate = 0;
+            Time.captureDeltaTimeRational = s_PreviousCaptureDelta;
             s_CaptureRateActive = false;
         }
 
@@ -667,6 +668,7 @@ namespace Tl.Unity.Editor
                     texture = new Texture2D(request.Width, request.Height, TextureFormat.RGB24, false);
                 }
 
+                s_PreviousCaptureDelta = Time.captureDeltaTimeRational;
                 Time.captureFramerate = tickRate;
                 s_CaptureRateActive = true;
 

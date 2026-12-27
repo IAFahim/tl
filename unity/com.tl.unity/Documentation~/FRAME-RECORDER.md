@@ -2,9 +2,11 @@
 
 `TlFrameRecorder` (`Tl.Unity.Editor`) sets `Time.captureFramerate` to the loaded library rate, falling back to the project rate (default 60) before registration. Configure the matching ECS fixed step before recording. A mismatched step stops capture with a diagnostic.
 
+For a warm-up followed by another take in Play mode, set `Time.captureFramerate` to the timeline rate before the actor starts. Keep that clock for both calls to `RecordInPlayMode`. Each take restores the caller’s exact interval, including a fractional one. Restore your own earlier `Time.captureDeltaTimeRational` in a `finally` block. Gameplay keeps advancing between takes, so issue them at the same simulation boundaries when comparing runs.
+
 ## Menu entry
 
-- **Tools > Tl > Record Frames**: opens Play mode on the currently open scene (preserving the request in `SessionState` across domain reloads), records 150 frames capturing every 2nd frame at `1280 x 720` into `Logs/TlFrames/<scene name>`, resets `Time.captureFramerate` to `0`, and exits Play mode when finished.
+- **Tools > Tl > Record Frames**: opens Play mode on the currently open scene (preserving the request in `SessionState` across domain reloads), records 150 frames capturing every 2nd frame at `1280 x 720` into `Logs/TlFrames/<scene name>`, restores the previous capture interval (normally zero), and exits Play mode when finished.
 
 ## Command line
 

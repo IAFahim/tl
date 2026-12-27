@@ -37,6 +37,8 @@ namespace KindPure
                 _fixed.AddSystemToUpdateList(world.CreateSystemManaged<EndFixedStepSimulationEntityCommandBufferSystem>());
                 _fixed.AddSystemToUpdateList(world.CreateSystem<TlRewindRecordSystem>());
                 outer.AddSystemToUpdateList(inner);
+                inner.AddSystemToUpdateList(world.CreateSystem<TimelineRequestSystem>());
+                inner.AddSystemToUpdateList(world.CreateSystem<TimelineAdvanceSystem>());
                 inner.AddSystemToUpdateList(Game.TickHandle);
                 inner.AddSystemToUpdateList(Game.MovementHandle);
                 _fixed.SortSystems();

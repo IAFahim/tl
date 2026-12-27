@@ -16,7 +16,7 @@ using UnityEngine.TestTools;
 
 namespace ForceDemo.Tests
 {
-    public class ForceDemoTests
+    public partial class ForceDemoTests
     {
         const float StartX = 0f;
         const float ExpectedPush = 4.0333f;
@@ -126,41 +126,82 @@ namespace ForceDemo.Tests
             }
         }
 
+        [DisableAutoCreation]
+        [UpdateInGroup(typeof(FixedStepSimulationSystemGroup))]
+        [UpdateAfter(typeof(Tl.TlSimulationGroup))]
+        sealed partial class DashObserver : SystemBase
+        {
+            EntityQuery _cubes;
+            public Entity Cube;
+            public float DashAtX = float.NaN;
+            public bool Started;
+            public bool Finished;
+
+            protected override void OnCreate()
+            {
+                _cubes = GetEntityQuery(ComponentType.ReadOnly(Game("DashWhenFar")), ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<Playback>());
+            }
+
+            protected override void OnUpdate()
+            {
+                if (Finished || _cubes.IsEmpty)
+                    return;
+                var cube = _cubes.GetSingletonEntity();
+                if (cube != Cube)
+                {
+                    Cube = cube;
+                    Started = false;
+                    DashAtX = float.NaN;
+                }
+                var live = 0;
+                foreach (var playback in EntityManager.GetBuffer<Playback>(cube, true))
+                    if (playback.Timeline != 0)
+                        live++;
+                if (live == 2 && float.IsNaN(DashAtX))
+                    DashAtX = EntityManager.GetComponentData<LocalTransform>(cube).Position.x;
+                if (live > 0)
+                    Started = true;
+                else if (Started)
+                    Finished = true;
+            }
+        }
+
         [UnityTest]
         public IEnumerator TheControlCubeDashesWhenAJobSeesItFarEnough()
         {
             var scene = ScenePath("Control Demo");
             Assert.IsNotNull(scene, "Build the demo first: Tl > Samples > Build Control Demo.");
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(scene, new LoadSceneParameters(LoadSceneMode.Single));
-            var entities = World.DefaultGameObjectInjectionWorld.EntityManager;
-            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly(Game("DashWhenFar")), ComponentType.ReadOnly<LocalTransform>(), ComponentType.ReadOnly<Playback>());
-            var deadline = Time.realtimeSinceStartup + 120f;
-            while (query.IsEmpty && Time.realtimeSinceStartup < deadline)
-                yield return null;
-            Assert.IsFalse(query.IsEmpty, "the Control cube appears");
-            var entity = query.GetSingletonEntity();
-            var dashAtX = float.NaN;
-            var started = false;
-            deadline = Time.realtimeSinceStartup + 60f;
-            while (Time.realtimeSinceStartup < deadline)
+            var world = World.DefaultGameObjectInjectionWorld;
+            var group = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
+            var observer = world.CreateSystemManaged<DashObserver>();
+            try
             {
-                yield return null;
-                var live = 0;
-                foreach (var playback in entities.GetBuffer<Playback>(entity))
-                    if (playback.Timeline != 0)
-                        live++;
-                if (live == 2 && float.IsNaN(dashAtX))
-                    dashAtX = entities.GetComponentData<LocalTransform>(entity).Position.x;
-                if (live > 0)
-                    started = true;
-                else if (started)
-                    break;
+                group.AddSystemToUpdateList(observer);
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(scene, new LoadSceneParameters(LoadSceneMode.Single));
+                var deadline = Time.realtimeSinceStartup + 120f;
+                while (observer.Cube == Entity.Null && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.AreNotEqual(Entity.Null, observer.Cube, "the Control cube appears");
+                deadline = Time.realtimeSinceStartup + 60f;
+                while (!observer.Finished && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.IsTrue(observer.Finished, "both timelines finished");
+                var dashAtX = observer.DashAtX;
+                var end = world.EntityManager.GetComponentData<LocalTransform>(observer.Cube).Position;
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "ControlDemo result dashAtX={0:0.0000} endX={1:0.0000} endZ={2:0.0000}", dashAtX, end.x, end.z));
+                Assert.AreEqual(2f, dashAtX, 0.15f, "the job started Dash when the cube passed x 2");
+                Assert.AreEqual(ExpectedPush, end.x, Tolerance, "Push still pushes about 4 m along X");
+                Assert.AreEqual(3.05f, end.z, Tolerance, "Dash pushed about 3 m along Z");
             }
-            var end = entities.GetComponentData<LocalTransform>(entity).Position;
-            Debug.Log(string.Format(CultureInfo.InvariantCulture, "ControlDemo result dashAtX={0:0.0000} endX={1:0.0000} endZ={2:0.0000}", dashAtX, end.x, end.z));
-            Assert.AreEqual(2f, dashAtX, 0.15f, "the job started Dash when the cube passed x 2");
-            Assert.AreEqual(ExpectedPush, end.x, Tolerance, "Push still pushes about 4 m along X");
-            Assert.AreEqual(3.05f, end.z, Tolerance, "Dash pushed about 3 m along Z");
+            finally
+            {
+                if (world.IsCreated)
+                {
+                    group.RemoveSystemFromUpdateList(observer);
+                    group.SortSystems();
+                    world.DestroySystemManaged(observer);
+                }
+            }
         }
 
         [UnityTest]
