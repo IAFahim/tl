@@ -124,35 +124,35 @@ namespace TlPacks.Motion
             var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
             v128 active = default;
             v128 sampled = default;
-            if (MoveKind >= 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref MoveActive) && chunk.Has(ref Playbacks))
+            if (MoveKind >= 0 && chunk.Has(ref MoveActive))
             {
-                var enabled = chunk.GetEnableableBits(ref MoveEnabled);
                 var listed = chunk.GetEnableableBits(ref MoveActive);
-                active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
-                if (Kinds.AnySampled && chunk.Has(ref Playing))
+                var playingBits = Kinds.AnySampled && chunk.Has(ref Playing) ? chunk.GetEnableableBits(ref Playing) : default;
+                if ((listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref Playbacks))
                 {
-                    var playingBits = chunk.GetEnableableBits(ref Playing);
+                    var enabled = chunk.GetEnableableBits(ref MoveEnabled);
+                    active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
                     sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
                 }
             }
             if ((active.ULong0 | active.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
             {
                 for (var row = 0; row < chunk.Count; row++)
-                {
-                    ref readonly var pose = ref poses[row];
-                    PoseToTransform.Present(ref transforms[row], ref spins[row], in pose, false);
-                }
+                    PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], false);
                 return;
             }
             var packed = Dense.PackedRows(in Kinds, MoveKind, in chunk, ref DenseChunk, ref Playbacks);
             var search = new v128(active.ULong0 & ~packed.ULong0, active.ULong1 & ~packed.ULong1);
             if ((search.ULong0 | search.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
             {
-                for (var row = 0; row < chunk.Count; row++)
+                if (math.countbits(active.ULong0) + math.countbits(active.ULong1) == chunk.Count)
                 {
-                    ref readonly var pose = ref poses[row];
-                    PoseToTransform.Present(ref transforms[row], ref spins[row], in pose, Contains(active, row));
+                    for (var row = 0; row < chunk.Count; row++)
+                        PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], true);
+                    return;
                 }
+                for (var row = 0; row < chunk.Count; row++)
+                    PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], Contains(active, row));
                 return;
             }
             var playbacks = chunk.GetBufferAccessorRO(ref Playbacks);
