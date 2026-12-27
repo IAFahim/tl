@@ -48,6 +48,46 @@ namespace DirectorExample
         }
 
         [Test]
+        public void ProjectRateRefreshesAnAlreadyBoundDirectorAfterEdits()
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = 50;
+                using var scene = new LiftScene();
+                scene.Host.Seek(1.5);
+                Assert.AreEqual(61, scene.Host.Tick);
+                scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+                scene.Timeline.fixedDuration = 2;
+                scene.Host.Seek(1.5);
+                Assert.AreEqual(75, scene.Host.Tick);
+                scene.Host.Seek(2);
+                Assert.AreEqual(99, scene.Host.Tick);
+                scene.Timeline.fixedDuration = 3;
+                scene.Host.Seek(2);
+                Assert.AreEqual(100, scene.Host.Tick);
+                scene.Timeline.editorSettings.frameRate = 24;
+                scene.Host.Seek(1);
+                Assert.AreEqual(50, scene.Host.Tick);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                scene.Timeline.markerTrack.GetMarker(0).time = 1.75;
+                scene.Host.Seek(1);
+                Assert.AreEqual(7, scene.Bell.Rings);
+                TlPreviewHook.AuthoringRate = 120;
+                scene.Host.Seek(1);
+                Assert.AreEqual(120, scene.Host.Tick);
+                scene.Host.Seek(1.75);
+                Assert.AreEqual(10, scene.Bell.Rings);
+                scene.Host.Seek(3);
+                Assert.AreEqual(359, scene.Host.Tick);
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+            }
+        }
+
+        [Test]
         public void ExplicitTargetSkipsDisabledAndDestroyedActorsAndClearRestoresLocalBinding()
         {
             using var scene = new LiftScene();

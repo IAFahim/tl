@@ -135,7 +135,7 @@ namespace Tl.Unity
             if (bindingError != null || asset == null)
                 return;
 #if UNITY_EDITOR
-            if (sequence != null && !Application.isPlaying && sequence.Rate != TlPreviewHook.AuthoringRate)
+            if (sequence != null && !Application.isPlaying && sequence.NeedsRebuild(asset))
             {
                 sequence.Reset();
                 sequence = null;

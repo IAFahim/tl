@@ -78,6 +78,28 @@ namespace Tl.Unity
 
         internal readonly uint Rate;
 
+#if UNITY_EDITOR
+        readonly TimelineAsset.DurationMode durationMode;
+        readonly double fixedDuration;
+        readonly double displayRate;
+        readonly List<(TrackAsset Track, int Count)> markerSources = new List<(TrackAsset, int)>();
+        readonly List<(TlMarker Marker, double Time)> markerTimes = new List<(TlMarker, double)>();
+
+        internal bool NeedsRebuild(TimelineAsset timeline)
+        {
+            if (Rate != TlPreviewHook.AuthoringRate || durationMode != timeline.durationMode ||
+                fixedDuration != timeline.fixedDuration || displayRate != timeline.editorSettings.frameRate)
+                return true;
+            foreach (var source in markerSources)
+                if (source.Track == null || source.Track.GetMarkerCount() != source.Count)
+                    return true;
+            foreach (var item in markerTimes)
+                if (item.Marker == null || item.Marker.time != item.Time)
+                    return true;
+            return false;
+        }
+#endif
+
         static uint RateOf(TimelineAsset timeline)
         {
 #if UNITY_EDITOR
@@ -103,6 +125,11 @@ namespace Tl.Unity
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
             Rate = RateOf(timeline);
+#if UNITY_EDITOR
+            durationMode = timeline.durationMode;
+            fixedDuration = timeline.fixedDuration;
+            displayRate = timeline.editorSettings.frameRate;
+#endif
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
             if (timeline.markerTrack != null)
@@ -161,6 +188,9 @@ namespace Tl.Unity
 
             void AddMarkers(TrackAsset track, TlBinding[] receivers)
             {
+#if UNITY_EDITOR
+                markerSources.Add((track, track.GetMarkerCount()));
+#endif
                 foreach (var item in track.GetMarkers())
                 {
                     if (item is TlTimelineSettings settings)
@@ -170,6 +200,9 @@ namespace Tl.Unity
                     }
                     if (item is TlMarker marker)
                     {
+#if UNITY_EDITOR
+                        markerTimes.Add((marker, marker.time));
+#endif
                         var tick = Ticks(marker.time);
                         if (fixedLength && tick >= duration)
                             continue;
