@@ -647,6 +647,7 @@ type Tl.PresentationSample
   Field Single Weight
 type Tl.PresentationTime
   Method Tl.PresentationClock ClockAt(System.ReadOnlySpan`1[System.Byte], Int32, UInt32)
+  Method Tl.PresentationClock ClockAt(System.ReadOnlySpan`1[System.Byte], Int32, UInt32, UInt64)
   Method Double Sample(Tl.PresentationClock, Double, UInt32, Double, Double, Boolean)
 type Tl.PulseAttribute
   Property System.Type Kind

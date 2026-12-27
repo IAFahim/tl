@@ -123,7 +123,7 @@ public static class BakeOracle
         return (line, col);
     }
 
-    private sealed record ClipSpec(string? Name, string Namespace, string Type, string? Assembly, JsonElement? Data, uint Start, uint End);
+    private sealed record ClipSpec(string? Name, string Namespace, string Type, string? Assembly, JsonElement? Data, uint Start, uint End, PresentationClock Clock);
 
     private sealed record TrackSpec(string? Name, string Namespace, string Type, string? Assembly, JsonElement? Data, List<ClipSpec> Clips);
 
@@ -283,6 +283,7 @@ public static class BakeOracle
         bool hasData = false;
         uint start = 0;
         uint end = 0;
+        var clock = PresentationClock.Logical;
         bool hasStart = false;
         bool hasEnd = false;
 
@@ -305,6 +306,10 @@ public static class BakeOracle
                 case "data":
                     dataElement = prop.Value;
                     hasData = true;
+                    break;
+                case "clock":
+                    if (prop.Value.ValueKind != JsonValueKind.String || !TypedClip.TryClock(prop.Value.GetString(), out clock))
+                        throw new BakeDiagnosticException($"Clip {clipIndex} on track {trackIndex} needs a valid presentation clock.");
                     break;
                 case "start":
                     if (prop.Value.ValueKind != JsonValueKind.Number || !prop.Value.TryGetUInt32(out start))
@@ -329,7 +334,7 @@ public static class BakeOracle
         if (!hasStart || !hasEnd)
             throw new BakeDiagnosticException($"Clip {clipIndex} on track {trackIndex} missing 'start' or 'end'.");
 
-        return new ClipSpec(name, ns, type, assembly, hasData ? dataElement : null, start, end);
+        return new ClipSpec(name, ns, type, assembly, hasData ? dataElement : null, start, end, clock);
     }
 
     private static string ReadBareName(JsonElement value, string field, string context)
@@ -346,6 +351,7 @@ public static class BakeOracle
             throw new BakeDiagnosticException($"asset exceeds 256 authored tracks: {specs.Count} track entries is above the TLB1 TrackIndex capacity.");
 
         var lanes = new List<ITrackBaker>();
+        var clocks = new List<PresentationClock>();
         var labels = new List<(int Track, int Clip, string Name)>();
         if (rootName != null)
             labels.Add((-1, -1, rootName));
@@ -382,6 +388,9 @@ public static class BakeOracle
                     ? BakerAssemblyResolver.PopulateStruct(clipType, clipData, $"clip {clipIndex} on track {entryIndex} ({clipType.Name})")
                     : Activator.CreateInstance(clipType)!;
 
+                if (clip.Clock != PresentationClock.Logical && !clipType.IsDefined(typeof(TlPresentationAttribute), false))
+                    throw new BakeDiagnosticException($"Clip {clipIndex} on track {entryIndex} needs a presentation sampler for clock {clip.Clock}. Choose Logical or declare [TlPresentation].");
+                clocks.Add(clip.Clock);
                 resolvedClips.Add((clip, clipType, clipInstance));
                 if (clip.Name != null)
                     labels.Add((entryIndex, clipIndex, clip.Name));
@@ -439,7 +448,7 @@ public static class BakeOracle
             authoredIndex += resolvedClips.Count;
         }
 
-        return BakeCore(lanes, trackTypes, duration, loops, labels, resolver);
+        return BakeCore(lanes, trackTypes, duration, loops, labels, clocks, resolver);
     }
 
     private static void ValidateBlendPairing(Type trackType, Type clipType, int entryIndex)
@@ -463,7 +472,7 @@ public static class BakeOracle
 
     [SuppressMessage("ReSharper", "ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract", Justification = "jb nullable-contract false positive on method-group lambda")]
 
-    private static byte[] BakeCore(List<ITrackBaker> lanes, Type[] trackTypes, uint duration, bool loops, List<(int Track, int Clip, string Name)> labels, BakerAssemblyResolver resolver)
+    private static byte[] BakeCore(List<ITrackBaker> lanes, Type[] trackTypes, uint duration, bool loops, List<(int Track, int Clip, string Name)> labels, List<PresentationClock> clocks, BakerAssemblyResolver resolver)
     {
         var cuts = new SortedSet<uint>();
         if (duration != 0)
@@ -580,6 +589,18 @@ public static class BakeOracle
             trackRows.Add((trackTypes[entry], owned.Count == 0 ? -1 : pairIndex[owned[0].Key], owned.Count == 0 ? 0 : owned[0].TrackValueIndex, clips.Count));
             foreach (var (lane, clip) in clips)
                 clipRows.Add((pairIndex[lane.Key], clip.PoolIndex, clip.Start, clip.End));
+        }
+        for (var entry = 0; entry < trackTypes.Length; entry++)
+        {
+            var inputs = lanes.Where(lane => lane.TrackIndex == entry)
+                .SelectMany(lane => lane.Clips.Select(clip => (clip.Start, Pair: pairIndex[lane.Key], Clock: clocks[clip.AuthoredIndex])));
+            foreach (var group in inputs.GroupBy(input => input.Start).OrderBy(group => group.Key))
+                foreach (var input in group.OrderBy(input => input.Pair))
+                    if (input.Clock != PresentationClock.Logical)
+                    {
+                        var key = group.Count() > 1 ? entry + 256 * (input.Pair + 1) : entry;
+                        labels.Add((PresentationTime.ClockLabel(key, input.Clock), unchecked((int)input.Start), ""));
+                    }
         }
         var tail = TlbMetadataBuilder.Build(pairTypes, labels, null, trackRows, clipRows);
         var bytes = new byte[hotLength + tail.Length];

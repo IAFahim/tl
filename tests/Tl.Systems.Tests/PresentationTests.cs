@@ -11,8 +11,64 @@ public struct PoseTrack : IBlend<Pose>
     public void Blend(in Pose first, in Pose second, float factor, out Pose result) => result = first;
 }
 
+[TlPresentation]
+public struct Face { public int Id; }
+
+public struct MixedPoseTrack : IBlend<Pose>, IBlend<Face>, IBlend<TallyClip>
+{
+    public void Blend(in Pose first, in Pose second, float factor, out Pose result) => result = first;
+    public void Blend(in Face first, in Face second, float factor, out Face result) => result = first;
+    public void Blend(in TallyClip first, in TallyClip second, float factor, out TallyClip result) => result = first;
+}
+
 public sealed class PresentationTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SharedStartsResolveByPair(bool reverse)
+    {
+        foreach (var a in Enum.GetValues<PresentationClock>())
+        foreach (var b in Enum.GetValues<PresentationClock>())
+        {
+            var timeline = new TypedTimeline { Name = "shared", Duration = 20 };
+            var track = new TypedTrack { Type = typeof(MixedPoseTrack), Name = "actor" };
+            timeline.Tracks.Add(track);
+            track.Clips.Add(new TypedClip { Name = "pose", Type = typeof(Pose), Start = 5, End = 15, Clock = a });
+            track.Clips.Add(new TypedClip { Name = "face", Type = typeof(Face), Start = 5, End = 12, Clock = b });
+            track.Clips.Add(new TypedClip { Name = "hit", Type = typeof(TallyClip), Start = 5, End = 10 });
+            if (reverse) track.Clips.Reverse();
+            var bytes = TimelineBaker.BakeTyped(timeline);
+            var loaded = TimelineJson.Read(bytes);
+            Assert.Equal(bytes, TimelineBaker.BakeTyped(loaded));
+            Assert.Equal(bytes, TimelineBaker.BakeJson(TimelineJson.Export(loaded)));
+            Assert.Equal(PresentationClock.Logical, PresentationTime.ClockAt(bytes, 0, 5));
+            var rows = TlbMetadata.Read(bytes).Clips;
+            var table = BitConverter.ToInt32(bytes, 28);
+            for (var i = 0; i < rows.Count; i++)
+            {
+                var expected = track.Clips[i];
+                var actual = loaded.Tracks[0].Clips[i];
+                Assert.Equal((expected.Name, expected.Type, expected.Clock), (actual.Name, actual.Type, actual.Clock));
+                var key = BitConverter.ToUInt64(bytes, table + rows[i].Pair * 48);
+                Assert.Equal(expected.Clock, PresentationTime.ClockAt(bytes, 0, 5, key));
+                var time = new PresentationTime();
+                time.Sample(expected.Clock, 0, 50, 0, 0, true);
+                var ticks = time.Sample(PresentationTime.ClockAt(bytes, 0, 5, key), 1.25, 50, 0.01, 0.04, false);
+                Assert.Equal(expected.Clock switch
+                {
+                    PresentationClock.UnityScaled => 0.5,
+                    PresentationClock.UnityUnscaled => 2,
+                    PresentationClock.Interpolated => 1.25,
+                    _ => 1
+                }, ticks);
+            }
+            track.Clips.Single(c => c.Type == typeof(TallyClip)).Clock = PresentationClock.UnityScaled;
+            Assert.Throws<BakeDiagnosticException>(() => TimelineBaker.BakeTyped(timeline));
+            Assert.Throws<BakeDiagnosticException>(() => TimelineBaker.BakeJson(TimelineJson.Export(timeline)));
+        }
+    }
+
     [Fact]
     public void Mixed()
     {

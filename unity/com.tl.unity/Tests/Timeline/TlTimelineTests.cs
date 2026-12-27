@@ -12,6 +12,7 @@ using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Jobs;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -32,6 +33,62 @@ namespace Tl.Unity.Tracks.Tests
                 if (made != null)
                     UnityEngine.Object.DestroyImmediate(made);
             _made.Clear();
+        }
+
+        [TlPresentation]
+        public struct ImageA { public int Id; }
+
+        [TlPresentation]
+        public struct ImageB { public int Id; }
+
+        public struct Images : IBlend<ImageA>, IBlend<ImageB>
+        {
+            public void Blend(in ImageA a, in ImageA b, float factor, out ImageA result) => result = a;
+            public void Blend(in ImageB a, in ImageB b, float factor, out ImageB result) => result = a;
+        }
+
+        [BurstCompile(CompileSynchronously = true)]
+        struct LookupJob : IJob
+        {
+            public BlobAssetReference<TlTimelineBlob> Blob;
+            public ulong Key;
+            public NativeArray<int> Result;
+
+            [BurstDiscard]
+            static void Managed(ref int flag) => flag = 1;
+
+            public void Execute()
+            {
+                var managed = 0;
+                Managed(ref managed);
+                ref var root = ref Blob.Value;
+                Result[0] = managed;
+                Result[1] = (int)root.ClockAt(0, 5, Key);
+                Result[2] = (int)root.ClockAt(0, 5);
+            }
+        }
+
+        [Test]
+        public void SharedStartBlobResolvesEachPairInBurst()
+        {
+            var timeline = new global::Tl.Gen.Tlb.TypedTimeline { Name = "Images", Duration = 20 };
+            var track = new global::Tl.Gen.Tlb.TypedTrack { Type = typeof(Images) };
+            timeline.Tracks.Add(track);
+            track.Clips.Add(new global::Tl.Gen.Tlb.TypedClip { Type = typeof(ImageA), Start = 5, End = 10, Clock = PresentationClock.UnityScaled });
+            track.Clips.Add(new global::Tl.Gen.Tlb.TypedClip { Type = typeof(ImageB), Start = 5, End = 15, Clock = PresentationClock.UnityUnscaled });
+            var bytes = global::Tl.Gen.Tlb.LibraryBake.BakeTyped(timeline);
+            using var blob = TlTimelineBlobs.Create(default, 50, "Images", bytes, null, null);
+            using var result = new NativeArray<int>(3, Allocator.TempJob);
+            var table = BitConverter.ToInt32(bytes, 28);
+            var clips = global::Tl.Gen.Tlb.TlbMetadata.Read(bytes).Clips;
+            for (var i = 0; i < 2; i++)
+            {
+                var key = BitConverter.ToUInt64(bytes, table + 48 * clips[i].Pair);
+                new LookupJob { Blob = blob, Key = key, Result = result }.Run();
+                if (BurstCompiler.IsEnabled) Assert.AreEqual(0, result[0]);
+                Assert.AreEqual((int)track.Clips[i].Clock, result[1]);
+                Assert.AreEqual((int)PresentationClock.Logical, result[2]);
+            }
         }
 
         [Test]

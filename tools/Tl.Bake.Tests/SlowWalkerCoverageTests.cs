@@ -29,6 +29,14 @@ public class SlowWalkerCoverageTests
     }
 
     [Fact]
+    public void SharedStartClockMatchesOracle()
+    {
+        var json = Recording.OracleJson.Replace("\"DualAlphaClip\"", "\"DualAlphaClip\", \"clock\": \"UnityScaled\"")
+            .Replace("\"start\": 1,", "\"start\": 0,");
+        Assert.Equal(BakeOracle.BakeJsonLegacy(json, Resolver), BakeSlow(json));
+    }
+
+    [Fact]
     public void LargeDuplicateScope_GrowsAndBakesIdenticallyToOracle()
     {
         var json =

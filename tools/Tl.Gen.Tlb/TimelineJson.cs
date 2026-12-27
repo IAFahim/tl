@@ -103,16 +103,17 @@ public static class TimelineJson
         for (var i = 0; i < Word(tlb, 76); i++)
             timeline.Texts.Add(Encoding.UTF8.GetString(tlb, Word(tlb, textAt + 16 * i + 8), Word(tlb, textAt + 16 * i + 12)));
         using var texts = TextTable.Use(TextTable.Of(timeline.Texts, "decode texts"));
-        var pairs = new (Type Track, Type Clip)[Word(tlb, 24)];
+        var pairs = new (Type Track, Type Clip, ulong Key)[Word(tlb, 24)];
         for (var i = 0; i < pairs.Length; i++)
         {
             var (track, clip) = (types[metadata.PairTypes[i].TrackType], types[metadata.PairTypes[i].ClipType]);
             var at = Word(tlb, 28) + i * 48;
-            if (Keying.Of(Keying.StableName(track) + "\0" + Keying.StableName(clip)) != BinaryPrimitives.ReadUInt64LittleEndian(tlb.AsSpan(at)))
+            var key = BinaryPrimitives.ReadUInt64LittleEndian(tlb.AsSpan(at));
+            if (Keying.Of(Keying.StableName(track) + "\0" + Keying.StableName(clip)) != key)
                 throw new BakeDiagnosticException("decode type arguments do not match the baked pair key.");
             if (TimelineBakerFast.HelperFor(track).Size != Word(tlb, at + 20) || TimelineBakerFast.HelperFor(clip).Size != Word(tlb, at + 32))
                 throw new BakeDiagnosticException("decode payload layout changed; use the original pack assembly.");
-            pairs[i] = (track, clip);
+            pairs[i] = (track, clip, key);
         }
         if (metadata.Tracks.Count != Word(tlb, 16)) throw new BakeDiagnosticException("decode metadata track rows do not match the TLB track count.");
         var next = 0;
@@ -127,7 +128,7 @@ public static class TimelineJson
                 var clip = metadata.Clips[next++];
                 if (pairs[clip.Pair].Track != type) throw new BakeDiagnosticException($"decode metadata clip {ci} on track {ti} names a pair of another track type.");
                 if (clip.End > timeline.Duration) throw new BakeDiagnosticException($"decode metadata clip {ci} on track {ti} ends after the timeline.");
-                track.Clips.Add(new TypedClip { Clock = PresentationTime.ClockAt(tlb, ti, clip.Start), Name = Label(ti, ci), Type = pairs[clip.Pair].Clip, Start = clip.Start, End = clip.End, Data = Value(clip.Pair, false, clip.Value, $"clip {ci} on track {ti}") });
+                track.Clips.Add(new TypedClip { Clock = PresentationTime.ClockAt(tlb, ti, clip.Start, pairs[clip.Pair].Key), Name = Label(ti, ci), Type = pairs[clip.Pair].Clip, Start = clip.Start, End = clip.End, Data = Value(clip.Pair, false, clip.Value, $"clip {ci} on track {ti}") });
             }
             timeline.Tracks.Add(track);
         }

@@ -15,6 +15,9 @@ namespace Tl.Unity
         public BlobArray<uint> RefSites;
         public BlobArray<TlTimelineParam> Params;
 
+        public unsafe PresentationClock ClockAt(int track, uint start, ulong pairKey) =>
+            PresentationTime.ClockAt(new System.ReadOnlySpan<byte>(Tlb.GetUnsafePtr(), Tlb.Length), track, start, pairKey);
+
         public unsafe PresentationClock ClockAt(int track, uint start) =>
             PresentationTime.ClockAt(new System.ReadOnlySpan<byte>(Tlb.GetUnsafePtr(), Tlb.Length), track, start);
     }
