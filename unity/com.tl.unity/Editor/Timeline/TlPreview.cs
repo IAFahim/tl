@@ -30,6 +30,8 @@ namespace Tl.Unity.Editor
             public Vector3 Position;
             public Quaternion Rotation;
             public Vector3 Scale;
+            public readonly Dictionary<GameObject, Result> Actors = new Dictionary<GameObject, Result>();
+            public bool DrivesOwner;
             public uint LastTick = uint.MaxValue;
             public bool PlayableHandsOver;
 
@@ -137,7 +139,7 @@ namespace Tl.Unity.Editor
                 return;
             session.LastTick = tick;
             var result = Simulate(session, tick, director, true);
-            if (result.Ran)
+            if (result.Ran && session.DrivesOwner)
                 Write(director.transform, result);
         }
 
@@ -177,6 +179,9 @@ namespace Tl.Unity.Editor
         public static long Version(PlayableDirector director) => director == null ? 0 : VersionOf(director);
 
         public static bool Record(PlayableDirector director, TickReader readTick)
+            => Record(director, null, readTick);
+
+        public static bool Record(PlayableDirector director, TlTrack track, TickReader readTick)
         {
             if (director == null || readTick == null)
                 return false;
@@ -192,7 +197,14 @@ namespace Tl.Unity.Editor
             using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>());
             if (query.IsEmpty)
                 return false;
-            var entity = query.GetSingletonEntity();
+            using var players = query.ToEntityArray(Allocator.Temp);
+            var actor = track == null ? director.gameObject : TlTrack.TargetOf(director, track);
+            if (actor == null) return false;
+            var sampled = PlayerOf(entities, players, actor);
+            if (sampled == Entity.Null) return false;
+            var entity = PlayerOf(entities, players, director.gameObject);
+            if (entity == Entity.Null) return false;
+            StartActors(entities, players, session);
             if (entities.HasComponent<LocalTransform>(entity))
                 StartFromRest(entities, entity, session);
             var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
@@ -230,7 +242,7 @@ namespace Tl.Unity.Editor
                 {
                     if (!started)
                         continue;
-                    readTick(entities, entity, read ? lastTick + 1 : 0);
+                    readTick(entities, sampled, read ? lastTick + 1 : 0);
                     return true;
                 }
                 started = true;
@@ -240,7 +252,7 @@ namespace Tl.Unity.Editor
                     continue;
                 lastTick = now;
                 read = true;
-                readTick(entities, entity, lastTick);
+                readTick(entities, sampled, lastTick);
             }
             return started;
         }
@@ -312,7 +324,25 @@ namespace Tl.Unity.Editor
             {
                 fresh.Blobs = new BlobAssetStore(128);
                 fresh.Baked = new World("Tl Preview Bake", WorldFlags.Editor);
-                Bake(fresh.Baked, director.gameObject, fresh.Blobs);
+                var timelines = TlDirectorTimelines.Closure(TlDirectorTimelines.Roots(director, director.GetComponent<TlAlsoPlays>())).ToList();
+                var tracks = timelines.SelectMany(asset => asset.GetOutputTracks()).OfType<TlTrack>().Where(track => !track.mutedInHierarchy).ToArray();
+                fresh.DrivesOwner = tracks.Any(track => TlTrack.TargetOf(director, track) == director.gameObject);
+                var roots = new List<GameObject> { director.gameObject };
+                foreach (var actor in TlTrackRoute.Actors(director, timelines))
+                {
+                    if (actor == director.gameObject) continue;
+                    if (!actor.transform.IsChildOf(director.transform))
+                        roots.Add(actor);
+                    if (rest != null && rest.Actors.TryGetValue(actor, out var original))
+                        fresh.Actors.Add(actor, original);
+                    else
+                        fresh.Actors.Add(actor, new Result { Position = actor.transform.localPosition, Rotation = actor.transform.localRotation, LocalScale = actor.transform.localScale });
+                }
+                if (rest != null && AnimationMode.InAnimationMode())
+                    foreach (var pair in rest.Actors)
+                        if (pair.Key != null && !fresh.Actors.ContainsKey(pair.Key))
+                            Write(pair.Key.transform, pair.Value);
+                BakeRoots(fresh.Baked, roots.Where(root => !roots.Any(other => root != other && root.transform.IsChildOf(other.transform))).ToArray(), fresh.Blobs, true);
             }
             catch (Exception error)
             {
@@ -342,6 +372,8 @@ namespace Tl.Unity.Editor
                     if (!(track is TlTrack))
                         continue;
                     version = version * 31 + EditorUtility.GetDirtyCount(track) + (track.mutedInHierarchy ? 1 : 0);
+                    var actor = TlTrack.TargetOf(director, (TlTrack)track);
+                    version = version * 31 + (actor == null ? 0 : actor.GetHashCode());
                     foreach (var clip in track.GetClips())
                         version = version * 31 + EditorUtility.GetDirtyCount(clip.asset) + Mathf.RoundToInt((float)(clip.start * 1000.0)) * 7 + Mathf.RoundToInt((float)(clip.duration * 1000.0));
                 }
@@ -349,12 +381,33 @@ namespace Tl.Unity.Editor
             return version;
         }
 
-        static void StartFromRest(EntityManager entities, Entity entity, Session session)
+        static Entity PlayerOf(EntityManager entities, NativeArray<Entity> players, GameObject actor)
         {
-            var rest = session.Scale;
+            foreach (var player in players)
+                if (entities.HasComponent<EntityGuid>(player) && entities.GetComponentData<EntityGuid>(player).OriginatingEntityId == actor.GetEntityId())
+                    return player;
+            return Entity.Null;
+        }
+
+        static void StartActors(EntityManager entities, NativeArray<Entity> players, Session session)
+        {
+            foreach (var pair in session.Actors)
+            {
+                if (pair.Key == null) continue;
+                var player = PlayerOf(entities, players, pair.Key);
+                if (player != Entity.Null && entities.HasComponent<LocalTransform>(player))
+                    StartFromRest(entities, player, pair.Value.Position, pair.Value.Rotation, pair.Value.LocalScale);
+            }
+        }
+
+        static void StartFromRest(EntityManager entities, Entity entity, Session session)
+            => StartFromRest(entities, entity, session.Position, session.Rotation, session.Scale);
+
+        static void StartFromRest(EntityManager entities, Entity entity, Vector3 position, Quaternion rotation, Vector3 rest)
+        {
             var uniform = rest.x == rest.y && rest.y == rest.z;
             var hasStretch = entities.HasComponent<PostTransformMatrix>(entity);
-            entities.SetComponentData(entity, LocalTransform.FromPositionRotationScale(session.Position, session.Rotation, uniform || !hasStretch ? rest.x : 1f));
+            entities.SetComponentData(entity, LocalTransform.FromPositionRotationScale(position, rotation, uniform || !hasStretch ? rest.x : 1f));
             if (hasStretch)
                 entities.SetComponentData(entity, new PostTransformMatrix { Value = uniform ? float4x4.identity : float4x4.Scale(rest.x, rest.y, rest.z) });
         }
@@ -379,7 +432,10 @@ namespace Tl.Unity.Editor
             using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadWrite<LocalTransform>(), ComponentType.ReadOnly<Playback>());
             if (query.IsEmpty)
                 return default;
-            var entity = query.GetSingletonEntity();
+            using var players = query.ToEntityArray(Allocator.Temp);
+            var entity = PlayerOf(entities, players, director.gameObject);
+            if (entity == Entity.Null) return default;
+            StartActors(entities, players, session);
             StartFromRest(entities, entity, session);
             var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
             var group = world.GetExistingSystemManaged<TlSimulationGroup>();
@@ -437,7 +493,17 @@ namespace Tl.Unity.Editor
             result.Scale = transform.Scale;
             result.LocalScale = handedOver ? heldScale : LocalScaleOf(entities, entity);
             if (showOnObject)
+            {
+                foreach (var actor in session.Actors.Keys)
+                {
+                    if (actor == null || !actor.activeInHierarchy) continue;
+                    var player = PlayerOf(entities, players, actor);
+                    if (player == Entity.Null) continue;
+                    var local = entities.GetComponentData<LocalTransform>(player);
+                    Write(actor.transform, new Result { Ran = true, Tick = result.Tick, Position = local.Position, Rotation = local.Rotation, Scale = local.Scale, LocalScale = LocalScaleOf(entities, player) });
+                }
                 Previewed?.Invoke(entities, entity, director);
+            }
             return result;
         }
 
@@ -513,12 +579,17 @@ namespace Tl.Unity.Editor
 
         public static void Bake(World world, GameObject root, BlobAssetStore blobs, bool includeEntityGuids = false)
         {
+            BakeRoots(world, new[] { root }, blobs, includeEntityGuids);
+        }
+
+        static void BakeRoots(World world, GameObject[] roots, BlobAssetStore blobs, bool includeEntityGuids)
+        {
             var hybrid = typeof(Baker<>).Assembly;
             var utility = hybrid.GetType("Unity.Entities.BakingUtility", true);
             var flags = Enum.Parse(utility.GetNestedType("BakingFlags", BindingFlags.Public | BindingFlags.NonPublic),
                 includeEntityGuids ? "AssignName, AddEntityGUID" : "AssignName");
             var settings = Activator.CreateInstance(hybrid.GetType("Unity.Entities.BakingSettings", true), flags, blobs);
-            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, new[] { root }, settings });
+            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, roots, settings });
         }
     }
 }

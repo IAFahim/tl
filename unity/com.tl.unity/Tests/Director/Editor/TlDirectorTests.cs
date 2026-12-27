@@ -15,6 +15,114 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void ExplicitTargetSkipsDisabledAndDestroyedActorsAndClearRestoresLocalBinding()
+        {
+            using var scene = new LiftScene();
+            using var other = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var target = new GameObject("Actor");
+            try
+            {
+                Assert.AreSame(scene.Root, TlTrack.TargetOf(scene.Player, track));
+                scene.Player.SetGenericBinding(track, target);
+                Assert.AreSame(target, TlTrack.TargetOf(scene.Player, track));
+                other.Player.playableAsset = scene.Timeline;
+                Assert.AreSame(other.Root, TlTrack.TargetOf(other.Player, track));
+                target.SetActive(false);
+                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+                target.SetActive(true);
+                Assert.AreSame(target, TlTrack.TargetOf(scene.Player, track));
+                Object.DestroyImmediate(target);
+                Assert.IsNull(TlTrack.TargetOf(scene.Player, track));
+                scene.Player.ClearGenericBinding(track);
+                Assert.AreSame(scene.Root, TlTrack.TargetOf(scene.Player, track));
+            }
+            finally
+            {
+                if (target != null) Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void AReopenedPrefabResolvesItsOwnTargetOnEachInstance()
+        {
+            var directory = AssetDatabase.CreateFolder("Assets", "TlTarget" + Guid.NewGuid().ToString("N"));
+            var folder = AssetDatabase.GUIDToAssetPath(directory);
+            var root = new GameObject("Owner");
+            GameObject first = null;
+            GameObject second = null;
+            try
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/Shared.playable");
+                var track = timeline.CreateTrack<TlTrack>(null, "Lift");
+                track.Template = new Tl_Unity_Lift_TlData();
+                track.CreateClip<TlClip>().duration = 1;
+                EditorUtility.SetDirty(track);
+                var target = new GameObject("Target");
+                target.transform.SetParent(root.transform, false);
+                var player = root.AddComponent<PlayableDirector>();
+                player.playOnAwake = false;
+                player.playableAsset = timeline;
+                player.SetGenericBinding(track, target);
+                AssetDatabase.SaveAssets();
+                var path = folder + "/Director.prefab";
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                first = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                second = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                foreach (var instance in new[] { first, second })
+                {
+                    var director = instance.GetComponent<PlayableDirector>();
+                    var saved = ((TimelineAsset)director.playableAsset).GetOutputTracks().OfType<TlTrack>().Single();
+                    Assert.AreSame(instance.transform.GetChild(0).gameObject, TlTrack.TargetOf(director, saved));
+                }
+            }
+            finally
+            {
+                if (first != null) Object.DestroyImmediate(first);
+                if (second != null) Object.DestroyImmediate(second);
+                Object.DestroyImmediate(root);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        [Test]
+        public void NativeBindingsSeparateTwoHeightTracksAndRestoreOnRebuildAndStop()
+        {
+            using var scene = new LiftScene();
+            using var left = new LiftScene();
+            using var right = new LiftScene();
+            var first = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            var second = scene.Timeline.CreateTrack<TlTrack>(null, "Height");
+            second.Template = new Tl_Unity_Lift_TlData();
+            var clip = second.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 2;
+            ((TlClip)clip.asset).Data = new Tl_Unity_Lift_TlData { Height = 12 };
+            scene.Player.SetGenericBinding(first, left.Root);
+            scene.Player.SetGenericBinding(second, right.Root);
+            scene.Player.RebuildGraph();
+            scene.At(60);
+            Assert.IsNull(scene.Host.BindingError);
+            Assert.AreEqual(100f, left.Root.transform.localPosition.y);
+            Assert.AreEqual(12f, right.Root.transform.localPosition.y);
+            Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(7, left.Bell.Rings);
+            Assert.AreEqual(3, scene.Bell.Rings);
+            scene.Player.SetGenericBinding(first, scene.Root);
+            scene.Player.RebuildGraph();
+            scene.At(60);
+            Assert.AreEqual(0f, left.Root.transform.localPosition.y);
+            Assert.AreEqual(100f, scene.Root.transform.localPosition.y);
+            Assert.AreEqual(12f, right.Root.transform.localPosition.y);
+            scene.Host.Stop();
+            Assert.AreEqual(0f, right.Root.transform.localPosition.y);
+            Assert.AreEqual(0f, scene.Root.transform.localPosition.y);
+        }
+
+        [Test]
         public void InspectorEditRepairsMissingBindingAndRestoresReplacedTarget()
         {
             using var scene = new LiftScene();
@@ -299,14 +407,24 @@ namespace DirectorExample
             Assert.AreEqual(10, scene.Bell.Rings);
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void WarmForwardAndBackwardDirectorSweeps(bool backwards)
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void WarmForwardAndBackwardDirectorSweeps(bool backwards, bool targeted)
         {
             using var scene = new LiftScene();
+            using var actor = new LiftScene();
+            if (targeted)
+            {
+                var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                scene.Player.SetGenericBinding(track, actor.Root);
+                scene.Player.RebuildGraph();
+            }
+            var receiver = targeted ? actor : scene;
             const int runs = 40;
             const int ticks = 75;
-            var samples = new (int Tick, float Height, int Rings)[runs * ticks];
+            var samples = new (int Tick, float Height, int DirectorRings, int ActorRings)[runs * ticks];
             var timer = new System.Diagnostics.Stopwatch();
             for (var i = 0; i < 3; i++)
                 Sweep(0);
@@ -318,11 +436,13 @@ namespace DirectorExample
             timer.Stop();
             var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-            var expected = new (float Height, int Rings)[ticks];
+            var expected = new (float Height, int DirectorRings, int ActorRings)[ticks];
             for (var tick = 0; tick < ticks; tick++)
             {
                 var height = tick < 30 ? 0f : tick < 45 ? 10f : tick < 60 ? 10f + 90f * ((tick - 45) / 14f) : 100f;
-                expected[tick] = (height, tick < 45 ? 0 : tick < 60 ? 3 : 10);
+                var globalRings = tick < 45 ? 0 : 3;
+                var trackRings = tick < 60 ? 0 : 7;
+                expected[tick] = (height, globalRings + (targeted ? 0 : trackRings), targeted ? trackRings : 0);
             }
             var expectedChecksum = 0f;
             for (var run = 0; run < runs; run++)
@@ -335,13 +455,15 @@ namespace DirectorExample
                     var actual = samples[run * ticks + step];
                     Assert.AreEqual(tick, actual.Tick);
                     Assert.AreEqual(reference.Height, actual.Height);
-                    Assert.AreEqual(reference.Rings, actual.Rings);
-                    subtotal += reference.Height + reference.Rings;
+                    Assert.AreEqual(reference.DirectorRings, actual.DirectorRings);
+                    Assert.AreEqual(reference.ActorRings, actual.ActorRings);
+                    subtotal += reference.Height + (reference.DirectorRings + reference.ActorRings);
                 }
                 expectedChecksum += subtotal;
             }
             Assert.AreEqual(expectedChecksum, checksum);
-            TestContext.WriteLine($"One director, one track, two clips, two markers, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
+            Assert.AreEqual(0f, (targeted ? scene : actor).Root.transform.localPosition.y);
+            TestContext.WriteLine($"One director, one track, two clips, two markers, targeted={targeted}, backwards={backwards}, {runs} sweeps, 75 evaluations/sweep, {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
             Assert.AreEqual(0, allocated);
 
             float Sweep(int offset)
@@ -350,10 +472,11 @@ namespace DirectorExample
                 for (var step = 0; step < ticks; step++)
                 {
                     scene.At(backwards ? ticks - 1 - step : step);
-                    var height = scene.Root.transform.localPosition.y;
-                    var rings = scene.Bell.Rings;
-                    samples[offset + step] = (scene.Host.Tick, height, rings);
-                    total += height + rings;
+                    var height = receiver.Root.transform.localPosition.y;
+                    var directorRings = scene.Bell.Rings;
+                    var actorRings = actor.Bell.Rings;
+                    samples[offset + step] = (scene.Host.Tick, height, directorRings, actorRings);
+                    total += height + (directorRings + actorRings);
                 }
                 return total;
             }

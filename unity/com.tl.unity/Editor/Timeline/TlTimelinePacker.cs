@@ -92,18 +92,30 @@ namespace Tl.Unity.Editor
 
         public static BlobAssetReference<TlTimelineBlob> Pack(TimelineAsset timeline, uint tickRate, BakeKinds catalog, ref TlBaker baker, UnityEngine.Object context, out ulong kindMask)
         {
-            var name = timeline.name;
-            var typed = Typed(timeline, tickRate, ref baker, context, out var refs, out var channels, out var written);
-            var names = new string[refs.Count];
-            for (var i = 0; i < names.Length; i++)
-                names[i] = i == 0 && typed.Next != null ? typed.Next : "~" + i;
-            var manifest = LibraryBake.Manifest(names, channels, tickRate);
-            var timelineBytes = Bake(typed, manifest, written, refs, 0);
-            uint[] sites = null;
-            if (written.Any(w => TlDirectorTimelines.IdFields(w.data).Any()))
-                sites = Sites(timelineBytes, Bake(typed, manifest, written, refs, Marker), refs.Count);
-            kindMask = LibraryBake.KindMask(name, timelineBytes, catalog);
-            return TlTimelineBlobs.Create(AssetOf(timeline), tickRate, name, timelineBytes, LibraryBake.KindPayload(name, timelineBytes, catalog), refs.Select(AssetOf).ToArray(), sites, Params(typed, written, context));
+            return PackFor(timeline, tickRate, catalog, ref baker, context, out kindMask, default);
+        }
+
+        internal static BlobAssetReference<TlTimelineBlob> PackFor(TimelineAsset timeline, uint tickRate, BakeKinds catalog, ref TlBaker baker, UnityEngine.Object context, out ulong kindMask, TlTrackRoute route)
+        {
+            var name = route.Name(timeline);
+            try
+            {
+                var typed = Typed(timeline, tickRate, ref baker, context, out var refs, out var channels, out var written, route: route);
+                var names = new string[refs.Count];
+                for (var i = 0; i < names.Length; i++)
+                    names[i] = i == 0 && typed.Next != null ? typed.Next : "~" + i;
+                var manifest = LibraryBake.Manifest(names, channels, tickRate);
+                var timelineBytes = Bake(typed, manifest, written, refs, 0);
+                uint[] sites = null;
+                if (written.Any(w => TlDirectorTimelines.IdFields(w.data).Any()))
+                    sites = Sites(timelineBytes, Bake(typed, manifest, written, refs, Marker), refs.Count);
+                kindMask = LibraryBake.KindMask(name, timelineBytes, catalog);
+                return TlTimelineBlobs.Create(route.Asset(timeline), tickRate, name, timelineBytes, LibraryBake.KindPayload(name, timelineBytes, catalog), refs.Select(route.Asset).ToArray(), sites, Params(typed, written, context));
+            }
+            finally
+            {
+                TlClipData.AssetResolver = AssetResolver;
+            }
         }
 
         public static TlTimelineParam[] Params(TypedTimeline typed, List<(object item, TlClipData data)> written, UnityEngine.Object context)
@@ -167,14 +179,26 @@ namespace Tl.Unity.Editor
 
         public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained)
         {
-            var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true);
-            channelCount = channels.Length;
-            foreach (var target in refs)
-                if (!TlDirectorTimelines.HasTl(target))
-                    throw new InvalidOperationException("Tl: " + timeline.name + " links to " + target.name + ", which has no Tl tracks or markers.");
-            var manifest = LibraryBake.Manifest(refs.Select(r => r.name).ToArray(), channels, tickRate);
-            Fill(written, refs, 0, typed.Texts);
-            return WithChains(TimelineJson.Export(typed, manifest), typed, written, chained);
+            return JsonFor(timeline, tickRate, ref baker, out channelCount, chained, default);
+        }
+
+        internal static string JsonFor(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained, TlTrackRoute route)
+        {
+            try
+            {
+                var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true, route: route);
+                channelCount = channels.Length;
+                foreach (var target in refs)
+                    if (!TlDirectorTimelines.HasTl(target))
+                        throw new InvalidOperationException("Tl: " + timeline.name + " links to " + target.name + ", which has no Tl tracks or markers.");
+                var manifest = LibraryBake.Manifest(refs.Select(route.Name).ToArray(), channels, tickRate);
+                Fill(written, refs, 0, typed.Texts);
+                return WithChains(TimelineJson.Export(typed, manifest), typed, written, chained);
+            }
+            finally
+            {
+                TlClipData.AssetResolver = AssetResolver;
+            }
         }
 
         public static readonly System.Text.Json.JsonSerializerOptions JsonLayout = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -209,9 +233,9 @@ namespace Tl.Unity.Editor
             return root == null ? json : root.ToJsonString(JsonLayout);
         }
 
-        static TypedTimeline Typed(TimelineAsset timeline, uint tickRate, ref TlBaker baker, UnityEngine.Object context, out List<TimelineAsset> refs, out string[] channels, out List<(object item, TlClipData data)> written, bool exporting = false)
+        static TypedTimeline Typed(TimelineAsset timeline, uint tickRate, ref TlBaker baker, UnityEngine.Object context, out List<TimelineAsset> refs, out string[] channels, out List<(object item, TlClipData data)> written, bool exporting = false, TlTrackRoute route = default)
         {
-            var name = timeline.name;
+            var name = route.Name(timeline);
             var typed = new TypedTimeline { Name = name, Duration = Ticks(timeline.duration, tickRate) };
             var authoredDuration = Math.Max(1u, typed.Duration);
             refs = new List<TimelineAsset>();
@@ -230,7 +254,7 @@ namespace Tl.Unity.Editor
                 typed.Hold = settings.End == TlEnd.Hold;
                 if (settings.End == TlEnd.Next && settings.Next != null)
                 {
-                    typed.Next = settings.Next.name;
+                    typed.Next = route.Name(settings.Next);
                     refs.Add(settings.Next);
                 }
                 if (settings.Channel > 0)
@@ -240,11 +264,17 @@ namespace Tl.Unity.Editor
                 }
             }
             written = new List<(object item, TlClipData data)>();
-            TlClipData.AssetResolver = AssetResolver;
+            TlClipData.AssetResolver = asset => asset is TimelineAsset target ? route.Asset(target) : default;
             foreach (var track in timeline.GetOutputTracks())
             {
                 if (!(track is TlTrack tl) || tl.mutedInHierarchy)
                     continue;
+                if (!route.Includes(tl))
+                {
+                    foreach (var skipped in tl.GetClips())
+                        typed.Duration = Math.Max(typed.Duration, Math.Max(Ticks(skipped.start, tickRate) + 1, Ticks(skipped.end, tickRate)));
+                    continue;
+                }
                 if (tl.Template == null)
                 {
                     if (exporting && tl.GetClips().Any())
@@ -295,6 +325,11 @@ namespace Tl.Unity.Editor
             }
             foreach (var marker in TlDirectorTimelines.AllMarkers(timeline).OrderBy(m => m.time))
             {
+                if (!route.Includes(marker.parent))
+                {
+                    typed.Duration = Math.Max(typed.Duration, Ticks(marker.time, tickRate) + 1);
+                    continue;
+                }
                 var data = marker.Data;
                 if (data == null)
                 {
