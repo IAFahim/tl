@@ -1141,6 +1141,25 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void VisibleReportsTheGraphicsRequirementOnlyForEntities()
+        {
+            var timeline = Timeline("Visible");
+            var track = timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            track.CreateClip<TlClip>();
+            var director = Director("Player", timeline);
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(director.transform);
+#if TL_GRAPHICS
+            Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+#else
+            StringAssert.Contains("com.unity.entities.graphics", TlTargetTrackEditor.Problem(director, track, out _));
+#endif
+            director.gameObject.AddComponent<TlDirector>();
+            Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+        }
+
+        [Test]
         public void VisibleScrubbingRestoresAfterThePreviewSessionEnds()
         {
             var timeline = Timeline("Visibility preview");

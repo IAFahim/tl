@@ -23,8 +23,9 @@ namespace Tl.Unity.Visibility
         public void OnUpdate(ref SystemState state)
         {
             var manager = state.EntityManager;
-            if (!previous.IsEmptyIgnoreFilter)
-                manager.RemoveComponent<TlVisibilityLink>(previous);
+            using var meshes = previous.ToEntityArray(Allocator.Temp);
+            foreach (var mesh in meshes)
+                manager.GetBuffer<TlVisibilityLink>(mesh).Clear();
             using var owners = sources.ToEntityArray(Allocator.Temp);
             foreach (var owner in owners)
             {
@@ -38,11 +39,18 @@ namespace Tl.Unity.Visibility
                         Attach(manager, extra.Value, entry);
                 }
             }
+            foreach (var mesh in meshes)
+            {
+                if (manager.GetBuffer<TlVisibilityLink>(mesh, true).Length != 0) continue;
+                manager.RemoveComponent<TlVisibilityLink>(mesh);
+                manager.RemoveComponent<TlVisibilityState>(mesh);
+            }
         }
 
         static void Attach(EntityManager manager, Entity entity, TlVisibilitySource entry)
         {
             if (!manager.HasComponent<MaterialMeshInfo>(entity) || !manager.IsComponentEnabled<MaterialMeshInfo>(entity)) return;
+            if (!manager.HasComponent<TlVisibilityState>(entity)) manager.AddComponent<TlVisibilityState>(entity);
             var links = manager.HasBuffer<TlVisibilityLink>(entity)
                 ? manager.GetBuffer<TlVisibilityLink>(entity)
                 : manager.AddBuffer<TlVisibilityLink>(entity);

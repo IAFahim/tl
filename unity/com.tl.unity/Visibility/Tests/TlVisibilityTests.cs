@@ -39,10 +39,15 @@ namespace Tl.Unity.Visibility.Tests
                 Assert.AreEqual(2, links[0].Mask);
             }
             Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(off));
+            var order = manager.EntityOrderVersion;
+            bake.Update(world.Unmanaged);
+            Assert.AreEqual(order, manager.EntityOrderVersion);
+            Assert.AreEqual(1, manager.GetBuffer<TlVisibilityLink>(split).Length);
             manager.RemoveComponent<TlVisibilitySource>(owner);
             bake.Update(world.Unmanaged);
             Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(primary));
             Assert.IsFalse(manager.HasBuffer<TlVisibilityLink>(split));
+            Assert.IsFalse(manager.HasComponent<TlVisibilityState>(split));
         }
 
         [TestCase(true)]
@@ -83,6 +88,114 @@ namespace Tl.Unity.Visibility.Tests
             }
         }
 #endif
+
+        [Test]
+        public void VisibleRestoresOnlyItsOwnHidesAcrossRebindAndLostLinks()
+        {
+            using var world = new World("Visible ownership");
+            var manager = world.EntityManager;
+            var render = world.CreateSystem<TlVisibilitySystem>();
+            var actor = manager.CreateEntity(typeof(VisibleSurfaces));
+            manager.AddBuffer<TlTimelineSet>(actor).Add(new TlTimelineSet { Id = 7 });
+            manager.AddBuffer<Playback>(actor);
+            var external = Mesh();
+            var owned = Mesh();
+            Step(true, true);
+            manager.SetComponentEnabled<MaterialMeshInfo>(external, false);
+            Step(false, true);
+            manager.GetBuffer<Playback>(actor).Add(new Playback { Timeline = 7 });
+            Step(false, false);
+            manager.SetComponentData(actor, new VisibleSurfaces { Mask = 1 });
+            Step(false, true);
+            manager.SetComponentData(actor, new VisibleSurfaces());
+            Step(false, false);
+            manager.GetBuffer<TlTimelineSet>(actor)[0] = new TlTimelineSet { Id = 8 };
+            Step(false, true);
+            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 8 };
+            Step(false, false);
+            manager.RemoveComponent<TlVisibilityLink>(owned);
+            Step(false, true);
+            manager.AddBuffer<TlVisibilityLink>(owned).Add(new TlVisibilityLink { Actor = actor, Mask = 1 });
+            Step(false, false);
+            manager.DestroyEntity(actor);
+            Step(false, true);
+            manager.DestroyEntity(owned);
+            render.Update(world.Unmanaged);
+            manager.CompleteAllTrackedJobs();
+            Assert.IsFalse(manager.IsComponentEnabled<MaterialMeshInfo>(external));
+
+            Entity Mesh()
+            {
+                var mesh = manager.CreateEntity(typeof(MaterialMeshInfo), typeof(TlVisibilityState));
+                manager.AddBuffer<TlVisibilityLink>(mesh).Add(new TlVisibilityLink { Actor = actor, Mask = 1 });
+                return mesh;
+            }
+
+            void Step(bool gameplay, bool timeline)
+            {
+                var order = manager.EntityOrderVersion;
+                render.Update(world.Unmanaged);
+                manager.CompleteAllTrackedJobs();
+                Assert.AreEqual(order, manager.EntityOrderVersion);
+                Assert.AreEqual(gameplay, manager.IsComponentEnabled<MaterialMeshInfo>(external));
+                Assert.AreEqual(timeline, manager.IsComponentEnabled<MaterialMeshInfo>(owned));
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(4096)]
+        public void VisibleMeasuresIdleHiddenAndShownMeshes(int count)
+        {
+            using var world = new World("Visible timing");
+            var manager = world.EntityManager;
+            var render = world.CreateSystem<TlVisibilitySystem>();
+            var actor = manager.CreateEntity(typeof(VisibleSurfaces));
+            manager.AddBuffer<TlTimelineSet>(actor).Add(new TlTimelineSet { Id = 7 });
+            manager.AddBuffer<Playback>(actor);
+            var prefab = manager.CreateEntity(typeof(Prefab), typeof(MaterialMeshInfo), typeof(TlVisibilityState));
+            manager.AddBuffer<TlVisibilityLink>(prefab).Add(new TlVisibilityLink { Actor = actor, Mask = 1 });
+            using var instances = new Unity.Collections.NativeArray<Entity>(count, Unity.Collections.Allocator.Temp);
+            manager.Instantiate(prefab, instances);
+            var order = manager.EntityOrderVersion;
+            Measure("idle", true);
+            manager.GetBuffer<Playback>(actor).Add(new Playback { Timeline = 7 });
+            Measure("hidden", false);
+            manager.SetComponentData(actor, new VisibleSurfaces { Mask = 1 });
+            Measure("shown", true);
+            Assert.AreEqual(order, manager.EntityOrderVersion);
+
+            void Measure(string phase, bool expected)
+            {
+                var samples = new double[5];
+                var timer = new System.Diagnostics.Stopwatch();
+                Batch();
+                var allocated = 0L;
+                for (var i = 0; i < samples.Length; i++)
+                {
+                    var before = System.GC.GetAllocatedBytesForCurrentThread();
+                    timer.Restart();
+                    Batch();
+                    timer.Stop();
+                    allocated += System.GC.GetAllocatedBytesForCurrentThread() - before;
+                    samples[i] = timer.Elapsed.TotalMilliseconds / 60;
+                }
+                System.Array.Sort(samples);
+                TestContext.WriteLine($"Visible {phase}, {count} meshes, {(global::Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount)} workers, median of 5 x 60 updates including completion {samples[2]} ms/update, {allocated} main thread bytes");
+                Assert.AreEqual(0, allocated);
+                Assert.IsTrue(manager.IsComponentEnabled<MaterialMeshInfo>(prefab));
+                foreach (var mesh in instances)
+                    Assert.AreEqual(expected, manager.IsComponentEnabled<MaterialMeshInfo>(mesh));
+            }
+
+            void Batch()
+            {
+                for (var tick = 0; tick < 60; tick++)
+                {
+                    render.Update(world.Unmanaged);
+                    manager.CompleteAllTrackedJobs();
+                }
+            }
+        }
 
         [Test]
         public void VisibleRemapsTwoMeshesPerInstanceAndRestoresAfterStopDisableAndRemoval()
@@ -146,7 +259,7 @@ namespace Tl.Unity.Visibility.Tests
 
             Entity Mesh(int mask)
             {
-                var entity = manager.CreateEntity(typeof(MaterialMeshInfo));
+                var entity = manager.CreateEntity(typeof(MaterialMeshInfo), typeof(TlVisibilityState));
                 manager.AddBuffer<TlVisibilityLink>(entity).Add(new TlVisibilityLink { Actor = actor, Mask = mask });
                 return entity;
             }

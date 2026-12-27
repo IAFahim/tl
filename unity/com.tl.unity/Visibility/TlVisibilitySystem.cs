@@ -17,6 +17,11 @@ namespace Tl.Unity.Visibility
         public int Mask;
     }
 
+    internal struct TlVisibilityState : IComponentData
+    {
+        public bool Hidden;
+    }
+
     [BurstCompile]
     [UpdateInGroup(typeof(TlSimulationGroup), OrderLast = true)]
     public partial struct TlVisibilitySystem : ISystem
@@ -27,12 +32,13 @@ namespace Tl.Unity.Visibility
         public void OnCreate(ref SystemState state)
         {
             meshes = new EntityQueryBuilder(Allocator.Temp)
-                .WithAll<TlVisibilityLink>().WithAllRW<MaterialMeshInfo>()
+                .WithAllRW<TlVisibilityState, MaterialMeshInfo>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState | EntityQueryOptions.IncludeDisabledEntities)
                 .Build(ref state);
             state.RequireForUpdate(meshes);
             job = new Render
             {
+                Ownership = state.GetComponentTypeHandle<TlVisibilityState>(),
                 Links = state.GetBufferTypeHandle<TlVisibilityLink>(true),
                 Graphics = state.GetComponentTypeHandle<MaterialMeshInfo>(),
                 Actors = state.GetComponentLookup<VisibleSurfaces>(true),
@@ -45,6 +51,7 @@ namespace Tl.Unity.Visibility
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            job.Ownership.Update(ref state);
             job.Links.Update(ref state);
             job.Graphics.Update(ref state);
             job.Actors.Update(ref state);
@@ -57,6 +64,7 @@ namespace Tl.Unity.Visibility
         [BurstCompile]
         struct Render : IJobChunk
         {
+            public ComponentTypeHandle<TlVisibilityState> Ownership;
             [ReadOnly] public BufferTypeHandle<TlVisibilityLink> Links;
             public ComponentTypeHandle<MaterialMeshInfo> Graphics;
             [ReadOnly] public ComponentLookup<VisibleSurfaces> Actors;
@@ -66,12 +74,19 @@ namespace Tl.Unity.Visibility
 
             public void Execute(in ArchetypeChunk chunk, int index, bool useEnabledMask, in v128 enabledMask)
             {
-                var links = chunk.GetBufferAccessorRO(ref Links);
+                var ownership = chunk.GetNativeArray(ref Ownership);
+                var linked = chunk.Has(ref Links);
+                var links = linked ? chunk.GetBufferAccessorRO(ref Links) : default;
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var show = Show(links[row]);
-                    if (chunk.IsComponentEnabled(ref Graphics, row) != show)
-                        chunk.SetComponentEnabled(ref Graphics, row, show);
+                    var enabled = chunk.IsComponentEnabled(ref Graphics, row);
+                    var hidden = ownership[row].Hidden;
+                    if (!enabled && !hidden) continue;
+                    var hide = linked && !Show(links[row]);
+                    if (enabled == hide)
+                        chunk.SetComponentEnabled(ref Graphics, row, !hide);
+                    if (hidden != hide)
+                        ownership[row] = new TlVisibilityState { Hidden = hide };
                 }
             }
 
@@ -90,9 +105,9 @@ namespace Tl.Unity.Visibility
                 {
                     var link = links[i];
                     var actor = link.Actor;
-                    if (!Actors.HasComponent(actor) || DisabledActors.HasComponent(actor) ||
-                        !Sets.TryGetBuffer(actor, out var set) || link.Slot >= set.Length ||
-                        !Slots.TryGetBuffer(actor, out var slots)) continue;
+                    if (!Slots.TryGetBuffer(actor, out var slots) || slots.Length == 0 ||
+                        !Actors.HasComponent(actor) || DisabledActors.HasComponent(actor) ||
+                        !Sets.TryGetBuffer(actor, out var set) || (uint)link.Slot >= (uint)set.Length) continue;
                     var id = set[link.Slot].Id;
                     if (id == 0 || !Playing(slots, id)) continue;
                     controlled = true;
