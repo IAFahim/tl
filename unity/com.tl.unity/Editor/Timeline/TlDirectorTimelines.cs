@@ -9,7 +9,6 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
-#if TL_ENTITIES
     internal readonly struct TlTrackRoute
     {
         readonly PlayableDirector director;
@@ -84,14 +83,15 @@ namespace Tl.Unity.Editor
 
         internal string Name(TimelineAsset timeline) => timeline.name + Suffix(timeline);
 
+#if TL_ENTITIES || TL_STANDIN
         internal global::Unity.Entities.Hash128 Asset(TimelineAsset timeline)
         {
             var suffix = Suffix(timeline);
             var asset = TlTimelinePacker.AssetOf(timeline);
             return suffix.Length == 0 ? asset : new global::Unity.Entities.Hash128(UnityEngine.Hash128.Compute(asset.ToString() + suffix).ToString());
         }
-    }
 #endif
+    }
 
     public static class TlDirectorTimelines
     {

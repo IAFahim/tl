@@ -1,12 +1,13 @@
-#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+#if TL_ENTITIES || TL_STANDIN
 using System.Reflection;
 using Tl.Gen.Tlb;
 using Unity.Collections;
 using Unity.Entities;
+#endif
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -17,7 +18,9 @@ namespace Tl.Unity.Editor
 {
     public static class TlSceneExport
     {
+#if TL_ENTITIES || TL_STANDIN
         public const string SceneFile = "export.scene.json";
+#endif
         internal const string UiFile = "export.ui.json";
 
         internal static GameObject[] SelectedRoots()
@@ -44,6 +47,7 @@ namespace Tl.Unity.Editor
 
         internal static bool HasTimelines(IEnumerable<GameObject> roots) => Timelines(roots).Any(TlDirectorTimelines.HasTl);
 
+#if TL_ENTITIES || TL_STANDIN
         [MenuItem("Tl/Export Scene JSON")]
         static void ExportSelected()
         {
@@ -68,6 +72,7 @@ namespace Tl.Unity.Editor
             }
         }
 
+#endif
         public static string Export(IReadOnlyList<GameObject> objects, string directory)
             => Export(objects, directory, null);
 
@@ -76,6 +81,7 @@ namespace Tl.Unity.Editor
             var roots = objects.SelectMany(root => root.GetComponentsInChildren<PlayableDirector>(true)).Distinct().ToList();
             if (roots.Count == 0)
                 throw new InvalidOperationException("Tl: none of the objects has a Playable Director with a Timeline.");
+#if TL_ENTITIES || TL_STANDIN
             var selection = new HashSet<GameObject>(objects);
             foreach (var director in roots)
             {
@@ -84,7 +90,9 @@ namespace Tl.Unity.Editor
                     selection.Add(actor);
             }
             var bakeRoots = selection.Where(item => !selection.Any(other => item != other && item.transform.IsChildOf(other.transform))).ToArray();
+#endif
             var files = TlExport.PrepareDirectors(roots, out var names, out var channels, out var rate);
+#if TL_ENTITIES || TL_STANDIN
             var sorted = names.OrderBy(n => n, StringComparer.Ordinal).ToList();
             var manifest = LibraryBake.Manifest(sorted, channels, rate);
             var scene = new TlScene { Project = TlExport.ProjectFile };
@@ -166,6 +174,9 @@ namespace Tl.Unity.Editor
                     found[(column.Namespace == null ? string.Empty : column.Namespace + ".") + column.Name] = column;
             return found.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value).ToList();
         }
+#else
+            return TlExport.WriteJson(directory, files, dialogTitle) ? Path.Combine(directory, TlExport.ProjectFile) : null;
+        }
+#endif
     }
 }
-#endif

@@ -1,14 +1,17 @@
-#if TL_ENTITIES || TL_STANDIN
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Tl.Gen.Tlb;
+#if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
+#endif
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Timeline;
+#if TL_ENTITIES || TL_STANDIN
 using EntitiesHash = Unity.Entities.Hash128;
+#endif
 
 namespace Tl.Unity.Editor
 {
@@ -17,6 +20,7 @@ namespace Tl.Unity.Editor
 #endif
     public static class TlTimelinePacker
     {
+#if TL_ENTITIES || TL_STANDIN
         static BakeKinds s_Catalog;
         static Type[] s_PlayerEventBuffers;
 
@@ -174,6 +178,7 @@ namespace Tl.Unity.Editor
             return null;
         }
 
+#endif
         public static string Json(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount)
             => Json(timeline, tickRate, ref baker, out channelCount, null);
 
@@ -184,8 +189,10 @@ namespace Tl.Unity.Editor
 
         internal static string JsonFor(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained, TlTrackRoute route)
         {
+#if TL_ENTITIES || TL_STANDIN
             try
             {
+#endif
                 var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true, route: route);
                 channelCount = channels.Length;
                 foreach (var target in refs)
@@ -194,11 +201,13 @@ namespace Tl.Unity.Editor
                 var manifest = LibraryBake.Manifest(refs.Select(route.Name).ToArray(), channels, tickRate);
                 Fill(written, refs, 0, typed.Texts);
                 return WithChains(TimelineJson.Export(typed, manifest), typed, written, chained);
+#if TL_ENTITIES || TL_STANDIN
             }
             finally
             {
                 TlClipData.AssetResolver = AssetResolver;
             }
+#endif
         }
 
         public static readonly System.Text.Json.JsonSerializerOptions JsonLayout = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -218,7 +227,11 @@ namespace Tl.Unity.Editor
                     data.Chains(chains);
                     foreach (var chain in chains)
                     {
+#if TL_ENTITIES || TL_STANDIN
                         var problem = ChainProblem(data.ClipType, chain, track, out _);
+#else
+                        var problem = "requires Entities to export chained values. Use a literal value or install Entities.";
+#endif
                         if (problem != null)
                             throw new InvalidOperationException("Tl: " + typed.Name + " at tick " + item.Start + ", " + TlMenu.ShortName(data.MenuName) + "." + chain.Field + " " + problem);
                         root ??= (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse(json);
@@ -264,7 +277,9 @@ namespace Tl.Unity.Editor
                 }
             }
             written = new List<(object item, TlClipData data)>();
+#if TL_ENTITIES || TL_STANDIN
             TlClipData.AssetResolver = asset => asset is TimelineAsset target ? route.Asset(target) : default;
+#endif
             foreach (var track in timeline.GetOutputTracks())
             {
                 if (!(track is TlTrack tl) || tl.mutedInHierarchy)
@@ -362,6 +377,7 @@ namespace Tl.Unity.Editor
             return typed;
         }
 
+#if TL_ENTITIES || TL_STANDIN
         const ushort Marker = 0x8000;
 
         static byte[] Bake(TypedTimeline typed, LibraryManifest manifest, List<(object item, TlClipData data)> written, List<TimelineAsset> refs, ushort marker)
@@ -369,6 +385,7 @@ namespace Tl.Unity.Editor
             Fill(written, refs, marker, typed.Texts);
             return LibraryBake.BakeTyped(typed, manifest);
         }
+#endif
 
         static void Fill(List<(object item, TlClipData data)> written, List<TimelineAsset> refs, ushort marker, List<string> texts)
         {
@@ -394,6 +411,7 @@ namespace Tl.Unity.Editor
             }
         }
 
+#if TL_ENTITIES || TL_STANDIN
         static uint[] Sites(byte[] plain, byte[] marked, int count)
         {
             var sites = new List<uint>();
@@ -413,12 +431,14 @@ namespace Tl.Unity.Editor
         }
 
         static EntitiesHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
+#endif
 
         public static uint Ticks(double seconds, uint tickRate)
         {
             return seconds <= 0 ? 0u : (uint)Math.Round(seconds * tickRate);
         }
 
+#if TL_ENTITIES || TL_STANDIN
         public static EntitiesHash AssetOf(TimelineAsset timeline)
         {
             if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(timeline, out string guid, out long _) && !string.IsNullOrEmpty(guid))
@@ -515,9 +535,9 @@ namespace Tl.Unity.Editor
             public string[] optionalUnityReferences;
         }
 
+#endif
         static string Seconds(double seconds) => seconds.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s";
 
         static string NameOf(UnityEngine.Object context) => context == null ? "no object" : context.name;
     }
 }
-#endif
