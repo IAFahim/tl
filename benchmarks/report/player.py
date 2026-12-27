@@ -1,5 +1,7 @@
 import argparse
 import json
+import math
+import re
 import statistics
 from pathlib import Path
 
@@ -8,54 +10,133 @@ NET = {("written", "packed"): "automatic", ("fused", "packed"): "fused", ("fused
 ROW = ("route", "shape", "fighters", "workers", "medianMs", "p99Ms")
 
 
-def lines(log, kind):
-    found = (line.removeprefix("FIGHT ") for line in log.splitlines())
-    return [line.split(" ", 1)[1] for line in found if line.startswith(kind + " ")]
+def run(log):
+    records = {}
+    for line in log.splitlines():
+        name, _, value = line.strip().split("FIGHT ", 1)[-1].partition(" ")
+        if name not in {"HOST", "CHECK", "RESULT", "FRAMES", "MEMORY", "REWIND", "TRACK", "FAILED", "DONE"}:
+            continue
+        if name == "FAILED" or "DONE" in records or (name == "HOST") != (not records):
+            raise SystemExit("Expected one fight run starting with HOST and ending without failures.")
+        if name in ("CHECK", "DONE"):
+            row = value
+        else:
+            try:
+                row = json.loads(value)
+            except ValueError as error:
+                raise SystemExit(f"Invalid {name}: {error}") from error
+            if not isinstance(row, dict):
+                raise SystemExit(f"Expected an object in {name}.")
+        records.setdefault(name, []).append(row)
+    if records.get("DONE") != ["failures=0"]:
+        raise SystemExit("The run did not finish successfully.")
+    return records
 
 
-def entries(log, kind):
-    return [json.loads(line) for line in lines(log, kind)]
-
-
-def checked(log):
-    checks = lines(log, "CHECK")
-    if "DONE failures=0" not in log or not checks or not all("same as .NET" in line for line in checks):
-        raise SystemExit("The run did not finish, or a check differs from .NET.")
-    host = entries(log, "HOST")[0]
+def checked(records):
+    host = records["HOST"][0]
     build = host["build"]
+    if not isinstance(build, str):
+        raise SystemExit("Expected a build name.")
+    checks = set()
+    for text in records.get("CHECK", []):
+        match = re.fullmatch(r"(\S+) (?:(\S+) )?(\S+) same as \.NET at 8 steps up to 1200", text)
+        if not match or match.groups() in checks:
+            raise SystemExit(f"Failed, incomplete or repeated check: {text}")
+        checks.add(match.groups())
+    seen = set()
+    shapes = {"duel": 2, "pack": 24, "arena": 120, "horde": 500, "raid": 2000, "battle": 10000}
+    for name in ("RESULT", "FRAMES", "MEMORY", "REWIND", "TRACK"):
+        for row in records.get(name, []):
+            if any(type(value) not in (int, float) or not math.isfinite(value)
+                   for key, value in row.items() if key.endswith(("Ms", "Bytes", "BytesBefore")) or key in ("tlBytesPerFighter", "bytesPerStep")):
+                raise SystemExit(f"Invalid measurement in {name}.")
+            route, shape = row["route"], row["shape"]
+            if route not in NET.values() or not shape or row["fighters"] <= 0:
+                raise SystemExit(f"Invalid fight in {name}.")
+            if "version" in row and row["version"] != ("written" if route == "automatic" else "fused"):
+                raise SystemExit(f"Wrong version for {route}.")
+            if name == "MEMORY" and row["steps"] <= 0:
+                raise SystemExit("Memory measurements need steps.")
+            change = row["change"] if name == "TRACK" else None
+            if change == "same":
+                change = None
+            if (route, None, shape) not in checks or (route, change, shape) not in checks:
+                raise SystemExit(f"Missing .NET check for {name} {route} {change or ''} {shape}.")
+            if any(row[key] != host[key] for key in host.keys() & row.keys()):
+                raise SystemExit(f"{name} comes from a different host.")
+            if shapes.setdefault(shape, row["fighters"]) != row["fighters"]:
+                raise SystemExit(f"Different fighter counts for {shape}.")
+            workers = None if name == "MEMORY" else row["workers"]
+            window = row["fromSecond"] if name == "FRAMES" else None
+            key = (name, route, change, shape, workers, window)
+            if key in seen:
+                raise SystemExit(f"Repeated {name} for {route} {shape}.")
+            seen.add(key)
+            if name == "REWIND" and (row.get("exact") != 1 or row["keptSteps"] <= 0):
+                raise SystemExit(f"Rewind differs for {route} {shape}.")
+            if name == "REWIND" and any(int(distance) > row["keptSteps"] for key in row
+                                        for distance in re.findall(r"^(?:back|return|replay)([0-9]+)Ms$", key)):
+                raise SystemExit(f"Rewind exceeds the buffer for {route} {shape}.")
+    match = re.fullmatch(r"tl\.unity ([a-f0-9]{8,40}), its engine tl ([a-f0-9]{8,40}), rules tl ([a-f0-9]{8,40}), player ([a-f0-9]{8,40})(?:, (.+))?", build)
+    if not match or host["burst"] != 1:
+        raise SystemExit("Missing build identity or Burst failed.")
+    unity, engine, _, player, _ = match.groups()
     return {
-        "engine": build.split("its engine tl ")[1].split(",")[0],
-        "unity": build.split(",")[0].removeprefix("tl.unity "),
-        "player": build.split("player ")[1].split(",")[0],
+        "engine": engine,
+        "unity": unity,
+        "player": player,
+        "build": build,
         "device": f"{host['device']}, {host['processors']} cores",
         "system": " ".join(host["system"].split(" / ")[0].split(" (")[0].split()),
         "editor": host["unity"],
         "backend": host["backend"],
         "checks": len(checks),
+        "parity": records["CHECK"],
     }
 
 
 def player(log):
-    measured = entries(log, "RESULT")
+    records = run(log)
+    receipt = checked(records)
+    measured = records.get("RESULT", [])
     rows = [{"mode": "back to back", **{key: row[key] for key in ROW}, "managedBytes": row["managedBytes"]} for row in measured]
+    if measured:
+        if measured[0]["runs"] < 1 or measured[0]["steps"] < 1:
+            raise SystemExit("Timings need at least one run and one step.")
+        if len({(row["runs"], row["steps"], row.get("warmSteps")) for row in measured}) != 1:
+            raise SystemExit("The timing results cover different runs or step counts.")
+        receipt.update(runs=measured[0]["runs"], steps=measured[0]["steps"])
     windows = {}
-    for row in entries(log, "FRAMES"):
+    for row in records.get("FRAMES", []):
         windows.setdefault((row["route"], row["shape"], row["fighters"], row["workers"]), []).append(row)
     for (route, shape, fighters, workers), found in windows.items():
-        rows.append({"mode": "60 steps a second", "route": route, "shape": shape, "fighters": fighters, "workers": workers, **{key: statistics.median(row[key] for row in found) for key in ("medianMs", "p99Ms")}})
-    return {**checked(log), "runs": measured[0]["runs"], "steps": measured[0]["steps"], "rows": rows}
+        if [row["fromSecond"] for row in found] != list(range(0, 10 * len(found), 10)):
+            raise SystemExit(f"Incomplete windows for {route} {shape}.")
+        rows.append({"mode": "60 steps a second", "route": route, "shape": shape, "fighters": fighters, "workers": workers, "windows": len(found), **{key: statistics.median(row[key] for row in found) for key in ("medianMs", "p99Ms")}})
+    for name in ("MEMORY", "REWIND"):
+        if name in records:
+            receipt[name.lower()] = records[name]
+    if not rows and "memory" not in receipt and "rewind" not in receipt:
+        raise SystemExit("No fight measurements.")
+    return {**receipt, "rows": rows}
 
 
 def tracks(logs):
-    heads = [checked(log) for log in logs]
-    if any(head != heads[0] for head in heads) or any(entries(log, "HOST") != entries(logs[0], "HOST") for log in logs):
-        raise SystemExit("The logs are from different players or machines.")
-    if len({tuple(lines(log, "TRACK")) for log in logs}) != len(logs):
-        raise SystemExit("Two of the logs are the same run.")
-    played = [entries(log, "TRACK") for log in logs]
+    records = [run(log) for log in logs]
+    heads = [checked(data) for data in records]
+    if any(data["HOST"] != records[0]["HOST"] or set(data["CHECK"]) != set(records[0]["CHECK"]) for data in records):
+        raise SystemExit("The logs are from different players, machines or checks.")
+    played = [data.get("TRACK", []) for data in records]
+    if len({row["route"] for rows in played for row in rows}) > 1:
+        raise SystemExit("Track comparisons need one route.")
+    if not all(played) or len({json.dumps(rows, sort_keys=True) for rows in played}) != len(logs):
+        raise SystemExit("Missing or repeated track runs.")
+    if len({len(rows) for rows in played}) != 1:
+        raise SystemExit("The logs do not have the same number of track runs.")
     rows = []
     for same in zip(*played, strict=True):
-        if len({(row["route"], row["shape"], row["workers"], row["change"], row["runs"], row["steps"], row["warmSteps"]) for row in same}) != 1:
+        if len({(row["route"], row["shape"], row["fighters"], row["workers"], row["change"], row["runs"], row["steps"], row["warmSteps"]) for row in same}) != 1:
             raise SystemExit("The logs do not hold the same runs in the same order.")
         first = same[0]
         change, _, kind = first["change"].partition("-")
@@ -97,8 +178,11 @@ def main():
     logs = [Path(log).read_text(encoding="utf-8-sig", errors="replace") for log in given.log]
     if given.name != "tracks" and len(logs) != 1:
         raise SystemExit(f"{given.name} takes one log.")
-    found = tracks(logs) if given.name == "tracks" else player(logs[0])
-    if not given.engine.startswith(found["engine"]):
+    try:
+        found = tracks(logs) if given.name == "tracks" else player(logs[0])
+    except (KeyError, TypeError, ValueError) as error:
+        raise SystemExit(f"Invalid fight log: {error}") from error
+    if not re.fullmatch("[0-9a-f]{40}", given.engine) or not given.engine.startswith(found["engine"]):
         raise SystemExit(f"The log names engine {found['engine']}, not {given.engine}.")
     out = {
         "engine": given.engine,
@@ -107,9 +191,8 @@ def main():
         "os": found["system"],
         "host": f"tl.unity `{found['unity']}`, Unity {found['editor']} with {given.backend or found['backend']} and Burst",
         "command": f"`eng/fight` of tl.unity at `{found['player']}`",
-        "runs": found["runs"],
+        **{key: found[key] for key in ("build", "parity", "runs", "steps", "memory", "rewind") if key in found},
         **({"runsInside": found["runsInside"]} if "runsInside" in found else {}),
-        "steps": found["steps"],
         "checks": found["checks"],
         "rows": found["rows"],
         **({"net": net(given.net)} if given.net else {}),
