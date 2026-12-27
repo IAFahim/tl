@@ -693,7 +693,15 @@ namespace Tl.Unity.Editor
             var flags = Enum.Parse(utility.GetNestedType("BakingFlags", BindingFlags.Public | BindingFlags.NonPublic),
                 includeEntityGuids ? "AssignName, AddEntityGUID" : "AssignName");
             var settings = Activator.CreateInstance(hybrid.GetType("Unity.Entities.BakingSettings", true), flags, blobs);
-            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, roots, settings });
+            TlTrackRoute.FindsPicksNow = true;
+            try
+            {
+                utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, roots, settings });
+            }
+            finally
+            {
+                TlTrackRoute.FindsPicksNow = false;
+            }
         }
     }
 }

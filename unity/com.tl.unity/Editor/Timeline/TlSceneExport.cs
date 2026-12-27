@@ -103,7 +103,15 @@ namespace Tl.Unity.Editor
             using var world = new World("TlSceneExport");
             using var blobs = new BlobAssetStore(128);
             var settings = Activator.CreateInstance(hybrid.GetType("Unity.Entities.BakingSettings", true), flags, blobs);
-            utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, bakeRoots, settings });
+            TlTrackRoute.FindsPicksNow = true;
+            try
+            {
+                utility.GetMethod("BakeGameObjects", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { world, bakeRoots, settings });
+            }
+            finally
+            {
+                TlTrackRoute.FindsPicksNow = false;
+            }
             var manager = world.EntityManager;
             using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<TlTimelineSet>(), ComponentType.ReadOnly<Playback>());
             using var entities = query.ToEntityArray(Allocator.Temp);

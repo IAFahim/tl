@@ -226,7 +226,7 @@ namespace Tl.Unity
             var actor = TlTrack.TargetOf(Director, track);
             if (clip == null || actor == null)
                 return null;
-            var receivers = Director.GetGenericBinding(track) != null ? actor.GetComponents<TlBinding>() : bindings;
+            var receivers = track.NamesItsActor(Director) ? actor.GetComponents<TlBinding>() : bindings;
             return Array.Find(receivers, receiver => receiver != null && receiver.ValueType == clip);
         }
     }

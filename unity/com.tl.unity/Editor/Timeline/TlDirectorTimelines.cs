@@ -14,22 +14,43 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal readonly struct TlTrackRoute
     {
         readonly PlayableDirector director;
         readonly bool baking;
+        readonly ulong pick;
         internal readonly global::UnityEngine.GameObject Actor;
+        internal static bool FindsPicksNow;
 
         internal TlTrackRoute(PlayableDirector owner, global::UnityEngine.GameObject actor, bool baking = false)
         {
             director = owner;
             this.baking = baking;
+            pick = 0;
             Actor = actor;
         }
+
+        internal TlTrackRoute(PlayableDirector owner, ulong who)
+        {
+            director = owner;
+            baking = true;
+            pick = who;
+            Actor = null;
+        }
+
+        internal static bool PicksLater(TrackAsset track, bool baking) => baking && !FindsPicksNow && track is TlTrack tl && tl.Pick != null;
+
+        internal static List<ulong> Picks(IEnumerable<TimelineAsset> timelines, bool baking)
+            => timelines.SelectMany(timeline => timeline.GetOutputTracks()).OfType<TlTrack>()
+                .Where(track => !track.mutedInHierarchy && PicksLater(track, baking) && (track.hasClips || track.GetMarkers().Any()))
+                .Select(track => track.Pick.Who).Distinct().ToList();
 
         internal static global::UnityEngine.GameObject Target(PlayableDirector owner, TrackAsset track, bool baking = false)
         {
             if (!(track is TlTrack tl)) return owner.gameObject;
+            if (PicksLater(track, baking)) return null;
+            if (tl.Pick != null) return TlTrack.TargetOf(owner, tl);
             if (!baking || !UnityEditor.PrefabUtility.IsPartOfPrefabAsset(owner))
                 return TlTrack.TargetOf(owner, tl);
             var binding = owner.GetGenericBinding(tl);
@@ -72,18 +93,19 @@ namespace Tl.Unity.Editor
             return hasClipTracks;
         }
 
-        internal bool Includes(TrackAsset track) => director == null || Target(director, track, baking) == Actor;
+        internal bool Includes(TrackAsset track) => director == null || Selects(track);
+
+        bool Selects(TrackAsset track)
+            => Actor == null ? PicksLater(track, baking) && ((TlTrack)track).Pick.Who == pick : Target(director, track, baking) == Actor;
 
         string Suffix(TimelineAsset timeline)
         {
             if (director == null) return "";
             var tracks = timeline.GetOutputTracks().OfType<TlTrack>().Where(t => !t.mutedInHierarchy).ToArray();
-            var owner = director;
-            var actor = Actor;
-            var forBake = baking;
-            var selected = tracks.Select(t => Target(owner, t, forBake) == actor).ToArray();
+            var selected = new bool[tracks.Length];
+            for (var i = 0; i < tracks.Length; i++) selected[i] = Selects(tracks[i]);
             if (Actor == director.gameObject && selected.All(value => value)) return "";
-            return "__tl_" + (Actor == director.gameObject ? "root" : "actor") + string.Concat(selected.Select(value => value ? "1" : "0"));
+            return "__tl_" + (Actor == null ? "pick" : Actor == director.gameObject ? "root" : "actor") + string.Concat(selected.Select(value => value ? "1" : "0"));
         }
 
         internal string Name(TimelineAsset timeline) => timeline.name + Suffix(timeline);

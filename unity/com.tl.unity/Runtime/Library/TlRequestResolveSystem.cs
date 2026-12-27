@@ -37,6 +37,142 @@ namespace Tl.Unity
         }
     }
 
+    [InternalBufferCapacity(0)]
+    public struct TlPickedActor : IBufferElementData
+    {
+        public ulong Who;
+        public Entity Found;
+        public Hash128 Original;
+        public int Slot;
+        public int Set;
+    }
+
+    [InternalBufferCapacity(0)]
+    public struct TlPickedRun : ICleanupBufferElementData
+    {
+        public Entity Actor;
+        public int Pick;
+        public ushort Timeline;
+        public uint OwnerKey;
+        public uint Key;
+    }
+
+    [BurstCompile]
+    [UpdateInGroup(typeof(TimelineSimulationGroup), OrderFirst = true)]
+    [UpdateBefore(typeof(TlRequestResolveSystem))]
+    public partial struct TlPickRequestSystem : ISystem
+    {
+        const int MostRuns = 64;
+
+        EntityQuery _asking;
+        EntityQuery _fresh;
+        EntityQuery _gone;
+
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            _asking = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedActor, TlTimelineSet, TimelineRequest>().Build(ref state);
+            _asking.SetChangedVersionFilter(ComponentType.ReadOnly<TimelineRequest>());
+            _fresh = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedActor>().WithAbsent<TlPickedRun>().Build(ref state);
+            _gone = new EntityQueryBuilder(Allocator.Temp).WithAll<TlPickedRun>().WithAbsent<TlPickedActor>()
+                .AddAdditionalQuery().WithAll<TlPickedRun, Disabled>().WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state);
+            state.RequireForUpdate(new EntityQueryBuilder(Allocator.Temp).WithAny<TlPickedActor, TlPickedRun>()
+                .WithOptions(EntityQueryOptions.IncludeDisabledEntities).Build(ref state));
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var manager = state.EntityManager;
+            if (!_gone.IsEmptyIgnoreFilter)
+            {
+                foreach (var owner in _gone.ToEntityArray(Allocator.Temp))
+                    foreach (var run in manager.GetBuffer<TlPickedRun>(owner, true).ToNativeArray(Allocator.Temp))
+                        Ask(manager, run.Actor, TimelineRequest.StopInstance(-1, run.Key));
+                manager.RemoveComponent<TlPickedRun>(_gone);
+            }
+            if (!_fresh.IsEmptyIgnoreFilter) manager.AddComponent<TlPickedRun>(_fresh);
+            if (_asking.IsEmpty) return;
+            foreach (var owner in _asking.ToEntityArray(Allocator.Temp))
+                foreach (var request in manager.GetBuffer<TimelineRequest>(owner, true).ToNativeArray(Allocator.Temp))
+                    Forward(manager, owner, request);
+        }
+
+        static void Forward(EntityManager manager, Entity owner, TimelineRequest request)
+        {
+            if (request.Op == global::Tl.RequestOp.Start)
+            {
+                var picks = manager.GetBuffer<TlPickedActor>(owner, true).ToNativeArray(Allocator.Temp);
+                for (var i = 0; i < picks.Length; i++)
+                    if (Names(manager, owner, picks[i], request)) Start(manager, owner, i, picks[i], request);
+                return;
+            }
+            var runs = manager.GetBuffer<TlPickedRun>(owner, true).ToNativeArray(Allocator.Temp);
+            var known = manager.GetBuffer<TlPickedActor>(owner, true).ToNativeArray(Allocator.Temp);
+            for (var i = runs.Length - 1; i >= 0; i--)
+            {
+                var run = runs[i];
+                var all = request.Op == global::Tl.RequestOp.StopAll || request.Op == global::Tl.RequestOp.Reset;
+                var one = request.Op == global::Tl.RequestOp.StopInstance && request.InstanceKey == run.OwnerKey;
+                var named = UsesTimeline(request.Op) && run.Pick < known.Length && Names(manager, owner, known[run.Pick], request);
+                if (all || one || named && request.Op == global::Tl.RequestOp.Stop)
+                {
+                    Ask(manager, run.Actor, TimelineRequest.StopInstance(-1, run.Key));
+                    manager.GetBuffer<TlPickedRun>(owner).RemoveAt(i);
+                    continue;
+                }
+                if (request.Op == global::Tl.RequestOp.StopInstance || UsesTimeline(request.Op) && !named) continue;
+                var passed = request;
+                passed.Asset = default;
+                if (named) passed.Timeline = run.Timeline;
+                Ask(manager, run.Actor, passed);
+            }
+        }
+
+        static void Start(EntityManager manager, Entity owner, int index, in TlPickedActor pick, in TimelineRequest request)
+        {
+            var runs = manager.GetBuffer<TlPickedRun>(owner);
+            for (var i = runs.Length - 1; i >= 0; i--)
+            {
+                var old = runs[i];
+                if ((old.Pick != index || old.OwnerKey != request.InstanceKey) && runs.Length < MostRuns) continue;
+                runs.RemoveAt(i);
+                Ask(manager, old.Actor, TimelineRequest.StopInstance(-1, old.Key));
+            }
+            var set = manager.GetBuffer<TlTimelineSet>(owner, true);
+            var timeline = pick.Set < set.Length ? set[pick.Set].Id : (ushort)0;
+            if (timeline == 0 || pick.Found == Entity.Null || !manager.Exists(pick.Found)) return;
+            var key = math.max(1u, math.hash(new uint4((uint)owner.Index, (uint)owner.Version, (uint)index, request.InstanceKey)));
+            runs.Add(new TlPickedRun { Actor = pick.Found, Pick = index, Timeline = timeline, OwnerKey = request.InstanceKey, Key = key });
+            if (!manager.HasBuffer<Playback>(pick.Found)) manager.AddBuffer<Playback>(pick.Found);
+            if (!manager.HasBuffer<TimelineRequest>(pick.Found)) manager.AddBuffer<TimelineRequest>(pick.Found);
+            if (!manager.HasComponent<TimelinePlaying>(pick.Found))
+            {
+                manager.AddComponent<TimelinePlaying>(pick.Found);
+                manager.SetComponentEnabled<TimelinePlaying>(pick.Found, false);
+            }
+            Ask(manager, pick.Found, TimelineRequest.Start(-1, timeline, request.At, key));
+        }
+
+        static bool Names(EntityManager manager, Entity owner, in TlPickedActor pick, in TimelineRequest request)
+        {
+            var set = manager.GetBuffer<TlTimelineSet>(owner, true);
+            if (pick.Slot >= set.Length) return false;
+            var slot = set[pick.Slot];
+            return request.Asset.IsValid ? request.Asset == pick.Original || slot.Blob.IsCreated && request.Asset == slot.Blob.Value.Asset
+                : request.Timeline != 0 && request.Timeline == slot.Id;
+        }
+
+        static void Ask(EntityManager manager, Entity actor, TimelineRequest request)
+        {
+            if (manager.Exists(actor) && manager.HasBuffer<TimelineRequest>(actor)) manager.GetBuffer<TimelineRequest>(actor).Add(request);
+        }
+
+        static bool UsesTimeline(global::Tl.RequestOp op)
+            => op == global::Tl.RequestOp.Stop || op == global::Tl.RequestOp.Pause || op == global::Tl.RequestOp.Resume || op == global::Tl.RequestOp.Seek ||
+                op == global::Tl.RequestOp.Reverse || op == global::Tl.RequestOp.Speed;
+    }
+
 #if !TL_CHECKED
     [DisableAutoCreation]
 #endif
