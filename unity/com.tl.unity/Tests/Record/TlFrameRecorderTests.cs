@@ -168,11 +168,14 @@ namespace Tl.Unity.Record.Tests
             Assert.IsTrue(rows.Exists(row => row.Tick == 60 + phase), "mid-clip checkpoint present");
             Assert.IsTrue(rows.Exists(row => row.Tick == 100 + phase), "after-clip checkpoint present");
             foreach (var row in rows)
-            {
-                var applied = Math.Min(60, Math.Max(0, row.Tick - 29));
-                Assert.AreEqual(applied * 0.125f, row.Position.x, 1e-3f, "authored displacement at the sampled tick");
-            }
+                AssertAuthoredPosition(row.Tick, row.Position);
             return phase;
+        }
+
+        static void AssertAuthoredPosition(int tick, float3 position)
+        {
+            var applied = Math.Min(60, Math.Max(0, tick - 29));
+            Assert.AreEqual(applied * 0.125f, position.x, 1e-3f, "authored displacement at tick " + tick);
         }
 
         [TestCase(0, 0f, true)]
@@ -211,7 +214,7 @@ namespace Tl.Unity.Record.Tests
             const int frames = 60;
             const int every = 10;
             const int samples = frames / every;
-            var scenePath = BuildTestScene();
+            var scenePath = BuildTestScene(autoLoad: false);
             var outA = NewTempDirectory();
             var outB = NewTempDirectory();
             File.WriteAllText(Path.Combine(outB, "stale.png"), "stale");
@@ -247,6 +250,8 @@ namespace Tl.Unity.Record.Tests
 
             var rows = ParseCsv(csvA);
             Assert.AreEqual(samples, rows.Count);
+            Assert.LessOrEqual(rows[0].Tick, 20, "both measured runs must begin before the authored push");
+            Assert.Greater(rows[rows.Count - 1].Position.x, rows[0].Position.x, "the actor must move during each take");
             Assert.AreEqual(samples, Directory.GetFiles(dirA, "*.png").Length);
             Assert.AreEqual(samples, Directory.GetFiles(dirB, "*.png").Length);
             for (var i = 0; i < rows.Count; i++)
@@ -255,6 +260,7 @@ namespace Tl.Unity.Record.Tests
                 Assert.AreEqual(i * every, row.Frame, "capture frame index");
                 Assert.AreEqual(rows[0].Tick + i * every, row.Tick, "timeline ticks between samples");
                 var tick = row.Tick;
+                AssertAuthoredPosition(tick, row.Position);
                 var name = "tick_" + tick.ToString("D4", CultureInfo.InvariantCulture) + ".png";
                 var pathA = Path.Combine(dirA, name);
                 var pathB = Path.Combine(dirB, name);
@@ -277,7 +283,8 @@ namespace Tl.Unity.Record.Tests
         {
             var camera = Camera.main;
             var actor = GameObject.Find("Recorded Actor").transform;
-            var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+            var world = World.DefaultGameObjectInjectionWorld;
+            var manager = world.EntityManager;
             using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<Playback>(), ComponentType.ReadOnly<LocalTransform>());
             void PlaceActor(Camera rendering)
             {
@@ -289,12 +296,23 @@ namespace Tl.Unity.Record.Tests
 
             void BeforeRender(ScriptableRenderContext context, Camera rendering) => PlaceActor(rendering);
             var dir = NewTempDirectory();
+            var previous = Time.captureDeltaTimeRational;
 #if !UNITY_7000_0_OR_NEWER
             Camera.onPreCull += PlaceActor;
 #endif
             RenderPipelineManager.beginCameraRendering += BeforeRender;
             try
             {
+                Time.captureFramerate = (int)TlBaking.TicksPerSecond;
+                var clock = Time.captureDeltaTimeRational;
+                yield return null;
+                if (folderKey == OutBKey)
+                    yield return null;
+                var stream = UnityEngine.Object.FindAnyObjectByType<SubScene>();
+                Assert.IsNotNull(stream);
+                Assert.IsTrue(query.IsEmpty, "the actor should enter only after the caller owns the capture clock");
+                SceneSystem.LoadSceneAsync(world.Unmanaged, stream.SceneGUID);
+
                 var settings = new TlFrameRecorder.Settings
                 {
                     Frames = every,
@@ -308,12 +326,21 @@ namespace Tl.Unity.Record.Tests
                 var result = TlFrameRecorder.LastResult;
                 Assert.IsTrue(result != null && result.Succeeded, result?.Error);
                 Assert.AreEqual(1, result.PicturesWritten);
+                var warm = ParseCsv(Path.Combine(dir, "ticks.csv"));
+                Assert.AreEqual(1, warm.Count);
+                AssertAuthoredPosition(warm[0].Tick, warm[0].Position);
+                var warmPictures = Directory.GetFiles(dir, "*.png");
+                Assert.AreEqual(1, warmPictures.Length);
+                AssertActorVisible(File.ReadAllBytes(warmPictures[0]), "warm-up");
+                Assert.AreEqual(clock, Time.captureDeltaTimeRational, "warm-up and recording share the host clock");
                 settings.Frames = frames;
                 settings.OutputFolder = SessionState.GetString(folderKey, string.Empty);
                 yield return TlFrameRecorder.RecordInPlayMode(settings);
+                Assert.AreEqual(clock, Time.captureDeltaTimeRational, "measured take leaves the host clock intact");
             }
             finally
             {
+                Time.captureDeltaTimeRational = previous;
                 RenderPipelineManager.beginCameraRendering -= BeforeRender;
 #if !UNITY_7000_0_OR_NEWER
                 Camera.onPreCull -= PlaceActor;
@@ -444,7 +471,7 @@ namespace Tl.Unity.Record.Tests
             renderer.receiveShadows = false;
         }
 
-        static string BuildTestScene()
+        static string BuildTestScene(bool autoLoad = true)
         {
             if (Directory.Exists(TempAssetsFolder))
             {
@@ -503,7 +530,7 @@ namespace Tl.Unity.Record.Tests
             var host = new GameObject("Objects");
             var subScene = host.AddComponent<SubScene>();
             subScene.SceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(objectsPath);
-            subScene.AutoLoadScene = true;
+            subScene.AutoLoadScene = autoLoad;
 
             var mainPath = TempAssetsFolder + "/Main.unity";
             EditorSceneManager.SaveScene(main, mainPath);
