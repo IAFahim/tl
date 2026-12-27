@@ -19,8 +19,6 @@ For [GameObject playback](https://github.com/IAFahim/tl/blob/main/unity/com.tl.u
 `https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main`. For the ECS demos add Entities and Entities Graphics in Package Manager. Guide:
 [USING-ECS](https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md).
 
-For optional [UI Toolkit screens](https://github.com/IAFahim/tl/blob/main/unity/ui/README.md), add `com.tl.ui` and `com.tl.unity.ui` alongside playback. The .NET solution builds and tests the same [UI rules](https://github.com/IAFahim/tl/blob/main/unity/com.tl.ui/README.md) without Unity.
-
 One pasted line does all of it from a terminal: it creates a URP project on the newest Unity 7 editor (installs one with the Unity CLI if
 none), adds the package, imports the samples (Hello Tl, Many At Once, the Force, Events, Crowd, Motion, Stats and Inventory demos and the
 Demo hub), builds their scenes and a **Tl Demos** hub scene, runs every demo's PlayMode test and prints one line per demo with actual and
