@@ -1761,11 +1761,17 @@ namespace Tl.Gen.Unity
             W(writer, "}");
         }
 
-        static void EmitSlotHeader(StringBuilder writer, IReadOnlyList<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, bool closing)
+        static ulong EventPairs(List<(int index, SystemConsumer consumer)> consumers)
         {
             ulong pairs = 0;
             foreach (var (_, consumer) in consumers)
                 pairs |= 1ul << (int)(consumer.PairKey >> 58);
+            return pairs;
+        }
+
+        static void EmitSlotHeader(StringBuilder writer, IReadOnlyList<UnityContext> events, List<(int index, SystemConsumer consumer)> consumers, bool closing)
+        {
+            var pairs = EventPairs(consumers);
             if (!closing) W(writer, "var __pq = 0;");
             W(writer, "for (var __s = 0; __s < __n; __s++)");
             W(writer, "{");

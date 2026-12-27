@@ -71,11 +71,22 @@ namespace Tl.Gen.Unity
 
         static string PulseArgs(KindDecl kind, string own, string sums) => own + (Sums(kind) ? ", " + sums : "") + (kind.Each ? ", __playbacks" : "");
 
-        static void EmitChunkEntry(StringBuilder writer, string first, IReadOnlyList<string> systems)
+        static string HasEntries(IReadOnlyList<UnityKindInfo> kinds, string prefix)
+            => string.Join(" || ", kinds.Select((kind, k) => "(" + prefix + "KindSlot_" + k + " != 1 && chunk.Has(ref " + prefix + kind.Name + "EntryHandle))"));
+
+        static void EmitChunkEntry(StringBuilder writer, string first, IReadOnlyList<string> systems, IReadOnlyList<string> rowUsers, IReadOnlyList<string> clears)
         {
             W(writer, SkipInit);
             W(writer, "public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in " + V128 + " chunkEnabledMask)");
             W(writer, "{");
+            if (clears.Count != 0)
+            {
+                W(writer, "if (!(" + string.Join(" || ", rowUsers) + "))");
+                W(writer, "{");
+                foreach (var system in clears) W(writer, system + "ClearEvents(in chunk);");
+                W(writer, "return;");
+                W(writer, "}");
+            }
             W(writer, "var __packed = " + first + "Pack.Begin(in chunk, ref " + first + "DenseChunkHandle, ref " + first + "PlaybackHandle, out var __pk);");
             W(writer, "var __room = stackalloc byte[__packed ? __pk.Room : 0];");
             W(writer, "if (__packed) __pk.Load(in chunk, ref " + first + "PlaybackHandle, __room);");
@@ -88,7 +99,33 @@ namespace Tl.Gen.Unity
         {
             var columns = new List<List<int>>();
             for (var k = 0; k < kinds.Count; k++) columns.Add(OwnColumns(model, shape, assignment, kinds[k].Decl));
-            EmitChunkEntry(writer, "", new List<string> { "" });
+            var rowUsers = new List<string>();
+            var clears = new List<string>();
+            if (events.Count != 0)
+            {
+                var pairs = EventPairs(EventConsumers(assignment));
+                W(writer, "internal bool MayRaiseEvents()");
+                W(writer, "{");
+                W(writer, "if (Index.PairBloom == null || Index.TimelineCount > 64) return true;");
+                W(writer, "for (var t = 0; t < Index.TimelineCount; t++) if ((Index.PairBloom[t] & " + pairs + "UL) != 0) return true;");
+                W(writer, "return false;");
+                W(writer, "}");
+                W(writer, "internal void ClearEvents(in ArchetypeChunk chunk)");
+                W(writer, "{");
+                foreach (var output in events)
+                {
+                    W(writer, "if (chunk.Has(ref " + output.Name + "EventHandle))");
+                    W(writer, "{");
+                    W(writer, "var buffers = chunk.GetBufferAccessor(ref " + output.Name + "EventHandle);");
+                    W(writer, "for (var row = 0; row < chunk.Count; row++) buffers[row].Clear();");
+                    W(writer, "}");
+                }
+                W(writer, "}");
+                if (kinds.Count != 0) rowUsers.Add(HasEntries(kinds, ""));
+                rowUsers.Add("MayRaiseEvents()");
+                clears.Add("");
+            }
+            EmitChunkEntry(writer, "", new List<string> { "" }, rowUsers, clears);
             W(writer, SkipInit);
             W(writer, "internal void Run(in ArchetypeChunk chunk, bool __packed, ref " + PackRows + " __pk, " + V128 + " __epl)");
             W(writer, "{");
