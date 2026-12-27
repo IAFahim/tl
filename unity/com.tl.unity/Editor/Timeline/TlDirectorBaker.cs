@@ -147,7 +147,11 @@ namespace Tl.Unity.Editor
                 }
             var actors = TlTrackRoute.Actors(director, timelines, true).ToArray();
             var routed = actors.Length > 1 || hasUnresolvedTarget;
-            var packed = BakeActor(director, alsoPlays, timelines, owner, new TlTrackRoute(director, director.gameObject, true), false, routed);
+            foreach (var track in timelines.SelectMany(timeline => timeline.GetOutputTracks()).OfType<TlTrack>())
+                if (!track.mutedInHierarchy && track.hasClips && TlTrackRoute.PicksLater(track, true) && track.Template?.ClipType == typeof(Visible))
+                    Debug.LogWarning("Tl: " + track.name + " shows and hides an object that is picked while the game runs. In a SubScene, Visible needs an object in the track's header. This track is skipped.", director);
+            var picks = TlTrackRoute.Picks(timelines, true);
+            var packed = BakeActor(director, alsoPlays, timelines, owner, new TlTrackRoute(director, director.gameObject, true), false, routed, picks);
             if (packed == null)
                 return;
 #if TL_ENTITIES
@@ -197,7 +201,7 @@ namespace Tl.Unity.Editor
         }
 #endif
 
-        List<TimelineAsset> BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external, bool routed)
+        List<TimelineAsset> BakeActor(PlayableDirector director, TlAlsoPlays alsoPlays, List<TimelineAsset> timelines, Entity entity, TlTrackRoute route, bool external, bool routed, List<ulong> picks = null)
         {
             var added = new HashSet<ComponentType>
             {
@@ -248,6 +252,32 @@ namespace Tl.Unity.Editor
             }
             if (blobs.Count == 0)
                 return null;
+            var picked = new List<TlPickedActor>();
+            if (picks != null)
+                foreach (var who in picks)
+                    for (var slot = 0; slot < packed.Count; slot++)
+                    {
+                        var part = new TlTrackRoute(director, who);
+                        if (!packed[slot].GetOutputTracks().Any(track => !track.mutedInHierarchy && part.Includes(track)))
+                            continue;
+                        try
+                        {
+                            var ignored = default(TlBaker);
+                            var blob = TlTimelinePacker.PackFor(packed[slot], rate, catalog, ref ignored, director, out _, part);
+                            AddBlobAsset(ref blob, out _);
+                            picked.Add(new TlPickedActor { Who = who, Original = TlTimelinePacker.AssetOf(packed[slot]), Slot = slot, Set = blobs.Count });
+                            blobs.Add(blob);
+                        }
+                        catch (Exception error)
+                        {
+                            Debug.LogError("Tl could not prepare " + packed[slot].name + " on " + director.name + " for the object it picks: " + error.Message, director);
+                        }
+                    }
+            if (picked.Count != 0)
+            {
+                var actors = AddBuffer<TlPickedActor>(entity);
+                foreach (var pick in picked) actors.Add(pick);
+            }
             var settings = external ? new HashSet<ComponentType>(added.Where(type => !reserved.Contains(type) && !type.IsBuffer && !type.IsZeroSized)) : null;
             if (external)
             {

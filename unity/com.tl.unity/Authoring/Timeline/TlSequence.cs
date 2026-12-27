@@ -166,11 +166,12 @@ namespace Tl.Unity
                 var actor = output is TlTrack bound ? TlTrack.TargetOf(director, bound) : director.gameObject;
                 if (actor == null)
                 {
+                    if (output is TlTrack { Pick: { } }) continue;
                     UnityEngine.Debug.LogWarning($"Tl: assign an active Target on {output.name}. Its clips and markers are skipped.", director);
                     continue;
                 }
                 var visible = output is TlTrack visibilityTrack && visibilityTrack.Template?.ClipType == typeof(Visible);
-                var explicitTarget = output is TlTrack && director.GetGenericBinding(output) != null;
+                var explicitTarget = output is TlTrack named && named.NamesItsActor(director);
                 var receivers = explicitTarget ? actor.GetComponents<TlBinding>() : bindings;
                 if (!visible && explicitTarget && output is TlTrack authored && authored.Template != null && authored.hasClips &&
                     !Array.Exists(receivers, receiver => receiver != null && receiver.ValueType == authored.Template.ClipType))

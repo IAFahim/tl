@@ -70,6 +70,22 @@ public sealed class ScaleByLift : TlBinding<Lift>
 
 Use **Scale By Lift** in place of **Tl Lift** to scale the cube. Assign one receiver per clip or marker type. `Bind(params TlBinding[])` replaces the Inspector list at runtime and evaluates at the current position. Each director owns its playback cursor and captured state. Give each actor its own receivers.
 
+### Pick a track's object while the game runs
+
+A track acts on the object in its header, or on the director's own object when the header is empty. When the object is only known during play, such as an enemy, select the track and change **Acts On**. [IAFahim/tl.target](https://github.com/IAFahim/tl.target) adds **Target Route** there. To add your own choice, derive from `TlTrackPick`:
+
+```csharp
+[Serializable]
+public sealed class NearestEnemy : TlTrackPick
+{
+    public override ulong Who => 1;
+
+    public override GameObject Find(GameObject player) => EnemyList.NearestTo(player);
+}
+```
+
+`Find` runs when a GameObject timeline starts, and for the preview in the Editor. In a SubScene, `Who` is baked into the `TlPickedActor` buffer of the entity that plays the timeline. Write a system in `TimelineSimulationGroup`, first in order and before `TlPickRequestSystem`, that fills in `Found` while that entity has requests. The track plays on that entity until the timeline stops or starts again. When nobody is found, the track doesn't play. The found entity gets the components it needs the first time. **Visible** still needs an object in the header there.
+
 ### Show an object during a clip
 
 Choose **Object > Visible** in Timeline and drag a model or its parent into the track header. An unbound track controls the director's own hierarchy. Add **Tl Director** for GameObject playback. This block needs no receiver. For SubScenes use the Entities host with Entities Graphics. Keep the director and its target active.

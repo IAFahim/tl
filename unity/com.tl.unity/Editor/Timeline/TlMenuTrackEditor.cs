@@ -27,6 +27,8 @@ namespace Tl.Unity.Editor
             missing = null;
             if (track == null || track.Template == null || !track.hasClips || track.mutedInHierarchy) return null;
             var clip = track.Template.ClipType;
+            if (actor == null && track.Pick != null)
+                return baking ? null : track.name + " (" + clip.Name + ") finds nobody to act on now.";
             if (actor == null)
             {
                 var assigned = director != null ? director.GetGenericBinding(track) : null;
@@ -47,7 +49,7 @@ namespace Tl.Unity.Editor
             }
             if (director != null && director.TryGetComponent<TlDirector>(out _))
             {
-                if (director.GetGenericBinding(track) == null) return null;
+                if (!track.NamesItsActor(director)) return null;
                 foreach (var receiver in actor.GetComponents<TlBinding>())
                     if (receiver != null && receiver.ValueType == clip)
                         return receiver.enabled ? null : "Enable " + receiver.GetType().Name + " on " + actor.name + " for " + track.name + ".";
@@ -114,6 +116,62 @@ namespace Tl.Unity.Editor
                 if (message != null) options.errorText = message;
             }
             return options;
+        }
+    }
+
+    [CustomPropertyDrawer(typeof(TlTrackPick), true)]
+    sealed class TlTrackPickDrawer : PropertyDrawer
+    {
+        static Type[] Kinds()
+        {
+            var kinds = new System.Collections.Generic.List<Type>();
+            foreach (var kind in TypeCache.GetTypesDerivedFrom<TlTrackPick>())
+                if (!kind.IsAbstract && !kind.ContainsGenericParameters) kinds.Add(kind);
+            kinds.Sort((left, right) => string.CompareOrdinal(left.FullName, right.FullName));
+            return kinds.ToArray();
+        }
+
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
+        {
+            if (property.managedReferenceValue == null && Kinds().Length == 0) return -EditorGUIUtility.standardVerticalSpacing;
+            var height = EditorGUIUtility.singleLineHeight;
+            foreach (var child in Children(property)) height += EditorGUIUtility.standardVerticalSpacing + EditorGUI.GetPropertyHeight(child, true);
+            return height;
+        }
+
+        public override void OnGUI(Rect area, SerializedProperty property, GUIContent label)
+        {
+            var kinds = Kinds();
+            var value = property.managedReferenceValue;
+            if (value == null && kinds.Length == 0) return;
+            var names = new GUIContent[kinds.Length + 1];
+            names[0] = new GUIContent("Track Binding");
+            for (var i = 0; i < kinds.Length; i++) names[i + 1] = new GUIContent(ObjectNames.NicifyVariableName(kinds[i].Name));
+            var line = new Rect(area.x, area.y, area.width, EditorGUIUtility.singleLineHeight);
+            var now = value == null ? 0 : Array.IndexOf(kinds, value.GetType()) + 1;
+            var picked = EditorGUI.Popup(line, new GUIContent("Acts On", label.tooltip), now, names);
+            if (picked != now)
+            {
+                property.managedReferenceValue = picked == 0 ? null : Activator.CreateInstance(kinds[picked - 1]);
+                property.serializedObject.ApplyModifiedProperties();
+                GUIUtility.ExitGUI();
+            }
+            EditorGUI.indentLevel++;
+            foreach (var child in Children(property))
+            {
+                line = new Rect(area.x, line.yMax + EditorGUIUtility.standardVerticalSpacing, area.width, EditorGUI.GetPropertyHeight(child, true));
+                EditorGUI.PropertyField(line, child, true);
+            }
+            EditorGUI.indentLevel--;
+        }
+
+        static System.Collections.Generic.IEnumerable<SerializedProperty> Children(SerializedProperty property)
+        {
+            if (property.managedReferenceValue == null) yield break;
+            var end = property.GetEndProperty();
+            var child = property.Copy();
+            for (var enter = true; child.NextVisible(enter) && !SerializedProperty.EqualContents(child, end); enter = false)
+                yield return child.Copy();
         }
     }
 
