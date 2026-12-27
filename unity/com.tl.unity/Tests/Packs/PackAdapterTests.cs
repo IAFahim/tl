@@ -720,10 +720,16 @@ namespace TlPacks.Tests
                 var presentation = world.GetExistingSystem<TlPacks.Motion.MotionPresentationSystem>();
                 presentation.Update(world.Unmanaged);
                 entities.CompleteAllTrackedJobs();
+                entities.SetComponentData(liveHead, default(URPMaterialPropertyBaseColor));
                 var beforeBytes = GC.GetAllocatedBytesForCurrentThread();
-                presentation.Update(world.Unmanaged);
-                entities.CompleteAllTrackedJobs();
-                Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - beforeBytes);
+                for (var update = 0; update < 16; update++)
+                {
+                    presentation.Update(world.Unmanaged);
+                    entities.CompleteAllTrackedJobs();
+                }
+                var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - beforeBytes;
+                Assert.AreEqual(0L, allocatedBytes);
+                AssertNear(new float4(actorColor.R, actorColor.G, actorColor.B, actorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHead).Value);
 
                 var frozenHull = entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value;
                 entities.DestroyEntity(liveBody);
@@ -739,6 +745,19 @@ namespace TlPacks.Tests
                 AssertNear(new float4(updatedActorColor.R, updatedActorColor.G, updatedActorColor.B, updatedActorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHead).Value);
                 AssertNear(new float4(updatedActorColor.R, updatedActorColor.G, updatedActorColor.B, updatedActorColor.A), entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHand).Value);
                 AssertNear(frozenHull, entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value);
+
+                entities.RemoveComponent<Disabled>(liveProp);
+                entities.RemoveComponent<URPMaterialPropertyBaseColor>(liveTurret);
+                var resumed = new float4(0.25f, 0.75f, 0.5f, 1f);
+                entities.SetComponentData(liveProp, new Tint { Has = 1, Color = new Rgba(resumed.x, resumed.y, resumed.z, resumed.w) });
+                presentation.Update(world.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                AssertNear(resumed, entities.GetComponentData<URPMaterialPropertyBaseColor>(liveHull).Value);
+                Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(liveTurret));
+                entities.AddComponent<URPMaterialPropertyBaseColor>(liveTurret);
+                presentation.Update(world.Unmanaged);
+                entities.CompleteAllTrackedJobs();
+                AssertNear(resumed, entities.GetComponentData<URPMaterialPropertyBaseColor>(liveTurret).Value);
             }
             finally
             {
