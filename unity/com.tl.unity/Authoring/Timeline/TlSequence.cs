@@ -256,10 +256,26 @@ namespace Tl.Unity
         public void Reset()
         {
             visibility?.Restore();
-            Rewind();
+            Restart();
+            foreach (var target in targets)
+                if (target != null)
+                    target.ReleaseState();
         }
 
-        void Rewind()
+        public void Settle(bool ended)
+        {
+            foreach (var target in targets)
+                if (target == null)
+                    continue;
+                else if (ended)
+                    target.EndState();
+                else
+                    target.ReplayState();
+        }
+
+        public bool StartsAt(double seconds) => Ticks(seconds) == 0;
+
+        void Restart()
         {
             epoch++;
             Tick = -1;
@@ -267,9 +283,6 @@ namespace Tl.Unity
             active.Clear();
             foreach (var track in tracks)
                 track.Reset();
-            foreach (var target in targets)
-                if (target != null)
-                    target.ResetState();
         }
 
         public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
@@ -281,7 +294,16 @@ namespace Tl.Unity
                 if (!owner.Active(token)) return;
             }
             if (wrapped || goal < Tick)
-                Rewind();
+            {
+                Restart();
+                foreach (var target in targets)
+                    if (target == null)
+                        continue;
+                    else if (wrapped)
+                        target.LoopState();
+                    else
+                        target.ResetState();
+            }
             AdvanceTo(goal, owner, token);
             if (!owner.Active(token)) return;
             visibility?.Sample(Tick);

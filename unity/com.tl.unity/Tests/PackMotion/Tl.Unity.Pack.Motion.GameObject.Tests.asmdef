@@ -1,0 +1,29 @@
+{
+  "name": "Tl.Unity.Pack.Motion.GameObject.Tests",
+  "rootNamespace": "TlPacks.Motion.Tests",
+  "references": [
+    "Tl.Core",
+    "Tl.Unity",
+    "Tl.Unity.Tracks",
+    "Tl.Pack.Motion",
+    "Tl.Unity.Pack.Motion.GameObject",
+    "Unity.Timeline",
+    "UnityEngine.TestRunner"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "TL_PACK_MOTION"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.tl.pack.motion",
+      "expression": "0.0.0",
+      "define": "TL_PACK_MOTION"
+    }
+  ]
+}

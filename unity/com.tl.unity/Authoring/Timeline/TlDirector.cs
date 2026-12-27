@@ -16,6 +16,8 @@ namespace Tl.Unity
         ulong frame;
         double lastTime;
         TlSequence sequence;
+        TlSequence released;
+        TimelineAsset releasedAsset;
 #if UNITY_EDITOR
         TlSequence checkedGraph;
 #endif
@@ -98,7 +100,7 @@ namespace Tl.Unity
         public void Stop()
         {
             Director.Stop();
-            Release();
+            End();
         }
 
         void Evaluate()
@@ -116,7 +118,14 @@ namespace Tl.Unity
                 Director.RebuildGraph();
         }
 
-        void Stopped(PlayableDirector source) => Release();
+        void Stopped(PlayableDirector source) => End();
+
+        void End()
+        {
+            Release();
+            released?.Settle(true);
+            released = null;
+        }
 
         void OnDisable()
         {
@@ -128,6 +137,11 @@ namespace Tl.Unity
         {
             generation++;
             var old = sequence;
+            if (old != null)
+            {
+                released = old;
+                releasedAsset = asset;
+            }
             sequence = null;
             lastTime = 0;
             root = default;
@@ -186,6 +200,11 @@ namespace Tl.Unity
                 }
             }
             var time = source.GetTime();
+            if (released != null)
+            {
+                released.Settle(releasedAsset != asset || sequence.StartsAt(time));
+                released = null;
+            }
             var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
                 && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
             lastTime = time;
