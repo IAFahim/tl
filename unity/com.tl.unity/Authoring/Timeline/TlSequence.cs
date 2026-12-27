@@ -85,10 +85,13 @@ namespace Tl.Unity
         readonly List<(TrackAsset Track, int Count)> markerSources = new List<(TrackAsset, int)>();
         readonly List<(TlMarker Marker, double Time)> markerTimes = new List<(TlMarker, double)>();
 
+        internal bool GraphChanged(TimelineAsset timeline) =>
+            durationMode != timeline.durationMode || fixedDuration != timeline.fixedDuration ||
+            displayRate != timeline.editorSettings.frameRate;
+
         internal bool NeedsRebuild(TimelineAsset timeline)
         {
-            if (Rate != TlPreviewHook.AuthoringRate || durationMode != timeline.durationMode ||
-                fixedDuration != timeline.fixedDuration || displayRate != timeline.editorSettings.frameRate)
+            if (Rate != TlPreviewHook.AuthoringRate || GraphChanged(timeline))
                 return true;
             foreach (var source in markerSources)
                 if (source.Track == null || source.Track.GetMarkerCount() != source.Count)

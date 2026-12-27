@@ -66,6 +66,10 @@ namespace Tl.Unity
 
         public void Seek(double seconds)
         {
+#if UNITY_EDITOR
+            if (!Application.isPlaying && sequence != null && asset == Director.playableAsset && sequence.GraphChanged(asset))
+                Director.RebuildGraph();
+#endif
             Director.time = seconds;
             Evaluate();
         }

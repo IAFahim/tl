@@ -34,14 +34,15 @@ namespace DirectorExample
                 {
                     scene.Host.Seek(seconds);
                     Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick);
-                    Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
                     var rings = seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10;
+                    Assert.AreEqual(rings, scene.Bell.Rings);
                     expected += rings < previous ? rings : rings - previous;
                     previous = rings;
                     Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Seek at " + seconds);
                     scene.Host.Pause();
                     Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Pause at " + seconds);
                     scene.Player.Evaluate();
+                    Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick, "Native tick at " + seconds + ", director time " + scene.Player.time);
                     Assert.AreEqual(expected, scene.Bell.Delivered, "Native Evaluate at " + seconds);
                     Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
                 }
