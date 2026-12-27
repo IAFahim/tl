@@ -609,6 +609,142 @@ namespace TlPacks.Tests
         }
 
         [Test]
+        public void DirectorWithoutTlTracksStillRoutesCustomTintToChildren()
+        {
+            _made = new GameObject("CustomTint");
+            _made.AddComponent<PlayableDirector>();
+            var child = MakeMeshChild(_made.transform, "Body");
+            using var baked = new Baked(_made);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlPacks.Motion.Editor.ChildRendererToTint>();
+            entities.AddComponent<Tint>(owner);
+            var bake = baked.World.CreateSystem<TlPacks.Motion.Editor.MotionBakingSystem>();
+            bake.Update(baked.World.Unmanaged);
+            CollectionAssert.AreEqual(new[] { EntityNamed(entities, child.name) }, ChildRendererEntities(entities, owner));
+        }
+
+        PlayableDirector MakeCar(out TlTrack tint, out TlTrack scale, out GameObject wheel)
+        {
+            var red = new Rgba(1f, 0f, 0f, 1f);
+            _timeline = MakeTintTimeline("CarTint", ("Tint", 0.0, 1.0, red, red));
+            tint = _timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            scale = _timeline.CreateTrack<TlTrack>(null, "Scale");
+            scale.Template = new Tl_Pack_Motion_ScaleClip_TlData();
+            scale.CreateClip<TlClip>().duration = 1;
+            _made = MakeMeshRoot("Car");
+            wheel = MakeMeshChild(_made.transform, "Wheel");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            director.SetGenericBinding(scale, wheel);
+            return director;
+        }
+
+        [Test]
+        public void CarTintReachesScaleBoundWheelInPreviewBakeAndPlayback()
+        {
+            var director = MakeCar(out _, out _, out var wheel);
+            var rim = MakeMeshChild(wheel.transform, "Rim");
+            var renderers = new[] { _made.GetComponent<Renderer>(), wheel.GetComponent<Renderer>(), rim.GetComponent<Renderer>() };
+            CollectionAssert.AreEquivalent(renderers, TlPacks.Motion.Editor.MotionTintPreview.RenderersTintedBy(director));
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                director.time = 0.4;
+                director.Evaluate();
+                foreach (var renderer in renderers)
+                    AssertColorNear(Color.red, PropertyBlockColor(renderer));
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+            }
+            foreach (var renderer in renderers)
+                Assert.IsFalse(renderer.HasPropertyBlock());
+
+            using var baked = new Baked(_made);
+            var entities = baked.World.EntityManager;
+            var carEntity = baked.Single<TlBoundActor>();
+            var wheelEntity = EntityNamed(entities, "Wheel");
+            Assert.IsTrue(entities.HasComponent<Pose>(wheelEntity));
+            Assert.IsTrue(entities.HasBuffer<TlTimelineSet>(wheelEntity));
+            Assert.IsFalse(entities.HasComponent<Tint>(wheelEntity));
+            CollectionAssert.AreEquivalent(new[] { wheelEntity, EntityNamed(entities, "Rim") }, ChildRendererEntities(entities, carEntity));
+
+            using var world = new World("CarTintRuntime");
+            TlPreview.InstallSystems(world);
+            var live = world.EntityManager;
+            using (var all = entities.UniversalQuery.ToEntityArray(Allocator.Temp))
+                TimelineTicks.CopyEntitiesFrom(live, entities, all);
+            var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
+            var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
+            for (var frame = 0; frame < 5; frame++)
+            {
+                world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60f));
+                init.Update();
+                group.Update();
+                live.CompleteAllTrackedJobs();
+            }
+            foreach (var renderer in renderers)
+                AssertNear(new float4(1f, 0f, 0f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(EntityNamed(live, renderer.name)).Value);
+        }
+
+        [Test]
+        public void SharedTintTimelineKeepsNestedDirectorBindingsLocalAcrossRebinds()
+        {
+            var car = MakeCar(out var tint, out var scale, out var wheel);
+            var nested = MakeMeshChild(_made.transform, "NestedCar");
+            var other = nested.AddComponent<PlayableDirector>();
+            other.playableAsset = _timeline;
+            other.playOnAwake = true;
+            var otherWheel = MakeMeshChild(nested.transform, "OtherWheel");
+            var rim = MakeMeshChild(otherWheel.transform, "OtherRim");
+            var hub = MakeMeshChild(wheel.transform, "Hub").GetComponent<Renderer>();
+            other.SetGenericBinding(scale, hub.gameObject);
+            other.SetGenericBinding(tint, otherWheel);
+            var body = _made.GetComponent<Renderer>();
+            var tire = wheel.GetComponent<Renderer>();
+            var inner = otherWheel.GetComponent<Renderer>();
+            CollectionAssert.AreEquivalent(new[] { body, tire, hub }, TlPacks.Motion.Editor.MotionTintPreview.RenderersTintedBy(car));
+            CollectionAssert.AreEquivalent(new[] { inner, rim.GetComponent<Renderer>() }, TlPacks.Motion.Editor.MotionTintPreview.RenderersTintedBy(other));
+            using var baked = new Baked(_made);
+            var entities = baked.World.EntityManager;
+            CollectionAssert.AreEquivalent(new[] { EntityNamed(entities, "Wheel"), EntityNamed(entities, "Hub") }, ChildRendererEntities(entities, EntityNamed(entities, "Car")));
+            CollectionAssert.AreEqual(new[] { EntityNamed(entities, "OtherRim") }, ChildRendererEntities(entities, EntityNamed(entities, "OtherWheel")));
+            var original = new MaterialPropertyBlock();
+            original.SetColor("_BaseColor", Color.green);
+            tire.SetPropertyBlock(original);
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                other.time = 0.3;
+                other.Evaluate();
+                foreach (var target in new[] { _made, wheel, _made })
+                {
+                    car.SetGenericBinding(tint, target);
+                    car.RebuildGraph();
+                    car.time = 0.4;
+                    car.Evaluate();
+                    Assert.AreEqual(target == _made, body.HasPropertyBlock());
+                    AssertColorNear(Color.red, PropertyBlockColor(tire));
+                    AssertColorNear(Color.red, PropertyBlockColor(hub));
+                    AssertColorNear(Color.red, PropertyBlockColor(inner));
+                    Assert.IsFalse(nested.GetComponent<Renderer>().HasPropertyBlock());
+                }
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+            }
+            AssertColorNear(Color.green, PropertyBlockColor(tire));
+            Assert.IsFalse(body.HasPropertyBlock());
+            Assert.IsFalse(inner.HasPropertyBlock());
+            Assert.IsFalse(hub.HasPropertyBlock());
+        }
+
+        [Test]
         public void ATintClipAlsoReachesRenderersOnChildObjects()
         {
             _timeline = ScriptableObject.CreateInstance<TimelineAsset>();

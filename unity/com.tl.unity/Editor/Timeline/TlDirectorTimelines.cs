@@ -52,20 +52,20 @@ namespace Tl.Unity.Editor
                     }
         }
 
-        internal static void FillExplicitBoundActors(PlayableDirector owner, IEnumerable<TimelineAsset> timelines, HashSet<global::UnityEngine.GameObject> result)
+        internal static bool CollectClipTargets(PlayableDirector owner, IEnumerable<TimelineAsset> timelines, System.Type clipType, HashSet<global::UnityEngine.GameObject> targets, bool baking = false, List<global::UnityEngine.GameObject> ordered = null)
         {
+            var hasClipTracks = false;
             foreach (var timeline in timelines)
                 foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
                 {
-                    if (track.mutedInHierarchy || (!track.hasClips && !track.GetMarkers().Any()))
+                    if (track.mutedInHierarchy || !track.hasClips || track.Template == null || track.Template.ClipType != clipType)
                         continue;
-                    var binding = owner.GetGenericBinding(track);
-                    if (binding == null)
-                        continue;
-                    var actor = binding is global::UnityEngine.Component component ? component.gameObject : binding as global::UnityEngine.GameObject;
-                    if (actor != null)
-                        result.Add(actor);
+                    hasClipTracks = true;
+                    var actor = Target(owner, track, baking);
+                    if (actor != null && targets.Add(actor))
+                        ordered?.Add(actor);
                 }
+            return hasClipTracks;
         }
 
         internal bool Includes(TrackAsset track) => director == null || Target(director, track, baking) == Actor;
@@ -102,22 +102,20 @@ namespace Tl.Unity.Editor
             return Closure(Roots(director, alsoPlays), baker).Where(HasTl).ToList();
         }
 
-        internal static bool CollectActors(IBaker baker, PlayableDirector director, List<global::UnityEngine.GameObject> actors, HashSet<global::UnityEngine.GameObject> explicitBoundaries)
+        internal static bool CollectActors(IBaker baker, PlayableDirector director, System.Type clipType, List<global::UnityEngine.GameObject> actors, HashSet<global::UnityEngine.GameObject> explicitBoundaries)
         {
             actors.Clear();
             explicitBoundaries.Clear();
             if (baker.GetComponent<TlDirector>() != null)
                 return false;
             var timelines = Collect(baker, director, baker.GetComponent<TlAlsoPlays>());
-            if (timelines.Count == 0)
-                return false;
             foreach (var actor in TlTrackRoute.Actors(director, timelines, true))
                 actors.Add(actor);
-            TlTrackRoute.FillExplicitBoundActors(director, timelines, explicitBoundaries);
+            TlTrackRoute.CollectClipTargets(director, timelines, clipType, explicitBoundaries, true);
             return true;
         }
 
-        internal static void AddOtherActors(PlayableDirector director, HashSet<global::UnityEngine.GameObject> boundaries)
+        internal static void AddOtherActors(PlayableDirector director, System.Type clipType, HashSet<global::UnityEngine.GameObject> boundaries)
         {
             var scene = director.gameObject.scene;
             if (!scene.IsValid() || !scene.isLoaded)
@@ -131,7 +129,7 @@ namespace Tl.Unity.Editor
                     if (other == director || other.GetComponent<TlDirector>() != null)
                         continue;
                     var timelines = Closure(Roots(other, other.GetComponent<TlAlsoPlays>())).Where(HasTl);
-                    TlTrackRoute.FillExplicitBoundActors(other, timelines, boundaries);
+                    TlTrackRoute.CollectClipTargets(other, timelines, clipType, boundaries);
                 }
             }
         }
@@ -143,19 +141,8 @@ namespace Tl.Unity.Editor
             explicitBoundaries.Clear();
             if (director == null || director.GetComponent<TlDirector>() != null)
                 return false;
-            var timelines = Closure(Roots(director, director.GetComponent<TlAlsoPlays>())).Where(HasTl).ToList();
-            TlTrackRoute.FillExplicitBoundActors(director, timelines, explicitBoundaries);
-            var seen = new HashSet<global::UnityEngine.GameObject>();
-            foreach (var timeline in timelines)
-                foreach (var track in timeline.GetOutputTracks().OfType<TlTrack>())
-                {
-                    if (track.mutedInHierarchy || !track.hasClips || track.Template == null || track.Template.ClipType != clipType)
-                        continue;
-                    hasClipTracks = true;
-                    var actor = TlTrack.TargetOf(director, track);
-                    if (actor != null && seen.Add(actor))
-                        clipActors.Add(actor);
-                }
+            var timelines = Closure(Roots(director, director.GetComponent<TlAlsoPlays>())).Where(HasTl);
+            hasClipTracks = TlTrackRoute.CollectClipTargets(director, timelines, clipType, explicitBoundaries, ordered: clipActors);
             return true;
         }
 #endif

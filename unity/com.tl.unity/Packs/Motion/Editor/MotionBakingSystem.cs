@@ -4,7 +4,6 @@ using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 #if TL_URP
-using Tl.Unity;
 using Unity.Rendering;
 #endif
 using Unity.Transforms;
@@ -207,7 +206,7 @@ namespace TlPacks.Motion.Editor
 
         static bool HasCloserActorBoundary(EntityManager manager, Entity renderer, Entity actor)
         {
-            if (manager.HasComponent<Tint>(renderer) || manager.HasComponent<TlTimelineSet>(renderer))
+            if (manager.HasComponent<Tint>(renderer))
                 return true;
             var current = renderer;
             for (var step = 0; step < 256; step++)
@@ -217,7 +216,7 @@ namespace TlPacks.Motion.Editor
                 current = manager.GetComponentData<Parent>(current).Value;
                 if (current == Entity.Null || current == actor)
                     return false;
-                if (manager.HasComponent<Tint>(current) || manager.HasComponent<TlTimelineSet>(current))
+                if (manager.HasComponent<Tint>(current))
                     return true;
             }
             return false;

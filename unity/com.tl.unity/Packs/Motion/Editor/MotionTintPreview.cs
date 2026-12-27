@@ -105,7 +105,7 @@ namespace TlPacks.Motion.Editor
             var explicitBoundaries = new HashSet<GameObject>();
             if (!TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out var hasTintTracks))
                 return tinted;
-            TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
+            TlDirectorTimelines.AddOtherActors(director, typeof(TintClip), explicitBoundaries);
             var seen = new HashSet<Renderer>();
             if (hasTintTracks)
             {
@@ -133,7 +133,7 @@ namespace TlPacks.Motion.Editor
             var explicitBoundaries = new HashSet<GameObject>();
             if (!TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out _))
                 return tinted;
-            TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
+            TlDirectorTimelines.AddOtherActors(director, typeof(TintClip), explicitBoundaries);
             CollectOwnedRenderers(actor, director.gameObject, explicitBoundaries, false, tinted);
             return tinted;
         }
@@ -149,7 +149,7 @@ namespace TlPacks.Motion.Editor
             }
             if (!state.Initialized || state.Version != sessionVersion)
             {
-                RebuildCache(state, director, sessionVersion, previewActors);
+                RebuildCache(entities, state, director, sessionVersion, previewActors);
                 CacheRebuildCount++;
             }
             state.ActiveThisTick.Clear();
@@ -209,21 +209,21 @@ namespace TlPacks.Motion.Editor
             }
         }
 
-        static void RebuildCache(DirectorPreview state, PlayableDirector director, long sessionVersion, IReadOnlyList<TlPreview.PreviewActor> previewActors)
+        static void RebuildCache(EntityManager entities, DirectorPreview state, PlayableDirector director, long sessionVersion, IReadOnlyList<TlPreview.PreviewActor> previewActors)
         {
             state.ActorRenderers.Clear();
             TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), state.ClipActors, state.ExplicitBoundaries, out _);
-            TlDirectorTimelines.AddOtherActors(director, state.ExplicitBoundaries);
+            TlDirectorTimelines.AddOtherActors(director, typeof(TintClip), state.ExplicitBoundaries);
             for (var i = 0; i < previewActors.Count; i++)
             {
                 var actor = previewActors[i].Actor;
-                if (actor != null)
+                if (actor != null && entities.HasComponent<Tint>(previewActors[i].Entity))
                     state.ExplicitBoundaries.Add(actor);
             }
             for (var i = 0; i < previewActors.Count; i++)
             {
                 var actor = previewActors[i].Actor;
-                if (actor == null || state.ActorRenderers.ContainsKey(actor))
+                if (actor == null || !state.ExplicitBoundaries.Contains(actor) || state.ActorRenderers.ContainsKey(actor))
                     continue;
                 var renderers = new List<Renderer>();
                 CollectOwnedRenderers(actor, director.gameObject, state.ExplicitBoundaries, true, renderers);
@@ -271,7 +271,7 @@ namespace TlPacks.Motion.Editor
             var explicitBoundaries = new HashSet<GameObject>();
             TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out _);
             if (!baking)
-                TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
+                TlDirectorTimelines.AddOtherActors(director, typeof(TintClip), explicitBoundaries);
             explicitBoundaries.Add(actor);
             var owned = new List<Renderer>();
             CollectOwnedRenderers(actor, director.gameObject, explicitBoundaries, true, owned);

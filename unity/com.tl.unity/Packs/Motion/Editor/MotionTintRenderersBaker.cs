@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tl.Pack.Motion;
 using Tl.Unity.Editor;
 using Unity.Entities;
 using UnityEngine;
@@ -38,9 +39,9 @@ namespace TlPacks.Motion.Editor
         {
             var actors = new List<GameObject>();
             var explicitBoundaries = new HashSet<GameObject>();
-            if (!TlDirectorTimelines.CollectActors(this, director, actors, explicitBoundaries))
+            if (!TlDirectorTimelines.CollectActors(this, director, typeof(TintClip), actors, explicitBoundaries))
                 return;
-            var owner = GetEntity(TransformUsageFlags.Dynamic);
+            var owner = Entity.Null;
             var renderers = new List<Renderer>();
             var seen = new HashSet<Entity>();
             var ownChildren = new List<Entity>();
@@ -51,7 +52,7 @@ namespace TlPacks.Motion.Editor
                     continue;
                 if (actor != director.gameObject)
                     DependsOn(actor);
-                var actorEntity = actor == director.gameObject ? owner : GetEntity(actor, TransformUsageFlags.Dynamic);
+                var actorEntity = Entity.Null;
                 renderers.Clear();
                 seen.Clear();
                 GetComponentsInChildren(actor, renderers);
@@ -64,6 +65,10 @@ namespace TlPacks.Motion.Editor
                     var rendererEntity = GetEntity(renderer.gameObject, TransformUsageFlags.Renderable);
                     if (!seen.Add(rendererEntity))
                         continue;
+                    if (owner == Entity.Null)
+                        owner = GetEntity(TransformUsageFlags.Dynamic);
+                    if (actorEntity == Entity.Null)
+                        actorEntity = actor == director.gameObject ? owner : GetEntity(actor, TransformUsageFlags.Dynamic);
                     if (actor == director.gameObject)
                         ownChildren.Add(rendererEntity);
                     boundChildren.Add(new BoundRendererToTint { Actor = actorEntity, Renderer = rendererEntity, Depth = depth });
