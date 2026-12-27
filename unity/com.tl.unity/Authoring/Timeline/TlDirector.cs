@@ -20,6 +20,7 @@ namespace Tl.Unity
         TlSequence checkedGraph;
 #endif
         int generation;
+        internal bool SamplingPresentation;
         volatile bool bindingsChanged;
         string bindingError;
 
@@ -69,6 +70,7 @@ namespace Tl.Unity
 
         public void Seek(double seconds)
         {
+            if (SamplingPresentation) return;
             var player = Director;
 #if UNITY_EDITOR
             if (sequence != null && sequence.Preview && asset == player.playableAsset)
@@ -142,6 +144,7 @@ namespace Tl.Unity
 
         internal void Process(Playable source, FrameData info)
         {
+            if (SamplingPresentation) return;
             if (bindingsChanged)
             {
                 bindingsChanged = false;

@@ -15,6 +15,105 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [TestCase(PresentationClock.UnityScaled)]
+        [TestCase(PresentationClock.UnityUnscaled)]
+        public void SkippedReceiverRebasesWithoutRedeliveringGameplay(PresentationClock clock)
+        {
+            using var scene = new LiftScene();
+            var actor = new GameObject("Pose actor");
+            actor.transform.SetParent(scene.Root.transform);
+            var receiver = actor.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            scene.Player.SetGenericBinding(track, actor);
+            Add(0, 1.25);
+            Add(1.5, 0.5);
+            scene.Player.extrapolationMode = DirectorWrapMode.Loop;
+            scene.Player.RebuildGraph();
+            scene.Host.Play();
+            scene.Host.Seek(0.125);
+            var graph = scene.Player.playableGraph;
+            graph.Play();
+            receiver.enabled = false;
+            graph.Evaluate(0.25f);
+            receiver.enabled = true;
+            graph.Evaluate(0.125f);
+            Assert.AreEqual(0.5, receiver.First.Seconds, 1e-5);
+            var applied = receiver.Applies;
+            actor.SetActive(false);
+            graph.Evaluate(0.375f);
+            var skippedThrough = scene.Host.Tick;
+            actor.SetActive(true);
+            graph.Evaluate(0.125f);
+            Assert.AreEqual(1, receiver.First.Seconds, 1e-5);
+            Assert.AreEqual(applied + scene.Host.Tick - skippedThrough, receiver.Applies);
+            Assert.AreEqual(10, scene.Bell.Delivered);
+            scene.Host.Seek(0.25);
+            Assert.AreEqual(0.25, receiver.First.Seconds, 1e-5);
+            var samples = receiver.Samples;
+            scene.Host.Seek(1.375);
+            Assert.AreEqual(samples, receiver.Samples);
+            scene.Host.Seek(1.75);
+            Assert.AreEqual(0.25, receiver.Second.Seconds, 1e-5);
+            graph.Evaluate(0.375f);
+            Assert.AreEqual(0.125, receiver.First.Seconds, 1e-5);
+            scene.Host.Stop();
+            Assert.AreEqual(0, receiver.Samples);
+            scene.Host.Play();
+            receiver.SeekOnSample = scene.Host;
+            scene.Host.Seek(0.625);
+            Assert.AreEqual(0.625, scene.Player.time, 1e-5);
+            Assert.AreEqual(0.625, receiver.First.Seconds, 1e-5);
+            receiver.SeekOnSample = null;
+            scene.Host.Seek(0.25);
+            Assert.AreEqual(0.25, receiver.First.Seconds, 1e-5);
+            var replacement = scene.Root.AddComponent<PoseReceiver>();
+            scene.Player.SetGenericBinding(track, scene.Root);
+            scene.Player.RebuildGraph();
+            scene.Player.time = 0.25;
+            scene.Host.Bind(scene.Lift, scene.Bell, replacement);
+            Assert.AreEqual(0, receiver.Samples);
+            Assert.AreEqual(0.25, replacement.First.Seconds, 1e-5);
+
+            void Add(double start, double length)
+            {
+                var clip = track.CreateClip<TlClip>();
+                clip.start = start;
+                clip.duration = length;
+                var asset = (TlClip)clip.asset;
+                asset.Data = new PoseData { Id = 17 };
+                asset.Clock = clock;
+            }
+        }
+
+        [Test]
+        public void WarmOptedInSeekAllocatesNothing()
+        {
+            using var scene = new LiftScene();
+            var receiver = scene.Root.AddComponent<PoseReceiver>();
+            var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+            track.Template = new PoseData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 2;
+            var asset = (TlClip)clip.asset;
+            asset.Data = new PoseData { Id = 41 };
+            asset.Clock = PresentationClock.UnityUnscaled;
+            scene.Player.RebuildGraph();
+            scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+            var rate = TlPreviewHook.AuthoringRate;
+            for (var i = 0; i < 64; i++) scene.Host.Seek((0.1 + i * 0.001) / rate);
+            var calls = receiver.Samples;
+            var applies = receiver.Applies;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 256; i++) scene.Host.Seek((0.17 + i * 0.001) / rate);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0, allocated);
+            Assert.AreEqual(calls + 256, receiver.Samples);
+            Assert.AreEqual(applies, receiver.Applies);
+            Assert.AreEqual(41, receiver.FirstId);
+        }
+
         [Test]
         public void FractionalPresentationResolvesEachReceiverAndOverlappingWindow()
         {

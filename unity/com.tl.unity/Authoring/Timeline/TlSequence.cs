@@ -275,26 +275,39 @@ namespace Tl.Unity
                 var track = tracks[index];
                 if (track.First < 0) continue;
                 var factor = BlendFactor(track, Tick);
-                Present(track, index, track.First, 1 - factor, phase, speed);
+                Present(owner, track, index, track.First, 1 - factor, phase, speed);
                 if (!owner.Active(token)) return;
                 if (track.Second < 0) continue;
-                Present(track, index, track.Second, factor, phase, speed);
+                Present(owner, track, index, track.Second, factor, phase, speed);
                 if (!owner.Active(token)) return;
             }
         }
 
-        void Present(Track track, int index, int slot, float weight, double phase, double speed)
+        void Present(TlDirector owner, Track track, int index, int slot, float weight, double phase, double speed)
         {
             ref readonly var clip = ref track.Clips[slot];
             var view = clip.View;
-            if (view == null || clip.Target == null || !clip.Target.isActiveAndEnabled) return;
+            if (view == null) return;
+            if (clip.Target == null || !clip.Target.isActiveAndEnabled)
+            {
+                view.Time = default;
+                return;
+            }
             var offset = Math.Max(0, phase - clip.Start);
             var ticks = view.Time.Sample(view.Clock, offset, Rate, UnityEngine.Time.deltaTime * speed,
                 UnityEngine.Time.unscaledDeltaTime * speed, view.Epoch != epoch);
             view.Epoch = epoch;
             if (weight <= 0) return;
             var sample = new PresentationSample(view.Clock, ticks, Rate, clip.Start, clip.End - clip.Start, index, slot, weight);
-            view.Sampler.SamplePresentation(in sample, clip.Bytes);
+            owner.SamplingPresentation = true;
+            try
+            {
+                view.Sampler.SamplePresentation(in sample, clip.Bytes);
+            }
+            finally
+            {
+                owner.SamplingPresentation = false;
+            }
         }
 
         static float BlendFactor(Track track, int tick)

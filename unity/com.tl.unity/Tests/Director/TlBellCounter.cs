@@ -22,6 +22,7 @@ namespace DirectorExample
 
     public sealed class PoseReceiver : Tl.Unity.TlBinding<Pose>, Tl.Unity.ITlPresentationSampler
     {
+        [System.NonSerialized] public Tl.Unity.TlDirector SeekOnSample;
         public int Applies;
         public int Samples;
         [System.NonSerialized] public PresentationSample First;
@@ -41,6 +42,7 @@ namespace DirectorExample
         public void SamplePresentation(in PresentationSample sample, System.ReadOnlySpan<byte> payload)
         {
             Samples++;
+            SeekOnSample?.Seek(0);
             var id = System.Runtime.InteropServices.MemoryMarshal.Read<Pose>(payload).Id;
             if (sample.Clip == 0)
             {
