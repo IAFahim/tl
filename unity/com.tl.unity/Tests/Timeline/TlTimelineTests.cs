@@ -239,6 +239,53 @@ namespace Tl.Unity.Tracks.Tests
             Assert.Greater(blob.Kinds.Length, 0);
         }
 
+        sealed class FixtureModule : IKindModule
+        {
+            readonly string _name;
+            readonly int _count;
+            readonly string _target;
+
+            public FixtureModule(string name, int count, string target = null)
+            {
+                _name = name;
+                _count = count;
+                _target = target;
+            }
+
+            public void Register(KindRegistry registry)
+            {
+                for (var i = 0; i < _count; i++)
+                    registry.Add(new KindDescriptor(_name + i, typeof(int), typeof(int), typeof(int), 4, 8, string.Empty, null, 0));
+                if (_target != null) registry.AddFeeds(new KindFeeds(_target, 1, string.Empty));
+            }
+        }
+
+        [Test]
+        public void OnlyUnneededFixtureAssembliesLeaveWhenTimelineFixturesFit()
+        {
+            var registry = new KindRegistry();
+            registry.Include(new FixtureModule("Living", 60), "Game");
+            registry.Include(new FixtureModule("Authored", 1, "Receiver0"), "Clips");
+            registry.Include(new FixtureModule("Receiver", 1, "Target0"), "Receivers");
+            registry.Include(new FixtureModule("Target", 1), "Targets");
+            registry.Include(new FixtureModule("Other", 1), "Foreign.Tests");
+            registry.Include(new FixtureModule("Unused", 1), "Bench");
+            var paths = new Dictionary<string, string>
+            {
+                ["Bench"] = "Packages/com.tl.unity/Tests/Benchmark/Test.asmdef",
+                ["Clips"] = "Packages/com.tl.unity/Tests/Clips/Test.asmdef",
+                ["Receivers"] = "Packages/com.tl.unity/Tests/Receivers/Test.asmdef",
+                ["Targets"] = "Packages/com.tl.unity/Tests/Targets/Test.asmdef",
+                ["Foreign.Tests"] = "Packages/com.example.game/Tests/Test.asmdef"
+            };
+            var fixtures = new[] { "Clips" };
+            CollectionAssert.AreEquivalent(new[] { "Bench" }, TlTimelinePacker.OmittedTestAssemblies(registry, paths, fixtures));
+            registry.Include(new FixtureModule("More", 1), "Game");
+            CollectionAssert.AreEquivalent(new[] { "Bench", "Clips", "Receivers", "Targets" }, TlTimelinePacker.OmittedTestAssemblies(registry, paths, fixtures));
+            registry.Include(new FixtureModule("Over", 4), "Game");
+            CollectionAssert.AreEquivalent(paths.Keys, TlTimelinePacker.OmittedTestAssemblies(registry, paths, fixtures));
+        }
+
         [Test]
         public void TheTimelineKindsFitTlsLimitAndKeepEveryPackKind()
         {
@@ -3561,7 +3608,9 @@ namespace Tl.Unity.Tracks.Tests
     {
         public static void Require()
         {
-            if (TlTimelinePacker.Catalog.Names.Count < TimelineKindSets.Registry.Count)
+            var names = TlTimelinePacker.Catalog.Names;
+            if (names.Count < TimelineKindSets.Registry.Count &&
+                (!names.Contains(typeof(ForceContract.ForceKind).FullName) || !names.Contains(typeof(AutoKinds.GlowKind).FullName) || !names.Contains(typeof(ControlKind).FullName)))
                 Assert.Ignore("This project has more kinds than Tl allows, so tl.unity's test kinds are left out of the timeline kinds (IAFahim/tl.unity#75). This test runs in tl.unity's own project.");
         }
     }

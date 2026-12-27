@@ -477,13 +477,26 @@ namespace Tl.Unity.Editor
         static HashSet<string> TestKindAssembliesThatDoNotFit(KindRegistry registry, HashSet<string> kindAssemblies)
         {
             var tests = TestAssemblyPaths(kindAssemblies);
-            var leftOut = WithWholeFeeds(registry, tests.Where(entry => entry.Value.StartsWith("Packages/com.tl.unity/", StringComparison.Ordinal))
-                .Select(entry => entry.Key));
-            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
-                leftOut = WithWholeFeeds(registry, tests.Keys);
+            var fixtures = TlAssemblies.Loaded()
+                .Where(a => a.GetName().Name is "Tl.Unity.Tracks.Tests" or "Tl.Unity.Record.Tests")
+                .SelectMany(a => a.GetReferencedAssemblies())
+                .Select(reference => reference.Name);
+            var leftOut = OmittedTestAssemblies(registry, tests, fixtures);
             var testKinds = KindsFrom(registry, leftOut);
             if (testKinds > 0)
                 Debug.Log("Tl: " + testKinds + " test-only kinds from " + string.Join(", ", leftOut.OrderBy(a => a, StringComparer.Ordinal)) + " are left out of the timeline kinds, because with them this project has " + registry.Count + " kinds and Tl allows " + MostKinds + ". Timelines that use them play without those kinds; tests that need them are skipped.");
+            return leftOut;
+        }
+
+        internal static HashSet<string> OmittedTestAssemblies(KindRegistry registry, Dictionary<string, string> tests, IEnumerable<string> fixtures)
+        {
+            var local = tests.Where(entry => entry.Value.StartsWith("Packages/com.tl.unity/", StringComparison.Ordinal))
+                .Select(entry => entry.Key).ToArray();
+            var leftOut = WithWholeFeeds(registry, local.Except(fixtures, StringComparer.Ordinal));
+            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
+                leftOut = WithWholeFeeds(registry, local);
+            if (registry.Count - KindsFrom(registry, leftOut) > MostKinds)
+                leftOut = WithWholeFeeds(registry, tests.Keys);
             return leftOut;
         }
 
