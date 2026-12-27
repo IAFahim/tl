@@ -349,6 +349,87 @@ namespace TlPacks.Tests
             }, 151);
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void SnapshotDuringStepRestoresEveryShownPosition(bool restoreTransform, bool moveAfterStep)
+        {
+            _timeline = FixedTimeline("SaveStep", 2.0);
+            AddStep(_timeline, 0, 1, new Tl.Mathematics.float3(6f, 0f, 0f));
+            if (moveAfterStep)
+                AddMove(_timeline, 1, 0.5, new Tl.Mathematics.float3(20f), new Tl.Mathematics.float3(30f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var positions = new float3[91];
+            var snapshot = TimelineSnapshot.Create();
+            var snapshotter = default(TimelineSnapshotter);
+            var saved = default(LocalTransform);
+            var neighbor = Entity.Null;
+            try
+            {
+                RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, _, frame) =>
+                {
+                    if (frame == 30)
+                    {
+                        neighbor = entities.CreateEntity(typeof(Playback), typeof(LocalTransform));
+                        saved = entities.GetComponentData<LocalTransform>(row);
+                        Assert.Greater(saved.Position.x, 10f);
+                        Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
+                    }
+                    if (frame >= 30 && frame <= 90)
+                        positions[frame] = entities.GetComponentData<LocalTransform>(row).Position;
+                    if (frame == 90)
+                    {
+                        if (moveAfterStep) AssertNear(new float3(30f), positions[90]);
+                        entities.SetComponentData(neighbor, LocalTransform.FromPosition(new float3(70f)));
+                        Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
+                        Assert.AreEqual(new float3(70f), entities.GetComponentData<LocalTransform>(neighbor).Position);
+                        if (restoreTransform) entities.SetComponentData(row, saved);
+                    }
+                    if (frame >= 90)
+                        Assert.AreEqual(positions[frame - 60], entities.GetComponentData<LocalTransform>(row).Position, "restored frame " + (frame - 60));
+                }, 151);
+            }
+            finally
+            {
+                snapshotter.Dispose();
+                snapshot.Dispose();
+            }
+        }
+
+        [TestCase(50f)]
+        [TestCase(16f)]
+        public void ReusedActorStartsStepOnTheResetTick(float origin)
+        {
+            _timeline = FixedTimeline("ReuseStep", 2.0);
+            AddStep(_timeline, 0, 1, new Tl.Mathematics.float3(6f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var positions = new float3[61];
+            RunMotionWorld(_made, new float3(10f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                var position = entities.GetComponentData<LocalTransform>(row).Position;
+                if (frame <= 60) positions[frame] = position;
+                if (frame == 68)
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Stop(0, id));
+                if (frame == 70)
+                {
+                    AssertNear(new float3(16f, 0f, 0f), position);
+                    entities.SetComponentData(row, LocalTransform.FromPosition(new float3(origin, 0f, 0f)));
+                    entities.SetComponentData(row, default(Pose));
+                    entities.SetComponentData(row, default(TlPacks.Motion.SpinOnTopOfRest));
+                    entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Start(0, id, 0));
+                }
+                if (frame > 70)
+                    AssertNear(new float3(origin + positions[frame - 70].x - 10f, 0f, 0f), position, message: "reused frame " + (frame - 70));
+            }, 131);
+        }
+
         [Test]
         public void StepUsesTheRestingPoseAndResetsWhenReused()
         {

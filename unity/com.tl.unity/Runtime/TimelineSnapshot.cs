@@ -113,7 +113,7 @@ namespace Tl.Unity
 
         private struct SnapshotType
         {
-            public TypeIndex TypeIndex;
+            public TypeIndex TypeIndex, RequiredColumn;
             public int ElementSize, LegacyElementSize;
             public byte Flags;
 
@@ -811,6 +811,16 @@ namespace Tl.Unity
                 }
             }
 
+            foreach (var pair in registry.RewindCompanions)
+            {
+                var column = ComponentType.ReadOnly(pair.Column).TypeIndex;
+                if (!ContainsType(_columns, column)) continue;
+                var companion = DescribeComponent(pair.Companion, typeof(IEnableableComponent).IsAssignableFrom(pair.Companion));
+                if (ContainsType(_columns, companion.TypeIndex)) continue;
+                companion.RequiredColumn = column;
+                _columns.Add(companion);
+            }
+
             for (var e = 0; e < registry.EventBuffers.Count; e++)
             {
                 var st = DescribeBuffer(registry.EventBuffers[e]);
@@ -964,9 +974,16 @@ namespace Tl.Unity
                     index.WorkerCache[t].Flags = 0;
         }
 
+        private static bool HasRequiredColumn(EntityManager manager, in ArchetypeChunk chunk, in SnapshotType st)
+        {
+            if (st.RequiredColumn == TypeIndex.Null) return true;
+            var column = manager.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(st.RequiredColumn));
+            return chunk.Has(ref column);
+        }
+
         private static void CaptureDynamicComponent(EntityManager manager, in ArchetypeChunk chunk, int row, in SnapshotType st, ref NativeList<byte> data)
         {
-            if (!st.Valid)
+            if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
             {
                 WriteByte(ref data, 0);
                 return;
@@ -1000,7 +1017,7 @@ namespace Tl.Unity
                 return false;
             if (!present && !(apply && active))
                 return true;
-            if (!st.Valid)
+            if (!st.Valid || !HasRequiredColumn(manager, in chunk, in st))
                 return false;
 
             var type = apply ? ComponentType.ReadWrite(st.TypeIndex) : ComponentType.ReadOnly(st.TypeIndex);
