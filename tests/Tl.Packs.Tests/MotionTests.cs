@@ -236,7 +236,7 @@ public sealed class MotionTests
     [Fact]
     public void ThePackUnityTestPinsTheSameLibraryAndHash()
     {
-        var tests = Path.Combine(ForceTests.Root(), "packs", "Motion", "Tests");
+        var tests = Path.Combine(ForceTests.Root(), "packs", "Motion", "Tl.Pack.Motion.Tests");
         Assert.Contains("\"" + Convert.ToBase64String(Library()) + "\"", File.ReadAllText(Path.Combine(tests, "MotionLibraryBytes.cs")));
         Assert.Contains($"const ulong Pinned = {Pinned}UL;", File.ReadAllText(Path.Combine(tests, "MotionPackTests.cs")));
     }

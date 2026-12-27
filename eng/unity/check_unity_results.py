@@ -1,3 +1,4 @@
+import json
 import sys
 import xml.etree.ElementTree as tree
 from pathlib import Path
@@ -11,8 +12,11 @@ def check(report, mode, packs):
         return
     passed = {case.get("fullname", "") for case in report.iter("test-case") if case.get("result") == "Passed"}
     if packs == "1":
-        for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/Tests/*.asmdef"):
-            if not any(name.startswith(assembly.stem + ".") for name in passed):
+        for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/*Tests/*.asmdef"):
+            data = json.loads(assembly.read_text(encoding="utf-8"))
+            if "Editor" not in data.get("includePlatforms", []):
+                continue
+            if not any(name.startswith(data.get("rootNamespace", assembly.stem) + ".") for name in passed):
                 raise ValueError(f"No passing tests for {assembly.stem}")
         required = Path(__file__).with_name("pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
         required.append("Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind")

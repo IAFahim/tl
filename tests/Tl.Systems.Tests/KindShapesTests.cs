@@ -265,7 +265,7 @@ public sealed class KindShapesTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true, nullableContextOptions: NullableContextOptions.Enable));
 
     [Theory]
-    [InlineData("packs/Motion/Motion.cs", "MotionPosition Pick table, MotionScale Last table, MotionTint Last table, MotionYaw Last table, MotionStep Sum ordered table")]
+    [InlineData("packs/Motion/Tl.Pack.Motion/Motion.cs", "MotionPosition Pick table, MotionScale Last table, MotionTint Last table, MotionYaw Last table, MotionStep Sum ordered table")]
     [InlineData("packs/Force/Force.cs", "ForceKind Sum ordered table")]
     [InlineData("packs/Stats/Stats.cs", "StatsAttackBonus pulses, StatsDamage Sum table")]
     [InlineData("packs/Influence/Influence.cs", "InfluenceAura Sum table, InfluenceMark pulses")]

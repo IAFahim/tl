@@ -29,24 +29,9 @@ To build your own timeline manually, follow these steps.
 
 Select a clip in the Timeline window. The Inspector names the clip, the package it comes from and its **Script**. **Edit** opens that file at the line of the clip type. On a director with **Tl Director**, **Receiver** shows the component that applies the clip, with its own **Edit** button. Markers show the same rows without a receiver.
 
-### Move a GameObject with the Motion pack
+### Motion
 
-Install the optional **Tl Motion Pack** from the same repository with `?path=/packs/Motion`. Its clips play on GameObjects and on entities.
-
-1. Add a track from the **Motion** entries of the Timeline track menu and drag the object into the track header.
-2. Select the Playable Director and click **Add TlStep** (or **TlMove**, **TlSpin**, **TlScale**, **TlTint**). The components are also under **Add Component > Tl > Motion**.
-
-| Clip | On the GameObject |
-|---|---|
-| Step | Starts from the object's own local position and adds **By**. On a loop it carries on from where the last pass ended, and movement by your own code is kept |
-| Move | Writes the local position from **From** to **To**. The highest **Priority** wins when two tracks reach one object |
-| Spin | Turns on top of the resting rotation |
-| Scale | Stretches on top of a uniform scale and replaces a non-uniform one |
-| Tint | Sets `_BaseColor` on the object's renderers through a property block. A child with its own **TlTint** keeps its color |
-
-Put clips that should act at the same time on separate tracks: on one track the first clip wins an overlap, as it does on an entity. Across tracks Steps add up, also on top of a Move.
-
-In Play mode the object stays where the timeline brought it when playback stops or the component is disabled. Rewinding, or editing a clip while it plays, puts it back at the start of the current pass and replays. Outside Play mode, leaving the preview restores the original values.
+The optional [Tl Motion Pack](https://github.com/IAFahim/tl.motion) moves, scales, spins and tints GameObjects and entities. It has its own repository and documentation.
 
 ### Bind your own data
 
@@ -177,7 +162,7 @@ Use `TlPreview.Bake` to bake the common hierarchy into an isolated Editor world.
 - [Rewind and speed](Documentation~/REWIND-AND-SPEED.md): playback speed.
 - [Frame recorder](Documentation~/FRAME-RECORDER.md): deterministic capture via **Tools > Tl > Record Frames** or `-executeMethod Tl.Unity.Editor.TlFrameRecorder.RecordFromCommandLine` (PNG pictures require a real graphics device; `-nographics` writes `ticks.csv` only).
 - [CHANGELOG](CHANGELOG.md).
-- Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Motion, Stats, Inventory, Demo hub, and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
+- Samples (Package Manager): Hello Tl, Many At Once, Force, Events, Crowd, Stats, Inventory, Demo hub, Motion (listed under Tl Motion Pack), and three player probes (Kinds IL2CPP, Bullets IL2CPP, Scene player) that need the package tests.
 
 MIT. See [LICENSE.md](LICENSE.md).
 
