@@ -3241,6 +3241,18 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
+        public void TickRateHelpExplainsDirectorTimeAndEcsPlaybackSpeed()
+        {
+            var help = TlProjectSettings.TickRateHelp;
+            StringAssert.Contains("bakes and exports at 60 ticks per second", help);
+            StringAssert.Contains("Tl Director converts Playable Director time to ticks", help);
+            StringAssert.Contains("one tick per ECS fixed step", help);
+            StringAssert.Contains("50 Hz", help);
+            StringAssert.Contains("0.83x", help);
+            StringAssert.Contains("FixedStepSimulationSystemGroup.Timestep", help);
+        }
+
+        [Test]
         public void UnityAuthoringStaysAtSixtyTicksPerSecond()
         {
             Assert.AreEqual(60, TlProjectSettings.DefaultTicksPerSecond);
