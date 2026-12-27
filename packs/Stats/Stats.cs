@@ -20,25 +20,30 @@ namespace Tl.Pack.Stats
     [TlClip("Stats/Hit")]
     public struct HitClip
     {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Health points per hit or heal.")]
         public int Amount;
     }
 
     [TlClip("Stats/Heal")]
     public struct HealClip
     {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Health points per hit or heal.")]
         public int Amount;
     }
 
     [TlClip("Stats/Poison")]
     public struct PoisonClip
     {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Damage per hit. The first hit lands on the first tick of the clip.")]
         public int Amount;
+        [System.ComponentModel.DefaultValue(30), System.ComponentModel.Description("Interval in ticks (30 ticks = 0.5 seconds at 60 Hz). Zero disables damage.")]
         public int Every;
     }
 
     [TlClip("Stats/Buff")]
     public struct BuffClip
     {
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Attack points added while active.")]
         public int AttackBonus;
     }
 

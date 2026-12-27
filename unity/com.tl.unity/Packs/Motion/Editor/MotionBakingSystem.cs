@@ -12,6 +12,7 @@ namespace TlPacks.Motion.Editor
 {
     [WorldSystemFilter(WorldSystemFilterFlags.BakingSystem)]
     [UpdateAfter(typeof(TimelineKindBakingSystem))]
+    [UpdateAfter(typeof(TlBoundPlayerBakingSystem))]
     public partial struct MotionBakingSystem : ISystem
     {
         EntityQuery _scaled;

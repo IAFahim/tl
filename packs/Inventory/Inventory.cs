@@ -50,6 +50,7 @@ namespace Tl.Pack.Inventory
     public struct GiveClip
     {
         public Item Item;
+        [System.ComponentModel.DefaultValue(1)]
         public int Count;
     }
 
@@ -57,8 +58,11 @@ namespace Tl.Pack.Inventory
     public struct CraftClip
     {
         public Item Input;
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Units consumed at the start of the clip.")]
         public int InputCount;
+        [System.ComponentModel.DefaultValue(Item.Plank)]
         public Item Output;
+        [System.ComponentModel.DefaultValue(1), System.ComponentModel.Description("Units produced at the end of the clip.")]
         public int OutputCount;
     }
 
