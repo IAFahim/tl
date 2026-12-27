@@ -684,6 +684,14 @@ namespace TlPacks.Tests
             CollectionAssert.AreEqual(new[] { EntityNamed(entities, child.name) }, ChildRendererEntities(entities, owner));
         }
 
+        static Entity TintedCar(EntityManager entities)
+        {
+            using var cars = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>(), ComponentType.ReadOnly<Tint>());
+            var car = cars.GetSingletonEntity();
+            Assert.AreEqual("Car", entities.GetName(car));
+            return car;
+        }
+
         PlayableDirector MakeCar(out TlTrack tint, out TlTrack scale, out GameObject wheel)
         {
             var red = new Rgba(1f, 0f, 0f, 1f);
@@ -727,6 +735,7 @@ namespace TlPacks.Tests
             using var baked = new Baked(_made);
             var entities = baked.World.EntityManager;
             var carEntity = baked.Single<TlBoundActor>();
+            Assert.AreEqual(carEntity, TintedCar(entities));
             var wheelEntity = EntityNamed(entities, "Wheel");
             Assert.IsTrue(entities.HasComponent<Pose>(wheelEntity));
             Assert.IsTrue(entities.HasBuffer<TlTimelineSet>(wheelEntity));
@@ -747,8 +756,13 @@ namespace TlPacks.Tests
                 group.Update();
                 live.CompleteAllTrackedJobs();
             }
+            var liveCar = TintedCar(live);
             foreach (var renderer in renderers)
-                AssertNear(new float4(1f, 0f, 0f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(EntityNamed(live, renderer.name)).Value);
+            {
+                var target = renderer.gameObject == _made ? liveCar : EntityNamed(live, renderer.name);
+                Assert.IsTrue(live.HasComponent<URPMaterialPropertyBaseColor>(target), renderer.name);
+                AssertNear(new float4(1f, 0f, 0f, 1f), live.GetComponentData<URPMaterialPropertyBaseColor>(target).Value);
+            }
         }
 
         [Test]
@@ -771,7 +785,7 @@ namespace TlPacks.Tests
             CollectionAssert.AreEquivalent(new[] { inner, rim.GetComponent<Renderer>() }, TlPacks.Motion.Editor.MotionTintPreview.RenderersTintedBy(other));
             using var baked = new Baked(_made);
             var entities = baked.World.EntityManager;
-            CollectionAssert.AreEquivalent(new[] { EntityNamed(entities, "Wheel"), EntityNamed(entities, "Hub") }, ChildRendererEntities(entities, EntityNamed(entities, "Car")));
+            CollectionAssert.AreEquivalent(new[] { EntityNamed(entities, "Wheel"), EntityNamed(entities, "Hub") }, ChildRendererEntities(entities, TintedCar(entities)));
             CollectionAssert.AreEqual(new[] { EntityNamed(entities, "OtherRim") }, ChildRendererEntities(entities, EntityNamed(entities, "OtherWheel")));
             var original = new MaterialPropertyBlock();
             original.SetColor("_BaseColor", Color.green);
