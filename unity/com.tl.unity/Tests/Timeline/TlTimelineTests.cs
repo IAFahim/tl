@@ -3610,7 +3610,7 @@ namespace Tl.Unity.Tracks.Tests
         {
             var names = TlTimelinePacker.Catalog.Names;
             if (names.Count < TimelineKindSets.Registry.Count &&
-                (!names.Contains(typeof(ForceContract.ForceKind).FullName) || !names.Contains(typeof(AutoKinds.GlowKind).FullName) || !names.Contains(typeof(ControlKind).FullName)))
+                (!names.Contains(typeof(global::ForceContract.ForceKind).FullName) || !names.Contains(typeof(AutoKinds.GlowKind).FullName) || !names.Contains(typeof(ControlKind).FullName)))
                 Assert.Ignore("This project has more kinds than Tl allows, so tl.unity's test kinds are left out of the timeline kinds (IAFahim/tl.unity#75). This test runs in tl.unity's own project.");
         }
     }

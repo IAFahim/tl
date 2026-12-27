@@ -52,7 +52,7 @@ namespace Tl.Unity.Record.Tests
         public IEnumerator RecordsTicksAndPositionsDeterministicallyAndWarnsWithoutGraphics()
         {
             var names = TlTimelinePacker.Catalog.Names;
-            if (names.Count < TimelineKindSets.Registry.Count && !names.Contains(typeof(ForceContract.ForceKind).FullName))
+            if (names.Count < TimelineKindSets.Registry.Count && !names.Contains(typeof(global::ForceContract.ForceKind).FullName))
                 Assert.Ignore("This project has more kinds than Tl allows, so tl.unity's test kinds are left out of the timeline kinds (IAFahim/tl.unity#75). This test runs in tl.unity's own project.");
             var scenePath = BuildTestScene();
             var outDir = NewTempDirectory();
