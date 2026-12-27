@@ -8,6 +8,10 @@ using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
+#if TL_ENTITIES && !TL_GRAPHICS
+[assembly: RegisterUnityEngineComponentType(typeof(Renderer))]
+#endif
+
 namespace Tl.Unity.Editor
 {
     [BakingType]
