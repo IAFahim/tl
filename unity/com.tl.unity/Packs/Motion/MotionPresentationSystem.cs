@@ -119,9 +119,9 @@ namespace TlPacks.Motion
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
         {
-            var transforms = chunk.GetNativeArray(ref Transforms);
-            var spins = chunk.GetNativeArray(ref Spins);
-            var poses = chunk.GetNativeArray(ref Poses);
+            var transforms = chunk.GetNativeArray(ref Transforms).AsSpan();
+            var spins = chunk.GetNativeArray(ref Spins).AsSpan();
+            var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
             v128 active = default;
             v128 sampled = default;
             if (MoveKind >= 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref MoveActive) && chunk.Has(ref Playbacks))
@@ -139,12 +139,8 @@ namespace TlPacks.Motion
             {
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var transform = transforms[row];
-                    var spin = spins[row];
-                    var pose = poses[row];
-                    PoseToTransform.Present(ref transform, ref spin, in pose, false);
-                    transforms[row] = transform;
-                    spins[row] = spin;
+                    ref readonly var pose = ref poses[row];
+                    PoseToTransform.Present(ref transforms[row], ref spins[row], in pose, false);
                 }
                 return;
             }
@@ -154,12 +150,8 @@ namespace TlPacks.Motion
             {
                 for (var row = 0; row < chunk.Count; row++)
                 {
-                    var transform = transforms[row];
-                    var spin = spins[row];
-                    var pose = poses[row];
-                    PoseToTransform.Present(ref transform, ref spin, in pose, Contains(active, row));
-                    transforms[row] = transform;
-                    spins[row] = spin;
+                    ref readonly var pose = ref poses[row];
+                    PoseToTransform.Present(ref transforms[row], ref spins[row], in pose, Contains(active, row));
                 }
                 return;
             }
@@ -170,9 +162,7 @@ namespace TlPacks.Motion
             var crossings = hasCrossings ? chunk.GetBufferAccessorRO(ref Crossings) : default;
             for (var row = 0; row < chunk.Count; row++)
             {
-                var pose = poses[row];
-                var transform = transforms[row];
-                var spin = spins[row];
+                ref readonly var pose = ref poses[row];
                 var moveApplied = Contains(active, row) && Contains(packed, row);
                 if ((pose.Has & 1) != 0 && Contains(search, row))
                 {
@@ -211,9 +201,7 @@ namespace TlPacks.Motion
                         }
                     }
                 }
-                PoseToTransform.Present(ref transform, ref spin, in pose, moveApplied);
-                transforms[row] = transform;
-                spins[row] = spin;
+                PoseToTransform.Present(ref transforms[row], ref spins[row], in pose, moveApplied);
             }
         }
 
