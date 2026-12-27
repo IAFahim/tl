@@ -14,6 +14,39 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [TestCase(50u)]
+        [TestCase(60u)]
+        [TestCase(120u)]
+        public void ProjectRateReplaysMarkersOnceOnSeekPauseAndRewind(uint rate)
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            try
+            {
+                TlPreviewHook.AuthoringRate = rate;
+                using var scene = new LiftScene();
+                scene.Timeline.editorSettings.frameRate = 24;
+                scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+                scene.Timeline.fixedDuration = 2;
+                var delivered = scene.Bell.Delivered;
+                foreach (var seconds in new[] { 0d, 0.5, 0.75, 0.75, 1, 1.5, 0.5, 1.5 })
+                {
+                    scene.Host.Seek(seconds);
+                    Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick);
+                    Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
+                    scene.Host.Pause();
+                    scene.Player.Evaluate();
+                    Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
+                }
+                Assert.AreEqual(delivered + 20, scene.Bell.Delivered);
+                scene.Host.Seek(2 - 1d / rate);
+                Assert.AreEqual(2 * rate - 1, scene.Host.Tick);
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+            }
+        }
+
         [Test]
         public void ExplicitTargetSkipsDisabledAndDestroyedActorsAndClearRestoresLocalBinding()
         {

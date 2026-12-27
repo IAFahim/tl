@@ -1,5 +1,11 @@
 using System;
+using System.Runtime.CompilerServices;
 using UnityEngine.Playables;
+
+[assembly: InternalsVisibleTo("Tl.Unity.Director.Editor.Tests")]
+#if !TL_ENTITIES && !TL_STANDIN
+[assembly: InternalsVisibleTo("Tl.Unity.Tracks.Editor")]
+#endif
 
 namespace Tl.Unity
 {
@@ -8,6 +14,9 @@ namespace Tl.Unity
 #endif
     public static class TlPreviewHook
     {
+#if UNITY_EDITOR
+        internal static uint AuthoringRate = 60;
+#endif
         public static Action<PlayableDirector> Evaluate;
         public static Action<PlayableDirector> MixerDestroyed;
         static Playable previousRoot;

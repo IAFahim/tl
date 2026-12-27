@@ -3113,7 +3113,7 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
-        public void UnityAuthoringStaysAtSixtyTicksPerSecond()
+        public void UnityAuthoringDefaultsToSixtyTicksPerSecond()
         {
             Assert.AreEqual(60, TlProjectSettings.DefaultTicksPerSecond);
             var timeline = TlTimelines.CreateAsset();
@@ -3121,11 +3121,53 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(60.0, timeline.editorSettings.frameRate, 1e-9);
             var settings = TlProjectSettings.instance;
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.SetTicksPerSecond(0));
-            Assert.Throws<ArgumentException>(() => settings.SetTicksPerSecond(120));
+            Assert.Throws<ArgumentOutOfRangeException>(() => settings.SetTicksPerSecond(1001));
             Assert.DoesNotThrow(() => settings.SetTicksPerSecond(60));
             Assert.AreEqual(60u, settings.TicksPerSecond);
             Assert.AreEqual(settings.TicksPerSecond, TlBaking.TicksPerSecond);
             Assert.AreEqual(60, TlBaking.Ticks(1.0));
+        }
+
+        [TestCase(1)]
+        [TestCase(50)]
+        [TestCase(60)]
+        [TestCase(120)]
+        [TestCase(1000)]
+        public void ProjectRateBakesTwoSecondsIndependentlyOfDisplayFrames(int rate)
+        {
+            var settings = TlProjectSettings.instance;
+            var original = (int)settings.TicksPerSecond;
+            var timeline = Timeline("Clock");
+            timeline.editorSettings.frameRate = 24;
+            Clip(ForceTrack(timeline), 0, 2, 4f);
+            var director = Director("Clock", timeline);
+            var serialized = new SerializedObject(settings);
+            var clock = serialized.FindProperty("_ticksPerSecond");
+            try
+            {
+                clock.intValue = rate;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(rate, TlBaking.TicksPerSecond);
+                Assert.AreEqual(2 * rate, TlBaking.Ticks(2));
+                Assert.AreEqual(24, timeline.editorSettings.frameRate);
+                director.time = 1;
+                Assert.AreEqual(rate, TlPreview.TickOf(director));
+                using var baked = new Baked(director.gameObject);
+                var manager = baked.World.EntityManager;
+                var blob = manager.GetBuffer<TlTimelineSet>(baked.Single<TlTimelineSet>())[0].Blob;
+                Assert.AreEqual(rate, blob.Value.TickRate);
+                var bytes = blob.Value.Tlb.ToArray();
+                Assert.AreEqual(rate * 2, BitConverter.ToUInt32(bytes, 12));
+                clock.intValue = original;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.AreEqual(rate, blob.Value.TickRate);
+            }
+            finally
+            {
+                clock.intValue = original;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                serialized.Dispose();
+            }
         }
 
         TimelineAsset Timeline(string name)

@@ -849,7 +849,7 @@ Run it from a system in `TlSimulationGroup` with `OrderLast = true` (events are 
 - A `TlText` clip or marker field is a text box in the Inspector. The clip holds an 8-byte key, and the baked library stores the string once. Read it on the main thread with `library.Text(clip.Line)`, or in Burst with `LibraryViewReader.Text(in timelineLibrary.View, clip.Line)`, which gives the UTF-8 bytes. An empty box is `TlText.None`.
 - A marker is a point (not a stretch) on the timeline. Write `struct Bell : IMarker<BellMarker>` with a `[Pulse(typeof(MyKind), On = ClipEvent.Marker)]` method taking `MarkerFrame<BellMarker>`. See the Inventory pack's `PickupMarker`.
 - Need extra components for a clip? Write `ITlBaker<TClip>` and call `baker.AddComponent<T>()`, `AddBuffer<T>()`, `AddBlob(...)`.
-- Tl runs at 60 ticks per second; Project Settings > **Tl** shows the rate and you cannot change it. Clip times round to whole ticks.
+- **Project Settings > Tl** sets 1 to 1,000 ticks per second (default 60). Two seconds span 100 ticks at 50 Hz, 120 at 60 Hz and 240 at 120 Hz. Start and end times round separately to the nearest tick, ties to even. Each boundary moves by at most half a tick before enforcing a minimum one-tick clip. Split timelines longer than 65,535 ticks.
 
 ### 8.6 Look inside while you work
 
@@ -959,7 +959,9 @@ Rules: it must live in the **same assembly as the clip**, and it must be unmanag
 
 ### 9.5 Seconds and ticks
 
-Designers think in seconds. Tl authoring and exports use 60 ticks per second, shown in **Project Settings > Tl**. Keep the ECS fixed step at 60 Hz. In a baker use `TlBaking.Ticks(seconds)` to convert, and store ticks in your component. `TlBaking.TicksPerSecond` gives the rate. tl's Clock pack (`com.tl.pack.clock`, `FixedSteps`) is for hosts without a fixed step, such as a plain .NET loop or a server; in Unity the ECS fixed step already counts the ticks and caps the catch-up, so the Clock pack has no Unity adapter and needs no wiring.
+Set the logical rate in **Project Settings > Tl** and configure each ECS world's `FixedStepSimulationSystemGroup.Timestep` to `1f / rate` in your host. Tl advances once per fixed step. Timeline display frames control snapping independently. Changing the rate invalidates director and code-start bakes. Reopen loaded SubScenes and reload running worlds after a rate change. Save the affected Timeline assets and commit them with `ProjectSettings/TlSettings.asset`. Tl tracks and markers carry the player rate even without Entities. Existing libraries keep their own rates.
+
+JSON exports carry `tickRate` in `tl.project.json`. Missing rates default to 60. Import converts source ticks to seconds. Re-export rounds those seconds at the destination project rate. In .NET, use the generated `Timelines.TickRate` for the corresponding library or read the little-endian uint at byte offset 24 of the validated library header. In a baker use `TlBaking.Ticks(seconds)` to convert, and store ticks in your component. `TlBaking.TicksPerSecond` gives the rate. tl's Clock pack (`com.tl.pack.clock`, `FixedSteps`) is for hosts without a fixed step, such as a plain .NET loop or a server; in Unity the ECS fixed step already counts the ticks and caps the catch-up, so the Clock pack has no Unity adapter and needs no wiring.
 
 ### 9.6 Prefabs and many entities
 
@@ -1104,7 +1106,7 @@ Things to know:
 | .NET: wrong timeline plays | ids follow name order and a timeline was added | keep ids in one place |
 | Two playbacks of the same timeline after a world rewind | rewind can step back into the previous timeline in a **Next** chain | Stop all, then replay |
 | Authoring component ignored | class name differs from its file name, or it is in an Editor assembly | one class per file, runtime assembly (chapter 9.2) |
-| Everything plays too slowly or too fast, and the Console warns about the fixed step | your game changed `FixedStepSimulationSystemGroup.Timestep`; Tl plays one tick per step and bakes 60 ticks per second | set it back to `1f / 60f` |
+| Everything plays too slowly or too fast, and the Console warns about the fixed step | Tl plays one tick per ECS fixed step | match the world timestep to the baked rate or change Project Settings > Tl and rebake |
 | An Activation, Animation, Audio or Signal track does nothing in a SubScene, and the Console warns about it when the timeline bakes | only Tl tracks play in a SubScene | mute the track, or play the timeline on a GameObject in a normal scene with **Tl Director** |
 | Edits do not show up | the bake is stale | Reimport the SubScene (chapter 9.7) |
 | Tests fail only on the first cold run | Burst has not compiled yet | run the tests again and judge the second run |

@@ -28,6 +28,35 @@ public sealed unsafe class PlaybackImageTests
         return LibraryAssembler.Assemble(parts, 60, LibrarySettings.Default);
     }
 
+    [Theory]
+    [InlineData(50u, 100)]
+    [InlineData(60u, 120)]
+    [InlineData(120u, 240)]
+    public void ProjectRateLoadsTwoSecondsAndReplaysEveryLogicalTick(uint rate, int ticks)
+    {
+        var tlb = new DomainBaker().Track<Track, Clip>(default).Clip(0, 0, 2 * rate, new Clip { Value = 1 }).Bake();
+        var bytes = LibraryAssembler.Assemble([new() { Name = "Run", Tlb = tlb }], rate, LibrarySettings.Default);
+        Assert.Equal(rate, System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(24)));
+        using var world = new TimelineWorld(bytes);
+        Assert.Equal((uint)ticks, world.View.Timelines[0].Duration);
+        using var players = new PlaybackTable(1, 1, 0);
+        using var image = new PlaybackImage();
+        players.Start(0, 1);
+        players.Save(image);
+        for (var pass = 0; pass < 2; pass++)
+        {
+            players.Restore(image);
+            for (var tick = 0; tick < ticks; tick++)
+            {
+                world.ApplyRequests(players);
+                Assert.True(players.IsPlaying(0, 1));
+                Assert.Equal(tick, players.SlotsOf(0)[0].Tick);
+                world.Advance(players);
+            }
+            Assert.False(players.IsPlaying(0, 1));
+        }
+    }
+
     static uint Next(ref uint state)
     {
         state ^= state << 13;

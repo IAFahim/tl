@@ -134,6 +134,13 @@ namespace Tl.Unity
             frame = info.frameId;
             if (bindingError != null || asset == null)
                 return;
+#if UNITY_EDITOR
+            if (sequence != null && !Application.isPlaying && sequence.Rate != TlPreviewHook.AuthoringRate)
+            {
+                sequence.Reset();
+                sequence = null;
+            }
+#endif
             if (sequence == null)
             {
                 try

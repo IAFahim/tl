@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
@@ -18,8 +19,37 @@ namespace Tl.Unity.Editor
     {
         public const int DefaultTicksPerSecond = 60;
         public const int ChannelCount = 15;
-        internal const string TickRateHelp = "Unity playback uses the ECS fixed-step rate. Tl exports use this same rate. Keep the ECS fixed step at 60 ticks per second.";
+        internal const string TickRateHelp = "Enter 1 to 1,000 gameplay ticks per second. Match each ECS fixed step to 1 / this rate. Timeline display frames are independent.";
 
+        [InitializeOnLoadMethod]
+        static void InstallClock() => TlPreviewHook.AuthoringRate = instance.TicksPerSecond;
+
+        static void UpdateTimelines(uint rate)
+        {
+            TlPreviewHook.AuthoringRate = rate;
+            foreach (var guid in AssetDatabase.FindAssets("t:TimelineAsset", new[] { "Assets" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var contents = AssetDatabase.LoadAllAssetsAtPath(path);
+                var wasDirty = Array.Exists(contents, item => item != null && EditorUtility.IsDirty(item));
+                UnityEngine.Object changed = null;
+                foreach (var asset in contents)
+                {
+                    if (asset is TlTrack track && track.bakedRate != rate)
+                        track.bakedRate = rate;
+                    else if (asset is TlMarker marker && marker.bakedRate != rate)
+                        marker.bakedRate = rate;
+                    else
+                        continue;
+                    EditorUtility.SetDirty(asset);
+                    changed = asset;
+                }
+                if (changed != null && !wasDirty)
+                    AssetDatabase.SaveAssetIfDirty(changed);
+            }
+        }
+
+        [SerializeField] int _ticksPerSecond = DefaultTicksPerSecond;
         [SerializeField] string[] _channelNames = new string[0];
         [SerializeField] TlParamSetting[] _params = new TlParamSetting[0];
 
@@ -33,7 +63,12 @@ namespace Tl.Unity.Editor
 
         void OnDisable() => Undo.undoRedoPerformed -= SaveAfterUndo;
 
-        void SaveAfterUndo() => Save(true);
+        void SaveAfterUndo()
+        {
+            Save(true);
+            if (TlPreviewHook.AuthoringRate != TicksPerSecond)
+                UpdateTimelines(TicksPerSecond);
+        }
 
         public bool TryParamType(string name, out global::Tl.ParamType type)
         {
@@ -114,14 +149,17 @@ namespace Tl.Unity.Editor
             Save(true);
         }
 
-        public uint TicksPerSecond => DefaultTicksPerSecond;
+        public uint TicksPerSecond => (uint)_ticksPerSecond;
 
         public void SetTicksPerSecond(int value)
         {
             if (value < 1 || value > 1000)
                 throw new ArgumentOutOfRangeException(nameof(value), "Enter a tick rate from 1 to 1,000.");
-            if (value != DefaultTicksPerSecond)
-                throw new ArgumentException(TickRateHelp, nameof(value));
+            if (value == _ticksPerSecond)
+                return;
+            Undo.RegisterCompleteObjectUndo(this, "Change Tl ticks per second");
+            _ticksPerSecond = value;
+            SaveAfterUndo();
         }
 
         public string ChannelName(int channel)

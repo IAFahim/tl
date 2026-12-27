@@ -76,10 +76,33 @@ namespace Tl.Unity
         global::Tl.Playback playback;
         public int Tick { get; private set; } = -1;
 
-        static int Ticks(double seconds) => (int)Math.Round(Math.Max(0, seconds) * 60);
+        internal readonly uint Rate;
+
+        static uint RateOf(TimelineAsset timeline)
+        {
+#if UNITY_EDITOR
+            if (!UnityEngine.Application.isPlaying)
+                return TlPreviewHook.AuthoringRate;
+#endif
+            foreach (var output in timeline.GetOutputTracks())
+                if (output is TlTrack track)
+                    return track.bakedRate;
+            if (timeline.markerTrack != null)
+                foreach (var item in timeline.markerTrack.GetMarkers())
+                    if (item is TlMarker marker)
+                        return marker.bakedRate;
+            foreach (var output in timeline.GetOutputTracks())
+                foreach (var item in output.GetMarkers())
+                    if (item is TlMarker marker)
+                        return marker.bakedRate;
+            return 60;
+        }
+
+        int Ticks(double seconds) => (int)Math.Round(Math.Max(0, seconds) * Rate);
 
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
+            Rate = RateOf(timeline);
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
             if (timeline.markerTrack != null)

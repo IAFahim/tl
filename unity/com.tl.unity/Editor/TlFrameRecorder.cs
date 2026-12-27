@@ -622,12 +622,8 @@ namespace Tl.Unity.Editor
             if (!hasGraphics)
                 Debug.LogWarning("TlFrameRecorder: no graphics device (GraphicsDeviceType.Null); writing ticks.csv only and skipping PNG pictures. Run without -nographics for pictures.");
 
-            var tickRate = (int)Math.Max(1u, TlBaking.TicksPerSecond);
             var asyncShaders = ShaderUtil.allowAsyncCompilation;
             var world = World.DefaultGameObjectInjectionWorld;
-            FixedStepSimulationSystemGroup fixedGroup = null;
-            var hadFixedStep = false;
-            var previousTimestep = 0f;
             EntityManager entities = default;
             EntityQuery query = default;
             var queryCreated = false;
@@ -641,6 +637,20 @@ namespace Tl.Unity.Editor
                 if (world == null || !world.IsCreated)
                 {
                     result.Error = "Default ECS world is not available.";
+                    Debug.LogError("TlFrameRecorder: " + result.Error);
+                    onComplete(result);
+                    yield break;
+                }
+
+                entities = world.EntityManager;
+                uint rate;
+                using (var libraries = entities.CreateEntityQuery(ComponentType.ReadOnly<TlLibraryHandle>()))
+                    rate = libraries.IsEmptyIgnoreFilter ? 0u : libraries.GetSingleton<TlLibraryHandle>().Library.TickRate;
+                var tickRate = (int)(rate == 0 ? TlBaking.TicksPerSecond : rate);
+                var fixedGroup = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
+                if (fixedGroup != null && Math.Abs(fixedGroup.Timestep * tickRate - 1f) > 0.00001f)
+                {
+                    result.Error = "Recording requires FixedStepSimulationSystemGroup.Timestep = 1f / " + tickRate + ". Match Project Settings > Tl before recording.";
                     Debug.LogError("TlFrameRecorder: " + result.Error);
                     onComplete(result);
                     yield break;
@@ -660,15 +670,6 @@ namespace Tl.Unity.Editor
                 Time.captureFramerate = tickRate;
                 s_CaptureRateActive = true;
 
-                fixedGroup = world.GetExistingSystemManaged<FixedStepSimulationSystemGroup>();
-                if (fixedGroup != null && tickRate != 60)
-                {
-                    hadFixedStep = true;
-                    previousTimestep = fixedGroup.Timestep;
-                    fixedGroup.Timestep = 1f / tickRate;
-                }
-
-                entities = world.EntityManager;
                 query = entities.CreateEntityQuery(ComponentType.ReadOnly<Playback>());
                 queryCreated = true;
 
@@ -772,8 +773,6 @@ namespace Tl.Unity.Editor
                 ResetCaptureFramerate();
                 if (hasGraphics)
                     ShaderUtil.allowAsyncCompilation = asyncShaders;
-                if (hadFixedStep && fixedGroup != null && world != null && world.IsCreated)
-                    fixedGroup.Timestep = previousTimestep;
                 if (queryCreated && world != null && world.IsCreated)
                     query.Dispose();
                 if (texture != null)

@@ -358,6 +358,7 @@ namespace Tl.Unity.Editor
         static long VersionOf(PlayableDirector director)
         {
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
+            version = version * 31 + TlProjectSettings.instance.TicksPerSecond;
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)
                 version += EditorUtility.GetDirtyCount(also);

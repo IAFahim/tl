@@ -49,10 +49,21 @@ namespace Tl.Unity.Library.Tests
 
         [TestCase(60u)]
         [TestCase(50u)]
+        [TestCase(120u)]
         public void AStepThatMatchesTheBakedRateGivesNoWarning(uint ticksPerSecond)
         {
             Create(ticksPerSecond);
             Step(1f / ticksPerSecond);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [TestCase(50u, 60u)]
+        [TestCase(120u, 50u)]
+        public void ProjectRateMismatchNamesBothClocks(uint ticks, uint steps)
+        {
+            Create(ticks);
+            LogAssert.Expect(LogType.Warning, new Regex(steps + " steps a second.*" + ticks + " ticks a second.*Timestep to 1f / " + ticks));
+            Step(1f / steps);
             LogAssert.NoUnexpectedReceived();
         }
 
