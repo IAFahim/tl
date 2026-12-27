@@ -46,6 +46,7 @@ namespace Tl.Unity.Editor
         public const double LiveEvery = 0.25;
 
         readonly Dictionary<string, (double at, string text)> _live = new Dictionary<string, (double, string)>();
+        TlClipSource _source;
 
         public override bool RequiresConstantRepaint() => EditorApplication.isPlaying && LiveValue != null;
 
@@ -66,10 +67,17 @@ namespace Tl.Unity.Editor
                 EditorGUILayout.HelpBox(MissingType, MessageType.Warning);
                 return;
             }
-            if (target is TlClip clip && clip.SupportsPresentation)
+            var clip = target as TlClip;
+            var authored = (TlClipData)data.managedReferenceValue;
+            _source = TlClipSource.Of(_source, authored.ClipType);
+            _source?.Draw(authored.MenuName);
+            if (clip != null)
+                TlClipSource.DrawReceiver(clip);
+            EditorGUILayout.Space();
+            if (clip != null && clip.SupportsPresentation)
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("clock"), new GUIContent("Presentation Clock",
                     "Logical uses ticks. Interpolated follows the director. Unity Scaled follows timeScale. Unity Unscaled ignores timeScale. Pause freezes all clocks."));
-            var precombined = Precombined((data.managedReferenceValue as TlClipData)?.ClipType);
+            var precombined = Precombined(authored.ClipType);
             var end = data.GetEndProperty();
             var field = data.Copy();
             var enter = true;
