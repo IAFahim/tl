@@ -91,6 +91,7 @@ namespace TlPacks.Motion
                 Kinds = kinds,
                 Dense = dense,
                 MoveKind = moveKind,
+                LastSystemVersion = state.LastSystemVersion,
             }.ScheduleParallel(_posed, state.Dependency);
             state.Dependency = new PoseToScale().ScheduleParallel(state.Dependency);
 #if TL_URP
@@ -116,9 +117,13 @@ namespace TlPacks.Motion
         [NativeDisableUnsafePtrRestriction] public KindIndex Kinds;
         [NativeDisableUnsafePtrRestriction] public TimelineDense Dense;
         public int MoveKind;
+        public uint LastSystemVersion;
 
         public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
         {
+            var unchanged = LastSystemVersion != 0 && !chunk.DidChange(ref Poses, LastSystemVersion)
+                && !chunk.DidChange(ref Transforms, LastSystemVersion) && !chunk.DidChange(ref Spins, LastSystemVersion)
+                && !chunk.DidOrderChange(LastSystemVersion);
             var transforms = chunk.GetNativeArray(ref Transforms).AsSpan();
             var spins = chunk.GetNativeArray(ref Spins).AsSpan();
             var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
@@ -131,6 +136,16 @@ namespace TlPacks.Motion
                 var playingBits = Kinds.AnySampled && chunk.Has(ref Playing) ? chunk.GetEnableableBits(ref Playing) : default;
                 if ((listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0)
                 {
+                    if (unchanged)
+                    {
+                        for (; first < chunk.Count; first++)
+                        {
+                            ref readonly var spin = ref spins[first];
+                            if (spin.OffsetTaken != 0 || !math.all(math.asint(transforms[first].Position) == math.asint(spin.PreviousPosition)))
+                                break;
+                        }
+                        if (first == chunk.Count) return;
+                    }
                     for (; first < chunk.Count; first++)
                     {
                         if (!PoseToTransform.SamePositionEitherWay(in transforms[first], in spins[first], in poses[first]))
@@ -148,6 +163,7 @@ namespace TlPacks.Motion
             }
             if ((active.ULong0 | active.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
             {
+                if (unchanged) return;
                 for (var row = first; row < chunk.Count; row++)
                     PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], false);
                 return;

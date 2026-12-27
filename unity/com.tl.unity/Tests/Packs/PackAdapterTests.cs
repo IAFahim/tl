@@ -664,6 +664,38 @@ namespace TlPacks.Tests
         }
 
         [Test]
+        public void RepeatedPresentationObservesMoveEnablementAndExternalEditsWithoutNewPose()
+        {
+            _timeline = FixedTimeline("StationaryMove", 1.0);
+            var point = new Tl.Mathematics.float3(5f, 0f, 0f);
+            AddMove(_timeline, 0.0, 1.0, point, point);
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            RunMotionWorld(_made, new float3(11f, 0f, 0f), (world, entities, row, _, frame) =>
+            {
+                if (frame != 3) return;
+                var presentation = world.GetExistingSystem<TlPacks.Motion.MotionPresentationSystem>();
+                void Check(float x)
+                {
+                    presentation.Update(world.Unmanaged);
+                    entities.CompleteAllTrackedJobs();
+                    AssertNear(new float3(x, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                }
+                Check(5f);
+                entities.SetComponentData(row, LocalTransform.FromPosition(new float3(-17f, 0f, 0f)));
+                Check(5f);
+                entities.SetComponentEnabled<MotionPositionEnabled>(row, false);
+                entities.SetComponentData(row, LocalTransform.FromPosition(new float3(-8f, 0f, 0f)));
+                Check(-8f);
+                Check(-8f);
+                entities.SetComponentEnabled<MotionPositionEnabled>(row, true);
+                Check(5f);
+            }, 4);
+        }
+
+        [Test]
         public void DisabledMotionPositionLeavesTransformAndStepUntouched()
         {
             _timeline = FixedTimeline("MutedMove", 1.0);
