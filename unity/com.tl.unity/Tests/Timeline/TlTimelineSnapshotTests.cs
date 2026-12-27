@@ -59,7 +59,6 @@ namespace Tl.Unity.Tracks.Tests
         }
 
         [Test]
-        [NonParallelizable]
         public void KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations()
         {
             FixtureKinds.Require();
