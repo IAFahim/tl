@@ -4,6 +4,11 @@ using UnityEngine;
 
 namespace Tl.Unity
 {
+    public interface ITlPresentationSampler
+    {
+        void SamplePresentation(in PresentationSample sample, ReadOnlySpan<byte> payload);
+    }
+
     public abstract class TlBinding : MonoBehaviour
     {
         public abstract Type ValueType { get; }

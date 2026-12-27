@@ -118,3 +118,90 @@ public struct TlTimeline : IEquatable<TlTimeline>
 
     public override int GetHashCode() => Asset.GetHashCode();
 }
+
+[AttributeUsage(AttributeTargets.Struct)]
+public sealed class TlPresentationAttribute : Attribute
+{
+}
+
+public enum PresentationClock : byte
+{
+    Logical,
+    Interpolated,
+    UnityScaled,
+    UnityUnscaled
+}
+
+public readonly struct PresentationSample(PresentationClock clock, double localTicks, uint rate, int start, int length, int track, int clip, float weight)
+{
+    public readonly PresentationClock Clock = clock;
+    public readonly double LocalTicks = localTicks;
+    public readonly uint Rate = rate;
+    public readonly int Start = start;
+    public readonly int Length = length;
+    public readonly int Track = track;
+    public readonly int Clip = clip;
+    public readonly float Weight = weight;
+    public double Seconds => LocalTicks / Rate;
+}
+
+public struct PresentationTime
+{
+    internal static int ClockLabel(int track, PresentationClock clock) => -4 - (track << 2) - (int)clock;
+
+    public static PresentationClock ClockAt(ReadOnlySpan<byte> tlb, int track, uint start)
+    {
+        if (tlb.Length < 64 || (uint)track > 255 || Word(tlb, 0) != 0x31424C54 || Word(tlb, 48) != tlb.Length)
+            return PresentationClock.Logical;
+        var offset = Word(tlb, 44);
+        if (offset < 64 || offset > tlb.Length - 64) return PresentationClock.Logical;
+        var tail = tlb.Slice(offset);
+        if (Word(tail, 0) != 0x4D42544C) return PresentationClock.Logical;
+        var count = Word(tail, 40);
+        var table = Word(tail, 44);
+        if (table < 64 || table > tail.Length || count < 1 || count > (tail.Length - table) / 12)
+            return PresentationClock.Logical;
+        var low = 0;
+        var high = count;
+        while (low < high)
+        {
+            var mid = low + (high - low) / 2;
+            var row = table + mid * 12;
+            var key = unchecked((uint)(-4 - Word(tail, row)));
+            if (key > 1023)
+            {
+                low = mid + 1;
+                continue;
+            }
+            var lane = (int)(key >> 2);
+            var tick = unchecked((uint)Word(tail, row + 4));
+            if (lane == track && tick == start) return (PresentationClock)(key & 3);
+            if (lane < track || lane == track && tick < start)
+                low = mid + 1;
+            else
+                high = mid;
+        }
+        return PresentationClock.Logical;
+    }
+
+    static int Word(ReadOnlySpan<byte> bytes, int at) =>
+        System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(at));
+
+    double position;
+    bool initialized;
+
+    public double Sample(PresentationClock clock, double localTicks, uint rate, double scaledDelta, double unscaledDelta, bool rebase)
+    {
+        if (clock == PresentationClock.Logical)
+            return Math.Floor(localTicks);
+        if (!initialized || rebase || clock == PresentationClock.Interpolated)
+            position = localTicks;
+        else if (clock == PresentationClock.UnityScaled)
+            position += scaledDelta * rate;
+        else if (clock == PresentationClock.UnityUnscaled)
+            position += unscaledDelta * rate;
+
+        initialized = true;
+        return position;
+    }
+}

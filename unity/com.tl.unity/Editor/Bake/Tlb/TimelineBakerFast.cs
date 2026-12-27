@@ -234,6 +234,7 @@ internal sealed class FastTrackInfo
 
 internal sealed class FastClip
 {
+    internal PresentationClock Clock;
     internal uint Start, End;
     internal int ClipIndex;
     internal int AuthoredIndex;
@@ -1291,6 +1292,14 @@ internal ref struct Walker
                             clip.ResolveNeedsRefresh = true;
                     }
                     break;
+                case "clock":
+                    _r.Read();
+                    if (_r.TokenType != JsonTokenType.String || !TypedClip.TryClock(_r.GetString(), out clip.Clock))
+                    {
+                        PendingClip(trackIndex, $"{ctx} needs clock Logical, Interpolated, UnityScaled or UnityUnscaled.");
+                        SkipValueWithDup();
+                    }
+                    break;
                 case "start":
                     _r.Read();
                     if (_r.TokenType != JsonTokenType.Number || !_r.TryGetUInt32(out clip.Start))
@@ -1549,6 +1558,7 @@ internal static class TimelineBakerFastCore
             ResolveMarkers();
             var lanes = new List<Lane>();
             var labels = new List<(int Track, int Clip, string Name)>();
+            List<(int Track, uint Start, PresentationClock Clock)>? clocks = null;
             if (doc.RootName != null)
                 labels.Add((-1, -1, doc.RootName));
             if (doc.ChannelName != null)
@@ -1591,6 +1601,13 @@ internal static class TimelineBakerFastCore
                             clip.PopulateDone = true;
                     }
 
+                    if (clip.Clock != PresentationClock.Logical)
+                    {
+                        if ((byte)clip.Clock > (byte)PresentationClock.UnityUnscaled || !clipType.IsDefined(typeof(TlPresentationAttribute), false))
+                            throw new BakeDiagnosticException($"Clip {clip.ClipIndex} on track {ti} ({clipType.Name}) needs a presentation sampler for clock {clip.Clock}. Choose Logical or declare [TlPresentation] and bind a sampler.");
+                        clocks ??= new List<(int, uint, PresentationClock)>();
+                        clocks.Add((ti, clip.Start, clip.Clock));
+                    }
                     if (clip.Name != null)
                         labels.Add((ti, clip.ClipIndex, clip.Name));
                 }
@@ -1655,6 +1672,12 @@ internal static class TimelineBakerFastCore
                 }
             }
 
+            if (clocks != null)
+            {
+                clocks.Sort();
+                foreach (var entry in clocks)
+                    labels.Add((PresentationTime.ClockLabel(entry.Track, entry.Clock), unchecked((int)entry.Start), ""));
+            }
             return Core(lanes, labels);
         }
 

@@ -166,7 +166,14 @@ namespace Tl.Unity
             var wrapped = info.deltaTime > 0 && info.effectiveSpeed > 0 && Director.extrapolationMode == DirectorWrapMode.Loop
                 && (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration());
             lastTime = time;
-            sequence.Evaluate(time, wrapped, this, generation);
+            if (!sequence.HasPresentation)
+            {
+                sequence.Evaluate(time, wrapped, this, generation);
+                return;
+            }
+            var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
+            var speed = Director.state == PlayState.Playing ? info.effectiveSpeed : 0;
+            sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
         }
 
         internal bool Active(int token) => generation == token && isActiveAndEnabled;

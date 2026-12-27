@@ -626,6 +626,7 @@ namespace Tl.Unity.Editor
                                 link.SetValue(data, chain.param);
                         }
                         ((TlClip)item.asset).Data = data;
+                        ((TlClip)item.asset).Clock = clip.Clock;
                         EditorUtility.SetDirty(item.asset);
                     }
                     EditorUtility.SetDirty(lane);

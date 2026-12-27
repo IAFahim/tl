@@ -37,6 +37,7 @@ public static class TimelineJson
                     writer.WriteStartObject();
                     if (clip.Name != null) writer.WriteString("name", clip.Name);
                     WriteType(writer, clip.Type);
+                    if (clip.Clock != PresentationClock.Logical) writer.WriteString("clock", clip.Clock.ToString());
                     writer.WriteNumber("start", clip.Start);
                     writer.WriteNumber("end", clip.End);
                     writer.WritePropertyName("data");
@@ -95,8 +96,8 @@ public static class TimelineJson
         {
             Duration = (uint)Word(tlb, 12), Loops = Word(tlb, 8) != 0, Hold = Word(tlb, 60) != 0,
             Name = Label(-1, -1),
-            Next = Reference(Label(-3, -1), manifest?.Timelines, Word(tlb, 52), "timeline"),
-            Channel = Reference(Label(-2, -1), manifest?.Channels, Word(tlb, 56), "channel"),
+            Next = TlbMetadataView.Reference(Label(-3, -1), manifest?.Timelines, Word(tlb, 52), "timeline"),
+            Channel = TlbMetadataView.Reference(Label(-2, -1), manifest?.Channels, Word(tlb, 56), "channel"),
         };
         var textAt = Word(tlb, 72);
         for (var i = 0; i < Word(tlb, 76); i++)
@@ -126,7 +127,7 @@ public static class TimelineJson
                 var clip = metadata.Clips[next++];
                 if (pairs[clip.Pair].Track != type) throw new BakeDiagnosticException($"decode metadata clip {ci} on track {ti} names a pair of another track type.");
                 if (clip.End > timeline.Duration) throw new BakeDiagnosticException($"decode metadata clip {ci} on track {ti} ends after the timeline.");
-                track.Clips.Add(new TypedClip { Name = Label(ti, ci), Type = pairs[clip.Pair].Clip, Start = clip.Start, End = clip.End, Data = Value(clip.Pair, false, clip.Value, $"clip {ci} on track {ti}") });
+                track.Clips.Add(new TypedClip { Clock = PresentationTime.ClockAt(tlb, ti, clip.Start), Name = Label(ti, ci), Type = pairs[clip.Pair].Clip, Start = clip.Start, End = clip.End, Data = Value(clip.Pair, false, clip.Value, $"clip {ci} on track {ti}") });
             }
             timeline.Tracks.Add(track);
         }
@@ -167,15 +168,6 @@ public static class TimelineJson
         if (at < copy.Length)
             throw new BakeDiagnosticException($"decode cannot write {context} ({type.Name}) as JSON: byte {at} does not survive a field round trip (nonzero struct padding or a value JSON cannot hold); rebake it from its authoring source.");
         return bytes;
-    }
-
-    static string? Reference(string? name, Dictionary<string, ushort>? values, int id, string kind)
-    {
-        if (id == 0 && name == null) return null;
-        if (id == 0 || name == null) throw new BakeDiagnosticException($"decode metadata and header disagree about the {kind}.");
-        if (values != null && (!values.TryGetValue(name, out var known) || known != id))
-            throw new BakeDiagnosticException($"decode {kind} '{name}' has id {id} in this TLB but not in the given manifest.");
-        return name;
     }
 
     static void WriteType(Utf8JsonWriter writer, Type type)

@@ -81,6 +81,16 @@ public readonly struct TlbClipRow
 
 public sealed class TlbMetadataView
 {
+    internal static string? Reference(string? name, Dictionary<string, ushort>? values, int id, string kind)
+    {
+        if (id == 0 && name == null) return null;
+        if (id == 0 || name == null) throw new BakeDiagnosticException($"decode metadata and header disagree about the {kind}.");
+        if (values != null && (!values.TryGetValue(name, out var known) || known != id))
+            throw new BakeDiagnosticException($"decode {kind} '{name}' has id {id} in this TLB but not in the given manifest.");
+        return name;
+    }
+
+
     internal const int HeaderLength = 64;
     internal const uint Version = 2u;
 

@@ -8,13 +8,28 @@ namespace Tl.Unity
 {
     internal sealed class TlSequence
     {
+        sealed class Visual
+        {
+            public readonly PresentationClock Clock;
+            public readonly ITlPresentationSampler Sampler;
+            public PresentationTime Time;
+            public int Epoch;
+
+            public Visual(PresentationClock clock, ITlPresentationSampler sampler)
+            {
+                Clock = clock;
+                Sampler = sampler;
+            }
+        }
+
         readonly struct Window
         {
             public readonly int Start, End;
             public readonly byte[] Bytes;
             public readonly TlBinding Target;
+            public readonly Visual View;
 
-            public Window(TlClipData data, int start, int end, TlBinding[] targets)
+            public Window(TlClipData data, int start, int end, TlBinding[] targets, PresentationClock clock = PresentationClock.Logical)
             {
                 Start = start;
                 End = end;
@@ -30,6 +45,8 @@ namespace Tl.Unity
                 Target = Array.Find(targets, item => item != null && item.ValueType == data.ClipType);
                 if (Target == null)
                     throw new InvalidOperationException($"Tl: bind a TlBinding<{data.ClipType.Name}> on Tl Director. ECS components and bakers require the Entities host.");
+                View = clock != PresentationClock.Logical && Target is ITlPresentationSampler sampler
+                    ? new Visual(clock, sampler) : null;
                 Bytes = new byte[data.ClipSize];
                 data.WriteClip(Bytes, 0);
             }
@@ -68,6 +85,8 @@ namespace Tl.Unity
         readonly List<Track> tracks = new List<Track>();
         readonly List<(int Tick, int Index)> starts = new List<(int, int)>();
         readonly List<int> active;
+        internal readonly bool HasPresentation;
+        int epoch;
         int startCursor;
         int markerCursor;
         readonly List<Window> markers = new List<Window>();
@@ -166,7 +185,9 @@ namespace Tl.Unity
                     var data = (clip.asset as TlClip)?.Data;
                     if (track.Template == null || data == null || data.ClipType != track.Template.ClipType)
                         throw new InvalidOperationException($"Tl: restore the clip type on {track.name} at tick {start}.");
-                    windows.Add(new Window(data, start, end, receivers));
+                    var window = new Window(data, start, end, receivers, ((TlClip)clip.asset).Clock);
+                    windows.Add(window);
+                    HasPresentation |= window.View != null;
                     if (!fixedLength)
                         duration = Math.Max(duration, end);
                 }
@@ -216,6 +237,7 @@ namespace Tl.Unity
 
         public void Reset()
         {
+            epoch++;
             Tick = -1;
             markerCursor = startCursor = 0;
             active.Clear();
@@ -226,7 +248,7 @@ namespace Tl.Unity
                     target.ResetState();
         }
 
-        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token)
+        public void Evaluate(double seconds, bool wrapped, TlDirector owner, int token, bool rebase = false, double speed = 1)
         {
             var goal = (int)Math.Min(definition.Duration - 1, Ticks(seconds));
             if (wrapped && Tick >= 0)
@@ -237,6 +259,43 @@ namespace Tl.Unity
             if (wrapped || goal < Tick)
                 Reset();
             AdvanceTo(goal, owner, token);
+            if (!HasPresentation || !owner.Active(token)) return;
+            if (rebase || wrapped) epoch++;
+            var phase = Math.Max(0, seconds * Rate);
+            foreach (var index in active)
+            {
+                var track = tracks[index];
+                if (track.First < 0) continue;
+                var factor = BlendFactor(track, Tick);
+                Present(track, index, track.First, 1 - factor, phase, speed);
+                if (!owner.Active(token)) return;
+                if (track.Second < 0) continue;
+                Present(track, index, track.Second, factor, phase, speed);
+                if (!owner.Active(token)) return;
+            }
+        }
+
+        void Present(Track track, int index, int slot, float weight, double phase, double speed)
+        {
+            ref readonly var clip = ref track.Clips[slot];
+            var view = clip.View;
+            if (view == null || clip.Target == null || !clip.Target.isActiveAndEnabled) return;
+            var offset = Math.Max(0, phase - clip.Start);
+            var ticks = view.Time.Sample(view.Clock, offset, Rate, UnityEngine.Time.deltaTime * speed,
+                UnityEngine.Time.unscaledDeltaTime * speed, view.Epoch != epoch);
+            view.Epoch = epoch;
+            if (weight <= 0) return;
+            var sample = new PresentationSample(view.Clock, ticks, Rate, clip.Start, clip.End - clip.Start, index, slot, weight);
+            view.Sampler.SamplePresentation(in sample, clip.Bytes);
+        }
+
+        static float BlendFactor(Track track, int tick)
+        {
+            if (track.Second < 0) return 0;
+            ref readonly var first = ref track.Clips[track.First];
+            ref readonly var second = ref track.Clips[track.Second];
+            var span = Math.Min(first.End, second.End) - second.Start;
+            return span <= 1 ? 0.5f : (tick - second.Start) / (float)(span - 1);
         }
 
         unsafe void AdvanceTo(int goal, TlDirector owner, int token)
@@ -302,9 +361,8 @@ namespace Tl.Unity
             if (track.Second >= 0)
             {
                 ref readonly var other = ref clips[track.Second];
-                var span = Math.Min(clip.End, other.End) - other.Start;
                 next = other.Bytes;
-                factor = span <= 1 ? 0.5f : (tick - other.Start) / (float)(span - 1);
+                factor = BlendFactor(track, tick);
                 end = Math.Max(end, other.End);
             }
             clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start);
