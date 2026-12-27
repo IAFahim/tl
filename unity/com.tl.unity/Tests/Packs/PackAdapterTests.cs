@@ -1176,6 +1176,80 @@ namespace TlPacks.Tests
             }
         }
 
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator DestroyedDirectorReleasesLiveActorWithoutEndingAnimationMode()
+        {
+            _timeline = MakeTintTimeline("ReleaseTint", ("Release", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+            _made = new GameObject("Owner");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var actor = MakeMeshRoot("DetachedActor");
+            var renderer = actor.GetComponent<Renderer>();
+            director.SetGenericBinding(_timeline.GetOutputTracks().Single(), actor);
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                director.time = 0.4;
+                director.Evaluate();
+                AssertColorNear(Color.red, PropertyBlockColor(renderer));
+                UnityEngine.Object.DestroyImmediate(_made);
+                for (var attempt = 0; attempt < 5 && renderer.HasPropertyBlock(); attempt++)
+                    yield return null;
+                Assert.IsTrue(AnimationMode.InAnimationMode());
+                Assert.IsFalse(renderer.HasPropertyBlock());
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+                UnityEngine.Object.DestroyImmediate(actor);
+            }
+        }
+
+        [Test]
+        public void AnotherDirectorsNestedActorKeepsItsOwnPreviewAndOriginalProperties()
+        {
+            _timeline = MakeTintTimeline("Outer", ("Outer", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+            _made = MakeMeshRoot("Stage");
+            var outer = _made.AddComponent<PlayableDirector>();
+            outer.playableAsset = _timeline;
+            outer.playOnAwake = true;
+            var actor = new GameObject("External");
+            actor.transform.SetParent(_made.transform, false);
+            var body = MakeMeshChild(actor.transform, "ExternalBody").GetComponent<Renderer>();
+            var initial = new MaterialPropertyBlock();
+            initial.SetColor("_BaseColor", Color.green);
+            body.SetPropertyBlock(initial);
+            var other = new GameObject("Other").AddComponent<PlayableDirector>();
+            var timeline = MakeTintTimeline("Inner", ("Inner", 0.0, 1.0, new Rgba(0f, 0f, 1f, 1f), new Rgba(0f, 0f, 1f, 1f)));
+            try
+            {
+                other.playableAsset = timeline;
+                other.playOnAwake = true;
+                other.SetGenericBinding(timeline.GetOutputTracks().OfType<TlTrack>().Single(), actor);
+                CollectionAssert.AreEqual(new[] { _made.GetComponent<Renderer>() }, TlPacks.Motion.Editor.MotionTintPreview.RenderersTintedBy(outer));
+                AnimationMode.StartAnimationMode();
+                other.time = 0.3;
+                other.Evaluate();
+                AssertColorNear(Color.blue, PropertyBlockColor(body));
+                outer.time = 0.4;
+                outer.Evaluate();
+                AssertColorNear(Color.red, PropertyBlockColor(_made.GetComponent<Renderer>()));
+                AssertColorNear(Color.blue, PropertyBlockColor(body));
+                TlPreview.Clear();
+                AssertColorNear(Color.green, PropertyBlockColor(body));
+                Assert.IsFalse(_made.GetComponent<Renderer>().HasPropertyBlock());
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+                UnityEngine.Object.DestroyImmediate(other.gameObject);
+                UnityEngine.Object.DestroyImmediate(timeline);
+            }
+        }
+
         [Test]
         public void ScrubbingTintRestoresOwnershipAcrossRebindUndoDisableDeleteAndBeforeClip()
         {

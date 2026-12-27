@@ -27,6 +27,8 @@ namespace Tl.Unity.Editor
             public World Baked;
             public BlobAssetStore Blobs;
             public long Version;
+            public long Hierarchy;
+            public long HierarchyVersion;
             public Vector3 Position;
             public Quaternion Rotation;
             public Vector3 Scale;
@@ -129,7 +131,43 @@ namespace Tl.Unity.Editor
             Undo.undoRedoPerformed += OnHierarchyChanged;
         }
 
-        static void OnHierarchyChanged() => s_HierarchyVersion++;
+        static void OnHierarchyChanged()
+        {
+            s_HierarchyVersion++;
+            foreach (var pair in s_Sessions)
+            {
+                if (pair.Key == null)
+                    continue;
+                var session = pair.Value;
+                var hierarchy = HierarchyOf(pair.Key, session);
+                if (hierarchy == session.Hierarchy)
+                    continue;
+                session.Hierarchy = hierarchy;
+                session.HierarchyVersion = s_HierarchyVersion;
+            }
+        }
+
+        static long HierarchyOf(PlayableDirector director, Session session)
+        {
+            var version = MixChildren(0, director.transform);
+            foreach (var actor in session.Actors.Keys)
+                if (actor != null && !actor.transform.IsChildOf(director.transform))
+                    version = MixChildren(version, actor.transform);
+            return version;
+        }
+
+        static long MixChildren(long version, Transform root)
+        {
+            version = version * 31 + root.GetHashCode();
+            version = version * 31 + root.childCount;
+            if (root.TryGetComponent<Renderer>(out var renderer))
+                version = version * 31 + renderer.GetHashCode();
+            if (root.TryGetComponent<PlayableDirector>(out var director))
+                version = version * 31 + director.GetHashCode();
+            for (var i = 0; i < root.childCount; i++)
+                version = MixChildren(version, root.GetChild(i));
+            return version;
+        }
 
         static void OnPlayMode(PlayModeStateChange change) => Clear();
 
@@ -313,6 +351,12 @@ namespace Tl.Unity.Editor
         {
             if ((s_Sessions.Count > 0 || s_SceneSessions.Count > 0) && !AnimationMode.InAnimationMode())
                 Clear();
+            foreach (var director in s_Sessions.Keys)
+                if (director == null || !director.isActiveAndEnabled)
+                    s_Disconnected.Add(director);
+            foreach (var director in s_SceneSessions)
+                if (director == null || !director.isActiveAndEnabled)
+                    s_Disconnected.Add(director);
             if (s_Disconnected.Count == 0) return;
             var disconnected = s_Disconnected.ToArray();
             s_Disconnected.Clear();
@@ -376,6 +420,8 @@ namespace Tl.Unity.Editor
                 Debug.LogWarning("Tl could not preview " + director.name + ": " + (error.InnerException ?? error).Message, director);
                 return null;
             }
+            fresh.Hierarchy = HierarchyOf(director, fresh);
+            fresh.HierarchyVersion = session == null ? s_HierarchyVersion : session.HierarchyVersion;
             s_Sessions[director] = fresh;
             rebaked = true;
             return fresh;
@@ -394,7 +440,7 @@ namespace Tl.Unity.Editor
         static long VersionOf(PlayableDirector director)
         {
             long version = EditorUtility.GetDirtyCount(director) + EditorUtility.GetDirtyCount(TlProjectSettings.instance);
-            version = version * 31 + s_HierarchyVersion;
+            version = version * 31 + (s_Sessions.TryGetValue(director, out var session) ? session.HierarchyVersion : s_HierarchyVersion);
             version = MixTopology(version, director.gameObject);
             var also = director.GetComponent<TlAlsoPlays>();
             if (also != null)

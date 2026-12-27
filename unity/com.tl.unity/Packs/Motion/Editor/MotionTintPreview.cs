@@ -30,6 +30,8 @@ namespace TlPacks.Motion.Editor
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int LegacyColor = Shader.PropertyToID("_Color");
         static readonly Dictionary<PlayableDirector, DirectorPreview> s_Directors = new Dictionary<PlayableDirector, DirectorPreview>();
+        static readonly Dictionary<Renderer, DirectorPreview> s_Owners = new Dictionary<Renderer, DirectorPreview>();
+        static readonly Dictionary<(PlayableDirector Director, GameObject Actor, string Track), (double Until, string Message)> s_Diagnostics = new Dictionary<(PlayableDirector, GameObject, string), (double, string)>();
         static MaterialPropertyBlock s_Scratch;
         internal static int CacheRebuildCount;
 
@@ -40,6 +42,9 @@ namespace TlPacks.Motion.Editor
             TlPreview.PreviewedActors += ShowActors;
             TlPreview.PreviewEnded += PutBack;
             TlTargetTrackEditor.TrackProblem += ValidateTrack;
+            EditorApplication.hierarchyChanged += InvalidateDiagnostics;
+            Undo.undoRedoPerformed += InvalidateDiagnostics;
+            EditorApplication.projectChanged += InvalidateDiagnostics;
             AssemblyReloadEvents.beforeAssemblyReload += Release;
         }
 
@@ -50,8 +55,14 @@ namespace TlPacks.Motion.Editor
             TlPreview.PreviewedActors -= ShowActors;
             TlPreview.PreviewEnded -= PutBack;
             TlTargetTrackEditor.TrackProblem -= ValidateTrack;
+            EditorApplication.hierarchyChanged -= InvalidateDiagnostics;
+            Undo.undoRedoPerformed -= InvalidateDiagnostics;
+            EditorApplication.projectChanged -= InvalidateDiagnostics;
+            InvalidateDiagnostics();
             AssemblyReloadEvents.beforeAssemblyReload -= Release;
         }
+
+        static void InvalidateDiagnostics() => s_Diagnostics.Clear();
 
         static bool IsOwnedBy(GameObject rendererObject, GameObject actor, GameObject directorObject, HashSet<GameObject> explicitBoundaries)
         {
@@ -94,6 +105,7 @@ namespace TlPacks.Motion.Editor
             var explicitBoundaries = new HashSet<GameObject>();
             if (!TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out var hasTintTracks))
                 return tinted;
+            TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
             var seen = new HashSet<Renderer>();
             if (hasTintTracks)
             {
@@ -121,6 +133,7 @@ namespace TlPacks.Motion.Editor
             var explicitBoundaries = new HashSet<GameObject>();
             if (!TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out _))
                 return tinted;
+            TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
             CollectOwnedRenderers(actor, director.gameObject, explicitBoundaries, false, tinted);
             return tinted;
         }
@@ -159,12 +172,18 @@ namespace TlPacks.Motion.Editor
                     if (!state.Saved.ContainsKey(renderer))
                     {
                         MaterialPropertyBlock before = null;
-                        if (renderer.HasPropertyBlock())
+                        if (s_Owners.TryGetValue(renderer, out var previous))
+                        {
+                            before = previous.Saved[renderer];
+                            previous.Saved.Remove(renderer);
+                        }
+                        else if (renderer.HasPropertyBlock())
                         {
                             before = new MaterialPropertyBlock();
                             renderer.GetPropertyBlock(before);
                         }
                         state.Saved[renderer] = before;
+                        s_Owners[renderer] = state;
                     }
                     state.ActiveThisTick.Add(renderer);
                     s_Scratch ??= new MaterialPropertyBlock();
@@ -186,6 +205,7 @@ namespace TlPacks.Motion.Editor
                 if (renderer != null)
                     renderer.SetPropertyBlock(before);
                 state.Saved.Remove(renderer);
+                s_Owners.Remove(renderer);
             }
         }
 
@@ -193,6 +213,7 @@ namespace TlPacks.Motion.Editor
         {
             state.ActorRenderers.Clear();
             TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), state.ClipActors, state.ExplicitBoundaries, out _);
+            TlDirectorTimelines.AddOtherActors(director, state.ExplicitBoundaries);
             for (var i = 0; i < previewActors.Count; i++)
             {
                 var actor = previewActors[i].Actor;
@@ -217,8 +238,11 @@ namespace TlPacks.Motion.Editor
             if (ReferenceEquals(director, null) || !s_Directors.TryGetValue(director, out var state))
                 return;
             foreach (var pair in state.Saved)
+            {
+                s_Owners.Remove(pair.Key);
                 if (pair.Key != null)
                     pair.Key.SetPropertyBlock(pair.Value);
+            }
             s_Directors.Remove(director);
         }
 
@@ -226,11 +250,28 @@ namespace TlPacks.Motion.Editor
         {
             if (clipType != typeof(TintClip) || director == null || actor == null)
                 return null;
+            if (baking || Event.current == null)
+                return InspectTarget(director, trackName, actor, baking);
+            var key = (director, actor, trackName);
+            var now = EditorApplication.timeSinceStartup;
+            if (s_Diagnostics.TryGetValue(key, out var cached) && now < cached.Until)
+                return cached.Message;
+            var problem = InspectTarget(director, trackName, actor, false);
+            if (s_Diagnostics.Count >= 128)
+                s_Diagnostics.Clear();
+            s_Diagnostics[key] = (now + 0.5, problem);
+            return problem;
+        }
+
+        static string InspectTarget(PlayableDirector director, string trackName, GameObject actor, bool baking)
+        {
             if (actor != director.gameObject && actor.GetComponent<PlayableDirector>() != null)
                 return trackName + " (Tint) targets " + actor.name + ", which has its own PlayableDirector. Give that actor its own Tint track or target a GameObject without a PlayableDirector.";
             var clipActors = new List<GameObject>();
             var explicitBoundaries = new HashSet<GameObject>();
             TlDirectorTimelines.CollectPreviewActors(director, typeof(TintClip), clipActors, explicitBoundaries, out _);
+            if (!baking)
+                TlDirectorTimelines.AddOtherActors(director, explicitBoundaries);
             explicitBoundaries.Add(actor);
             var owned = new List<Renderer>();
             CollectOwnedRenderers(actor, director.gameObject, explicitBoundaries, true, owned);

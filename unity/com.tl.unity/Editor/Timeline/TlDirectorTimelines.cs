@@ -117,6 +117,25 @@ namespace Tl.Unity.Editor
             return true;
         }
 
+        internal static void AddOtherActors(PlayableDirector director, HashSet<global::UnityEngine.GameObject> boundaries)
+        {
+            var scene = director.gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded)
+                return;
+            var directors = new List<PlayableDirector>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                root.GetComponentsInChildren(true, directors);
+                foreach (var other in directors)
+                {
+                    if (other == director || other.GetComponent<TlDirector>() != null)
+                        continue;
+                    var timelines = Closure(Roots(other, other.GetComponent<TlAlsoPlays>())).Where(HasTl);
+                    TlTrackRoute.FillExplicitBoundActors(other, timelines, boundaries);
+                }
+            }
+        }
+
         internal static bool CollectPreviewActors(PlayableDirector director, System.Type clipType, List<global::UnityEngine.GameObject> clipActors, HashSet<global::UnityEngine.GameObject> explicitBoundaries, out bool hasClipTracks)
         {
             hasClipTracks = false;
