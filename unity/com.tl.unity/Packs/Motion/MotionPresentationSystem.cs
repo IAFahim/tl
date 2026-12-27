@@ -28,6 +28,7 @@ namespace TlPacks.Motion
         ComponentTypeHandle<MotionPositionActive> _moveActive;
         ComponentTypeHandle<TimelinePlaying> _playing;
         ComponentTypeHandle<TimelineClock> _clocks;
+        ComponentTypeHandle<TimelineDenseChunk> _denseChunk;
         BufferTypeHandle<Playback> _playbacks;
         BufferTypeHandle<PlaybackCrossing> _crossings;
 
@@ -45,6 +46,7 @@ namespace TlPacks.Motion
             _moveActive = state.GetComponentTypeHandle<MotionPositionActive>(true);
             _playing = state.GetComponentTypeHandle<TimelinePlaying>(true);
             _clocks = state.GetComponentTypeHandle<TimelineClock>(true);
+            _denseChunk = state.GetComponentTypeHandle<TimelineDenseChunk>(true);
             _playbacks = state.GetBufferTypeHandle<Playback>(true);
             _crossings = state.GetBufferTypeHandle<PlaybackCrossing>(true);
         }
@@ -61,6 +63,7 @@ namespace TlPacks.Motion
             _moveActive.Update(ref state);
             _playing.Update(ref state);
             _clocks.Update(ref state);
+            _denseChunk.Update(ref state);
             _playbacks.Update(ref state);
             _crossings.Update(ref state);
             KindIndex kinds = default;
@@ -68,7 +71,9 @@ namespace TlPacks.Motion
             if (_libraries.CalculateEntityCount() == 1)
             {
                 kinds = _libraries.GetSingleton<TimelineLibrary>().Kinds;
-                moveKind = kinds.KindOf(MotionPositionKind.Id);
+                var candidate = kinds.KindOf(MotionPositionKind.Id);
+                if ((uint)candidate < 64u && (kinds.SpanKinds >> candidate & 1ul) != 0)
+                    moveKind = candidate;
             }
             var dense = _denses.CalculateEntityCount() == 1 ? _denses.GetSingleton<TimelineDense>() : default;
             state.Dependency = new PresentMotion
@@ -80,6 +85,7 @@ namespace TlPacks.Motion
                 MoveActive = _moveActive,
                 Playing = _playing,
                 Clocks = _clocks,
+                DenseChunk = _denseChunk,
                 Playbacks = _playbacks,
                 Crossings = _crossings,
                 Kinds = kinds,
@@ -104,6 +110,7 @@ namespace TlPacks.Motion
         [ReadOnly] public ComponentTypeHandle<MotionPositionActive> MoveActive;
         [ReadOnly] public ComponentTypeHandle<TimelinePlaying> Playing;
         [ReadOnly] public ComponentTypeHandle<TimelineClock> Clocks;
+        [ReadOnly] public ComponentTypeHandle<TimelineDenseChunk> DenseChunk;
         [ReadOnly] public BufferTypeHandle<Playback> Playbacks;
         [ReadOnly] public BufferTypeHandle<PlaybackCrossing> Crossings;
         [NativeDisableUnsafePtrRestriction] public KindIndex Kinds;
@@ -115,47 +122,62 @@ namespace TlPacks.Motion
             var transforms = chunk.GetNativeArray(ref Transforms);
             var spins = chunk.GetNativeArray(ref Spins);
             var poses = chunk.GetNativeArray(ref Poses);
-            var canMove = MoveKind >= 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref MoveActive) && chunk.Has(ref Playbacks);
-            v128 moveCheck = default;
-            BufferAccessor<Playback> playbacks = default;
-            NativeArray<TimelineClock> clocks = default;
-            NativeArray<TimelinePlaying> playing = default;
-            BufferAccessor<PlaybackCrossing> crossings = default;
-            var hasClocks = false;
-            var hasPlaying = false;
-            var hasCrossings = false;
-            if (canMove)
+            v128 active = default;
+            v128 sampled = default;
+            if (MoveKind >= 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref MoveActive) && chunk.Has(ref Playbacks))
             {
                 var enabled = chunk.GetEnableableBits(ref MoveEnabled);
-                var active = chunk.GetEnableableBits(ref MoveActive);
-                hasPlaying = chunk.Has(ref Playing);
-                var playingBits = hasPlaying ? chunk.GetEnableableBits(ref Playing) : default;
-                moveCheck = new v128((active.ULong0 | playingBits.ULong0) & enabled.ULong0, (active.ULong1 | playingBits.ULong1) & enabled.ULong1);
-                if ((moveCheck.ULong0 | moveCheck.ULong1) != 0)
+                var listed = chunk.GetEnableableBits(ref MoveActive);
+                active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
+                if (Kinds.AnySampled && chunk.Has(ref Playing))
                 {
-                    playbacks = chunk.GetBufferAccessorRO(ref Playbacks);
-                    hasClocks = chunk.Has(ref Clocks);
-                    if (hasClocks)
-                        clocks = chunk.GetNativeArray(ref Clocks);
-                    if (hasPlaying)
-                    {
-                        playing = chunk.GetNativeArray(ref Playing);
-                        hasCrossings = chunk.Has(ref Crossings);
-                        if (hasCrossings)
-                            crossings = chunk.GetBufferAccessorRO(ref Crossings);
-                    }
+                    var playingBits = chunk.GetEnableableBits(ref Playing);
+                    sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
                 }
             }
+            if ((active.ULong0 | active.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
+            {
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    var transform = transforms[row];
+                    var spin = spins[row];
+                    var pose = poses[row];
+                    PoseToTransform.Present(ref transform, ref spin, in pose, false);
+                    transforms[row] = transform;
+                    spins[row] = spin;
+                }
+                return;
+            }
+            var packed = Dense.PackedRows(in Kinds, MoveKind, in chunk, ref DenseChunk, ref Playbacks);
+            var search = new v128(active.ULong0 & ~packed.ULong0, active.ULong1 & ~packed.ULong1);
+            if ((search.ULong0 | search.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
+            {
+                for (var row = 0; row < chunk.Count; row++)
+                {
+                    var transform = transforms[row];
+                    var spin = spins[row];
+                    var pose = poses[row];
+                    PoseToTransform.Present(ref transform, ref spin, in pose, Contains(active, row));
+                    transforms[row] = transform;
+                    spins[row] = spin;
+                }
+                return;
+            }
+            var playbacks = chunk.GetBufferAccessorRO(ref Playbacks);
+            var clocks = chunk.Has(ref Clocks) ? chunk.GetNativeArray(ref Clocks) : default;
+            var hasCrossings = (sampled.ULong0 | sampled.ULong1) != 0 && chunk.Has(ref Crossings);
+            var playing = hasCrossings ? chunk.GetNativeArray(ref Playing) : default;
+            var crossings = hasCrossings ? chunk.GetBufferAccessorRO(ref Crossings) : default;
             for (var row = 0; row < chunk.Count; row++)
             {
                 var pose = poses[row];
                 var transform = transforms[row];
                 var spin = spins[row];
-                var moveApplied = false;
-                if ((pose.Has & 1) != 0 && canMove && (row < 64 ? (moveCheck.ULong0 >> row & 1UL) != 0 : (moveCheck.ULong1 >> (row - 64) & 1UL) != 0))
+                var moveApplied = Contains(active, row) && Contains(packed, row);
+                if ((pose.Has & 1) != 0 && Contains(search, row))
                 {
                     var slots = playbacks[row];
-                    var clock = hasClocks ? clocks[row].Value : (ushort)0;
+                    var clock = clocks.Length != 0 ? clocks[row].Value : (ushort)0;
                     for (var i = 0; i < slots.Length; i++)
                     {
                         var slot = slots[i];
@@ -168,23 +190,23 @@ namespace TlPacks.Motion
                             break;
                         }
                     }
-                    if (!moveApplied && hasCrossings)
+                }
+                if (!moveApplied && hasCrossings && Contains(sampled, row) && (pose.Has & 1) != 0)
+                {
+                    var copies = playing[row].Copies;
+                    if (copies != 0)
                     {
-                        var copies = playing[row].Copies;
-                        if (copies != 0)
+                        var samples = crossings[row];
+                        var limit = math.min((int)copies, samples.Length);
+                        for (var i = 0; i < limit; i++)
                         {
-                            var samples = crossings[row];
-                            var limit = math.min((int)copies, samples.Length);
-                            for (var i = 0; i < limit; i++)
+                            var sample = samples[i].Value;
+                            if (sample.Timeline == 0 || !global::Tl.KindScore.Listed(sample.Flags) || (sample.Flags & global::Tl.PlaybackFlags.Paused) != 0)
+                                continue;
+                            if (Kinds.SpanCount(sample.Timeline, sample.Tick, MoveKind) > 0)
                             {
-                                var sample = samples[i].Value;
-                                if (sample.Timeline == 0 || !global::Tl.KindScore.Listed(sample.Flags) || (sample.Flags & global::Tl.PlaybackFlags.Paused) != 0)
-                                    continue;
-                                if (Kinds.SpanCount(sample.Timeline, sample.Tick, MoveKind) > 0)
-                                {
-                                    moveApplied = true;
-                                    break;
-                                }
+                                moveApplied = true;
+                                break;
                             }
                         }
                     }
@@ -194,6 +216,9 @@ namespace TlPacks.Motion
                 spins[row] = spin;
             }
         }
+
+        static bool Contains(v128 bits, int row)
+            => ((row < 64 ? bits.ULong0 : bits.ULong1) >> (row & 63) & 1ul) != 0;
     }
 
     [BurstCompile]

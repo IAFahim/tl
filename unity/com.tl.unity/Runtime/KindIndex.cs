@@ -177,6 +177,7 @@ namespace Tl.Unity
         public int* TickOrderVersion;
         public int* PulsesDone;
         internal KindWork* Work;
+        internal readonly bool AnySampled => SampledCount == null || *SampledCount != 0;
         public int* SampledCount;
         public int* PrevSampledCount;
         public KindWorkerCache* WorkerCache;
