@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Tl.Gen.Tlb;
 #if TL_ENTITIES || TL_STANDIN
 using Unity.Entities;
@@ -10,7 +11,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Timeline;
 #if TL_ENTITIES || TL_STANDIN
-using EntitiesHash = Unity.Entities.Hash128;
+using TimelineHash = Unity.Entities.Hash128;
+#else
+using TimelineHash = UnityEngine.GUID;
 #endif
 
 namespace Tl.Unity.Editor
@@ -189,10 +192,9 @@ namespace Tl.Unity.Editor
 
         internal static string JsonFor(TimelineAsset timeline, uint tickRate, ref TlBaker baker, out int channelCount, ICollection<string> chained, TlTrackRoute route)
         {
-#if TL_ENTITIES || TL_STANDIN
+            var previous = TlClipData.AssetResolver;
             try
             {
-#endif
                 var typed = Typed(timeline, tickRate, ref baker, timeline, out var refs, out var channels, out var written, exporting: true, route: route);
                 channelCount = channels.Length;
                 foreach (var target in refs)
@@ -201,13 +203,11 @@ namespace Tl.Unity.Editor
                 var manifest = LibraryBake.Manifest(refs.Select(route.Name).ToArray(), channels, tickRate);
                 Fill(written, refs, 0, typed.Texts);
                 return WithChains(TimelineJson.Export(typed, manifest), typed, written, chained);
-#if TL_ENTITIES || TL_STANDIN
             }
             finally
             {
-                TlClipData.AssetResolver = AssetResolver;
+                TlClipData.AssetResolver = previous;
             }
-#endif
         }
 
         public static readonly System.Text.Json.JsonSerializerOptions JsonLayout = new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -279,6 +279,8 @@ namespace Tl.Unity.Editor
             written = new List<(object item, TlClipData data)>();
 #if TL_ENTITIES || TL_STANDIN
             TlClipData.AssetResolver = asset => asset is TimelineAsset target ? route.Asset(target) : default;
+#else
+            TlClipData.AssetResolver = asset => asset is TimelineAsset target ? PortableAsset(route.Asset(target)) : default;
 #endif
             foreach (var track in timeline.GetOutputTracks())
             {
@@ -430,7 +432,7 @@ namespace Tl.Unity.Editor
             return sites.ToArray();
         }
 
-        static EntitiesHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
+        static TimelineHash AssetResolver(UnityEngine.Object asset) => asset is TimelineAsset timeline ? AssetOf(timeline) : default;
 #endif
 
         public static uint Ticks(double seconds, uint tickRate)
@@ -438,14 +440,22 @@ namespace Tl.Unity.Editor
             return seconds <= 0 ? 0u : (uint)Math.Round(seconds * tickRate);
         }
 
-#if TL_ENTITIES || TL_STANDIN
-        public static EntitiesHash AssetOf(TimelineAsset timeline)
+#if !TL_ENTITIES && !TL_STANDIN
+        static TlAssetId PortableAsset(TimelineHash guid)
+        {
+            var asset = MemoryMarshal.CreateReadOnlySpan(ref guid, 1);
+            return MemoryMarshal.Cast<TimelineHash, TlAssetId>(asset)[0];
+        }
+#endif
+
+        public static TimelineHash AssetOf(TimelineAsset timeline)
         {
             if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(timeline, out string guid, out long _) && !string.IsNullOrEmpty(guid))
-                return new EntitiesHash(guid);
-            return new EntitiesHash(UnityEngine.Hash128.Compute(timeline.name).ToString());
+                return new TimelineHash(guid);
+            return new TimelineHash(UnityEngine.Hash128.Compute(timeline.name).ToString());
         }
 
+#if TL_ENTITIES || TL_STANDIN
         static IEnumerable<Assembly> KindAssemblies()
         {
             var registry = TimelineKindSets.Registry;

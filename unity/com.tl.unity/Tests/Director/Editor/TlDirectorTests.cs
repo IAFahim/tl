@@ -577,7 +577,10 @@ namespace DirectorExample
             Assert.IsTrue(menus.Any(menu => menu.menuItem == "Tl/Export"));
             using var scene = new LiftScene();
             scene.Timeline.name = "Lift";
-            WriteStudioSelection(scene, scene.Timeline);
+            using var next = new LiftScene();
+            next.Timeline.name = "Landing";
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(1.1).Data = new DirectorExample_TimelineJump_TlMarkerData { Destination = next.Timeline };
+            WriteStudioSelection(scene, scene.Timeline, next.Timeline);
         }
 
         [Test]
@@ -592,7 +595,7 @@ namespace DirectorExample
             WriteStudioSelection(scene, scene.Root);
         }
 
-        static void WriteStudioSelection(LiftScene scene, Object selected)
+        static void WriteStudioSelection(LiftScene scene, Object selected, TimelineAsset linked = null)
         {
             if (Type.GetType("Studio.Authoring.IJsonExport, Studio.Authoring.Editor") == null)
                 Assert.Ignore("Install Studio Authoring to test the Timeline JSON adapter.");
@@ -610,18 +613,25 @@ namespace DirectorExample
                 Assert.IsTrue(canExport());
                 write(directory);
                 Assert.Throws<InvalidOperationException>(() => write(directory));
-                CollectionAssert.AreEquivalent(new[] { "Lift.json", "tl.project.json" }, Directory.GetFiles(directory).Select(path => Path.GetFileName(path)));
+                var expected = linked == null ? new[] { "Lift.json" } : new[] { "Landing.json", "Lift.json" };
+                CollectionAssert.AreEquivalent(expected.Append("tl.project.json"), Directory.GetFiles(directory).Select(path => Path.GetFileName(path)));
                 using var project = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "tl.project.json")));
                 var files = project.RootElement.GetProperty("timelines");
-                Assert.AreEqual(1, files.GetArrayLength());
-                Assert.AreEqual("Lift.json", files[0].GetString());
-                using var timeline = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, files[0].GetString())));
+                CollectionAssert.AreEquivalent(expected, files.EnumerateArray().Select(file => file.GetString()));
+                using var timeline = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "Lift.json")));
                 var clips = timeline.RootElement.GetProperty("tracks")[0].GetProperty("clips");
                 Assert.AreEqual(30, clips[0].GetProperty("start").GetInt32());
                 Assert.AreEqual(100f, clips[1].GetProperty("data").GetProperty("Height").GetSingle());
                 var markers = timeline.RootElement.GetProperty("markers");
                 Assert.AreEqual(45, markers[0].GetProperty("tick").GetInt32());
                 Assert.AreEqual(7, markers[1].GetProperty("data").GetProperty("Rings").GetInt32());
+                if (linked != null)
+                {
+                    var asset = markers[2].GetProperty("data").GetProperty("Destination").GetProperty("Asset");
+                    var guid = new UnityEngine.GUID(asset.GetProperty("X").GetUInt32(), asset.GetProperty("Y").GetUInt32(),
+                        asset.GetProperty("Z").GetUInt32(), asset.GetProperty("W").GetUInt32());
+                    Assert.AreEqual(UnityEngine.Hash128.Compute(linked.name).ToString(), guid.ToString());
+                }
             }
             finally
             {

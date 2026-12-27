@@ -4,6 +4,11 @@ using System.Reflection;
 #if TL_ENTITIES
 using Unity.Entities;
 #endif
+#if TL_ENTITIES || TL_STANDIN
+using TimelineHash = Unity.Entities.Hash128;
+#else
+using TimelineHash = UnityEngine.GUID;
+#endif
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
@@ -83,14 +88,12 @@ namespace Tl.Unity.Editor
 
         internal string Name(TimelineAsset timeline) => timeline.name + Suffix(timeline);
 
-#if TL_ENTITIES || TL_STANDIN
-        internal global::Unity.Entities.Hash128 Asset(TimelineAsset timeline)
+        internal TimelineHash Asset(TimelineAsset timeline)
         {
             var suffix = Suffix(timeline);
             var asset = TlTimelinePacker.AssetOf(timeline);
-            return suffix.Length == 0 ? asset : new global::Unity.Entities.Hash128(UnityEngine.Hash128.Compute(asset.ToString() + suffix).ToString());
+            return suffix.Length == 0 ? asset : new TimelineHash(UnityEngine.Hash128.Compute(asset.ToString() + suffix).ToString());
         }
-#endif
     }
 
     public static class TlDirectorTimelines

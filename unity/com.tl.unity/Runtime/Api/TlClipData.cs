@@ -22,6 +22,8 @@ namespace Tl.Unity
     {
 #if TL_ENTITIES || TL_STANDIN
         public static Func<UnityEngine.Object, global::Unity.Entities.Hash128> AssetResolver;
+#elif UNITY_EDITOR
+        public static Func<UnityEngine.Object, TlAssetId> AssetResolver;
 #endif
         public static Func<UnityEngine.Object, ushort> LocalIdResolver;
         public static Action<string> TextCollector;
@@ -41,6 +43,8 @@ namespace Tl.Unity
         {
 #if TL_ENTITIES || TL_STANDIN
             return timeline == null || AssetResolver == null ? default : new TlTimeline { Asset = AssetResolver(timeline).ToAssetId() };
+#elif UNITY_EDITOR
+            return timeline == null || AssetResolver == null ? default : new TlTimeline { Asset = AssetResolver(timeline) };
 #else
             return default;
 #endif
