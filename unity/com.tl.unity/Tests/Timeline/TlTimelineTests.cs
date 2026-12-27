@@ -3143,6 +3143,7 @@ namespace Tl.Unity.Tracks.Tests
             var director = Director("Clock", timeline);
             var serialized = new SerializedObject(settings);
             var clock = serialized.FindProperty("_ticksPerSecond");
+            var folder = Path.Combine(Path.GetTempPath(), "tl-clock-" + Guid.NewGuid().ToString("N"));
             try
             {
                 clock.intValue = rate;
@@ -3158,6 +3159,16 @@ namespace Tl.Unity.Tracks.Tests
                 Assert.AreEqual(rate, blob.Value.TickRate);
                 var bytes = blob.Value.Tlb.ToArray();
                 Assert.AreEqual(rate * 2, BitConverter.ToUInt32(bytes, 12));
+                TlExport.ExportJson(new[] { timeline }, folder);
+                var projectPath = Path.Combine(folder, "tl.project.json");
+                using var project = Tl.Gen.Tlb.TlJson.ReadProject(File.ReadAllBytes(projectPath));
+                Assert.AreEqual(rate, project.RootElement.GetProperty("tickRate").GetUInt32());
+                var imported = TlExport.ImportJson(projectPath);
+                _made.AddRange(imported);
+                Assert.AreEqual(2d, imported.Single().GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().duration, 1e-9);
+                var baker = new TlBaker(null, Entity.Null, new HashSet<ComponentType>(), null);
+                using var packed = TlTimelinePacker.Pack(imported.Single(), (uint)rate, TlTimelinePacker.Catalog, ref baker, imported.Single(), out _);
+                CollectionAssert.AreEqual(bytes, packed.Value.Tlb.ToArray());
                 clock.intValue = original;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 Assert.AreEqual(rate, blob.Value.TickRate);
@@ -3167,6 +3178,8 @@ namespace Tl.Unity.Tracks.Tests
                 clock.intValue = original;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 serialized.Dispose();
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, true);
             }
         }
 

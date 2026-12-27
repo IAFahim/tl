@@ -26,7 +26,6 @@ namespace Tl.Unity.Editor
 
         static void UpdateTimelines(uint rate)
         {
-            TlPreviewHook.AuthoringRate = rate;
             foreach (var guid in AssetDatabase.FindAssets("t:TimelineAsset", new[] { "Assets" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
@@ -47,6 +46,7 @@ namespace Tl.Unity.Editor
                 if (changed != null && !wasDirty)
                     AssetDatabase.SaveAssetIfDirty(changed);
             }
+            TlPreviewHook.AuthoringRate = rate;
         }
 
         [SerializeField] int _ticksPerSecond = DefaultTicksPerSecond;
