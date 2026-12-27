@@ -16,6 +16,9 @@ namespace Tl.Unity
         ulong frame;
         double lastTime;
         TlSequence sequence;
+#if UNITY_EDITOR
+        TlSequence checkedGraph;
+#endif
         int generation;
         volatile bool bindingsChanged;
         string bindingError;
@@ -66,12 +69,28 @@ namespace Tl.Unity
 
         public void Seek(double seconds)
         {
+            var player = Director;
 #if UNITY_EDITOR
-            if (!Application.isPlaying && sequence != null && asset == Director.playableAsset && sequence.GraphChanged(asset))
-                Director.RebuildGraph();
+            if (sequence != null && sequence.Preview && asset == player.playableAsset)
+            {
+                if (sequence.GraphChanged(asset))
+                    player.RebuildGraph();
+                else
+                    checkedGraph = sequence;
+            }
+            try
+            {
 #endif
-            Director.time = seconds;
-            Evaluate();
+                player.time = seconds;
+                if (isActiveAndEnabled && player.playableAsset != null)
+                    player.Evaluate();
+#if UNITY_EDITOR
+            }
+            finally
+            {
+                checkedGraph = null;
+            }
+#endif
         }
 
         public void Stop()
@@ -130,7 +149,8 @@ namespace Tl.Unity
             }
             if (!isActiveAndEnabled)
                 return;
-            var current = Director.playableAsset as TimelineAsset;
+            var player = Director;
+            var current = player.playableAsset as TimelineAsset;
             if (!source.Equals(root) || asset != current)
             {
                 Release();
@@ -143,7 +163,7 @@ namespace Tl.Unity
             if (bindingError != null || asset == null)
                 return;
 #if UNITY_EDITOR
-            if (sequence != null && !Application.isPlaying && sequence.NeedsRebuild(asset))
+            if (sequence != null && sequence.Preview && sequence.NeedsRebuild(asset, sequence == checkedGraph))
             {
                 sequence.Reset();
                 sequence = null;
@@ -153,7 +173,7 @@ namespace Tl.Unity
             {
                 try
                 {
-                    sequence = new TlSequence(asset, bindings, Director);
+                    sequence = new TlSequence(asset, bindings, player);
                 }
                 catch (InvalidOperationException problem)
                 {
@@ -163,8 +183,8 @@ namespace Tl.Unity
                 }
             }
             var time = source.GetTime();
-            var wrapped = info.deltaTime > 0 && info.effectiveSpeed > 0 && Director.extrapolationMode == DirectorWrapMode.Loop
-                && (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration());
+            var wrapped = (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration())
+                && info.deltaTime > 0 && info.effectiveSpeed > 0 && player.extrapolationMode == DirectorWrapMode.Loop;
             lastTime = time;
             if (!sequence.HasPresentation)
             {
@@ -172,7 +192,7 @@ namespace Tl.Unity
                 return;
             }
             var manual = info.evaluationType == FrameData.EvaluationType.Evaluate;
-            var speed = Director.state == PlayState.Playing ? info.effectiveSpeed : 0;
+            var speed = player.state == PlayState.Playing ? info.effectiveSpeed : 0;
             sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
         }
 

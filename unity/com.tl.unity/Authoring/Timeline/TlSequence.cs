@@ -98,19 +98,20 @@ namespace Tl.Unity
         internal readonly uint Rate;
 
 #if UNITY_EDITOR
+        internal readonly bool Preview;
         readonly TimelineAsset.DurationMode durationMode;
         readonly double fixedDuration;
         readonly double displayRate;
-        readonly List<(TrackAsset Track, int Count)> markerSources = new List<(TrackAsset, int)>();
-        readonly List<(TlMarker Marker, double Time)> markerTimes = new List<(TlMarker, double)>();
+        readonly (TrackAsset Track, int Count)[] markerSources;
+        readonly (TlMarker Marker, double Time)[] markerTimes;
 
         internal bool GraphChanged(TimelineAsset timeline) =>
             durationMode != timeline.durationMode || fixedDuration != timeline.fixedDuration ||
             displayRate != timeline.editorSettings.frameRate;
 
-        internal bool NeedsRebuild(TimelineAsset timeline)
+        internal bool NeedsRebuild(TimelineAsset timeline, bool graphChecked)
         {
-            if (Rate != TlPreviewHook.AuthoringRate || GraphChanged(timeline))
+            if (Rate != TlPreviewHook.AuthoringRate || !graphChecked && GraphChanged(timeline))
                 return true;
             foreach (var source in markerSources)
                 if (source.Track == null || source.Track.GetMarkerCount() != source.Count)
@@ -143,7 +144,10 @@ namespace Tl.Unity
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
 #if UNITY_EDITOR
-            Rate = UnityEngine.Application.isPlaying ? StoredRate(timeline) : TlPreviewHook.AuthoringRate;
+            Preview = !UnityEngine.Application.isPlaying;
+            Rate = Preview ? TlPreviewHook.AuthoringRate : StoredRate(timeline);
+            var sources = new List<(TrackAsset, int)>();
+            var times = new List<(TlMarker, double)>();
             durationMode = timeline.durationMode;
             fixedDuration = timeline.fixedDuration;
             displayRate = timeline.editorSettings.frameRate;
@@ -199,6 +203,10 @@ namespace Tl.Unity
                         starts.Add((window.Start, index));
                 }
             }
+#if UNITY_EDITOR
+            markerSources = sources.ToArray();
+            markerTimes = times.ToArray();
+#endif
             starts.Sort();
             active = new List<int>(tracks.Count);
             markers = markers.OrderBy(item => item.Start).ToList();
@@ -211,7 +219,7 @@ namespace Tl.Unity
             void AddMarkers(TrackAsset track, TlBinding[] receivers)
             {
 #if UNITY_EDITOR
-                markerSources.Add((track, track.GetMarkerCount()));
+                if (Preview) sources.Add((track, track.GetMarkerCount()));
 #endif
                 foreach (var item in track.GetMarkers())
                 {
@@ -223,7 +231,7 @@ namespace Tl.Unity
                     if (item is TlMarker marker)
                     {
 #if UNITY_EDITOR
-                        markerTimes.Add((marker, marker.time));
+                        if (Preview) times.Add((marker, marker.time));
 #endif
                         var tick = Ticks(marker.time);
                         if (fixedLength && tick >= duration)
