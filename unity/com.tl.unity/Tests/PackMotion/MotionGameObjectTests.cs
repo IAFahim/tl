@@ -141,6 +141,57 @@ namespace TlPacks.Motion.Tests
         }
 
         [UnityTest]
+        public IEnumerator RebuildingAPlayingLoopNeverAddsAStepTwice([Values] bool keepTime)
+        {
+            using var stage = new Stage(1);
+            var actor = stage.Actor(Place, typeof(TlStep));
+            stage.Clip(actor, 0, 1, StepBy(0f, 0f, 59f));
+            stage.Player.extrapolationMode = DirectorWrapMode.Loop;
+            stage.Player.timeUpdateMode = DirectorUpdateMode.GameTime;
+            var before = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 40f;
+            try
+            {
+                stage.Host.Play();
+                var passStart = Place;
+                int passes = 0, last = -1, rebuilds = 0;
+                for (var frame = 0; frame < 150; frame++)
+                {
+                    yield return null;
+                    var tick = stage.Host.Tick;
+                    if (tick < 0)
+                        continue;
+                    if (tick < last)
+                    {
+                        passes++;
+                        passStart += Vector3.forward * 59f;
+                    }
+                    last = tick;
+                    Near(passStart + Vector3.forward * tick, actor.transform.localPosition, "frame " + frame + " pass " + passes + " tick " + tick + " at " + actor.transform.localPosition.ToString("F3"));
+                    if (frame % 55 != 20)
+                        continue;
+                    Assert.AreEqual(PlayState.Playing, stage.Player.state);
+                    var time = stage.Player.time;
+                    stage.Player.RebuildGraph();
+                    rebuilds++;
+                    if (keepTime)
+                    {
+                        stage.Player.time = time;
+                        continue;
+                    }
+                    passStart = actor.transform.localPosition;
+                    last = -1;
+                }
+                Assert.AreEqual(3, rebuilds);
+                Assert.GreaterOrEqual(passes, 1);
+            }
+            finally
+            {
+                Time.captureDeltaTime = before;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ATimelineThatEndsByItselfLeavesTheObjectThereAndTheNextPlayGoesOn()
         {
             using var stage = new Stage(0.5);
