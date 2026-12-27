@@ -9,6 +9,7 @@ packs="${TL_UNITY_PACKS:-0}"
 out="$root/artifacts/samples-together"
 mkdir -p "$out" "$project/Assets/TlCheck/Editor"
 if [ "$packs" = 1 ]; then
+  [ -f "$root/packs/Motion/package.json" ] || { echo "packs/Motion is empty: run git submodule update --init" >&2; exit 1; }
   for pack in "$root"/packs/*/package.json; do
     python3 - "$project/Packages/manifest.json" "$(sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' "$pack" | head -1)" "file:$(native "$(dirname "$pack")")" <<'PY'
 import json, sys

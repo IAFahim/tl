@@ -28,7 +28,8 @@ testables='"com.tl.unity"'
 manifests=()
 case "${TL_UNITY_PACKS:-0}" in
   0) ;;
-  1) manifests+=("$root"/packs/*/package.json) ;;
+  1) [ -f "$root/packs/Motion/package.json" ] || { echo "packs/Motion is empty: run git submodule update --init" >&2; exit 1; }
+     manifests+=("$root"/packs/*/package.json) ;;
   *) echo "TL_UNITY_PACKS must be 0 or 1" >&2; exit 2 ;;
 esac
 for manifest in "${manifests[@]}"; do

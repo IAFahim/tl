@@ -31,7 +31,7 @@ Select a clip in the Timeline window. The Inspector names the clip, the package 
 
 ### Move a GameObject with the Motion pack
 
-Install the optional **Tl Motion Pack** from the same repository with `?path=/packs/Motion`. Its clips play on GameObjects and on entities.
+Install the optional **Tl Motion Pack** from its own repository, `https://github.com/IAFahim/tl.motion.git`. Its clips play on GameObjects and on entities.
 
 1. Add a track from the **Motion** entries of the Timeline track menu and drag the object into the track header.
 2. Select the Playable Director and click **Add TlStep** (or **TlMove**, **TlSpin**, **TlScale**, **TlTint**). The components are also under **Add Component > Tl > Motion**.

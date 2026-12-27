@@ -7,7 +7,7 @@ turns red to yellow and back. The green **Capsule** spins while it hops; between
 **Priority 5** pulls it to the right, then lets go.
 
 Needs the Motion pack next to `com.tl.unity`: Package Manager > **+** > **Add package from git URL** >
-`https://github.com/IAFahim/tl.git?path=/packs/Motion` (the Tl installers add it for you).
+`https://github.com/IAFahim/tl.motion.git` (the Tl installers add it for you).
 
 ## First 10 minutes
 
@@ -39,7 +39,7 @@ value for as many ticks as you ask for.
 
 ## How it works
 
-- The pack (`Tl.Pack.Motion`, plain C# in IAFahim/tl) declares five clips (Move, Step, Scale, Spin, Tint), five kinds (`MotionPosition`
+- The pack (`Tl.Pack.Motion`, plain C# in IAFahim/tl.motion) declares five clips (Move, Step, Scale, Spin, Tint), five kinds (`MotionPosition`
   with Priority, `MotionStep`, `MotionScale`, `MotionYaw`, `MotionTint`) and the `Pose` and `Tint` state. This demo plays all but Step.
   The pack compiles in .NET and in Unity unchanged.
 - Tl adds `Pose` to an object whose timelines reach a Move, Step, Scale or Spin clip and `Tint` only to one that reaches a Tint clip.

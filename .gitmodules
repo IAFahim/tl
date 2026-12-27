@@ -1,0 +1,3 @@
+[submodule "packs/Motion"]
+	path = packs/Motion
+	url = https://github.com/IAFahim/tl.motion.git

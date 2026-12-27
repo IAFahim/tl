@@ -4,7 +4,7 @@ Ready-made clips with the tracks, kinds and columns that play them. Each pack is
 
 | Pack | Clips and markers | Writes | In Unity, `com.tl.unity` adds |
 |---|---|---|---|
-| [Motion](Motion/Motion.cs) | Move, Step, Scale, Spin, Tint | `Pose` (position, scale, yaw) and `Tint` | a system that shows `Pose` and `Tint` on the object |
+| [Motion](https://github.com/IAFahim/tl.motion/blob/main/Motion.cs) | Move, Step, Scale, Spin, Tint | `Pose` (position, scale, yaw) and `Tint` | a system that shows `Pose` and `Tint` on the object |
 | [Stats](Stats/Stats.cs) | Hit, Heal, Poison, Buff | `Health` and `Attack` | a **Tl > Stats** component with the starting values |
 | [Inventory](Inventory/Inventory.cs) | Give, Craft, and the Pickup marker | `Bag`, a count for each of 8 items | a **Tl > Bag** component with the starting items |
 | [Force](Force/Force.cs) | Force | `Force`, the push of this tick | a system that moves the object by the push |
@@ -24,13 +24,13 @@ https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main
 https://github.com/IAFahim/tl.git?path=/packs/Stats#main
 ```
 
-The other packs have the same address with their own folder name. Their clips are then in the Timeline window's **+** menu. The Motion, Stats and Inventory demos are samples of `com.tl.unity`.
+The other packs have the same address with their own folder name, except Motion, which has its own repository: `https://github.com/IAFahim/tl.motion.git#main`. Their clips are then in the Timeline window's **+** menu. The Motion, Stats and Inventory demos are samples of `com.tl.unity`.
 
 **The host rule.** Every pack except Clock needs `Tl.Core` and `Tl.Unity`, which come with `com.tl.unity`. So their `.asmdef` files compile only while `com.tl.unity` is installed: Unity then sets the define `TL_PACK_UNITY`, and the assemblies ask for it. Without the host a pack's types do not exist. If a pack seems to be missing, look for `com.tl.unity` in the Package Manager. Clock compiles alone. `tests/test_pack_assemblies.py` checks this for every pack.
 
 ## In .NET
 
-The packs are not on NuGet. Clone this repository and reference the project; it brings `Tl.Core` with it:
+The packs are not on NuGet. Clone this repository with `--recurse-submodules` (`packs/Motion` is [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion)) and reference the project; it brings `Tl.Core` with it:
 
 ```xml
 <ProjectReference Include="../tl/packs/Stats/Tl.Pack.Stats.csproj" />

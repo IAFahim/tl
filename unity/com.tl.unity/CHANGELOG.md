@@ -4,6 +4,7 @@ Newest first. Taken from the commit history since the zero-config plan started (
 
 ## Unreleased
 
+- The Motion pack has its own repository, [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion). Install it from `https://github.com/IAFahim/tl.motion.git`. The package id, assembly names, namespaces and `.meta` GUIDs are unchanged.
 - The Editor warns once when a world's fixed step doesn't match the tick rate its timelines are baked at, and says how fast they play. The Timeline Inspector's frame rate hint no longer claims to know the game's rate.
 - Baking a timeline for a SubScene warns when it has a track Tl can't play there, such as an Activation or Audio Track. It names the timeline, the object and the tracks. Muted and empty tracks give no warning.
 - Play the same Tl tracks on ordinary GameObjects with [Tl Director](README.md#lift-a-gameobject). For ECS projects that received Entities and Entities Graphics transitively, add both packages explicitly before upgrading. The ECS host activates automatically when Entities is installed.

@@ -12,6 +12,7 @@ These rules apply to every human and automated contributor. More specific `AGENT
 - Unity ECS: `ISystem`, `IJobEntity`/`IJobChunk`, Burst, unmanaged data only; never `SystemBase`, managed components or GameObject lookups. A needed workaround means a lib is missing something: stop and `gh issue create` in that repo.
 - Designers wire references in the Inspector; no `AssetDatabase.Load*`, `Resources.Load` or Find-by-name in runtime or authoring flow.
 - No code comments.
+- `packs/Motion` is the submodule [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion). Clone with `--recurse-submodules` or run `git submodule update --init`. Change the pack in its own repository, then move the pin here.
 
 ## Work coordination
 
@@ -131,6 +132,7 @@ A new implementation becomes viable through small developer fixes, then passes a
 Run the smallest relevant checks during development and this core gate before pushing. It is a subset of the complete gate: the Release gate adds the release-artifact verification (`python3 -m unittest discover -s tests -p test_release_artifacts.py`, `eng/release-artifacts --candidate`) and the performance-page check (`python3 -m unittest discover -s tests -p test_performance_page.py`; `benchmarks/report/measure.py` and then `render.py` measure it again), and CI adds the NativeAOT isolation, package-only consumer, quick-start, and helper-script checks in `.github/workflows/ci.yml`. No workflow deploys the public page: `eng/deploy-playground` puts the timeline viewer from `tools/Tl.Playground/Playground/wwwroot/viewer` there by hand. The Blazor playground it replaced is commit `e3619bb6` on `gh-pages`; `git restore --source e3619bb6 --staged --worktree . ':!dev'` on that branch and a commit bring it back.
 
 ```sh
+git submodule update --init
 python3 benchmarks/source_budget.py
 python3 -m unittest discover -s benchmarks -p test_collect.py
 tools/sync-unity.sh --check
