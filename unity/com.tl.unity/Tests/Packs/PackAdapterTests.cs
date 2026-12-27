@@ -525,6 +525,89 @@ namespace TlPacks.Tests
         }
 
 #if TL_URP
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TintOwnsSkinnedAndStaticMeshesAcrossRendererEnableChanges(bool bindActor)
+        {
+            _timeline = MakeTintTimeline("MixedTint", ("Tint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+            var track = _timeline.GetOutputTracks().OfType<TlTrack>().Single();
+            _made = new GameObject("Owner");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var actor = _made;
+            if (bindActor)
+            {
+                actor = new GameObject("Actor");
+                actor.transform.SetParent(_made.transform, false);
+                director.SetGenericBinding(track, actor);
+            }
+            var rigid = MakeMeshChild(actor.transform, "Rigid").GetComponent<MeshRenderer>();
+            var skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>();
+            skin.transform.SetParent(actor.transform, false);
+            skin.transform.localPosition = new Vector3(2f, 1f, 0f);
+            var bone = new GameObject("Bone").transform;
+            bone.SetParent(skin.transform, false);
+            var weight = new BoneWeight { boneIndex0 = 0, weight0 = 1f };
+            var mesh = new Mesh
+            {
+                vertices = new[] { Vector3.zero, Vector3.right, Vector3.up },
+                triangles = new[] { 0, 1, 2 },
+                bindposes = new[] { Matrix4x4.identity },
+                boneWeights = new[] { weight, weight, weight }
+            };
+            try
+            {
+                mesh.RecalculateNormals();
+                skin.sharedMesh = mesh;
+                skin.bones = new[] { bone };
+                skin.rootBone = bone;
+                skin.sharedMaterial = rigid.sharedMaterial;
+                var message = TlTargetTrackEditor.Problem(director, track, out var missing);
+                Assert.IsNull(missing);
+                Assert.That(message ?? "", Does.Not.Contain("SkinnedMeshRenderer"));
+                using var baked = new Baked(_made);
+                var entities = baked.World.EntityManager;
+                var target = bindActor ? entities.GetBuffer<TlBoundActor>(baked.Single<TlBoundActor>())[0].Target : baked.Single<TlTimelineSet>();
+                var skinEntity = EntityNamed(entities, "Skin");
+                CollectionAssert.AreEquivalent(new[] { skinEntity, EntityNamed(entities, "Rigid") }, ChildRendererEntities(entities, target));
+                Assert.IsTrue(entities.HasComponent<URPMaterialPropertyBaseColor>(skinEntity));
+                Assert.IsFalse(entities.HasComponent<Pose>(skinEntity));
+                var original = new MaterialPropertyBlock();
+                original.SetFloat("_TintProbe", 0.75f);
+                original.SetColor("_BaseColor", Color.green);
+                skin.SetPropertyBlock(original);
+                AnimationMode.StartAnimationMode();
+                director.time = 0.3;
+                director.Evaluate();
+                AssertColorNear(Color.red, PropertyBlockColor(skin));
+                var builds = TlPacks.Motion.Editor.MotionTintPreview.CacheRebuildCount;
+                skin.enabled = false;
+                director.time = 0.4;
+                director.Evaluate();
+                AssertColorNear(Color.green, PropertyBlockColor(skin));
+                AssertColorNear(Color.red, PropertyBlockColor(rigid));
+                skin.enabled = true;
+                director.time = 0.5;
+                director.Evaluate();
+                AssertColorNear(Color.red, PropertyBlockColor(skin));
+                Assert.AreEqual(builds, TlPacks.Motion.Editor.MotionTintPreview.CacheRebuildCount);
+                Assert.AreEqual(new Vector3(2f, 1f, 0f), skin.transform.localPosition);
+                Assert.AreEqual(Vector3.zero, bone.localPosition);
+                TlPreview.Clear();
+                AssertColorNear(Color.green, PropertyBlockColor(skin));
+                skin.GetPropertyBlock(original);
+                Assert.AreEqual(0.75f, original.GetFloat("_TintProbe"));
+                Assert.IsFalse(rigid.HasPropertyBlock());
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+        }
+
         [Test]
         public void ATintClipAlsoReachesRenderersOnChildObjects()
         {

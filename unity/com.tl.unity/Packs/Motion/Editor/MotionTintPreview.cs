@@ -243,13 +243,13 @@ namespace TlPacks.Motion.Editor
             if (activeOwned.Count == 0)
                 return trackName + " (Tint) on " + actor.name + " has no active enabled Renderer in scope. Enable a MeshRenderer on " + actor.name + " or a child object.";
             foreach (var renderer in activeOwned)
-                if (!(renderer is MeshRenderer))
-                    return trackName + " (Tint) on " + actor.name + " includes " + renderer.GetType().Name + " on " + renderer.gameObject.name + ". ECS Motion/Tint only supports single-material URP MeshRenderer components.";
+                if (!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))
+                    return trackName + " (Tint) on " + actor.name + " includes " + renderer.GetType().Name + " on " + renderer.gameObject.name + ". ECS Motion/Tint requires a single-material URP MeshRenderer or SkinnedMeshRenderer with Entities Graphics support.";
             foreach (var renderer in activeOwned)
             {
-                var meshRenderer = (MeshRenderer)renderer;
-                if (meshRenderer.sharedMaterials != null && meshRenderer.sharedMaterials.Length > 1)
-                    return trackName + " (Tint) on " + actor.name + " includes multi-material MeshRenderer on " + meshRenderer.name + " (" + meshRenderer.sharedMaterials.Length + " materials). ECS Motion/Tint only supports single-material MeshRenderer components.";
+                var materials = renderer.sharedMaterials;
+                if (materials.Length > 1)
+                    return trackName + " (Tint) on " + actor.name + " includes multi-material " + renderer.GetType().Name + " on " + renderer.name + " (" + materials.Length + " materials). Use a single material for ECS Motion/Tint.";
             }
 #if !TL_URP
             return trackName + " (Tint) on " + actor.name + " requires Universal RP (com.unity.render-pipelines.universal) for ECS tinting. Preview uses MaterialPropertyBlock without modifying shared materials.";
@@ -261,12 +261,11 @@ namespace TlPacks.Motion.Editor
                 return trackName + " (Tint) on " + actor.name + " uses render pipeline '" + pipeline.GetType().Name + "', which does not apply URPMaterialPropertyBaseColor in ECS. Switch to Universal RP for ECS tinting.";
             foreach (var renderer in activeOwned)
             {
-                var meshRenderer = (MeshRenderer)renderer;
-                var material = meshRenderer.sharedMaterial;
+                var material = renderer.sharedMaterial;
                 if (material == null)
-                    return trackName + " (Tint) on " + actor.name + " has no material assigned on " + meshRenderer.name + ". Assign a URP material with a _BaseColor property.";
+                    return trackName + " (Tint) on " + actor.name + " has no material assigned on " + renderer.name + ". Assign a URP material with a _BaseColor property.";
                 if (!material.HasProperty(BaseColor))
-                    return trackName + " (Tint) on " + actor.name + " uses material '" + material.name + "' on " + meshRenderer.name + ", which has no _BaseColor property required by URPMaterialPropertyBaseColor.";
+                    return trackName + " (Tint) on " + actor.name + " uses material '" + material.name + "' on " + renderer.name + ", which has no _BaseColor property required by URPMaterialPropertyBaseColor.";
             }
             return null;
 #endif

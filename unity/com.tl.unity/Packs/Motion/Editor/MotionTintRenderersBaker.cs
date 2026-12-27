@@ -57,7 +57,7 @@ namespace TlPacks.Motion.Editor
                 GetComponentsInChildren(actor, renderers);
                 foreach (var renderer in renderers)
                 {
-                    if (renderer == null || renderer.gameObject == actor || !(renderer is MeshRenderer))
+                    if (renderer == null || renderer.gameObject == actor)
                         continue;
                     if (!TryOwnedDepth(renderer.gameObject, actor, director.gameObject, explicitBoundaries, out var depth))
                         continue;
