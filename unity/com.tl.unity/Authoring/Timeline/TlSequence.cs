@@ -328,14 +328,14 @@ namespace Tl.Unity
                     {
                         var marker = markers[markerCursor++];
                         if (marker.Target != null && marker.Target.isActiveAndEnabled)
-                            marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1);
+                            marker.Target.Sample(marker.Bytes, null, 0, Tick, 0, 1, Rate);
                         if (!owner.Active(token)) return;
                     }
                 }
             }
         }
 
-        static void Sample(Track track, int tick)
+        void Sample(Track track, int tick)
         {
             var clips = track.Clips;
             if (track.Second >= 0 && clips[track.Second].End <= tick)
@@ -365,7 +365,7 @@ namespace Tl.Unity
                 factor = BlendFactor(track, tick);
                 end = Math.Max(end, other.End);
             }
-            clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start);
+            clip.Target.Sample(clip.Bytes, next, factor, tick, tick - clip.Start, end - clip.Start, Rate);
         }
     }
 }

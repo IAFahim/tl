@@ -66,6 +66,8 @@ Use **Scale By Lift** in place of **Tl Lift** to scale the cube. Assign one rece
 
 `TlDirector.Play()`, `Pause()`, `Resume()`, `Seek(double seconds)` and `Stop()` use the attached Playable Director. `Play(TimelineAsset)` stops, switches assets and starts at time zero. `Tick` returns the last sampled tick or −1 after release. The graph mixer also responds to Unity Timeline scrubbing and direct evaluation. Set the Playable Director wrap mode to control the graph clock.
 
+Inside the existing `TlBinding<T>.Apply` callback, convert local ticks to seconds with `within / (double)TickRate`. The delivering sequence supplies this protected property immediately before every clip and marker callback. Read it in Apply even if a different director previously used the same receiver.
+
 ### Presentation clock
 
 Add `[TlPresentation]` alongside `[TlClip]` on a visual clip struct. Implement `Tl.Unity.ITlPresentationSampler` on the assigned `TlBinding<T>`. Select the clip in Timeline and choose **Presentation Clock** in its Inspector or set `((TlClip)clip.asset).Clock = PresentationClock.Interpolated`. Only capable clip types expose this option. The zero value **Logical** keeps the original tick path. Older assets and JSON without a clock use Logical. Re-export opted-in timelines with matching tools before making a player build.

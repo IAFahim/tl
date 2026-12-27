@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using Tl;
 using Tl.Generated;
 using Tl.Unity;
 using UnityEngine;
@@ -72,6 +73,59 @@ namespace DirectorExample
 
     public class TlDirectorPlayTests
     {
+#if UNITY_EDITOR
+        [Test]
+        public void LogicalApplyUsesTheDeliveringSequenceRateOnSharedAndReboundActors()
+        {
+            using var slow = new LiftScene();
+            using var fast = new LiftScene();
+            var shared = slow.Root.AddComponent<PoseReceiver>();
+            var other = fast.Root.AddComponent<PoseReceiver>();
+            Prepare(slow, 50);
+            Prepare(fast, 120);
+            Check(slow, shared, 50);
+            Check(fast, shared, 120);
+            Check(slow, shared, 50);
+            Bind(slow, other, 50);
+            Check(fast, shared, 120);
+            Bind(slow, shared, 50);
+            Check(fast, shared, 120);
+
+            void Prepare(LiftScene scene, int rate)
+            {
+                var track = scene.Timeline.CreateTrack<TlTrack>(null, "Pose");
+                track.Template = new PoseData();
+                var clip = track.CreateClip<TlClip>();
+                clip.start = 0;
+                clip.duration = 2;
+                ((TlClip)clip.asset).Data = new PoseData();
+                foreach (var row in scene.Timeline.GetOutputTracks().OfType<TlTrack>())
+                {
+                    using var serialized = new UnityEditor.SerializedObject(row);
+                    serialized.FindProperty("bakedRate").intValue = rate;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                scene.Host.Bind(scene.Lift, scene.Bell, shared);
+            }
+
+            static void Bind(LiftScene scene, PoseReceiver receiver, uint rate)
+            {
+                scene.Host.Bind(scene.Lift, scene.Bell, receiver);
+                Assert.AreEqual(rate, receiver.AppliedRate);
+                Assert.AreEqual(0.5, receiver.AppliedSeconds);
+            }
+
+            static void Check(LiftScene scene, PoseReceiver receiver, uint rate)
+            {
+                scene.Host.Seek(0);
+                scene.Host.Seek(0.5);
+                Assert.AreEqual(rate, receiver.AppliedRate);
+                Assert.AreEqual(0.5, receiver.AppliedSeconds);
+                Assert.AreEqual(0, receiver.Samples);
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator IndependentDirectorsDriveSharedTracksAcrossSeekRebindAndStop()
         {

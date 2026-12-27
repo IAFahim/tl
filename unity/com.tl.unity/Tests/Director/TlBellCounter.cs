@@ -24,12 +24,19 @@ namespace DirectorExample
     {
         public int Applies;
         public int Samples;
-        public PresentationSample First;
-        public PresentationSample Second;
+        [System.NonSerialized] public PresentationSample First;
+        [System.NonSerialized] public PresentationSample Second;
+        public uint AppliedRate { get; private set; }
+        public double AppliedSeconds { get; private set; }
         public int FirstId;
         public int SecondId;
 
-        protected override void Apply(in Pose value, int tick, int within, int length) => Applies++;
+        protected override void Apply(in Pose value, int tick, int within, int length)
+        {
+            Applies++;
+            AppliedRate = TickRate;
+            AppliedSeconds = within / (double)TickRate;
+        }
 
         public void SamplePresentation(in PresentationSample sample, System.ReadOnlySpan<byte> payload)
         {
@@ -51,6 +58,8 @@ namespace DirectorExample
         {
             Samples = Applies = FirstId = SecondId = 0;
             First = Second = default;
+            AppliedRate = 0;
+            AppliedSeconds = 0;
         }
     }
 

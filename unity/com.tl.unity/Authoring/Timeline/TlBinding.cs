@@ -12,16 +12,17 @@ namespace Tl.Unity
     public abstract class TlBinding : MonoBehaviour
     {
         public abstract Type ValueType { get; }
-        internal abstract void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length);
+        internal abstract void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length, uint rate);
         public abstract void ResetState();
     }
 
     public abstract class TlBinding<T> : TlBinding where T : unmanaged
     {
         readonly IBlend<T> blend = default(T) is IBlend<T> operation ? operation : null;
+        protected uint TickRate { get; private set; }
         public sealed override Type ValueType => typeof(T);
 
-        internal sealed override void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length)
+        internal sealed override void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length, uint rate)
         {
             var value = MemoryMarshal.Read<T>(first);
             if (second != null && blend != null)
@@ -30,6 +31,7 @@ namespace Tl.Unity
                 blend.Blend(in value, in next, factor, out var mixed);
                 value = mixed;
             }
+            TickRate = rate;
             Apply(in value, tick, within, length);
         }
 
