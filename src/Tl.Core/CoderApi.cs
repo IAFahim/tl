@@ -184,7 +184,8 @@ public struct PresentationTime
                 var at = Word(tlb, 28);
                 if (at < 64 || at > offset || pair >= Word(tlb, 24) || pair >= (offset - at) / 48)
                     return PresentationClock.Logical;
-                var stored = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(tlb.Slice(at + pair * 48));
+                at += pair * 48;
+                var stored = unchecked((uint)Word(tlb, at) | (ulong)(uint)Word(tlb, at + 4) << 32);
                 if (stored == pairKey) return (PresentationClock)(key & 3);
                 if (stored < pairKey) low = mid + 1;
                 else high = mid;
@@ -199,7 +200,7 @@ public struct PresentationTime
     }
 
     static int Word(ReadOnlySpan<byte> bytes, int at) =>
-        System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(bytes.Slice(at));
+        bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16 | bytes[at + 3] << 24;
 
     double position;
     bool initialized;
