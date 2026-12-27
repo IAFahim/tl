@@ -85,6 +85,34 @@ namespace ParityTests
             }
         }
 
+        [Test]
+        public void MixedPulsesKeepTheirBatchAndSubmissionOrder()
+        {
+            uint Trace(bool defer, bool swap)
+            {
+                using var rig = new Rig();
+                var row = rig.Rows[0];
+                rig.Entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.Start(0, 6));
+                for (var i = 1; i <= 7; i += 2)
+                {
+                    if (i == 5) rig.Entities.GetBuffer<TimelineRequest>(row).Add(TimelineRequest.SetSpeed(0, 6, 48));
+                    var tick = rig.Entities.GetComponentData<TimelineKindTick>(rig.Tick);
+                    var writer = tick.BeginPulses(1).Writer;
+                    writer.Begin(0);
+                    var pulses = ScorePulseKind.Pulses(writer);
+                    pulses.To(row, swap && i == 3 ? 4 : i);
+                    pulses.To(row, swap && i == 3 ? 3 : i + 1);
+                    writer.End();
+                    rig.Step(!defer || i == 7);
+                }
+                return rig.Entities.GetComponentData<Score>(row).Trace;
+            }
+            var expected = Trace(false, false);
+            Assert.AreEqual(2933897259u, expected);
+            Assert.AreEqual(expected, Trace(true, false));
+            Assert.AreNotEqual(expected, Trace(true, true));
+        }
+
         [TestCase(0, 13)]
         [TestCase(1, 19)]
         [TestCase(2, -23)]

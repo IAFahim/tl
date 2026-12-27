@@ -246,7 +246,7 @@ namespace Tl.Unity
                         var c = hit.Cell;
                         if (starts == null || (uint)c >= (uint)pv->Cells || hit.Timeline == 0) continue;
                         var provenance = hit.Provenance;
-                        provenance.Batch = 1;
+                        provenance.Batch = global::Tl.KindBatch.First;
                         if (Requests.HasBuffer(e) && Requests[e].Length != 0 && Deferred.HasBuffer(e))
                         {
                             provenance.Batch = (int)Generation;
@@ -1465,7 +1465,7 @@ namespace Tl.Unity
                 var values = (carried ? Index->CarriedPulseValues : Index->NativePulseValues) + hit.Kind;
                 var cell = carried ? ~hit.Cell : hit.Cell;
                 if (values->Start == null || (uint)cell >= (uint)values->Cells) continue;
-                hit.Provenance.Batch = 1;
+                hit.Provenance.Batch = global::Tl.KindBatch.First;
                 var first = values->Start[cell];
                 var count = values->Start[cell + 1] - first;
                 if (count == 0) continue;
