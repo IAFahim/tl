@@ -120,6 +120,46 @@ namespace Tl.Unity.Record.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator RecordingReturnsTheHostsExactClockBetweenTakes()
+        {
+            var scenePath = BuildTestScene();
+            var folder = NewTempDirectory();
+            SessionState.SetString(OutAKey, folder);
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            yield return new EnterPlayMode();
+
+            var previous = Time.captureDeltaTimeRational;
+            try
+            {
+                Time.captureDeltaTime = 1001f / 48000f;
+                var clock = Time.captureDeltaTimeRational;
+                Assert.AreNotEqual(0, clock.Count);
+                if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                    LogAssert.Expect(LogType.Warning, new Regex("TlFrameRecorder: no graphics device.*-nographics", RegexOptions.IgnoreCase));
+                yield return TlFrameRecorder.RecordInPlayMode(new TlFrameRecorder.Settings
+                {
+                    Frames = 2,
+                    Every = 1,
+                    Width = 80,
+                    Height = 45,
+                    OutputFolder = SessionState.GetString(OutAKey, string.Empty)
+                });
+
+                var result = TlFrameRecorder.LastResult;
+                Assert.IsTrue(result != null && result.Succeeded, result?.Error);
+                Assert.AreEqual(2, result.RowsWritten);
+                Assert.AreEqual(clock, Time.captureDeltaTimeRational, "recording must preserve the caller’s fractional capture interval");
+                yield return null;
+                Assert.AreEqual(clock, Time.captureDeltaTimeRational, "delayed recorder teardown must not reset an outer capture");
+            }
+            finally
+            {
+                Time.captureDeltaTimeRational = previous;
+            }
+            yield return new ExitPlayMode();
+        }
+
         static int AssertAuthoredSamples(List<(int Frame, int Tick, float3 Position)> rows)
         {
             Assert.LessOrEqual(rows[0].Tick, 20, "capture starts in time for the before-clip checkpoint");
