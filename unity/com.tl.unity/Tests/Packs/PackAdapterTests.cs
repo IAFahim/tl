@@ -583,6 +583,40 @@ namespace TlPacks.Tests
         }
 
         [Test]
+        public void UneditedMoveRowsBeforePausedAndEditedNeighborsRemainIndependent()
+        {
+            _timeline = FixedTimeline("MoveNeighbors", 2.0);
+            AddMove(_timeline, 0, 2, new Tl.Mathematics.float3(3f, 0f, 0f), new Tl.Mathematics.float3(3f, 0f, 0f));
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var paused = Entity.Null;
+            var moving = Entity.Null;
+            RunMotionWorld(_made, new float3(-8f, 0f, 0f), (_, entities, row, id, frame) =>
+            {
+                if (frame == 5)
+                {
+                    paused = entities.Instantiate(row);
+                    moving = entities.Instantiate(row);
+                    entities.GetBuffer<TimelineRequest>(paused).Add(TimelineRequest.Pause(0, id));
+                }
+                if (frame == 8)
+                {
+                    Assert.IsTrue(entities.IsComponentEnabled<MotionPositionActive>(paused));
+                    entities.SetComponentData(paused, LocalTransform.FromPosition(new float3(-17f, 0f, 0f)));
+                    entities.SetComponentData(moving, LocalTransform.FromPosition(new float3(-19f, 0f, 0f)));
+                }
+                if (frame == 9 || frame == 10)
+                {
+                    AssertNear(new float3(3f, 0f, 0f), entities.GetComponentData<LocalTransform>(row).Position);
+                    AssertNear(new float3(-17f, 0f, 0f), entities.GetComponentData<LocalTransform>(paused).Position);
+                    AssertNear(new float3(3f, 0f, 0f), entities.GetComponentData<LocalTransform>(moving).Position);
+                }
+            }, 11);
+        }
+
+        [Test]
         public void PausedMoveLeavesExternalMovementAndStepAloneUntilResumed()
         {
             _timeline = FixedTimeline("PausedMove", 2.0);
