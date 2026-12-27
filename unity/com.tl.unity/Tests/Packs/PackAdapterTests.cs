@@ -391,7 +391,7 @@ namespace TlPacks.Tests
                     if (frame == 90 && moveAfterStep) AssertNear(new float3(20f + 10f * (29f / 30f)), positions[90]);
                     if (frame == 91)
                     {
-                        if (moveAfterStep) AssertNear(new float3(30f), positions[91]);
+                        if (moveAfterStep) Assert.AreEqual(positions[90], positions[91], "the gap holds the last sampled Move position");
                         entities.SetComponentData(neighbor, LocalTransform.FromPosition(new float3(70f)));
                         Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
                         Assert.AreEqual(new float3(70f), entities.GetComponentData<LocalTransform>(neighbor).Position);
