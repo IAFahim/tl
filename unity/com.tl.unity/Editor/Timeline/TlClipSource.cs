@@ -26,10 +26,15 @@ namespace Tl.Unity.Editor
         {
             _type = type;
             _package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(type.Assembly)?.displayName;
-            var project = Array.Find(CompilationPipeline.GetProjects(ProjectTarget.Editor), item => item.name == type.Assembly.GetName().Name);
-            if (project == null)
+            var name = type.Assembly.GetName().Name;
+#if TL_SCRIPT_PROJECTS
+            var sources = Array.Find(CompilationPipeline.GetProjects(ProjectTarget.Editor), item => item.name == name)?.sourceFileRelativePaths;
+#else
+            var sources = Array.Find(CompilationPipeline.GetAssemblies(AssembliesType.Editor), item => item.name == name)?.sourceFiles;
+#endif
+            if (sources == null)
                 return;
-            var paths = project.sourceFileRelativePaths.Select(path => path.Replace('\\', '/'));
+            var paths = sources.Select(path => path.Replace('\\', '/'));
             foreach (var path in paths.OrderByDescending(path => Path.GetFileNameWithoutExtension(path) == type.Name))
             {
                 Line = LineOf(File.ReadAllText(FileUtil.GetPhysicalPath(path)), type);
