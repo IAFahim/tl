@@ -33,7 +33,7 @@ public static class TlInstaller
     {
         var wanted = (Environment.GetEnvironmentVariable("TL_DEMOS") ?? "all").ToLowerInvariant();
         var imported = 0;
-        foreach (var sample in Sample.FindByPackage("com.tl.unity", null))
+        foreach (var sample in new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)))
         {
             if (sample.displayName.Contains("IL2CPP"))
                 continue;
@@ -56,7 +56,7 @@ public static class TlInstaller
         if (stubs != null)
             stubs.GetMethod("Sync").Invoke(null, null);
         var assets = Path.GetFullPath(Application.dataPath);
-        var folders = Sample.FindByPackage("com.tl.unity", null).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
+        var folders = new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
         if (folders.Length == 0)
             throw new InvalidOperationException("no com.tl.unity sample is imported");
         var builders = AssetDatabase.FindAssets("t:MonoScript", folders).Select(g => AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(g)).GetClass()).Where(t => t != null && t.IsAbstract && t.IsSealed && t.Name != "DemoHubBuilder");

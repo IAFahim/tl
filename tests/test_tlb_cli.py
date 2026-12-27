@@ -13,7 +13,7 @@ CONFIG_PATH = ROOT / "tests" / "tlb_cli" / "config.json"
 CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
 CLI_DLL = ROOT / "tools" / "Tl.Bake" / "bin" / "Release" / "net10.0" / "Tl.Bake.dll"
 TEST_ASSEMBLY = ROOT / "tools" / "Tl.Bake.Tests" / "bin" / "Release" / "net10.0" / "Tl.Bake.Tests.dll"
-MOTION_PACK = ROOT / "packs" / "Motion" / "bin~" / "Release" / "net10.0" / "Tl.Pack.Motion.dll"
+MOTION_PACK = ROOT / "packs" / "Motion.DotNet" / "bin~" / "Release" / "net10.0" / "Tl.Pack.Motion.dll"
 DANCE = ROOT / "demos" / "crowd" / "dance.json"
 VIEWER_EXAMPLES = ROOT / "tools" / "Tl.Playground" / "Playground" / "wwwroot" / "viewer" / "examples"
 
@@ -214,7 +214,7 @@ class TestTlBakeCli(unittest.TestCase):
                     _run_bake_like_scenario(scenario, self.out_dir)
 
     def test_viewer_examples_are_what_tl_prints_for_the_dance(self):
-        _build_if_missing(next((ROOT / "packs" / "Motion").glob("*.csproj")), MOTION_PACK)
+        _build_if_missing(ROOT / "packs" / "Motion.DotNet" / "Tl.Pack.Motion.csproj", MOTION_PACK)
         edited = json.loads(DANCE.read_text(encoding="utf-8"))
         spin = next(clip for track in edited["tracks"] for clip in track["clips"] if clip["type"] == "SpinClip")
         spin["end"] = 75

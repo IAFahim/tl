@@ -33,7 +33,7 @@ public static class TlCheckSamples
 {
     public static void Import()
     {
-        foreach (var sample in Sample.FindByPackage("com.tl.unity", null))
+        foreach (var sample in new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)))
         {
             sample.Import(Sample.ImportOptions.OverridePreviousImports);
             Debug.Log("TL-CHECK imported " + sample.displayName);
@@ -44,7 +44,7 @@ public static class TlCheckSamples
     public static void Build()
     {
         var assets = Path.GetFullPath(Application.dataPath);
-        var folders = Sample.FindByPackage("com.tl.unity", null).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
+        var folders = new[] { "com.tl.unity", "com.tl.pack.motion" }.SelectMany(p => Sample.FindByPackage(p, null)).Where(s => s.isImported).Select(s => Path.GetFullPath(s.importPath)).Where(p => p.StartsWith(assets, StringComparison.OrdinalIgnoreCase)).Select(p => "Assets" + p.Substring(assets.Length).Replace('\\', '/')).ToArray();
         var builders = AssetDatabase.FindAssets("t:MonoScript", folders).Select(g => AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(g)).GetClass()).Where(t => t != null && t.IsAbstract && t.IsSealed && t.Name != "DemoHubBuilder");
         foreach (var builder in builders.Distinct().OrderBy(t => t.Name, StringComparer.Ordinal))
             foreach (var name in new[] { "Build", "BuildControl" })

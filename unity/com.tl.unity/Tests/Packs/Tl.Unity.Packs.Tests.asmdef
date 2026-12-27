@@ -7,11 +7,7 @@
     "Tl.Unity.Editor",
     "Tl.Unity.Tracks",
     "Tl.Unity.Tracks.Editor",
-    "Tl.Pack.Motion",
     "Tl.Pack.Stats",
-    "Tl.Unity.Pack.Motion",
-    "Tl.Unity.Pack.Motion.Editor",
-    "Tl.Unity.Pack.Motion.GameObject",
     "Tl.Unity.Pack.Stats",
     "Tl.Pack.Inventory",
     "Tl.Unity.Pack.Inventory",
@@ -39,7 +35,6 @@
   "autoReferenced": false,
   "defineConstraints": [
     "UNITY_INCLUDE_TESTS",
-    "TL_PACK_MOTION",
     "TL_PACK_STATS",
     "TL_PACK_INVENTORY",
     "TL_PACK_FORCE",
@@ -47,11 +42,6 @@
     "TL_GRAPHICS"
   ],
   "versionDefines": [
-    {
-      "name": "com.tl.pack.motion",
-      "expression": "0.0.0",
-      "define": "TL_PACK_MOTION"
-    },
     {
       "name": "com.tl.pack.stats",
       "expression": "0.0.0",

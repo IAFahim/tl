@@ -39,7 +39,19 @@ def dotnet_folder(pack):
 
 
 def assemblies(pack):
-    return {path: json.loads(path.read_text(encoding="utf-8")) for path in sorted(pack.rglob("*.asmdef"))}
+    return {path: json.loads(path.read_text(encoding="utf-8")) for path in sorted(pack.rglob("*.asmdef")) if not is_adapter(pack, path)}
+
+
+def is_adapter(pack, path):
+    return path.relative_to(pack).parts[0].startswith(("Tl.Unity.", "Samples~"))
+
+
+def code_folder(pack):
+    return pack / f"Tl.Pack.{pack.name}" if pack.name == "Motion" else pack
+
+
+def test_folder(pack):
+    return f"Tl.Pack.{pack.name}.Tests" if pack.name == "Motion" else "Tests"
 
 
 ASSEMBLIES = {path: data for pack in pack_folders() for path, data in assemblies(pack).items()}
@@ -51,7 +63,7 @@ def label(path):
 
 
 def is_test(path):
-    return "Tests" in path.relative_to(PACKS).parts
+    return any(part == "Tests" or part.endswith(".Tests") for part in path.relative_to(PACKS).parts[:-1])
 
 
 def needs_host(data):
@@ -91,8 +103,8 @@ class PackAssemblyTests(unittest.TestCase):
             names = {label(path): data["name"] for path, data in assemblies(pack).items()}
             name = f"Tl.Pack.{pack.name}"
             expected = {
-                f"packs/{pack.name}/{name}.asmdef": name,
-                f"packs/{pack.name}/Tests/{name}.Tests.asmdef": f"{name}.Tests",
+                f"{label(code_folder(pack))}/{name}.asmdef": name,
+                f"packs/{pack.name}/{test_folder(pack)}/{name}.Tests.asmdef": f"{name}.Tests",
             }
             if pack.name == "Force":
                 expected["packs/Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"] = "Tl.Pack.Force.Preview"
@@ -195,9 +207,9 @@ class PackAssemblyTests(unittest.TestCase):
             self.assertEqual([f"Tl.Pack.{pack.name}.csproj"], [project.name for project in projects])
             project = projects[0].read_text(encoding="utf-8")
             self.assertNotIn("Unity", project, label(projects[0]))
-            sources = '<Compile Remove="Tests/**" />' if folder == pack else f'<Compile Include="..\\{pack.name}\\*.cs" />'
+            sources = '<Compile Remove="Tests/**" />' if folder == pack else f'<Compile Include="..\\{pack.name}\\Tl.Pack.{pack.name}\\*.cs" />'
             self.assertIn(sources, project, label(projects[0]))
-            for source in sorted(pack.glob("*.cs")):
+            for source in sorted(code_folder(pack).glob("*.cs")):
                 self.assertNotIn("Unity", source.read_text(encoding="utf-8"), label(source))
 
     def test_a_pack_from_its_own_repository_carries_no_project_file(self):

@@ -9,7 +9,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\Motion\*.cs" />
+    <Compile Include="..\Motion\Tl.Pack.Motion\*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Tl.Core\Tl.Core.csproj" SetTargetFramework="TargetFramework=$(TlCoreTfm)" />

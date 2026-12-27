@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.PackageManager.UI;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -37,7 +38,9 @@ public static class DemoHubBuilder
         var folder = root + "/Scenes";
         var path = folder + "/" + SceneName;
         var samples = Path.GetDirectoryName(root).Replace(Path.DirectorySeparatorChar, '/');
-        var found = AssetDatabase.FindAssets("t:SceneAsset", new[] { samples }).Select(AssetDatabase.GUIDToAssetPath).Where(p => p != path).ToList();
+        var project = Path.GetDirectoryName(Application.dataPath);
+        var folders = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Where(p => p.name.StartsWith("com.tl.pack.", StringComparison.Ordinal)).SelectMany(p => Sample.FindByPackage(p.name, null)).Where(s => s.isImported).Select(s => Path.GetRelativePath(project, s.importPath).Replace(Path.DirectorySeparatorChar, '/')).Prepend(samples).ToArray();
+        var found = AssetDatabase.FindAssets("t:SceneAsset", folders).Select(AssetDatabase.GUIDToAssetPath).Where(p => p != path).ToList();
         var subScenes = new HashSet<string>(found.SelectMany(p => AssetDatabase.GetDependencies(p, false).Where(d => d != p)));
         var demos = found.Where(p => !subScenes.Contains(p)).OrderBy(p => Order(Path.GetFileNameWithoutExtension(p))).ThenBy(p => p, StringComparer.Ordinal).ToList();
         if (!AssetDatabase.IsValidFolder(folder))

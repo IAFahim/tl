@@ -34,7 +34,7 @@ class UnityResultsTests(unittest.TestCase):
     def test_all_pack_run_needs_every_pack_suite(self):
         catalog = tree.SubElement(self.report, "test-case", fullname="Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind", result="Skipped")
         cases = (Path(__file__).resolve().parents[1] / "eng/unity/pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(41, len({name for name in cases if name.startswith("TlPacks.Tests.PackAdapterTests.")}))
+        self.assertEqual(42, len({name for name in cases if name.startswith(("TlPacks.Tests.PackAdapterTests.", "TlPacks.Motion.Tests.MotionAdapterTests."))}))
         for name in cases:
             tree.SubElement(self.report, "test-case", fullname=name, result="Passed")
         with self.assertRaisesRegex(ValueError, "EveryInstalledPackKind"):
