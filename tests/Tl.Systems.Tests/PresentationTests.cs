@@ -69,6 +69,40 @@ public sealed class PresentationTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SharedGameplayRunsOncePerTickAfterJsonRoundTrip(bool visualFirst)
+    {
+        var timeline = new TypedTimeline { Name = "strike", Duration = 10 };
+        var track = new TypedTrack { Type = typeof(TallyTrack) };
+        timeline.Tracks.Add(track);
+        track.Clips.Add(new TypedClip { Type = typeof(TallyClip), End = 10, Data = BitConverter.GetBytes(2) });
+        track.Clips.Add(new TypedClip { Type = typeof(Pose), End = 10, Clock = PresentationClock.UnityUnscaled });
+        if (visualFirst) track.Clips.Reverse();
+        var manifest = LibraryBake.Manifest(["strike"], [], 50);
+        var baked = LibraryBake.BakeTyped(timeline, manifest);
+        var bytes = TimelineBaker.BakeJson(TimelineJson.Export(TimelineJson.Read(baked)), manifest: manifest);
+        Assert.Equal(baked, bytes);
+        var kinds = LibraryBake.Kinds([typeof(TallyTrack).Assembly]);
+        var part = new LibraryPart { Name = "strike", Tlb = bytes, Kinds = LibraryBake.KindPayload("strike", bytes, kinds) };
+        using var world = new TimelineWorld(LibraryAssembler.Assemble([part], 50, LibrarySettings.Default));
+        using var players = new PlaybackTable(1, 2);
+        using var store = new KindStore(world, players);
+        using var tolls = new Events<Toll>(64);
+        var tallies = new Tally[1];
+        players.Start(0, 1);
+        var ticks = new List<int>();
+        for (var tick = 0; tick < 10; tick++)
+        {
+            world.Tick(players);
+            new TallySystem { Tallies = tallies, Tolls = tolls.Writer }.Run(world, players, true);
+            foreach (var toll in tolls.Drain()) ticks.Add(toll.Value.Amount);
+        }
+        Assert.Equal(Enumerable.Range(0, 10).Select(i => 2 * (5 + i)), ticks);
+        Assert.Equal(630, tallies[0].Sum);
+    }
+
     [Fact]
     public void Mixed()
     {
