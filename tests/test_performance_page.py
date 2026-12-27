@@ -34,6 +34,7 @@ CHECK = "CHECK automatic duel same as .NET at 8 steps up to 1200"
 DONE = "DONE failures=0"
 FIGHT = {"route": "automatic", "shape": "duel", "fighters": 2}
 RESULT = dict(FIGHT, workers=0, runs=5, steps=1200, managedBytes=0, medianMs=1, p99Ms=2)
+TRACK = dict(RESULT, change="same", warmSteps=300, ms=1, msBefore=2, packed=1, packedBefore=1, libraryBytes=32, libraryBytesBefore=16)
 MEMORY = dict(FIGHT, steps=300, tlBytesPerFighter=82, gameBytesPerFighter=16, managedBytes=-1, processBytesBefore=-1, processBytes=512)
 REWIND = dict(FIGHT, workers=0, keptSteps=200, exact=1, stepMs=1, stepKeptMs=2, bytes=5000, bytesPerStep=24, back40Ms=3, replay40Ms=4)
 
@@ -83,15 +84,37 @@ class FightReportTests(unittest.TestCase):
             self.read(good, engine="f" * 40)
 
     def test_track_changes_need_their_own_check_on_every_build(self):
-        same = dict(RESULT, change="same", warmSteps=300, ms=1, msBefore=2, packed=1, packedBefore=1, libraryBytes=32, libraryBytesBefore=16)
-        first = record("TRACK", **same)
-        second = record("TRACK", **dict(same, change="twice-glow"))
+        first = record("TRACK", **TRACK)
+        second = record("TRACK", **dict(TRACK, change="twice-glow"))
         check = CHECK.replace("automatic ", "automatic twice-glow ")
         full = log(check, first, second)
         self.assertEqual(2, len(PLAYER.tracks([full])["rows"]))
         for other in (log(first, second), full, full.replace("aabbccdd", "12348765"), log(check, first)):
             with self.subTest(other=other), self.assertRaises(SystemExit):
                 PLAYER.tracks([full, other])
+
+    def test_check_and_tracks_can_each_check_the_control_once(self):
+        first = record("TRACK", **TRACK)
+        second = record("TRACK", **dict(TRACK, change="twice-glow"))
+        check = CHECK.replace("automatic ", "automatic twice-glow ")
+        timing = record("RESULT", **RESULT)
+        combined = log(timing, CHECK, check, first, second)
+        tracks = PLAYER.tracks([combined])
+        self.assertEqual(PLAYER.tracks([log(check, first, second)])["rows"], tracks["rows"])
+        self.assertEqual(tracks["rows"], PLAYER.tracks([log(check, first, second, CHECK)])["rows"])
+        self.assertEqual(2, tracks["checks"])
+        self.assertEqual([CHECK[6:], CHECK[6:], check[6:]], tracks["parity"])
+        self.assertEqual(PLAYER.player(log(timing))["rows"], PLAYER.player(combined)["rows"])
+        self.assertEqual(1, len(PLAYER.tracks([log(CHECK, first)])["rows"]))
+        for bad in (
+            log(CHECK, CHECK, first), log(CHECK, check, check, first, second),
+            log(CHECK, check, first), log(CHECK, check, second), log(CHECK, first, second),
+            log(CHECK, first, first), log(CHECK, check, first, second, record("TRACK", **dict(TRACK, workers=1))),
+            log(CHECK, check, first, second, CHECK.replace("automatic", "fused")),
+            log(CHECK, check, first, second, check.replace("same as", "DIFFERS from")),
+        ):
+            with self.subTest(log=bad), self.assertRaises(SystemExit):
+                PLAYER.tracks([bad])
 
     def test_storage_without_timing_keeps_only_the_measured_distances(self):
         for name in ("phone", "pc"):

@@ -3,6 +3,7 @@ import json
 import math
 import re
 import statistics
+from collections import Counter
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent / "results"
@@ -33,17 +34,35 @@ def run(log):
     return records
 
 
+def combined_checks(tracks, checks):
+    groups = {}
+    for row in tracks:
+        groups.setdefault((row["route"], row["shape"], row["workers"]), set()).add(row["change"])
+    changes = {change for group in groups.values() for change in group}
+    if "same" not in changes or any(group != changes for group in groups.values()):
+        raise SystemExit("Expected the control and every change for each track comparison.")
+    expected = Counter()
+    for route, shape, _ in groups:
+        expected[route, None, shape] = 2
+        for change in changes - {"same"}:
+            expected[route, change, shape] = 1
+    if checks != expected:
+        raise SystemExit("Repeated checks do not match one check pass and one tracks pass.")
+
+
 def checked(records):
     host = records["HOST"][0]
     build = host["build"]
     if not isinstance(build, str):
         raise SystemExit("Expected a build name.")
-    checks = set()
+    checks = Counter()
     for text in records.get("CHECK", []):
         match = re.fullmatch(r"(\S+) (?:(\S+) )?(\S+) same as \.NET at 8 steps up to 1200", text)
-        if not match or match.groups() in checks:
-            raise SystemExit(f"Failed, incomplete or repeated check: {text}")
-        checks.add(match.groups())
+        if not match:
+            raise SystemExit(f"Failed or incomplete check: {text}")
+        checks[match.groups()] += 1
+    if any(count > 1 for count in checks.values()):
+        combined_checks(records.get("TRACK", []), checks)
     seen = set()
     shapes = {"duel": 2, "pack": 24, "arena": 120, "horde": 500, "raid": 2000, "battle": 10000}
     for name in ("RESULT", "FRAMES", "MEMORY", "REWIND", "TRACK"):
