@@ -12,7 +12,7 @@ These rules apply to every human and automated contributor. More specific `AGENT
 - Unity ECS: `ISystem`, `IJobEntity`/`IJobChunk`, Burst, unmanaged data only; never `SystemBase`, managed components or GameObject lookups. A needed workaround means a lib is missing something: stop and `gh issue create` in that repo.
 - Designers wire references in the Inspector; no `AssetDatabase.Load*`, `Resources.Load` or Find-by-name in runtime or authoring flow.
 - No code comments.
-- `packs/Motion` is the submodule [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion). Clone with `--recurse-submodules` or run `git submodule update --init`. Change the pack in its own repository, then move the pin here.
+- `packs/Motion` is the submodule [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion). Clone with `--recurse-submodules` or run `git submodule update --init`. Change the pack in its own repository, then move the pin here. Its .NET project is `packs/Motion.DotNet`, outside the submodule, because Unity's build reads project files inside a package.
 
 ## Work coordination
 

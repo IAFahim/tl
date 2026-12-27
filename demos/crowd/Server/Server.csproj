@@ -9,6 +9,6 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\packs\Motion\Tl.Pack.Motion.csproj" />
+    <ProjectReference Include="..\..\..\packs\Motion.DotNet\Tl.Pack.Motion.csproj" />
   </ItemGroup>
 </Project>

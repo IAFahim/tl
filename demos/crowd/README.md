@@ -8,9 +8,9 @@ forward again. `make_crowd.py` writes `dance.json`, `tl.project.json` and the sc
 ## Run it
 
 ```sh
-dotnet build packs/Motion -c Release
+dotnet build packs/Motion.DotNet -c Release
 dotnet run --project tools/Tl.Bake -- run demos/crowd/crowd.scene.json --steps 600 --checkpoints 150 \
-  --assembly packs/Motion/bin~/Release/net10.0/Tl.Pack.Motion.dll
+  --assembly packs/Motion.DotNet/bin~/Release/net10.0/Tl.Pack.Motion.dll
 ```
 
 | Step | Running hash |

@@ -34,6 +34,10 @@ def pack_folders():
     return sorted(path.parent for path in PACKS.glob("*/package.json"))
 
 
+def dotnet_folder(pack):
+    return PACKS / "Motion.DotNet" if pack.name == "Motion" else pack
+
+
 def assemblies(pack):
     return {path: json.loads(path.read_text(encoding="utf-8")) for path in sorted(pack.rglob("*.asmdef"))}
 
@@ -186,13 +190,19 @@ class PackAssemblyTests(unittest.TestCase):
 
     def test_the_dotnet_side_does_not_know_unity(self):
         for pack in pack_folders():
-            projects = sorted(pack.glob("*.csproj"))
+            folder = dotnet_folder(pack)
+            projects = sorted(folder.glob("*.csproj"))
             self.assertEqual([f"Tl.Pack.{pack.name}.csproj"], [project.name for project in projects])
             project = projects[0].read_text(encoding="utf-8")
             self.assertNotIn("Unity", project, label(projects[0]))
-            self.assertIn('<Compile Remove="Tests/**" />', project, label(projects[0]))
+            sources = '<Compile Remove="Tests/**" />' if folder == pack else f'<Compile Include="..\\{pack.name}\\*.cs" />'
+            self.assertIn(sources, project, label(projects[0]))
             for source in sorted(pack.glob("*.cs")):
                 self.assertNotIn("Unity", source.read_text(encoding="utf-8"), label(source))
+
+    def test_a_pack_from_its_own_repository_carries_no_project_file(self):
+        projects = (PACKS / "Motion").rglob("*.csproj")
+        self.assertEqual([], [label(project) for project in projects if not project.name.endswith(".gen.csproj")])
 
 
 if __name__ == "__main__":

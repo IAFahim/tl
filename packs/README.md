@@ -30,7 +30,7 @@ The other packs have the same address with their own folder name, except Motion,
 
 ## In .NET
 
-The packs are not on NuGet. Clone this repository with `--recurse-submodules` (`packs/Motion` is [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion)) and reference the project; it brings `Tl.Core` with it:
+The packs are not on NuGet. Clone this repository with `--recurse-submodules` (`packs/Motion` is [IAFahim/tl.motion](https://github.com/IAFahim/tl.motion)) and reference the project; it brings `Tl.Core` with it. Motion's project is `packs/Motion.DotNet/Tl.Pack.Motion.csproj`:
 
 ```xml
 <ProjectReference Include="../tl/packs/Stats/Tl.Pack.Stats.csproj" />
