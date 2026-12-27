@@ -122,7 +122,7 @@ namespace Tl.Unity
             public bool Valid => TypeIndex != TypeIndex.Null;
         }
 
-        private byte _queriesCreated;
+        private World _queryWorld;
         private byte _schemaBuilt;
         private uint _builtGeneration;
         private EntityQuery _playbacks;
@@ -738,15 +738,18 @@ namespace Tl.Unity
 
         public void Dispose()
         {
-            if (_queriesCreated == 0)
+            if (_queryWorld == null)
                 return;
 
-            _playbacks.Dispose();
-            _library.Dispose();
-            _step.Dispose();
-            _dense.Dispose();
-            _clock.Dispose();
-            _closed.Dispose();
+            if (_queryWorld.IsCreated)
+            {
+                _playbacks.Dispose();
+                _library.Dispose();
+                _step.Dispose();
+                _dense.Dispose();
+                _clock.Dispose();
+                _closed.Dispose();
+            }
 
             if (_entries.IsCreated) _entries.Dispose();
             if (_actives.IsCreated) _actives.Dispose();
@@ -759,9 +762,9 @@ namespace Tl.Unity
 
         private void EnsureSchema(EntityManager manager, KindRegistry registry = null)
         {
-            if (_queriesCreated == 0)
+            if (_queryWorld == null)
             {
-                _queriesCreated = 1;
+                _queryWorld = manager.World;
                 const EntityQueryOptions every = EntityQueryOptions.IncludeDisabledEntities | EntityQueryOptions.IncludePrefab;
                 _playbacks = new EntityQueryBuilder(Allocator.Temp).WithAll<Playback>().WithOptions(every).Build(manager);
                 _library = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineLibrary>().Build(manager);

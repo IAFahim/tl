@@ -45,6 +45,18 @@ namespace Tl.Unity.Tests
             _snapshot = TimelineSnapshot.Create(Allocator.Persistent, 1024);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SnapshotterReleasesStorageOnceInEitherDisposalOrder(bool worldFirst)
+        {
+            Assert.IsTrue(_snapshotter.Capture(_entities, ref _snapshot));
+            if (worldFirst) _world.Dispose();
+            _snapshotter.Dispose();
+            _snapshotter.Dispose();
+            Assert.IsTrue(_snapshot.IsCreated);
+            if (!worldFirst) Assert.IsTrue(_snapshotter.Restore(_entities, in _snapshot));
+        }
+
         [TearDown]
         public void TearDown()
         {

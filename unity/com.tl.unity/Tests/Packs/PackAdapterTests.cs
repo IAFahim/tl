@@ -273,7 +273,7 @@ namespace TlPacks.Tests
             data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         }
 
-        static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames)
+        static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames, Action cleanup = null)
         {
             using var baked = new Baked(root);
             using var world = new World("TlMotionPresentationTest");
@@ -290,21 +290,28 @@ namespace TlPacks.Tests
             var init = world.GetExistingSystemManaged<InitializationSystemGroup>();
             var group = world.GetExistingSystemManaged<global::Tl.TlSimulationGroup>();
             ushort id = 0;
-            for (var frame = 0; frame < frames; frame++)
+            try
             {
-                world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60));
-                if (frame > 0)
-                    onFrame(world, entities, row, id, frame);
-                init.Update();
-                if (frame == 0)
+                for (var frame = 0; frame < frames; frame++)
                 {
-                    var set = entities.GetBuffer<TlTimelineSet>(row, true);
-                    id = set[0].Id;
-                    Assert.AreNotEqual((ushort)0, id);
-                    onFrame(world, entities, row, id, frame);
+                    world.SetTime(new Unity.Core.TimeData(frame / 60.0, 1f / 60));
+                    if (frame > 0)
+                        onFrame(world, entities, row, id, frame);
+                    init.Update();
+                    if (frame == 0)
+                    {
+                        var set = entities.GetBuffer<TlTimelineSet>(row, true);
+                        id = set[0].Id;
+                        Assert.AreNotEqual((ushort)0, id);
+                        onFrame(world, entities, row, id, frame);
+                    }
+                    group.Update();
+                    entities.CompleteAllTrackedJobs();
                 }
-                group.Update();
-                entities.CompleteAllTrackedJobs();
+            }
+            finally
+            {
+                cleanup?.Invoke();
             }
         }
 
@@ -391,11 +398,10 @@ namespace TlPacks.Tests
                     }
                     if (frame >= 90)
                         Assert.AreEqual(positions[frame - 60], entities.GetComponentData<LocalTransform>(row).Position, "restored frame " + (frame - 60));
-                }, 151);
+                }, 151, () => snapshotter.Dispose());
             }
             finally
             {
-                snapshotter.Dispose();
                 snapshot.Dispose();
             }
         }
