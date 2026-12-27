@@ -28,13 +28,21 @@ namespace DirectorExample
                 scene.Timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
                 scene.Timeline.fixedDuration = 2;
                 var delivered = scene.Bell.Delivered;
+                var expected = delivered;
+                var previous = 0;
                 foreach (var seconds in new[] { 0d, 0.5, 0.75, 0.75, 1, 1.5, 0.5, 1.5 })
                 {
                     scene.Host.Seek(seconds);
                     Assert.AreEqual(Math.Round(seconds * rate), scene.Host.Tick);
                     Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
+                    var rings = seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10;
+                    expected += rings < previous ? rings : rings - previous;
+                    previous = rings;
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Seek at " + seconds);
                     scene.Host.Pause();
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Host.Pause at " + seconds);
                     scene.Player.Evaluate();
+                    Assert.AreEqual(expected, scene.Bell.Delivered, "Native Evaluate at " + seconds);
                     Assert.AreEqual(seconds < 0.75 ? 0 : seconds < 1 ? 3 : 10, scene.Bell.Rings);
                 }
                 Assert.AreEqual(delivered + 20, scene.Bell.Delivered);

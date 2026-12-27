@@ -57,7 +57,11 @@ namespace Tl.Unity
             Play();
         }
 
-        public void Pause() => Director.Pause();
+        public void Pause()
+        {
+            if (Director.state == PlayState.Playing)
+                Director.Pause();
+        }
         public void Resume() => Director.Resume();
 
         public void Seek(double seconds)
@@ -155,9 +159,8 @@ namespace Tl.Unity
                 }
             }
             var time = source.GetTime();
-            var wrapped = info.timeLooped || time < lastTime && info.deltaTime > 0 && info.effectiveSpeed > 0
-                && Director.extrapolationMode == DirectorWrapMode.Loop
-                && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration();
+            var wrapped = info.deltaTime > 0 && info.effectiveSpeed > 0 && Director.extrapolationMode == DirectorWrapMode.Loop
+                && (info.timeLooped || time < lastTime && lastTime + info.deltaTime * info.effectiveSpeed >= source.GetDuration());
             lastTime = time;
             sequence.Evaluate(time, wrapped, this, generation);
         }
