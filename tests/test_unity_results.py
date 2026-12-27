@@ -33,12 +33,21 @@ class UnityResultsTests(unittest.TestCase):
 
     def test_all_pack_run_needs_every_pack_suite(self):
         catalog = tree.SubElement(self.report, "test-case", fullname="Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind", result="Skipped")
-        for assembly in (Path(__file__).resolve().parents[1] / "packs").glob("*/Tests/*.asmdef"):
-            tree.SubElement(self.report, "test-case", fullname=f"{assembly.stem}.Library.Run", result="Passed")
+        cases = (Path(__file__).resolve().parents[1] / "eng/unity/pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(38, len({name for name in cases if name.startswith("TlPacks.Tests.PackAdapterTests.")}))
+        for name in cases:
+            tree.SubElement(self.report, "test-case", fullname=name, result="Passed")
         with self.assertRaisesRegex(ValueError, "EveryInstalledPackKind"):
             check(self.report, "EditMode", "1")
         catalog.set("result", "Passed")
         check(self.report, "EditMode", "1")
-        self.report[-1].set("result", "Skipped")
+        anchor = next(case for case in self.report if case.get("fullname").endswith("ReusedActorStartsStepOnTheResetTick(50.0f)"))
+        anchor.set("result", "Skipped")
+        with self.assertRaisesRegex(ValueError, "ReusedActor"):
+            check(self.report, "EditMode", "1")
+        anchor.set("result", "Passed")
+        for case in self.report:
+            if case.get("fullname").startswith("Tl.Pack.Stats."):
+                case.set("result", "Skipped")
         with self.assertRaisesRegex(ValueError, "No passing tests for Tl.Pack"):
             check(self.report, "EditMode", "1")

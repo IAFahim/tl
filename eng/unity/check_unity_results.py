@@ -14,7 +14,8 @@ def check(report, mode, packs):
         for assembly in (Path(__file__).resolve().parents[2] / "packs").glob("*/Tests/*.asmdef"):
             if not any(name.startswith(assembly.stem + ".") for name in passed):
                 raise ValueError(f"No passing tests for {assembly.stem}")
-        required = ("Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind",)
+        required = Path(__file__).with_name("pack-edit-cases.txt").read_text(encoding="utf-8").splitlines()
+        required.append("Tl.Pack.Motion.Tests.MotionSceneTests.TheTimelineCatalogIncludesEveryInstalledPackKind")
     else:
         required = (
             "Tl.Unity.Tracks.Tests.TlTimelineSnapshotTests.KindBearingAndDensePlaybackSnapshotAndRestoreMatchFirstRunBitForBitWithZeroWarmAllocations",
