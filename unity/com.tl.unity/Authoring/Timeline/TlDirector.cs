@@ -200,5 +200,15 @@ namespace Tl.Unity
         }
 
         internal bool Active(int token) => generation == token;
+
+        internal TlBinding ReceiverOf(TlTrack track)
+        {
+            var clip = track.Template?.ClipType;
+            var actor = TlTrack.TargetOf(Director, track);
+            if (clip == null || actor == null)
+                return null;
+            var receivers = Director.GetGenericBinding(track) != null ? actor.GetComponents<TlBinding>() : bindings;
+            return Array.Find(receivers, receiver => receiver != null && receiver.ValueType == clip);
+        }
     }
 }

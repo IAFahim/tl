@@ -19,6 +19,21 @@ namespace DirectorExample
     public class TlDirectorTests
     {
         [Test]
+        public void ATrackNamesTheComponentThatReceivesItsClips()
+        {
+            using var scene = new LiftScene();
+            var track = scene.Timeline.GetOutputTracks().OfType<TlTrack>().First(item => item.Template?.ClipType == typeof(Lift));
+            scene.Host.Bind(scene.Lift, scene.Bell);
+            Assert.AreSame(scene.Lift, scene.Host.ReceiverOf(track));
+            var actor = new GameObject("Actor");
+            actor.transform.SetParent(scene.Root.transform);
+            scene.Player.SetGenericBinding(track, actor);
+            Assert.IsNull(scene.Host.ReceiverOf(track));
+            var receiver = actor.AddComponent<TlLift>();
+            Assert.AreSame(receiver, scene.Host.ReceiverOf(track));
+        }
+
+        [Test]
         public void BoundVisibilityRewindsWithFractionalPresentationAndRestoresOnStop()
         {
             using var scene = new LiftScene();

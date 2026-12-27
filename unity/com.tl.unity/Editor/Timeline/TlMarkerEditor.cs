@@ -7,6 +7,8 @@ namespace Tl.Unity.Editor
     {
         public const string MissingType = "This marker's code was not found (a compile error, or the marker type was renamed or removed). Its values are kept; fix the code to edit them.";
 
+        TlClipSource _source;
+
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -20,6 +22,10 @@ namespace Tl.Unity.Editor
                 serializedObject.ApplyModifiedProperties();
                 return;
             }
+            var authored = (TlClipData)data.managedReferenceValue;
+            _source = TlClipSource.Of(_source, authored.ClipType);
+            _source?.Draw(authored.MenuName);
+            EditorGUILayout.Space();
             var end = data.GetEndProperty();
             var field = data.Copy();
             var enter = true;

@@ -25,6 +25,10 @@ To build your own timeline manually, follow these steps.
 3. Add **GameObject > Lift** from the Timeline track menu. Place a clip at 0.5 seconds with duration 0.5 and Height 10. Add a second at 0.75 seconds with duration 0.5 and Height 100.
 4. Scrub to tick 52 (52/60 seconds). The cube sits 55 units above its starting position. Scrub back before tick 30 to restore its position. Play from the Timeline window or press Play with **Play On Awake** enabled.
 
+### Find the code of a clip
+
+Select a clip in the Timeline window. The Inspector names the clip, the package it comes from and its **Script**. **Edit** opens that file at the line of the clip type. On a director with **Tl Director**, **Receiver** shows the component that applies the clip, with its own **Edit** button. Markers show the same rows without a receiver.
+
 ### Bind your own data
 
 Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Authoring/Timeline/TlLift.cs) includes the clip and a complete binding.
