@@ -21,6 +21,11 @@
   "noEngineReferences": false,
   "versionDefines": [
     {
+      "name": "Unity",
+      "expression": "7000.0.0a23",
+      "define": "TL_SCRIPT_PROJECTS"
+    },
+    {
       "name": "com.unity.entities",
       "expression": "",
       "define": "TL_ENTITIES"
