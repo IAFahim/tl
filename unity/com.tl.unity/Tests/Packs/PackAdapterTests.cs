@@ -370,7 +370,7 @@ namespace TlPacks.Tests
             var director = _made.AddComponent<PlayableDirector>();
             director.playableAsset = _timeline;
             director.playOnAwake = true;
-            var positions = new float3[91];
+            var positions = new float3[92];
             var snapshot = TimelineSnapshot.Create();
             var snapshotter = default(TimelineSnapshotter);
             var saved = default(LocalTransform);
@@ -386,19 +386,20 @@ namespace TlPacks.Tests
                         Assert.Greater(saved.Position.x, 10f);
                         Assert.IsTrue(snapshotter.Capture(entities, ref snapshot));
                     }
-                    if (frame >= 30 && frame <= 90)
+                    if (frame >= 30 && frame <= 91)
                         positions[frame] = entities.GetComponentData<LocalTransform>(row).Position;
-                    if (frame == 90)
+                    if (frame == 90 && moveAfterStep) AssertNear(new float3(20f + 10f * (29f / 30f)), positions[90]);
+                    if (frame == 91)
                     {
-                        if (moveAfterStep) AssertNear(new float3(30f), positions[90]);
+                        if (moveAfterStep) AssertNear(new float3(30f), positions[91]);
                         entities.SetComponentData(neighbor, LocalTransform.FromPosition(new float3(70f)));
                         Assert.IsTrue(snapshotter.Restore(entities, in snapshot));
                         Assert.AreEqual(new float3(70f), entities.GetComponentData<LocalTransform>(neighbor).Position);
                         if (restoreTransform) entities.SetComponentData(row, saved);
                     }
-                    if (frame >= 90)
-                        Assert.AreEqual(positions[frame - 60], entities.GetComponentData<LocalTransform>(row).Position, "restored frame " + (frame - 60));
-                }, 151, () => snapshotter.Dispose());
+                    if (frame >= 91)
+                        Assert.AreEqual(positions[frame - 61], entities.GetComponentData<LocalTransform>(row).Position, "restored frame " + (frame - 61));
+                }, 153, () => snapshotter.Dispose());
             }
             finally
             {
