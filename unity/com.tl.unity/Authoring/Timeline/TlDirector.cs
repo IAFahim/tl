@@ -196,6 +196,6 @@ namespace Tl.Unity
             sequence.Evaluate(time, wrapped, this, generation, manual || info.seekOccurred, speed);
         }
 
-        internal bool Active(int token) => generation == token && isActiveAndEnabled;
+        internal bool Active(int token) => generation == token;
     }
 }

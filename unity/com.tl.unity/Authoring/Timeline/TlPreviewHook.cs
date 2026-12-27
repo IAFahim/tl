@@ -45,8 +45,8 @@ namespace Tl.Unity
         {
             if (Host != null)
             {
-                var graph = playable.GetGraph();
-                root = graph.GetRootPlayable(0);
+                if (!root.IsValid())
+                    root = playable.GetGraph().GetRootPlayable(0);
                 if (!ReferenceEquals(Binding, playerData))
                 {
                     Binding = playerData as UnityEngine.Object;
