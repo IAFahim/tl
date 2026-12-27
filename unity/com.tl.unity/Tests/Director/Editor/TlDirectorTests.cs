@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -917,6 +920,79 @@ namespace DirectorExample
             Assert.AreEqual(165f * runs, checksum);
             TestContext.WriteLine($"One director, one track, two clips, two markers, {runs} runs: {timer.Elapsed.TotalMilliseconds} ms, {allocated} managed bytes");
             Assert.AreEqual(0, allocated);
+        }
+
+        [Test]
+        public void TimelineMenuAndStudioWritePortableClipsAndMarkers()
+        {
+            var export = Type.GetType("Tl.Unity.Editor.TlExport, Tl.Unity.Tracks.Editor", true);
+            var menus = export.GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+                .SelectMany(method => method.GetCustomAttributes<MenuItem>());
+            Assert.IsTrue(menus.Any(menu => menu.menuItem == "Tl/Export"));
+            using var scene = new LiftScene();
+            scene.Timeline.name = "Lift";
+            using var next = new LiftScene();
+            next.Timeline.name = "Landing";
+            scene.Timeline.markerTrack.CreateMarker<TlMarker>(1.1).Data = new DirectorExample_TimelineJump_TlMarkerData { Destination = next.Timeline };
+            WriteStudioSelection(scene, scene.Timeline, next.Timeline);
+        }
+
+        [Test]
+        public void StudioWritesSelectedHierarchyTimelines()
+        {
+            if (Type.GetType("Unity.Entities.World, Unity.Entities") != null)
+                Assert.Ignore("GameObject hierarchy export runs in projects without Entities.");
+            using var scene = new LiftScene();
+            using var other = new LiftScene();
+            scene.Timeline.name = "Lift";
+            other.Timeline.name = "Other";
+            WriteStudioSelection(scene, scene.Root);
+        }
+
+        static void WriteStudioSelection(LiftScene scene, Object selected, TimelineAsset linked = null)
+        {
+            if (Type.GetType("Studio.Authoring.IJsonExport, Studio.Authoring.Editor") == null)
+                Assert.Ignore("Install Studio Authoring to test the Timeline JSON adapter.");
+            var type = Type.GetType("Tl.Unity.Editor.Studio.TlTimelineJsonExport, Tl.Unity.Tracks.Editor.Studio", true);
+            var adapter = Activator.CreateInstance(type);
+            var canExport = type.GetProperty("CanExport").GetMethod.CreateDelegate<Func<bool>>(adapter);
+            var write = type.GetMethod("Write").CreateDelegate<Action<string>>(adapter);
+            var previous = Selection.objects;
+            var directory = Path.Combine(Path.GetTempPath(), "tl-studio-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Selection.objects = new Object[] { scene.Root, scene.Timeline };
+                Assert.IsFalse(canExport());
+                Selection.objects = new[] { selected };
+                Assert.IsTrue(canExport());
+                write(directory);
+                Assert.Throws<InvalidOperationException>(() => write(directory));
+                var expected = linked == null ? new[] { "Lift.json" } : new[] { "Landing.json", "Lift.json" };
+                CollectionAssert.AreEquivalent(expected.Append("tl.project.json"), Directory.GetFiles(directory).Select(path => Path.GetFileName(path)));
+                using var project = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "tl.project.json")));
+                var files = project.RootElement.GetProperty("timelines");
+                CollectionAssert.AreEquivalent(expected, files.EnumerateArray().Select(file => file.GetString()));
+                using var timeline = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "Lift.json")));
+                var clips = timeline.RootElement.GetProperty("tracks")[0].GetProperty("clips");
+                Assert.AreEqual(30, clips[0].GetProperty("start").GetInt32());
+                Assert.AreEqual(100f, clips[1].GetProperty("data").GetProperty("Height").GetSingle());
+                var markers = timeline.RootElement.GetProperty("markers");
+                Assert.AreEqual(45, markers[0].GetProperty("tick").GetInt32());
+                Assert.AreEqual(7, markers[1].GetProperty("data").GetProperty("Rings").GetInt32());
+                if (linked != null)
+                {
+                    var asset = markers[2].GetProperty("data").GetProperty("Destination").GetProperty("Asset");
+                    var guid = new UnityEngine.GUID(asset.GetProperty("X").GetUInt32(), asset.GetProperty("Y").GetUInt32(),
+                        asset.GetProperty("Z").GetUInt32(), asset.GetProperty("W").GetUInt32());
+                    Assert.AreEqual(UnityEngine.Hash128.Compute(linked.name).ToString(), guid.ToString());
+                }
+            }
+            finally
+            {
+                Selection.objects = previous;
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
         }
 
         static float Run(LiftScene scene)

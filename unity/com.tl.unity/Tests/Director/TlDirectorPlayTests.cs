@@ -71,6 +71,15 @@ namespace DirectorExample
         }
     }
 
+    public struct TimelineJump
+    {
+        public global::Tl.TlTimeline Destination;
+    }
+
+    public struct TimelineJumpMarker : global::Tl.IMarker<TimelineJump>
+    {
+    }
+
     public class TlDirectorPlayTests
     {
 #if UNITY_EDITOR
