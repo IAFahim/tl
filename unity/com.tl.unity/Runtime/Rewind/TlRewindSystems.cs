@@ -62,9 +62,17 @@ namespace Tl.Unity
     public unsafe partial struct TlRewindRecordSystem : ISystem
     {
         EntityQuery _open, _dead, _tick;
+        EntityTypeHandle _entities;
+        EntityStorageInfoLookup _storage;
+        ComponentTypeHandle<TlDestroyed> _destroyed;
+        ComponentTypeHandle<Disabled> _disabled;
 
         public void OnCreate(ref SystemState state)
         {
+            _entities = state.GetEntityTypeHandle();
+            _storage = state.GetEntityStorageInfoLookup();
+            _destroyed = state.GetComponentTypeHandle<TlDestroyed>(true);
+            _disabled = state.GetComponentTypeHandle<Disabled>(true);
             _open = state.GetEntityQuery(ComponentType.ReadOnly<TlRewindBuffer>());
             state.GetEntityQuery(ComponentType.ReadOnly<TimelineParams>());
             _tick = new EntityQueryBuilder(Allocator.Temp).WithAll<TimelineKindTick>().WithOptions(EntityQueryOptions.IncludeSystems).Build(ref state);
@@ -97,7 +105,12 @@ namespace Tl.Unity
             RewindRun.Dig(manager, world, world->Oldest);
             var handles = default(RewindHandles);
             for (var i = 0; i < world->Types.Length; i++) *RewindHandles.At(&handles, i) = state.GetDynamicComponentTypeHandle(ComponentType.ReadOnly(world->Types[i].Type.TypeIndex));
-            state.Dependency = RewindRun.Schedule(world, ref handles, state.GetEntityTypeHandle(), state.GetEntityStorageInfoLookup(), state.GetComponentTypeHandle<TlDestroyed>(true), state.GetComponentTypeHandle<Disabled>(true), state.GlobalSystemVersion, true, _tick.IsEmptyIgnoreFilter ? state.Dependency : JobHandle.CombineDependencies(state.Dependency, *_tick.GetSingleton<TimelineKindTick>().Last));
+            _entities.Update(ref state);
+            _storage.Update(ref state);
+            _destroyed.Update(ref state);
+            _disabled.Update(ref state);
+            var dependency = _tick.IsEmptyIgnoreFilter ? state.Dependency : JobHandle.CombineDependencies(state.Dependency, *_tick.GetSingleton<TimelineKindTick>().Last);
+            state.Dependency = RewindRun.Schedule(world, ref handles, _entities, _storage, _destroyed, _disabled, state.GlobalSystemVersion, true, dependency);
         }
     }
 
