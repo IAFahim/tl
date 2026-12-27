@@ -18,7 +18,7 @@ namespace Tl.Unity.Editor
     {
         public const int DefaultTicksPerSecond = 60;
         public const int ChannelCount = 15;
-        internal const string TickRateHelp = "Unity playback uses the ECS fixed-step rate. Tl exports use this same rate. Keep the ECS fixed step at 60 ticks per second.";
+        internal const string TickRateHelp = "Tl bakes and exports at 60 ticks per second to match GameObject playback. Tl Director converts Playable Director time to ticks at this fixed rate. SubScenes advance one tick per ECS fixed step. At 50 Hz, timelines play at 0.83x speed. Set FixedStepSimulationSystemGroup.Timestep to 1f / 60 for normal speed.";
 
         [SerializeField] string[] _channelNames = new string[0];
         [SerializeField] TlParamSetting[] _params = new TlParamSetting[0];

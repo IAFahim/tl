@@ -829,6 +829,31 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(0, baked.Count<TimelineRequest>());
         }
 
+        [Test]
+        public void VisibleFollowsItsOwnSlotWhenAnEarlierTimelineFailsToBake()
+        {
+            var broken = GlowTimeline("Broken", 1f);
+            ((TlClip)broken.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().asset).Data = new BrokenClip();
+            var shown = Timeline("Shown");
+            var track = shown.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0;
+            clip.duration = 1;
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _made.Add(cube);
+            cube.AddComponent<PlayableDirector>().playableAsset = broken;
+            cube.AddComponent<TlAlsoPlays>().Timelines.Add(shown);
+            LogAssert.Expect(LogType.Error, new Regex("Tl could not prepare Broken on "));
+            using var baked = new Baked(cube);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlTimelineSet>();
+            Assert.AreEqual(1, entities.GetBuffer<TlTimelineSet>(owner).Length);
+            var sources = entities.GetBuffer<TlVisibilitySource>(owner);
+            Assert.AreEqual(1, sources.Length);
+            Assert.AreEqual(0, sources[0].Slot);
+        }
+
         [Serializable]
         sealed class BrokenClip : TlClipData
         {
@@ -1113,6 +1138,109 @@ namespace Tl.Unity.Tracks.Tests
                 var handle = entities.GetBufferTypeHandle<TimelineRequest>(true);
                 return entities.GetChunk(entity).GetChangeVersion(ref handle);
             }
+        }
+
+        [Test]
+        public void VisibleReportsTheGraphicsRequirementOnlyForEntities()
+        {
+            var timeline = Timeline("Visible");
+            var track = timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            track.CreateClip<TlClip>();
+            var director = Director("Player", timeline);
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(director.transform);
+#if TL_GRAPHICS
+            Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+#else
+            StringAssert.Contains("com.unity.entities.graphics", TlTargetTrackEditor.Problem(director, track, out _));
+#endif
+            director.gameObject.AddComponent<TlDirector>();
+            Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out _));
+        }
+
+        [Test]
+        public void VisibleScrubbingRestoresAfterThePreviewSessionEnds()
+        {
+            var timeline = Timeline("Visibility preview");
+            var track = timeline.CreateTrack<TlTrack>(null, "Visible");
+            track.Template = new Tl_Unity_Visible_TlData();
+            var clip = track.CreateClip<TlClip>();
+            clip.start = 0.5;
+            clip.duration = 0.5;
+            var director = Director("Preview", timeline);
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(director.transform);
+            var surface = mesh.GetComponent<MeshRenderer>();
+            AnimationMode.StartAnimationMode();
+            try
+            {
+                director.time = 0.25;
+                director.Evaluate();
+                Assert.IsTrue(surface.forceRenderingOff);
+                director.time = 0.5;
+                director.Evaluate();
+                Assert.IsFalse(surface.forceRenderingOff);
+                director.time = 0.1;
+                director.Evaluate();
+                Assert.IsTrue(surface.forceRenderingOff);
+            }
+            finally
+            {
+                AnimationMode.StopAnimationMode();
+                TlPreview.Clear();
+            }
+            Assert.IsFalse(surface.forceRenderingOff);
+        }
+
+        [Test]
+        public void VisibleBakesIndependentWindowsAndCombinesOverlappingTracksOnTheBoundActor()
+        {
+            var timeline = Timeline("Visible");
+            var first = timeline.CreateTrack<TlTrack>(null, "Root");
+            var second = timeline.CreateTrack<TlTrack>(null, "Tree");
+            first.Template = new Tl_Unity_Visible_TlData();
+            second.Template = new Tl_Unity_Visible_TlData();
+            var root = first.CreateClip<TlClip>();
+            root.start = 0.25;
+            root.duration = 0.5;
+            var tree = second.CreateClip<TlClip>();
+            tree.start = 0.5;
+            tree.duration = 0.5;
+            ((Tl_Unity_Visible_TlData)((TlClip)root.asset).Data).TargetOnly = true;
+            Assert.IsFalse(((Tl_Unity_Visible_TlData)((TlClip)tree.asset).Data).TargetOnly);
+            Assert.AreEqual("Object/Visible", first.Template.MenuName);
+            Assert.IsTrue(new TlClipTimelineEditor().GetClipOptions(root).tooltip.Contains("Hide"));
+            var director = Director("Owner", timeline);
+            var actor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _made.Add(actor);
+            director.SetGenericBinding(first, actor);
+            director.SetGenericBinding(second, actor);
+            using var baked = new Baked(director.gameObject, actor);
+            var entities = baked.World.EntityManager;
+            var owner = baked.Single<TlBoundActor>();
+            var target = entities.GetBuffer<TlBoundActor>(owner)[0].Target;
+            var live = new LiveWorld(baked.World, false, typeof(TlKindSystem<>).MakeGenericType(Type.GetType("Tl.Generated.TlAuto_Tl_Unity_Tracks_Jobs, Tl.Unity.Tracks", true)));
+            live.Step(15);
+            Assert.AreEqual(0, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(15);
+            Assert.AreEqual(1, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(10);
+            Assert.AreEqual(3, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            Assert.IsFalse(entities.HasComponent<VisibleSurfaces>(owner));
+            var id = entities.GetBuffer<TlTimelineSet>(owner)[0].Id;
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Stop(0, id));
+            live.Step(1);
+            Assert.AreNotEqual(0, (int)(OnlySlot(entities, target).Flags & global::Tl.PlaybackFlags.Stopping));
+            live.Step(1);
+            AssertStopped(entities, target);
+            entities.GetBuffer<TimelineRequest>(owner).Add(TimelineRequest.Start(0, id));
+            live.Step(1);
+            Assert.AreEqual(entities.GetBuffer<TlTimelineSet>(target, true)[0].Id, OnlySlot(entities, target).Timeline);
+            Assert.IsTrue(entities.IsComponentEnabled<TimelinePlaying>(target));
+            Assert.AreEqual(0, entities.GetComponentData<VisibleSurfaces>(target).Mask);
+            live.Step(15);
+            Assert.AreEqual(1, entities.GetComponentData<VisibleSurfaces>(target).Mask);
         }
 
         [Test]
@@ -3110,6 +3238,18 @@ namespace Tl.Unity.Tracks.Tests
                     if (System.IO.Directory.Exists(directory))
                         System.IO.Directory.Delete(directory, true);
             }
+        }
+
+        [Test]
+        public void TickRateHelpExplainsDirectorTimeAndEcsPlaybackSpeed()
+        {
+            var help = TlProjectSettings.TickRateHelp;
+            StringAssert.Contains("bakes and exports at 60 ticks per second", help);
+            StringAssert.Contains("Tl Director converts Playable Director time to ticks", help);
+            StringAssert.Contains("one tick per ECS fixed step", help);
+            StringAssert.Contains("50 Hz", help);
+            StringAssert.Contains("0.83x", help);
+            StringAssert.Contains("FixedStepSimulationSystemGroup.Timestep", help);
         }
 
         [Test]

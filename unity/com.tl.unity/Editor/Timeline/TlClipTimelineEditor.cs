@@ -14,6 +14,8 @@ namespace Tl.Unity.Editor
         public override ClipDrawOptions GetClipOptions(TimelineClip clip)
         {
             var options = base.GetClipOptions(clip);
+            if ((clip.asset as TlClip)?.Data?.ClipType == typeof(Visible))
+                options.tooltip = "Show the target's original renderers while any Visible clip covers this tick. Hide them in gaps. Stop or disable restores them. Includes children unless Target Only is checked. Gameplay stays active.";
             var problem = IgnoredByTl(clip) ?? OverlapKeepsTheFirstClip(clip);
             if (problem != null)
                 options.errorText = problem;
@@ -46,7 +48,7 @@ namespace Tl.Unity.Editor
             if (!OverlapsIn(clip, rate) && !OverlapsOut(clip, rate))
                 return null;
             var clipType = (clip.asset as TlClip)?.Data?.ClipType;
-            if (clipType == null || Blends(clipType))
+            if (clipType == null || clipType == typeof(Visible) || Blends(clipType))
                 return null;
             return TlMenu.ShortName((clip.asset as TlClip).Data.MenuName) + KeepsTheFirstClip;
         }

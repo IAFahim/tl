@@ -34,6 +34,17 @@ namespace Tl.Unity.Editor
                     ? "Enable " + assigned.name + " for " + track.name + " (" + clip.Name + "). This track is skipped."
                     : "Assign an active Target for " + track.name + " (" + clip.Name + "). This track is skipped.";
             }
+            if (clip == typeof(Visible))
+            {
+#if TL_ENTITIES && !TL_GRAPHICS
+                if (director != null && !director.TryGetComponent<TlDirector>(out _))
+                    return track.name + " needs Entities Graphics (com.unity.entities.graphics) for Visible in a SubScene.";
+#endif
+                foreach (var window in track.GetClips())
+                    if ((window.asset as TlClip)?.Data is global::Tl.Generated.Tl_Unity_Visible_TlData data && data.TargetOnly && actor.GetComponent<Renderer>() == null)
+                        return track.name + " needs a Renderer on " + actor.name + ". Clear Target Only to include its children.";
+                return actor.GetComponentInChildren<Renderer>(true) == null ? track.name + " needs a Renderer on " + actor.name + " or its children." : null;
+            }
             if (director != null && director.TryGetComponent<TlDirector>(out _))
             {
                 if (director.GetGenericBinding(track) == null) return null;
