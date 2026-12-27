@@ -72,7 +72,17 @@ namespace Tl.Gen.Unity
                 W(writer, "public unsafe struct TlFusedChunkJob" + group[0] + " : IJobChunk");
                 W(writer, "{");
                 foreach (var s in group) W(writer, "public " + systems[s].Model.SystemTypeName + "ChunkJob System" + s + ";");
-                EmitChunkEntry(writer, "System" + group[0] + ".", group.ConvertAll(static s => "System" + s + "."));
+                var needs = new List<string>();
+                var clears = new List<string>();
+                foreach (var s in group)
+                {
+                    var prefix = "System" + s + ".";
+                    if (systems[s].Kinds.Count != 0) needs.Add(HasEntries(systems[s].Kinds, prefix));
+                    if (EventConsumers(systems[s].Assignment).Count == 0) continue;
+                    needs.Add(prefix + "MayRaiseEvents()");
+                    clears.Add(prefix);
+                }
+                EmitChunkEntry(writer, "System" + group[0] + ".", group.ConvertAll(static s => "System" + s + "."), needs, clears);
                 W(writer, "}");
                 var pulses = pulsesOf(group);
                 for (var g = 0; g < pulses.Count; g++)
