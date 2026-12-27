@@ -14,6 +14,7 @@ using UnityEngine.Timeline;
 
 namespace Tl.Unity.Editor
 {
+    [global::Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal readonly struct TlTrackRoute
     {
         readonly PlayableDirector director;
