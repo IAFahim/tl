@@ -122,22 +122,33 @@ namespace TlPacks.Motion
             var transforms = chunk.GetNativeArray(ref Transforms).AsSpan();
             var spins = chunk.GetNativeArray(ref Spins).AsSpan();
             var poses = chunk.GetNativeArray(ref Poses).AsReadOnlySpan();
+            var first = 0;
             v128 active = default;
             v128 sampled = default;
             if (MoveKind >= 0 && chunk.Has(ref MoveActive))
             {
                 var listed = chunk.GetEnableableBits(ref MoveActive);
                 var playingBits = Kinds.AnySampled && chunk.Has(ref Playing) ? chunk.GetEnableableBits(ref Playing) : default;
-                if ((listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0 && chunk.Has(ref MoveEnabled) && chunk.Has(ref Playbacks))
+                if ((listed.ULong0 | listed.ULong1 | playingBits.ULong0 | playingBits.ULong1) != 0)
                 {
-                    var enabled = chunk.GetEnableableBits(ref MoveEnabled);
-                    active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
-                    sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
+                    for (; first < chunk.Count; first++)
+                    {
+                        if (!PoseToTransform.SamePositionEitherWay(in transforms[first], in spins[first], in poses[first]))
+                            break;
+                        PoseToTransform.Present(ref transforms[first], ref spins[first], in poses[first], true);
+                    }
+                    if (first == chunk.Count) return;
+                    if (chunk.Has(ref MoveEnabled) && chunk.Has(ref Playbacks))
+                    {
+                        var enabled = chunk.GetEnableableBits(ref MoveEnabled);
+                        active = new v128(listed.ULong0 & enabled.ULong0, listed.ULong1 & enabled.ULong1);
+                        sampled = new v128(playingBits.ULong0 & enabled.ULong0, playingBits.ULong1 & enabled.ULong1);
+                    }
                 }
             }
             if ((active.ULong0 | active.ULong1 | sampled.ULong0 | sampled.ULong1) == 0)
             {
-                for (var row = 0; row < chunk.Count; row++)
+                for (var row = first; row < chunk.Count; row++)
                     PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], false);
                 return;
             }
@@ -147,11 +158,11 @@ namespace TlPacks.Motion
             {
                 if (math.countbits(active.ULong0) + math.countbits(active.ULong1) == chunk.Count)
                 {
-                    for (var row = 0; row < chunk.Count; row++)
+                    for (var row = first; row < chunk.Count; row++)
                         PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], true);
                     return;
                 }
-                for (var row = 0; row < chunk.Count; row++)
+                for (var row = first; row < chunk.Count; row++)
                     PoseToTransform.Present(ref transforms[row], ref spins[row], in poses[row], Contains(active, row));
                 return;
             }
@@ -160,7 +171,7 @@ namespace TlPacks.Motion
             var hasCrossings = (sampled.ULong0 | sampled.ULong1) != 0 && chunk.Has(ref Crossings);
             var playing = hasCrossings ? chunk.GetNativeArray(ref Playing) : default;
             var crossings = hasCrossings ? chunk.GetBufferAccessorRO(ref Crossings) : default;
-            for (var row = 0; row < chunk.Count; row++)
+            for (var row = first; row < chunk.Count; row++)
             {
                 ref readonly var pose = ref poses[row];
                 var moveApplied = Contains(active, row) && Contains(packed, row);
@@ -214,6 +225,14 @@ namespace TlPacks.Motion
     {
         void Execute(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose)
             => Present(ref transform, ref spin, in pose, true);
+
+        internal static bool SamePositionEitherWay(in LocalTransform transform, in SpinOnTopOfRest spin, in Pose pose)
+        {
+            if (spin.OffsetTaken != 0 || math.any(transform.Position != spin.PreviousPosition)) return false;
+            var raw = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
+            var relative = math.any(raw != spin.PreviousPosition) ? (transform.Position - spin.PreviousPosition) + raw : transform.Position;
+            return math.all(math.asint(relative) == math.asint(raw));
+        }
 
         internal static void Present(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose, bool moveApplied)
         {
