@@ -2,6 +2,8 @@ using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tl.Unity.Pack.Motion.GameObject")]
+
 namespace Tl.Unity
 {
     public interface ITlPresentationSampler
@@ -14,6 +16,10 @@ namespace Tl.Unity
         public abstract Type ValueType { get; }
         internal abstract void Sample(byte[] first, byte[] second, float factor, int tick, int within, int length, uint rate);
         public abstract void ResetState();
+        internal virtual void LoopState() => ResetState();
+        internal virtual void ReleaseState() => ResetState();
+        internal virtual void ReplayState() { }
+        internal virtual void EndState() { }
     }
 
     public abstract class TlBinding<T> : TlBinding where T : unmanaged

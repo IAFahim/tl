@@ -275,6 +275,20 @@ namespace TlPacks.Tests
             data.Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f);
         }
 
+        static void AddClip<T>(TimelineAsset asset, string name, double start, double duration, T data) where T : TlClipData, new()
+        {
+            var track = asset.GetOutputTracks().OfType<TlTrack>().FirstOrDefault(item => item.name == name);
+            if (track == null)
+            {
+                track = asset.CreateTrack<TlTrack>(null, name);
+                track.Template = new T();
+            }
+            var clip = track.CreateClip<TlClip>();
+            clip.start = start;
+            clip.duration = duration;
+            ((TlClip)clip.asset).Data = data;
+        }
+
         static void RunMotionWorld(GameObject root, float3 start, Action<World, EntityManager, Entity, ushort, int> onFrame, int frames, Action cleanup = null)
         {
             using var baked = new Baked(root);
@@ -319,6 +333,84 @@ namespace TlPacks.Tests
 
         static void AssertNear(float3 expected, float3 actual, float tolerance = 0.001f, string message = null)
             => Assert.Less(math.distance(expected, actual), tolerance, message);
+
+        [Test]
+        public void EveryMotionTrackOnAnObjectWithoutAReceiverOffersItsComponent()
+        {
+            _timeline = FixedTimeline("Offers", 1.0);
+            AddClip(_timeline, "Move", 0, 1, new Tl_Pack_Motion_MoveClip_TlData());
+            AddClip(_timeline, "Step", 0, 1, new Tl_Pack_Motion_StepClip_TlData());
+            AddClip(_timeline, "Spin", 0, 1, new Tl_Pack_Motion_SpinClip_TlData());
+            AddClip(_timeline, "Scale", 0, 1, new Tl_Pack_Motion_ScaleClip_TlData());
+            AddClip(_timeline, "Tint", 0, 1, new Tl_Pack_Motion_TintClip_TlData());
+            _made = new GameObject("Stage", typeof(PlayableDirector), typeof(TlDirector));
+            var actor = new GameObject("Actor");
+            actor.transform.SetParent(_made.transform);
+            var director = _made.GetComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            foreach (var track in _timeline.GetOutputTracks().OfType<TlTrack>())
+            {
+                director.SetGenericBinding(track, actor);
+                StringAssert.Contains("needs Tl" + track.name + " on Actor", TlTargetTrackEditor.Problem(director, track, out var missing));
+                Assert.AreEqual("TlPacks.Motion.Tl" + track.name, missing.FullName);
+                actor.AddComponent(missing);
+                Assert.IsNull(TlTargetTrackEditor.Problem(director, track, out missing));
+            }
+        }
+
+        [Test]
+        public void MotionClipsGiveAGameObjectTheSamePoseAsAnEntityAndPreviewLeavesNoTrace([Values] bool stepsFirst)
+        {
+            _timeline = FixedTimeline("SamePose", 2.0);
+            if (!stepsFirst)
+                AddMove(_timeline, 0.6, 0.5, new Tl.Mathematics.float3(20f, 1f, 0f), new Tl.Mathematics.float3(30f, 0f, 2f));
+            foreach (var (start, duration, up) in new[] { (0.0, 0.5, 0f), (0.3, 0.4, 2f), (0.9, 0.7, 4f) })
+                AddClip(_timeline, "Step", start, duration, new Tl_Pack_Motion_StepClip_TlData { By = new Tl.Mathematics.float3(6f, up, 1f), Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f) });
+            if (stepsFirst)
+                AddMove(_timeline, 0.6, 0.5, new Tl.Mathematics.float3(20f, 1f, 0f), new Tl.Mathematics.float3(30f, 0f, 2f));
+            foreach (var (start, duration) in new[] { (0.1, 0.6), (0.5, 0.5) })
+                AddClip(_timeline, "Spin", start, duration, new Tl_Pack_Motion_SpinClip_TlData { FromYaw = 20f, ToYaw = 200f, Ease = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f) });
+            AddClip(_timeline, "Scale", 0.2, 1, new Tl_Pack_Motion_ScaleClip_TlData { From = new Tl.Mathematics.float3(1f, 2f, 1f), To = new Tl.Mathematics.float3(3f, 1f, 2f), Ease = AnimationCurve.Linear(0f, 0f, 1f, 1f) });
+            _made = new GameObject("Actor");
+            var director = _made.AddComponent<PlayableDirector>();
+            director.playableAsset = _timeline;
+            director.playOnAwake = true;
+            var start0 = new float3(10f, 0f, 3f);
+            var poses = new (float3 Position, quaternion Rotation, float3 Scale)[110];
+            RunMotionWorld(_made, start0, (_, entities, row, _, frame) =>
+            {
+                if (frame == 0) return;
+                var transform = entities.GetComponentData<LocalTransform>(row);
+                poses[frame - 1] = (transform.Position, transform.Rotation, entities.GetComponentData<PostTransformMatrix>(row).Value.Scale());
+            }, poses.Length + 1);
+            var twin = new GameObject("Twin", typeof(TlPacks.Motion.TlMove), typeof(TlPacks.Motion.TlStep), typeof(TlPacks.Motion.TlSpin), typeof(TlPacks.Motion.TlScale));
+            try
+            {
+                twin.transform.localPosition = start0;
+                var player = twin.AddComponent<PlayableDirector>();
+                player.timeUpdateMode = DirectorUpdateMode.Manual;
+                player.playableAsset = _timeline;
+                var host = twin.AddComponent<TlDirector>();
+                host.Bind(twin.GetComponents<TlBinding>());
+                for (var tick = 0; tick < poses.Length; tick++)
+                {
+                    host.Seek(tick / 60.0);
+                    Assert.IsNull(host.BindingError);
+                    Assert.AreEqual(tick, host.Tick);
+                    AssertNear(poses[tick].Position, twin.transform.localPosition, message: "position at tick " + tick);
+                    Assert.Less(Quaternion.Angle(poses[tick].Rotation, twin.transform.localRotation), 0.1f, "rotation at tick " + tick);
+                    AssertNear(poses[tick].Scale, twin.transform.localScale, message: "scale at tick " + tick);
+                }
+                host.Stop();
+                Assert.AreEqual((Vector3)start0, twin.transform.localPosition);
+                Assert.AreEqual(Quaternion.identity, twin.transform.localRotation);
+                Assert.AreEqual(Vector3.one, twin.transform.localScale);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(twin);
+            }
+        }
 
         [TestCase(true, false)]
         [TestCase(false, true)]

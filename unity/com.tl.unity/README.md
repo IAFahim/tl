@@ -29,6 +29,25 @@ To build your own timeline manually, follow these steps.
 
 Select a clip in the Timeline window. The Inspector names the clip, the package it comes from and its **Script**. **Edit** opens that file at the line of the clip type. On a director with **Tl Director**, **Receiver** shows the component that applies the clip, with its own **Edit** button. Markers show the same rows without a receiver.
 
+### Move a GameObject with the Motion pack
+
+Install the optional **Tl Motion Pack** from the same repository with `?path=/packs/Motion`. Its clips play on GameObjects and on entities.
+
+1. Add a track from the **Motion** entries of the Timeline track menu and drag the object into the track header.
+2. Select the Playable Director and click **Add TlStep** (or **TlMove**, **TlSpin**, **TlScale**, **TlTint**). The components are also under **Add Component > Tl > Motion**.
+
+| Clip | On the GameObject |
+|---|---|
+| Step | Starts from the object's own local position and adds **By**. On a loop it carries on from where the last pass ended, and movement by your own code is kept |
+| Move | Writes the local position from **From** to **To**. The highest **Priority** wins when two tracks reach one object |
+| Spin | Turns on top of the resting rotation |
+| Scale | Stretches on top of a uniform scale and replaces a non-uniform one |
+| Tint | Sets `_BaseColor` on the object's renderers through a property block. A child with its own **TlTint** keeps its color |
+
+Put clips that should act at the same time on separate tracks: on one track the first clip wins an overlap, as it does on an entity. Across tracks Steps add up, also on top of a Move.
+
+In Play mode the object stays where the timeline brought it when playback stops or the component is disabled. Rewinding, or editing a clip while it plays, puts it back at the start of the current pass and replays. Outside Play mode, leaving the preview restores the original values.
+
 ### Bind your own data
 
 Use the same `[TlClip]` unmanaged struct and `IBlend<T>` that the ECS host consumes. A project asmdef needs `Tl.Core`, `Tl.Unity`, `Tl.Unity.Tracks` and `Unity.Timeline`. The generator exposes fields on the Timeline clip. Each bound component receives a copy of the authored value. [TlLift.cs](Authoring/Timeline/TlLift.cs) includes the clip and a complete binding.
