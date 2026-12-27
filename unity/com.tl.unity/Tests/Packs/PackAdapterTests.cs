@@ -586,7 +586,7 @@ namespace TlPacks.Tests
 
                 using var baked = new Baked(_made, actor, prefabInstance);
                 var bakedEntities = baked.World.EntityManager;
-                var stageEntity = EntityNamed(bakedEntities, "Stage");
+                var stageEntity = baked.Single<TlBoundActor>();
                 var actorEntity = EntityNamed(bakedEntities, "Actor");
                 var propEntity = EntityNamed(bakedEntities, prefabInstance.name);
                 var bodyEntity = EntityNamed(bakedEntities, "Body");
@@ -594,6 +594,9 @@ namespace TlPacks.Tests
                 var handEntity = EntityNamed(bakedEntities, "Hand");
                 var hullEntity = EntityNamed(bakedEntities, "Hull");
                 var turretEntity = EntityNamed(bakedEntities, "Turret");
+                var links = bakedEntities.GetBuffer<TlBoundActor>(stageEntity);
+                Assert.AreEqual(2, links.Length);
+                CollectionAssert.AreEquivalent(new[] { actorEntity, propEntity }, new[] { links[0].Target, links[1].Target });
                 Assert.IsFalse(bakedEntities.HasComponent<Tint>(stageEntity));
                 Assert.IsFalse(bakedEntities.HasBuffer<TlPacks.Motion.TintedChildRenderer>(stageEntity));
                 Assert.IsFalse(bakedEntities.HasComponent<URPMaterialPropertyBaseColor>(stageEntity));
@@ -687,7 +690,7 @@ namespace TlPacks.Tests
                     var heroEntity = EntityNamed(entities, "Hero");
                     var bodyEntity = EntityNamed(entities, "Body");
                     var headEntity = EntityNamed(entities, "Head");
-                    var dirEntity = EntityNamed(entities, "ActionDirector");
+                    var dirEntity = bakedHero.Single<TlBoundActor>();
                     CollectionAssert.AreEquivalent(new[] { bodyEntity, headEntity }, ChildRendererEntities(entities, heroEntity));
                     Assert.IsFalse(entities.HasComponent<Tint>(dirEntity));
                     Assert.IsFalse(entities.HasComponent<URPMaterialPropertyBaseColor>(dirEntity));
@@ -720,7 +723,8 @@ namespace TlPacks.Tests
                 {
                     using var baked = new Baked(stage, director2Go);
                     var entities = baked.World.EntityManager;
-                    var stageEntity = EntityNamed(entities, "Stage");
+                    using var stages = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>(), ComponentType.ReadOnly<Tint>());
+                    var stageEntity = stages.GetSingletonEntity();
                     var stageChildEntity = EntityNamed(entities, stageChildMesh.name);
                     var childActorEntity = EntityNamed(entities, childActor.name);
                     var childMeshEntity = EntityNamed(entities, childMesh.name);
@@ -787,7 +791,7 @@ namespace TlPacks.Tests
                 using var baked = new Baked(_made, actorA, actorB);
                 var world = baked.World;
                 var entities = world.EntityManager;
-                var owner = EntityNamed(entities, "Owner");
+                var owner = baked.Single<TlBoundActor>();
                 var entityA = EntityNamed(entities, "ActorA");
                 var entityA1 = EntityNamed(entities, meshA1.name);
                 var entityA2 = EntityNamed(entities, meshA2.name);
@@ -854,13 +858,16 @@ namespace TlPacks.Tests
             GameObject second = null;
             try
             {
-                var timeline = MakeTintTimeline("PrefabTint", ("Tint", 0.0, 1.0, new Rgba(1f, 0f, 0f, 1f), new Rgba(1f, 0f, 0f, 1f)));
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
                 AssetDatabase.CreateAsset(timeline, folder + "/Tint.playable");
-                var track = timeline.GetOutputTracks().OfType<TlTrack>().Single();
+                var track = timeline.CreateTrack<TlTrack>(null, "Tint");
+                track.Template = new Tl_Pack_Motion_TintClip_TlData();
+                track.CreateClip<TlClip>().duration = 1;
                 source = new GameObject("Owner");
                 var actor = new GameObject("Actor");
                 actor.transform.SetParent(source.transform, false);
-                MakeMeshChild(actor.transform, "BodyMesh");
+                var body = MakeMeshChild(actor.transform, "BodyMesh");
+                body.transform.localPosition = new Vector3(1f, 2f, 3f);
                 var director = source.AddComponent<PlayableDirector>();
                 director.playOnAwake = false;
                 director.playableAsset = timeline;
@@ -875,11 +882,21 @@ namespace TlPacks.Tests
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 first = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 second = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                foreach (var instance in new[] { first, second })
+                {
+                    var copy = instance.GetComponent<PlayableDirector>();
+                    var copyTrack = ((TimelineAsset)copy.playableAsset).GetOutputTracks().OfType<TlTrack>().Single();
+                    Assert.AreSame(instance.transform.Find("Actor").gameObject, copy.GetGenericBinding(copyTrack));
+                }
                 using var baked = new Baked(first, second);
                 var entities = baked.World.EntityManager;
-                using var actorQuery = entities.CreateEntityQuery(ComponentType.ReadOnly<Tint>());
+                using var actorQuery = entities.CreateEntityQuery(ComponentType.ReadOnly<Tint>(), ComponentType.ReadOnly<TlTimelineSet>());
                 using var actors = actorQuery.ToEntityArray(Allocator.Temp);
                 Assert.AreEqual(2, actors.Length);
+                using var owners = entities.CreateEntityQuery(ComponentType.ReadOnly<TlBoundActor>());
+                using var roots = owners.ToEntityArray(Allocator.Temp);
+                Assert.AreEqual(2, roots.Length);
+                CollectionAssert.AreEquivalent(actors.ToArray(), roots.ToArray().Select(root => entities.GetBuffer<TlBoundActor>(root)[0].Target));
                 var firstChildren = ChildRendererEntities(entities, actors[0]);
                 var secondChildren = ChildRendererEntities(entities, actors[1]);
                 Assert.AreEqual(1, firstChildren.Length);
@@ -926,6 +943,8 @@ namespace TlPacks.Tests
                 if (sharedPropMaterial.HasProperty("_BaseColor"))
                     sharedPropMaterial.SetColor("_BaseColor", Color.white);
                 AssetDatabase.CreateAsset(sharedPropMaterial, folder + "/SharedPropMat.mat");
+                AssetDatabase.SaveAssets();
+                sharedPropMaterial = AssetDatabase.LoadAssetAtPath<Material>(folder + "/SharedPropMat.mat");
                 var stageColorBefore = templateMaterial.color;
                 actor = new GameObject("Actor");
                 var body = MakeMeshChild(actor.transform, "Body", sharedActorMaterial);
@@ -939,7 +958,7 @@ namespace TlPacks.Tests
                 headRenderer.SetPropertyBlock(existingBlock);
 
                 prefabSource = new GameObject("PropPrefab");
-                MakeMeshChild(prefabSource.transform, "Hull", sharedPropMaterial);
+                MakeMeshChild(prefabSource.transform, "Hull", sharedPropMaterial).transform.localPosition = new Vector3(1f, 2f, 3f);
                 MakeMeshChild(prefabSource.transform, "Turret", sharedPropMaterial);
                 var prefabPath = folder + "/Prop.prefab";
                 PrefabUtility.SaveAsPrefabAsset(prefabSource, prefabPath);
@@ -947,8 +966,13 @@ namespace TlPacks.Tests
                 UnityEngine.Object.DestroyImmediate(prefabSource);
                 prefabSource = null;
                 prefabInstance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath));
+                sharedPropMaterial = AssetDatabase.LoadAssetAtPath<Material>(folder + "/SharedPropMat.mat");
                 var hullRenderer = prefabInstance.transform.Find("Hull").GetComponent<Renderer>();
                 var turretRenderer = prefabInstance.transform.Find("Turret").GetComponent<Renderer>();
+                var importedMaterial = hullRenderer.sharedMaterial;
+                Assert.AreEqual(sharedPropMaterial.GetEntityId(), importedMaterial.GetEntityId());
+                Assert.AreSame(importedMaterial, turretRenderer.sharedMaterial);
+                var localPose = hullRenderer.transform.localPosition;
                 director.SetGenericBinding(tracks[0], actor);
                 director.SetGenericBinding(tracks[1], prefabInstance);
 
@@ -965,8 +989,10 @@ namespace TlPacks.Tests
                     AssertColorNear(Color.blue, PropertyBlockColor(hullRenderer));
                     AssertColorNear(Color.blue, PropertyBlockColor(turretRenderer));
                     Assert.IsFalse(stageRenderer.HasPropertyBlock());
+                    Assert.AreEqual(localPose, hullRenderer.transform.localPosition);
                     Assert.AreSame(sharedActorMaterial, bodyRenderer.sharedMaterial);
-                    Assert.AreSame(sharedPropMaterial, hullRenderer.sharedMaterial);
+                    Assert.AreSame(importedMaterial, hullRenderer.sharedMaterial);
+                    Assert.AreSame(importedMaterial, turretRenderer.sharedMaterial);
                     AssertColorNear(Color.white, sharedActorMaterial.color);
                     AssertColorNear(Color.white, sharedPropMaterial.color);
                     AssertColorNear(stageColorBefore, stageRenderer.sharedMaterial.color);
