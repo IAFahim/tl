@@ -217,30 +217,24 @@ namespace TlPacks.Motion
 
         internal static void Present(ref LocalTransform transform, ref SpinOnTopOfRest spin, in Pose pose, bool moveApplied)
         {
-            if ((pose.Has & 1) != 0)
+            var position = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
+            if ((pose.Has & 1) == 0)
+                spin.OffsetTaken = 0;
+            else if (moveApplied)
             {
-                var position = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
-                if (moveApplied)
-                {
-                    spin.PositionOffset = default;
-                    transform.Position = position;
-                }
-                else
-                {
-                    if (math.any(transform.Position != spin.LastShownPosition))
-                        spin.PositionOffset = transform.Position - spin.PreviousPosition;
-                    if (math.any(position != spin.PreviousPosition))
-                        transform.Position = spin.PositionOffset + position;
-                }
-                spin.PreviousPosition = position;
-                spin.LastShownPosition = transform.Position;
+                spin.OffsetTaken = 0;
+                transform.Position = position;
             }
-            else
+            else if (math.any(position != spin.PreviousPosition))
             {
-                spin.PreviousPosition = new float3(pose.Position.x, pose.Position.y, pose.Position.z);
-                spin.PositionOffset = transform.Position - spin.PreviousPosition;
-                spin.LastShownPosition = transform.Position;
+                if (spin.OffsetTaken == 0 || math.any(transform.Position != spin.PositionOffset + spin.PreviousPosition))
+                {
+                    spin.PositionOffset = transform.Position - spin.PreviousPosition;
+                    spin.OffsetTaken = 1;
+                }
+                transform.Position = spin.PositionOffset + position;
             }
+            spin.PreviousPosition = position;
 
             var yawMoved = spin.RestTaken == 0 || pose.Yaw != spin.LastShownYaw;
             if (spin.RestTaken == 0)

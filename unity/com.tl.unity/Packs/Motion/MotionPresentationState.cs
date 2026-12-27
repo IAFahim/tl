@@ -17,8 +17,8 @@ namespace TlPacks.Motion
         public quaternion RestRotation;
         public float LastShownYaw;
         public byte RestTaken;
+        internal byte OffsetTaken;
         internal float3 PreviousPosition;
-        internal float3 LastShownPosition;
         internal float3 PositionOffset;
     }
 
