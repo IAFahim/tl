@@ -14,6 +14,68 @@ namespace DirectorExample
 {
     public class TlDirectorTests
     {
+        [Test]
+        public void ProjectRateBareReimportKeepsNestedTracksAndMarkersOnTheirOwnClocks()
+        {
+            var original = TlPreviewHook.AuthoringRate;
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlBareClock" + Guid.NewGuid().ToString("N")));
+            try
+            {
+                TlPreviewHook.AuthoringRate = 60;
+                var empty = Create("Empty");
+                Assert.AreEqual(60u, TlSequence.StoredRate(empty));
+                TlPreviewHook.AuthoringRate = 50;
+                var mixed = Create("Mixed");
+                mixed.editorSettings.frameRate = 24;
+                var group = mixed.CreateTrack<GroupTrack>(null, "Group");
+                var nested = mixed.CreateTrack<TlTrack>(group, "Lift");
+                nested.Template = new Tl_Unity_Lift_TlData();
+                nested.CreateClip<TlClip>().duration = 2;
+                mixed.CreateMarkerTrack();
+                mixed.markerTrack.CreateMarker<TlMarker>(1).Data = new DirectorExample_Bell_TlMarkerData { Rings = 3 };
+                Save(mixed);
+                TlPreviewHook.AuthoringRate = 120;
+                var markerOnly = Create("Bells");
+                markerOnly.CreateMarkerTrack();
+                markerOnly.markerTrack.CreateMarker<TlMarker>(1).Data = new DirectorExample_Bell_TlMarkerData { Rings = 7 };
+                Save(markerOnly);
+                TlPreviewHook.AuthoringRate = 60;
+                var first = Reload("Mixed");
+                var second = Reload("Bells");
+                Assert.AreEqual(50u, TlSequence.StoredRate(first));
+                Assert.AreEqual(120u, TlSequence.StoredRate(second));
+                Assert.AreEqual(24d, first.editorSettings.frameRate, 1e-9);
+                Assert.AreEqual(2d, first.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().duration, 1e-9);
+                Assert.AreEqual(50u, ((TlMarker)first.markerTrack.GetMarker(0)).bakedRate);
+                Assert.AreEqual(60u, TlSequence.StoredRate(Reload("Empty")));
+            }
+            finally
+            {
+                TlPreviewHook.AuthoringRate = original;
+                AssetDatabase.DeleteAsset(folder);
+            }
+
+            TimelineAsset Create(string name)
+            {
+                var timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+                AssetDatabase.CreateAsset(timeline, folder + "/" + name + ".playable");
+                return timeline;
+            }
+
+            void Save(TimelineAsset timeline)
+            {
+                EditorUtility.SetDirty(timeline);
+                AssetDatabase.SaveAssetIfDirty(timeline);
+            }
+
+            TimelineAsset Reload(string name)
+            {
+                var path = folder + "/" + name + ".playable";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                return AssetDatabase.LoadAssetAtPath<TimelineAsset>(path);
+            }
+        }
+
         [TestCase(50u)]
         [TestCase(60u)]
         [TestCase(120u)]

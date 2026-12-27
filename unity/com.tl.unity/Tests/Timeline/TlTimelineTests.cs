@@ -3118,14 +3118,89 @@ namespace Tl.Unity.Tracks.Tests
             Assert.AreEqual(60, TlProjectSettings.DefaultTicksPerSecond);
             var timeline = TlTimelines.CreateAsset();
             _made.Add(timeline);
-            Assert.AreEqual(60.0, timeline.editorSettings.frameRate, 1e-9);
             var settings = TlProjectSettings.instance;
+            Assert.AreEqual(settings.TicksPerSecond, timeline.editorSettings.frameRate, 1e-9);
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.SetTicksPerSecond(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.SetTicksPerSecond(1001));
-            Assert.DoesNotThrow(() => settings.SetTicksPerSecond(60));
-            Assert.AreEqual(60u, settings.TicksPerSecond);
+            var existing = settings.TicksPerSecond;
+            Assert.DoesNotThrow(() => settings.SetTicksPerSecond((int)existing));
+            Assert.AreEqual(existing, settings.TicksPerSecond);
             Assert.AreEqual(settings.TicksPerSecond, TlBaking.TicksPerSecond);
-            Assert.AreEqual(60, TlBaking.Ticks(1.0));
+            Assert.AreEqual(existing, TlBaking.Ticks(1.0));
+        }
+
+        [Test, Explicit("Use -tlRateScratch in an empty throwaway project")]
+        public void ProjectRateScratchReimportsAndRebakesAnExistingPlayable()
+        {
+            const string settingsPath = "ProjectSettings/TlSettings.asset";
+            if (!Environment.GetCommandLineArgs().Contains("-tlRateScratch") || File.Exists(settingsPath) ||
+                AssetDatabase.FindAssets("t:TimelineAsset", new[] { "Assets" }).Length != 0)
+                Assert.Ignore("Use -tlRateScratch with no existing Tl settings or Assets timelines.");
+            var settings = TlProjectSettings.instance;
+            Assert.AreEqual(60u, settings.TicksPerSecond);
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "TlClock" + Guid.NewGuid().ToString("N")));
+            Undo.IncrementCurrentGroup();
+            var undo = Undo.GetCurrentGroup();
+            try
+            {
+                var path = folder + "/Existing.playable";
+                var asset = TlTimelines.CreateAsset();
+                AssetDatabase.CreateAsset(asset, path);
+                asset.editorSettings.frameRate = 24;
+                Clip(ForceTrack(asset), 0, 2, 4f);
+                asset.CreateMarkerTrack();
+                asset.markerTrack.CreateMarker<TlMarker>(0.75).Data = new AutoKinds_Bell_TlMarkerData { Rings = 3 };
+                EditorUtility.SetDirty(asset);
+                AssetDatabase.SaveAssetIfDirty(asset);
+                var director = Director("Clock", asset);
+                var before = AssetDatabase.GetAssetDependencyHash(path);
+                using var first = new Baked(director.gameObject);
+                var old = first.World.EntityManager.GetBuffer<TlTimelineSet>(first.Single<TlTimelineSet>())[0].Blob;
+                Assert.AreEqual(60u, old.Value.TickRate);
+                Assert.AreEqual(120u, BitConverter.ToUInt32(old.Value.Tlb.ToArray(), 12));
+                settings.SetTicksPerSecond(50);
+                StringAssert.Contains("_ticksPerSecond: 50", File.ReadAllText(settingsPath));
+                Assert.AreEqual(50u, TlBaking.TicksPerSecond);
+                Assert.AreNotEqual(before, AssetDatabase.GetAssetDependencyHash(path));
+                director.playableAsset = null;
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+                var reopened = AssetDatabase.LoadAssetAtPath<TimelineAsset>(path);
+                Assert.AreEqual(24d, reopened.editorSettings.frameRate, 1e-9);
+                Assert.AreEqual(2d, reopened.GetOutputTracks().OfType<TlTrack>().Single().GetClips().Single().duration, 1e-9);
+                var stamped = AssetDatabase.LoadAllAssetsAtPath(path).Where(item => item is TlTrack || item is TlMarker).ToArray();
+                Assert.AreEqual(2, stamped.Length);
+                foreach (var part in stamped)
+                {
+                    using var serialized = new SerializedObject(part);
+                    Assert.AreEqual(50, serialized.FindProperty("bakedRate").intValue);
+                }
+                director.playableAsset = reopened;
+                using var second = new Baked(director.gameObject);
+                var fresh = second.World.EntityManager.GetBuffer<TlTimelineSet>(second.Single<TlTimelineSet>())[0].Blob;
+                Assert.AreEqual(50u, fresh.Value.TickRate);
+                Assert.AreEqual(100u, BitConverter.ToUInt32(fresh.Value.Tlb.ToArray(), 12));
+                Assert.AreNotEqual(old.Value.Content, fresh.Value.Content);
+                Assert.AreEqual(60u, old.Value.TickRate);
+                var added = TlTimelines.CreateAsset();
+                AssetDatabase.CreateAsset(added, folder + "/Later.playable");
+                Assert.AreEqual(50d, added.editorSettings.frameRate, 1e-9);
+                var group = added.CreateTrack<GroupTrack>(null, "Group");
+                var nested = added.CreateTrack<TlTrack>(group, "Nested");
+                using var saved = new SerializedObject(nested);
+                Assert.AreEqual(50, saved.FindProperty("bakedRate").intValue);
+                settings.SetTicksPerSecond(120);
+                Assert.AreEqual(120u, TlBaking.TicksPerSecond);
+                Assert.AreEqual(50u, fresh.Value.TickRate);
+                Assert.AreEqual(60u, old.Value.TickRate);
+            }
+            finally
+            {
+                Undo.RevertAllDownToGroup(undo);
+                AssetDatabase.DeleteAsset(folder);
+                settings.SetTicksPerSecond(60);
+                if (File.Exists(settingsPath))
+                    FileUtil.DeleteFileOrDirectory(settingsPath);
+            }
         }
 
         [TestCase(1)]

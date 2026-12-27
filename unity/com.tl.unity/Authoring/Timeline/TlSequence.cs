@@ -103,12 +103,8 @@ namespace Tl.Unity
         }
 #endif
 
-        static uint RateOf(TimelineAsset timeline)
+        internal static uint StoredRate(TimelineAsset timeline)
         {
-#if UNITY_EDITOR
-            if (!UnityEngine.Application.isPlaying)
-                return TlPreviewHook.AuthoringRate;
-#endif
             foreach (var output in timeline.GetOutputTracks())
                 if (output is TlTrack track)
                     return track.bakedRate;
@@ -127,11 +123,13 @@ namespace Tl.Unity
 
         public TlSequence(TimelineAsset timeline, TlBinding[] bindings, PlayableDirector director)
         {
-            Rate = RateOf(timeline);
 #if UNITY_EDITOR
+            Rate = UnityEngine.Application.isPlaying ? StoredRate(timeline) : TlPreviewHook.AuthoringRate;
             durationMode = timeline.durationMode;
             fixedDuration = timeline.fixedDuration;
             displayRate = timeline.editorSettings.frameRate;
+#else
+            Rate = StoredRate(timeline);
 #endif
             var duration = Math.Max(1, Ticks(timeline.duration));
             var fixedLength = timeline.durationMode == TimelineAsset.DurationMode.FixedLength;
