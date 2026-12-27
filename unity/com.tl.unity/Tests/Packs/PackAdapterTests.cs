@@ -692,6 +692,18 @@ namespace TlPacks.Tests
                 Check(-8f);
                 entities.SetComponentEnabled<MotionPositionEnabled>(row, true);
                 Check(5f);
+                entities.AddComponent<Disabled>(row);
+                var pose = entities.GetComponentData<Pose>(row);
+                pose.Position.x = 7f;
+                entities.SetComponentData(row, pose);
+                entities.SetComponentData(row, LocalTransform.FromPosition(new float3(-9f, 0f, 0f)));
+                entities.SetComponentEnabled<MotionPositionEnabled>(row, false);
+                Check(-9f);
+                entities.RemoveComponent<Disabled>(row);
+                Check(-7f);
+                Check(-7f);
+                entities.SetComponentEnabled<MotionPositionEnabled>(row, true);
+                Check(7f);
             }, 4);
         }
 
