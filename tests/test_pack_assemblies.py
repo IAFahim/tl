@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKS = ROOT / "packs"
+SHARED = ROOT / "demos" / "shared"
 HOST_PACKAGE = "com.tl.unity"
 HOST_DEFINE = "TL_PACK_UNITY"
 TEST_DEFINE = "UNITY_INCLUDE_TESTS"
@@ -31,7 +32,7 @@ TEST_RUNNER_ASSEMBLIES = {"UnityEngine.TestRunner", "UnityEditor.TestRunner"}
 
 
 def pack_folders():
-    return sorted(path.parent for path in PACKS.glob("*/package.json"))
+    return sorted((path.parent for root in (PACKS, SHARED) for path in root.glob("*/package.json")), key=lambda pack: pack.name)
 
 
 def dotnet_folder(pack):
@@ -63,7 +64,7 @@ def label(path):
 
 
 def is_test(path):
-    return any(part == "Tests" or part.endswith(".Tests") for part in path.relative_to(PACKS).parts[:-1])
+    return any(part == "Tests" or part.endswith(".Tests") for part in path.relative_to(ROOT).parts[:-1])
 
 
 def needs_host(data):
@@ -98,16 +99,16 @@ def unresolved(compiled, supplied):
 
 class PackAssemblyTests(unittest.TestCase):
     def test_every_pack_has_one_assembly_and_one_test_assembly(self):
-        self.assertEqual(["Clock", "Force", "Influence", "Inventory", "Motion", "Stats"], [pack.name for pack in pack_folders()])
+        self.assertEqual(["Inventory", "Motion", "Stats"], [pack.name for pack in pack_folders()])
         for pack in pack_folders():
             names = {label(path): data["name"] for path, data in assemblies(pack).items()}
             name = f"Tl.Pack.{pack.name}"
             expected = {
                 f"{label(code_folder(pack))}/{name}.asmdef": name,
-                f"packs/{pack.name}/{test_folder(pack)}/{name}.Tests.asmdef": f"{name}.Tests",
+                f"{label(pack)}/{test_folder(pack)}/{name}.Tests.asmdef": f"{name}.Tests",
             }
-            if pack.name == "Force":
-                expected["packs/Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"] = "Tl.Pack.Force.Preview"
+            if pack.parent == SHARED:
+                expected[f"{label(pack)}/Authoring/Tl.Unity.Pack.{pack.name}.asmdef"] = f"Tl.Unity.Pack.{pack.name}"
             self.assertEqual(expected, names)
 
     def test_an_assembly_that_needs_the_host_compiles_only_with_the_host(self):
@@ -120,21 +121,16 @@ class PackAssemblyTests(unittest.TestCase):
                     self.assertNotIn(HOST_DEFINE, data.get("defineConstraints", []))
                     self.assertEqual([], host_defines(data))
 
-    def test_only_clock_needs_no_host(self):
-        self.assertEqual(
-            ["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"],
-            sorted(data["name"] for data in ASSEMBLIES.values() if not needs_host(data)),
-        )
+    def test_every_assembly_needs_the_host(self):
+        self.assertEqual([], sorted(data["name"] for data in ASSEMBLIES.values() if not needs_host(data)))
 
     def test_test_assemblies_compile_only_for_tests(self):
         for path, data in ASSEMBLIES.items():
             with self.subTest(assembly=label(path)):
                 self.assertEqual(is_test(path), TEST_DEFINE in data.get("defineConstraints", []))
 
-    def test_without_the_host_only_clock_compiles_and_every_reference_resolves(self):
-        compiled = active(set())
-        self.assertEqual(["Tl.Pack.Clock", "Tl.Pack.Clock.Tests"], sorted(data["name"] for data in compiled.values()))
-        self.assertEqual([], unresolved(compiled, set()))
+    def test_without_the_host_nothing_compiles(self):
+        self.assertEqual({}, active(set()))
 
     def test_pack_generator_against_both_imported_hosts(self):
         keys = ("TL_PLAIN_ASSEMBLIES", "TL_ENTITIES_ASSEMBLIES", "TL_ENGINE_REFS")
@@ -171,16 +167,10 @@ class PackAssemblyTests(unittest.TestCase):
 
     def test_director_only_resolves_every_runtime_pack(self):
         compiled = active({HOST_PACKAGE})
-        expected = {path for path, data in ASSEMBLIES.items() if not is_test(path) or not needs_host(data)}
-        expected.add(PACKS / "Force/Tests/Tl.Pack.Force.Tests.asmdef")
-        preview = PACKS / "Force/Tests/Preview/Tl.Pack.Force.Preview.asmdef"
-        expected.add(preview)
+        expected = {path for path in ASSEMBLIES if not is_test(path) and "Authoring" not in path.parts}
         self.assertEqual(expected, set(compiled))
-        self.assertNotIn("Unity.Entities", compiled[preview]["references"])
         for path, data in compiled.items():
-            if needs_host(data) and path != preview:
-                self.assertIn("Unity.Entities", data["references"], label(path))
-                self.assertNotIn("TL_ENTITIES", data["defineConstraints"], label(path))
+            self.assertIn("Unity.Entities", data["references"], label(path))
         director = {
             path: dict(data, references=[name for name in data["references"] if name != "Unity.Entities"])
             for path, data in compiled.items()

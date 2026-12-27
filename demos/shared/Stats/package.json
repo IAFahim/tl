@@ -1,0 +1,9 @@
+{
+  "name": "com.tl.pack.stats",
+  "version": "0.1.0",
+  "displayName": "Tl Demo Stats",
+  "description": "Hits, heals, poison and buffs on health and attack, shared by the Stats demo and sample. A game keeps its real stats in sv.",
+  "unity": "7000.0",
+  "license": "MIT",
+  "author": { "name": "IAFahim", "url": "https://github.com/IAFahim" }
+}

@@ -7,7 +7,7 @@ function Install-TlUnity {
     $pkgName = 'com.tl.unity'
     $pkgUrl = if ($env:TL_UNITY_PACKAGE) { $env:TL_UNITY_PACKAGE } else { 'https://github.com/IAFahim/tl.git?path=/unity/com.tl.unity#main' }
     $pkgRepo = 'https://github.com/IAFahim/tl.git'
-    $packs = [ordered]@{ 'com.tl.pack.force' = 'https://github.com/IAFahim/tl.git?path=/packs/Force#main'; 'com.tl.pack.inventory' = 'https://github.com/IAFahim/tl.git?path=/packs/Inventory#main'; 'com.tl.pack.motion' = 'https://github.com/IAFahim/tl.motion.git#main'; 'com.tl.pack.stats' = 'https://github.com/IAFahim/tl.git?path=/packs/Stats#main' }
+    $packs = [ordered]@{ 'com.tl.pack.inventory' = 'https://github.com/IAFahim/tl.git?path=/demos/shared/Inventory#main'; 'com.tl.pack.motion' = 'https://github.com/IAFahim/tl.motion.git#main'; 'com.tl.pack.stats' = 'https://github.com/IAFahim/tl.git?path=/demos/shared/Stats#main' }
     $testName = 'com.unity.test-framework'
     $testVersion = '1.6.0'
     $guide = 'https://github.com/IAFahim/tl/blob/main/unity/docs/USING-ECS.md'

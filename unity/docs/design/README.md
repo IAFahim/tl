@@ -26,7 +26,7 @@ code or numbers from them. How things work today is in [USING-ECS.md](../USING-E
 | `TlSceneLoader`, `TlStateHashSystem` | `TlSceneRunner` (Editor) and the **Scene player** sample |
 | `[assembly: TlPack]` | not needed: types are named by their full name, without the assembly |
 | Playback panel sample (demo B) | the `Tl Panel` component, `GameObject > Tl > Panel` |
-| Packs copied into `com.tl.unity` by a sync script | packs are packages of their own in tl's `packs/`; `com.tl.unity/Packs` holds only their Unity side |
+| Packs copied into `com.tl.unity` by a sync script | packs are packages of their own, each with its Unity components: Motion in its own repository, the demo clips in `demos/shared/`; `com.tl.unity` holds no pack code |
 | `demos/arena` (demo F) | the inventory and stats scenes run in both hosts and give one hash |
 | Ticks per second as a project setting | fixed at 60 |
 | Hello Tl scene with Walker, Dummy and Crate | a smaller **Hello Tl** sample; the Force demo has the Crate's part |

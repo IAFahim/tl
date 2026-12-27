@@ -2,18 +2,17 @@
 
 `OnDemandTable` works out a value when something reads it. A tick only moves the clock and handles the entities you changed, so its cost doesn't depend on how many entities play. Rewinding a few ticks costs only the entities that changed in them.
 
-It is an optional package, [`Tl.OnDemand`](#set-it-up). Code that doesn't use it runs exactly as before. `Health` and `Force` below come from the [packs](https://github.com/IAFahim/tl/tree/main/packs), which you copy into your game; your own `[TlState]` structs work the same.
+It is an optional package, [`Tl.OnDemand`](#set-it-up). Code that doesn't use it runs exactly as before. `Health` and `Attack` below come from the [Stats clips](https://github.com/IAFahim/tl/tree/main/demos/shared/Stats) that the demos play; your own `[TlState]` structs work the same.
 
 ```csharp
 using Tl;
-using Tl.Pack.Force;
 using Tl.Pack.Stats;
 
 [OnDemand]
 public partial struct Fighter
 {
     public Health Health;
-    public Force Force;
+    public Attack Attack;
 }
 ```
 

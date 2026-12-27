@@ -130,7 +130,7 @@ public sealed unsafe class InventoryTests
     [Fact]
     public void ThePackUnityTestPinsTheSameLibraryAndHash()
     {
-        var tests = Path.Combine(ForceTests.Root(), "packs", "Inventory", "Tests");
+        var tests = Path.Combine(ForceTests.Root(), "demos", "shared", "Inventory", "Tests");
         Assert.Contains("\"" + Convert.ToBase64String(Library()) + "\"", File.ReadAllText(Path.Combine(tests, "InventoryLibraryBytes.cs")));
         Assert.Contains($"const ulong Pinned = {Pinned}UL;", File.ReadAllText(Path.Combine(tests, "InventoryPackTests.cs")));
     }

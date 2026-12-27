@@ -48,12 +48,12 @@
     },
     {
       "displayName": "Stats demo",
-      "description": "Needs Entities and Entities Graphics. Needs the Stats pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Stats). A hero's duel timeline (hits, poison, heal) and a Haste buff change Health and Attack; read-out top left. Builder, README and a PlayMode test (Health 64, 53, 72 at steps 200, 450, 600).",
+      "description": "Needs Entities and Entities Graphics. Needs the Stats pack (git URL https://github.com/IAFahim/tl.git?path=/demos/shared/Stats). A hero's duel timeline (hits, poison, heal) and a Haste buff change Health and Attack; read-out top left. Builder, README and a PlayMode test (Health 64, 53, 72 at steps 200, 450, 600).",
       "path": "Samples~/StatsDemo"
     },
     {
       "displayName": "Inventory demo",
-      "description": "Needs Entities and Entities Graphics. Needs the Inventory pack (git URL https://github.com/IAFahim/tl.git?path=/packs/Inventory). A backpack's Loot Run timeline gives, takes and crafts items and two Pickup markers drop Coins and a Gem; read-out top left, no game code. Builder, README and a PlayMode test (final bag Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1).",
+      "description": "Needs Entities and Entities Graphics. Needs the Inventory pack (git URL https://github.com/IAFahim/tl.git?path=/demos/shared/Inventory). A backpack's Loot Run timeline gives, takes and crafts items and two Pickup markers drop Coins and a Gem; read-out top left, no game code. Builder, README and a PlayMode test (final bag Wood 1 Stone 3 Plank 2 Potion 1 Sword 1 Coin 10 Key 0 Gem 1).",
       "path": "Samples~/InventoryDemo"
     },
     {

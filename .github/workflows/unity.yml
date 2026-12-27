@@ -5,6 +5,7 @@ on:
     paths: &paths
       - 'src/**'
       - 'packs/**'
+      - 'demos/shared/**'
       - 'tools/Tl.Gen.Tlb/**'
       - 'tools/Tl.Unity.Fixtures/**'
       - 'tools/sync-unity.sh'
