@@ -109,9 +109,11 @@ namespace Tl.Unity.Visibility.Tests
             Step(false, true);
             manager.SetComponentData(actor, new VisibleSurfaces());
             Step(false, false);
-            manager.GetBuffer<TlTimelineSet>(actor)[0] = new TlTimelineSet { Id = 8 };
+            var set = manager.GetBuffer<TlTimelineSet>(actor);
+            set[0] = new TlTimelineSet { Id = 8 };
             Step(false, true);
-            manager.GetBuffer<Playback>(actor)[0] = new Playback { Timeline = 8 };
+            var slots = manager.GetBuffer<Playback>(actor);
+            slots[0] = new Playback { Timeline = 8 };
             Step(false, false);
             manager.RemoveComponent<TlVisibilityLink>(owned);
             Step(false, true);
@@ -154,7 +156,7 @@ namespace Tl.Unity.Visibility.Tests
             manager.AddBuffer<Playback>(actor);
             var prefab = manager.CreateEntity(typeof(Prefab), typeof(MaterialMeshInfo), typeof(TlVisibilityState));
             manager.AddBuffer<TlVisibilityLink>(prefab).Add(new TlVisibilityLink { Actor = actor, Mask = 1 });
-            using var instances = new Unity.Collections.NativeArray<Entity>(count, Unity.Collections.Allocator.Temp);
+            using var instances = new global::Unity.Collections.NativeArray<Entity>(count, global::Unity.Collections.Allocator.Temp);
             manager.Instantiate(prefab, instances);
             var order = manager.EntityOrderVersion;
             Measure("idle", true);
